@@ -1,20 +1,193 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>QUEBEC WORLD V6 · Full 3D World</title><meta name="theme-color" content="#071522">
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<style>*{box-sizing:border-box}html,body,#scene{width:100%;height:100%;margin:0;overflow:hidden}body{background:#071522;color:#edf5fa;font:14px/1.45 system-ui,sans-serif}#scene{position:fixed;inset:0}.hud{position:fixed;inset:0;pointer-events:none}.panel{pointer-events:auto;background:#071827ed;border:1px solid #5b778c;border-radius:12px;padding:10px 12px}.top{position:absolute;left:10px;top:10px}.top b{color:#8de1ee}.top a{color:#9edff0;margin-left:8px}.navigator{position:absolute;right:10px;top:10px;width:min(340px,48vw);max-height:calc(100vh - 20px);overflow:auto}.navigator h2{font-size:13px;margin:0 0 7px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.grid button,.row button,.controls button{border:1px solid #456780;background:#12304a;color:#fff;border-radius:7px;padding:7px 4px;font:inherit;font-size:10px;cursor:pointer}.grid button.active,.row button.active{background:#176078;border-color:#75d8e6}.row{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}.row button{flex:1}.status{position:absolute;left:10px;bottom:10px;max-width:min(430px,calc(100vw - 20px));font-size:11px}.controls{position:absolute;left:10px;bottom:62px;display:flex;gap:5px}.worldName{color:#a7e5bf;font-size:10px}.error{position:fixed;z-index:20;inset:0;display:grid;place-items:center;background:#071522f5;padding:20px;text-align:center}.error[hidden]{display:none}.error article{max-width:560px;background:#10243a;border:1px solid #48627a;border-radius:14px;padding:20px}.error h2{color:#ffd58b}@media(max-width:650px){.top{left:8px;top:8px;padding:8px}.navigator{top:auto;bottom:112px;right:8px;width:190px;max-height:48vh;padding:8px}.grid{grid-template-columns:repeat(3,1fr)}.grid button{font-size:9px;padding:6px 1px}.navigator h2{font-size:11px}.status{left:8px;bottom:8px;max-width:calc(100vw - 206px);font-size:10px;padding:8px}.controls{left:8px;bottom:62px}}</style></head><body><div id="scene"></div><div class="hud"><header class="panel top"><b>QUEBEC WORLD V6 · FULL 3D WORLD</b><br><a href="street-01.html">Street-01</a><a href="build-012.html">City / Airport</a><a href="founder-mobile.html">Founder</a></header><aside class="panel navigator"><h2>District navigation</h2><div class="grid" id="grid"></div><div class="row"><button id="landmark">Landmark-01</button><button id="overview">World Overview</button></div><h2 style="margin-top:8px">Enter room</h2><div class="row" id="rooms"><button data-room="lobby">Lobby-01</button><button data-room="office">Office-01</button><button data-room="conference">Conference-01</button><button data-room="bedroom">Bedroom-01</button></div><div class="row"><button id="enter">ENTER</button><button id="exit">EXIT</button><button id="street">STREET</button></div><p class="worldName" id="worldName">World overview</p></aside><div class="controls"><button id="zoomIn">＋</button><button id="zoomOut">−</button></div><section class="panel status" id="status">Loading full 3D world…</section></div><div id="error" class="error" hidden><article><h2>3D graphics unavailable</h2><p>Open in full Chrome or Safari and enable hardware acceleration/WebGL.</p><p id="errorText"></p></article></div>
-<script type="module">
-for(let i=1;i<=24;i++){const b=document.createElement('button');b.textContent=`Grid-${String(i).padStart(2,'0')}`;b.dataset.id=i;b.onclick=()=>selectBuilding(i);document.querySelector('#grid').appendChild(b)}
-let THREE,renderer,camera,controls,scene,world,buildings,rooms,current=1,room='lobby',landmark=false,inside=false;const status=document.querySelector('#status'),worldName=document.querySelector('#worldName');const roomNames={lobby:'Lobby-01',office:'Office-01',conference:'Conference-01',bedroom:'Bedroom-01'};function pos(i){return{x:((i-1)%6-2.5)*42,z:(Math.floor((i-1)/6)-1.5)*42}}function roomFor(i){return i<=6?'lobby':i<=12?'office':i<=18?'conference':'bedroom'}
-try{THREE=await import('three');const{OrbitControls}=await import('three/addons/controls/OrbitControls.js');scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc4d5);scene.fog=new THREE.Fog(0x9bc4d5,280,850);camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,1400);camera.position.set(0,150,250);renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.querySelector('#scene').appendChild(renderer.domElement);controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.target.set(0,0,0);controls.minDistance=8;controls.maxDistance=650;controls.maxPolarAngle=Math.PI*.48;scene.add(new THREE.HemisphereLight(0xeaf6ff,0x59645b,2.2));const sun=new THREE.DirectionalLight(0xffefd0,2);sun.position.set(-130,190,120);sun.castShadow=true;scene.add(sun);const M=(c,r=.75,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});const mats={grass:M(0x78916f),road:M(0x303940),pave:M(0xb9b9b1),curb:M(0xd8d4c7),glass:M(0x71a8b8,.24,.1),glassDark:M(0x365764,.25,.12),stone:M(0xc3c5bd),cream:M(0xd8c9a8),brick:M(0xa66f56),blue:M(0x668694),dark:M(0x28353c),roof:M(0x454a49),gold:M(0xc9a353,.38,.35),line:M(0xe8dda8),leaf:M(0x527a52),flower:M(0x829c68),trunk:M(0x745741)};
-function box(parent,x,y,z,w,h,d,m){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y+h/2,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}function sphere(parent,x,y,z,r,m){const o=new THREE.Mesh(new THREE.SphereGeometry(r,8,6),m);o.position.set(x,y,z);o.castShadow=true;parent.add(o);return o}
-world=new THREE.Group();scene.add(world);const ground=new THREE.Mesh(new THREE.PlaneGeometry(360,300),mats.grass);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;world.add(ground);
-for(let z=-126;z<=126;z+=42){box(world,0,.05,z,330,.12,15,mats.road);box(world,0,.2,z-10,330,.25,3,mats.curb);box(world,0,.2,z+10,330,.25,3,mats.curb);box(world,0,.38,z-7,330,.14,4,mats.pave);box(world,0,.38,z+7,330,.14,4,mats.pave);for(let x=-155;x<155;x+=20)box(world,x,.12,z,7,.04,1.8,mats.line)}for(let x=-147;x<=147;x+=42){box(world,x,.05,0,15,.12,290,mats.road);for(let z=-135;z<135;z+=20)box(world,x,.12,z,1.8,.04,7,mats.line)}
-buildings=new THREE.Group();world.add(buildings);const buildingBodies=[],facades=[mats.stone,mats.cream,mats.brick,mats.blue];function makeLamp(x,z){const g=new THREE.Group();g.position.set(x,0,z);const pole=new THREE.Mesh(new THREE.CylinderGeometry(.14,.22,7,8),mats.dark);pole.position.y=3.5;g.add(pole);box(g,0,6.8,-.4,1.2,.16,1,mats.gold);world.add(g)}function makeTree(x,z){const g=new THREE.Group();g.position.set(x,0,z);box(g,0,0,0,.55,3,.55,mats.trunk);sphere(g,0,4,0,2.1,mats.leaf);sphere(g,-1.1,3.5,.1,1.4,mats.flower);world.add(g)}
-for(let i=1;i<=24;i++){const p=pos(i),g=new THREE.Group();g.position.set(p.x,0,p.z);buildings.add(g);const h=17+(i*6%17),floors=Math.max(3,Math.floor(h/4.5)),facade=facades[(i-1)%4];box(g,0,.35,0,26,.5,23,mats.pave);const body=box(g,0,.6,0,24,h,21,facade);body.userData.building=i;buildingBodies.push(body);box(g,0,h+.6,0,25,.6,22,mats.roof);box(g,-7,h+1.2,-4,4,1.2,3,mats.dark);box(g,7,h+1.2,4,3,1.1,2,mats.roof);for(let f=0;f<floors;f++){const y=2.4+f*4.2;if(y>h-1)continue;for(let c=0;c<4;c++){const x=-9+c*6;box(g,x,y,10.65,3.6,2.7,.18,mats.glass);box(g,x,y-.1,10.85,4,.22,.38,mats.pave)}box(g,0,y-.55,10.72,24,.15,.28,mats.gold)}for(let c=0;c<5;c++)box(g,-10.4+c*5.2,.6,10.72,.32,h,.45,mats.cream);box(g,0,.75,11,20,3.3,.25,mats.glassDark);for(let c=0;c<5;c++)box(g,-9+c*4.5,.85,11.25,.18,3,.18,mats.gold);box(g,5,1,11.7,2.2,3,.35,mats.dark);box(g,5,1,11.95,1.1,2.8,.1,mats.glass);box(g,5,3.8,12.4,6,.22,2.4,mats.gold);box(g,5,.5,13.2,6,.16,2.2,mats.pave);for(const dx of [1,9]){box(g,dx,.6,13.1,1.4,.8,1.2,i%2?mats.cream:mats.dark);sphere(g,dx,1.4,13.1,.55,mats.flower)}makeLamp(p.x-16,p.z+15);makeLamp(p.x+16,p.z+15);if(i%3===0)makeTree(p.x-17,p.z+14)}
-// Central signature landmark
-const lm=new THREE.Group();lm.position.set(-105,0,-105);world.add(lm);box(lm,0,.5,0,36,1,36,mats.pave);const lmBody=box(lm,0,1.5,0,28,34,28,mats.cream);lmBody.userData.landmark=true;for(let f=0;f<6;f++)for(let c=0;c<5;c++)box(lm,-10+c*5,4+f*5,14.2,3,3,.18,mats.glass);box(lm,0,36,0,31,1,31,mats.gold);box(lm,0,38,0,24,4,24,mats.dark);box(lm,0,1,15,7,5,.45,mats.glassDark);buildingBodies.push(lmBody);for(const x of [-15,15]){makeLamp(lm.position.x+x,-80);makeTree(lm.position.x+x,-88)}
-rooms=new THREE.Group();scene.add(rooms);rooms.visible=false;function roomBox(x,y,z,w,h,d,m){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y+h/2,z);o.castShadow=true;o.receiveShadow=true;rooms.add(o);return o}function makeRoom(){while(rooms.children.length)rooms.remove(rooms.children.at(-1));const floor=M(0xb7b4a8),wall=M(0xe4e1d7),wood=M(0x354956),brass=M(0xc9a65a,.38,.35),glass=M(0x78aeba,.28),fabric=M(0x6d8790);roomBox(0,-.2,0,32,.4,24,floor);roomBox(-16,0,0,.4,8,24,wall);roomBox(16,0,0,.4,8,24,wall);roomBox(0,0,-12,32,8,.4,wall);roomBox(0,0,12,32,8,.4,wall);for(let x=-10;x<=10;x+=10)roomBox(x,2,-11.7,6,3,.12,glass);if(room==='lobby'){roomBox(0,0,-8,17,1.1,2,wood);roomBox(0,1.1,-8,17,.15,2,brass);roomBox(-7,0,2,8,1.1,2,fabric);roomBox(6,0,3,7,1,2,wood);roomBox(10,0,-3,3,5,3,glass)}else if(room==='office'){roomBox(-6,0,-4,13,1.7,7,wood);roomBox(-6,1.7,-4,13,.15,7,brass);roomBox(-11,0,2,5,1.2,5,fabric);roomBox(-3,0,2,5,1.2,5,fabric);roomBox(8,0,-4,7,5,.8,wood);roomBox(11,0,4,4,3.2,4,glass)}else if(room==='conference'){roomBox(0,0,0,19,1.5,8,wood);roomBox(0,1.5,0,19,.15,8,brass);for(const x of[-11,-5,5,11]){roomBox(x,0,-7,4,1.2,4,fabric);roomBox(x,0,7,4,1.2,4,fabric)}}else{roomBox(-5,0,-2,16,1.5,10,wood);roomBox(-5,1.5,-2,16,.55,10,fabric);roomBox(10,0,-7,7,3.5,.8,wood);roomBox(10,0,5,5,1.6,5,floor)}}
-const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();renderer.domElement.addEventListener('pointerdown',e=>{if(inside)return;pointer.x=e.clientX/innerWidth*2-1;pointer.y=-(e.clientY/innerHeight)*2+1;ray.setFromCamera(pointer,camera);const hit=ray.intersectObjects(buildingBodies,false)[0];if(hit?.object.userData.building)selectBuilding(hit.object.userData.building);else if(hit?.object.userData.landmark)selectLandmark()});function selectBuilding(i){current=i;landmark=false;room=roomFor(i);inside=false;buildings.visible=true;rooms.visible=false;document.querySelectorAll('#grid button').forEach(b=>b.classList.toggle('active',+b.dataset.id===i));document.querySelector('#landmark').classList.remove('active');document.querySelectorAll('[data-room]').forEach(b=>b.classList.toggle('active',b.dataset.room===room));const p=pos(i);controls.target.set(p.x,9,p.z);camera.position.set(p.x+35,28,p.z+43);controls.update();worldName.textContent=`Grid-${String(i).padStart(2,'0')} · ${roomNames[room]}`;status.textContent=`Street entrance and façade. ENTER opens ${roomNames[room]} inside this building.`}function selectLandmark(){landmark=true;inside=false;room='conference';buildings.visible=true;rooms.visible=false;document.querySelectorAll('#grid button').forEach(b=>b.classList.remove('active'));document.querySelector('#landmark').classList.add('active');document.querySelectorAll('[data-room]').forEach(b=>b.classList.toggle('active',b.dataset.room==='conference'));controls.target.set(-105,17,-105);camera.position.set(-68,48,-62);controls.update();worldName.textContent='Landmark-01 · Conference-01';status.textContent='Landmark-01 street frontage. ENTER opens Conference-01.'}function enterRoom(){inside=true;roomGroup=rooms;makeRoom();buildings.visible=false;rooms.visible=true;controls.target.set(0,3,0);camera.position.set(26,19,34);controls.update();worldName.textContent=`${roomNames[room]} · interior`;status.textContent=`Inside ${roomNames[room]}. EXIT returns to the street.`}function exitRoom(){inside=false;rooms.visible=false;buildings.visible=true;landmark?selectLandmark():selectBuilding(current)}
-window.selectBuilding=selectBuilding;window.selectLandmark=selectLandmark;document.querySelector('#landmark').onclick=selectLandmark;document.querySelector('#overview').onclick=()=>{inside=false;rooms.visible=false;buildings.visible=true;controls.target.set(0,0,0);camera.position.set(0,155,260);controls.update();worldName.textContent='World overview';status.textContent='Select a building to move between its street façade and interior.'};document.querySelector('#enter').onclick=enterRoom;document.querySelector('#exit').onclick=exitRoom;document.querySelector('#street').onclick=()=>{inside=false;rooms.visible=false;buildings.visible=true;const p=pos(current);controls.target.set(p.x,8,p.z);camera.position.set(p.x,12,p.z+30);controls.update();worldName.textContent='Street level';status.textContent='Street-level view. Select another building or enter a room.'};document.querySelectorAll('[data-room]').forEach(b=>b.onclick=()=>{room=b.dataset.room;document.querySelectorAll('[data-room]').forEach(x=>x.classList.toggle('active',x===b));worldName.textContent=roomNames[room];if(inside)enterRoom()});document.querySelector('#zoomIn').onclick=()=>{camera.position.lerp(controls.target,.16);controls.update()};document.querySelector('#zoomOut').onclick=()=>{const v=camera.position.clone().sub(controls.target);camera.position.copy(controls.target).add(v.multiplyScalar(1.2));controls.update()};function frame(){requestAnimationFrame(frame);controls.update();renderer.render(scene,camera)}frame();selectBuilding(1)
-}catch(e){console.error(e);const box=document.querySelector('#error');box.hidden=false;document.querySelector('#errorText').textContent=e?.message||'WebGL could not initialize.'}addEventListener('resize',()=>{if(camera&&renderer){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}});
-</script></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>QUEBEC WORLD V6 · Full 3D World</title>
+  <meta name="theme-color" content="#071522" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+  <style>
+    *{box-sizing:border-box} html,body,#scene{width:100%;height:100%;margin:0;overflow:hidden}
+    body{background:#071522;color:#edf5fa;font:14px/1.45 system-ui,sans-serif}
+    #scene{position:fixed;inset:0}
+    .hud{position:absolute;inset:0;pointer-events:none}
+    .panel{pointer-events:auto;background:#07182dea;border:1px solid #5b778c;border-radius:12px;padding:10px 12px}
+    .top{position:absolute;left:10px;top:10px}.top a{color:#9edff0;margin-left:8px}
+    .nav{position:absolute;right:10px;top:10px;width:min(340px,48vw);max-height:calc(100vh - 20px);overflow:auto}
+    .nav h2{font-size:13px;margin:0 0 7px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+    button{border:1px solid #456780;background:#12304a;color:#fff;border-radius:7px;padding:7px 4px;font:inherit;font-size:10px;cursor:pointer}
+    button.active{background:#176078;border-color:#75d8e6}
+    .row{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}.row button{flex:1}
+    .status{position:absolute;left:10px;bottom:10px;max-width:min(430px,calc(100vw - 20px));font-size:11px}
+    .jozi{position:absolute;left:10px;bottom:62px;font-size:11px}
+    .hold{position:absolute;left:10px;bottom:114px;color:#ffd58b;font-size:11px}
+    .controls{position:absolute;left:10px;bottom:166px;display:flex;gap:5px}
+    .worldName{color:#a7e5bf;font-size:10px}
+    .error{position:fixed;z-index:20;inset:0;display:grid;place-items:center;background:#071522f5;padding:20px;text-align:center}
+    .error[hidden]{display:none}.error article{max-width:560px;background:#10243a;border:1px solid #48627a;border-radius:14px;padding:20px}
+    @media(max-width:650px){.nav{top:auto;bottom:10px;right:8px;width:190px;max-height:48vh}.grid{grid-template-columns:repeat(3,1fr)}.top{right:8px}.hold{bottom:194px}.jozi{bottom:142px}.controls{bottom:238px}.status{bottom:104px}}
+  </style>
+</head>
+<body>
+  <div id="scene"></div>
+  <div class="hud">
+    <header class="panel top"><b>QUEBEC WORLD V6 · FULL 3D WORLD</b><br><a href="street-01.html">Street-01</a><a href="build-012.html">City / Airport</a><a href="founder-mobile.html">Founder</a></header>
+    <aside class="panel nav">
+      <h2>District navigation</h2>
+      <div class="grid" id="grid"></div>
+      <div class="row"><button id="landmark">Landmark-01</button><button id="overview">World Overview</button><button id="joziStart">Jozi Start</button></div>
+      <h2 style="margin-top:8px">Enter room</h2>
+      <div class="row" id="rooms"><button data-room="lobby">Lobby-01</button><button data-room="office">Office-01</button><button data-room="conference">Conference-01</button><button data-room="bedroom">Bedroom-01</button></div>
+      <div class="row"><button id="enter">ENTER</button><button id="exit">EXIT</button><button id="street">STREET</button></div>
+      <p class="worldName" id="worldName">World overview</p>
+    </aside>
+    <div class="panel controls"><button id="zoomIn">＋</button><button id="zoomOut">－</button></div>
+    <div class="panel hold">Demo-only · Storefront / checkout HOLD</div>
+    <div class="panel jozi" id="joziSelectionReadout">No Jozi modular building selected</div>
+    <section class="panel status" id="status">Loading full 3D world…</section>
+  </div>
+  <div id="error" class="error" hidden><article><h2>3D graphics unavailable</h2><p>Open in full Chrome or Safari and enable hardware acceleration/WebGL.</p><p id="errorText"></p></article></div>
+
+  <script type="module">
+    import { attachJoziRaycastSelector } from './js/jozi-raycast-selector.js';
+
+    for(let i=1;i<=24;i++){
+      const b=document.createElement('button');
+      b.textContent=`Grid-${String(i).padStart(2,'0')}`;
+      b.dataset.id=i;
+      b.onclick=()=>selectBuilding(i);
+      document.querySelector('#grid').appendChild(b);
+    }
+
+    let THREE,renderer,camera,controls,scene,world,buildings,rooms,current=1,room='lobby',landmark=false,inside=false;
+    let joziDistrictGroup,detachJoziRaycast;
+    const status=document.querySelector('#status'),worldName=document.querySelector('#worldName');
+    const roomNames={lobby:'Lobby-01',office:'Office-01',conference:'Conference-01',bedroom:'Bedroom-01'};
+
+    function pos(i){return{x:(i-1)%6*42-105,z:(Math.floor((i-1)/6)-1.5)*42}}
+    function roomFor(i){return i<=6?'lobby':i<=12?'office':i<=18?'conference':'bedroom'}
+
+    try{
+      THREE=await import('three');
+      const{OrbitControls}=await import('three/addons/controls/OrbitControls.js');
+      scene=new THREE.Scene();
+      scene.background=new THREE.Color(0x9bc4d5);
+      scene.fog=new THREE.Fog(0x9bc4d5,280,850);
+      camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,1400);
+      camera.position.set(0,150,250);
+      renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+      renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
+      renderer.setSize(innerWidth,innerHeight);
+      renderer.shadowMap.enabled=true;
+      renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+      document.querySelector('#scene').appendChild(renderer.domElement);
+      controls=new OrbitControls(camera,renderer.domElement);
+      controls.enableDamping=true;controls.target.set(0,0,0);controls.minDistance=8;controls.maxDistance=650;
+      scene.add(new THREE.HemisphereLight(0xeaf6ff,0x59645b,2.2));
+      const sun=new THREE.DirectionalLight(0xffefd0,2);sun.position.set(-130,190,120);sun.castShadow=true;scene.add(sun);
+
+      const M=(c,r=.75,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+      const mats={grass:M(0x78916f),road:M(0x303940),pave:M(0xb9b9b1),curb:M(0xd8d4c7),stone:M(0xc3c5bd),cream:M(0xd8c9a8),brick:M(0xa66f56),blue:M(0x668694),dark:M(0x28353c),roof:M(0x454a49),gold:M(0xc9a353,.38,.35),glass:M(0x71a7b8,.24,.1),line:M(0xe8dda8)};
+      function box(parent,x,y,z,w,h,d,m){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y+h/2,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+
+      world=new THREE.Group();scene.add(world);
+      const ground=new THREE.Mesh(new THREE.PlaneGeometry(360,300),mats.grass);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;world.add(ground);
+      for(let z=-126;z<=126;z+=42){box(world,0,.05,z,330,.12,15,mats.road);box(world,0,.2,z-10,330,.25,3,mats.curb);box(world,0,.2,z+10,330,.25,3,mats.curb)}
+      for(let x=-147;x<=147;x+=42){box(world,x,.05,0,15,.12,290,mats.road);for(let z=-135;z<135;z+=20)box(world,x,.12,z,1.8,.04,7,mats.line)}
+
+      buildings=new THREE.Group();world.add(buildings);
+      const buildingBodies=[],facades=[mats.stone,mats.cream,mats.brick,mats.blue];
+      for(let i=1;i<=24;i++){
+        const p=pos(i),g=new THREE.Group();g.position.set(p.x,0,p.z);buildings.add(g);
+        const h=17+(i*6%17),facade=facades[(i-1)%4];
+        box(g,0,.35,0,26,.5,23,mats.pave);
+        const body=box(g,0,.6,0,24,h,21,facade);body.userData.building=i;buildingBodies.push(body);
+        box(g,0,h+.6,0,25,.6,22,mats.roof);
+        for(let f=0;f<Math.floor(h/4);f++){
+          const y=2.4+f*4.2;if(y>h-1)continue;
+          box(g,0,y,10.65,19,2,.4,mats.glass);
+        }
+      }
+
+      const lm=new THREE.Group();lm.position.set(-105,0,-105);world.add(lm);
+      box(lm,0,.5,0,36,1,36,mats.pave);
+      const lmBody=box(lm,0,1.5,0,28,34,28,mats.cream);lmBody.userData.landmark=true;
+      buildingBodies.push(lmBody);
+
+      // Jozi modular district — separate from existing 24-building and Landmark pickables.
+      joziDistrictGroup=new THREE.Group();
+      joziDistrictGroup.name='JoziModularDistrictGroup';
+      world.add(joziDistrictGroup);
+      const JOZI_MODULAR_BUILDINGS=[
+        {id:'JHB-CBD-01',district:'Johannesburg CBD',x:42,z:-18,w:10,h:24,d:10,color:0x5d8aa8},
+        {id:'SDT-01',district:'Sandton',x:58,z:14,w:12,h:32,d:11,color:0x6b9eae},
+        {id:'GLN-01',district:'Glendale',x:-44,z:16,w:9,h:14,d:9,color:0xb99756}
+      ];
+      JOZI_MODULAR_BUILDINGS.forEach(b=>{
+        const mesh=new THREE.Mesh(new THREE.BoxGeometry(b.w,b.h,b.d),new THREE.MeshStandardMaterial({color:b.color,roughness:.45,metalness:.2}));
+        mesh.position.set(b.x,b.h/2,b.z);mesh.castShadow=true;mesh.receiveShadow=true;
+        mesh.userData={id:b.id,district:b.district,layer:'jozi-modular',scope:'v6.0.0-demo1-hold'};
+        joziDistrictGroup.add(mesh);
+      });
+
+      rooms=new THREE.Group();scene.add(rooms);rooms.visible=false;
+      function roomBox(x,y,z,w,h,d,m){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y+h/2,z);o.castShadow=true;o.receiveShadow=true;rooms.add(o);return o}
+      function makeRoom(){
+        while(rooms.children.length)rooms.remove(rooms.children.at(-1));
+        const floor=M(0xb7b4a8),wall=M(0xe4e1d7),wood=M(0x354956),brass=M(0xc9a65a,.38,.35),glass=M(0x78aeba,.28),fabric=M(0x6d8790);
+        roomBox(0,-.2,0,32,.4,24,floor);roomBox(-16,0,0,.4,8,24,wall);roomBox(16,0,0,.4,8,24,wall);roomBox(0,0,-12,32,8,.4,wall);roomBox(0,0,12,32,8,.4,wall);
+      }
+
+      function selectBuilding(i){
+        current=i;landmark=false;inside=false;room=roomFor(i);buildings.visible=true;joziDistrictGroup.visible=true;rooms.visible=false;
+        document.querySelectorAll('#grid button').forEach(b=>b.classList.toggle('active',+b.dataset.id===i));
+        document.querySelector('#landmark').classList.remove('active');
+        const p=pos(i);controls.target.set(p.x,9,p.z);camera.position.set(p.x+35,28,p.z+43);controls.update();
+        worldName.textContent=`Grid-${String(i).padStart(2,'0')} · ${roomNames[room]}`;
+        status.textContent='Street entrance and facade. ENTER opens the room interior.';
+      }
+      function selectLandmark(){
+        landmark=true;inside=false;room='conference';buildings.visible=true;joziDistrictGroup.visible=true;rooms.visible=false;
+        document.querySelectorAll('#grid button').forEach(b=>b.classList.remove('active'));document.querySelector('#landmark').classList.add('active');
+        controls.target.set(-105,17,-105);camera.position.set(-68,48,-62);controls.update();worldName.textContent='Landmark-01 · Conference-01';status.textContent='Landmark-01 street frontage. ENTER opens Conference-01.';
+      }
+      function enterRoom(){inside=true;room=landmark?'conference':roomFor(current);makeRoom();buildings.visible=false;joziDistrictGroup.visible=false;rooms.visible=true;controls.target.set(0,3,0);camera.position.set(26,19,34);controls.update();worldName.textContent=`${roomNames[room]} · interior`;status.textContent=`Inside ${roomNames[room]} · EXIT returns to the street.`}
+      function exitRoom(){inside=false;rooms.visible=false;landmark?selectLandmark():selectBuilding(current)}
+      function worldOverview(){inside=false;landmark=false;rooms.visible=false;buildings.visible=true;joziDistrictGroup.visible=true;controls.target.set(0,0,0);camera.position.set(0,150,250);controls.update();worldName.textContent='World overview';status.textContent='Select a Grid building or a Jozi modular building.'}
+      function joziStart(){inside=false;rooms.visible=false;landmark=false;buildings.visible=true;joziDistrictGroup.visible=true;controls.target.set(50,10,-2);camera.position.set(98,55,72);controls.update();worldName.textContent='Jozi Start · Sandton / CBD / Glendale';status.textContent='Jozi modular selection mode · Demo-Only / Hold.'}
+
+      window.selectBuilding=selectBuilding;window.selectLandmark=selectLandmark;
+      document.querySelector('#landmark').onclick=selectLandmark;
+      document.querySelector('#overview').onclick=worldOverview;
+      document.querySelector('#joziStart').onclick=joziStart;
+      document.querySelector('#enter').onclick=enterRoom;
+      document.querySelector('#exit').onclick=exitRoom;
+      document.querySelector('#street').onclick=()=>inside?exitRoom():worldName.textContent.includes('Jozi')?joziStart():worldOverview();
+
+      // Existing pickable raycast remains unchanged; Jozi selector is an independent scoped layer.
+      const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();
+      renderer.domElement.addEventListener('pointerdown',e=>{if(inside)return;pointer.x=e.clientX/innerWidth*2-1;pointer.y=-(e.clientY/innerHeight)*2+1;ray.setFromCamera(pointer,camera);const hit=ray.intersectObjects(buildingBodies,false)[0];if(hit?.object.userData.building)selectBuilding(hit.object.userData.building);else if(hit?.object.userData.landmark)selectLandmark()});
+
+      detachJoziRaycast=attachJoziRaycastSelector({domElement:renderer.domElement,camera,group:joziDistrictGroup,dragThresholdPx:6,onSelect:(buildingData)=>{const readout=document.getElementById('joziSelectionReadout');if(readout)readout.textContent=buildingData?`${buildingData.id} · ${buildingData.district} (Demo-Only / Hold)`:'No Jozi modular building selected';if(buildingData)console.debug('[v6.0.0-demo1] Selected Jozi building:',buildingData)}});
+      window.setJoziDistrictVisible=v=>{joziDistrictGroup.visible=Boolean(v)};
+      window.detachJoziRaycast=()=>{if(detachJoziRaycast)detachJoziRaycast();};
+
+      document.querySelectorAll('[data-room]').forEach(b=>b.onclick=()=>{room=b.dataset.room;document.querySelectorAll('[data-room]').forEach(x=>x.classList.toggle('active',x===b));if(inside)enterRoom()});
+      document.querySelector('#zoomIn').onclick=()=>camera.position.lerp(controls.target,.16);
+      document.querySelector('#zoomOut').onclick=()=>{const v=camera.position.clone().sub(controls.target);camera.position.copy(controls.target).add(v.multiplyScalar(1.2));controls.update()};
+
+      function frame(){requestAnimationFrame(frame);controls.update();renderer.render(scene,camera)}
+      frame();worldOverview();status.textContent='Full 3D world ready · Jozi modular buildings available.';
+    }catch(e){console.error(e);const box=document.querySelector('#error');box.hidden=false;document.querySelector('#errorText').textContent=e?.message||'WebGL could not initialize.'}
+
+    addEventListener('resize',()=>{if(camera&&renderer){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}});
+  </script>
+</body>
+</html>
