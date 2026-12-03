@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Quebec World V6 — Public &amp; Private Prototype (v6.0.0-demo1)</title>
+  <style>
+    :root { --bg:#071426; --panel:#10243d; --line:#294561; --gold:#d8b765; --green:#00ff88; --muted:#aebed0; --text:#f5f7fb; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); font:14px/1.45 system-ui,-apple-system,sans-serif; }
+    .sim-banner { background:#2c200b; border-bottom:1px solid #8a6424; color:#f6dfad; padding:8px 14px; font-size:12px; display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; }
+    .topbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding:10px 14px; background:#091a2d; border-bottom:1px solid var(--line); }
+    .btn-row { display:flex; flex-wrap:wrap; gap:6px; }
+    button,select,input { font:inherit; background:#17314e; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:6px 10px; cursor:pointer; }
+    button.active { background:var(--gold); color:#071426; border-color:var(--gold); font-weight:700; }
+    .layout { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(320px,1fr); min-height:calc(100vh - 88px); }
+    @media (max-width:900px) { .layout { grid-template-columns:1fr; } }
+    .stage-wrap { position:relative; min-height:380px; height:min(72vh,900px); background:#050d18; }
+    #scene-canvas { width:100%; height:100%; display:block; }
+    .tour-hud { position:absolute; left:12px; right:12px; bottom:12px; background:rgba(16,36,61,.92); border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
+    .sidebar { border-left:1px solid var(--line); padding:12px; overflow-y:auto; display:flex; flex-direction:column; gap:12px; }
+    @media (max-width:900px) { .sidebar { border-left:0; border-top:1px solid var(--line); } }
+    .card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px; }
+    .card h3 { margin:0 0 8px; font-size:14px; color:var(--gold); }
+    .muted { color:var(--muted); font-size:12px; }
+    .sector-item { border-top:1px solid var(--line); padding-top:8px; margin-top:8px; }
+    .sector-item:first-child { border-top:0; padding-top:0; margin-top:0; }
+    .hidden { display:none !important; }
+  </style>
+  <script type="importmap">
+  {"imports":{"three":"https://unpkg.com/three@0.168.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.168.0/examples/jsm/"}}
+  </script>
+</head>
+<body>
+  <div class="sim-banner"><span><strong>PROTOTYPE / SIMULATION ONLY:</strong> v6.0.0-demo1 preview — Commercial/storefront launch on Hold; QBC separate from ZAR/USD; no real auth or live ledger.</span><span id="status-readout">Scale: 5120 × 5120 units</span></div>
+  <div class="topbar">
+    <div class="btn-row"><button id="btn-public" class="active" type="button">Public View</button><button id="btn-private" type="button">Private View (Simulated Founder)</button></div>
+    <div class="btn-row"><button id="btn-scale" type="button">Toggle 5120 / 50 Grid</button><button id="btn-reset-sim" class="hidden" type="button">Reset Simulation</button></div>
+  </div>
+  <div class="layout">
+    <div class="stage-wrap"><canvas id="scene-canvas"></canvas><div class="tour-hud"><div class="btn-row" style="margin-bottom:6px;"><button id="tour-prev" type="button">Prev Stop</button><button id="tour-start" type="button">Start Tour</button><button id="tour-next" type="button">Next Stop</button><button id="tour-auto" type="button">Auto-Play</button><button id="tour-stop" type="button">Exit Tour</button></div><strong id="tour-title">3D Tour Ready (Public Scope)</strong><div id="tour-summary" class="muted">Select Start Tour to step through 3D stops.</div></div></div>
+    <aside class="sidebar">
+      <div class="card"><h3>Faction Onboarding &amp; Jobs (20 Departments)</h3><div class="btn-row" style="margin-bottom:8px;"><select id="dept-select" style="flex:1;"></select><button id="btn-focus-dept" type="button">Focus NPC</button></div><p id="dept-greeting" class="muted"></p><div class="btn-row" style="margin:8px 0;"><select id="job-select" style="flex:1;"></select><button id="btn-assign-job" type="button">Onboard &amp; Assign</button></div><div id="onboarding-status" class="muted">Status: Not onboarded yet.</div></div>
+      <div id="private-ops-panel" class="card hidden"><h3>Sectors Alpha–Delta (Simulated Ops)</h3><div id="sector-ops-list"></div></div>
+      <div id="private-sim-panel" class="card hidden"><h3>Simulated QBC &amp; Ledger Controls (Client-Side Only)</h3><div class="muted" id="sim-metrics" style="margin-bottom:8px;"></div><div class="btn-row" style="margin-bottom:8px;"><input id="sim-amount" type="number" min="1" step="0.01" value="250" style="width:90px;" /><input id="sim-reason" type="text" value="Simulated demo sprint grant" style="flex:1;" /><button id="btn-sim-issue" type="button">Issue (Sim)</button></div><div id="sim-ledger" class="muted"></div></div>
+    </aside>
+  </div>
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { WORLD_SCALE, RESEARCH_MANUFACTURING_SECTORS, FACTION_DEPARTMENTS_20 } from './src/world/worldConfig.js';
+    import { FullWorldMapSystem } from './src/world/fullMapBuilder.js';
+    import { WorldTourController } from './src/world/worldTourController.js';
+    import { SimStateStore } from './src/governance/simStateStore.js';
+
+    const canvas = document.getElementById('scene-canvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias:true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x071426);
+    const camera = new THREE.PerspectiveCamera(55, 1, 0.2, 12000);
+    camera.position.set(190, 175, 320);
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.target.set(0, 1, 0);
+    const loader = new GLTFLoader();
+    let isPrivateView = false;
+    const statusReadout = document.getElementById('status-readout');
+    const worldSystem = new FullWorldMapSystem({ scene,camera,controls,loader,onStatusChange:(msg)=>{statusReadout.textContent=msg;} });
+
+    const tour = new WorldTourController({ camera,controls,onStopChange:({active,autoPlay,scope,index,total,stop})=>{
+      document.getElementById('tour-title').textContent = stop ? `[${scope.toUpperCase()} ${index+1}/${total}] ${stop.title}${active?'':' (Paused)'}${autoPlay?' • Auto':''}` : '3D Tour Ready';
+      document.getElementById('tour-summary').textContent = stop ? stop.summary : 'Select Start Tour to explore.';
+      if (stop?.zone) worldSystem.syncZoneAndProximity({zone:stop.zone,includePrivate:isPrivateView});
+    }});
+    const simStore = new SimStateStore((snap)=>renderPrivatePanels(snap));
+
+    function resizeRenderer(){const rect=canvas.parentElement.getBoundingClientRect();const w=Math.max(1,rect.width);const h=Math.max(1,rect.height);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);}
+    new ResizeObserver(resizeRenderer).observe(canvas.parentElement);
+    window.addEventListener('resize',resizeRenderer);
+    resizeRenderer();
+
+    const deptSelect=document.getElementById('dept-select');
+    const jobSelect=document.getElementById('job-select');
+    const deptGreeting=document.getElementById('dept-greeting');
+    function populateDepartments(){const allowed=FACTION_DEPARTMENTS_20.filter((d)=>isPrivateView||d.scope==='public');deptSelect.innerHTML=allowed.map((d)=>`<option value="${d.id}">${d.index}. ${d.deptName} (${d.npcTitle})</option>`).join('');syncJobsForSelectedDept();}
+    function syncJobsForSelectedDept(){const dept=FACTION_DEPARTMENTS_20.find((d)=>d.id===deptSelect.value);if(!dept)return;deptGreeting.textContent=`${dept.npcTitle}: "${dept.greeting}"`;jobSelect.innerHTML=dept.jobs.map((j)=>`<option value="${j.id}">${j.title} (${j.payQBC} QBC sim)</option>`).join('');}
+    deptSelect.addEventListener('change',syncJobsForSelectedDept);
+    document.getElementById('btn-focus-dept').addEventListener('click',()=>{const focused=worldSystem.focusOnDepartment(deptSelect.value);if(focused){tour.stopTour();statusReadout.textContent=`Focused: ${focused.deptName}`;}});
+    document.getElementById('btn-assign-job').addEventListener('click',()=>{const dept=FACTION_DEPARTMENTS_20.find((d)=>d.id===deptSelect.value);const job=dept?.jobs.find((j)=>j.id===jobSelect.value);if(dept&&job)document.getElementById('onboarding-status').textContent=`Onboarded to ${dept.deptName} as ${job.title} (Simulated demo assignment).`;});
+
+    function renderPrivatePanels(snap){
+      document.getElementById('sim-metrics').textContent=`Simulated QBC Reserve: ${snap.qbcReserve.toLocaleString()} | Issued (Sim): ${snap.qbcIssued.toLocaleString()} | Card: ${snap.cardStatus}`;
+      document.getElementById('sim-ledger').innerHTML=snap.ledger.slice(0,4).map((tx)=>`<div>• ${tx.id}: ${tx.note} (${tx.amountQBC} QBC)</div>`).join('');
+      const sectorList=document.getElementById('sector-ops-list');
+      sectorList.innerHTML=Object.values(RESEARCH_MANUFACTURING_SECTORS).map((sec)=>{const st=snap.sectors[sec.id]||sec.initialStatus;return `<div class="sector-item"><strong>${sec.code}: ${sec.name}</strong><div class="muted">Machinery: ${st.machineryStatus} | Testing: ${st.testingStatus}</div><div class="muted">Dispatch: ${st.dispatchStatus}</div><div class="btn-row" style="margin-top:6px;"><button type="button" data-focus-sector="${sec.id}">Focus Sector</button><button type="button" data-cycle-sector="${sec.id}">Cycle Sim State</button></div></div>`;}).join('');
+      sectorList.onclick=(e)=>{const focusId=e.target.getAttribute('data-focus-sector');const cycleId=e.target.getAttribute('data-cycle-sector');if(focusId){tour.stopTour();const [x,,z]=worldSystem.getSectorCoords(focusId);const dist=worldSystem.useFullWorldScale?120:8;controls.target.set(x,0,z);camera.position.set(x,dist*.75,z+dist);controls.update();}else if(cycleId)simStore.cycleSectorStatus(cycleId);};
+    }
+
+    function setViewMode(privateMode){isPrivateView=Boolean(privateMode);document.getElementById('btn-public').classList.toggle('active',!isPrivateView);document.getElementById('btn-private').classList.toggle('active',isPrivateView);document.getElementById('private-ops-panel').classList.toggle('hidden',!isPrivateView);document.getElementById('private-sim-panel').classList.toggle('hidden',!isPrivateView);document.getElementById('btn-reset-sim').classList.toggle('hidden',!isPrivateView);tour.setScope(isPrivateView?'private':'public');worldSystem.syncZoneAndProximity({zone:'plaza',includePrivate:isPrivateView});populateDepartments();renderPrivatePanels(simStore.getSnapshot());}
+    document.getElementById('btn-public').addEventListener('click',()=>setViewMode(false));
+    document.getElementById('btn-private').addEventListener('click',()=>setViewMode(true));
+    document.getElementById('btn-scale').addEventListener('click',()=>{const nextFull=!worldSystem.useFullWorldScale;worldSystem.setFullWorldScale(nextFull);tour.setFullWorldScale(nextFull);});
+    document.getElementById('btn-sim-issue').addEventListener('click',()=>{const ok=simStore.simulateIssueQbc(document.getElementById('sim-amount').value,document.getElementById('sim-reason').value);if(!ok)statusReadout.textContent='Simulation issue rejected: enter a valid amount within simulated reserve.';});
+    document.getElementById('btn-reset-sim').addEventListener('click',()=>simStore.resetSimulation());
+    document.getElementById('tour-start').addEventListener('click',()=>tour.startTour(0,false));
+    document.getElementById('tour-prev').addEventListener('click',()=>tour.prevStop());
+    document.getElementById('tour-next').addEventListener('click',()=>tour.nextStop());
+    document.getElementById('tour-auto').addEventListener('click',()=>tour.toggleAutoPlay());
+    document.getElementById('tour-stop').addEventListener('click',()=>tour.stopTour());
+    controls.addEventListener('start',()=>{if(tour.active)tour.stopTour();});
+
+    populateDepartments();
+    renderPrivatePanels(simStore.getSnapshot());
+    worldSystem.syncZoneAndProximity({zone:'plaza',includePrivate:false});
+    const clock=new THREE.Clock();
+    function animate(){requestAnimationFrame(animate);const delta=clock.getDelta();tour.update(delta);worldSystem.update(delta);controls.update();renderer.render(scene,camera);}
+    animate();
+  </script>
+</body>
+</html>
