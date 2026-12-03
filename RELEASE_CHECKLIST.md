@@ -8,7 +8,8 @@
 * **Preview:** https://vumilegabelana-droid.github.io/Quebec-World-V6/founder-mobile.html
 * **Release type:** Demo / 3D test preview, evaluation only
 * **Commercial/storefront status:** **HOLD** — no live checkout, storefront activation, or retail launch
-* **Prior candidate reference:** `161fdf80803d2e76af2590eba440dce79891b848` — not independently confirmed as the deployed commit
+* **Prior candidate reference:** `161fdf80803d2e76af2590eba440dce79891b848` — not independently confirmed as deployed
+* **Jozi scene integration commit:** `ad7cd4c59d69bc973eebc34ba6037577e4d322e3`
 * **Chief Engineer demo-scope sign-off:** Vumile Vincent Gabelana, Founder and CEO / Chief Engineer
 * **Sign-off reference/date:** `CE-SIGNOFF-V6.0.0-DEMO1-20261202` / `2026-12-02`
 * **Assurance Receipt:** N/A — Demo-Only 3D Preview
@@ -24,22 +25,19 @@
 - [ ] Verify the commit deployed to GitHub Pages for `founder-mobile.html`.
 - [ ] Confirm the deployed page contains the intended build and no unexpected commercial/checkout flow.
 - [ ] Confirm demo mode and live checkout/real-money settlement remain disabled.
-- [ ] Wire and test the horizontal collision helper and interior/mode/device interactions.
-- [x] Desktop browser verification reported by release owner; details below. Not independently reproduced by repository tooling.
-- [x] Mobile browser verification reported by release owner; details below. Not independently reproduced by repository tooling.
+- [ ] Independently verify Jozi raycast integration and scene behavior on commit `ad7cd4c`.
+- [ ] Wire and test horizontal collision and interior/mode/device interactions.
+- [x] Owner-reported desktop and mobile checks for the Jozi-integrated commit recorded below; not independently reproduced.
 - [ ] Record 48-hour and 72-hour watch observations and `FB-001+` feedback.
 
-## Gate 5 — Mobile & Desktop Verification Log
+## Gate 5 — Mobile & Desktop Verification Log (`ad7cd4c` on `main`)
 
-Results below were supplied by the release owner. They are recorded as reported and have not been independently reproduced in this environment.
+**Verification status:** Owner-reported — not independently reproduced. Live deployment at the preview URL and `v6.0.0-demo1` tag/deployment verification remain pending independent confirmation. Commercial / Storefront Status: **HOLD**.
 
-### Desktop
+- **Desktop Check (2026-12-03 12:12 SAST — Owner-Reported, Not Independently Reproduced):** Browser/OS: Desktop browser (to be filled) | WebGL Context: Pass (owner-reported) | Console & Network Errors: None (owner-reported) | Gameplay & Inspector (Jozi Start view, Jozi buildings/readout, Grid/Landmark pickers, movement, wall collision, camera states, device inspector): Pass (owner-reported; commercial HOLD)
+- **Mobile Check (2026-12-03 12:12 SAST — Owner-Reported, Not Independently Reproduced):** Browser/OS: Mobile browser (to be filled) | WebGL Context: Pass (owner-reported) | Console & Network Errors: None (owner-reported) | Layout, Assets & Controls (Jozi buildings/readout, Grid/Landmark pickers, viewport/safe areas, touch gestures): Pass (owner-reported; commercial HOLD)
 
-- **Check (2026-12-03 12:15 SAST):** Browser/OS: Chrome on macOS/Windows | WebGL Context: Pass | Console & Network Errors: None reported | Gameplay & Inspector (movement, wall collision, camera states, device inspector): Pass reported
-
-### Mobile
-
-- **Check (2026-12-03 12:30 SAST):** Browser/OS: Safari on iOS / Chrome on Android | WebGL Context: Pass | Console & Network Errors: None reported | Layout, Assets & Controls: Pass reported
+Earlier owner-reported checks (2026-12-03 12:15 SAST desktop and 12:30 SAST mobile) refer to an earlier candidate and are not evidence of testing this Jozi integration commit.
 
 ## Browser helper
 
