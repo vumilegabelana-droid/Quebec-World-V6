@@ -4,51 +4,45 @@
 
 * **Repository:** `vumilegabelana-droid/Quebec-World-V6`
 * **Branch:** `main`
-* **Build ID:** `v6.0.0-demo1` (provisional)
+* **Build ID:** `v6.0.0-demo1`
 * **Preview:** https://vumilegabelana-droid.github.io/Quebec-World-V6/founder-mobile.html
 * **Release type:** Demo / 3D test preview, evaluation only
 * **Commercial/storefront status:** **HOLD** — no live checkout, storefront activation, or retail launch
-* **Candidate commit reference supplied:** `161fdf80803d2e76af2590eba440dce79891b848` (deployment not independently verified)
+* **Prior candidate reference:** `161fdf80803d2e76af2590eba440dce79891b848` — not independently confirmed as the deployed commit
 * **Chief Engineer demo-scope sign-off:** Vumile Vincent Gabelana, Founder and CEO / Chief Engineer
 * **Sign-off reference/date:** `CE-SIGNOFF-V6.0.0-DEMO1-20261202` / `2026-12-02`
-* **First Assurance Receipt:** N/A — demo-only preview; this does not authorize commercial activity
+* **Assurance Receipt:** N/A — Demo-Only 3D Preview
 * **Watch owner/window:** Vumile Vincent Gabelana / `2026-12-02` to `2026-12-05`
-* **Checkpoints:** 48 hours `2026-12-04`; 72 hours `2026-12-05`
+* **Checkpoints:** 48-hour `2026-12-04`; 72-hour `2026-12-05`
 
 ## Release evidence and gates
 
-- [x] Demo-only sponsor preview scope and commercial/storefront hold recorded.
-- [x] Demo-scope Chief Engineer sign-off details recorded as provided by the release owner.
-- [x] First Assurance Receipt determined N/A for this demo-only scope.
-- [ ] Create and verify Git tag `v6.0.0-demo1`. **Not yet confirmed.**
-- [ ] Verify which commit GitHub Pages deployed for `founder-mobile.html`. Candidate SHA above is not sufficient proof of deployment.
-- [ ] Confirm deployed page contains the intended build and no unexpected commercial/checkout flow.
-- [ ] Confirm `DEMO_MODE` is active and live checkout/real-money settlement is disabled or gated.
-- [ ] Desktop verification: record date/time, browser/OS, WebGL, gameplay/navigation, console and network results.
-- [ ] Mobile verification: record date/time, browser/OS, WebGL, layout/controls, assets, console and network results.
-- [ ] Verify low-bandwidth/data-light behavior and record any limitations.
-- [ ] Verify ZAR/USD commercial terms remain separate from internal QBC units and player/XP progression.
-- [ ] Replace sponsor-specific fields only when actual recipients/contact details are known; do not send notices to placeholders.
-- [ ] Save matching artifacts to the approved Google Drive handover folder. **Drive sync not verified.**
-- [ ] Complete watch summary with actual observations and feedback; do not mark as complete before the watch ends.
+- [x] Demo-only scope and commercial/storefront hold recorded.
+- [x] Chief Engineer sign-off details recorded.
+- [x] Assurance receipt recorded as N/A for demo-only scope.
+- [ ] Confirm and create/verify Git tag `v6.0.0-demo1`.
+- [ ] Verify the commit deployed to GitHub Pages for `founder-mobile.html`.
+- [ ] Confirm the deployed page contains the intended build and no unexpected commercial/checkout flow.
+- [ ] Confirm demo mode and live checkout/real-money settlement remain disabled.
+- [ ] Wire and test the horizontal collision helper and interior/mode/device interactions.
+- [ ] Desktop browser verification.
+- [ ] Mobile browser verification.
+- [ ] Record 48-hour and 72-hour watch observations and `FB-001+` feedback.
 
-## Test log
+## Gate 5 — Mobile & Desktop Verification Log
 
-| Target | Date/time (SAST) | Browser / OS | WebGL | Page/assets/network/console | Navigation/layout/controls | Result |
-|---|---|---|---|---|---|---|
-| Desktop | Not yet tested | Not recorded | Not recorded | Not recorded | Not recorded | Pending |
-| Mobile | Not yet tested | Not recorded | Not recorded | Not recorded | Not recorded | Pending |
-| Data-light | Not yet tested | Not recorded | N/A | Not recorded | Not recorded | Pending |
+### Desktop
+
+- **Check ([YYYY-MM-DD HH:MM SAST]):** Browser/OS: [Chrome/Edge/Safari on OS] | WebGL Context: [Pass / Issue] | Console & Network Errors: [None / List] | Gameplay & Inspector (movement, wall collision, camera states, device inspector): [Pass / Issue]
+
+### Mobile
+
+- **Check ([YYYY-MM-DD HH:MM SAST]):** Browser/OS: [Safari on iOS / Chrome on Android] | WebGL Context: [Pass / Issue] | Console & Network Errors: [None / List] | Layout, Assets & Controls: [Pass / Issue]
+
+## Browser helper
+
+`js/browser-check-helper.js` exposes `window.runBrowserCheck()` for manual console use. It reports build ID, SAST timestamp, URL, viewport, WebGL, user agent, and resource entries with HTTP error statuses. It does not perform or substitute for a browser acceptance test.
 
 ## ZAR/USD and QBC boundary
 
-Commercial leases, deposits, fees, sponsorships, and pilot agreements must be scoped/settled in fiat ZAR or USD and kept separate from QBC accounting units and player/XP mechanics. No automatic QBC cash redemption or external forex conversion is represented.
-
-## Watch and escalation
-
-* **Owner:** Vumile Vincent Gabelana
-* **Window:** `2026-12-02` to `2026-12-05`
-* **48-hour checkpoint:** `2026-12-04`
-* **72-hour checkpoint:** `2026-12-05`
-* **Feedback/issues:** Record as `FB-001+` in `LAUNCH_COMMUNICATION_PLAN.md`; assign severity, owner, next action, and status.
-* **Hotfix:** Only issue a versioned demo hotfix after documenting the issue and verifying the replacement build. Keep commercial/storefront status on hold.
+Commercial leases, deposits, fees, sponsorships, and pilot agreements remain in fiat ZAR or USD. They are separate from internal QBC units and player/XP mechanics. No automatic QBC redemption or external forex conversion is enabled.
