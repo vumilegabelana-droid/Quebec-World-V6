@@ -1,10 +1,500 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#071522"><title>QUEBEC WORLD V6 — Unified 3D World</title><style>html,body{margin:0;height:100%;overflow:hidden;background:#071522;color:#eef7ff;font:14px system-ui,sans-serif}#scene{position:fixed;inset:0}.hud{position:fixed;z-index:1;pointer-events:none;inset:0}.panel{pointer-events:auto;background:#071827dc;border:1px solid #9bc6dc55;border-radius:13px;padding:11px 13px;backdrop-filter:blur(10px);box-shadow:0 8px 26px #0005}.brand{position:absolute;top:12px;left:12px}.brand strong{color:#83d7ee;letter-spacing:.08em}.brand h1{font-size:18px;margin:4px 0}.brand a{color:#a7e4f2}.side{position:absolute;right:12px;top:12px;width:min(230px,48vw);display:grid;gap:7px}.side h2{font-size:13px;margin:0}.side button,.bottom button{padding:9px;border:1px solid #557489;border-radius:8px;background:#102b3e;color:white;text-align:left}.side button.active{background:#14546a}.info{position:absolute;left:12px;bottom:12px;max-width:min(360px,calc(100vw - 24px));font-size:12px;color:#c6d7e2}.bottom{position:absolute;left:12px;top:78px;display:flex;gap:6px}.hint{position:absolute;right:12px;bottom:12px;font-size:11px;color:#d0dfeb;background:#081521c9;padding:7px 10px;border-radius:20px}@media(max-width:600px){.brand h1{font-size:15px}.side{top:auto;bottom:62px;width:165px}.side button{padding:7px;font-size:11px}.bottom{top:76px}.hint{display:none}.info{max-width:calc(100vw - 190px);font-size:10px}}</style></head><body><div id="scene"></div><div class="hud"><div class="panel brand"><strong>QUEBEC WORLD V6 · DEVELOPMENT PREVIEW</strong><h1>Unified 3D World</h1><a href="index.html">← Module launcher</a></div><div class="panel bottom"><button id="reset">Reset view</button><button id="labels">Hide labels</button></div><div class="panel side"><h2>Explore modules</h2><button class="active" data-view="national">National network</button><button data-view="jhb">Johannesburg & airport</button><button data-view="durban">Durban coast</button><button data-view="transport">Transport corridors</button></div><div id="info" class="panel info">Procedural schematic preview. Drag to orbit; pinch or scroll to zoom. Geometry is illustrative and not a production city model.</div><div class="hint">Drag to orbit · Scroll / pinch to zoom</div></div><script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';import{OrbitControls}from'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';const mount=document.querySelector('#scene'),scene=new THREE.Scene();scene.background=new THREE.Color(0x91b9c8);scene.fog=new THREE.Fog(0x91b9c8,220,650);const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,1400);camera.position.set(20,190,255);const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;mount.appendChild(renderer.domElement);const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.target.set(0,0,0);controls.maxPolarAngle=Math.PI*.49;controls.minDistance=40;controls.maxDistance=650;scene.add(new THREE.HemisphereLight(0xe7f7ff,0x465765,2));const sun=new THREE.DirectionalLight(0xfff1d5,2);sun.position.set(-100,180,100);sun.castShadow=true;scene.add(sun);const world=new THREE.Group();scene.add(world);const mat=(c,r=.8)=>new THREE.MeshStandardMaterial({color:c,roughness:r});const M={land:mat(0x829c80),water:mat(0x347f9b,.35),road:mat(0x303c46),rail:mat(0xe8c66a),concrete:mat(0xc1c9c8),glass:mat(0x83b8c9,.25),gold:mat(0xe8b34b),green:mat(0x49845b),white:mat(0xf0f1e9),dark:mat(0x233541),sand:mat(0xd4bd8b)};function box(parent,x,y,z,w,h,d,m){let o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y+h/2,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}const groups={national:new THREE.Group(),jhb:new THREE.Group(),durban:new THREE.Group(),transport:new THREE.Group()};Object.values(groups).forEach(g=>world.add(g));const labelSprites=[];function label(text,x,y,z){let c=document.createElement('canvas');c.width=512;c.height=100;let q=c.getContext('2d');q.fillStyle='rgba(245,251,251,.94)';q.beginPath();q.roundRect(4,4,504,92,18);q.fill();q.fillStyle='#122b37';q.font='bold 34px system-ui';q.textAlign='center';q.fillText(text,256,64);let s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true}));s.position.set(x,y,z);s.scale.set(48,9,1);groups.national.add(s);labelSprites.push(s);return s}const land=new THREE.Mesh(new THREE.CylinderGeometry(150,160,5,64),M.land);land.scale.set(1.05,1,1.35);land.position.y=-3;groups.national.add(land);const sea=new THREE.Mesh(new THREE.CircleGeometry(270,64),M.water);sea.rotation.x=-Math.PI/2;sea.position.y=-6;groups.national.add(sea);const cities={jhb:{name:'JOHANNESBURG',p:new THREE.Vector3(12,0,-72),color:0x3e8fb2},cpt:{name:'CAPE TOWN',p:new THREE.Vector3(-105,0,78),color:0x3f9a79},dbn:{name:'DURBAN',p:new THREE.Vector3(112,0,45),color:0xd29a42}};for(let [id,c] of Object.entries(cities)){let g=new THREE.Group();g.position.copy(c.p);groups.national.add(g);let base=new THREE.Mesh(new THREE.CylinderGeometry(13,16,2,24),mat(c.color));base.position.y=1;g.add(base);for(let i=0;i<9;i++){let x=(i%3-1)*9,z=(Math.floor(i/3)-1)*9,h=9+(i*11%27);box(g,x,2,z,5,h,5,i%2?M.glass:M.concrete)}box(g,0,2,19,17,5,9,M.white);box(g,0,.2,34,8,.35,32,M.road);label(c.name,c.p.x,34,c.p.z)}function tube(group,a,b,color,r=1.5,lift=3){let curve=new THREE.QuadraticBezierCurve3(a,new THREE.Vector3((a.x+b.x)/2,lift,(a.z+b.z)/2+12),b);let mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,70,r,7,false),mat(color));group.add(mesh)}for(let [a,b] of [['jhb','dbn'],['jhb','cpt'],['cpt','dbn']]){tube(groups.transport,cities[a].p.clone().add(new THREE.Vector3(0,1,0)),cities[b].p.clone().add(new THREE.Vector3(0,1,0)),0x303c46,2,4);tube(groups.transport,cities[a].p.clone().add(new THREE.Vector3(0,3,4)),cities[b].p.clone().add(new THREE.Vector3(0,3,4)),0xe8b34b,.8,6)}
-// Johannesburg district and conceptual international airport
-const airportOrigin=new THREE.Vector3(-225,0,-145);for(let i=0;i<25;i++){let x=-90+(i%5)*22,z=-75+Math.floor(i/5)*25,h=18+((i*17)%48);box(groups.jhb,x,0,z,10,h,11,mat([0x526d7e,0x7e9298,0x394f63][i%3]));}box(groups.jhb,-225,-.1,-145,200,.25,160,M.land);for(let z of [-31,31]){box(groups.jhb,-225,.1,-145+z,178,.2,20,M.dark);for(let x=-300;x<-145;x+=20)box(groups.jhb,x,.23,-145+z,8,.04,.5,M.white)}box(groups.jhb,-225,1,-42,92,16,24,M.glass);box(groups.jhb,-225,17,-42,96,1.5,27,M.gold);box(groups.jhb,-110,0,-120,42,13,28,M.concrete);label('JOZI · CBD / AIRPORT',-120,54,-120);
-// Durban port/industrial/coast concepts
-box(groups.durban,112,-1,45,220,1,190,M.land);box(groups.durban,207,-.2,40,70,.7,210,M.water);box(groups.durban,154,0,80,40,.8,40,M.water);for(let i=0;i<8;i++){let x=40+i*9;box(groups.durban,x,0,-66,8,.5,29,M.concrete);box(groups.durban,x,1,-48,1,20,1,M.gold);box(groups.durban,x+5,20,-48,12,1,1,M.gold)}for(let i=0;i<12;i++){let x=70+(i%4)*15,z=5+Math.floor(i/4)*15,h=12+(i*9%30);box(groups.durban,x,0,z,8,h,8,i%2?M.glass:M.concrete)}for(let i=0;i<7;i++)box(groups.durban,188,0,10+i*13,12,14+(i%3)*3,9,M.white);label('DURBAN PORT & COAST',145,42,70);
-// Airport terminal, tower, apron and parking are a schematic concept
-box(groups.jhb,-225,.1,-79,132,.18,42,M.concrete);box(groups.jhb,-225,1,-42,92,16,24,M.glass);box(groups.jhb,-225,17,-42,96,1.5,27,M.gold);box(groups.jhb,-150,0,-41,9,35,9,M.concrete);box(groups.jhb,-150,35,-41,15,7,15,M.glass);
-const info=document.querySelector('#info'),descs={national:'Three-city overview: Johannesburg, Cape Town, and Durban are represented as schematic hubs. This is not a geographic map.',jhb:'Johannesburg CBD and a conceptual international airport district. Runways, terminal, access and buildings are illustrative, not surveyed or aviation-engineered.',durban:'Durban coastal blockout: port, cranes, industrial buildings, waterfront and hotel district. Geometry is schematic.',transport:'Toggle-able national road and rail concepts connect the three city hubs. No live routing, timetable, ticketing, or freight service is connected.'};function show(k){for(let [id,g]of Object.entries(groups))g.visible=id==='national'||id===k;info.textContent=descs[k];document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===k));let target=k==='jhb'?new THREE.Vector3(-100,0,-95):k==='durban'?new THREE.Vector3(125,0,45):new THREE.Vector3(0,0,0);controls.target.copy(target);camera.position.copy(target.clone().add(new THREE.Vector3(90,130,165)))}document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.view)));document.querySelector('#reset').onclick=()=>{show('national');camera.position.set(20,190,255)};let shown=true;document.querySelector('#labels').onclick=e=>{shown=!shown;labelSprites.forEach(s=>s.visible=shown);e.currentTarget.textContent=shown?'Hide labels':'Show labels'};addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}animate();
-</script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#071426" />
+  <title>Quebec World V6 — Unified World Prototype</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #071426;
+      --panel: #10243d;
+      --panel-2: #17314e;
+      --line: #294561;
+      --gold: #d8b765;
+      --green: #00ff88;
+      --muted: #aebed0;
+      --text: #f5f7fb;
+      --cyan: #7dd3fc;
+      --warning-bg: #2c200b;
+      --warning-border: #8a6424;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    button, select, input { font: inherit; color: var(--text); background: var(--panel-2); border: 1px solid var(--line); border-radius: 7px; padding: 7px 10px; }
+    button { cursor: pointer; }
+    button:hover, select:focus, input:focus { border-color: var(--green); outline: none; }
+    button.active { background: var(--gold); border-color: var(--gold); color: var(--bg); font-weight: 700; }
+    button:disabled { opacity: .55; cursor: not-allowed; }
+    .prototype-banner { padding: 9px 14px; display: flex; flex-wrap: wrap; gap: 6px 16px; justify-content: space-between; background: var(--warning-bg); border-bottom: 1px solid var(--warning-border); color: #f6dfad; font-size: 12px; }
+    .topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; background: #091a2d; border-bottom: 1px solid var(--line); }
+    .brand { font-weight: 750; letter-spacing: .02em; }
+    .toolbar, .button-row { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(300px, .85fr); min-height: calc(100vh - 100px); }
+    .stage { position: relative; min-width: 0; min-height: 480px; height: calc(100vh - 100px); background: #050d18; }
+    #scene-canvas { display: block; width: 100%; height: 100%; }
+    .stage-hud { position: absolute; left: 12px; right: 12px; bottom: 12px; display: grid; gap: 8px; padding: 10px 12px; border: 1px solid rgba(125, 211, 252, .25); border-radius: 10px; background: rgba(7, 20, 38, .88); backdrop-filter: blur(8px); }
+    .hud-title { font-weight: 700; color: var(--gold); }
+    .sidebar { min-width: 0; max-height: calc(100vh - 100px); overflow: auto; display: flex; flex-direction: column; gap: 12px; padding: 12px; border-left: 1px solid var(--line); }
+    .card { padding: 13px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+    .card h2, .card h3 { margin: 0 0 7px; font-size: 14px; color: var(--gold); }
+    .muted { color: var(--muted); font-size: 12px; }
+    .row { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+    .row > select, .row > input[type="text"] { min-width: 0; flex: 1; }
+    .card + .card { margin-top: 0; }
+    .status { color: var(--cyan); font-size: 12px; }
+    .sector-item, .ledger-item { padding: 9px 0; border-top: 1px solid var(--line); }
+    .sector-item:first-child, .ledger-item:first-child { border-top: 0; }
+    .ledger-list { max-height: 150px; overflow: auto; }
+    .notice { min-height: 1.4em; margin-top: 7px; color: var(--green); font-size: 12px; }
+    .hidden { display: none !important; }
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+      .stage { height: min(68vh, 700px); min-height: 390px; }
+      .sidebar { max-height: none; border-left: 0; border-top: 1px solid var(--line); }
+    }
+    @media (max-width: 480px) {
+      .prototype-banner, .topbar { padding-left: 10px; padding-right: 10px; }
+      .stage-hud { left: 7px; right: 7px; bottom: 7px; }
+      .stage { min-height: 360px; }
+    }
+  </style>
+  <script type="importmap">
+    {"imports":{"three":"https://unpkg.com/three@0.168.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.168.0/examples/jsm/"}}
+  </script>
+</head>
+<body>
+  <div class="prototype-banner" role="note">
+    <span><strong>PROTOTYPE / SIMULATION ONLY:</strong> Public and simulated Founder views. No authentication, private data, live ledger, or real-money functions.</span>
+    <span id="status-readout" class="status" aria-live="polite">Initializing world…</span>
+  </div>
+  <header class="topbar">
+    <div class="brand">QUEBEC WORLD V6 <span class="muted">— Unified World Prototype</span></div>
+    <div class="toolbar" aria-label="World controls">
+      <button id="btn-public" class="active" type="button" aria-pressed="true">Public View</button>
+      <button id="btn-private" type="button" aria-pressed="false">Founder View (Simulated)</button>
+      <button id="btn-scale" type="button">Grid: 5120 × 5120</button>
+      <label class="muted" for="beach-select">Terrain</label>
+      <select id="beach-select" aria-label="Terrain and beach preset">
+        <option value="narrow">Narrow shore</option><option value="default" selected>Default shore</option><option value="wide">Wide shore</option>
+      </select>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="stage" aria-label="Interactive Quebec World 3D scene">
+      <canvas id="scene-canvas" aria-label="Three dimensional world. Drag to orbit and scroll to zoom."></canvas>
+      <div class="stage-hud">
+        <div><div id="tour-title" class="hud-title">Quebec World — Public Overview</div><div id="tour-summary" class="muted">Explore the land, shoreline, lake, river, sectors, and optional NPC models.</div></div>
+        <div class="button-row" aria-label="World tour controls">
+          <button id="tour-prev" type="button">Previous stop</button><button id="tour-start" type="button">Start tour</button><button id="tour-next" type="button">Next stop</button><button id="tour-auto" type="button">Auto-play</button><button id="tour-stop" type="button">Exit tour</button><button id="air-tour" type="button">Air tour: next</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="sidebar">
+      <section class="card">
+        <h2>Public World</h2>
+        <p class="muted">A schematic 8×8 world (640 units per region), with generated terrain and hydrology. Sector operations and QBC below are simulated interface demonstrations only.</p>
+        <div class="row" style="margin-top:9px"><span class="muted">View:</span><strong id="scope-label">Public</strong><span class="muted">• 3D controls are local to this page.</span></div>
+      </section>
+
+      <section class="card">
+        <h2>Faction onboarding &amp; jobs (20 departments)</h2>
+        <div class="row"><select id="dept-select" aria-label="Department"></select><button id="focus-dept" type="button">Focus NPC</button></div>
+        <p id="dept-greeting" class="muted" style="margin:8px 0"></p>
+        <div class="row"><select id="job-select" aria-label="Prototype job"></select><button id="assign-job" type="button">Onboard (sim)</button></div>
+        <div id="onboarding-status" class="notice" aria-live="polite">No simulated assignment yet.</div>
+      </section>
+
+      <section id="public-info" class="card">
+        <h2>Public notice</h2>
+        <p class="muted">QBC is shown only as a fictional in-game unit. It has no real-world monetary value, cash redemption, external forex, or live banking connection. Do not enter credentials or sensitive information.</p>
+      </section>
+
+      <section id="private-ops" class="card hidden">
+        <h2>Sector Alpha–Delta operations (simulated)</h2>
+        <div id="sector-ops-list"></div>
+      </section>
+
+      <section id="private-sim" class="card hidden">
+        <h2>QBC &amp; ledger controls (client-side simulation)</h2>
+        <p class="muted">State exists only in this page's memory and resets on reload. These controls do not issue real funds or change a real account.</p>
+        <div id="sim-metrics" class="row" style="margin:9px 0"></div>
+        <div class="row"><input id="sim-amount" type="number" min="0.01" step="0.01" value="250" aria-label="Simulated QBC amount" style="width:105px"><input id="sim-reason" type="text" value="Prototype demo entry" aria-label="Simulation note"><button id="sim-issue" type="button">Record (sim)</button></div>
+        <div class="row" style="margin-top:8px"><label class="muted" for="card-state">Mock card state</label><select id="card-state"><option>ACTIVE</option><option>SUSPENDED</option><option>BLOCKED</option></select><button id="reset-sim" type="button">Reset simulation</button></div>
+        <div id="sim-notice" class="notice" aria-live="polite"></div>
+        <div id="sim-ledger" class="ledger-list muted" aria-label="Simulated ledger"></div>
+      </section>
+    </aside>
+  </main>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { WORLD_SCALE, RESEARCH_MANUFACTURING_SECTORS, FACTION_DEPARTMENTS_20 } from './src/world/worldConfig.js';
+    import { FullWorldMapSystem } from './src/world/fullMapBuilder.js';
+    import { WorldTourController } from './src/world/worldTourController.js';
+    import { SimStateStore } from './src/governance/simStateStore.js';
+
+    const $ = (id) => document.getElementById(id);
+    const canvas = $('scene-canvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x071426);
+    const camera = new THREE.PerspectiveCamera(55, 1, 0.2, 14000);
+    camera.position.set(260, 260, 440);
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.target.set(0, 0, 0);
+
+    let isPrivateView = false;
+    let beachPreset = 'default';
+    let airIndex = 0;
+    let airFlight = null;
+    let tour;
+    let worldSystem;
+    let simStore;
+    let terrainGroup;
+    let sectorBuildings;
+    let waterSurface = null;
+    let waterBaseY = 0;
+
+    function setStatus(message) { $('status-readout').textContent = message; }
+    function disposeGroup(group) {
+      while (group.children.length) {
+        const child = group.children[0];
+        group.remove(child);
+        child.traverse((obj) => {
+          if (!obj.isMesh) return;
+          obj.geometry?.dispose();
+          if (Array.isArray(obj.material)) obj.material.forEach((material) => material.dispose());
+          else obj.material?.dispose();
+        });
+      }
+    }
+
+    const BEACH = {
+      narrow: { terrace: 2.2, strength: 0.35, sand: 1.0 },
+      default: { terrace: 5.5, strength: 0.78, sand: 2.2 },
+      wide: { terrace: 10.5, strength: 0.9, sand: 4.6 }
+    };
+    function worldScale() { return worldSystem?.useFullWorldScale ? 1 : WORLD_SCALE.demoGridSize / WORLD_SCALE.totalSize; }
+    function lakeFactor(x, z, s) {
+      const radius = 240 * s;
+      const distance = Math.hypot(x, z - 420 * s);
+      return 1 - THREE.MathUtils.smoothstep(distance, radius * 0.65, radius * 1.35);
+    }
+    function riverCenter(x, s) {
+      const amp = 260 * s;
+      const freq = 0.0022 / s;
+      return 220 * s + Math.sin(x * freq) * amp + Math.cos(x * freq * 0.5) * amp * 0.35;
+    }
+    function riverFactor(x, z, s) {
+      const halfWidth = 55 * s;
+      return 1 - THREE.MathUtils.smoothstep(Math.abs(z - riverCenter(x, s)), halfWidth, halfWidth + 140 * s);
+    }
+    function terrainHeight(x, z, s, shore) {
+      const seaY = -4 * s;
+      const lakeY = -1.5 * s;
+      let height = (Math.sin(x * 0.0045) * Math.cos(z * 0.0045) * 28 + Math.sin((x + z) * 0.011) * 4.2) * s;
+      height *= THREE.MathUtils.smoothstep(Math.hypot(x, z), 220 * s, 484 * s);
+      const lf = lakeFactor(x, z, s);
+      const rf = riverFactor(x, z, s);
+      const waterY = lf > 0.25 && lf >= rf ? lakeY : rf > 0.25 ? -2 * s : seaY;
+      const band = shore.terrace * s * (lf > 0.1 ? 1.25 : 1);
+      const diff = height - waterY;
+      if (Math.abs(diff) < band && band > 0) {
+        const close = 1 - THREE.MathUtils.smoothstep(Math.abs(diff), 0, band);
+        height = THREE.MathUtils.lerp(height, waterY + diff * 0.15, close * shore.strength);
+      }
+      if (lf > 0) height = THREE.MathUtils.lerp(height, lakeY - 11 * s, lf);
+      if (rf > 0) height = THREE.MathUtils.lerp(height, -2 * s - 8 * s, rf);
+      return height;
+    }
+    function vertexColor(x, z, y, normalY, s, shore) {
+      const lf = lakeFactor(x, z, s);
+      const rf = riverFactor(x, z, s);
+      const waterY = lf > 0.25 && lf >= rf ? -1.5 * s : rf > 0.25 ? -2 * s : -4 * s;
+      const relative = y - waterY;
+      const sandTop = shore.sand * s * (lf > 0.1 ? 1.25 : 1);
+      const sandBottom = -0.6 * s;
+      const sand = new THREE.Color(0xd6c28b);
+      const grass = new THREE.Color(0x2d6a3e);
+      const rock = new THREE.Color(0x5c6773);
+      const bed = new THREE.Color(0x163847);
+      let color;
+      if (relative < sandBottom) color = bed.clone().lerp(sand, THREE.MathUtils.smoothstep(relative, -4 * s, sandBottom) * 0.45);
+      else if (relative <= sandTop) color = sand.clone().lerp(grass, THREE.MathUtils.smoothstep(relative, sandTop * 0.72, sandTop));
+      else if (relative < 14 * s) color = grass.clone();
+      else color = grass.clone().lerp(rock, THREE.MathUtils.smoothstep(relative, 12 * s, 26 * s));
+      const slope = THREE.MathUtils.smoothstep(1 - THREE.MathUtils.clamp(normalY, 0, 1), 0.22, 0.48) * 0.65;
+      return color.lerp(rock, slope);
+    }
+
+    function buildTerrain() {
+      if (!terrainGroup || !sectorBuildings || !worldSystem) return;
+      disposeGroup(terrainGroup);
+      disposeGroup(sectorBuildings);
+      const s = worldScale();
+      const span = WORLD_SCALE.totalSize * s;
+      const shore = BEACH[beachPreset] || BEACH.default;
+      const segments = worldSystem.useFullWorldScale ? 160 : 64;
+      const landGeometry = new THREE.PlaneGeometry(span, span, segments, segments);
+      landGeometry.rotateX(-Math.PI / 2);
+      const positions = landGeometry.attributes.position;
+      for (let i = 0; i < positions.count; i++) positions.setY(i, terrainHeight(positions.getX(i), positions.getZ(i), s, shore));
+      landGeometry.computeVertexNormals();
+      const normals = landGeometry.attributes.normal;
+      const colors = new Float32Array(positions.count * 3);
+      for (let i = 0; i < positions.count; i++) {
+        const color = vertexColor(positions.getX(i), positions.getZ(i), positions.getY(i), normals.getY(i), s, shore);
+        colors[i * 3] = color.r; colors[i * 3 + 1] = color.g; colors[i * 3 + 2] = color.b;
+      }
+      landGeometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      const land = new THREE.Mesh(landGeometry, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 }));
+      land.name = 'terrain-land';
+      terrainGroup.add(land);
+
+      const seaGeometry = new THREE.PlaneGeometry(span * 1.4, span * 1.4);
+      seaGeometry.rotateX(-Math.PI / 2);
+      waterBaseY = -4 * s;
+      waterSurface = new THREE.Mesh(seaGeometry, new THREE.MeshStandardMaterial({ color: 0x0b4f6c, transparent: true, opacity: 0.72, roughness: 0.25, depthWrite: false }));
+      waterSurface.position.y = waterBaseY;
+      terrainGroup.add(waterSurface);
+
+      const lake = new THREE.Mesh(new THREE.CircleGeometry(240 * s * 1.05, 48), new THREE.MeshStandardMaterial({ color: 0x168aad, transparent: true, opacity: 0.78, roughness: 0.2, depthWrite: false }));
+      lake.rotation.x = -Math.PI / 2;
+      lake.position.set(0, -1.5 * s, 420 * s);
+      terrainGroup.add(lake);
+
+      const riverPositions = [];
+      const riverIndices = [];
+      const riverSegments = worldSystem.useFullWorldScale ? 144 : 64;
+      const riverHalfWidth = 55 * s * 1.35;
+      for (let i = 0; i <= riverSegments; i++) {
+        const x = -span / 2 + i / riverSegments * span;
+        const centerZ = riverCenter(x, s);
+        riverPositions.push(x, -2 * s, centerZ - riverHalfWidth, x, -2 * s, centerZ + riverHalfWidth);
+        if (i < riverSegments) {
+          const base = i * 2;
+          riverIndices.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+        }
+      }
+      const riverGeometry = new THREE.BufferGeometry();
+      riverGeometry.setAttribute('position', new THREE.Float32BufferAttribute(riverPositions, 3));
+      riverGeometry.setIndex(riverIndices);
+      riverGeometry.computeVertexNormals();
+      terrainGroup.add(new THREE.Mesh(riverGeometry, new THREE.MeshStandardMaterial({ color: 0x168aad, transparent: true, opacity: 0.8, roughness: 0.2, side: THREE.DoubleSide, depthWrite: false })));
+
+      // Region boundary lines visualize the configured 8×8, 640-unit layout.
+      const regionLines = new THREE.Group();
+      regionLines.name = 'region-boundaries';
+      const half = span / 2;
+      const regionSize = WORLD_SCALE.regionSize * s;
+      const lineMaterial = new THREE.LineBasicMaterial({ color: 0x8aa4b8, transparent: true, opacity: 0.24 });
+      for (let i = 0; i <= WORLD_SCALE.regionCountX; i++) {
+        const p = -half + i * regionSize;
+        const vertical = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(p, 0.08 * s, -half), new THREE.Vector3(p, 0.08 * s, half)]);
+        const horizontal = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-half, 0.08 * s, p), new THREE.Vector3(half, 0.08 * s, p)]);
+        regionLines.add(new THREE.Line(vertical, lineMaterial), new THREE.Line(horizontal, lineMaterial));
+      }
+      terrainGroup.add(regionLines);
+
+      // Sector landmarks complement the map-system pads. Private sectors are visually muted in Public View.
+      for (const [key, sector] of Object.entries(RESEARCH_MANUFACTURING_SECTORS)) {
+        const [x, , z] = worldSystem.getSectorCoords(key);
+        const y = Math.max(terrainHeight(x, z, s, shore), 1.5 * s);
+        const locked = !isPrivateView;
+        const color = locked ? 0x64748b : sector.color;
+        const pad = new THREE.Mesh(new THREE.CylinderGeometry(48 * s, 54 * s, 4 * s, 20), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 }));
+        pad.position.set(x, y + 2 * s, z);
+        const tower = new THREE.Mesh(new THREE.BoxGeometry(28 * s, 48 * s, 28 * s), new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: locked ? 0.08 : 0.24 }));
+        tower.position.set(x, y + 28 * s, z);
+        tower.userData.sectorId = sector.id;
+        sectorBuildings.add(pad, tower);
+      }
+
+      scene.fog = new THREE.FogExp2(0x071426, worldSystem.useFullWorldScale ? 0.00032 : 0.022);
+    }
+
+    function renderPrivatePanels(snapshot) {
+      if (!snapshot) return;
+      $('sim-metrics').textContent = `Reserve (sim): ${snapshot.qbcReserve.toLocaleString('en-US', { minimumFractionDigits: 2 })} QBC · Issued (sim): ${snapshot.qbcIssued.toLocaleString('en-US', { minimumFractionDigits: 2 })} QBC · Mock card: ${snapshot.cardStatus}`;
+      $('card-state').value = snapshot.cardStatus;
+      $('sim-ledger').innerHTML = snapshot.ledger.slice(0, 8).map((tx) => `<div class="ledger-item"><strong>${tx.id}</strong> — ${escapeHtml(tx.note)} · ${Number(tx.amountQBC).toFixed(2)} QBC (sim)</div>`).join('');
+      const sectorList = $('sector-ops-list');
+      sectorList.innerHTML = Object.values(RESEARCH_MANUFACTURING_SECTORS).map((sector) => {
+        const status = snapshot.sectors[sector.id] || sector.initialStatus;
+        return `<div class="sector-item"><strong>${sector.code}: ${escapeHtml(sector.name)}</strong><div class="muted">Machinery: ${escapeHtml(status.machineryStatus)} · Testing: ${escapeHtml(status.testingStatus)} · Dispatch: ${escapeHtml(status.dispatchStatus)}</div><div class="row" style="margin-top:7px"><button type="button" data-focus-sector="${sector.id}">Focus sector</button><button type="button" data-cycle-sector="${sector.id}">Cycle simulated state</button></div></div>`;
+      }).join('');
+    }
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+    }
+
+    function populateDepartments() {
+      const select = $('dept-select');
+      const current = select.value;
+      const allowed = FACTION_DEPARTMENTS_20.filter((dept) => isPrivateView || dept.scope === 'public');
+      select.innerHTML = allowed.map((dept) => `<option value="${dept.id}">${dept.index}. ${escapeHtml(dept.deptName)} — ${escapeHtml(dept.npcTitle)}</option>`).join('');
+      if (allowed.some((dept) => dept.id === current)) select.value = current;
+      syncJobs();
+    }
+    function syncJobs() {
+      const dept = FACTION_DEPARTMENTS_20.find((item) => item.id === $('dept-select').value);
+      if (!dept) return;
+      $('dept-greeting').textContent = `${dept.npcTitle}: “${dept.greeting}”`;
+      $('job-select').innerHTML = dept.jobs.map((job) => `<option value="${job.id}">${escapeHtml(job.title)} — ${job.payQBC} QBC (simulated)</option>`).join('');
+    }
+
+    function setViewMode(privateMode) {
+      isPrivateView = Boolean(privateMode);
+      $('btn-public').classList.toggle('active', !isPrivateView);
+      $('btn-private').classList.toggle('active', isPrivateView);
+      $('btn-public').setAttribute('aria-pressed', String(!isPrivateView));
+      $('btn-private').setAttribute('aria-pressed', String(isPrivateView));
+      $('scope-label').textContent = isPrivateView ? 'Founder — simulated, not private/authenticated' : 'Public';
+      $('private-ops').classList.toggle('hidden', !isPrivateView);
+      $('private-sim').classList.toggle('hidden', !isPrivateView);
+      $('public-info').classList.toggle('hidden', isPrivateView);
+      tour.setScope(isPrivateView ? 'private' : 'public');
+      worldSystem.syncZoneAndProximity({ zone: 'plaza', includePrivate: isPrivateView });
+      populateDepartments();
+      buildTerrain();
+      setStatus(isPrivateView ? 'Founder view: local simulation only' : 'Public view');
+    }
+
+    const airStops = [
+      { title: 'Air view: coast and shoreline', zone: 'plaza', cam: [0, 520, 2100], target: [0, 0, 900], public: true },
+      { title: 'Air view: inland lake and river', zone: 'plaza', cam: [620, 460, 1250], target: [0, 0, 320], public: true },
+      { title: 'Air view: Sectors Alpha and Beta', zone: 'alpha', cam: [0, 920, -2100], target: [0, 0, -1600], public: false },
+      { title: 'Air view: Sectors Gamma and Delta', zone: 'gamma', cam: [0, 960, 2250], target: [0, 0, 1600], public: false }
+    ];
+    function startAirTour() {
+      const stops = airStops.filter((stop) => stop.public || isPrivateView);
+      if (!stops.length) return;
+      const stop = stops[airIndex % stops.length];
+      airIndex = (airIndex + 1) % stops.length;
+      const scale = worldScale();
+      const scaled = (values) => new THREE.Vector3(values[0] * scale, values[1] * scale, values[2] * scale);
+      airFlight = { elapsed: 0, duration: 1.5, fromCam: camera.position.clone(), toCam: scaled(stop.cam), fromTarget: controls.target.clone(), toTarget: scaled(stop.target) };
+      worldSystem.syncZoneAndProximity({ zone: stop.zone, includePrivate: isPrivateView });
+      $('tour-title').textContent = stop.title;
+      $('tour-summary').textContent = isPrivateView ? 'Simulated air-tour stop; no private access control is provided.' : 'Public air-tour stop.';
+      setStatus(stop.title);
+    }
+
+    terrainGroup = new THREE.Group();
+    terrainGroup.name = 'terrain-and-water';
+    sectorBuildings = new THREE.Group();
+    sectorBuildings.name = 'sector-landmarks';
+    scene.add(terrainGroup, sectorBuildings);
+
+    worldSystem = new FullWorldMapSystem({
+      scene, camera, controls, loader: new GLTFLoader(),
+      onStatusChange: (message) => setStatus(message)
+    });
+    tour = new WorldTourController({
+      camera, controls,
+      onStopChange: ({ active, autoPlay, scope, index, total, stop }) => {
+        $('tour-title').textContent = stop ? `[${scope.toUpperCase()} ${index + 1}/${total}] ${stop.title}${active ? '' : ' (Paused)'}${autoPlay ? ' · Auto' : ''}` : 'Quebec World — Tour ready';
+        $('tour-summary').textContent = stop ? stop.summary : 'Choose a tour stop or explore manually.';
+        if (stop?.zone) worldSystem.syncZoneAndProximity({ zone: stop.zone, includePrivate: isPrivateView });
+      }
+    });
+    simStore = new SimStateStore(renderPrivatePanels);
+
+    function resizeRenderer() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const width = Math.max(1, rect.width);
+      const height = Math.max(1, rect.height);
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+      renderer.setSize(width, height, false);
+    }
+    new ResizeObserver(resizeRenderer).observe(canvas.parentElement);
+    window.addEventListener('resize', resizeRenderer);
+    resizeRenderer();
+    buildTerrain();
+
+    $('btn-public').addEventListener('click', () => setViewMode(false));
+    $('btn-private').addEventListener('click', () => setViewMode(true));
+    $('btn-scale').addEventListener('click', () => {
+      const full = !worldSystem.useFullWorldScale;
+      worldSystem.setFullWorldScale(full);
+      tour.setFullWorldScale(full);
+      $('btn-scale').textContent = full ? 'Grid: 5120 × 5120' : 'Grid: 50 × 50 demo';
+      buildTerrain();
+    });
+    $('beach-select').addEventListener('change', (event) => { beachPreset = event.target.value; buildTerrain(); });
+    $('dept-select').addEventListener('change', syncJobs);
+    $('focus-dept').addEventListener('click', () => {
+      const dept = worldSystem.focusOnDepartment($('dept-select').value);
+      if (dept) { tour.stopTour(); setStatus(`Focused: ${dept.deptName}`); }
+      else setStatus('Department focus unavailable in the current view.');
+    });
+    $('assign-job').addEventListener('click', () => {
+      const dept = FACTION_DEPARTMENTS_20.find((item) => item.id === $('dept-select').value);
+      const job = dept?.jobs.find((item) => item.id === $('job-select').value);
+      if (dept && job) $('onboarding-status').textContent = `Simulated only: ${dept.deptName} — ${job.title}. No account or real job assignment was created.`;
+    });
+    $('sector-ops-list').addEventListener('click', (event) => {
+      const focusId = event.target.closest('[data-focus-sector]')?.dataset.focusSector;
+      const cycleId = event.target.closest('[data-cycle-sector]')?.dataset.cycleSector;
+      if (focusId) {
+        const [x, , z] = worldSystem.getSectorCoords(focusId);
+        const distance = worldSystem.useFullWorldScale ? 260 : 8;
+        controls.target.set(x, 0, z);
+        camera.position.set(x + distance * 0.45, distance * 0.7, z + distance);
+        controls.update();
+        worldSystem.syncZoneAndProximity({ zone: focusId, includePrivate: true });
+      } else if (cycleId) simStore.cycleSectorStatus(cycleId);
+    });
+    $('sim-issue').addEventListener('click', () => {
+      const success = simStore.simulateIssueQbc($('sim-amount').value, $('sim-reason').value);
+      $('sim-notice').textContent = success ? 'Simulation entry recorded in browser memory only.' : 'Not recorded: check amount, note, and simulated reserve limit.';
+    });
+    $('card-state').addEventListener('change', (event) => simStore.setCardStatus(event.target.value));
+    $('reset-sim').addEventListener('click', () => {
+      simStore.resetSimulation();
+      $('sim-notice').textContent = 'Local simulation reset.';
+    });
+    $('tour-start').addEventListener('click', () => tour.startTour(0, false));
+    $('tour-prev').addEventListener('click', () => tour.prevStop());
+    $('tour-next').addEventListener('click', () => tour.nextStop());
+    $('tour-auto').addEventListener('click', () => tour.toggleAutoPlay());
+    $('tour-stop').addEventListener('click', () => { tour.stopTour(); airFlight = null; });
+    $('air-tour').addEventListener('click', () => { tour.stopTour(); startAirTour(); });
+    $('controls');
+    controls.addEventListener('start', () => { if (tour.active) tour.stopTour(); airFlight = null; });
+
+    $('btn-scale').textContent = 'Grid: 5120 × 5120';
+    populateDepartments();
+    worldSystem.syncZoneAndProximity({ zone: 'plaza', includePrivate: false });
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const delta = clock.getDelta();
+      const elapsed = clock.elapsedTime;
+      tour.update(delta);
+      worldSystem.update(delta);
+      if (waterSurface) waterSurface.position.y = waterBaseY + Math.sin(elapsed * 1.3) * worldScale() * 0.08;
+      if (airFlight) {
+        airFlight.elapsed = Math.min(airFlight.duration, airFlight.elapsed + delta);
+        const t = airFlight.elapsed / airFlight.duration;
+        const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+        camera.position.lerpVectors(airFlight.fromCam, airFlight.toCam, eased);
+        controls.target.lerpVectors(airFlight.fromTarget, airFlight.toTarget, eased);
+        if (t >= 1) airFlight = null;
+      }
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+  </script>
+</body>
+</html>
