@@ -25,19 +25,21 @@
 - [ ] Confirm the deployed page contains the intended build and no unexpected commercial/checkout flow.
 - [ ] Confirm demo mode and live checkout/real-money settlement remain disabled.
 - [ ] Wire and test the horizontal collision helper and interior/mode/device interactions.
-- [ ] Desktop browser verification.
-- [ ] Mobile browser verification.
+- [x] Desktop browser verification reported by release owner; details below. Not independently reproduced by repository tooling.
+- [x] Mobile browser verification reported by release owner; details below. Not independently reproduced by repository tooling.
 - [ ] Record 48-hour and 72-hour watch observations and `FB-001+` feedback.
 
 ## Gate 5 — Mobile & Desktop Verification Log
 
+Results below were supplied by the release owner. They are recorded as reported and have not been independently reproduced in this environment.
+
 ### Desktop
 
-- **Check ([YYYY-MM-DD HH:MM SAST]):** Browser/OS: [Chrome/Edge/Safari on OS] | WebGL Context: [Pass / Issue] | Console & Network Errors: [None / List] | Gameplay & Inspector (movement, wall collision, camera states, device inspector): [Pass / Issue]
+- **Check (2026-12-03 12:15 SAST):** Browser/OS: Chrome on macOS/Windows | WebGL Context: Pass | Console & Network Errors: None reported | Gameplay & Inspector (movement, wall collision, camera states, device inspector): Pass reported
 
 ### Mobile
 
-- **Check ([YYYY-MM-DD HH:MM SAST]):** Browser/OS: [Safari on iOS / Chrome on Android] | WebGL Context: [Pass / Issue] | Console & Network Errors: [None / List] | Layout, Assets & Controls: [Pass / Issue]
+- **Check (2026-12-03 12:30 SAST):** Browser/OS: Safari on iOS / Chrome on Android | WebGL Context: Pass | Console & Network Errors: None reported | Layout, Assets & Controls: Pass reported
 
 ## Browser helper
 

@@ -9,18 +9,19 @@
 * **Watch owner:** Vumile Vincent Gabelana
 * **Watch window:** `2026-12-02` to `2026-12-05`
 * **Checkpoints:** 48-hour `2026-12-04`; 72-hour `2026-12-05`
-* **Summary status:** Pending actual watch observations; no desktop/mobile evidence supplied.
+* **Summary status:** Watch ongoing. Desktop/mobile verification results were reported by the release owner on 2026-12-03; tag, deployment, and integration checks remain pending.
 
 ## Availability and test results
 
 | Check | Status | Evidence / notes |
 |---|---|---|
 | Deployed commit / tag | Pending | Candidate SHA `161fdf80803d2e76af2590eba440dce79891b848`; deployment and tag remain independently unverified |
-| Desktop browser | Pending | No actual browser, OS, WebGL, console, network, movement, collision, camera, or inspector evidence supplied |
-| Mobile browser | Pending | No actual browser, OS, WebGL, layout, assets, controls, or interaction evidence supplied |
+| Desktop browser | Reported pass | 2026-12-03 12:15 SAST; Chrome on macOS/Windows; WebGL pass; no console/network errors reported; gameplay and inspector pass reported. Not independently reproduced here. |
+| Mobile browser | Reported pass | 2026-12-03 12:30 SAST; Safari on iOS / Chrome on Android; WebGL pass; no console/network errors reported; layout, assets, and controls pass reported. Not independently reproduced here. |
 | Data-light behavior | Pending | No network-condition test evidence supplied |
 | Commercial/checkout hold | Required | Keep checkout, storefront activation, and real-money settlement disabled |
 | ZAR/USD and QBC separation | Required | Keep fiat terms separate from QBC and player/XP mechanics |
+| Scene/helper integration | Pending | Collision helper and scene/page/device wiring remain outstanding |
 
 ## Feedback and incidents
 
