@@ -10,7 +10,7 @@
 * **Watch window:** `2026-12-02` to `2026-12-05`
 * **Checkpoints:** 48-hour `2026-12-04`; 72-hour `2026-12-05`
 * **Jozi scene integration commit:** `ad7cd4c59d69bc973eebc34ba6037577e4d322e3`
-* **Summary status:** Watch ongoing. Jozi-integrated desktop/mobile checks are owner-reported for 2026-12-03 12:12 SAST; browser/OS detail, independent reproduction, tag, and deployment verification remain pending.
+* **Summary status:** Watch ongoing. Updated Jozi-integrated desktop/mobile checks are owner-reported for 2026-12-03 12:15 SAST; independent reproduction, tag, and deployment verification remain pending.
 
 ## Availability and test results
 
@@ -19,8 +19,8 @@
 | Deployed commit / tag | Pending | Candidate SHA `161fdf80803d2e76af2590eba440dce79891b848`; deployment and tag remain independently unverified |
 | Desktop, earlier candidate | Owner-reported pass | 2026-12-03 12:15 SAST; Chrome on macOS/Windows; WebGL pass; no console/network errors reported; gameplay/inspector pass reported. Not independent; predates Jozi integration commit. |
 | Mobile, earlier candidate | Owner-reported pass | 2026-12-03 12:30 SAST; Safari on iOS / Chrome on Android; WebGL pass; no console/network errors reported; layout/assets/controls pass reported. Not independent; predates Jozi integration commit. |
-| Desktop, `ad7cd4c` Jozi integration | Owner-reported pass | 2026-12-03 12:12 SAST; desktop browser/OS to be filled; WebGL pass and no console/network errors reported; Jozi Start/buildings/readout, Grid/Landmark pickers, movement, collision, camera states, and inspector pass reported. Not independently reproduced. |
-| Mobile, `ad7cd4c` Jozi integration | Owner-reported pass | 2026-12-03 12:12 SAST; mobile browser/OS to be filled; WebGL pass and no console/network errors reported; Jozi/readout, Grid/Landmark pickers, layout, assets, controls, viewport/safe areas, and touch gestures pass reported. Not independently reproduced. |
+| Desktop, `ad7cd4c` Jozi integration | Owner-reported pass | 2026-12-03 12:15 SAST; Chrome on Windows/macOS; WebGL pass and no console/network errors reported; Jozi Start/buildings/readout, Grid/Landmark pickers, movement, collision, camera, and inspector pass reported. Not independently reproduced. |
+| Mobile, `ad7cd4c` Jozi integration | Owner-reported pass | 2026-12-03 12:15 SAST; Chrome on Android / Safari on iOS; WebGL pass and no console/network errors reported; Jozi/readout, Grid/Landmark pickers, viewport/safe areas, touch gestures, layout/assets/controls pass reported. Not independently reproduced. |
 | Data-light behavior | Pending | No network-condition test evidence supplied |
 | Commercial/checkout hold | Required | Keep checkout, storefront activation, and real-money settlement disabled |
 | ZAR/USD and QBC separation | Required | Keep fiat terms separate from QBC and player/XP mechanics |

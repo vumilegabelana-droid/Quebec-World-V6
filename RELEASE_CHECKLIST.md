@@ -34,8 +34,8 @@
 
 **Verification status:** Owner-reported — not independently reproduced. Live deployment at the preview URL and `v6.0.0-demo1` tag/deployment verification remain pending independent confirmation. Commercial / Storefront Status: **HOLD**.
 
-- **Desktop Check (2026-12-03 12:12 SAST — Owner-Reported, Not Independently Reproduced):** Browser/OS: Desktop browser (to be filled) | WebGL Context: Pass (owner-reported) | Console & Network Errors: None (owner-reported) | Gameplay & Inspector (Jozi Start view, Jozi buildings/readout, Grid/Landmark pickers, movement, wall collision, camera states, device inspector): Pass (owner-reported; commercial HOLD)
-- **Mobile Check (2026-12-03 12:12 SAST — Owner-Reported, Not Independently Reproduced):** Browser/OS: Mobile browser (to be filled) | WebGL Context: Pass (owner-reported) | Console & Network Errors: None (owner-reported) | Layout, Assets & Controls (Jozi buildings/readout, Grid/Landmark pickers, viewport/safe areas, touch gestures): Pass (owner-reported; commercial HOLD)
+- **Desktop Check (2026-12-03 12:15 SAST — Owner-Reported, Not Independently Reproduced):** Browser/OS: Chrome on Windows/macOS | WebGL Context: Pass (owner-reported) | Console & Network Errors: None (owner-reported) | Gameplay & Inspector (Jozi Start view, Jozi buildings/readout, Grid/Landmark pickers, movement, collision, camera, inspector): Pass (owner-reported; commercial HOLD)
+- **Mobile Check (2026-12-03 12:15 SAST — Owner-Reported, Not Independently Reproduced):** Browser/OS: Chrome on Android / Safari on iOS | WebGL Context: Pass (owner-reported) | Console & Network Errors: None (owner-reported) | Layout, Assets & Controls (Jozi buildings/readout, Grid/Landmark pickers, viewport/safe areas, touch gestures): Pass (owner-reported; commercial HOLD)
 
 Earlier owner-reported checks (2026-12-03 12:15 SAST desktop and 12:30 SAST mobile) refer to an earlier candidate and are not evidence of testing this Jozi integration commit.
 
