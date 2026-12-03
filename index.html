@@ -6,14 +6,18 @@
   <title>Quebec World Demo</title>
 
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
 
     html, body {
       width: 100%;
       height: 100%;
       overflow: hidden;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      background: #0d1117;
+      font-family: system-ui, -apple-system, sans-serif;
+      background-color: #0d1117;
       color: #ffffff;
     }
 
@@ -27,9 +31,8 @@
       position: absolute;
       top: 20px;
       left: 20px;
-      max-width: calc(100vw - 40px);
       padding: 12px 16px;
-      background: rgba(13, 17, 23, 0.78);
+      background: rgba(13, 17, 23, 0.75);
       border: 1px solid rgba(255, 255, 255, 0.15);
       border-radius: 8px;
       backdrop-filter: blur(8px);
@@ -42,13 +45,10 @@
     }
 
     #status {
-      margin-top: 4px;
       font-size: 0.85rem;
       color: #a0a0a0;
+      margin-top: 4px;
     }
-
-    #status.error { color: #ff8a8a; }
-    #status.success { color: #66d9a6; }
   </style>
 
   <script type="importmap">
@@ -62,7 +62,7 @@
 </head>
 <body>
   <div id="canvas-container"></div>
-  <div id="hud" role="status" aria-live="polite">
+  <div id="hud">
     <h1>Quebec World Demo</h1>
     <p id="status">Loading assets...</p>
   </div>
@@ -73,8 +73,12 @@
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
     class QuebecWorldPackage {
-      constructor(scene) {
+      constructor(scene, camera) {
         this.scene = scene;
+        this.camera = camera;
+        this.placeholderNPC = null;
+        this.npcModel = null;
+        this.mixer = null;
         this.setupEnvironment();
       }
 
@@ -89,19 +93,90 @@
         const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
         dirLight.position.set(10, 20, 15);
         dirLight.castShadow = true;
-        dirLight.shadow.mapSize.set(1024, 1024);
         this.scene.add(dirLight);
+
+        this.createPlaceholderNPC();
       }
 
-      onNPCLoaded(gltfModel) {
-        gltfModel.position.set(0, 0, 0);
-        gltfModel.traverse((child) => {
-          if (child.isMesh) {
-            child.castShadow = true;
-            child.receiveShadow = true;
+      createPlaceholderNPC() {
+        const group = new THREE.Group();
+        const mat = new THREE.MeshStandardMaterial({
+          color: 0x00ff88,
+          wireframe: true
+        });
+
+        const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.4, 1.2, 16), mat);
+        torso.position.y = 0.6;
+        group.add(torso);
+
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 16), mat);
+        head.position.y = 1.5;
+        group.add(head);
+
+        this.placeholderNPC = group;
+        this.scene.add(this.placeholderNPC);
+      }
+
+      removePlaceholderNPC() {
+        if (!this.placeholderNPC) return;
+        this.scene.remove(this.placeholderNPC);
+        this.placeholderNPC.traverse((obj) => {
+          if (obj.isMesh) {
+            obj.geometry.dispose();
+            obj.material.dispose();
           }
         });
+        this.placeholderNPC = null;
+      }
+
+      onNPCLoaded(gltfModel, animations = [], targetHeight = 1.8) {
+        this.removePlaceholderNPC();
+        this.npcModel = gltfModel;
+
+        gltfModel.position.set(0, 0, 0);
+        gltfModel.rotation.set(0, 0, 0);
+        gltfModel.scale.set(1, 1, 1);
+        gltfModel.updateMatrixWorld(true);
+
+        let box = new THREE.Box3().setFromObject(gltfModel);
+        if (!box.isEmpty()) {
+          const currentHeight = box.max.y - box.min.y;
+          if (currentHeight > 0 && Number.isFinite(currentHeight)) {
+            gltfModel.scale.setScalar(targetHeight / currentHeight);
+            gltfModel.updateMatrixWorld(true);
+          }
+
+          box = new THREE.Box3().setFromObject(gltfModel);
+          const center = new THREE.Vector3();
+          box.getCenter(center);
+
+          gltfModel.position.x -= center.x;
+          gltfModel.position.z -= center.z;
+          gltfModel.position.y += -box.min.y;
+        }
+
+        if (this.camera) {
+          const dx = this.camera.position.x - gltfModel.position.x;
+          const dz = this.camera.position.z - gltfModel.position.z;
+          gltfModel.rotation.y = Math.atan2(dx, dz);
+        }
+
         this.scene.add(gltfModel);
+
+        if (animations.length > 0) {
+          this.mixer = new THREE.AnimationMixer(gltfModel);
+          const action = this.mixer.clipAction(animations[0]);
+          action.play();
+        }
+      }
+
+      update(delta) {
+        if (this.placeholderNPC) {
+          this.placeholderNPC.rotation.y += delta * 0.8;
+        }
+        if (this.mixer) {
+          this.mixer.update(delta);
+        }
       }
     }
 
@@ -121,7 +196,7 @@
 
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
     container.appendChild(renderer.domElement);
 
@@ -129,7 +204,8 @@
     controls.enableDamping = true;
     controls.target.set(0, 1, 0);
 
-    const world = new QuebecWorldPackage(scene);
+    const world = new QuebecWorldPackage(scene, camera);
+    const clock = new THREE.Clock();
 
     const loader = new GLTFLoader();
     const modelPath = './assets/models/npc_host.glb';
@@ -137,20 +213,20 @@
     loader.load(
       modelPath,
       (gltf) => {
-        world.onNPCLoaded(gltf.scene);
-        statusElem.textContent = 'Status: Active · npc_host.glb loaded';
-        statusElem.className = 'success';
+        world.onNPCLoaded(gltf.scene, gltf.animations, 1.8);
+        if (statusElem) statusElem.textContent = 'Status: Active';
       },
       (progress) => {
-        if (progress.lengthComputable) {
+        if (progress.lengthComputable && statusElem) {
           const percent = Math.round((progress.loaded / progress.total) * 100);
           statusElem.textContent = `Loading host NPC: ${percent}%`;
         }
       },
       (error) => {
-        console.error('Failed to load ./assets/models/npc_host.glb:', error);
-        statusElem.textContent = 'Error: ./assets/models/npc_host.glb not found. Upload the GLB file to this path.';
-        statusElem.className = 'error';
+        console.error('Failed to load asset:', error);
+        if (statusElem) {
+          statusElem.textContent = 'Status: Placeholder NPC (npc_host.glb missing)';
+        }
       }
     );
 
@@ -162,6 +238,8 @@
 
     function animate() {
       requestAnimationFrame(animate);
+      const delta = clock.getDelta();
+      world.update(delta);
       controls.update();
       renderer.render(scene, camera);
     }
