@@ -1,0 +1,1824 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quebec World V6 — NPC Intelligence &amp; Report Inbox 3D</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #020617;
+      color: #f8fafc;
+      overflow-x: hidden;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .panel-glass {
+      background: linear-gradient(165deg, rgba(15, 23, 42, 0.94) 0%, rgba(4, 9, 20, 0.98) 100%);
+      border: 1px solid rgba(51, 65, 85, 0.85);
+      box-shadow: 0 22px 48px -18px rgba(0, 0, 0, 0.92);
+    }
+
+    .badge-active {
+      background-color: rgba(16, 185, 129, 0.16);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+
+    .badge-delayed {
+      background-color: rgba(245, 158, 11, 0.16);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+    }
+
+    .badge-complete {
+      background-color: rgba(56, 189, 248, 0.16);
+      color: #38bdf8;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    .sev-info {
+      background-color: rgba(56, 189, 248, 0.14);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    .sev-warn {
+      background-color: rgba(245, 158, 11, 0.16);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.4);
+    }
+
+    .sev-alert {
+      background-color: rgba(244, 63, 94, 0.18);
+      color: #fda4af;
+      border: 1px solid rgba(244, 63, 94, 0.45);
+    }
+
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.55);
+      border-radius: 9999px;
+    }
+
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(71, 85, 105, 0.78);
+      border-radius: 9999px;
+    }
+
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(34, 211, 238, 0.85);
+    }
+
+    canvas {
+      display: block;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#020617] text-slate-100 antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
+  <!-- Non-blocking Toast Banner -->
+  <div
+    id="toast-banner"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-4 right-4 z-50 hidden max-w-md rounded-xl border border-cyan-400/50 bg-slate-900/95 px-4 py-3 text-xs mono text-cyan-100 shadow-2xl backdrop-blur"
+  >
+    <div class="flex items-start justify-between gap-3">
+      <p id="toast-text" class="leading-snug"></p>
+      <button type="button" id="toast-close" class="text-slate-400 hover:text-white cursor-pointer" aria-label="Dismiss notification">✕</button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 1. TOP HEADER & BUS TELEMETRY STRIP (K2026244798, PRETORIA/SA, 12 LANGS) -->
+  <!-- ===================================================================== -->
+  <header class="w-full border-b border-slate-800/90 bg-slate-950/95 px-3 py-2.5 sm:px-5 z-30">
+    <div class="mx-auto max-w-[1920px] flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
+      <div class="flex flex-wrap items-center gap-2 text-xs mono">
+        <span class="rounded-lg border border-cyan-400/50 bg-cyan-500/15 px-2.5 py-0.5 font-extrabold text-cyan-200">
+          QUEBEC WORLD V6 • v6.0.0-demo1
+        </span>
+        <span class="rounded-lg border border-emerald-400/45 bg-emerald-500/15 px-2 py-0.5 font-bold text-emerald-200">
+          JUPITER CITY • PRETORIA (ZA)
+        </span>
+        <span class="rounded-lg border border-rose-500/45 bg-rose-950/80 px-2 py-0.5 font-bold text-rose-200">
+          DISABLED_NON_SETTLEMENT: true
+        </span>
+        <span class="rounded-lg border border-emerald-500/45 bg-emerald-950/80 px-2 py-0.5 font-bold text-emerald-300">
+          SETTLEMENT_REMOVED: true
+        </span>
+        <span class="rounded-lg border border-sky-400/45 bg-sky-950/80 px-2 py-0.5 font-bold text-sky-200">
+          INTEL INBOX &amp; STREAMER LIVE
+        </span>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 text-xs mono">
+        <span class="text-slate-400">ENTITY <strong class="text-cyan-300">K2026244798</strong></span>
+        <span id="hdr-fps" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-0.5 text-emerald-300 font-semibold">60 FPS</span>
+        <span id="hdr-unread-intel" class="rounded-lg border border-sky-500/45 bg-sky-950/70 px-2.5 py-0.5 text-sky-200 font-semibold">INTEL UNREAD: 0</span>
+        <span id="hdr-treasury" class="rounded-lg border border-amber-500/45 bg-amber-950/70 px-2.5 py-0.5 text-amber-200 font-semibold">TREASURY: 48,500 CR</span>
+        <span id="hdr-score" class="rounded-lg border border-fuchsia-500/45 bg-fuchsia-950/70 px-2.5 py-0.5 text-fuchsia-200 font-semibold">SCORE: 0</span>
+        <span id="hdr-audit-badge" class="rounded-lg border border-lime-500/40 bg-lime-950/70 px-2.5 py-0.5 text-lime-300 font-semibold">FNV-1a: VERIFIED</span>
+        <span id="hdr-clock" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-0.5 text-slate-300">00:00:00 UTC</span>
+        <button type="button" id="btn-cycle-lang" class="rounded-lg border border-emerald-400/50 bg-emerald-950/85 hover:bg-emerald-900 px-2.5 py-0.5 text-emerald-200 font-bold cursor-pointer">
+          SA-LANG: en-ZA
+        </button>
+      </div>
+    </div>
+
+    <!-- 12 South African Official Languages + SASL-ZA Strip -->
+    <div class="mx-auto max-w-[1920px] mt-2 pt-2 border-t border-slate-800/70 flex flex-wrap items-center justify-between gap-2 text-[10.5px] mono">
+      <div id="sa-lang-bar" class="flex flex-wrap items-center gap-1"></div>
+      <div id="sa-lang-phrase" class="text-emerald-300 truncate">
+        en-ZA: Welcome to Quebec World V6 NPC Intelligence &amp; Report Inbox — Jupiter City, Pretoria
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto w-full max-w-[1920px] flex-1 px-3 py-4 sm:px-5 space-y-4">
+    <!-- =================================================================== -->
+    <!-- 2. LIVE THREE.JS OPEN-WORLD 3D SCENE (#scene-canvas) & RADAR       -->
+    <!-- =================================================================== -->
+    <section aria-label="Live Three.js open-world 3D viewport and spatial radar" class="panel-glass rounded-2xl p-4 space-y-3">
+      <div class="flex flex-col gap-2.5 xl:flex-row xl:items-center xl:justify-between border-b border-slate-800/80 pb-3">
+        <div>
+          <h1 class="text-base sm:text-lg font-bold text-white flex flex-wrap items-center gap-2">
+            <span>Open-World 3D + QIU Flow, Manufacturing &amp; Intel Telemetry • 4 Bays, 40 NPCs, 16 Vehicles, 47 Buildings &amp; 312 Homes</span>
+            <span class="rounded bg-emerald-500/20 border border-emerald-400/40 px-2 py-0.5 text-xs text-emerald-300 mono">
+              LIVE FIELD TELEMETRY • 4 BAYS ACTIVE
+            </span>
+          </h1>
+          <p class="text-xs text-slate-400 mt-0.5">
+            Move with <span class="mono text-amber-300">WASD/Arrows</span> (<span class="mono text-amber-300">Space</span> boost, <span class="mono text-amber-300">E</span> talk, <span class="mono text-amber-300">G</span> drill), drag to orbit/pan, or click 3D NPCs and AI prototype pods to generate reports.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5 text-xs mono">
+          <button type="button" data-preset="bay_01" class="cam-preset-btn rounded-lg border border-cyan-400 bg-cyan-500/20 px-2.5 py-1 font-bold text-cyan-200 cursor-pointer">Bay 01</button>
+          <button type="button" data-preset="bay_02" class="cam-preset-btn rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-slate-300 hover:text-white cursor-pointer">Lab Bay 02</button>
+          <button type="button" data-preset="arcade_03" class="cam-preset-btn rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-slate-300 hover:text-white cursor-pointer">Arcade 03</button>
+          <button type="button" data-preset="arena_04" class="cam-preset-btn rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-slate-300 hover:text-white cursor-pointer">Arena 04</button>
+          <button type="button" data-preset="ocean_islands" class="cam-preset-btn rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-slate-300 hover:text-white cursor-pointer">Ocean &amp; Islands</button>
+          <button type="button" data-preset="full" class="cam-preset-btn rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-slate-300 hover:text-white cursor-pointer">Full Sector</button>
+        </div>
+      </div>
+
+      <!-- Scene Layer Toggles -->
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs mono">
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="btn-toggle-internal-3d" class="rounded-xl border border-emerald-400 bg-emerald-500/20 px-3 py-1.5 font-bold text-emerald-200 cursor-pointer">
+            ⚡ Internal Ops &amp; Mfg: ACTIVE
+          </button>
+          <button type="button" id="btn-toggle-cutaway" class="rounded-xl border border-amber-400/50 bg-amber-500/15 px-3 py-1.5 font-bold text-amber-200 cursor-pointer">
+            ✂️ Cutaway Roofs: ON
+          </button>
+          <button type="button" id="btn-toggle-trajectories" class="rounded-xl border border-cyan-400/50 bg-cyan-500/15 px-3 py-1.5 font-bold text-cyan-200 cursor-pointer">
+            ⚡ Trajectories: ON
+          </button>
+          <button type="button" id="btn-toggle-pods" class="rounded-xl border border-fuchsia-400/50 bg-fuchsia-500/15 px-3 py-1.5 font-bold text-fuchsia-200 cursor-pointer">
+            💠 AI Pods: ON
+          </button>
+          <button type="button" id="btn-drill-pulse" class="rounded-xl border border-violet-400/50 bg-violet-500/15 px-3 py-1.5 font-bold text-violet-200 cursor-pointer">
+            ▶ Drill (+150) [G]
+          </button>
+          <button type="button" id="btn-reset-camera" class="rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 text-slate-300 hover:text-white cursor-pointer">
+            Reset View
+          </button>
+        </div>
+
+        <div id="scene-click-readout" class="text-[11px] text-cyan-300">
+          3D Scene Ready • Click any NPC, AI prototype pod, or factory station
+        </div>
+      </div>
+
+      <!-- 3D Viewport + 2D Distal Spatial Radar -->
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+        <div class="xl:col-span-8 relative h-[430px] w-full overflow-hidden rounded-xl border border-slate-800 bg-[#020817]">
+          <canvas id="scene-canvas" class="w-full h-full cursor-grab active:cursor-grabbing"></canvas>
+
+          <div class="pointer-events-none absolute top-3 left-3 flex flex-col gap-1 rounded-lg border border-slate-800/90 bg-slate-950/85 px-3 py-2 text-[11px] mono text-slate-300">
+            <span id="hud-mfg-status" class="text-amber-300 font-bold">MFG BATCHES: 0 • QIU FLOW: 74% • INTEL STREAM: LIVE</span>
+            <span id="hud-cam-info">Preset: bay_01 • BRG 000° N • R=15m</span>
+          </div>
+
+          <div class="pointer-events-none absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800/90 bg-slate-950/85 px-3 py-1.5 text-[10px] mono text-slate-300">
+            <span id="hud-player-coords">Player: core_bay_01 (-5.5, 4.0) • WASD/Arrows move • Space boost • E talk • G drill</span>
+            <span class="text-amber-300">LMB Orbit • RMB/Shift Pan • Wheel Zoom</span>
+          </div>
+
+          <div class="absolute bottom-11 right-3 flex flex-col items-center gap-1 text-[10px] mono select-none">
+            <button type="button" data-roam="KeyW" class="roam-pad h-8 w-8 rounded-lg border border-slate-700 bg-slate-950/90 hover:border-cyan-400 text-cyan-200 font-bold cursor-pointer">▲</button>
+            <div class="flex items-center gap-1">
+              <button type="button" data-roam="KeyA" class="roam-pad h-8 w-8 rounded-lg border border-slate-700 bg-slate-950/90 hover:border-cyan-400 text-cyan-200 font-bold cursor-pointer">◀</button>
+              <button type="button" data-roam="KeyS" class="roam-pad h-8 w-8 rounded-lg border border-slate-700 bg-slate-950/90 hover:border-cyan-400 text-cyan-200 font-bold cursor-pointer">▼</button>
+              <button type="button" data-roam="KeyD" class="roam-pad h-8 w-8 rounded-lg border border-slate-700 bg-slate-950/90 hover:border-cyan-400 text-cyan-200 font-bold cursor-pointer">▶</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="xl:col-span-4 flex flex-col gap-3">
+          <div class="rounded-xl border border-slate-800 bg-slate-950/90 p-3 space-y-2">
+            <div class="flex items-center justify-between text-xs mono">
+              <span class="font-bold text-cyan-300">2D DISTAL SPATIAL RADAR</span>
+              <span class="text-[10px] text-slate-400">4 Bays • 40 NPCs • 16 Veh</span>
+            </div>
+            <canvas id="distalRadarCanvas" class="h-52 w-full rounded-lg border border-slate-800 bg-[#040b18]"></canvas>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-[10px] mono text-slate-400">
+              <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-emerald-400"></span>40 NPCs</span>
+              <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-amber-400"></span>16 Vehicles</span>
+              <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-fuchsia-400"></span>AI Pods &amp; Mfg</span>
+            </div>
+          </div>
+
+          <div class="rounded-xl border border-slate-800 bg-slate-950/90 p-3 space-y-1.5 text-xs mono flex-1">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-1.5">
+              <span class="font-bold text-emerald-300">QIU FLOW &amp; ECONOMY LEDGER</span>
+              <span class="text-[10px] text-amber-300">QIU FLOW: <strong id="qiu-flow-val">74%</strong></span>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5 text-[10px] text-slate-300">
+              <div>Alloys: <strong id="stock-alloys" class="text-cyan-300">64</strong></div>
+              <div>Cells: <strong id="stock-cells" class="text-cyan-300">48</strong></div>
+              <div>Slag: <strong id="stock-slag" class="text-cyan-300">72</strong></div>
+              <div>Batches: <strong id="mfg-batches-val" class="text-emerald-300">0</strong></div>
+            </div>
+            <button type="button" id="btn-auto-mfg-cycle" class="w-full mt-1 rounded-lg border border-amber-400/50 bg-amber-500/15 hover:bg-amber-500/25 py-1.5 text-[10.5px] font-bold text-amber-200 cursor-pointer">
+              🏭 Assign 8 NPCs &amp; Run Mfg Cycle
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 3. NEW: NPC INTELLIGENCE & REPORT INBOX / EXPORTER / STREAMER       -->
+    <!-- =================================================================== -->
+    <section aria-label="NPC Intelligence and Report Inbox, Exporter and Streamer" class="panel-glass rounded-2xl p-4 space-y-3 text-xs mono">
+      <div class="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between border-b border-slate-800/80 pb-3">
+        <div>
+          <h2 class="text-base font-bold text-white flex flex-wrap items-center gap-2">
+            <span>NPC Intelligence &amp; Report Inbox / Exporter / Streamer</span>
+            <span id="intel-inbox-stats" class="rounded bg-sky-500/20 border border-sky-400/40 px-2 py-0.5 text-xs text-sky-200">
+              Total: 0 • Unread: 0 • Alerts: 0
+            </span>
+          </h2>
+          <p class="text-xs text-slate-400">
+            Automatically ingests structured intelligence reports from NPC despatches, manufacturing batches, AI prototype dispatches, anomalies/alerts, and field sweeps. Filter, acknowledge, stream via BroadcastChannel or WebSocket, request browser notifications, and export JSON or CSV.
+          </p>
+        </div>
+
+        <!-- Streamers, Notifications & Exporters -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="btn-request-sweep" class="rounded-lg bg-sky-600 hover:bg-sky-500 px-3 py-1.5 font-bold text-white cursor-pointer">
+            📡 Request Intel Sweep
+          </button>
+          <button type="button" id="btn-ack-all-intel" class="rounded-lg border border-emerald-400/50 bg-emerald-500/15 hover:bg-emerald-500/25 px-2.5 py-1.5 font-bold text-emerald-200 cursor-pointer">
+            ✓ Mark All Read
+          </button>
+          <button type="button" id="btn-notify-perm" class="rounded-lg border border-amber-400/50 bg-amber-500/15 hover:bg-amber-500/25 px-2.5 py-1.5 font-bold text-amber-200 cursor-pointer">
+            🔔 Alerts: OFF
+          </button>
+          <button type="button" id="btn-toggle-broadcast" class="rounded-lg border border-cyan-400/50 bg-cyan-500/15 hover:bg-cyan-500/25 px-2.5 py-1.5 font-bold text-cyan-200 cursor-pointer">
+            📻 BroadcastChannel: ON
+          </button>
+          <button type="button" id="btn-export-intel-json" class="rounded-lg border border-indigo-400/50 bg-indigo-500/15 hover:bg-indigo-500/25 px-2.5 py-1.5 font-bold text-indigo-200 cursor-pointer">
+            Export JSON
+          </button>
+          <button type="button" id="btn-export-intel-csv" class="rounded-lg border border-teal-400/50 bg-teal-500/15 hover:bg-teal-500/25 px-2.5 py-1.5 font-bold text-teal-200 cursor-pointer">
+            Export CSV
+          </button>
+        </div>
+      </div>
+
+      <!-- Optional WebSocket Relay Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950/90 p-2.5">
+        <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
+          <span class="text-slate-400">WS Relay:</span>
+          <input id="ws-relay-url" type="text" placeholder="wss://relay.quebec-world.local/v6/intel" class="w-64 sm:w-80 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs text-white placeholder:text-slate-600" />
+          <button type="button" id="btn-connect-ws" class="rounded-lg bg-cyan-600 hover:bg-cyan-500 px-3 py-1 text-xs font-bold text-white cursor-pointer">Connect WS</button>
+          <span id="ws-status-pill" class="rounded bg-slate-900 border border-slate-700 px-2 py-0.5 text-[10px] text-slate-400">WS: DISCONNECTED</span>
+        </div>
+
+        <!-- Filters -->
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="intel-filter-dept" class="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-amber-200">
+            <option value="ALL">All Departments</option>
+          </select>
+          <select id="intel-filter-sev" class="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-sky-200">
+            <option value="ALL">All Severities</option>
+            <option value="INFO">INFO</option>
+            <option value="WARN">WARN</option>
+            <option value="ALERT">ALERT</option>
+          </select>
+          <select id="intel-filter-track" class="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-emerald-200">
+            <option value="ALL">All Tracks</option>
+            <option value="buildings">buildings</option>
+            <option value="inventory">inventory</option>
+            <option value="despatch">despatch</option>
+            <option value="constructions">constructions</option>
+            <option value="roads">roads</option>
+          </select>
+          <input id="intel-search-input" type="search" placeholder="Search NPC, bay, summary..." class="w-44 sm:w-52 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs text-white placeholder:text-slate-600" />
+        </div>
+      </div>
+
+      <!-- Inbox Table / List -->
+      <div class="max-h-72 overflow-y-auto custom-scroll rounded-xl border border-slate-800 bg-slate-950/95">
+        <table class="w-full text-left border-collapse text-[11px]">
+          <thead class="sticky top-0 bg-slate-900/95 border-b border-slate-800 text-[10px] text-slate-400 uppercase">
+            <tr>
+              <th class="py-2 px-3">Report ID / Time</th>
+              <th class="py-2 px-2">NPC &amp; Department</th>
+              <th class="py-2 px-2">Track / Source</th>
+              <th class="py-2 px-2">Severity</th>
+              <th class="py-2 px-2">Intelligence Summary</th>
+              <th class="py-2 px-2">FNV-1a</th>
+              <th class="py-2 px-3 text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody id="intel-inbox-tbody" class="divide-y divide-slate-800/80"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 4. 40 HUMANOID NPCs, 16 VEHICLES, AI PROTOTYPE PODS & REPLAY       -->
+    <!-- =================================================================== -->
+    <section class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+      <div class="xl:col-span-7 panel-glass rounded-2xl p-4 space-y-3 text-xs mono">
+        <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-b border-slate-800/80 pb-2">
+          <span class="font-bold text-cyan-300 uppercase">40 High-Intelligence Humanoid NPCs (8 Departments)</span>
+          <span id="despatch-diag-badge" class="text-[11px] text-emerald-300">Ready • 40/40 NPCs • 16 Vehicles</span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 rounded-xl border border-slate-800 bg-slate-950/90 p-2.5">
+          <select id="dept-filter-select" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-amber-200">
+            <option value="ALL">All 8 Departments (40 NPCs)</option>
+          </select>
+          <select id="despatch-npc-select" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-slate-100 max-w-[220px]"></select>
+          <select id="despatch-target-select" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-slate-100">
+            <option value="stop:core_bay_01:-4.5:2.5:buildings:bld-01:96 MW">Bay 01 Core (-4.5, 2.5)</option>
+            <option value="stop:lab_bay_02:-3.5:-2.0:inventory:inv-02:440 u">Lab Bay 02 (-3.5, -2.0)</option>
+            <option value="stop:sim_arcade_bay_03:-3.0:-2.0:despatch:dsp-01:LIVE">Arcade Bay 03 (-3.0, -2.0)</option>
+            <option value="stop:tactical_arena_04:3.2:2.2:constructions:con-03:88%">Arena 04 Tactical (3.2, 2.2)</option>
+          </select>
+          <button type="button" id="btn-despatch-now" class="rounded-lg bg-sky-600 hover:bg-sky-500 px-3 py-1.5 font-bold text-white cursor-pointer">Despatch</button>
+          <button type="button" id="btn-talk-npc" class="rounded-lg bg-emerald-600 hover:bg-emerald-500 px-2.5 py-1.5 font-bold text-white cursor-pointer">Talk [E]</button>
+        </div>
+
+        <div id="npc-roster-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 max-h-52 overflow-y-auto custom-scroll pr-1"></div>
+      </div>
+
+      <div class="xl:col-span-5 panel-glass rounded-2xl p-4 space-y-3 text-xs mono">
+        <div class="flex items-center justify-between border-b border-slate-800/80 pb-2">
+          <span class="font-bold text-amber-300 uppercase">16 Vehicles, AI Pods &amp; Comms</span>
+          <button type="button" id="btn-toggle-tts" class="rounded-lg border border-cyan-400/50 bg-cyan-500/15 px-2 py-0.5 text-[10px] font-bold text-cyan-200 cursor-pointer">
+            🗣️ TTS: ON
+          </button>
+        </div>
+
+        <div id="vehicles-fleet-list" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-32 overflow-y-auto custom-scroll pr-1"></div>
+
+        <div class="rounded-xl border border-slate-800 bg-slate-950/90 p-2.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-fuchsia-300 font-bold text-[10.5px]">AI Prototype Pod Dispatch</span>
+            <button type="button" id="btn-dispatch-proto" class="rounded-lg bg-fuchsia-600 hover:bg-fuchsia-500 px-2.5 py-1 text-[10px] font-bold text-white cursor-pointer">
+              Transmit Pod &amp; Report
+            </button>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <input id="sms-quick-input" type="text" placeholder="Broadcast SMS / alert report..." class="flex-1 rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-[10.5px] text-white placeholder:text-slate-600" />
+            <button type="button" id="btn-send-sms" class="rounded-lg bg-emerald-600 hover:bg-emerald-500 px-2.5 py-1 text-[10.5px] font-bold text-white cursor-pointer">Send</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 5. FIVE OPERATIONAL TRACKS & FNV-1A CHAINED AUDIT LOG              -->
+    <!-- =================================================================== -->
+    <section aria-label="Five operational tracks" class="panel-glass rounded-2xl p-4 space-y-2.5 text-xs mono">
+      <div class="flex items-center justify-between border-b border-slate-800/80 pb-2">
+        <span class="font-bold text-emerald-300 uppercase">5 Operational Tracks (Buildings, Inventory, Despatch, Constructions, Roads)</span>
+        <span class="text-[11px] text-slate-400">Live Telemetry</span>
+      </div>
+      <div id="ops-tracks-grid" class="grid grid-cols-1 sm:grid-cols-5 gap-2"></div>
+    </section>
+
+    <section aria-label="FNV-1a chained audit log and localStorage queue" class="panel-glass rounded-2xl p-4 space-y-2.5 text-xs mono">
+      <div class="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between border-b border-slate-800/80 pb-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="font-bold text-lime-300 uppercase">FNV-1a Chained Audit Log &amp; Telemetry Queue</span>
+          <button type="button" id="btn-verify-fnv1a" class="rounded-lg border border-lime-400/50 bg-lime-500/15 hover:bg-lime-500/25 px-2.5 py-1 text-[10.5px] font-bold text-lime-200 cursor-pointer">
+            Verify FNV-1a Chain
+          </button>
+          <button type="button" id="btn-export-audit" class="rounded-lg border border-sky-400/45 bg-sky-500/15 hover:bg-sky-500/25 px-2.5 py-1 text-[10.5px] font-bold text-sky-200 cursor-pointer">
+            Export JSON
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="gateway-url-input" type="url" placeholder="https://gateway.quebec-world.local/v6/audit" class="w-60 sm:w-72 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs text-white placeholder:text-slate-600" />
+          <button type="button" id="btn-send-gateway" class="rounded-lg bg-emerald-600 hover:bg-emerald-500 px-3 py-1 text-xs font-bold text-white cursor-pointer">Send / Queue</button>
+          <span class="rounded-lg border border-slate-800 bg-slate-950 px-2.5 py-1 text-amber-300">Queue: <strong id="gateway-queue-count">0</strong></span>
+        </div>
+      </div>
+
+      <div id="fnv1a-chain-banner" class="rounded-xl border border-slate-800 bg-slate-950/90 px-3 py-1.5 text-[11px] text-lime-300">
+        FNV-1a Chain: Ready • K2026244798 • DISABLED_NON_SETTLEMENT: true • SETTLEMENT_REMOVED: true
+      </div>
+
+      <ul id="fnv1a-audit-list" class="max-h-36 overflow-y-auto custom-scroll divide-y divide-slate-800/80 rounded-xl border border-slate-800 bg-slate-950 px-3 py-1 text-[10.5px] text-slate-300"></ul>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const QUEUE_STORAGE_KEY = "qw6_intel_inbox_gateway_queue_v1";
+
+      const toastEl = document.getElementById("toast-banner");
+      const toastTextEl = document.getElementById("toast-text");
+      let toastTimer = null;
+
+      function showToast(msg) {
+        if (!toastEl || !toastTextEl) return;
+        toastTextEl.textContent = msg;
+        toastEl.classList.remove("hidden");
+        if (toastTimer) window.clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(() => toastEl.classList.add("hidden"), 3500);
+      }
+      document.getElementById("toast-close").addEventListener("click", () => toastEl.classList.add("hidden"));
+
+      function fnv1a32Hex(input, seed = 0x811c9dc5) {
+        let h = seed >>> 0;
+        const s = String(input);
+        for (let i = 0; i < s.length; i++) {
+          h ^= s.charCodeAt(i);
+          h = Math.imul(h, 0x01000193) >>> 0;
+        }
+        return ("00000000" + (h >>> 0).toString(16)).slice(-8);
+      }
+
+      function yawToBearing(yawRad) {
+        const deg = ((((yawRad * 180) / Math.PI) % 360) + 360) % 360;
+        const dirs = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
+        return `${String(Math.round(deg)).padStart(3, "0")}° ${dirs[Math.round(deg / 22.5) % 16]}`;
+      }
+
+      // =====================================================================
+      // WORLD TOPOGRAPHY, 4 BAYS, 8 DEPARTMENTS, 40 HUMANOID NPCs & 16 VEHICLES
+      // =====================================================================
+      const BAYS = {
+        core_bay_01: { id: "core_bay_01", label: "Core Bay 01", centerX: -14, centerZ: -10, bounds: { minX: -10, maxX: 10, minZ: -8, maxZ: 8 } },
+        lab_bay_02: { id: "lab_bay_02", label: "Lab Bay 02", centerX: 14, centerZ: -10, bounds: { minX: -10, maxX: 10, minZ: -8, maxZ: 8 } },
+        sim_arcade_bay_03: { id: "sim_arcade_bay_03", label: "Sim Arcade Bay 03", centerX: -14, centerZ: 12, bounds: { minX: -10, maxX: 10, minZ: -8, maxZ: 8 } },
+        tactical_arena_04: { id: "tactical_arena_04", label: "Tactical Arena 04", centerX: 14, centerZ: 12, bounds: { minX: -10, maxX: 10, minZ: -8, maxZ: 8 } }
+      };
+
+      const DEPARTMENTS_8 = [
+        { id: "DEPT-EXEC", name: "Executive & Grid Command", roomId: "core_bay_01", track: "buildings", color: "#34d399", hex: 0x34d399 },
+        { id: "DEPT-PWR", name: "Power & Foundry Systems", roomId: "core_bay_01", track: "buildings", color: "#38bdf8", hex: 0x38bdf8 },
+        { id: "DEPT-LOG", name: "Logistics & Inventory", roomId: "lab_bay_02", track: "inventory", color: "#22d3ee", hex: 0x22d3ee },
+        { id: "DEPT-DSP", name: "Autonomous Despatch", roomId: "lab_bay_02", track: "despatch", color: "#fbbf24", hex: 0xfbbf24 },
+        { id: "DEPT-CON", name: "Civil Constructions", roomId: "tactical_arena_04", track: "constructions", color: "#f97316", hex: 0xf97316 },
+        { id: "DEPT-RD", name: "Road & Transit Networks", roomId: "tactical_arena_04", track: "roads", color: "#a78bfa", hex: 0xa78bfa },
+        { id: "DEPT-AI", name: "AI Prototype Labs", roomId: "lab_bay_02", track: "inventory", color: "#e879f9", hex: 0xe879f9 },
+        { id: "DEPT-SIM", name: "Indoor Sim & Tactical Bays", roomId: "sim_arcade_bay_03", track: "despatch", color: "#4ade80", hex: 0x4ade80 }
+      ];
+
+      const NPC_FIRST_NAMES = [
+        "Naledi", "Thabo", "Lerato", "Sipho", "Kagiso", "Zanele", "Bongani", "Ayanda",
+        "Tshepo", "Refilwe", "Mpho", "Karabo", "Lindiwe", "Sibusiso", "Boitumelo", "Tumelo",
+        "Neo", "Palesa", "Katlego", "Mmabatho", "Kabelo", "Dineo", "Mandla", "Zinhle",
+        "Andile", "Nomvula", "Tebogo", "Lesedi", "Vuyo", "Nokuthula", "Kgosi", "Masego",
+        "Lwazi", "Thandiwe", "Jabu", "Khanyi", "Siyabonga", "Phumlani", "Zola", "Amogelang"
+      ];
+
+      function build40HumanoidNpcs() {
+        const list = [];
+        for (let i = 0; i < 40; i++) {
+          const dept = DEPARTMENTS_8[i % DEPARTMENTS_8.length];
+          const lx = Number((-6.5 + ((i * 2.7) % 13)).toFixed(2));
+          const lz = Number((-5.2 + ((i * 3.1) % 10.4)).toFixed(2));
+          const lx2 = Number((6.5 - ((i * 2.3) % 13)).toFixed(2));
+          const lz2 = Number((5.0 - ((i * 2.9) % 10)).toFixed(2));
+          list.push({
+            id: `NPC-${String(i + 1).padStart(2, "0")}`,
+            name: `${NPC_FIRST_NAMES[i]} #${String(i + 1).padStart(2, "0")}`,
+            deptId: dept.id,
+            deptName: dept.name,
+            track: dept.track,
+            color: dept.color,
+            hex: dept.hex,
+            iq: 132 + ((i * 7) % 24),
+            mfgStationId: null,
+            active: true,
+            roomId: dept.roomId,
+            position: { x: lx, y: 0, z: lz },
+            yaw: (i * 0.45) % (Math.PI * 2),
+            radius: 0.42,
+            moveSpeed: 2.3,
+            stridePhase: i * 0.7,
+            patrol: {
+              currentIndex: 0,
+              waypoints: [
+                { roomId: dept.roomId, position: { x: lx, y: 0, z: lz } },
+                { roomId: dept.roomId, position: { x: lx2, y: 0, z: lz2 } }
+              ]
+            },
+            despatch: null
+          });
+        }
+        return list;
+      }
+
+      function build16Vehicles() {
+        const fleet = [];
+        for (let i = 0; i < 16; i++) {
+          const dept = DEPARTMENTS_8[i % DEPARTMENTS_8.length];
+          const radius = 21 + (i % 4) * 3.2;
+          const angle = (i / 16) * Math.PI * 2;
+          fleet.push({
+            id: `VEH-${String(i + 1).padStart(2, "0")}`,
+            deptName: dept.name,
+            assignedNpcId: `NPC-${String(i + 1).padStart(2, "0")}`,
+            hex: dept.hex,
+            orbitRadius: radius,
+            angle,
+            speed: 0.24 + (i % 3) * 0.05,
+            x: Number((Math.cos(angle) * radius).toFixed(2)),
+            z: Number((Math.sin(angle) * radius).toFixed(2)),
+            yaw: angle + Math.PI * 0.5
+          });
+        }
+        return fleet;
+      }
+
+      const ISLANDS_4 = [
+        { x: -44, z: -22, rx: 14, rz: 12, hex: 0xfbbf24 },
+        { x: 44, z: -22, rx: 14, rz: 12, hex: 0x22d3ee },
+        { x: -44, z: 24, rx: 14, rz: 12, hex: 0x34d399 },
+        { x: 44, z: 24, rx: 14, rz: 12, hex: 0xf472b6 }
+      ];
+
+      const ROAD_SEGMENTS = [
+        { x1: -34, z1: 0, x2: 34, z2: 0, width: 3.4, isBridge: false },
+        { x1: -28, z1: -18, x2: 28, z2: -18, width: 2.8, isBridge: false },
+        { x1: -28, z1: 20, x2: 28, z2: 20, width: 2.8, isBridge: false },
+        { x1: -28, z1: -18, x2: -28, z2: 20, width: 2.8, isBridge: false },
+        { x1: 28, z1: -18, x2: 28, z2: 20, width: 2.8, isBridge: false },
+        { x1: -28, z1: -18, x2: -44, z2: -22, width: 2.2, isBridge: true },
+        { x1: 28, z1: -18, x2: 44, z2: -22, width: 2.2, isBridge: true },
+        { x1: -28, z1: 20, x2: -44, z2: 24, width: 2.2, isBridge: true },
+        { x1: 28, z1: 20, x2: 44, z2: 24, width: 2.2, isBridge: true }
+      ];
+
+      function build47Buildings() {
+        const list = [];
+        for (let i = 1; i <= 47; i++) {
+          const col = ((i - 1) % 8) - 3.5;
+          const row = Math.floor((i - 1) / 8) - 2.5;
+          list.push({ id: `SC-JUPITER-${String(i).padStart(2, "0")}`, x: Number((col * 6.0).toFixed(1)), z: Number((row * 4.2 - 28).toFixed(1)), height: 2.4 + ((i * 7) % 5) * 0.45 });
+        }
+        return list;
+      }
+
+      function build312Homes() {
+        const homes = [];
+        let n = 1;
+        ISLANDS_4.forEach((isl) => {
+          for (let k = 0; k < 78; k++) {
+            const ang = (k / 78) * Math.PI * 2;
+            const rad = 2.6 + (k % 5) * 2.1;
+            homes.push({ id: `HOME-${String(n++).padStart(3, "0")}`, x: Number((isl.x + Math.cos(ang) * rad).toFixed(2)), z: Number((isl.z + Math.sin(ang) * rad).toFixed(2)), hex: isl.hex });
+          }
+        });
+        return homes;
+      }
+
+      const BILLBOARDS_6 = [
+        { x: -16, z: -21, hex: 0xfbbf24 }, { x: 16, z: -21, hex: 0x22d3ee },
+        { x: -16, z: 23, hex: 0x34d399 }, { x: 16, z: 23, hex: 0xf472b6 },
+        { x: 0, z: -21, hex: 0xa78bfa }, { x: 0, z: 23, hex: 0x38bdf8 }
+      ];
+
+      const SA_LANGS_12 = [
+        { code: "en-ZA", name: "English", greeting: "Welcome to Quebec World V6 NPC Intelligence & Report Inbox — Jupiter City, Pretoria" },
+        { code: "zu-ZA", name: "isiZulu", greeting: "Sawubona eQuebec World V6 — Ibhokisi lemibiko yobuhlakani ePitoli" },
+        { code: "xh-ZA", name: "isiXhosa", greeting: "Molweni kwiQuebec World V6 — Ibhokisi yeengxelo zobukrelekrele ePitoli" },
+        { code: "af-ZA", name: "Afrikaans", greeting: "Welkom by Quebec World V6 — NPC-intelligensieverslagbus in Pretoria" },
+        { code: "nso-ZA", name: "Sepedi", greeting: "Thobela go Quebec World V6 — Polokelo ya dipego tša bohlale" },
+        { code: "st-ZA", name: "Sesotho", greeting: "Dumelang ho Quebec World V6 — Lebokose la ditlaleho tsa bohlale" },
+        { code: "tn-ZA", name: "Setswana", greeting: "Dumelang kwa Quebec World V6 — Lebokose la dipego tsa botlhale" },
+        { code: "ss-ZA", name: "siSwati", greeting: "Sawubona eQuebec World V6 — Libhokisi lemibiko yekuhlakanipha" },
+        { code: "ve-ZA", name: "Tshivenda", greeting: "Ndaa kha Quebec World V6 — Bogwada ha mivhigo ya vhuṱali" },
+        { code: "ts-ZA", name: "Xitsonga", greeting: "Avuxeni eka Quebec World V6 — Bokisi bya swiviko swa vutlhari" },
+        { code: "nr-ZA", name: "isiNdebele", greeting: "Lotjhani kuQuebec World V6 — Ibhokisi lemibiko yokuhlakanipha" },
+        { code: "SASL-ZA", name: "SASL-ZA", greeting: "[SASL-ZA-AVATAR] [INTEL-REPORT-INBOX] [K2026244798]" }
+      ];
+
+      const INITIAL_TRACKS = [
+        { id: "buildings", title: "Buildings", color: "text-emerald-300", items: [{ id: "bld-01", label: "North Foundry", status: "active", metric: "110 MW" }, { id: "bld-02", label: "Relay Hall", status: "active", metric: "64 MW" }] },
+        { id: "inventory", title: "Inventory", color: "text-cyan-300", items: [{ id: "inv-01", label: "Alloy Ingots", status: "active", metric: "1,740 t" }, { id: "inv-02", label: "Sensor Arrays", status: "active", metric: "445 u" }] },
+        { id: "despatch", title: "Despatch", color: "text-sky-300", items: [{ id: "dsp-01", label: "Convoy N-09", status: "active", metric: "INTEL LIVE" }, { id: "dsp-02", label: "Shuttle C-02", status: "active", metric: "ACTIVE" }] },
+        { id: "constructions", title: "Constructions", color: "text-amber-300", items: [{ id: "con-01", label: "Relay Conduits", status: "active", metric: "88%" }, { id: "con-03", label: "East Gantry", status: "active", metric: "82%" }] },
+        { id: "roads", title: "Roads", color: "text-purple-300", items: [{ id: "rod-01", label: "Laurentian N1", status: "active", metric: "98%" }, { id: "rod-02", label: "Central Loop", status: "active", metric: "95%" }] }
+      ];
+
+      // =====================================================================
+      // STATE, INTEL REPORT INBOX, BROADCASTCHANNEL, WS RELAY & FNV-1A
+      // =====================================================================
+      const state = {
+        elapsed: 0,
+        langCode: "en-ZA",
+        activePreset: "bay_01",
+        internalOpsActive: true,
+        cutawayRoofs: true,
+        showTrajectories: true,
+        showPods: true,
+        selectedDept: "ALL",
+        selectedNpcId: "NPC-01",
+        lastAllocationMsg: "Ready • 40/40 NPCs • 16 Vehicles",
+        gameScore: 0,
+        flowIndex: 74,
+        treasury: 48500,
+        rawStock: { alloys: 64, cells: 48, slag: 72 },
+        mfgProgress: 0,
+        mfgBatches: 0,
+        ttsEnabled: true,
+        broadcastEnabled: true,
+        wsSocket: null,
+        intelSeq: 0,
+        intelReports: [],
+        intelFilters: { dept: "ALL", sev: "ALL", track: "ALL", search: "" },
+        buildings: build47Buildings(),
+        homes: build312Homes(),
+        npcs: build40HumanoidNpcs(),
+        vehicles: build16Vehicles(),
+        opsTracks: JSON.parse(JSON.stringify(INITIAL_TRACKS)),
+        gatewayQueue: (() => {
+          try {
+            const raw = localStorage.getItem(QUEUE_STORAGE_KEY);
+            return raw ? JSON.parse(raw) : [];
+          } catch {
+            return [];
+          }
+        })(),
+        auditChain: [],
+        keys: new Set(),
+        player: { roomId: "core_bay_01", position: { x: -5.5, y: 0, z: 4.0 }, radius: 0.45, speed: 6.5 }
+      };
+
+      const intelBroadcast = (() => {
+        try {
+          return typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("quebec_world_v6_intel") : null;
+        } catch {
+          return null;
+        }
+      })();
+
+      function recordAudit(action, detail) {
+        const ts = new Date().toISOString().slice(11, 19);
+        const prev = state.auditChain.length
+          ? state.auditChain[state.auditChain.length - 1].hash
+          : fnv1a32Hex("GENESIS|K2026244798|v6.0.0-demo1|DISABLED_NON_SETTLEMENT:true|SETTLEMENT_REMOVED:true");
+        const hash = fnv1a32Hex(`${ts}|${action}|${detail}|${prev}`);
+        state.auditChain.push({ seq: state.auditChain.length + 1, ts, action, detail, prev, hash });
+        if (state.auditChain.length > 100) state.auditChain.shift();
+        renderAuditLog();
+        return hash;
+      }
+
+      function verifyAuditChain() {
+        if (!state.auditChain.length) return { ok: true, count: 0 };
+        let prev = fnv1a32Hex("GENESIS|K2026244798|v6.0.0-demo1|DISABLED_NON_SETTLEMENT:true|SETTLEMENT_REMOVED:true");
+        for (let i = 0; i < state.auditChain.length; i++) {
+          const item = state.auditChain[i];
+          if (item.prev !== prev) return { ok: false, seq: item.seq };
+          if (fnv1a32Hex(`${item.ts}|${item.action}|${item.detail}|${item.prev}`) !== item.hash) return { ok: false, seq: item.seq };
+          prev = item.hash;
+        }
+        return { ok: true, count: state.auditChain.length, head: prev };
+      }
+
+      function ingestIntelligenceReport({ npcId, deptName, track, severity = "INFO", source = "SWEEP", summary }) {
+        state.intelSeq += 1;
+        const ts = new Date().toISOString();
+        const shortTime = ts.slice(11, 19);
+        const id = `RPT-${String(state.intelSeq).padStart(4, "0")}`;
+        const auditHash = recordAudit("INTEL_REPORT", `[${id}] ${npcId} (${severity}): ${summary}`);
+
+        const entry = {
+          id,
+          ts,
+          shortTime,
+          npcId,
+          deptName,
+          track,
+          severity,
+          source,
+          summary,
+          auditHash,
+          read: false
+        };
+
+        state.intelReports.unshift(entry);
+        if (state.intelReports.length > 250) state.intelReports.pop();
+
+        // Stream over BroadcastChannel if enabled
+        if (state.broadcastEnabled && intelBroadcast) {
+          try {
+            intelBroadcast.postMessage({ type: "QW6_INTEL_REPORT", entityId: "K2026244798", report: entry });
+          } catch {}
+        }
+
+        // Push over optional WebSocket relay if open
+        if (state.wsSocket && state.wsSocket.readyState === WebSocket.OPEN) {
+          try {
+            state.wsSocket.send(JSON.stringify({ type: "QW6_INTEL_REPORT", entityId: "K2026244798", report: entry }));
+          } catch {}
+        }
+
+        // Optional Browser Notification when granted
+        if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+          try {
+            new Notification(`[${severity}] ${npcId} • ${deptName}`, { body: summary });
+          } catch {}
+        }
+
+        renderIntelInbox();
+        return entry;
+      }
+
+      function requestFieldIntelSweep() {
+        const selected = state.npcs.find((n) => n.id === state.selectedNpcId) || state.npcs[0];
+        const deptFilter = document.getElementById("intel-filter-dept")?.value || "ALL";
+        const pool = deptFilter === "ALL"
+          ? [selected, state.npcs[7], state.npcs[15], state.npcs[23]].filter(Boolean)
+          : state.npcs.filter((n) => n.deptId === deptFilter).slice(0, 3);
+
+        const targets = pool.length ? pool : [selected];
+        targets.forEach((npc, idx) => {
+          const sev = idx === targets.length - 1 && state.rawStock.cells < 25 ? "WARN" : "INFO";
+          ingestIntelligenceReport({
+            npcId: npc.id,
+            deptName: npc.deptName,
+            track: npc.track,
+            severity: sev,
+            source: "FIELD_SWEEP",
+            summary: `Sector telemetry in ${npc.roomId} (${npc.position.x.toFixed(1)}, ${npc.position.z.toFixed(1)}) nominal; IQ ${npc.iq} link synced.`
+          });
+        });
+        showToast(`Dispatched field intelligence sweep (${targets.length} NPC reports ingested).`);
+      }
+
+      function speakLine(text) {
+        if (!state.ttsEnabled) return;
+        try {
+          if ("speechSynthesis" in window) {
+            const u = new SpeechSynthesisUtterance(String(text));
+            u.rate = 1.03;
+            window.speechSynthesis.cancel();
+            window.speechSynthesis.speak(u);
+          }
+        } catch {}
+      }
+
+      function applyTrackUpdate(trackId, itemId, status, metric) {
+        const trk = state.opsTracks.find((t) => t.id === trackId);
+        const it = trk?.items.find((x) => x.id === itemId);
+        if (!it) return;
+        if (status) it.status = status;
+        if (metric) it.metric = metric;
+        renderOpsTracks();
+      }
+
+      function scoreDrillHit(source = "OPS") {
+        state.gameScore += 150;
+        document.getElementById("hdr-score").textContent = `SCORE: ${state.gameScore}`;
+        applyTrackUpdate("constructions", "con-01", "active", `${Math.min(100, 88 + state.gameScore / 150)}%`);
+        const npc = state.npcs.find((n) => n.id === state.selectedNpcId) || state.npcs[0];
+        ingestIntelligenceReport({
+          npcId: npc.id,
+          deptName: npc.deptName,
+          track: "constructions",
+          severity: "INFO",
+          source: `DRILL_${source}`,
+          summary: `Indoor drill hit (+150 pts, score ${state.gameScore}) verified across bay conduits.`
+        });
+        showToast(`Drill +150 pts • Score: ${state.gameScore}`);
+      }
+
+      // Seed initial intelligence reports
+      ingestIntelligenceReport({
+        npcId: "NPC-01",
+        deptName: "Executive & Grid Command",
+        track: "buildings",
+        severity: "INFO",
+        source: "BOOT_TELEMETRY",
+        summary: "Jupiter City command & 4 indoor gaming bays online; FNV-1a chain verified."
+      });
+      ingestIntelligenceReport({
+        npcId: "NPC-03",
+        deptName: "Logistics & Inventory",
+        track: "inventory",
+        severity: "WARN",
+        source: "STOCK_WATCH",
+        summary: "Grid storage cells at 48 units; recommend monitoring foundry output cycle."
+      });
+
+      // =====================================================================
+      // SIMULATION STEP (NPCs, MANUFACTURING, VEHICLES, PLAYER)
+      // =====================================================================
+      let sceneCtrl = null;
+
+      function resolveBayPhysics(pos, radius, roomId) {
+        const b = BAYS[roomId]?.bounds || { minX: -10, maxX: 10, minZ: -8, maxZ: 8 };
+        return {
+          x: Math.max(b.minX + radius, Math.min(b.maxX - radius, pos.x)),
+          y: 0,
+          z: Math.max(b.minZ + radius, Math.min(b.maxZ - radius, pos.z))
+        };
+      }
+
+      function stepNpc(npc, dt) {
+        if (!npc.active) return;
+        const speedMult = state.internalOpsActive ? (0.85 + (state.flowIndex / 100) * 0.45) : 0.35;
+        const target = npc.despatch
+          ? npc.despatch.position
+          : npc.patrol.waypoints[npc.patrol.currentIndex % npc.patrol.waypoints.length].position;
+        if (npc.despatch && npc.despatch.targetRoomId && npc.despatch.targetRoomId !== npc.roomId) {
+          npc.roomId = npc.despatch.targetRoomId;
+        }
+        const dx = target.x - npc.position.x;
+        const dz = target.z - npc.position.z;
+        const d = Math.hypot(dx, dz);
+        if (d <= 0.35) {
+          if (npc.despatch) {
+            if (npc.despatch.trackUpdate) {
+              applyTrackUpdate(npc.despatch.trackUpdate.trackId, npc.despatch.trackUpdate.itemId, npc.despatch.trackUpdate.status, npc.despatch.trackUpdate.metric);
+            }
+            ingestIntelligenceReport({
+              npcId: npc.id,
+              deptName: npc.deptName,
+              track: npc.despatch.trackUpdate?.trackId || npc.track,
+              severity: "INFO",
+              source: "DESPATCH_ARRIVAL",
+              summary: `Completed despatch to ${npc.roomId} (${target.x.toFixed(1)}, ${target.z.toFixed(1)}).`
+            });
+            npc.despatch = null;
+          } else {
+            npc.patrol.currentIndex = (npc.patrol.currentIndex + 1) % npc.patrol.waypoints.length;
+          }
+        } else if (d > 0.04) {
+          const step = npc.moveSpeed * speedMult * dt;
+          npc.position.x += (dx / d) * step;
+          npc.position.z += (dz / d) * step;
+          npc.yaw = Math.atan2(dx, dz);
+          npc.stridePhase += step * 4.5;
+        }
+        npc.position = resolveBayPhysics(npc.position, npc.radius, npc.roomId);
+      }
+
+      function stepManufacturing(dt) {
+        if (!state.internalOpsActive) return;
+        const assignedCount = state.npcs.filter((n) => Boolean(n.mfgStationId)).length;
+        if (assignedCount <= 0 || state.rawStock.alloys < 1) return;
+        state.mfgProgress += dt * (0.14 + assignedCount * 0.04);
+        if (state.mfgProgress >= 1) {
+          state.mfgProgress = 0;
+          state.rawStock.alloys = Math.max(0, state.rawStock.alloys - 1);
+          state.mfgBatches += 1;
+          state.treasury += 420;
+          const lead = state.npcs.find((n) => n.mfgStationId) || state.npcs[0];
+          ingestIntelligenceReport({
+            npcId: lead.id,
+            deptName: lead.deptName,
+            track: "inventory",
+            severity: "INFO",
+            source: "MFG_BATCH",
+            summary: `Manufacturing batch #${state.mfgBatches} completed (+420 CR treasury; ${assignedCount} NPCs active).`
+          });
+        }
+      }
+
+      function stepVehicles(dt) {
+        const mult = state.internalOpsActive ? (0.85 + (state.flowIndex / 100) * 0.45) : 0.2;
+        for (const v of state.vehicles) {
+          v.angle = (v.angle + v.speed * mult * dt) % (Math.PI * 2);
+          v.x = Number((Math.cos(v.angle) * v.orbitRadius).toFixed(2));
+          v.z = Number((Math.sin(v.angle) * v.orbitRadius).toFixed(2));
+          v.yaw = v.angle + Math.PI * 0.5;
+        }
+      }
+
+      function stepPlayer(dt) {
+        let mx = 0;
+        let mz = 0;
+        if (state.keys.has("KeyW") || state.keys.has("ArrowUp")) mz -= 1;
+        if (state.keys.has("KeyS") || state.keys.has("ArrowDown")) mz += 1;
+        if (state.keys.has("KeyA") || state.keys.has("ArrowLeft")) mx -= 1;
+        if (state.keys.has("KeyD") || state.keys.has("ArrowRight")) mx += 1;
+        const boost = state.keys.has("Space") ? 1.55 : 1.0;
+        if (mx || mz) {
+          const len = Math.hypot(mx, mz);
+          state.player.position.x += (mx / len) * state.player.speed * boost * dt;
+          state.player.position.z += (mz / len) * state.player.speed * boost * dt;
+          state.player.position = resolveBayPhysics(state.player.position, state.player.radius, state.player.roomId);
+        }
+      }
+
+      // =====================================================================
+      // THREE.JS 3D SCENE (#scene-canvas)
+      // =====================================================================
+      function toWorldBay(roomId, lx, lz) {
+        const bay = BAYS[roomId] || BAYS.core_bay_01;
+        return { x: bay.centerX + lx, z: bay.centerZ + lz };
+      }
+
+      function init3dScene() {
+        const canvas = document.getElementById("scene-canvas");
+        if (!canvas || typeof window.THREE === "undefined") return;
+
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setClearColor(0x030b1c, 1);
+
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x061329, 0.0036);
+        const camera = new THREE.PerspectiveCamera(48, 1, 0.2, 650);
+
+        scene.add(new THREE.AmbientLight(0xdbeafe, 0.95));
+        const sun = new THREE.DirectionalLight(0xfffbeb, 1.25);
+        sun.position.set(42, 68, 44);
+        scene.add(sun);
+
+        const oceanGeom = new THREE.PlaneGeometry(460, 460, 64, 64);
+        oceanGeom.rotateX(-Math.PI / 2);
+        const oceanPos = oceanGeom.attributes.position;
+        const oceanBaseY = new Float32Array(oceanPos.count);
+        for (let i = 0; i < oceanPos.count; i++) {
+          const wy = Math.sin(oceanPos.getX(i) * 0.08) * Math.cos(oceanPos.getZ(i) * 0.08) * 0.2;
+          oceanPos.setY(i, -0.35 + wy);
+          oceanBaseY[i] = -0.35 + wy;
+        }
+        scene.add(new THREE.Mesh(oceanGeom, new THREE.MeshStandardMaterial({ color: 0x0369a1, emissive: 0x082f49, emissiveIntensity: 0.45, roughness: 0.25, metalness: 0.65 })));
+
+        const grassMain = new THREE.Mesh(new THREE.CylinderGeometry(36, 38, 0.6, 48), new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.85 }));
+        grassMain.position.set(0, -0.2, 0);
+        scene.add(grassMain);
+
+        ISLANDS_4.forEach((isl) => {
+          const g = new THREE.Mesh(new THREE.CylinderGeometry(isl.rx, isl.rx * 1.1, 0.65, 24), new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.85 }));
+          g.scale.set(1, 1, isl.rz / isl.rx);
+          g.position.set(isl.x, -0.18, isl.z);
+          scene.add(g);
+        });
+
+        ROAD_SEGMENTS.forEach((seg) => {
+          const dx = seg.x2 - seg.x1;
+          const dz = seg.z2 - seg.z1;
+          const len = Math.hypot(dx, dz);
+          const rm = new THREE.Mesh(
+            new THREE.BoxGeometry(seg.width, 0.14, len),
+            new THREE.MeshStandardMaterial({ color: seg.isBridge ? 0x475569 : 0x1e293b, roughness: 0.65, metalness: seg.isBridge ? 0.4 : 0.1 })
+          );
+          rm.position.set((seg.x1 + seg.x2) * 0.5, seg.isBridge ? 0.25 : 0.18, (seg.z1 + seg.z2) * 0.5);
+          rm.rotation.y = Math.atan2(dx, dz);
+          scene.add(rm);
+        });
+
+        const bayRoofFrames = [];
+        Object.values(BAYS).forEach((bay) => {
+          const deck = new THREE.Mesh(new THREE.BoxGeometry(20, 0.26, 16), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.65, metalness: 0.25 }));
+          deck.position.set(bay.centerX, 0.22, bay.centerZ);
+          scene.add(deck);
+
+          const halo = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(20.2, 0.12, 16.2)), new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.65 }));
+          halo.position.set(bay.centerX, 2.8, bay.centerZ);
+          scene.add(halo);
+          bayRoofFrames.push(halo);
+        });
+
+        state.buildings.forEach((b) => {
+          const bm = new THREE.Mesh(new THREE.BoxGeometry(3.2, b.height, 3.2), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.55 }));
+          bm.position.set(b.x, 0.14 + b.height * 0.5, b.z);
+          scene.add(bm);
+        });
+        state.homes.forEach((h) => {
+          const hm = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.95, 1.25), new THREE.MeshStandardMaterial({ color: h.hex, roughness: 0.5 }));
+          hm.position.set(h.x, 0.55, h.z);
+          scene.add(hm);
+        });
+        BILLBOARDS_6.forEach((bb) => {
+          const bm = new THREE.Mesh(new THREE.BoxGeometry(5.0, 1.8, 0.24), new THREE.MeshStandardMaterial({ color: 0x0f172a, emissive: bb.hex, emissiveIntensity: 0.45 }));
+          bm.position.set(bb.x, 3.2, bb.z);
+          scene.add(bm);
+        });
+
+        const podsGroup = new THREE.Group();
+        scene.add(podsGroup);
+        const podMesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.68, 0), new THREE.MeshBasicMaterial({ color: 0xe879f9, wireframe: true }));
+        podMesh.position.set(14, 1.8, -10);
+        podsGroup.add(podMesh);
+
+        const playerMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 1.5, 16), new THREE.MeshStandardMaterial({ color: 0xe879f9, emissive: 0xa21caf, emissiveIntensity: 0.35 }));
+        scene.add(playerMesh);
+
+        const npcRigs = {};
+        const npcPick = [];
+        const trajLines = {};
+        state.npcs.forEach((npc) => {
+          const rig = new THREE.Group();
+          const wPos = toWorldBay(npc.roomId, npc.position.x, npc.position.z);
+          rig.position.set(wPos.x, 0.35, wPos.z);
+
+          const bodyMat = new THREE.MeshStandardMaterial({ color: npc.hex, emissive: npc.hex, emissiveIntensity: 0.18, roughness: 0.4 });
+          const limbMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.5 });
+
+          const torso = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.62, 0.26), bodyMat);
+          torso.position.y = 0.95;
+          torso.userData = { npcId: npc.id };
+          rig.add(torso);
+          npcPick.push(torso);
+
+          const head = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 12), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
+          head.position.y = 1.46;
+          rig.add(head);
+
+          const armL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.52, 0.12), limbMat);
+          armL.position.set(-0.31, 0.96, 0);
+          const armR = armL.clone();
+          armR.position.x = 0.31;
+
+          const legL = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.62, 0.15), limbMat);
+          legL.position.set(-0.12, 0.33, 0);
+          const legR = legL.clone();
+          legR.position.x = 0.12;
+
+          rig.add(armL, armR, legL, legR);
+          scene.add(rig);
+          npcRigs[npc.id] = { rig, armL, armR, legL, legR };
+
+          const line = new THREE.Line(
+            new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(wPos.x, 1.1, wPos.z), new THREE.Vector3(wPos.x, 1.1, wPos.z)]),
+            new THREE.LineBasicMaterial({ color: npc.hex })
+          );
+          scene.add(line);
+          trajLines[npc.id] = line;
+        });
+
+        const vehMeshes = {};
+        state.vehicles.forEach((v) => {
+          const vg = new THREE.Group();
+          const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.45, 2.2), new THREE.MeshStandardMaterial({ color: v.hex, emissive: v.hex, emissiveIntensity: 0.22, metalness: 0.5, roughness: 0.35 }));
+          chassis.position.y = 0.36;
+          const cabin = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.38, 1.0), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.6 }));
+          cabin.position.set(0, 0.72, 0.15);
+          vg.add(chassis, cabin);
+          scene.add(vg);
+          vehMeshes[v.id] = vg;
+        });
+
+        const camState = { tx: -14, ty: 1.4, tz: -10, radius: 15, yaw: 0.36, pitch: 0.56, dragging: false, panning: false, lastX: 0, lastY: 0, movedPx: 0 };
+        const raycaster = new THREE.Raycaster();
+        const pointerNdc = new THREE.Vector2();
+
+        function applyPreset(name) {
+          state.activePreset = name;
+          if (name === "bay_02") { const b = BAYS.lab_bay_02; camState.tx = b.centerX; camState.ty = 1.4; camState.tz = b.centerZ; camState.radius = 15; camState.pitch = 0.56; }
+          else if (name === "arcade_03") { const b = BAYS.sim_arcade_bay_03; camState.tx = b.centerX; camState.ty = 1.4; camState.tz = b.centerZ; camState.radius = 15; camState.pitch = 0.56; }
+          else if (name === "arena_04") { const b = BAYS.tactical_arena_04; camState.tx = b.centerX; camState.ty = 1.4; camState.tz = b.centerZ; camState.radius = 15; camState.pitch = 0.56; }
+          else if (name === "ocean_islands") { camState.tx = 0; camState.ty = 2; camState.tz = 2; camState.radius = 98; camState.pitch = 0.56; }
+          else if (name === "full") { camState.tx = 0; camState.ty = 2.5; camState.tz = 0; camState.radius = 112; camState.pitch = 0.58; }
+          else { const b = BAYS.core_bay_01; camState.tx = b.centerX; camState.ty = 1.4; camState.tz = b.centerZ; camState.radius = 15; camState.pitch = 0.56; }
+
+          document.querySelectorAll(".cam-preset-btn").forEach((b) => {
+            const on = b.getAttribute("data-preset") === name;
+            b.className = on
+              ? "cam-preset-btn rounded-lg border border-cyan-400 bg-cyan-500/20 px-2.5 py-1 font-bold text-cyan-200 cursor-pointer"
+              : "cam-preset-btn rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-slate-300 hover:text-white cursor-pointer";
+          });
+        }
+
+        function resetCamera() {
+          camState.yaw = 0.36;
+          applyPreset("bay_01");
+        }
+
+        canvas.addEventListener("pointerdown", (e) => {
+          camState.dragging = true;
+          camState.panning = e.button === 2 || e.shiftKey;
+          camState.lastX = e.clientX;
+          camState.lastY = e.clientY;
+          camState.movedPx = 0;
+        });
+        canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+
+        window.addEventListener("pointermove", (e) => {
+          if (!camState.dragging) return;
+          const dx = e.clientX - camState.lastX;
+          const dy = e.clientY - camState.lastY;
+          camState.lastX = e.clientX;
+          camState.lastY = e.clientY;
+          camState.movedPx += Math.hypot(dx, dy);
+          if (camState.panning) {
+            const rx = Math.cos(camState.yaw);
+            const rz = -Math.sin(camState.yaw);
+            camState.tx -= rx * dx * 0.04;
+            camState.tz -= rz * dx * 0.04;
+          } else {
+            camState.yaw -= dx * 0.007;
+            camState.pitch = Math.max(0.2, Math.min(1.28, camState.pitch + dy * 0.006));
+          }
+        });
+
+        window.addEventListener("pointerup", (e) => {
+          const wasClick = camState.dragging && camState.movedPx < 5;
+          camState.dragging = false;
+          camState.panning = false;
+          if (!wasClick) return;
+          const rect = canvas.getBoundingClientRect();
+          pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+          pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+          raycaster.setFromCamera(pointerNdc, camera);
+          const hits = raycaster.intersectObjects(npcPick, false);
+          if (hits.length > 0 && hits[0].object.userData?.npcId) {
+            state.selectedNpcId = hits[0].object.userData.npcId;
+            document.getElementById("despatch-npc-select").value = state.selectedNpcId;
+            const n = state.npcs.find((x) => x.id === state.selectedNpcId);
+            document.getElementById("scene-click-readout").textContent = `3D NPC: ${n?.name} • IQ ${n?.iq} • ${n?.deptName}`;
+            renderRoster();
+          }
+        });
+
+        canvas.addEventListener("wheel", (e) => {
+          e.preventDefault();
+          camState.radius = Math.max(6, Math.min(180, camState.radius * (e.deltaY > 0 ? 1.1 : 0.9)));
+        }, { passive: false });
+
+        function render(dt) {
+          podsGroup.visible = state.showPods;
+          bayRoofFrames.forEach((f) => { f.visible = state.cutawayRoofs; });
+          podMesh.rotation.y += dt * 1.4;
+
+          for (let i = 0; i < oceanPos.count; i++) {
+            const wave = Math.sin(state.elapsed * 2.1 + oceanPos.getX(i) * 0.14 + oceanPos.getZ(i) * 0.11) * 0.14;
+            oceanPos.setY(i, oceanBaseY[i] + wave);
+          }
+          oceanPos.needsUpdate = true;
+
+          const pw = toWorldBay(state.player.roomId, state.player.position.x, state.player.position.z);
+          playerMesh.position.set(pw.x, 1.05, pw.z);
+
+          for (const npc of state.npcs) {
+            const rigObj = npcRigs[npc.id];
+            const line = trajLines[npc.id];
+            if (!rigObj || !line) continue;
+            const nw = toWorldBay(npc.roomId, npc.position.x, npc.position.z);
+            rigObj.rig.position.set(nw.x, 0.35, nw.z);
+            rigObj.rig.rotation.y = npc.yaw;
+            const swing = Math.sin(npc.stridePhase) * 0.55;
+            rigObj.legL.rotation.x = swing;
+            rigObj.legR.rotation.x = -swing;
+            rigObj.armL.rotation.x = -swing * 0.8;
+            rigObj.armR.rotation.x = swing * 0.8;
+
+            const showLine = state.showTrajectories && npc.id === state.selectedNpcId;
+            line.visible = showLine;
+            if (showLine) {
+              line.geometry.setFromPoints([new THREE.Vector3(nw.x, 1.1, nw.z), new THREE.Vector3(14, 1.8, -10)]);
+            }
+          }
+
+          for (const v of state.vehicles) {
+            const vm = vehMeshes[v.id];
+            if (!vm) continue;
+            vm.position.set(v.x, 0.25, v.z);
+            vm.rotation.y = v.yaw;
+          }
+
+          const cx = camState.tx + camState.radius * Math.sin(camState.pitch) * Math.sin(camState.yaw);
+          const cy = camState.ty + camState.radius * Math.cos(camState.pitch);
+          const cz = camState.tz + camState.radius * Math.sin(camState.pitch) * Math.cos(camState.yaw);
+          camera.position.set(cx, cy, cz);
+          camera.lookAt(camState.tx, camState.ty, camState.tz);
+          renderer.render(scene, camera);
+
+          document.getElementById("hud-mfg-status").textContent =
+            `MFG BATCHES: ${state.mfgBatches} • QIU FLOW: ${state.flowIndex}% • INTEL STREAM: LIVE`;
+          document.getElementById("hud-cam-info").textContent =
+            `Preset: ${state.activePreset} • BRG ${yawToBearing(camState.yaw)} • R=${camState.radius.toFixed(0)}m`;
+          document.getElementById("hud-player-coords").textContent =
+            `Player: ${state.player.roomId} (${state.player.position.x.toFixed(1)}, ${state.player.position.z.toFixed(1)}) • WASD/Arrows move • Space boost • E talk • G drill`;
+        }
+
+        function resize() {
+          const parent = canvas.parentElement;
+          if (!parent) return;
+          camera.aspect = Math.max(120, parent.clientWidth) / Math.max(120, parent.clientHeight);
+          camera.updateProjectionMatrix();
+          renderer.setSize(Math.max(120, parent.clientWidth), Math.max(120, parent.clientHeight), false);
+        }
+
+        window.addEventListener("resize", resize);
+        resize();
+        sceneCtrl = { render, applyPreset, resetCamera };
+      }
+
+      // =====================================================================
+      // 2D DISTAL SPATIAL RADAR (#distalRadarCanvas)
+      // =====================================================================
+      function renderDistalRadar() {
+        const canvas = document.getElementById("distalRadarCanvas");
+        if (!canvas) return;
+        const ctx = canvas.getContext("2d");
+        const dpr = window.devicePixelRatio || 1;
+        const rect = canvas.getBoundingClientRect();
+        const w = Math.max(160, Math.floor(rect.width * dpr));
+        const h = Math.max(120, Math.floor(rect.height * dpr));
+        if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+
+        ctx.fillStyle = "#06233b";
+        ctx.fillRect(0, 0, w, h);
+
+        const midX = w * 0.5;
+        const midY = h * 0.5;
+        const scale = Math.min(w, h) / 115;
+
+        ctx.fillStyle = "rgba(21, 128, 61, 0.35)";
+        ctx.beginPath();
+        ctx.arc(midX, midY, 36 * scale, 0, Math.PI * 2);
+        ctx.fill();
+
+        Object.values(BAYS).forEach((bay) => {
+          ctx.strokeStyle = "#38bdf8";
+          ctx.strokeRect(midX + bay.centerX * scale - 10 * scale, midY + bay.centerZ * scale - 8 * scale, 20 * scale, 16 * scale);
+        });
+
+        for (const v of state.vehicles) {
+          ctx.fillStyle = "#fbbf24";
+          ctx.fillRect(midX + v.x * scale - 2 * dpr, midY + v.z * scale - 2 * dpr, 4 * dpr, 4 * dpr);
+        }
+
+        for (const npc of state.npcs) {
+          const wp = toWorldBay(npc.roomId, npc.position.x, npc.position.z);
+          ctx.fillStyle = npc.id === state.selectedNpcId ? "#ffffff" : npc.color;
+          ctx.beginPath();
+          ctx.arc(midX + wp.x * scale, midY + wp.z * scale, 2.2 * dpr, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // =====================================================================
+      // UI RENDERERS & BINDINGS
+      // =====================================================================
+      function setLanguage(code) {
+        const lang = SA_LANGS_12.find((l) => l.code === code) || SA_LANGS_12[0];
+        state.langCode = lang.code;
+        document.getElementById("btn-cycle-lang").textContent = `SA-LANG: ${lang.code}`;
+        document.getElementById("sa-lang-phrase").textContent = `${lang.code} (${lang.name}): ${lang.greeting}`;
+        document.querySelectorAll(".sa-lang-pill").forEach((b) => {
+          const on = b.getAttribute("data-code") === lang.code;
+          b.className = on
+            ? "sa-lang-pill rounded border border-emerald-400 bg-emerald-500/20 px-1.5 py-0.5 font-bold text-emerald-200 cursor-pointer"
+            : "sa-lang-pill rounded border border-slate-800 bg-slate-900 px-1.5 py-0.5 text-slate-400 hover:text-white cursor-pointer";
+        });
+        recordAudit("SA_LANG", `Locale -> ${lang.code}`);
+      }
+
+      function renderIntelInbox() {
+        const unread = state.intelReports.filter((r) => !r.read).length;
+        const alerts = state.intelReports.filter((r) => r.severity === "ALERT").length;
+        document.getElementById("hdr-unread-intel").textContent = `INTEL UNREAD: ${unread}`;
+        document.getElementById("intel-inbox-stats").textContent = `Total: ${state.intelReports.length} • Unread: ${unread} • Alerts: ${alerts}`;
+
+        const deptSel = document.getElementById("intel-filter-dept");
+        if (deptSel && deptSel.options.length === 1) {
+          DEPARTMENTS_8.forEach((d) => {
+            const opt = document.createElement("option");
+            opt.value = d.name;
+            opt.textContent = d.name;
+            deptSel.appendChild(opt);
+          });
+        }
+
+        const q = (state.intelFilters.search || "").trim().toLowerCase();
+        const filtered = state.intelReports.filter((r) => {
+          if (state.intelFilters.dept !== "ALL" && r.deptName !== state.intelFilters.dept) return false;
+          if (state.intelFilters.sev !== "ALL" && r.severity !== state.intelFilters.sev) return false;
+          if (state.intelFilters.track !== "ALL" && r.track !== state.intelFilters.track) return false;
+          if (q && !`${r.id} ${r.npcId} ${r.deptName} ${r.summary} ${r.source}`.toLowerCase().includes(q)) return false;
+          return true;
+        });
+
+        const tbody = document.getElementById("intel-inbox-tbody");
+        if (!tbody) return;
+        tbody.innerHTML = filtered.slice(0, 60).map((r) => {
+          const sevClass = r.severity === "ALERT" ? "sev-alert" : r.severity === "WARN" ? "sev-warn" : "sev-info";
+          return `
+            <tr class="${r.read ? "opacity-65" : "bg-slate-900/40"} hover:bg-slate-900/80">
+              <td class="py-2 px-3 whitespace-nowrap">
+                <span class="font-bold text-cyan-200">${r.id}</span>
+                <span class="text-slate-500 ml-1">${r.shortTime}</span>
+              </td>
+              <td class="py-2 px-2 whitespace-nowrap">
+                <strong class="text-white">${r.npcId}</strong>
+                <span class="text-slate-400 text-[10px] ml-1">${r.deptName}</span>
+              </td>
+              <td class="py-2 px-2 whitespace-nowrap text-emerald-300 text-[10px]">${r.track} • ${r.source}</td>
+              <td class="py-2 px-2 whitespace-nowrap">
+                <span class="${sevClass} rounded px-1.5 py-0.5 text-[9.5px] font-bold">${r.severity}</span>
+              </td>
+              <td class="py-2 px-2 text-slate-200">${r.summary}</td>
+              <td class="py-2 px-2 whitespace-nowrap text-lime-300 text-[10px]">0x${r.auditHash}</td>
+              <td class="py-2 px-3 whitespace-nowrap text-right">
+                <button type="button" data-ackid="${r.id}" class="ack-intel-btn rounded border ${
+                  r.read
+                    ? "border-slate-800 bg-slate-900 text-slate-500"
+                    : "border-emerald-400/50 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25 font-bold"
+                } px-2 py-0.5 text-[10px] cursor-pointer">
+                  ${r.read ? "Read" : "Ack"}
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join("") || `<tr><td colspan="7" class="py-4 px-3 text-center text-slate-500">No intelligence reports match current filters.</td></tr>`;
+
+        tbody.querySelectorAll(".ack-intel-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const rid = btn.getAttribute("data-ackid");
+            const rep = state.intelReports.find((x) => x.id === rid);
+            if (rep) {
+              rep.read = true;
+              renderIntelInbox();
+            }
+          });
+        });
+      }
+
+      function renderRoster() {
+        document.getElementById("despatch-diag-badge").textContent = state.lastAllocationMsg;
+        document.getElementById("hdr-treasury").textContent = `TREASURY: ${state.treasury.toLocaleString()} CR`;
+        document.getElementById("qiu-flow-val").textContent = `${state.flowIndex}%`;
+        document.getElementById("stock-alloys").textContent = String(state.rawStock.alloys);
+        document.getElementById("stock-cells").textContent = String(state.rawStock.cells);
+        document.getElementById("stock-slag").textContent = String(state.rawStock.slag);
+        document.getElementById("mfg-batches-val").textContent = String(state.mfgBatches);
+
+        const deptSel = document.getElementById("dept-filter-select");
+        if (deptSel && deptSel.options.length === 1) {
+          DEPARTMENTS_8.forEach((d) => {
+            const opt = document.createElement("option");
+            opt.value = d.id;
+            opt.textContent = `${d.name} (${d.id})`;
+            deptSel.appendChild(opt);
+          });
+        }
+        const filtered = state.selectedDept === "ALL" ? state.npcs : state.npcs.filter((n) => n.deptId === state.selectedDept);
+        const npcSel = document.getElementById("despatch-npc-select");
+        if (npcSel) {
+          const prev = npcSel.value;
+          npcSel.innerHTML = filtered.map((n) => `<option value="${n.id}">${n.id} • ${n.name} (IQ ${n.iq})</option>`).join("");
+          if (filtered.some((n) => n.id === prev)) npcSel.value = prev;
+          else if (filtered[0]) npcSel.value = filtered[0].id;
+        }
+        const wrap = document.getElementById("npc-roster-cards");
+        if (!wrap) return;
+        wrap.innerHTML = filtered.map((n) => {
+          const sel = n.id === state.selectedNpcId;
+          return `
+            <div data-npcid="${n.id}" class="npc-card cursor-pointer rounded-xl border p-2 space-y-0.5 ${
+              sel ? "border-cyan-400 bg-cyan-500/15" : "border-slate-800 bg-slate-950/90 hover:border-slate-700"
+            }">
+              <div class="flex items-center justify-between font-bold text-[10.5px]">
+                <span style="color:${n.color}" class="truncate">${n.name}</span>
+                <span class="text-cyan-300">IQ ${n.iq}</span>
+              </div>
+              <div class="text-[9.5px] text-slate-400 truncate">${n.deptName}</div>
+              <div class="text-[9.5px] text-emerald-300">${n.mfgStationId ? "MFG Active" : n.roomId}</div>
+            </div>
+          `;
+        }).join("");
+
+        wrap.querySelectorAll(".npc-card").forEach((c) => {
+          c.addEventListener("click", () => {
+            state.selectedNpcId = c.getAttribute("data-npcid");
+            if (npcSel) npcSel.value = state.selectedNpcId;
+            renderRoster();
+          });
+        });
+      }
+
+      function renderVehicles() {
+        const list = document.getElementById("vehicles-fleet-list");
+        if (!list) return;
+        list.innerHTML = state.vehicles.map((v) => `
+          <div class="rounded-lg border border-slate-800 bg-slate-950/90 px-2 py-1 text-[9.5px] flex items-center justify-between gap-1">
+            <span class="text-amber-200 font-bold truncate">${v.id}</span>
+            <span class="text-slate-400 truncate">${v.assignedNpcId}</span>
+          </div>
+        `).join("");
+      }
+
+      function renderOpsTracks() {
+        const grid = document.getElementById("ops-tracks-grid");
+        if (!grid) return;
+        grid.innerHTML = state.opsTracks.map((trk) => `
+          <div class="rounded-xl border border-slate-800 bg-slate-950/90 p-2 space-y-1.5">
+            <div class="font-bold text-[11px] ${trk.color} border-b border-slate-800 pb-1">${trk.title}</div>
+            ${trk.items.map((it) => {
+              const cls = it.status === "active" ? "badge-active" : it.status === "delayed" ? "badge-delayed" : "badge-complete";
+              return `
+                <div class="rounded-lg border border-slate-800 bg-slate-900/80 p-1.5 text-[10px] space-y-1">
+                  <div class="flex items-center justify-between gap-1">
+                    <span class="truncate text-slate-200 font-semibold">${it.label}</span>
+                    <span class="${cls} rounded-full px-1.5 py-0.2 text-[9px]">${it.status}</span>
+                  </div>
+                  <div class="flex items-center justify-between text-slate-400">
+                    <span>${it.id}</span>
+                    <span class="text-slate-100">${it.metric}</span>
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        `).join("");
+      }
+
+      function renderAuditLog() {
+        const ul = document.getElementById("fnv1a-audit-list");
+        const qCount = document.getElementById("gateway-queue-count");
+        if (qCount) qCount.textContent = String(state.gatewayQueue.length);
+        if (!ul) return;
+        ul.innerHTML = state.auditChain.slice().reverse().slice(0, 20).map((a) => `
+          <li class="py-1 flex items-center justify-between gap-2">
+            <span class="truncate"><span class="text-slate-500">${a.ts}</span> <strong class="text-lime-300">${a.action}</strong> ${a.detail}</span>
+            <span class="text-cyan-400 shrink-0 text-[9.5px]">0x${a.hash}</span>
+          </li>
+        `).join("");
+      }
+
+      function bindUI() {
+        const langBar = document.getElementById("sa-lang-bar");
+        langBar.innerHTML = SA_LANGS_12.map((l) =>
+          `<button type="button" data-code="${l.code}" class="sa-lang-pill rounded border border-slate-800 bg-slate-900 px-1.5 py-0.5 text-slate-400 hover:text-white cursor-pointer">${l.code}</button>`
+        ).join("");
+        langBar.querySelectorAll(".sa-lang-pill").forEach((b) => {
+          b.addEventListener("click", () => setLanguage(b.getAttribute("data-code")));
+        });
+        setLanguage("en-ZA");
+
+        document.getElementById("btn-cycle-lang").addEventListener("click", () => {
+          const idx = SA_LANGS_12.findIndex((l) => l.code === state.langCode);
+          setLanguage(SA_LANGS_12[(idx + 1) % SA_LANGS_12.length].code);
+        });
+
+        document.querySelectorAll(".cam-preset-btn").forEach((btn) => {
+          btn.addEventListener("click", () => sceneCtrl && sceneCtrl.applyPreset(btn.getAttribute("data-preset")));
+        });
+        document.getElementById("btn-reset-camera").addEventListener("click", () => sceneCtrl && sceneCtrl.resetCamera());
+
+        document.querySelectorAll(".roam-pad").forEach((btn) => {
+          const code = btn.getAttribute("data-roam");
+          const down = () => state.keys.add(code);
+          const up = () => state.keys.delete(code);
+          btn.addEventListener("pointerdown", down);
+          btn.addEventListener("pointerup", up);
+          btn.addEventListener("pointerleave", up);
+        });
+
+        document.getElementById("btn-toggle-internal-3d").addEventListener("click", (e) => {
+          state.internalOpsActive = !state.internalOpsActive;
+          e.target.textContent = state.internalOpsActive ? "⚡ Internal Ops & Mfg: ACTIVE" : "⚡ Internal Ops & Mfg: PAUSED";
+        });
+
+        document.getElementById("btn-toggle-cutaway").addEventListener("click", (e) => {
+          state.cutawayRoofs = !state.cutawayRoofs;
+          e.target.textContent = state.cutawayRoofs ? "✂️ Cutaway Roofs: ON" : "✂️ Cutaway Roofs: OFF";
+        });
+
+        document.getElementById("btn-toggle-trajectories").addEventListener("click", (e) => {
+          state.showTrajectories = !state.showTrajectories;
+          e.target.textContent = state.showTrajectories ? "⚡ Trajectories: ON" : "⚡ Trajectories: OFF";
+        });
+
+        document.getElementById("btn-toggle-pods").addEventListener("click", (e) => {
+          state.showPods = !state.showPods;
+          e.target.textContent = state.showPods ? "💠 AI Pods: ON" : "💠 AI Pods: OFF";
+        });
+
+        document.getElementById("btn-drill-pulse").addEventListener("click", () => scoreDrillHit("BTN"));
+
+        document.getElementById("btn-auto-mfg-cycle").addEventListener("click", () => {
+          for (let i = 0; i < 8; i++) state.npcs[i].mfgStationId = "MFG-01";
+          state.mfgBatches += 1;
+          state.rawStock.alloys = Math.max(0, state.rawStock.alloys - 2);
+          state.treasury += 550;
+          ingestIntelligenceReport({
+            npcId: "NPC-01",
+            deptName: "Power & Foundry Systems",
+            track: "inventory",
+            severity: "INFO",
+            source: "MFG_CYCLE",
+            summary: "8 NPCs assigned to manufacturing; batch completed (+550 CR treasury)."
+          });
+          renderRoster();
+        });
+
+        // Intel Inbox controls
+        document.getElementById("btn-request-sweep").addEventListener("click", requestFieldIntelSweep);
+
+        document.getElementById("btn-ack-all-intel").addEventListener("click", () => {
+          state.intelReports.forEach((r) => { r.read = true; });
+          renderIntelInbox();
+        });
+
+        document.getElementById("btn-notify-perm").addEventListener("click", async (e) => {
+          if (typeof Notification === "undefined") {
+            showToast("Browser Notifications not supported in this context.");
+            return;
+          }
+          const perm = await Notification.requestPermission();
+          e.target.textContent = perm === "granted" ? "🔔 Alerts: ON" : "🔔 Alerts: BLOCKED";
+          showToast(`Browser notification permission: ${perm}`);
+        });
+
+        document.getElementById("btn-toggle-broadcast").addEventListener("click", (e) => {
+          state.broadcastEnabled = !state.broadcastEnabled;
+          e.target.textContent = state.broadcastEnabled ? "📻 BroadcastChannel: ON" : "📻 BroadcastChannel: OFF";
+        });
+
+        document.getElementById("btn-connect-ws").addEventListener("click", () => {
+          const url = (document.getElementById("ws-relay-url").value || "").trim();
+          const pill = document.getElementById("ws-status-pill");
+          if (!url) {
+            showToast("Enter a WebSocket URL (ws:// or wss://) first.");
+            return;
+          }
+          try {
+            if (state.wsSocket) state.wsSocket.close();
+            const sock = new WebSocket(url);
+            state.wsSocket = sock;
+            pill.textContent = "WS: CONNECTING";
+            sock.addEventListener("open", () => {
+              pill.textContent = "WS: CONNECTED";
+              pill.className = "rounded bg-emerald-950 border border-emerald-400/50 px-2 py-0.5 text-[10px] text-emerald-300";
+              showToast(`Connected to WS relay: ${url}`);
+            });
+            sock.addEventListener("close", () => {
+              pill.textContent = "WS: CLOSED";
+              pill.className = "rounded bg-slate-900 border border-slate-700 px-2 py-0.5 text-[10px] text-slate-400";
+            });
+            sock.addEventListener("error", () => {
+              pill.textContent = "WS: ERROR";
+            });
+          } catch {
+            pill.textContent = "WS: INVALID URL";
+          }
+        });
+
+        document.getElementById("intel-filter-dept").addEventListener("change", (e) => { state.intelFilters.dept = e.target.value; renderIntelInbox(); });
+        document.getElementById("intel-filter-sev").addEventListener("change", (e) => { state.intelFilters.sev = e.target.value; renderIntelInbox(); });
+        document.getElementById("intel-filter-track").addEventListener("change", (e) => { state.intelFilters.track = e.target.value; renderIntelInbox(); });
+        document.getElementById("intel-search-input").addEventListener("input", (e) => { state.intelFilters.search = e.target.value; renderIntelInbox(); });
+
+        document.getElementById("btn-export-intel-json").addEventListener("click", () => {
+          const blob = new Blob([JSON.stringify({
+            version: "v6.0.0-demo1",
+            entityId: "K2026244798",
+            disabledNonSettlement: true,
+            settlementRemoved: true,
+            exportedAt: new Date().toISOString(),
+            reports: state.intelReports
+          }, null, 2)], { type: "application/json" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `quebec-v6-intel-reports-${Date.now()}.json`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        });
+
+        document.getElementById("btn-export-intel-csv").addEventListener("click", () => {
+          const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+          const header = ["id", "ts", "npcId", "deptName", "track", "severity", "source", "read", "auditHash", "summary"].map(esc).join(",");
+          const rows = state.intelReports.map((r) =>
+            [r.id, r.ts, r.npcId, r.deptName, r.track, r.severity, r.source, r.read, r.auditHash, r.summary].map(esc).join(",")
+          );
+          const blob = new Blob([[header, ...rows].join("\n")], { type: "text/csv;charset=utf-8;" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `quebec-v6-intel-reports-${Date.now()}.csv`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        });
+
+        document.getElementById("dept-filter-select").addEventListener("change", (e) => {
+          state.selectedDept = e.target.value;
+          renderRoster();
+        });
+
+        document.getElementById("btn-despatch-now").addEventListener("click", () => {
+          const npcId = document.getElementById("despatch-npc-select").value;
+          state.selectedNpcId = npcId;
+          const [, roomId, xStr, zStr, trackId, itemId, metric] = document.getElementById("despatch-target-select").value.split(":");
+          const npc = state.npcs.find((n) => n.id === npcId);
+          if (npc) {
+            npc.despatch = {
+              targetRoomId: roomId,
+              position: { x: Number(xStr), y: 0, z: Number(zStr) },
+              trackUpdate: trackId ? { trackId, itemId, status: "active", metric } : null
+            };
+            state.lastAllocationMsg = `Despatched ${npc.name} -> ${roomId}`;
+            ingestIntelligenceReport({
+              npcId: npc.id,
+              deptName: npc.deptName,
+              track: trackId || npc.track,
+              severity: "INFO",
+              source: "DESPATCH_ORDER",
+              summary: `En route to ${roomId} (${Number(xStr).toFixed(1)}, ${Number(zStr).toFixed(1)}) for ${metric || "ops"}.`
+            });
+            renderRoster();
+          }
+        });
+
+        document.getElementById("btn-talk-npc").addEventListener("click", () => {
+          const npc = state.npcs.find((n) => n.id === state.selectedNpcId) || state.npcs[0];
+          if (!npc) return;
+          speakLine(`${npc.name}, IQ ${npc.iq}, operating in ${npc.roomId}.`);
+          ingestIntelligenceReport({
+            npcId: npc.id,
+            deptName: npc.deptName,
+            track: npc.track,
+            severity: "INFO",
+            source: "VOICE_BRIEF",
+            summary: `Direct voice/com brief logged from ${npc.name} in ${npc.roomId}.`
+          });
+        });
+
+        document.getElementById("btn-dispatch-proto").addEventListener("click", () => {
+          const npc = state.npcs.find((n) => n.id === state.selectedNpcId) || state.npcs[0];
+          ingestIntelligenceReport({
+            npcId: npc.id,
+            deptName: "AI Prototype Labs",
+            track: "inventory",
+            severity: "INFO",
+            source: "AI_PROTOTYPE_POD",
+            summary: `Transmitted AI prototype telemetry pod from ${npc.roomId} with verified FNV-1a seal.`
+          });
+          showToast("AI prototype pod transmitted & logged to Intel Inbox.");
+        });
+
+        document.getElementById("btn-toggle-tts").addEventListener("click", (e) => {
+          state.ttsEnabled = !state.ttsEnabled;
+          e.target.textContent = state.ttsEnabled ? "🗣️ TTS: ON" : "🗣️ TTS: OFF";
+        });
+
+        document.getElementById("btn-send-sms").addEventListener("click", () => {
+          const inp = document.getElementById("sms-quick-input");
+          const txt = (inp.value || "").trim();
+          if (!txt) return;
+          const npc = state.npcs.find((n) => n.id === state.selectedNpcId) || state.npcs[0];
+          ingestIntelligenceReport({
+            npcId: npc.id,
+            deptName: npc.deptName,
+            track: npc.track,
+            severity: "WARN",
+            source: "SMS_DISPATCH",
+            summary: txt
+          });
+          inp.value = "";
+        });
+
+        document.getElementById("btn-verify-fnv1a").addEventListener("click", () => {
+          const res = verifyAuditChain();
+          const msg = res.ok
+            ? `FNV-1a Chain VERIFIED (${res.count} blocks • head 0x${res.head || "00000000"})`
+            : `FNV-1a Chain BROKEN at block #${res.seq}`;
+          document.getElementById("fnv1a-chain-banner").textContent = `${msg} • DISABLED_NON_SETTLEMENT: true`;
+          document.getElementById("hdr-audit-badge").textContent = res.ok ? "FNV-1a: VERIFIED" : "FNV-1a: BROKEN";
+          showToast(msg);
+        });
+
+        document.getElementById("btn-export-audit").addEventListener("click", () => {
+          const blob = new Blob([JSON.stringify({
+            version: "v6.0.0-demo1",
+            entityId: "K2026244798",
+            disabledNonSettlement: true,
+            settlementRemoved: true,
+            auditChain: state.auditChain
+          }, null, 2)], { type: "application/json" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `quebec-v6-audit-${Date.now()}.json`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        });
+
+        document.getElementById("btn-send-gateway").addEventListener("click", async () => {
+          const url = document.getElementById("gateway-url-input").value.trim();
+          const payload = { sentAt: new Date().toISOString(), entityId: "K2026244798", entries: state.auditChain.slice(-10) };
+          if (!url) {
+            state.gatewayQueue.push(payload);
+            try { localStorage.setItem(QUEUE_STORAGE_KEY, JSON.stringify(state.gatewayQueue.slice(-30))); } catch {}
+            recordAudit("GATEWAY_QUEUE", `Queued batch locally (${state.gatewayQueue.length}).`);
+            return;
+          }
+          try {
+            const resp = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+            if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+            recordAudit("GATEWAY_SENT", `Delivered to ${url} (HTTP ${resp.status})`);
+          } catch {
+            state.gatewayQueue.push({ url, ...payload });
+            try { localStorage.setItem(QUEUE_STORAGE_KEY, JSON.stringify(state.gatewayQueue.slice(-30))); } catch {}
+            recordAudit("GATEWAY_FALLBACK", `Queued offline (${state.gatewayQueue.length}).`);
+          }
+        });
+
+        window.addEventListener("keydown", (e) => {
+          if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
+          state.keys.add(e.code);
+          if (e.code === "KeyE") document.getElementById("btn-talk-npc").click();
+          else if (e.code === "KeyG") scoreDrillHit("KEY_G");
+        });
+        window.addEventListener("keyup", (e) => state.keys.delete(e.code));
+      }
+
+      window.addEventListener("load", () => {
+        bindUI();
+        init3dScene();
+        renderIntelInbox();
+        renderRoster();
+        renderVehicles();
+        renderOpsTracks();
+        renderAuditLog();
+        renderDistalRadar();
+
+        let lastNow = performance.now();
+        let fpsFrames = 0;
+        let fpsLast = lastNow;
+        let uiAccum = 0;
+
+        function frameLoop(now) {
+          const dt = Math.min(0.05, Math.max(0, (now - lastNow) / 1000));
+          lastNow = now;
+          state.elapsed += dt;
+
+          fpsFrames += 1;
+          if (now - fpsLast >= 750) {
+            const fps = Math.max(24, Math.min(120, Math.round((fpsFrames * 1000) / (now - fpsLast))));
+            fpsFrames = 0;
+            fpsLast = now;
+            document.getElementById("hdr-fps").textContent = `${fps} FPS`;
+          }
+          document.getElementById("hdr-clock").textContent = `${new Date().toISOString().slice(11, 19)} UTC`;
+
+          stepPlayer(dt);
+          stepVehicles(dt);
+          stepManufacturing(dt);
+          for (const npc of state.npcs) stepNpc(npc, dt);
+
+          if (sceneCtrl) sceneCtrl.render(dt);
+          renderDistalRadar();
+
+          uiAccum += dt;
+          if (uiAccum >= 0.35) {
+            uiAccum = 0;
+            renderRoster();
+          }
+
+          requestAnimationFrame(frameLoop);
+        }
+
+        requestAnimationFrame(frameLoop);
+      });
+    })();
+  </script>
+</body>
+</html>
