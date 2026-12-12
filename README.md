@@ -4909,3 +4909,169 @@ export function createV6LayoutAndProfilePrototype({
     }
   };
 }
+// Manual copy-paste ES module UI panel for Quebec World V6 3D Layout & Profile Customization
+// Renders live state & controls for createV6LayoutAndProfilePrototype across Jozi, Jupiter,
+// 54 Island, 10 Island & Founders Island under Entity K2026244798 (operating_demo).
+// Entity: K2026244798 | Founder & Virtual Landlord: Vumile Vincent Gabelana | Mode: operating_demo
+
+function escHtml(val) {
+  return String(val ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+export function mountV6LayoutAndProfilePanel({
+  containerEl = typeof document !== "undefined" ? document.body : null,
+  layoutProfile = null
+} = {}) {
+  if (!containerEl || typeof document === "undefined") {
+    return { refresh() {}, destroy() {} };
+  }
+
+  let root = document.getElementById("qw-v6-layout-profile-panel");
+  if (!root) {
+    root = document.createElement("section");
+    root.id = "qw-v6-layout-profile-panel";
+    root.style.cssText = [
+      "margin:12px 0",
+      "padding:14px",
+      "border-radius:14px",
+      "background:#0b1220",
+      "border:1px solid #233552",
+      "color:#eef4ff",
+      "font-family:ui-monospace,SFMono-Regular,Menlo,monospace",
+      "font-size:12px"
+    ].join(";");
+    containerEl.appendChild(root);
+  }
+
+  function refresh() {
+    const snap = layoutProfile?.getState ? layoutProfile.getState() : null;
+    const worldKeys = ["jozi", "jupiter", "islands_54", "islands_10", "founders_island"];
+
+    const worldButtons = worldKeys
+      .map((wk) => {
+        const active = snap?.activeWorld === wk;
+        return `<button type="button" data-qw-lworld="${escHtml(wk)}" style="padding:5px 9px;border-radius:8px;border:1px solid ${active ? "#34d399" : "#233552"};background:${active ? "rgba(52,211,153,0.16)" : "#111b2e"};color:${active ? "#34d399" : "#eef4ff"};cursor:pointer;font-size:11px;font-weight:700;">${escHtml(wk)}</button>`;
+      })
+      .join("");
+
+    const anchorRows = (snap?.placements || [])
+      .map((p) => {
+        return `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 8px;margin-top:5px;border-radius:8px;background:#0b1220;border:1px solid #18263d;font-size:11px;flex-wrap:wrap;">
+          <span><strong>${escHtml(p.label)}</strong> (${escHtml(p.anchorId)}) • (${escHtml(p.coords.x)}, ${escHtml(p.coords.y)}, ${escHtml(p.coords.z)}) • yaw ${escHtml(p.yawDeg)}° • x${escHtml(p.scale)}</span>
+          <button type="button" data-qw-nudge="${escHtml(p.anchorId)}" style="padding:4px 8px;border-radius:6px;border:1px solid #38bdf8;background:#101b2e;color:#38bdf8;cursor:pointer;font-size:10px;">Nudge +5m / +15°</button>
+        </div>`;
+      })
+      .join("");
+
+    const prof = snap?.profile || {};
+    const wardrobeLabel = prof.equippedAiBrandItem
+      ? `${prof.equippedAiBrandItem.brandName} (Purchased)`
+      : "None Equipped (Purchase + Custom AI Brand Required)";
+
+    root.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+        <div>
+          <div style="font-size:13px;font-weight:700;color:#d6b36a;">QUEBEC WORLD V6 — 3D LAYOUT & PROFILE CUSTOMIZATION</div>
+          <div style="font-size:11px;color:#98abc7;">Entity K2026244798 • Mode: operating_demo • Sandbox: ${snap?.readOnlySandbox ? "READ_ONLY" : "INTERACTIVE_DEMO"}</div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" data-qw-cam="orbit_reset" style="padding:5px 9px;border-radius:8px;border:1px solid #38bdf8;background:#101b2e;color:#38bdf8;cursor:pointer;font-size:11px;">Cam Orbit 45m</button>
+          <button type="button" data-qw-cam="aerial_high" style="padding:5px 9px;border-radius:8px;border:1px solid #d6b36a;background:#101b2e;color:#d6b36a;cursor:pointer;font-size:11px;">Cam Aerial 110m</button>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">${worldButtons}</div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;">
+        <div style="padding:10px;border-radius:10px;background:#0f192a;border:1px solid #1b2a42;">
+          <div style="font-weight:700;color:#38bdf8;margin-bottom:4px;">3D Layout Anchors (${escHtml(snap?.activeWorld || "jozi")})</div>
+          <div style="font-size:11px;color:#98abc7;margin-bottom:6px;">Camera: ${escHtml(snap?.cameraPreset?.mode || "orbit_3d_sim")} • dist ${escHtml(snap?.cameraPreset?.distance ?? 45)}m • elev ${escHtml(snap?.cameraPreset?.elevationDeg ?? 28)}°</div>
+          ${anchorRows || `<div style="color:#98abc7;font-size:11px;">No anchors loaded.</div>`}
+        </div>
+
+        <div style="padding:10px;border-radius:10px;background:#0f192a;border:1px solid #1b2a42;">
+          <div style="font-weight:700;color:#d6b36a;margin-bottom:6px;">Founder & User Profile</div>
+          <div>Name: ${escHtml(prof.displayName || "Vumile Vincent Gabelana")}</div>
+          <div>Role: ${escHtml(prof.roleTitle || "CEO, Founder & Virtual Landlord")}</div>
+          <div>Scope: ${escHtml(prof.scopeFocus || "3D Architecture & 3D Testing Sign-Off")}</div>
+          <div>Avatar: ${escHtml(prof.avatarStyle || "architect_command_sim")} • HUD: ${escHtml(prof.hudDensity || "mobile_compact")}</div>
+          <div>Accent: <span style="color:${escHtml(prof.themeAccent || "#d6b36a")};font-weight:700;">${escHtml(prof.themeAccent || "#d6b36a")}</span></div>
+          <div style="margin-top:4px;font-size:11px;color:#98abc7;">Wardrobe: ${escHtml(wardrobeLabel)}</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
+            <button type="button" data-qw-prof="compact_hud" style="padding:5px 8px;border-radius:7px;border:1px solid #34d399;background:#101b2e;color:#34d399;cursor:pointer;font-size:11px;">Mobile Compact HUD</button>
+            <button type="button" data-qw-prof="equip_sample_ai" style="padding:5px 8px;border-radius:7px;border:1px solid #d6b36a;background:#101b2e;color:#d6b36a;cursor:pointer;font-size:11px;">Equip Sample AI Brand</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    root.querySelectorAll("[data-qw-lworld]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const wk = btn.getAttribute("data-qw-lworld");
+        layoutProfile?.setWorldLayout?.(wk);
+        refresh();
+      });
+    });
+
+    root.querySelectorAll("[data-qw-nudge]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const anchorId = btn.getAttribute("data-qw-nudge");
+        const cur = snap?.placements?.find((p) => p.anchorId === anchorId);
+        if (cur && layoutProfile?.updatePlacement) {
+          layoutProfile.updatePlacement({
+            anchorId,
+            coords: { x: cur.coords.x + 5, y: cur.coords.y, z: cur.coords.z },
+            yawDeg: cur.yawDeg + 15
+          });
+          refresh();
+        }
+      });
+    });
+
+    root.querySelector('[data-qw-cam="orbit_reset"]')?.addEventListener("click", () => {
+      layoutProfile?.setCameraPreset?.({ mode: "orbit_3d_sim", distance: 45, elevationDeg: 28 });
+      refresh();
+    });
+
+    root.querySelector('[data-qw-cam="aerial_high"]')?.addEventListener("click", () => {
+      layoutProfile?.setCameraPreset?.({ mode: "aerial_overview_sim", distance: 110, elevationDeg: 58 });
+      refresh();
+    });
+
+    root.querySelector('[data-qw-prof="compact_hud"]')?.addEventListener("click", () => {
+      layoutProfile?.updateProfile?.({ hudDensity: "mobile_compact", themeAccent: "#d6b36a" });
+      refresh();
+    });
+
+    root.querySelector('[data-qw-prof="equip_sample_ai"]')?.addEventListener("click", () => {
+      layoutProfile?.updateProfile?.({
+        equippedAiBrandItem: {
+          itemId: "AIW-CMD-01",
+          brandName: "AetherGrid Atelier",
+          purchased: true
+        }
+      });
+      refresh();
+    });
+  }
+
+  refresh();
+
+  if (typeof window !== "undefined") {
+    const onTelemetry = () => refresh();
+    window.addEventListener("quebec:layout-profile-telemetry", onTelemetry);
+    return {
+      refresh,
+      destroy() {
+        window.removeEventListener("quebec:layout-profile-telemetry", onTelemetry);
+        if (root.parentNode) root.parentNode.removeChild(root);
+      }
+    };
+  }
+
+  return { refresh, destroy() {} };
+}
