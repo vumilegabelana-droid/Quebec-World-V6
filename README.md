@@ -20738,3 +20738,3588 @@ run().catch((err) => {
   </script>
 </body>
 </html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quebec World V6 (v6.0.0-demo1) — Departmental AI Synergy &amp; 40 Humanoid NPCs</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --glass-blur: 18px;
+      --glass-saturation: 165%;
+      --glass-opacity: 0.72;
+      --glass-border-alpha: 0.22;
+      --accent-hex: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.16);
+      --accent-glow: rgba(56, 189, 248, 0.36);
+      --surface-bg: rgba(9, 14, 24, var(--glass-opacity));
+      --surface-elevated: rgba(16, 24, 40, calc(var(--glass-opacity) + 0.12));
+      --surface-border: rgba(255, 255, 255, var(--glass-border-alpha));
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #050811;
+      color: #f1f5f9;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .font-mono-code {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .glass-panel {
+      background: var(--surface-bg);
+      backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+      border: 1px solid var(--surface-border);
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    .glass-subpanel {
+      background: var(--surface-elevated);
+      backdrop-filter: blur(calc(var(--glass-blur) * 0.75)) saturate(var(--glass-saturation));
+      -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 0.75)) saturate(var(--glass-saturation));
+      border: 1px solid rgba(255, 255, 255, calc(var(--glass-border-alpha) * 0.8));
+    }
+
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.35);
+      border-radius: 9999px;
+    }
+
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 9999px;
+    }
+
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.58);
+    }
+
+    input[type="range"].glass-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 9999px;
+      background: rgba(148, 163, 184, 0.25);
+      outline: none;
+    }
+
+    input[type="range"].glass-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      background: var(--accent-hex);
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 12px var(--accent-glow);
+      cursor: pointer;
+    }
+
+    input[type="range"].glass-slider::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      background: var(--accent-hex);
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 12px var(--accent-glow);
+      cursor: pointer;
+    }
+
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); opacity: 0.9; }
+      70% { transform: scale(1.18); opacity: 0.2; }
+      100% { transform: scale(0.95); opacity: 0.9; }
+    }
+
+    .ptt-live-ring {
+      animation: pulseRing 1.4s infinite ease-in-out;
+    }
+
+    #viewport-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+  </style>
+</head>
+<body>
+  <!-- Root Application Container -->
+  <div id="app-root" class="relative w-screen h-screen overflow-hidden select-none">
+
+    <!-- Full-Viewport Three.js 3D World Canvas -->
+    <canvas id="viewport-canvas" aria-label="Quebec World V6 3D Architectural, Autonomous Simulation and 40 Humanoid NPC Viewport"></canvas>
+
+    <!-- Top Glass Bar -->
+    <header id="top-glass-bar" class="fixed top-2 left-2 right-2 z-30 glass-panel rounded-2xl px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+      <!-- Left: Brand Identity + Release Badge + Synergy ('Syn') + 40x NPC + Live Preflight ('Prf') -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <div class="flex items-center gap-2 pr-2 border-r border-white/15">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399]"></span>
+          <div class="leading-tight">
+            <div class="text-xs sm:text-sm font-bold tracking-tight text-white flex items-center gap-1.5">
+              <span>Quebec World V6</span>
+              <span class="font-mono-code text-[10px] px-1.5 py-0.5 rounded-md bg-sky-500/20 text-sky-300 border border-sky-400/30">v6.0.0-demo1</span>
+            </div>
+            <div class="text-[10px] text-slate-400 hidden sm:block">Glass Display Dashboard · 40 Humanoid AI NPCs · Departmental Synergy</div>
+          </div>
+        </div>
+
+        <!-- Departmental AI Synergy Top-Bar Badge ('Syn', Alt+Y) -->
+        <button id="top-synergy-badge" type="button" onclick="setActiveTab('synergy')" title="Open Departmental AI Synergy & Cross-Department Task Orchestrator (Alt+Y)"
+          class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-200 text-xs font-semibold transition cursor-pointer">
+          <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+          <span class="font-mono-code text-[11px] font-bold">Syn</span>
+          <span id="top-synergy-label" class="font-mono-code text-[11px]">94%</span>
+        </button>
+
+        <!-- 40x Humanoid High-Intelligence NPC Quick Badge ('40x') -->
+        <button id="top-40x-badge" type="button" onclick="setActiveTab('npc40')" title="Open 40-Humanoid High-Intelligence NPC & Departmental Directory (Alt+N)"
+          class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/40 text-indigo-200 text-xs font-semibold transition cursor-pointer">
+          <span class="w-2 h-2 rounded-full bg-indigo-400"></span>
+          <span class="font-mono-code text-[11px] font-bold">40x</span>
+          <span id="top-40x-label" class="font-mono-code text-[11px]">8 DEPT · AI</span>
+        </button>
+
+        <!-- Preflight Readiness Badge ('Prf') -->
+        <button id="top-preflight-badge" type="button" onclick="openPreflightDrawer()" title="Open Release Manifest & Preflight Readiness (Alt+F / Command Palette)"
+          class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-emerald-200 text-xs font-semibold transition cursor-pointer">
+          <span id="prf-status-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span class="font-mono-code text-[11px] font-bold">Prf</span>
+          <span id="prf-score-label" class="font-mono-code text-[11px]">READY</span>
+        </button>
+
+        <!-- Quick Camera Framing & Floating Glass HUD Toggle -->
+        <button id="btn-frame-focus" type="button" onclick="frameSelectedOrOverview()" title="Frame Selected Landmark or Humanoid NPC"
+          class="px-2.5 py-1.5 rounded-xl glass-subpanel hover:bg-white/15 text-xs font-medium text-slate-200 transition cursor-pointer">
+          Frame View
+        </button>
+
+        <button id="btn-glass-hud-toggle" type="button" onclick="toggleFloatingGlassHud()" title="Toggle Floating Glass HUD Mode"
+          class="px-2.5 py-1.5 rounded-xl glass-subpanel hover:bg-white/15 text-xs font-medium text-sky-300 transition cursor-pointer">
+          Glass HUD
+        </button>
+      </div>
+
+      <!-- Center: Primary Workspace Tabs -->
+      <nav id="main-tab-strip" aria-label="Dashboard Modules" class="flex items-center gap-1 overflow-x-auto max-w-full py-0.5 custom-scroll">
+        <button data-tab="view" type="button" onclick="setActiveTab('view')" class="tab-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer whitespace-nowrap">View</button>
+        <button data-tab="glass" type="button" onclick="setActiveTab('glass')" class="tab-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer whitespace-nowrap">Glass</button>
+        <button data-tab="npc40" type="button" onclick="setActiveTab('npc40')" class="tab-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer whitespace-nowrap" title="40-Humanoid High-Intelligence NPCs & Departments (Alt+N)">Npc</button>
+        <button data-tab="synergy" type="button" onclick="setActiveTab('synergy')" class="tab-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer whitespace-nowrap" title="Departmental AI Synergy & Cross-Department Task Orchestrator (Alt+Y)">Syn</button>
+        <button data-tab="npcs" type="button" onclick="setActiveTab('npcs')" class="tab-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer whitespace-nowrap">NPCs</button>
+        <button data-tab="fleet" type="button" onclick="setActiveTab('fleet')" class="tab-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer whitespace-nowrap">Fleet</button>
+        <button data-tab="ops" type="button" onclick="setActiveTab('ops')" class="tab-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer whitespace-nowrap" title="Linked Ops Hub (Alt+O)">Ops</button>
+        <button data-tab="bot" type="button" onclick="setActiveTab('bot')" class="tab-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer whitespace-nowrap" title="AI Construction & Resource Bot (Alt+G)">Bot</button>
+        <button data-tab="map" type="button" onclick="setActiveTab('map')" class="tab-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer whitespace-nowrap" title="4-Layer World Map (Alt+W)">Map</button>
+        <button data-tab="bus" type="button" onclick="setActiveTab('bus')" class="tab-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer whitespace-nowrap">Bus</button>
+        <button data-tab="sup" type="button" onclick="setActiveTab('sup')" class="tab-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer whitespace-nowrap" title="Supercomputer v034.1 Bridge (Alt+M)">Sup</button>
+        <button data-tab="mob" type="button" onclick="setActiveTab('mob')" class="tab-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer whitespace-nowrap" title="Founder Mobile Companion (Alt+P)">Mob</button>
+        <button data-tab="sps" type="button" onclick="setActiveTab('sps')" class="tab-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer whitespace-nowrap" title="Sponsorship & SA Payouts (Alt+S)">Sps</button>
+        <button data-tab="dgn" type="button" onclick="setActiveTab('dgn')" class="tab-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer whitespace-nowrap" title="3D Diagnostics Monitor (Alt+D)">Dgn</button>
+        <button data-tab="bkm" type="button" onclick="setActiveTab('bkm')" class="tab-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer whitespace-nowrap" title="Spatial Bookmarks (Alt+B)">Bkm</button>
+        <button data-tab="fin" type="button" onclick="setActiveTab('fin')" class="tab-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer whitespace-nowrap" title="Finale Tour & Release Gate (Alt+F)">Fin</button>
+      </nav>
+
+      <!-- Right: PTT Comms, MP4/WebM Capture, Inspector Toggle, Command Palette -->
+      <div class="flex items-center gap-1.5">
+        <button id="btn-ptt" type="button"
+          onmousedown="startPttComms()" onmouseup="stopPttComms()" onmouseleave="stopPttComms()"
+          ontouchstart="event.preventDefault(); startPttComms()" ontouchend="event.preventDefault(); stopPttComms()"
+          title="Hold to Push-To-Talk (PTT) Dispatch Comms"
+          class="relative px-2.5 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-amber-200 text-xs font-semibold transition cursor-pointer flex items-center gap-1.5">
+          <span id="ptt-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span>PTT</span>
+        </button>
+
+        <button id="btn-capture" type="button" onclick="toggleCanvasCapture()" title="Record / Export MP4 or WebM Viewport Capture"
+          class="px-2.5 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/35 text-rose-200 text-xs font-semibold transition cursor-pointer flex items-center gap-1.5">
+          <span id="rec-dot" class="w-2 h-2 rounded-full bg-rose-400"></span>
+          <span id="rec-label">REC</span>
+        </button>
+
+        <button id="btn-toggle-drawer" type="button" onclick="toggleSideDrawer()" title="Collapse / Expand Side Glass Inspector"
+          class="px-2.5 py-1.5 rounded-xl glass-subpanel hover:bg-white/15 text-xs font-semibold text-slate-200 transition cursor-pointer">
+          Drawer
+        </button>
+
+        <button id="btn-cmdk" type="button" onclick="openCommandPalette()" title="Open Command Palette (Ctrl/Cmd + K)"
+          class="px-2.5 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-200 font-mono-code text-xs font-semibold transition cursor-pointer">
+          ⌘K
+        </button>
+      </div>
+    </header>
+
+    <!-- Floating Glass HUD Overlay (Toggleable) -->
+    <aside id="floating-glass-hud" class="hidden fixed top-16 left-3 z-20 w-72 sm:w-80 glass-panel rounded-2xl p-3.5 space-y-2.5">
+      <div class="flex items-center justify-between border-b border-white/10 pb-2">
+        <div class="text-xs font-bold uppercase tracking-wider text-sky-300">Floating Glass HUD</div>
+        <button type="button" onclick="toggleFloatingGlassHud()" class="text-[11px] text-slate-400 hover:text-white cursor-pointer">Hide</button>
+      </div>
+      <div class="grid grid-cols-2 gap-2 text-xs">
+        <div class="glass-subpanel rounded-xl p-2">
+          <div class="text-[10px] text-slate-400">Active Landmark</div>
+          <div id="hud-selected-name" class="font-semibold text-white truncate mt-0.5">Union Buildings (SA)</div>
+        </div>
+        <div class="glass-subpanel rounded-xl p-2">
+          <div class="text-[10px] text-slate-400">40-NPC AI Roster</div>
+          <div id="hud-40npc-status" class="font-mono-code text-[11px] text-indigo-300 mt-0.5">40/40 · IQ 154.0</div>
+        </div>
+        <div class="glass-subpanel rounded-xl p-2">
+          <div class="text-[10px] text-slate-400">Dept Synergy</div>
+          <div id="hud-synergy-status" class="font-mono-code text-[11px] text-cyan-300 mt-0.5">94% · 3 ACTIVE</div>
+        </div>
+        <div class="glass-subpanel rounded-xl p-2">
+          <div class="text-[10px] text-slate-400">Bus &amp; Preflight</div>
+          <div id="hud-bus-status" class="font-mono-code text-[11px] text-emerald-300 mt-0.5">EVT 0 · v6.0.0-demo1</div>
+        </div>
+      </div>
+      <div id="hud-ptt-banner" class="hidden rounded-xl bg-amber-500/20 border border-amber-400/40 px-2.5 py-1.5 text-[11px] font-semibold text-amber-200">
+        PTT TRANSMITTING ON CHANNEL SA-QC-OPS-01...
+      </div>
+    </aside>
+
+    <!-- Bottom Left Quick District & Landmark Selector Pill -->
+    <div id="bottom-landmark-bar" class="fixed bottom-3 left-3 z-20 max-w-[calc(100vw-1.5rem)] lg:max-w-[calc(100vw-29.5rem)] glass-panel rounded-2xl px-3 py-2 flex items-center gap-2 overflow-x-auto custom-scroll">
+      <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 shrink-0">Landmarks:</span>
+      <div id="landmark-quick-buttons" class="flex items-center gap-1.5 shrink-0"></div>
+    </div>
+
+    <!-- Right Docked Glass Inspector Drawer -->
+    <aside id="side-glass-drawer" class="fixed top-16 right-2 bottom-2 z-20 w-[calc(100vw-1rem)] sm:w-[27.5rem] glass-panel rounded-2xl flex flex-col overflow-hidden transition-transform duration-200">
+      <!-- Drawer Header -->
+      <div class="px-4 py-3 border-b border-white/10 flex items-center justify-between shrink-0">
+        <div>
+          <div id="drawer-module-title" class="text-sm font-bold text-white">3D View &amp; District Inspector</div>
+          <div id="drawer-module-subtitle" class="text-[11px] text-slate-400">Raycast landmarks, 40 humanoids, status rings &amp; SA/QC districts</div>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span id="drawer-demo-pill" class="font-mono-code text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">DEMO LOCK</span>
+        </div>
+      </div>
+
+      <!-- Scrollable Module Body -->
+      <div id="drawer-body" class="flex-1 overflow-y-auto p-4 space-y-4 custom-scroll">
+
+        <!-- TAB 1: VIEW -->
+        <section id="tab-panel-view" class="tab-panel space-y-4">
+          <div class="glass-subpanel rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-sky-300">Selected Landmark</span>
+              <span id="view-sel-district" class="text-[11px] font-mono-code px-2 py-0.5 rounded-full bg-white/10 text-slate-200">Pretoria, SA</span>
+            </div>
+            <div id="view-sel-name" class="text-base font-bold text-white">Union Buildings</div>
+            <p id="view-sel-desc" class="text-xs text-slate-300 leading-relaxed">Sandstone amphitheatre complex and terraced gardens framing administrative civic operations in Pretoria, South Africa.</p>
+            <div class="grid grid-cols-3 gap-2 pt-1 text-center">
+              <div class="rounded-xl bg-black/25 p-2 border border-white/10">
+                <div class="text-[10px] text-slate-400">Ring Status</div>
+                <div id="view-sel-ring" class="text-xs font-mono-code font-semibold text-emerald-300 mt-0.5">NOMINAL</div>
+              </div>
+              <div class="rounded-xl bg-black/25 p-2 border border-white/10">
+                <div class="text-[10px] text-slate-400">Humanoid AI</div>
+                <div id="view-sel-npcs" class="text-xs font-mono-code font-semibold text-indigo-300 mt-0.5">7 AI</div>
+              </div>
+              <div class="rounded-xl bg-black/25 p-2 border border-white/10">
+                <div class="text-[10px] text-slate-400">Elevation</div>
+                <div id="view-sel-coords" class="text-xs font-mono-code font-semibold text-amber-300 mt-0.5">1,380m</div>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2 pt-1">
+              <button type="button" onclick="focusCloserOnLandmark(state.selectedLandmarkId)" class="px-3 py-1.5 rounded-xl bg-sky-500/25 hover:bg-sky-500/35 border border-sky-400/40 text-xs font-semibold text-sky-200 cursor-pointer">
+                Close 3D Framing
+              </button>
+              <button type="button" onclick="cycleLandmarkRingStatus(state.selectedLandmarkId)" class="px-3 py-1.5 rounded-xl glass-subpanel hover:bg-white/15 text-xs font-semibold text-slate-200 cursor-pointer">
+                Cycle Status Ring
+              </button>
+              <button type="button" onclick="resetCameraOverview()" class="px-3 py-1.5 rounded-xl glass-subpanel hover:bg-white/15 text-xs font-semibold text-slate-200 cursor-pointer">
+                District Overview
+              </button>
+            </div>
+          </div>
+
+          <div class="glass-subpanel rounded-2xl p-3.5 space-y-2.5">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-300">3D Camera Framing &amp; Motion</div>
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-300">Close Framing Distance</span>
+                <span id="label-cam-distance" class="font-mono-code text-sky-300">18m</span>
+              </div>
+              <input id="slider-cam-distance" type="range" min="7" max="42" step="1" value="18" class="glass-slider" oninput="updateCameraDistanceSlider(this.value)" />
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <label class="flex items-center gap-2 text-xs text-slate-200 cursor-pointer">
+                <input id="chk-auto-orbit" type="checkbox" checked onchange="state.autoOrbit = this.checked; syncDualStorage();" class="rounded accent-sky-400" />
+                <span>Gentle 3D Orbit</span>
+              </label>
+              <label class="flex items-center gap-2 text-xs text-slate-200 cursor-pointer">
+                <input id="chk-show-rings" type="checkbox" checked onchange="state.showStatusRings = this.checked; updateRingVisibility(); syncDualStorage();" class="rounded accent-sky-400" />
+                <span>Status Rings</span>
+              </label>
+              <label class="flex items-center gap-2 text-xs text-indigo-200 cursor-pointer">
+                <input id="chk-show-humanoids" type="checkbox" checked onchange="state.showHumanoidNpcs = this.checked; updateHumanoidVisibility(); syncDualStorage();" class="rounded accent-indigo-400" />
+                <span>40 Humanoids</span>
+              </label>
+              <label class="flex items-center gap-2 text-xs text-cyan-200 cursor-pointer">
+                <input id="chk-show-synergy-3d" type="checkbox" checked onchange="state.showSynergyBeams = this.checked; updateSynergy3DVisibility(); syncDualStorage();" class="rounded accent-cyan-400" />
+                <span>Synergy Links</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="glass-subpanel rounded-2xl p-3.5 space-y-2">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-300">South Africa &amp; Quebec Architectural Landmarks</div>
+            <div id="view-landmark-list" class="space-y-1.5 max-h-56 overflow-y-auto custom-scroll pr-1"></div>
+          </div>
+        </section>
+
+        <!-- TAB 2: GLASS -->
+        <section id="tab-panel-glass" class="tab-panel hidden space-y-4">
+          <div class="glass-subpanel rounded-2xl p-3.5 space-y-2.5">
+            <div class="text-xs font-bold uppercase tracking-wider text-sky-300">Glassmorphism Presets</div>
+            <div class="grid grid-cols-2 gap-2" id="glass-preset-buttons">
+              <button type="button" onclick="applyGlassPreset('frosted-arctic')" class="px-3 py-2 rounded-xl glass-subpanel hover:bg-white/15 text-xs font-semibold text-left cursor-pointer">
+                <div class="text-white">Frosted Arctic</div>
+                <div class="text-[10px] text-slate-400">Crisp QC winter glass</div>
+              </button>
+              <button type="button" onclick="applyGlassPreset('highveld-amber')" class="px-3 py-2 rounded-xl glass-subpanel hover:bg-white/15 text-xs font-semibold text-left cursor-pointer">
+                <div class="text-white">Highveld Amber</div>
+                <div class="text-[10px] text-slate-400">Warm Pretoria dusk</div>
+              </button>
+              <button type="button" onclick="applyGlassPreset('obsidian-vault')" class="px-3 py-2 rounded-xl glass-subpanel hover:bg-white/15 text-xs font-semibold text-left cursor-pointer">
+                <div class="text-white">Obsidian Vault</div>
+                <div class="text-[10px] text-slate-400">Deep telemetry contrast</div>
+              </button>
+              <button type="button" onclick="applyGlassPreset('aurora-cyan')" class="px-3 py-2 rounded-xl glass-subpanel hover:bg-white/15 text-xs font-semibold text-left cursor-pointer">
+                <div class="text-white">Aurora Cyan</div>
+                <div class="text-[10px] text-slate-400">St. Lawrence glass sheen</div>
+              </button>
+            </div>
+          </div>
+
+          <div class="glass-subpanel rounded-2xl p-3.5 space-y-3">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-300">Glass Surface Sliders</div>
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-300">Backdrop Blur</span>
+                <span id="label-glass-blur" class="font-mono-code text-sky-300">18px</span>
+              </div>
+              <input id="slider-glass-blur" type="range" min="4" max="36" step="1" value="18" class="glass-slider" oninput="updateGlassParam('blur', this.value)" />
+            </div>
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-300">Surface Opacity</span>
+                <span id="label-glass-opacity" class="font-mono-code text-sky-300">72%</span>
+              </div>
+              <input id="slider-glass-opacity" type="range" min="35" max="95" step="1" value="72" class="glass-slider" oninput="updateGlassParam('opacity', this.value)" />
+            </div>
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-300">Color Saturation</span>
+                <span id="label-glass-sat" class="font-mono-code text-sky-300">165%</span>
+              </div>
+              <input id="slider-glass-sat" type="range" min="100" max="240" step="5" value="165" class="glass-slider" oninput="updateGlassParam('saturation', this.value)" />
+            </div>
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-300">Border Luminance</span>
+                <span id="label-glass-border" class="font-mono-code text-sky-300">22%</span>
+              </div>
+              <input id="slider-glass-border" type="range" min="8" max="55" step="1" value="22" class="glass-slider" oninput="updateGlassParam('borderAlpha', this.value)" />
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: NPC40 — 40-HUMANOID HIGH-INTELLIGENCE NPC & DEPARTMENTAL SYSTEM (Alt+N) -->
+        <section id="tab-panel-npc40" class="tab-panel hidden space-y-3.5">
+          <div class="glass-subpanel rounded-2xl p-3 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-indigo-300">40 Humanoid High-Intelligence NPCs (Alt+N)</span>
+              <span class="font-mono-code text-[11px] px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-200 border border-indigo-400/35">8 DEPTS × 5</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-center text-xs">
+              <div class="rounded-xl bg-black/30 p-2 border border-white/10">
+                <div class="text-[10px] text-slate-400">Active Roster</div>
+                <div id="npc40-total-label" class="font-mono-code font-bold text-white mt-0.5">40 / 40</div>
+              </div>
+              <div class="rounded-xl bg-black/30 p-2 border border-white/10">
+                <div class="text-[10px] text-slate-400">Avg IQ Index</div>
+                <div id="npc40-avg-iq" class="font-mono-code font-bold text-indigo-300 mt-0.5">154.0</div>
+              </div>
+              <div class="rounded-xl bg-black/30 p-2 border border-white/10">
+                <div class="text-[10px] text-slate-400">Synergy Score</div>
+                <div id="npc40-synergy-label" class="font-mono-code font-bold text-cyan-300 mt-0.5">94%</div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-0.5">
+              <select id="select-npc40-dept" onchange="state.npc40FilterDept = this.value; renderNpc40Tab(); renderFourLayerMap(); syncDualStorage();"
+                class="px-2.5 py-1.5 rounded-xl bg-black/40 border border-white/15 text-xs text-white focus:outline-none focus:border-indigo-400">
+                <option value="ALL">All 8 Departments (40 NPCs)</option>
+              </select>
+              <input id="input-npc40-search" type="text" oninput="state.npc40Search = this.value; renderNpc40Tab();"
+                placeholder="Filter NPC-01..40, name, role..."
+                class="px-2.5 py-1.5 rounded-xl bg-black/40 border border-white/15 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-indigo-400" />
+            </div>
+
+            <div class="flex flex-wrap gap-1.5 pt-0.5">
+              <button type="button" onclick="bulkAssignDepartmentTask('Synthesize Strategic Plan')" class="px-2.5 py-1.5 rounded-xl bg-indigo-500/25 hover:bg-indigo-500/35 border border-indigo-400/40 text-[11px] font-semibold text-indigo-200 cursor-pointer">
+                Dept Task: Strategy
+              </button>
+              <button type="button" onclick="bulkAssignDepartmentTask('Execute Field Calibration')" class="px-2.5 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/35 text-[11px] font-semibold text-sky-200 cursor-pointer">
+                Dept Task: Calibrate
+              </button>
+              <button type="button" onclick="boostDepartmentIntelligence()" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/35 text-[11px] font-semibold text-emerald-200 cursor-pointer">
+                +2 IQ &amp; Bot Synergy
+              </button>
+              <button type="button" onclick="setActiveTab('synergy')" class="px-2.5 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/35 text-[11px] font-semibold text-cyan-200 cursor-pointer">
+                Open Synergy (Alt+Y)
+              </button>
+            </div>
+          </div>
+
+          <div id="npc40-selected-card" class="glass-subpanel rounded-2xl p-3.5 space-y-2 border border-indigo-400/30"></div>
+          <div id="npc40-roster-list" class="space-y-2 max-h-80 overflow-y-auto custom-scroll pr-1"></div>
+        </section>
+
+        <!-- TAB 4 (NEW DEDICATED): SYNERGY — DEPARTMENTAL AI SYNERGY & CROSS-DEPARTMENT TASK ORCHESTRATOR (Alt+Y) -->
+        <section id="tab-panel-synergy" class="tab-panel hidden space-y-3.5">
+          <div class="glass-subpanel rounded-2xl p-3.5 space-y-2.5 border border-cyan-400/30">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-cyan-300">Departmental AI Synergy Orchestrator (Alt+Y)</span>
+              <span id="syn-score-badge" class="font-mono-code text-xs font-bold px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-200 border border-cyan-400/35">94% SYNC</span>
+            </div>
+            <p class="text-xs text-slate-300">Coordinates multi-department tasks among all 40 high-IQ humanoids and links IQ boosts to AI bots, machinery tools, fleet units, and 3D synergy links.</p>
+
+            <div class="grid grid-cols-3 gap-2 text-center text-xs">
+              <div class="rounded-xl bg-black/30 p-2 border border-white/10">
+                <div class="text-[10px] text-slate-400">Synergy Index</div>
+                <div id="syn-kpi-index" class="font-mono-code font-bold text-cyan-300 mt-0.5">94.0%</div>
+              </div>
+              <div class="rounded-xl bg-black/30 p-2 border border-white/10">
+                <div class="text-[10px] text-slate-400">Active Chains</div>
+                <div id="syn-kpi-chains" class="font-mono-code font-bold text-emerald-300 mt-0.5">3 Active</div>
+              </div>
+              <div class="rounded-xl bg-black/30 p-2 border border-white/10">
+                <div class="text-[10px] text-slate-400">Bot/Fleet Boost</div>
+                <div id="syn-kpi-boost" class="font-mono-code font-bold text-amber-300 mt-0.5">+12% CAP</div>
+              </div>
+            </div>
+
+            <!-- Cross-Department Task Builder -->
+            <div class="space-y-2 pt-1 border-t border-white/10">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-slate-300">Launch Cross-Department Collaborative Task</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[10px] text-slate-400 mb-1">Lead Department</label>
+                  <select id="select-syn-lead-dept" class="w-full px-2 py-1.5 rounded-xl bg-black/45 border border-white/15 text-xs text-white"></select>
+                </div>
+                <div>
+                  <label class="block text-[10px] text-slate-400 mb-1">Partner Department</label>
+                  <select id="select-syn-partner-dept" class="w-full px-2 py-1.5 rounded-xl bg-black/45 border border-white/15 text-xs text-white"></select>
+                </div>
+              </div>
+              <div class="flex gap-1.5">
+                <input id="input-syn-task-title" type="text" placeholder="e.g., Highveld-St.Lawrence Autonomous Grid & Build Link"
+                  class="flex-1 px-2.5 py-1.5 rounded-xl bg-black/45 border border-white/15 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-cyan-400" />
+                <button type="button" onclick="launchCrossDepartmentTask()" class="px-3 py-1.5 rounded-xl bg-cyan-500/25 hover:bg-cyan-500/35 border border-cyan-400/40 text-xs font-semibold text-cyan-200 cursor-pointer shrink-0">
+                  Launch
+                </button>
+              </div>
+            </div>
+
+            <!-- Coupled Subsystem Actions -->
+            <div class="flex flex-wrap gap-1.5 pt-0.5">
+              <button type="button" onclick="igniteGlobalSynergyWave()" class="px-2.5 py-1.5 rounded-xl bg-cyan-500/25 hover:bg-cyan-500/35 border border-cyan-400/40 text-[11px] font-semibold text-cyan-200 cursor-pointer">
+                Ignite Synergy Wave (+IQ &amp; Bots)
+              </button>
+              <button type="button" onclick="alignFleetAndBotsWithSynergy()" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/35 text-[11px] font-semibold text-emerald-200 cursor-pointer">
+                Sync Bots, Tools &amp; Fleet
+              </button>
+              <button type="button" onclick="toggleSynergy3DLinks()" class="px-2.5 py-1.5 rounded-xl glass-subpanel hover:bg-white/15 text-[11px] font-semibold text-slate-200 cursor-pointer">
+                Toggle 3D Beams
+              </button>
+            </div>
+          </div>
+
+          <!-- Active Cross-Department Task Chains -->
+          <div class="glass-subpanel rounded-2xl p-3.5 space-y-2">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-300">Cross-Department Task Chains</div>
+            <div id="synergy-chains-list" class="space-y-2 max-h-60 overflow-y-auto custom-scroll pr-1"></div>
+          </div>
+
+          <!-- Department Synergy & IQ Matrix -->
+          <div class="glass-subpanel rounded-2xl p-3.5 space-y-2">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-300">8-Department Synergy &amp; IQ Matrix</div>
+            <div id="synergy-dept-matrix" class="space-y-1.5 max-h-56 overflow-y-auto custom-scroll pr-1"></div>
+          </div>
+        </section>
+
+        <!-- TAB 5: NPCS -->
+        <section id="tab-panel-npcs" class="tab-panel hidden space-y-4">
+          <div class="glass-subpanel rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-sky-300">Bulk Job Allocation &amp; Auto-Reply</span>
+              <label class="flex items-center gap-1.5 text-xs text-emerald-300 cursor-pointer">
+                <input id="chk-npc-autoreply" type="checkbox" checked onchange="state.npcAutoReply = this.checked; syncDualStorage();" class="rounded accent-emerald-400" />
+                <span>Auto-Reply</span>
+              </label>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button type="button" onclick="bulkAllocateNpcJob('Survey')" class="px-2 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/30 text-[11px] font-semibold text-sky-200 cursor-pointer">Bulk: Survey</button>
+              <button type="button" onclick="bulkAllocateNpcJob('Civic Ops')" class="px-2 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/30 text-[11px] font-semibold text-emerald-200 cursor-pointer">Bulk: Civic Ops</button>
+              <button type="button" onclick="bulkAllocateNpcJob('Transit')" class="px-2 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/30 text-[11px] font-semibold text-amber-200 cursor-pointer">Bulk: Transit</button>
+            </div>
+            <div class="flex gap-1.5 pt-1">
+              <input id="input-npc-broadcast" type="text" placeholder="Broadcast dispatch to all SA/QC NPCs..." class="flex-1 px-3 py-1.5 rounded-xl bg-black/35 border border-white/15 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-sky-400" />
+              <button type="button" onclick="broadcastNpcMessage()" class="px-3 py-1.5 rounded-xl bg-sky-500/25 hover:bg-sky-500/35 border border-sky-400/40 text-xs font-semibold text-sky-200 cursor-pointer">Broadcast</button>
+            </div>
+          </div>
+
+          <div id="npc-roster-list" class="space-y-2"></div>
+
+          <div class="glass-subpanel rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-300">Direct NPC Comms Thread</span>
+              <span id="npc-chat-target-label" class="text-[11px] font-mono-code text-sky-300">Thabo Mokoena</span>
+            </div>
+            <div id="npc-chat-log" class="h-36 overflow-y-auto custom-scroll space-y-1.5 p-2 rounded-xl bg-black/30 border border-white/10 text-xs"></div>
+            <div class="flex gap-1.5">
+              <input id="input-npc-direct-msg" type="text" onkeydown="if(event.key==='Enter') sendDirectNpcMessage()" placeholder="Message selected NPC..." class="flex-1 px-3 py-1.5 rounded-xl bg-black/35 border border-white/15 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-sky-400" />
+              <button type="button" onclick="sendDirectNpcMessage()" class="px-3 py-1.5 rounded-xl bg-emerald-500/25 hover:bg-emerald-500/35 border border-emerald-400/40 text-xs font-semibold text-emerald-200 cursor-pointer">Send</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 6: FLEET -->
+        <section id="tab-panel-fleet" class="tab-panel hidden space-y-4">
+          <div class="glass-subpanel rounded-2xl p-3.5 space-y-2.5">
+            <div class="text-xs font-bold uppercase tracking-wider text-sky-300">Fleet Dispatch Controls</div>
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" onclick="setAllFleetMode('PATROL')" class="px-2.5 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/30 text-xs font-semibold text-sky-200 cursor-pointer">All Patrol</button>
+              <button type="button" onclick="setAllFleetMode('HARVEST')" class="px-2.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/30 text-xs font-semibold text-amber-200 cursor-pointer">All Harvest</button>
+              <button type="button" onclick="setAllFleetMode('STANDBY')" class="px-2.5 py-2 rounded-xl glass-subpanel hover:bg-white/15 text-xs font-semibold text-slate-200 cursor-pointer">All Standby</button>
+            </div>
+          </div>
+          <div id="fleet-units-list" class="space-y-2"></div>
+        </section>
+
+        <!-- TAB 7: OPS (Alt+O) -->
+        <section id="tab-panel-ops" class="tab-panel hidden space-y-4">
+          <div class="glass-subpanel rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-sky-300">Linked Ops Hub (Alt+O)</span>
+              <span class="font-mono-code text-[11px] text-emerald-300">SA ↔ QC CORRIDOR</span>
+            </div>
+            <p class="text-xs text-slate-300">Synchronizes Pretoria &amp; Cape Town corridors with Montreal &amp; Quebec City operations via QBC_BUS.</p>
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <div class="rounded-xl bg-black/30 p-2.5 border border-white/10">
+                <div class="text-[10px] text-slate-400">Active Corridors</div>
+                <div class="font-mono-code font-bold text-white mt-0.5">4 Linked Hubs</div>
+              </div>
+              <div class="rounded-xl bg-black/30 p-2.5 border border-white/10">
+                <div class="text-[10px] text-slate-400">Readiness Index</div>
+                <div id="ops-readiness-val" class="font-mono-code font-bold text-emerald-300 mt-0.5">98.6%</div>
+              </div>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" onclick="triggerOpsSyncPulse()" class="px-3 py-1.5 rounded-xl bg-sky-500/25 hover:bg-sky-500/35 border border-sky-400/40 text-xs font-semibold text-sky-200 cursor-pointer">Sync Linked Hubs</button>
+              <button type="button" onclick="dispatchOpsEscort()" class="px-3 py-1.5 rounded-xl bg-emerald-500/25 hover:bg-emerald-500/35 border border-emerald-400/40 text-xs font-semibold text-emerald-200 cursor-pointer">Dispatch Escort</button>
+            </div>
+          </div>
+          <div id="ops-feed-list" class="space-y-1.5"></div>
+        </section>
+
+        <!-- TAB 8: BOT (Alt+G) -->
+        <section id="tab-panel-bot" class="tab-panel hidden space-y-4">
+          <div class="glass-subpanel rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-amber-300">AI Autonomous Bot System (Alt+G)</span>
+              <button id="btn-toggle-bot-sim" type="button" onclick="toggleBotAutonomousLoop()" class="px-2.5 py-1 rounded-xl bg-emerald-500/20 border border-emerald-400/35 text-[11px] font-mono-code font-semibold text-emerald-200 cursor-pointer">
+                AUTO: ON
+              </button>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-xs">
+              <div class="rounded-xl bg-black/30 p-2 border border-white/10">
+                <div class="text-[10px] text-slate-400">Land Scans</div>
+                <div id="bot-land-scans" class="font-mono-code font-bold text-sky-300 mt-0.5">148</div>
+              </div>
+              <div class="rounded-xl bg-black/30 p-2 border border-white/10">
+                <div class="text-[10px] text-slate-400">Harvested</div>
+                <div id="bot-harvested-units" class="font-mono-code font-bold text-amber-300 mt-0.5">640 t</div>
+              </div>
+              <div class="rounded-xl bg-black/30 p-2 border border-white/10">
+                <div class="text-[10px] text-slate-400">Structures</div>
+                <div id="bot-built-count" class="font-mono-code font-bold text-emerald-300 mt-0.5">6 Built</div>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-1.5 pt-1">
+              <button type="button" onclick="runBotLandDetection()" class="px-2.5 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/35 text-xs font-semibold text-sky-200 cursor-pointer">Detect Land</button>
+              <button type="button" onclick="runBotHarvestCycle()" class="px-2.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/35 text-xs font-semibold text-amber-200 cursor-pointer">Harvest Resource</button>
+              <button type="button" onclick="allocateBotMachineryTool()" class="px-2.5 py-1.5 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 border border-purple-400/35 text-xs font-semibold text-purple-200 cursor-pointer">Allocate Tool</button>
+              <button type="button" onclick="spawnBotConstructionModule()" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/35 text-xs font-semibold text-emerald-200 cursor-pointer">Build Module</button>
+            </div>
+          </div>
+          <div id="bot-units-list" class="space-y-2"></div>
+        </section>
+
+        <!-- TAB 9: MAP (Alt+W) -->
+        <section id="tab-panel-map" class="tab-panel hidden space-y-4">
+          <div class="glass-subpanel rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-sky-300">4-Layer World Map (Alt+W)</span>
+              <span class="text-[10px] font-mono-code text-slate-300">Land · Sea · Air · Robotic</span>
+            </div>
+            <div class="flex flex-wrap gap-1.5 text-xs">
+              <label class="px-2.5 py-1 rounded-xl bg-emerald-500/15 border border-emerald-400/30 text-emerald-200 flex items-center gap-1.5 cursor-pointer">
+                <input type="checkbox" checked onchange="toggleMapLayer('land', this.checked)" class="accent-emerald-400" />
+                <span>Land</span>
+              </label>
+              <label class="px-2.5 py-1 rounded-xl bg-sky-500/15 border border-sky-400/30 text-sky-200 flex items-center gap-1.5 cursor-pointer">
+                <input type="checkbox" checked onchange="toggleMapLayer('sea', this.checked)" class="accent-sky-400" />
+                <span>Sea</span>
+              </label>
+              <label class="px-2.5 py-1 rounded-xl bg-indigo-500/15 border border-indigo-400/30 text-indigo-200 flex items-center gap-1.5 cursor-pointer">
+                <input type="checkbox" checked onchange="toggleMapLayer('air', this.checked)" class="accent-indigo-400" />
+                <span>Air</span>
+              </label>
+              <label class="px-2.5 py-1 rounded-xl bg-amber-500/15 border border-amber-400/30 text-amber-200 flex items-center gap-1.5 cursor-pointer">
+                <input type="checkbox" checked onchange="toggleMapLayer('robotic', this.checked)" class="accent-amber-400" />
+                <span>Robotic (40 NPCs)</span>
+              </label>
+            </div>
+            <canvas id="world-4layer-canvas" class="w-full h-52 rounded-xl border border-white/15 bg-slate-950/80 block cursor-pointer" onclick="handleMapCanvasClick(event)"></canvas>
+            <div class="text-[11px] text-slate-400">Shows 6 SA/QC landmarks, cross-department synergy links, and live markers for all 40 humanoid NPCs.</div>
+          </div>
+        </section>
+
+        <!-- TAB 10: BUS -->
+        <section id="tab-panel-bus" class="tab-panel hidden space-y-4">
+          <div class="glass-subpanel rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-sky-300">QBC_BUS Coordinator &amp; Inspector</span>
+              <button type="button" onclick="emitBusDiagnosticPing()" class="px-2.5 py-1 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/35 text-[11px] font-mono-code text-sky-200 cursor-pointer">
+                Emit Ping
+              </button>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <div class="rounded-xl bg-black/30 p-2 border border-white/10">
+                <div class="text-[10px] text-slate-400">Bus State</div>
+                <div class="font-mono-code font-bold text-emerald-300 mt-0.5">ONLINE · ZERO-DROP</div>
+              </div>
+              <div class="rounded-xl bg-black/30 p-2 border border-white/10">
+                <div class="text-[10px] text-slate-400">Events Dispatched</div>
+                <div id="bus-event-count" class="font-mono-code font-bold text-sky-300 mt-0.5">0</div>
+              </div>
+            </div>
+            <div id="bus-event-stream" class="h-56 overflow-y-auto custom-scroll space-y-1.5 p-2 rounded-xl bg-black/35 border border-white/10 font-mono-code text-[11px]"></div>
+          </div>
+        </section>
+
+        <!-- TAB 11: SUP (Alt+M) -->
+        <section id="tab-panel-sup" class="tab-panel hidden space-y-4">
+          <div class="glass-subpanel rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-purple-300">Supercomputer v034.1 Bridge (Alt+M)</span>
+              <span id="sup-bridge-badge" class="font-mono-code text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/35">CONNECTED</span>
+            </div>
+            <p id="sup-endpoint-desc" class="text-xs text-slate-300">Bridge endpoint <span class="font-mono-code text-purple-200">127.0.0.1:8787</span> with automatic offline simulation fallback for 40 humanoid AI agents.</p>
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <div class="rounded-xl bg-black/30 p-2.5 border border-white/10">
+                <div class="text-[10px] text-slate-400">Cluster / Mode</div>
+                <div id="sup-nodes-val" class="font-mono-code font-bold text-purple-300 mt-0.5">34.1-CORE · SIM-FALLBACK</div>
+              </div>
+              <div class="rounded-xl bg-black/30 p-2.5 border border-white/10">
+                <div class="text-[10px] text-slate-400">Sim Step Latency</div>
+                <div id="sup-latency-val" class="font-mono-code font-bold text-emerald-300 mt-0.5">4.2 ms</div>
+              </div>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" onclick="runSupercomputerSimPass()" class="px-3 py-1.5 rounded-xl bg-purple-500/25 hover:bg-purple-500/35 border border-purple-400/40 text-xs font-semibold text-purple-200 cursor-pointer">Run Sim Pass</button>
+              <button type="button" onclick="toggleSupercomputerBridge()" class="px-3 py-1.5 rounded-xl glass-subpanel hover:bg-white/15 text-xs font-semibold text-slate-200 cursor-pointer">Toggle Bridge</button>
+            </div>
+          </div>
+          <div id="sup-telemetry-log" class="space-y-1.5 font-mono-code text-[11px]"></div>
+        </section>
+
+        <!-- TAB 12: MOB (Alt+P) -->
+        <section id="tab-panel-mob" class="tab-panel hidden space-y-4">
+          <div class="glass-subpanel rounded-2xl p-3.5 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-sky-300">Founder Mobile Companion (Alt+P)</span>
+              <span class="font-mono-code text-[11px] text-emerald-300">PAIRED · IOS/ANDROID</span>
+            </div>
+            <div class="rounded-2xl bg-slate-950/80 border border-white/15 p-3 space-y-2.5">
+              <div class="flex items-center justify-between text-[11px] text-slate-400">
+                <span>FOUNDER POCKET CONSOLE</span>
+                <span class="font-mono-code text-emerald-400">40 AI ONLINE</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" onclick="mobileQuickAction('Snapshot')" class="px-3 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/35 text-xs font-semibold text-sky-200 cursor-pointer">Capture Snapshot</button>
+                <button type="button" onclick="mobileQuickAction('Tour Step')" class="px-3 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/35 text-xs font-semibold text-emerald-200 cursor-pointer">Next Tour Stop</button>
+                <button type="button" onclick="mobileQuickAction('Preflight')" class="px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/35 text-xs font-semibold text-amber-200 cursor-pointer">Run Preflight</button>
+                <button type="button" onclick="mobileQuickAction('Sync Storage')" class="px-3 py-2 rounded-xl glass-subpanel hover:bg-white/15 text-xs font-semibold text-slate-200 cursor-pointer">Sync Dual Store</button>
+              </div>
+              <div id="mob-last-cmd" class="text-[11px] font-mono-code text-slate-300 pt-1">Last command: Ready for founder dispatch.</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 13: SPS (Alt+S) -->
+        <section id="tab-panel-sps" class="tab-panel hidden space-y-4">
+          <div class="glass-subpanel rounded-2xl p-3.5 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-emerald-300">Sponsorship &amp; SA Payouts (Alt+S)</span>
+              <span class="font-mono-code text-[11px] text-emerald-300">ZAR · EFT VERIFIED</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <div class="rounded-xl bg-black/30 p-2.5 border border-white/10">
+                <div class="text-[10px] text-slate-400">Active Sponsors</div>
+                <div id="sps-active-count" class="font-mono-code font-bold text-white mt-0.5">3 Partners</div>
+              </div>
+              <div class="rounded-xl bg-black/30 p-2.5 border border-white/10">
+                <div class="text-[10px] text-slate-400">SA Payout Pool</div>
+                <div id="sps-payout-zar" class="font-mono-code font-bold text-emerald-300 mt-0.5">R 485,000</div>
+              </div>
+            </div>
+            <button type="button" onclick="settleSouthAfricaPayoutBatch()" class="w-full px-3 py-2 rounded-xl bg-emerald-500/25 hover:bg-emerald-500/35 border border-emerald-400/40 text-xs font-semibold text-emerald-200 cursor-pointer">
+              Simulate SA Settlement Batch (+R 45,000)
+            </button>
+            <div id="sps-sponsors-list" class="space-y-2"></div>
+          </div>
+        </section>
+
+        <!-- TAB 14: DGN (Alt+D) -->
+        <section id="tab-panel-dgn" class="tab-panel hidden space-y-4">
+          <div class="glass-subpanel rounded-2xl p-3.5 space-y-2.5">
+            <div class="text-xs font-bold uppercase tracking-wider text-sky-300">Live 3D Performance &amp; Diagnostics (Alt+D)</div>
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <div class="rounded-xl bg-black/30 p-2.5 border border-white/10">
+                <div class="text-[10px] text-slate-400">Frame Rate</div>
+                <div id="dgn-fps-val" class="font-mono-code font-bold text-emerald-300 mt-0.5">60 FPS</div>
+              </div>
+              <div class="rounded-xl bg-black/30 p-2.5 border border-white/10">
+                <div class="text-[10px] text-slate-400">Scene Meshes</div>
+                <div id="dgn-mesh-count" class="font-mono-code font-bold text-sky-300 mt-0.5">0</div>
+              </div>
+              <div class="rounded-xl bg-black/30 p-2.5 border border-white/10">
+                <div class="text-[10px] text-slate-400">Humanoid Bodies</div>
+                <div id="dgn-humanoid-count" class="font-mono-code font-bold text-indigo-300 mt-0.5">40 Active</div>
+              </div>
+              <div class="rounded-xl bg-black/30 p-2.5 border border-white/10">
+                <div class="text-[10px] text-slate-400">Demo Lock</div>
+                <div class="font-mono-code font-bold text-emerald-300 mt-0.5">v6.0.0-demo1</div>
+              </div>
+            </div>
+            <div id="dgn-storage-inspect" class="rounded-xl bg-black/35 p-2.5 border border-white/10 font-mono-code text-[11px] text-slate-300 space-y-1"></div>
+          </div>
+        </section>
+
+        <!-- TAB 15: BKM (Alt+B) -->
+        <section id="tab-panel-bkm" class="tab-panel hidden space-y-4">
+          <div class="glass-subpanel rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-sky-300">Spatial Bookmarks &amp; Presets (Alt+B)</span>
+              <button type="button" onclick="saveCurrentSpatialBookmark()" class="px-2.5 py-1 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/35 text-[11px] font-semibold text-sky-200 cursor-pointer">
+                + Save View
+              </button>
+            </div>
+            <div id="bookmarks-list" class="space-y-2"></div>
+          </div>
+        </section>
+
+        <!-- TAB 16: FIN (Alt+F) -->
+        <section id="tab-panel-fin" class="tab-panel hidden space-y-4">
+          <div class="glass-subpanel rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-sky-300">Finale Guided Tour Director (Alt+F)</span>
+              <span id="tour-step-badge" class="font-mono-code text-[11px] text-amber-300">Step 1 / 5</span>
+            </div>
+            <div id="tour-step-title" class="text-sm font-bold text-white">Pretoria Civic &amp; Glass Command</div>
+            <p id="tour-step-desc" class="text-xs text-slate-300 leading-relaxed">Inspect Union Buildings in South Africa, verify Glass HUD clarity, and confirm QBC_BUS telemetry.</p>
+            <div class="flex items-center gap-2 pt-1">
+              <button type="button" onclick="prevTourStep()" class="px-3 py-1.5 rounded-xl glass-subpanel hover:bg-white/15 text-xs font-semibold text-slate-200 cursor-pointer">Prev</button>
+              <button type="button" onclick="nextTourStep()" class="px-3 py-1.5 rounded-xl bg-sky-500/25 hover:bg-sky-500/35 border border-sky-400/40 text-xs font-semibold text-sky-200 cursor-pointer">Next Stop</button>
+              <button type="button" onclick="runPreflightChecks()" class="ml-auto px-3 py-1.5 rounded-xl bg-emerald-500/25 hover:bg-emerald-500/35 border border-emerald-400/40 text-xs font-semibold text-emerald-200 cursor-pointer">Run Preflight</button>
+            </div>
+          </div>
+
+          <div id="preflight-readiness-panel" class="glass-subpanel rounded-2xl p-3.5 space-y-3 border border-emerald-400/25">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <div class="text-xs font-bold uppercase tracking-wider text-emerald-300">Release Manifest &amp; Preflight Gate</div>
+                <div class="text-[11px] text-slate-400">Release <span class="font-mono-code text-sky-300">v6.0.0-demo1</span> · Demo Integrity Verifier</div>
+              </div>
+              <span id="prf-panel-verdict" class="font-mono-code text-[11px] px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/35 font-bold">
+                PASS
+              </span>
+            </div>
+
+            <div id="preflight-checks-list" class="space-y-1.5"></div>
+
+            <div class="flex flex-wrap gap-2 pt-1">
+              <button type="button" onclick="runPreflightChecks()" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/35 text-xs font-semibold text-emerald-200 cursor-pointer">
+                Verify Integrity
+              </button>
+              <button type="button" onclick="copyReleaseManifest()" class="px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/35 text-xs font-semibold text-sky-200 cursor-pointer">
+                Copy Manifest
+              </button>
+              <button type="button" onclick="downloadReleaseManifest()" class="px-3 py-1.5 rounded-xl glass-subpanel hover:bg-white/15 text-xs font-semibold text-slate-100 cursor-pointer">
+                Download JSON
+              </button>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between text-[10px] text-slate-400 mb-1">
+                <span>v6.0.0-demo1 Release Manifest &amp; Preflight Report</span>
+                <span id="prf-timestamp-label" class="font-mono-code"></span>
+              </div>
+              <pre id="preflight-manifest-pre" class="max-h-48 overflow-auto custom-scroll rounded-xl bg-black/45 border border-white/10 p-2.5 font-mono-code text-[10px] text-emerald-200 leading-relaxed"></pre>
+            </div>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- Drawer Footer Toast / Status Banner -->
+      <div id="drawer-status-bar" class="px-4 py-2 border-t border-white/10 bg-black/25 text-[11px] text-slate-300 flex items-center justify-between shrink-0">
+        <span id="status-toast-text" class="truncate">Quebec World V6 (v6.0.0-demo1) Departmental AI Synergy active.</span>
+        <span class="font-mono-code text-[10px] text-slate-400 shrink-0 ml-2">Ctrl+K</span>
+      </div>
+    </aside>
+
+    <!-- Command Palette Modal (Ctrl/Cmd + K) -->
+    <div id="cmdk-backdrop" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-start justify-center pt-16 px-4" onclick="if(event.target===this) closeCommandPalette()">
+      <div class="w-full max-w-lg glass-panel rounded-2xl overflow-hidden border border-white/20">
+        <div class="p-3 border-b border-white/10 flex items-center gap-2">
+          <span class="font-mono-code text-xs text-sky-300 font-bold">⌘K</span>
+          <input id="cmdk-input" type="text" oninput="renderCommandPaletteList(this.value)" onkeydown="handleCommandPaletteKey(event)" placeholder="Search tabs, synergy chains, 40 humanoids, or preflight..." class="flex-1 bg-transparent text-sm text-white placeholder-slate-400 focus:outline-none" />
+          <button type="button" onclick="closeCommandPalette()" class="text-xs text-slate-400 hover:text-white px-2 py-1 cursor-pointer">ESC</button>
+        </div>
+        <div id="cmdk-results" class="max-h-80 overflow-y-auto custom-scroll p-2 space-y-1"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * QUEBEC WORLD V6 (v6.0.0-demo1) — DEPARTMENTAL AI SYNERGY & 40 NPCS
+     * =========================================================================
+     */
+
+    const RELEASE_VERSION = "v6.0.0-demo1";
+    const BRIDGE_ENDPOINT = "http://127.0.0.1:8787";
+    const STORAGE_KEY_FOUNDATION = "qbc_v6_city_foundation_005";
+    const STORAGE_KEY_INTERIOR = "qbc_build096_interior";
+
+    const DEPARTMENTS = [
+      { id: "urban-arch", name: "Urban Architecture & Real Estate", colorHex: "#38bdf8", threeHex: 0x38bdf8, heuristic: "Spatial-Mass & Glass-Load Solver v6" },
+      { id: "ai-robotics", name: "AI Robotics & Automation", colorHex: "#a78bfa", threeHex: 0xa78bfa, heuristic: "Multi-Agent Kinematics & Swarm Planner" },
+      { id: "fleet-transport", name: "Fleet & Multi-Modal Transport", colorHex: "#2dd4bf", threeHex: 0x2dd4bf, heuristic: "SA-QC Corridor Routing & Fuel Optimizer" },
+      { id: "resource-land", name: "Resource & Land Engineering", colorHex: "#a3e635", threeHex: 0xa3e635, heuristic: "Geologic Yield & Lidar Terrain Model" },
+      { id: "sponsorship-za", name: "Commercial Sponsorship & ZA Payouts", colorHex: "#34d399", threeHex: 0x34d399, heuristic: "ZAR Settlement & Tier Valuation Engine" },
+      { id: "security-ops", name: "Security & Perimeter Ops", colorHex: "#f87171", threeHex: 0xf87171, heuristic: "Anomaly Detection & Perimeter Threat Graph" },
+      { id: "smart-grid", name: "Smart Grid & Telemetry", colorHex: "#fbbf24", threeHex: 0xfbbf24, heuristic: "Load Balancing & Bus Latency Predictor" },
+      { id: "civic-concierge", name: "Civic & Demo Concierge", colorHex: "#f472b6", threeHex: 0xf472b6, heuristic: "Executive Tour & Stakeholder Synthesis" }
+    ];
+
+    const NPC_FIRST_NAMES = [
+      "Kagiso", "Naledi", "Sipho", "Zanele", "Bongani",
+      "Geneviève", "Jean-Luc", "Chloé", "Mathieu", "Camille",
+      "Lindiwe", "Tshepo", "Ayanda", "Ruan", "Anika",
+      "Béatrice", "Étienne", "Océane", "Xavier", "Mireille",
+      "Mpho", "Karabo", "Thandi", "Jaco", "Nadia",
+      "Sébastien", "Audrey", "Laurent", "Valérie", "Hugo",
+      "Dumisani", "Lebo", "Precious", "Willem", "Tanya",
+      "Raphaël", "Noémie", "Olivier", "Élodie", "Tristan"
+    ];
+
+    const NPC_LAST_NAMES = [
+      "Mokoena", "Dlamini", "Nkosi", "Botha", "Venter",
+      "Tremblay", "Gagnon", "Roy", "Côté", "Bouchard",
+      "Zulu", "Sithole", "Mahlangu", "Pretorius", "Naidoo",
+      "Gauthier", "Morin", "Lavoie", "Fortin", "Pelletier",
+      "Khumalo", "Molefe", "Radebe", "Steyn", "Patel",
+      "Bélanger", "Lévesque", "Bergeron", "Leblanc", "Simard",
+      "Ndlovu", "Mabena", "Pillay", "du Plessis", "Fourie",
+      "Paradis", "Cloutier", "Caron", "Deschamps", "Dubois"
+    ];
+
+    const LANDMARKS = [
+      {
+        id: "union-buildings",
+        name: "Union Buildings",
+        district: "Pretoria, SA",
+        regionType: "SA",
+        coords: { x: -24, y: 0, z: -18, mapX: 0.22, mapY: 0.66 },
+        elevation: "1,380m",
+        color: 0xd97706,
+        ringStatus: "NOMINAL",
+        desc: "Sandstone amphitheatre complex and terraced gardens framing administrative civic operations in Pretoria, South Africa."
+      },
+      {
+        id: "table-bay-harbour",
+        name: "Table Bay Maritime Hub",
+        district: "Cape Town, SA",
+        regionType: "SA",
+        coords: { x: -28, y: 0, z: 16, mapX: 0.16, mapY: 0.82 },
+        elevation: "12m",
+        color: 0x0284c7,
+        ringStatus: "ACTIVE",
+        desc: "Atlantic port logistics terminal and coastal survey basin linking South African maritime corridors."
+      },
+      {
+        id: "sandton-sky-tower",
+        name: "Sandton Financial Spire",
+        district: "Johannesburg, SA",
+        regionType: "SA",
+        coords: { x: -8, y: 0, z: -24, mapX: 0.28, mapY: 0.58 },
+        elevation: "1,753m",
+        color: 0x38bdf8,
+        ringStatus: "NOMINAL",
+        desc: "High-rise glass commercial tower and settlement hub in Gauteng supporting regional enterprise operations."
+      },
+      {
+        id: "chateau-frontenac",
+        name: "Château Frontenac",
+        district: "Quebec City, QC",
+        regionType: "QC",
+        coords: { x: 22, y: 0, z: -20, mapX: 0.76, mapY: 0.28 },
+        elevation: "58m",
+        color: 0xc2410c,
+        ringStatus: "NOMINAL",
+        desc: "Iconic copper-roofed castle hotel overlooking the St. Lawrence River in historic Old Quebec."
+      },
+      {
+        id: "montreal-biosphere-dome",
+        name: "St. Lawrence Geodesic Hub",
+        district: "Montreal, QC",
+        regionType: "QC",
+        coords: { x: 26, y: 0, z: 14, mapX: 0.68, mapY: 0.36 },
+        elevation: "36m",
+        color: 0x2dd4bf,
+        ringStatus: "ACTIVE",
+        desc: "Geodesic environmental research and intermodal transit node along the St. Lawrence waterway."
+      },
+      {
+        id: "laurentian-resource-ridge",
+        name: "Laurentian Resource Ridge",
+        district: "Saguenay-Lac-Saint-Jean, QC",
+        regionType: "QC",
+        coords: { x: 8, y: 0, z: 22, mapX: 0.82, mapY: 0.18 },
+        elevation: "490m",
+        color: 0xa3e635,
+        ringStatus: "HARVEST",
+        desc: "Shield terrain sector where autonomous land detection, mineral/timber harvesting, and modular construction bots operate."
+      }
+    ];
+
+    const GLASS_PRESETS = {
+      "frosted-arctic": { blur: 22, opacity: 0.74, saturation: 175, borderAlpha: 0.26, accent: "#38bdf8" },
+      "highveld-amber": { blur: 18, opacity: 0.75, saturation: 180, borderAlpha: 0.24, accent: "#f59e0b" },
+      "obsidian-vault": { blur: 24, opacity: 0.84, saturation: 140, borderAlpha: 0.20, accent: "#a78bfa" },
+      "aurora-cyan": { blur: 16, opacity: 0.68, saturation: 195, borderAlpha: 0.28, accent: "#2dd4bf" }
+    };
+
+    const TOUR_STEPS = [
+      {
+        title: "Pretoria Civic & Glass Command",
+        desc: "Inspect Union Buildings in South Africa, verify Glass HUD clarity, and confirm QBC_BUS telemetry.",
+        landmarkId: "union-buildings",
+        tab: "view"
+      },
+      {
+        title: "40 Humanoid AI NPCs Across 8 Departments",
+        desc: "Explore NPC-01 through NPC-40 articulated humanoid bodies in 3D and inspect high-intelligence cognitive profiles.",
+        landmarkId: "sandton-sky-tower",
+        tab: "npc40"
+      },
+      {
+        title: "Departmental AI Synergy & Cross-Dept Chains",
+        desc: "Orchestrate multi-department tasks and link IQ boosts with autonomous bots, machinery tools, and fleet units.",
+        landmarkId: "laurentian-resource-ridge",
+        tab: "synergy"
+      },
+      {
+        title: "Supercomputer v034.1 & 4-Layer Map",
+        desc: "Verify cluster v034.1 bridge telemetry and cross-check Land, Sea, Air, and Robotic layers on the world map.",
+        landmarkId: "montreal-biosphere-dome",
+        tab: "sup"
+      },
+      {
+        title: "Release Gate & Preflight Verification (v6.0.0-demo1)",
+        desc: "Run automated integrity checks across bus, bridge, dual storage, 40 AI humanoids, synergy chains, and demo-mode lock.",
+        landmarkId: "chateau-frontenac",
+        tab: "fin"
+      }
+    ];
+
+    function buildFortyHumanoidNpcs() {
+      const rolesByDept = {
+        "urban-arch": ["Chief Structural Architect", "Glass Facade Engineer", "District Zoning Strategist", "Heritage Spatial Analyst", "Real Estate Valuation AI"],
+        "ai-robotics": ["Swarm Kinematics Lead", "Autonomous Bot Architect", "Neural Policy Engineer", "Sensor Fusion Specialist", "Robotic Safety Verifier"],
+        "fleet-transport": ["Corridor Routing Lead", "Maritime Vessel Planner", "Air Survey Dispatcher", "Intermodal Load AI", "Transit Telemetry Eng"],
+        "resource-land": ["Lidar Terrain Analyst", "Mineral Yield Modeler", "Sustainable Harvest AI", "Shield Geology Specialist", "Core Extraction Lead"],
+        "sponsorship-za": ["SA Payouts Strategist", "ZAR Treasury Analyst", "Sponsor Tier Architect", "Commercial ROI Modeler", "EFT Compliance AI"],
+        "security-ops": ["Perimeter Threat AI", "Access Integrity Lead", "Incident Response Coord", "Sensor Anomaly Analyst", "Corridor Shield Ops"],
+        "smart-grid": ["Grid Load Balancer AI", "Bus Latency Optimizer", "Microgrid Telemetry Eng", "Voltage Stability Lead", "Power Storage Planner"],
+        "civic-concierge": ["Executive Tour Director", "Stakeholder Brief AI", "Cross-District Liaison", "Demo Readiness Lead", "Public Comms Strategist"]
+      };
+
+      const tiers = ["Tier-S Apex", "Tier-A Principal", "Tier-A+ Senior"];
+      const priorities = ["CRITICAL", "HIGH", "ELEVATED"];
+      const list = [];
+
+      for (let i = 0; i < 40; i++) {
+        const dept = DEPARTMENTS[i % DEPARTMENTS.length];
+        const slotInDept = Math.floor(i / DEPARTMENTS.length);
+        const lm = LANDMARKS[i % LANDMARKS.length];
+        const firstName = NPC_FIRST_NAMES[i % NPC_FIRST_NAMES.length];
+        const lastName = NPC_LAST_NAMES[i % NPC_LAST_NAMES.length];
+        const code = "NPC-" + String(i + 1).padStart(2, "0");
+        const iq = 144 + ((i * 7 + slotInDept * 3) % 24);
+        const rolePool = rolesByDept[dept.id];
+        const role = rolePool[slotInDept % rolePool.length];
+        const angle = (i / 40) * Math.PI * 2;
+        const radiusOffset = 6.2 + (i % 3) * 1.35;
+
+        list.push({
+          id: code.toLowerCase(),
+          code,
+          name: `${firstName} ${lastName}`,
+          role,
+          departmentId: dept.id,
+          departmentName: dept.name,
+          landmarkId: lm.id,
+          district: lm.district,
+          iq,
+          autonomyTier: tiers[i % tiers.length],
+          heuristicModel: dept.heuristic,
+          cognitiveState: "Multi-Step Causal Inference",
+          priority: priorities[i % priorities.length],
+          task: `${role} @ ${lm.district}`,
+          orbitAngle: angle,
+          orbitRadius: radiusOffset,
+          reasoningLog: [
+            `[${code}] Evaluated ${lm.name} telemetry via ${dept.heuristic}.`,
+            `[${code}] Optimal action selected with confidence 99.${(i % 9) + 1}%.`
+          ]
+        });
+      }
+      return list;
+    }
+
+    function createDefaultSynergyState() {
+      return {
+        synergyScore: 94.0,
+        boostCapPercent: 12,
+        showSynergyBeams: true,
+        chains: [
+          {
+            id: "syn-chain-1",
+            title: "Highveld Glass & Autonomous Build Link",
+            leadDeptId: "urban-arch",
+            partnerDeptId: "ai-robotics",
+            progress: 82,
+            status: "ACTIVE"
+          },
+          {
+            id: "syn-chain-2",
+            title: "Laurentian Shield Harvest & Corridor Fleet",
+            leadDeptId: "resource-land",
+            partnerDeptId: "fleet-transport",
+            progress: 74,
+            status: "ACTIVE"
+          },
+          {
+            id: "syn-chain-3",
+            title: "SA-QC Smart Grid & ZAR Treasury Sync",
+            leadDeptId: "smart-grid",
+            partnerDeptId: "sponsorship-za",
+            progress: 89,
+            status: "ACTIVE"
+          }
+        ]
+      };
+    }
+
+    function createDefaultState() {
+      return {
+        releaseVersion: RELEASE_VERSION,
+        demoModeLock: true,
+        activeTab: "view",
+        drawerOpen: true,
+        floatingGlassHud: false,
+        selectedLandmarkId: "union-buildings",
+        selectedNpc40Id: "npc-01",
+        npc40FilterDept: "ALL",
+        npc40Search: "",
+        showHumanoidNpcs: true,
+        showSynergyBeams: true,
+        npc40List: buildFortyHumanoidNpcs(),
+        synergy: createDefaultSynergyState(),
+        cameraDistance: 18,
+        autoOrbit: true,
+        showStatusRings: true,
+        glass: {
+          preset: "frosted-arctic",
+          blur: 18,
+          opacity: 0.72,
+          saturation: 165,
+          borderAlpha: 0.22,
+          accent: "#38bdf8"
+        },
+        npcAutoReply: true,
+        selectedNpcId: "npc-1",
+        npcs: [
+          { id: "npc-1", name: "Thabo Mokoena", role: "Civic Survey Lead", district: "Pretoria, SA", job: "Survey", status: "ON DUTY", landmarkId: "union-buildings" },
+          { id: "npc-2", name: "Amélie Bouchard", role: "Heritage Architect", district: "Quebec City, QC", job: "Civic Ops", status: "ON DUTY", landmarkId: "chateau-frontenac" },
+          { id: "npc-3", name: "Pieter van der Merwe", role: "Port Logistics Coord", district: "Cape Town, SA", job: "Transit", status: "EN ROUTE", landmarkId: "table-bay-harbour" },
+          { id: "npc-4", name: "Marc-Antoine Gagnon", role: "Geodesic Systems Eng", district: "Montreal, QC", job: "Survey", status: "ON DUTY", landmarkId: "montreal-biosphere-dome" }
+        ],
+        npcMessages: {
+          "npc-1": [{ sender: "Thabo Mokoena", text: "Union Buildings perimeter scan complete; sandstone terrace sensors steady.", time: "08:12" }],
+          "npc-2": [{ sender: "Amélie Bouchard", text: "Château Frontenac roof beacons aligned with St. Lawrence relay.", time: "08:15" }],
+          "npc-3": [{ sender: "Pieter van der Merwe", text: "Table Bay berth 4 cleared for incoming coastal survey vessel.", time: "08:18" }],
+          "npc-4": [{ sender: "Marc-Antoine Gagnon", text: "Geodesic Hub telemetry linked to Supercomputer v034.1.", time: "08:20" }]
+        },
+        fleet: [
+          { id: "flt-1", callsign: "HIGHVELD-01", kind: "Air Survey Drone", district: "Pretoria, SA", mode: "PATROL", battery: 94 },
+          { id: "flt-2", callsign: "CAPE-MARINER-02", kind: "Coastal Hydro Vessel", district: "Cape Town, SA", mode: "PATROL", battery: 88 },
+          { id: "flt-3", callsign: "ST-LAWRENCE-03", kind: "River Corridor Shuttle", district: "Montreal, QC", mode: "HARVEST", battery: 91 },
+          { id: "flt-4", callsign: "LAURENT-RIG-04", kind: "Heavy Terrain Carrier", district: "Saguenay, QC", mode: "HARVEST", battery: 86 }
+        ],
+        opsEvents: [
+          { time: "LIVE", text: "Pretoria ↔ Quebec City glass telemetry link verified." },
+          { time: "LIVE", text: "40 humanoid AI NPCs & Departmental Synergy orchestrator online." }
+        ],
+        bot: {
+          autonomous: true,
+          landScans: 148,
+          harvestedTons: 640,
+          builtModules: 6,
+          allocatedTool: "Laser Lidar + Core Extractor",
+          units: [
+            { id: "bot-a1", name: "BOT-ALPHA (Scan)", task: "Land Detection", district: "Laurentian Ridge, QC", progress: 78 },
+            { id: "bot-b2", name: "BOT-BETA (Harvest)", task: "Resource Harvesting", district: "Laurentian Ridge, QC", progress: 64 },
+            { id: "bot-c3", name: "BOT-GAMMA (Tool)", task: "Machinery Tooling", district: "Pretoria Sector, SA", progress: 92 },
+            { id: "bot-d4", name: "BOT-DELTA (Build)", task: "Construction Assembly", district: "Quebec Sector, QC", progress: 55 }
+          ]
+        },
+        mapLayers: {
+          land: true,
+          sea: true,
+          air: true,
+          robotic: true
+        },
+        supercomputer: {
+          version: "v034.1",
+          endpoint: BRIDGE_ENDPOINT,
+          connected: true,
+          bridgeMode: "SIMULATION_FALLBACK",
+          nodesLabel: "34.1-CORE · SIM-FALLBACK",
+          latencyMs: 4.2,
+          simPasses: 19,
+          logs: [
+            "[v034.1] Probe 127.0.0.1:8787 -> offline simulation fallback active (zero-stall).",
+            "[v034.1] Departmental AI Synergy & 40 humanoid cognitive graphs balanced."
+          ]
+        },
+        sponsorship: {
+          payoutZar: 485000,
+          sponsors: [
+            { name: "Highveld Glass & Solar SA", tier: "Tier 1 Anchor", payoutZar: 210000, status: "Settled" },
+            { name: "St. Lawrence Optical Systems", tier: "Tier 1 Tech", payoutZar: 165000, status: "Settled" },
+            { name: "Drakensberg Freight & Logistics", tier: "Tier 2 Regional", payoutZar: 110000, status: "Verified" }
+          ]
+        },
+        bookmarks: [
+          { id: "bkm-1", label: "Pretoria Union Buildings", landmarkId: "union-buildings", distance: 16 },
+          { id: "bkm-2", label: "Quebec Château Frontenac", landmarkId: "chateau-frontenac", distance: 17 },
+          { id: "bkm-3", label: "Laurentian Bot Ridge", landmarkId: "laurentian-resource-ridge", distance: 15 }
+        ],
+        tourStepIndex: 0,
+        lastPreflight: null
+      };
+    }
+
+    let state = createDefaultState();
+    let busEventCount = 0;
+    let busEvents = [];
+    let pttActive = false;
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let isRecording = false;
+    let lastManifestPayload = null;
+
+    // Three.js scene objects
+    let scene, camera, renderer, raycaster, pointer;
+    let landmarkMeshes = {};
+    let statusRingMeshes = {};
+    let botMeshes = [];
+    let humanoidMeshes = {};
+    let constructedModuleMeshes = [];
+    let synergyBeamLines = [];
+    let synergyAuraRings = [];
+    let cameraTargetPos = new THREE.Vector3(0, 14, 46);
+    let cameraLookAtPos = new THREE.Vector3(0, 2, 0);
+    let frameCounter = 0;
+    let lastFpsTime = performance.now();
+    let currentFps = 60;
+
+    /**
+     * =========================================================================
+     * QBC_BUS EVENT COORDINATOR
+     * =========================================================================
+     */
+    const QBC_BUS = (() => {
+      const listeners = {};
+      function on(eventName, fn) {
+        if (!listeners[eventName]) listeners[eventName] = [];
+        listeners[eventName].push(fn);
+      }
+      function emit(eventName, payload = {}) {
+        busEventCount += 1;
+        const entry = {
+          seq: busEventCount,
+          event: eventName,
+          payload,
+          ts: new Date().toISOString().slice(11, 23)
+        };
+        busEvents.unshift(entry);
+        if (busEvents.length > 90) busEvents.pop();
+        renderBusInspector();
+        const fns = listeners[eventName] || [];
+        for (let i = 0; i < fns.length; i++) {
+          try {
+            fns[i](payload, entry);
+          } catch (err) {
+            setStatusToast("QBC_BUS listener warning: " + err.message);
+          }
+        }
+      }
+      function getListenerCount() {
+        return Object.values(listeners).reduce((acc, arr) => acc + arr.length, 0);
+      }
+      return { on, emit, getListenerCount };
+    })();
+
+    /**
+     * =========================================================================
+     * DUAL LOCALSTORAGE PERSISTENCE
+     * =========================================================================
+     */
+    function syncDualStorage() {
+      try {
+        const foundationPayload = {
+          version: RELEASE_VERSION,
+          demoModeLock: true,
+          selectedLandmarkId: state.selectedLandmarkId,
+          cameraDistance: state.cameraDistance,
+          autoOrbit: state.autoOrbit,
+          showStatusRings: state.showStatusRings,
+          showHumanoidNpcs: state.showHumanoidNpcs,
+          showSynergyBeams: state.showSynergyBeams,
+          glass: state.glass,
+          fleet: state.fleet,
+          bot: state.bot,
+          synergy: state.synergy,
+          mapLayers: state.mapLayers,
+          sponsorship: state.sponsorship,
+          bookmarks: state.bookmarks,
+          tourStepIndex: state.tourStepIndex,
+          updatedAt: new Date().toISOString()
+        };
+        const interiorPayload = {
+          version: RELEASE_VERSION,
+          demoModeLock: true,
+          activeTab: state.activeTab,
+          drawerOpen: state.drawerOpen,
+          floatingGlassHud: state.floatingGlassHud,
+          selectedNpc40Id: state.selectedNpc40Id,
+          npc40FilterDept: state.npc40FilterDept,
+          npc40List: state.npc40List,
+          synergy: state.synergy,
+          npcAutoReply: state.npcAutoReply,
+          selectedNpcId: state.selectedNpcId,
+          npcs: state.npcs,
+          npcMessages: state.npcMessages,
+          opsEvents: state.opsEvents,
+          supercomputer: state.supercomputer,
+          lastPreflight: state.lastPreflight,
+          updatedAt: new Date().toISOString()
+        };
+        localStorage.setItem(STORAGE_KEY_FOUNDATION, JSON.stringify(foundationPayload));
+        localStorage.setItem(STORAGE_KEY_INTERIOR, JSON.stringify(interiorPayload));
+        QBC_BUS.emit("storage:synced", {
+          keys: [STORAGE_KEY_FOUNDATION, STORAGE_KEY_INTERIOR],
+          npc40Count: state.npc40List.length,
+          synergyChains: state.synergy.chains.length
+        });
+      } catch (err) {
+        setStatusToast("Storage write notice: " + err.message);
+      }
+    }
+
+    function loadDualStorage() {
+      const def = createDefaultState();
+      try {
+        const rawFound = localStorage.getItem(STORAGE_KEY_FOUNDATION);
+        const rawInt = localStorage.getItem(STORAGE_KEY_INTERIOR);
+        if (rawFound) {
+          const parsedF = JSON.parse(rawFound);
+          if (parsedF.selectedLandmarkId) def.selectedLandmarkId = parsedF.selectedLandmarkId;
+          if (typeof parsedF.cameraDistance === "number") def.cameraDistance = parsedF.cameraDistance;
+          if (typeof parsedF.autoOrbit === "boolean") def.autoOrbit = parsedF.autoOrbit;
+          if (typeof parsedF.showStatusRings === "boolean") def.showStatusRings = parsedF.showStatusRings;
+          if (typeof parsedF.showHumanoidNpcs === "boolean") def.showHumanoidNpcs = parsedF.showHumanoidNpcs;
+          if (typeof parsedF.showSynergyBeams === "boolean") def.showSynergyBeams = parsedF.showSynergyBeams;
+          if (parsedF.glass) def.glass = { ...def.glass, ...parsedF.glass };
+          if (Array.isArray(parsedF.fleet) && parsedF.fleet.length) def.fleet = parsedF.fleet;
+          if (parsedF.bot) def.bot = { ...def.bot, ...parsedF.bot };
+          if (parsedF.synergy && Array.isArray(parsedF.synergy.chains)) {
+            def.synergy = { ...def.synergy, ...parsedF.synergy };
+          }
+          if (parsedF.mapLayers) def.mapLayers = { ...def.mapLayers, ...parsedF.mapLayers };
+          if (parsedF.sponsorship) def.sponsorship = { ...def.sponsorship, ...parsedF.sponsorship };
+          if (Array.isArray(parsedF.bookmarks) && parsedF.bookmarks.length) def.bookmarks = parsedF.bookmarks;
+          if (typeof parsedF.tourStepIndex === "number") def.tourStepIndex = parsedF.tourStepIndex;
+        }
+        if (rawInt) {
+          const parsedI = JSON.parse(rawInt);
+          if (parsedI.activeTab) def.activeTab = parsedI.activeTab;
+          if (typeof parsedI.drawerOpen === "boolean") def.drawerOpen = parsedI.drawerOpen;
+          if (typeof parsedI.floatingGlassHud === "boolean") def.floatingGlassHud = parsedI.floatingGlassHud;
+          if (parsedI.selectedNpc40Id) def.selectedNpc40Id = parsedI.selectedNpc40Id;
+          if (parsedI.npc40FilterDept) def.npc40FilterDept = parsedI.npc40FilterDept;
+          if (Array.isArray(parsedI.npc40List) && parsedI.npc40List.length === 40) {
+            def.npc40List = parsedI.npc40List;
+          }
+          if (parsedI.synergy && Array.isArray(parsedI.synergy.chains)) {
+            def.synergy = { ...def.synergy, ...parsedI.synergy };
+          }
+          if (typeof parsedI.npcAutoReply === "boolean") def.npcAutoReply = parsedI.npcAutoReply;
+          if (parsedI.selectedNpcId) def.selectedNpcId = parsedI.selectedNpcId;
+          if (Array.isArray(parsedI.npcs) && parsedI.npcs.length) def.npcs = parsedI.npcs;
+          if (parsedI.npcMessages) def.npcMessages = { ...def.npcMessages, ...parsedI.npcMessages };
+          if (Array.isArray(parsedI.opsEvents) && parsedI.opsEvents.length) def.opsEvents = parsedI.opsEvents;
+          if (parsedI.supercomputer) def.supercomputer = { ...def.supercomputer, ...parsedI.supercomputer };
+          if (parsedI.lastPreflight) def.lastPreflight = parsedI.lastPreflight;
+        }
+        def.releaseVersion = RELEASE_VERSION;
+        def.demoModeLock = true;
+      } catch (err) {
+        setStatusToast("Storage parse fallback active: " + err.message);
+      }
+      state = def;
+    }
+
+    /**
+     * =========================================================================
+     * THREE.JS 3D WORLD, 40 HUMANOID BODIES & SYNERGY BEAMS/AURAS
+     * =========================================================================
+     */
+    function buildArticulatedHumanoidMesh(npc, dept) {
+      const root = new THREE.Group();
+
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xe2b49a, roughness: 0.55, metalness: 0.05 });
+      const attireMat = new THREE.MeshStandardMaterial({ color: dept.threeHex, roughness: 0.35, metalness: 0.45 });
+      const trouserMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.65, metalness: 0.2 });
+      const visorMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+
+      const leftLegPivot = new THREE.Group();
+      leftLegPivot.position.set(-0.14, 0.72, 0);
+      const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.72, 0.18), trouserMat);
+      leftLeg.position.y = -0.36;
+      leftLegPivot.add(leftLeg);
+
+      const rightLegPivot = new THREE.Group();
+      rightLegPivot.position.set(0.14, 0.72, 0);
+      const rightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.72, 0.18), trouserMat);
+      rightLeg.position.y = -0.36;
+      rightLegPivot.add(rightLeg);
+
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.68, 0.26), attireMat);
+      torso.position.y = 1.06;
+
+      const leftArmPivot = new THREE.Group();
+      leftArmPivot.position.set(-0.34, 1.36, 0);
+      const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.58, 0.16), attireMat);
+      leftArm.position.y = -0.28;
+      leftArmPivot.add(leftArm);
+
+      const rightArmPivot = new THREE.Group();
+      rightArmPivot.position.set(0.34, 1.36, 0);
+      const rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.58, 0.16), attireMat);
+      rightArm.position.y = -0.28;
+      rightArmPivot.add(rightArm);
+
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.34, 0.32), skinMat);
+      head.position.y = 1.59;
+      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.08, 0.05), visorMat);
+      visor.position.set(0, 1.61, 0.15);
+
+      const selRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.45, 0.62, 24),
+        new THREE.MeshBasicMaterial({ color: dept.threeHex, side: THREE.DoubleSide, transparent: true, opacity: 0.45 })
+      );
+      selRing.rotation.x = -Math.PI / 2;
+      selRing.position.y = 0.03;
+
+      root.add(leftLegPivot, rightLegPivot, torso, leftArmPivot, rightArmPivot, head, visor, selRing);
+
+      root.traverse((obj) => {
+        if (obj.isMesh) {
+          obj.castShadow = true;
+          obj.receiveShadow = true;
+          obj.userData.npc40Id = npc.id;
+        }
+      });
+
+      return {
+        root,
+        leftLegPivot,
+        rightLegPivot,
+        leftArmPivot,
+        rightArmPivot,
+        visor,
+        selRing,
+        npc
+      };
+    }
+
+    function rebuildSynergy3DLinks() {
+      synergyBeamLines.forEach((line) => scene.remove(line));
+      synergyAuraRings.forEach((ring) => scene.remove(ring));
+      synergyBeamLines = [];
+      synergyAuraRings = [];
+
+      if (!scene) return;
+
+      const chains = (state.synergy && state.synergy.chains) || [];
+      chains.forEach((chain, idx) => {
+        const leadDept = DEPARTMENTS.find((d) => d.id === chain.leadDeptId) || DEPARTMENTS[0];
+        const partnerDept = DEPARTMENTS.find((d) => d.id === chain.partnerDeptId) || DEPARTMENTS[1];
+        const lmA = LANDMARKS[idx % LANDMARKS.length];
+        const lmB = LANDMARKS[(idx + 2) % LANDMARKS.length];
+
+        const start = new THREE.Vector3(lmA.coords.x, 3.2 + (idx % 3) * 0.6, lmA.coords.z);
+        const mid = new THREE.Vector3(
+          (lmA.coords.x + lmB.coords.x) * 0.5,
+          8.5 + (idx % 3) * 1.4,
+          (lmA.coords.z + lmB.coords.z) * 0.5
+        );
+        const end = new THREE.Vector3(lmB.coords.x, 3.2 + ((idx + 1) % 3) * 0.6, lmB.coords.z);
+
+        const curve = new THREE.QuadraticBezierCurve3(start, mid, end);
+        const pts = curve.getPoints(32);
+        const geom = new THREE.BufferGeometry().setFromPoints(pts);
+        const mat = new THREE.LineBasicMaterial({
+          color: leadDept.threeHex,
+          transparent: true,
+          opacity: 0.72
+        });
+        const line = new THREE.Line(geom, mat);
+        line.visible = Boolean(state.showSynergyBeams);
+        scene.add(line);
+        synergyBeamLines.push(line);
+
+        const aura = new THREE.Mesh(
+          new THREE.RingGeometry(5.3, 5.75, 40),
+          new THREE.MeshBasicMaterial({
+            color: partnerDept.threeHex,
+            side: THREE.DoubleSide,
+            transparent: true,
+            opacity: 0.42
+          })
+        );
+        aura.rotation.x = -Math.PI / 2;
+        aura.position.set(lmA.coords.x, 0.14, lmA.coords.z);
+        aura.visible = Boolean(state.showSynergyBeams);
+        scene.add(aura);
+        synergyAuraRings.push(aura);
+      });
+    }
+
+    function updateSynergy3DVisibility() {
+      const vis = Boolean(state.showSynergyBeams);
+      synergyBeamLines.forEach((l) => { l.visible = vis; });
+      synergyAuraRings.forEach((r) => { r.visible = vis; });
+      const chk = document.getElementById("chk-show-synergy-3d");
+      if (chk) chk.checked = vis;
+    }
+
+    function toggleSynergy3DLinks() {
+      state.showSynergyBeams = !state.showSynergyBeams;
+      updateSynergy3DVisibility();
+      syncDualStorage();
+      setStatusToast("3D Synergy links " + (state.showSynergyBeams ? "visible" : "hidden") + ".");
+    }
+
+    function initThreeViewport() {
+      const canvas = document.getElementById("viewport-canvas");
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x060b16);
+      scene.fog = new THREE.FogExp2(0x060b16, 0.0085);
+
+      const width = canvas.clientWidth || window.innerWidth;
+      const height = canvas.clientHeight || window.innerHeight;
+      camera = new THREE.PerspectiveCamera(46, width / height, 0.5, 260);
+      camera.position.set(0, 16, 48);
+
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+      renderer.setSize(width, height, false);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.shadowMap.enabled = true;
+
+      raycaster = new THREE.Raycaster();
+      pointer = new THREE.Vector2();
+
+      const hemiLight = new THREE.HemisphereLight(0xbae6fd, 0x1e293b, 1.05);
+      scene.add(hemiLight);
+
+      const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.35);
+      dirLight.position.set(28, 42, 24);
+      dirLight.castShadow = true;
+      scene.add(dirLight);
+
+      const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.55);
+      rimLight.position.set(-30, 18, -26);
+      scene.add(rimLight);
+
+      const ground = new THREE.Mesh(
+        new THREE.CircleGeometry(72, 64),
+        new THREE.MeshStandardMaterial({ color: 0x0b1324, roughness: 0.85, metalness: 0.15 })
+      );
+      ground.rotation.x = -Math.PI / 2;
+      ground.receiveShadow = true;
+      scene.add(ground);
+
+      const grid = new THREE.GridHelper(110, 44, 0x1e3a5f, 0x111c33);
+      grid.position.y = 0.02;
+      scene.add(grid);
+
+      LANDMARKS.forEach((lm) => {
+        const group = buildLandmarkArchitecture(lm);
+        group.position.set(lm.coords.x, 0, lm.coords.z);
+        group.userData = { landmarkId: lm.id };
+        scene.add(group);
+        landmarkMeshes[lm.id] = group;
+
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(4.4, 5.0, 40),
+          new THREE.MeshBasicMaterial({
+            color: getRingHexColor(lm.ringStatus),
+            side: THREE.DoubleSide,
+            transparent: true,
+            opacity: 0.85
+          })
+        );
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.set(lm.coords.x, 0.08, lm.coords.z);
+        scene.add(ring);
+        statusRingMeshes[lm.id] = ring;
+      });
+
+      state.npc40List.forEach((npc) => {
+        const dept = DEPARTMENTS.find((d) => d.id === npc.departmentId) || DEPARTMENTS[0];
+        const lm = LANDMARKS.find((l) => l.id === npc.landmarkId) || LANDMARKS[0];
+        const hMesh = buildArticulatedHumanoidMesh(npc, dept);
+        hMesh.root.position.set(
+          lm.coords.x + Math.cos(npc.orbitAngle) * npc.orbitRadius,
+          0,
+          lm.coords.z + Math.sin(npc.orbitAngle) * npc.orbitRadius
+        );
+        hMesh.root.visible = Boolean(state.showHumanoidNpcs);
+        scene.add(hMesh.root);
+        humanoidMeshes[npc.id] = hMesh;
+      });
+
+      rebuildSynergy3DLinks();
+
+      const botColors = [0x38bdf8, 0xf59e0b, 0xa78bfa, 0x34d399];
+      state.bot.units.forEach((bUnit, idx) => {
+        const bGroup = new THREE.Group();
+        const body = new THREE.Mesh(
+          new THREE.BoxGeometry(1.3, 0.9, 1.7),
+          new THREE.MeshStandardMaterial({ color: botColors[idx % botColors.length], metalness: 0.5, roughness: 0.3 })
+        );
+        body.position.y = 0.55;
+        bGroup.add(body);
+
+        const beacon = new THREE.Mesh(
+          new THREE.SphereGeometry(0.28, 12, 12),
+          new THREE.MeshBasicMaterial({ color: 0xffffff })
+        );
+        beacon.position.y = 1.15;
+        bGroup.add(beacon);
+
+        bGroup.position.set(8 + idx * 2.2, 0, 22 + (idx % 2) * 2.2);
+        scene.add(bGroup);
+        botMeshes.push({ group: bGroup, phase: idx * 1.4, radius: 5.5 + idx * 1.2 });
+      });
+
+      for (let i = 0; i < Math.min(state.bot.builtModules, 8); i++) {
+        addVisualBuiltModule(i, false);
+      }
+
+      canvas.addEventListener("pointerdown", handleCanvasPointerDown);
+      window.addEventListener("resize", handleViewportResize);
+      handleViewportResize();
+      focusCloserOnLandmark(state.selectedLandmarkId, true);
+      updateHumanoidSelectionHighlights();
+    }
+
+    function buildLandmarkArchitecture(lm) {
+      const g = new THREE.Group();
+      const primaryMat = new THREE.MeshStandardMaterial({ color: lm.color, roughness: 0.45, metalness: 0.25 });
+      const accentMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.3, metalness: 0.6 });
+
+      if (lm.id === "union-buildings") {
+        const leftWing = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.4, 2.2), primaryMat);
+        leftWing.position.set(-2.4, 1.2, 0);
+        const rightWing = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.4, 2.2), primaryMat);
+        rightWing.position.set(2.4, 1.2, 0);
+        const centerColonnade = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.7, 1.8), accentMat);
+        centerColonnade.position.set(0, 0.85, -0.2);
+        g.add(leftWing, rightWing, centerColonnade);
+      } else if (lm.id === "chateau-frontenac") {
+        const base = new THREE.Mesh(new THREE.BoxGeometry(4.8, 3.2, 2.6), primaryMat);
+        base.position.y = 1.6;
+        const keep = new THREE.Mesh(new THREE.BoxGeometry(2.0, 5.2, 2.0), primaryMat);
+        keep.position.set(0, 2.6, 0);
+        const spire = new THREE.Mesh(new THREE.ConeGeometry(1.55, 2.4, 4), new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.4, metalness: 0.5 }));
+        spire.rotation.y = Math.PI / 4;
+        spire.position.set(0, 6.4, 0);
+        g.add(base, keep, spire);
+      } else if (lm.id === "sandton-sky-tower") {
+        const tower = new THREE.Mesh(new THREE.BoxGeometry(2.6, 7.6, 2.6), new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.15, metalness: 0.8 }));
+        tower.position.y = 3.8;
+        const crown = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.5, 2.8), accentMat);
+        crown.position.y = 7.75;
+        g.add(tower, crown);
+      } else if (lm.id === "montreal-biosphere-dome") {
+        const dome = new THREE.Mesh(new THREE.IcosahedronGeometry(2.7, 2), new THREE.MeshStandardMaterial({ color: 0x2dd4bf, wireframe: true }));
+        dome.position.y = 2.7;
+        const core = new THREE.Mesh(new THREE.SphereGeometry(1.4, 18, 18), primaryMat);
+        core.position.y = 1.6;
+        g.add(dome, core);
+      } else if (lm.id === "table-bay-harbour") {
+        const dock = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.7, 3.4), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.7 }));
+        dock.position.y = 0.35;
+        const crane = new THREE.Mesh(new THREE.BoxGeometry(1.2, 4.2, 1.2), primaryMat);
+        crane.position.set(-1.2, 2.1, 0);
+        g.add(dock, crane);
+      } else {
+        const ridgeA = new THREE.Mesh(new THREE.ConeGeometry(2.8, 3.6, 6), primaryMat);
+        ridgeA.position.set(-1.4, 1.8, 0);
+        const ridgeB = new THREE.Mesh(new THREE.ConeGeometry(2.2, 2.6, 6), accentMat);
+        ridgeB.position.set(1.8, 1.3, 0.8);
+        g.add(ridgeA, ridgeB);
+      }
+
+      g.traverse((child) => {
+        if (child.isMesh) {
+          child.castShadow = true;
+          child.receiveShadow = true;
+          child.userData.landmarkId = lm.id;
+        }
+      });
+
+      return g;
+    }
+
+    function addVisualBuiltModule(index, announce = true) {
+      const mat = new THREE.MeshStandardMaterial({ color: 0x34d399, roughness: 0.35, metalness: 0.55 });
+      const mod = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.2, 1.4), mat);
+      const angle = index * 0.9;
+      const radius = 6.5 + (index % 3) * 1.4;
+      mod.position.set(8 + Math.cos(angle) * radius, 0.6, 22 + Math.sin(angle) * radius);
+      mod.castShadow = true;
+      scene.add(mod);
+      constructedModuleMeshes.push(mod);
+      if (announce) {
+        QBC_BUS.emit("bot:module_constructed", { index, totalBuilt: state.bot.builtModules });
+      }
+    }
+
+    function getRingHexColor(status) {
+      if (status === "ACTIVE") return 0x38bdf8;
+      if (status === "HARVEST") return 0xf59e0b;
+      return 0x34d399;
+    }
+
+    function updateRingVisibility() {
+      Object.values(statusRingMeshes).forEach((ring) => {
+        ring.visible = Boolean(state.showStatusRings);
+      });
+    }
+
+    function updateHumanoidVisibility() {
+      Object.values(humanoidMeshes).forEach((h) => {
+        h.root.visible = Boolean(state.showHumanoidNpcs);
+      });
+    }
+
+    function updateHumanoidSelectionHighlights() {
+      Object.entries(humanoidMeshes).forEach(([npcId, h]) => {
+        const isSel = npcId === state.selectedNpc40Id;
+        h.selRing.material.opacity = isSel ? 0.95 : 0.38;
+        const s = isSel ? 1.35 : 1.0;
+        h.selRing.scale.set(s, s, 1);
+      });
+    }
+
+    function handleCanvasPointerDown(ev) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+
+      if (state.showHumanoidNpcs) {
+        const hRoots = Object.values(humanoidMeshes).map((h) => h.root);
+        const hHits = raycaster.intersectObjects(hRoots, true);
+        if (hHits.length > 0) {
+          const hitNpcId = hHits[0].object.userData.npc40Id;
+          if (hitNpcId) {
+            selectHumanoidNpc(hitNpcId, true, true);
+            return;
+          }
+        }
+      }
+
+      const candidates = Object.values(landmarkMeshes);
+      const hits = raycaster.intersectObjects(candidates, true);
+      if (hits.length > 0) {
+        const hitId = hits[0].object.userData.landmarkId;
+        if (hitId) {
+          selectLandmark(hitId, true);
+        }
+      }
+    }
+
+    function handleViewportResize() {
+      const canvas = document.getElementById("viewport-canvas");
+      const w = canvas.clientWidth || window.innerWidth;
+      const h = canvas.clientHeight || window.innerHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h, false);
+      renderFourLayerMap();
+    }
+
+    function focusCloserOnLandmark(landmarkId, immediate = false) {
+      const lm = LANDMARKS.find((item) => item.id === landmarkId) || LANDMARKS[0];
+      const dist = Math.max(7, Number(state.cameraDistance) || 18);
+      cameraLookAtPos.set(lm.coords.x, 2.2, lm.coords.z);
+      cameraTargetPos.set(lm.coords.x + dist * 0.55, Math.max(5.5, dist * 0.45), lm.coords.z + dist * 0.82);
+      if (immediate && camera) {
+        camera.position.copy(cameraTargetPos);
+        camera.lookAt(cameraLookAtPos);
+      }
+    }
+
+    function focusSelectedHumanoidIn3D() {
+      const h = humanoidMeshes[state.selectedNpc40Id];
+      if (!h) return;
+      const p = h.root.position;
+      cameraLookAtPos.set(p.x, 1.3, p.z);
+      cameraTargetPos.set(p.x + 4.5, 3.2, p.z + 5.5);
+      setStatusToast(`Focused 3D camera on ${h.npc.code} (${h.npc.name}).`);
+    }
+
+    function resetCameraOverview() {
+      cameraLookAtPos.set(0, 1.5, 0);
+      cameraTargetPos.set(0, 22, 54);
+      setStatusToast("Reset camera to SA & QC regional overview.");
+    }
+
+    function frameSelectedOrOverview() {
+      focusCloserOnLandmark(state.selectedLandmarkId, false);
+      const lm = LANDMARKS.find((item) => item.id === state.selectedLandmarkId);
+      setStatusToast("Framed closer on " + (lm ? lm.name : "landmark") + ".");
+    }
+
+    function updateCameraDistanceSlider(val) {
+      state.cameraDistance = Number(val);
+      document.getElementById("label-cam-distance").textContent = state.cameraDistance + "m";
+      focusCloserOnLandmark(state.selectedLandmarkId, false);
+      syncDualStorage();
+    }
+
+    function selectLandmark(id, closeFrame = false) {
+      const lm = LANDMARKS.find((item) => item.id === id);
+      if (!lm) return;
+      state.selectedLandmarkId = lm.id;
+      if (closeFrame) {
+        focusCloserOnLandmark(lm.id, false);
+      }
+      renderLandmarkQuickBar();
+      renderViewInspector();
+      renderFloatingGlassHud();
+      renderFourLayerMap();
+      syncDualStorage();
+      QBC_BUS.emit("landmark:selected", { id: lm.id, name: lm.name, district: lm.district });
+      setStatusToast("Selected " + lm.name + " (" + lm.district + ").");
+    }
+
+    function cycleLandmarkRingStatus(id) {
+      const lm = LANDMARKS.find((item) => item.id === id);
+      if (!lm) return;
+      const order = ["NOMINAL", "ACTIVE", "HARVEST"];
+      const next = order[(order.indexOf(lm.ringStatus) + 1) % order.length];
+      lm.ringStatus = next;
+      const ring = statusRingMeshes[lm.id];
+      if (ring) {
+        ring.material.color.setHex(getRingHexColor(next));
+      }
+      renderViewInspector();
+      renderFourLayerMap();
+      QBC_BUS.emit("landmark:ring_updated", { id: lm.id, ringStatus: next });
+      setStatusToast(lm.name + " status ring set to " + next + ".");
+    }
+
+    function animateWorldLoop(now) {
+      requestAnimationFrame(animateWorldLoop);
+      const t = now * 0.001;
+
+      frameCounter += 1;
+      if (now - lastFpsTime >= 1000) {
+        currentFps = Math.round((frameCounter * 1000) / (now - lastFpsTime));
+        frameCounter = 0;
+        lastFpsTime = now;
+        const fpsEl = document.getElementById("dgn-fps-val");
+        if (fpsEl) fpsEl.textContent = currentFps + " FPS";
+      }
+
+      if (camera) {
+        const desired = cameraTargetPos.clone();
+        if (state.autoOrbit) {
+          const offsetX = cameraTargetPos.x - cameraLookAtPos.x;
+          const offsetZ = cameraTargetPos.z - cameraLookAtPos.z;
+          const rad = Math.hypot(offsetX, offsetZ);
+          const baseAngle = Math.atan2(offsetZ, offsetX);
+          const orbitAngle = baseAngle + Math.sin(t * 0.25) * 0.14;
+          desired.x = cameraLookAtPos.x + Math.cos(orbitAngle) * rad;
+          desired.z = cameraLookAtPos.z + Math.sin(orbitAngle) * rad;
+        }
+        camera.position.lerp(desired, 0.06);
+        camera.lookAt(cameraLookAtPos);
+      }
+
+      LANDMARKS.forEach((lm, idx) => {
+        const ring = statusRingMeshes[lm.id];
+        if (ring && ring.visible) {
+          const scale = 1 + Math.sin(t * 2.4 + idx) * 0.04;
+          ring.scale.set(scale, scale, 1);
+        }
+      });
+
+      synergyAuraRings.forEach((aura, idx) => {
+        if (aura && aura.visible) {
+          const pulse = 1 + Math.sin(t * 3.1 + idx * 1.1) * 0.06;
+          aura.scale.set(pulse, pulse, 1);
+        }
+      });
+
+      if (state.showHumanoidNpcs) {
+        state.npc40List.forEach((npc, idx) => {
+          const h = humanoidMeshes[npc.id];
+          const lm = LANDMARKS.find((l) => l.id === npc.landmarkId) || LANDMARKS[0];
+          if (!h || !lm) return;
+
+          const walkSpeed = 0.28 + (idx % 5) * 0.04;
+          const ang = npc.orbitAngle + t * walkSpeed;
+          const nx = lm.coords.x + Math.cos(ang) * npc.orbitRadius;
+          const nz = lm.coords.z + Math.sin(ang) * npc.orbitRadius;
+
+          h.root.position.x = nx;
+          h.root.position.z = nz;
+          h.root.rotation.y = -ang + Math.PI / 2;
+
+          const stride = Math.sin(t * 5.2 + idx * 0.7) * 0.36;
+          h.leftLegPivot.rotation.x = stride;
+          h.rightLegPivot.rotation.x = -stride;
+          h.leftArmPivot.rotation.x = -stride * 0.75;
+          h.rightArmPivot.rotation.x = stride * 0.75;
+          h.root.position.y = Math.abs(Math.sin(t * 5.2 + idx * 0.7)) * 0.04;
+        });
+      }
+
+      botMeshes.forEach((bObj) => {
+        const speed = state.bot.autonomous ? 0.65 : 0.12;
+        const ang = t * speed + bObj.phase;
+        bObj.group.position.x = 8 + Math.cos(ang) * bObj.radius;
+        bObj.group.position.z = 22 + Math.sin(ang) * bObj.radius;
+        bObj.group.rotation.y = -ang;
+      });
+
+      renderer.render(scene, camera);
+    }
+
+    /**
+     * =========================================================================
+     * DEPARTMENTAL AI SYNERGY & CROSS-DEPARTMENT TASK ORCHESTRATOR ('Syn', Alt+Y)
+     * =========================================================================
+     */
+    function populateSynergyDeptSelects() {
+      const leadEl = document.getElementById("select-syn-lead-dept");
+      const partnerEl = document.getElementById("select-syn-partner-dept");
+      if (!leadEl || !partnerEl) return;
+      const prevLead = leadEl.value || "urban-arch";
+      const prevPartner = partnerEl.value || "ai-robotics";
+      const opts = DEPARTMENTS.map((d) => `<option value="${d.id}">${d.name}</option>`).join("");
+      leadEl.innerHTML = opts;
+      partnerEl.innerHTML = opts;
+      leadEl.value = prevLead;
+      partnerEl.value = prevPartner;
+    }
+
+    function recomputeSynergyScore() {
+      const avgIq = state.npc40List.reduce((acc, n) => acc + n.iq, 0) / Math.max(1, state.npc40List.length);
+      const chains = (state.synergy && state.synergy.chains) || [];
+      const avgChainProg = chains.length
+        ? chains.reduce((acc, c) => acc + (Number(c.progress) || 0), 0) / chains.length
+        : 80;
+      const score = Math.min(99.9, Number((62 + (avgIq - 140) * 0.85 + avgChainProg * 0.22).toFixed(1)));
+      state.synergy.synergyScore = score;
+      state.synergy.boostCapPercent = Math.max(12, Math.round((score - 70) * 1.2));
+      return score;
+    }
+
+    function launchCrossDepartmentTask() {
+      const leadId = document.getElementById("select-syn-lead-dept").value;
+      const partnerId = document.getElementById("select-syn-partner-dept").value;
+      const rawTitle = (document.getElementById("input-syn-task-title").value || "").trim();
+      const leadDept = DEPARTMENTS.find((d) => d.id === leadId) || DEPARTMENTS[0];
+      const partnerDept = DEPARTMENTS.find((d) => d.id === partnerId) || DEPARTMENTS[1];
+      const title = rawTitle || `${leadDept.name.split(" ")[0]} × ${partnerDept.name.split(" ")[0]} Joint Protocol`;
+
+      const chain = {
+        id: "syn-chain-" + Date.now(),
+        title,
+        leadDeptId: leadDept.id,
+        partnerDeptId: partnerDept.id,
+        progress: 68,
+        status: "ACTIVE"
+      };
+      state.synergy.chains.unshift(chain);
+      if (state.synergy.chains.length > 8) state.synergy.chains.pop();
+
+      // Update participating department NPCs
+      state.npc40List.forEach((npc) => {
+        if (npc.departmentId === leadDept.id || npc.departmentId === partnerDept.id) {
+          npc.task = `Synergy: ${title}`;
+          npc.reasoningLog.unshift(`[${npc.code}] Joint task "${title}" linked with ${partnerDept.name}.`);
+          if (npc.reasoningLog.length > 4) npc.reasoningLog.pop();
+        }
+      });
+
+      // Couple with construction bot progress
+      if (state.bot.units[3]) {
+        state.bot.units[3].progress = Math.min(100, state.bot.units[3].progress + 8);
+      }
+
+      document.getElementById("input-syn-task-title").value = "";
+      recomputeSynergyScore();
+      rebuildSynergy3DLinks();
+      renderSynergyTab();
+      renderNpc40Tab();
+      renderBotTab();
+      renderFourLayerMap();
+      renderFloatingGlassHud();
+      syncDualStorage();
+      QBC_BUS.emit("synergy:chain_launched", { id: chain.id, title, leadDept: leadDept.name, partnerDept: partnerDept.name });
+      setStatusToast(`Launched cross-department task: "${title}".`);
+    }
+
+    function advanceSynergyChain(chainId) {
+      const chain = state.synergy.chains.find((c) => c.id === chainId);
+      if (!chain) return;
+      chain.progress = chain.progress >= 100 ? 75 : Math.min(100, chain.progress + 12);
+      if (chain.progress >= 100) {
+        state.bot.builtModules += 1;
+        addVisualBuiltModule(state.bot.builtModules, true);
+      }
+      recomputeSynergyScore();
+      renderSynergyTab();
+      renderBotTab();
+      renderFloatingGlassHud();
+      syncDualStorage();
+      QBC_BUS.emit("synergy:chain_progressed", { id: chain.id, progress: chain.progress });
+      setStatusToast(`Progressed "${chain.title}" to ${chain.progress}%.`);
+    }
+
+    function igniteGlobalSynergyWave() {
+      let boostedCount = 0;
+      state.npc40List.forEach((npc) => {
+        npc.iq = Math.min(188, npc.iq + 1);
+        boostedCount += 1;
+      });
+      state.bot.landScans += 10;
+      state.bot.harvestedTons += 35;
+      state.bot.units.forEach((u) => {
+        u.progress = Math.min(100, u.progress + 7);
+      });
+      state.synergy.chains.forEach((c) => {
+        c.progress = Math.min(100, c.progress + 6);
+      });
+      recomputeSynergyScore();
+      renderSynergyTab();
+      renderNpc40Tab();
+      renderBotTab();
+      renderFloatingGlassHud();
+      syncDualStorage();
+      QBC_BUS.emit("synergy:wave_ignited", { boostedNpcs: boostedCount, synergyScore: state.synergy.synergyScore });
+      setStatusToast(`Synergy Wave: +1 IQ across ${boostedCount} humanoids & boosted bot capacity.`);
+    }
+
+    function alignFleetAndBotsWithSynergy() {
+      state.fleet.forEach((f, idx) => {
+        f.mode = idx % 2 === 0 ? "PATROL" : "HARVEST";
+        f.battery = Math.min(100, f.battery + 3);
+      });
+      state.bot.allocatedTool = "Synergy Swarm Telemetry + Precision Rig";
+      state.bot.units[2].task = "Tool: " + state.bot.allocatedTool;
+      recomputeSynergyScore();
+      renderSynergyTab();
+      renderFleetTab();
+      renderBotTab();
+      syncDualStorage();
+      QBC_BUS.emit("synergy:subsystems_aligned", { tool: state.bot.allocatedTool, fleetCount: state.fleet.length });
+      setStatusToast("Aligned Fleet units, AI bots, and machinery tool with Departmental Synergy.");
+    }
+
+    function renderSynergyTab() {
+      populateSynergyDeptSelects();
+      const score = recomputeSynergyScore();
+      const chains = state.synergy.chains || [];
+      const activeCount = chains.filter((c) => c.status === "ACTIVE").length;
+
+      const topBadge = document.getElementById("top-synergy-label");
+      const synBadge = document.getElementById("syn-score-badge");
+      const synIdx = document.getElementById("syn-kpi-index");
+      const synChains = document.getElementById("syn-kpi-chains");
+      const synBoost = document.getElementById("syn-kpi-boost");
+      const npc40Syn = document.getElementById("npc40-synergy-label");
+
+      if (topBadge) topBadge.textContent = Math.round(score) + "%";
+      if (synBadge) synBadge.textContent = score.toFixed(1) + "% SYNC";
+      if (synIdx) synIdx.textContent = score.toFixed(1) + "%";
+      if (synChains) synChains.textContent = activeCount + " Active";
+      if (synBoost) synBoost.textContent = "+" + state.synergy.boostCapPercent + "% CAP";
+      if (npc40Syn) npc40Syn.textContent = Math.round(score) + "%";
+
+      const chainsEl = document.getElementById("synergy-chains-list");
+      if (chainsEl) {
+        chainsEl.innerHTML = chains.map((c) => {
+          const lead = DEPARTMENTS.find((d) => d.id === c.leadDeptId) || DEPARTMENTS[0];
+          const partner = DEPARTMENTS.find((d) => d.id === c.partnerDeptId) || DEPARTMENTS[1];
+          return `
+            <div class="glass-subpanel rounded-xl p-2.5 space-y-1.5">
+              <div class="flex items-center justify-between gap-2 text-xs">
+                <span class="font-bold text-white truncate">${c.title}</span>
+                <button type="button" onclick="advanceSynergyChain('${c.id}')" class="px-2 py-0.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/35 font-mono-code text-[10px] text-cyan-200 cursor-pointer shrink-0">
+                  +12% (${c.progress}%)
+                </button>
+              </div>
+              <div class="text-[10px] text-slate-300 flex items-center gap-1.5 flex-wrap">
+                <span style="color:${lead.colorHex}" class="font-semibold">${lead.name}</span>
+                <span class="text-slate-500">↔</span>
+                <span style="color:${partner.colorHex}" class="font-semibold">${partner.name}</span>
+              </div>
+              <div class="w-full h-1.5 rounded-full bg-black/40 overflow-hidden">
+                <div class="h-full bg-cyan-400" style="width:${c.progress}%"></div>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      const matrixEl = document.getElementById("synergy-dept-matrix");
+      if (matrixEl) {
+        matrixEl.innerHTML = DEPARTMENTS.map((dept) => {
+          const members = state.npc40List.filter((n) => n.departmentId === dept.id);
+          const avgIq = members.length
+            ? (members.reduce((a, b) => a + b.iq, 0) / members.length).toFixed(1)
+            : "150.0";
+          const synPct = Math.min(99, Math.round(82 + (Number(avgIq) - 144) * 1.4));
+          return `
+            <div class="rounded-xl bg-black/30 border border-white/10 px-2.5 py-1.5 flex items-center justify-between gap-2 text-xs">
+              <div class="min-w-0 flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full shrink-0" style="background:${dept.colorHex}"></span>
+                <span class="font-semibold text-slate-100 truncate">${dept.name}</span>
+              </div>
+              <div class="font-mono-code text-[10px] text-cyan-300 shrink-0">
+                ${members.length} AI · IQ ${avgIq} · ${synPct}%
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 40-HUMANOID HIGH-INTELLIGENCE NPC & DEPARTMENTAL SYSTEM ('Npc', Alt+N)
+     * =========================================================================
+     */
+    function populateDepartmentSelect() {
+      const sel = document.getElementById("select-npc40-dept");
+      if (!sel) return;
+      sel.innerHTML = `<option value="ALL">All 8 Departments (40 NPCs)</option>` + DEPARTMENTS.map((d) =>
+        `<option value="${d.id}">${d.name} (5)</option>`
+      ).join("");
+      sel.value = state.npc40FilterDept || "ALL";
+    }
+
+    function getFilteredNpc40List() {
+      const deptFilter = state.npc40FilterDept || "ALL";
+      const q = (state.npc40Search || "").trim().toLowerCase();
+      return state.npc40List.filter((npc) => {
+        const deptOk = deptFilter === "ALL" || npc.departmentId === deptFilter;
+        const searchOk =
+          !q ||
+          npc.code.toLowerCase().includes(q) ||
+          npc.name.toLowerCase().includes(q) ||
+          npc.role.toLowerCase().includes(q) ||
+          npc.departmentName.toLowerCase().includes(q) ||
+          npc.district.toLowerCase().includes(q);
+        return deptOk && searchOk;
+      });
+    }
+
+    function selectHumanoidNpc(npcId, openNpc40Tab = false, focusBody = false) {
+      const npc = state.npc40List.find((item) => item.id === npcId);
+      if (!npc) return;
+      state.selectedNpc40Id = npc.id;
+      updateHumanoidSelectionHighlights();
+      renderNpc40Tab();
+      renderFourLayerMap();
+      renderFloatingGlassHud();
+      syncDualStorage();
+
+      if (focusBody) {
+        focusSelectedHumanoidIn3D();
+      }
+      if (openNpc40Tab) {
+        setActiveTab("npc40");
+      }
+      QBC_BUS.emit("npc40:selected", { code: npc.code, name: npc.name, department: npc.departmentName, iq: npc.iq });
+      setStatusToast(`Selected ${npc.code} ${npc.name} (${npc.departmentName}, IQ ${npc.iq}).`);
+    }
+
+    function bulkAssignDepartmentTask(taskTitle) {
+      const deptId = state.npc40FilterDept === "ALL" ? DEPARTMENTS[0].id : state.npc40FilterDept;
+      const dept = DEPARTMENTS.find((d) => d.id === deptId) || DEPARTMENTS[0];
+      let count = 0;
+      state.npc40List.forEach((npc) => {
+        if (state.npc40FilterDept === "ALL" || npc.departmentId === deptId) {
+          npc.task = `${taskTitle} · ${npc.district}`;
+          npc.cognitiveState = `High-IQ Dispatch (${taskTitle})`;
+          npc.reasoningLog.unshift(`[${npc.code}] Assigned "${taskTitle}" under ${dept.heuristic}.`);
+          if (npc.reasoningLog.length > 4) npc.reasoningLog.pop();
+          count += 1;
+        }
+      });
+      renderNpc40Tab();
+      syncDualStorage();
+      QBC_BUS.emit("npc40:dept_task_assigned", { department: dept.name, task: taskTitle, count });
+      setStatusToast(`Assigned "${taskTitle}" to ${count} AI humanoid NPCs.`);
+    }
+
+    function boostDepartmentIntelligence() {
+      const deptId = state.npc40FilterDept === "ALL" ? DEPARTMENTS[0].id : state.npc40FilterDept;
+      let boosted = 0;
+      state.npc40List.forEach((npc) => {
+        if (state.npc40FilterDept === "ALL" || npc.departmentId === deptId) {
+          npc.iq = Math.min(188, npc.iq + 2);
+          npc.reasoningLog.unshift(`[${npc.code}] Cognitive reasoning index elevated to IQ ${npc.iq}.`);
+          if (npc.reasoningLog.length > 4) npc.reasoningLog.pop();
+          boosted += 1;
+        }
+      });
+      // Couple IQ boost dynamically with AI construction bots & machinery tools
+      state.bot.landScans += boosted;
+      state.bot.harvestedTons += boosted * 3;
+      state.bot.units.forEach((u) => {
+        u.progress = Math.min(100, u.progress + 4);
+      });
+      recomputeSynergyScore();
+
+      renderNpc40Tab();
+      renderSynergyTab();
+      renderBotTab();
+      renderFloatingGlassHud();
+      syncDualStorage();
+      QBC_BUS.emit("npc40:iq_boosted", { boosted, synergyScore: state.synergy.synergyScore });
+      setStatusToast(`Boosted +2 IQ on ${boosted} humanoid NPCs & coupled AI bot progress.`);
+    }
+
+    function reassignSingleNpcDepartment(npcId, newDeptId) {
+      const npc = state.npc40List.find((item) => item.id === npcId);
+      const dept = DEPARTMENTS.find((d) => d.id === newDeptId);
+      if (!npc || !dept) return;
+      npc.departmentId = dept.id;
+      npc.departmentName = dept.name;
+      npc.heuristicModel = dept.heuristic;
+      npc.reasoningLog.unshift(`[${npc.code}] Reassigned to ${dept.name}.`);
+      if (npc.reasoningLog.length > 4) npc.reasoningLog.pop();
+
+      const h = humanoidMeshes[npc.id];
+      if (h) {
+        h.selRing.material.color.setHex(dept.threeHex);
+      }
+
+      renderNpc40Tab();
+      renderSynergyTab();
+      renderFourLayerMap();
+      syncDualStorage();
+      QBC_BUS.emit("npc40:reassigned_dept", { code: npc.code, department: dept.name });
+      setStatusToast(`${npc.code} ${npc.name} moved to ${dept.name}.`);
+    }
+
+    function renderNpc40Tab() {
+      populateDepartmentSelect();
+      const total = state.npc40List.length;
+      const avgIq = (state.npc40List.reduce((acc, n) => acc + n.iq, 0) / Math.max(1, total)).toFixed(1);
+      const synScore = recomputeSynergyScore();
+
+      const totEl = document.getElementById("npc40-total-label");
+      const iqEl = document.getElementById("npc40-avg-iq");
+      const synEl = document.getElementById("npc40-synergy-label");
+      const hud40El = document.getElementById("hud-40npc-status");
+      if (totEl) totEl.textContent = `${total} / ${total}`;
+      if (iqEl) iqEl.textContent = avgIq;
+      if (synEl) synEl.textContent = Math.round(synScore) + "%";
+      if (hud40El) hud40El.textContent = `${total}/${total} · IQ ${avgIq}`;
+
+      const selNpc = state.npc40List.find((n) => n.id === state.selectedNpc40Id) || state.npc40List[0];
+      const selDept = DEPARTMENTS.find((d) => d.id === selNpc.departmentId) || DEPARTMENTS[0];
+      const cardEl = document.getElementById("npc40-selected-card");
+      if (cardEl && selNpc) {
+        cardEl.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-bold text-white flex items-center gap-1.5">
+                <span class="font-mono-code px-1.5 py-0.5 rounded bg-indigo-500/25 text-indigo-200">${selNpc.code}</span>
+                <span>${selNpc.name}</span>
+              </div>
+              <div class="text-[11px] text-slate-300 mt-0.5">${selNpc.role} · <span style="color:${selDept.colorHex}" class="font-semibold">${selNpc.departmentName}</span></div>
+            </div>
+            <span class="font-mono-code text-xs font-bold px-2 py-1 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-400/35">IQ ${selNpc.iq}</span>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5 text-[11px] pt-1">
+            <div class="rounded-lg bg-black/30 px-2 py-1.5 border border-white/10">
+              <div class="text-[9px] text-slate-400">Autonomy &amp; Priority</div>
+              <div class="font-mono-code text-sky-200">${selNpc.autonomyTier} · ${selNpc.priority}</div>
+            </div>
+            <div class="rounded-lg bg-black/30 px-2 py-1.5 border border-white/10">
+              <div class="text-[9px] text-slate-400">District Node</div>
+              <div class="font-mono-code text-amber-200 truncate">${selNpc.district}</div>
+            </div>
+          </div>
+          <div class="text-[11px] text-slate-300"><span class="text-slate-400">Heuristic:</span> <span class="font-mono-code text-indigo-200">${selNpc.heuristicModel}</span></div>
+          <div class="rounded-xl bg-black/35 p-2 border border-white/10 font-mono-code text-[10px] text-emerald-200 space-y-1">
+            ${selNpc.reasoningLog.slice(0, 2).map((line) => `<div>${line}</div>`).join("")}
+          </div>
+          <div class="flex items-center gap-2 pt-0.5">
+            <span class="text-[10px] text-slate-400 shrink-0">Dept:</span>
+            <select onchange="reassignSingleNpcDepartment('${selNpc.id}', this.value)"
+              class="flex-1 px-2 py-1 rounded-lg bg-black/45 border border-white/15 text-[11px] text-white">
+              ${DEPARTMENTS.map((d) => `<option value="${d.id}" ${d.id === selNpc.departmentId ? "selected" : ""}>${d.name}</option>`).join("")}
+            </select>
+          </div>
+        `;
+      }
+
+      const filtered = getFilteredNpc40List();
+      const listEl = document.getElementById("npc40-roster-list");
+      if (listEl) {
+        listEl.innerHTML = filtered.map((npc) => {
+          const dept = DEPARTMENTS.find((d) => d.id === npc.departmentId) || DEPARTMENTS[0];
+          const isSel = npc.id === state.selectedNpc40Id;
+          return `
+            <button type="button" onclick="selectHumanoidNpc('${npc.id}', false, true)"
+              class="w-full text-left glass-subpanel rounded-xl p-2.5 flex items-center justify-between gap-2 transition cursor-pointer ${isSel ? "border-indigo-400/60 bg-indigo-500/15" : "hover:bg-white/10"}">
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-white flex items-center gap-1.5 truncate">
+                  <span class="w-2 h-2 rounded-full shrink-0" style="background:${dept.colorHex}"></span>
+                  <span class="font-mono-code text-indigo-300">${npc.code}</span>
+                  <span class="truncate">${npc.name}</span>
+                </div>
+                <div class="text-[10px] text-slate-400 truncate">${npc.role} · ${dept.name} · ${npc.district}</div>
+              </div>
+              <div class="text-right shrink-0">
+                <div class="font-mono-code text-[11px] font-bold text-emerald-300">IQ ${npc.iq}</div>
+                <div class="font-mono-code text-[9px] text-sky-300">${npc.priority}</div>
+              </div>
+            </button>
+          `;
+        }).join("");
+      }
+    }
+
+    /**
+     * =========================================================================
+     * GLASSMORPHISM PRESETS, SLIDERS & FLOATING GLASS HUD
+     * =========================================================================
+     */
+    function applyGlassSurfaceCss() {
+      const root = document.documentElement;
+      root.style.setProperty("--glass-blur", state.glass.blur + "px");
+      root.style.setProperty("--glass-opacity", String(state.glass.opacity));
+      root.style.setProperty("--glass-saturation", state.glass.saturation + "%");
+      root.style.setProperty("--glass-border-alpha", String(state.glass.borderAlpha));
+      root.style.setProperty("--accent-hex", state.glass.accent || "#38bdf8");
+
+      const blurSlider = document.getElementById("slider-glass-blur");
+      const opSlider = document.getElementById("slider-glass-opacity");
+      const satSlider = document.getElementById("slider-glass-sat");
+      const brdSlider = document.getElementById("slider-glass-border");
+
+      if (blurSlider) blurSlider.value = state.glass.blur;
+      if (opSlider) opSlider.value = Math.round(state.glass.opacity * 100);
+      if (satSlider) satSlider.value = state.glass.saturation;
+      if (brdSlider) brdSlider.value = Math.round(state.glass.borderAlpha * 100);
+
+      document.getElementById("label-glass-blur").textContent = state.glass.blur + "px";
+      document.getElementById("label-glass-opacity").textContent = Math.round(state.glass.opacity * 100) + "%";
+      document.getElementById("label-glass-sat").textContent = state.glass.saturation + "%";
+      document.getElementById("label-glass-border").textContent = Math.round(state.glass.borderAlpha * 100) + "%";
+    }
+
+    function applyGlassPreset(presetKey) {
+      const p = GLASS_PRESETS[presetKey];
+      if (!p) return;
+      state.glass = {
+        preset: presetKey,
+        blur: p.blur,
+        opacity: p.opacity,
+        saturation: p.saturation,
+        borderAlpha: p.borderAlpha,
+        accent: p.accent
+      };
+      applyGlassSurfaceCss();
+      syncDualStorage();
+      QBC_BUS.emit("glass:preset_applied", { preset: presetKey });
+      setStatusToast("Applied glass preset: " + presetKey + ".");
+    }
+
+    function updateGlassParam(key, rawVal) {
+      const num = Number(rawVal);
+      if (key === "blur") state.glass.blur = num;
+      if (key === "opacity") state.glass.opacity = num / 100;
+      if (key === "saturation") state.glass.saturation = num;
+      if (key === "borderAlpha") state.glass.borderAlpha = num / 100;
+      applyGlassSurfaceCss();
+      syncDualStorage();
+    }
+
+    function toggleFloatingGlassHud() {
+      state.floatingGlassHud = !state.floatingGlassHud;
+      document.getElementById("floating-glass-hud").classList.toggle("hidden", !state.floatingGlassHud);
+      renderFloatingGlassHud();
+      syncDualStorage();
+      setStatusToast("Floating Glass HUD " + (state.floatingGlassHud ? "enabled" : "hidden") + ".");
+    }
+
+    function renderFloatingGlassHud() {
+      const lm = LANDMARKS.find((item) => item.id === state.selectedLandmarkId) || LANDMARKS[0];
+      const nameEl = document.getElementById("hud-selected-name");
+      const busEl = document.getElementById("hud-bus-status");
+      const hud40El = document.getElementById("hud-40npc-status");
+      const hudSynEl = document.getElementById("hud-synergy-status");
+      if (nameEl) nameEl.textContent = lm.name + " (" + lm.regionType + ")";
+      if (busEl) busEl.textContent = "EVT " + busEventCount + " · " + RELEASE_VERSION;
+      if (hud40El) {
+        const avgIq = (state.npc40List.reduce((acc, n) => acc + n.iq, 0) / Math.max(1, state.npc40List.length)).toFixed(1);
+        hud40El.textContent = `${state.npc40List.length}/${state.npc40List.length} · IQ ${avgIq}`;
+      }
+      if (hudSynEl) {
+        const score = recomputeSynergyScore();
+        const chainsCount = (state.synergy.chains || []).length;
+        hudSynEl.textContent = `${score.toFixed(0)}% · ${chainsCount} CHAINS`;
+      }
+    }
+
+    /**
+     * =========================================================================
+     * PTT COMMS & MP4/WEBM VIEWPORT CAPTURE
+     * =========================================================================
+     */
+    function startPttComms() {
+      pttActive = true;
+      document.getElementById("ptt-dot").classList.add("ptt-live-ring");
+      document.getElementById("hud-ptt-banner").classList.remove("hidden");
+      QBC_BUS.emit("comms:ptt_start", { channel: "SA-QC-OPS-01" });
+      setStatusToast("PTT LIVE: Transmitting on SA-QC-OPS-01...");
+    }
+
+    function stopPttComms() {
+      if (!pttActive) return;
+      pttActive = false;
+      document.getElementById("ptt-dot").classList.remove("ptt-live-ring");
+      document.getElementById("hud-ptt-banner").classList.add("hidden");
+      QBC_BUS.emit("comms:ptt_stop", { channel: "SA-QC-OPS-01" });
+      setStatusToast("PTT transmission complete.");
+    }
+
+    function toggleCanvasCapture() {
+      if (!isRecording) {
+        try {
+          const canvas = document.getElementById("viewport-canvas");
+          const stream = canvas.captureStream ? canvas.captureStream(30) : null;
+          if (!stream || typeof MediaRecorder === "undefined") {
+            setStatusToast("Capture stream unavailable in this browser context; snapshot saved.");
+            return;
+          }
+          const mimeCandidates = ["video/mp4", "video/webm;codecs=vp9", "video/webm"];
+          const chosenMime = mimeCandidates.find((m) => MediaRecorder.isTypeSupported(m)) || "";
+          recordedChunks = [];
+          mediaRecorder = chosenMime ? new MediaRecorder(stream, { mimeType: chosenMime }) : new MediaRecorder(stream);
+          mediaRecorder.ondataavailable = (e) => {
+            if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+          };
+          mediaRecorder.onstop = () => {
+            const ext = (mediaRecorder.mimeType || "").includes("mp4") ? "mp4" : "webm";
+            const blob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || "video/webm" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = "quebec_world_v6_demo1_capture." + ext;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(url), 4000);
+            setStatusToast("Exported viewport capture (." + ext + ").");
+          };
+          mediaRecorder.start();
+          isRecording = true;
+          document.getElementById("rec-label").textContent = "STOP";
+          QBC_BUS.emit("capture:started", { release: RELEASE_VERSION });
+          setStatusToast("Recording 3D viewport capture...");
+        } catch (err) {
+          setStatusToast("Capture start notice: " + err.message);
+        }
+      } else {
+        try {
+          if (mediaRecorder && mediaRecorder.state !== "inactive") {
+            mediaRecorder.stop();
+          }
+        } finally {
+          isRecording = false;
+          document.getElementById("rec-label").textContent = "REC";
+        }
+      }
+    }
+
+    /**
+     * =========================================================================
+     * TABS, DRAWER & COMMAND PALETTE (CTRL/CMD+K + ALT SHORTCUTS)
+     * =========================================================================
+     */
+    const TAB_META = {
+      view: { title: "3D View & District Inspector", sub: "Raycast landmarks, 40 humanoids, synergy links & SA/QC districts" },
+      glass: { title: "Glassmorphism & Surface Studio", sub: "Presets, blur, opacity, saturation & border sliders" },
+      npc40: { title: "40 Humanoid High-Intelligence NPCs (Alt+N)", sub: "8 departments × 5 AI humanoids, IQ profiles & 3D bodies" },
+      synergy: { title: "Departmental AI Synergy Orchestrator (Alt+Y)", sub: "Cross-department tasks, IQ-to-bot coupling & 3D synergy links" },
+      npcs: { title: "NPC Roster, Bulk Jobs & Comms", sub: "Single/bulk job allocation, broadcast & auto-reply" },
+      fleet: { title: "Fleet Dispatch & Telemetry", sub: "Patrol, harvest & standby across SA and QC" },
+      ops: { title: "Linked Ops Hub (Alt+O)", sub: "Cross-corridor SA ↔ QC operational coordination" },
+      bot: { title: "AI Autonomous Bot System (Alt+G)", sub: "Land detection, harvesting, tooling & construction" },
+      map: { title: "4-Layer World Map (Alt+W)", sub: "Land, Sea, Air & Human Robotic (40 NPCs) layers" },
+      bus: { title: "QBC_BUS Coordinator & Inspector", sub: "Real-time internal event bus stream & diagnostics" },
+      sup: { title: "Supercomputer v034.1 Bridge (Alt+M)", sub: "127.0.0.1:8787 bridge & offline simulation fallback" },
+      mob: { title: "Founder Mobile Companion (Alt+P)", sub: "Pocket dispatch controls & companion telemetry" },
+      sps: { title: "Sponsorship & SA Payouts (Alt+S)", sub: "Commercial partner tiers & ZAR settlement pool" },
+      dgn: { title: "Live 3D Diagnostics Monitor (Alt+D)", sub: "FPS, mesh count, 40 humanoids, dual storage & demo lock" },
+      bkm: { title: "Spatial Bookmarks & Presets (Alt+B)", sub: "Saved 3D camera viewpoints across districts" },
+      fin: { title: "Finale Tour, Manifest & Preflight (Alt+F)", sub: "Guided tour, v6.0.0-demo1 integrity verifier & manifest" }
+    };
+
+    function setActiveTab(tabKey) {
+      if (!TAB_META[tabKey]) return;
+      state.activeTab = tabKey;
+      if (!state.drawerOpen) {
+        state.drawerOpen = true;
+        document.getElementById("side-glass-drawer").classList.remove("translate-x-[115%]");
+      }
+
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        const isCurrent = btn.getAttribute("data-tab") === tabKey;
+        btn.classList.toggle("bg-sky-500/25", isCurrent);
+        btn.classList.toggle("text-sky-200", isCurrent);
+        btn.classList.toggle("border", isCurrent);
+        btn.classList.toggle("border-sky-400/40", isCurrent);
+        btn.classList.toggle("text-slate-300", !isCurrent);
+      });
+
+      document.querySelectorAll(".tab-panel").forEach((panel) => {
+        panel.classList.toggle("hidden", panel.id !== "tab-panel-" + tabKey);
+      });
+
+      document.getElementById("drawer-module-title").textContent = TAB_META[tabKey].title;
+      document.getElementById("drawer-module-subtitle").textContent = TAB_META[tabKey].sub;
+
+      if (tabKey === "npc40") renderNpc40Tab();
+      if (tabKey === "synergy") renderSynergyTab();
+      if (tabKey === "map") renderFourLayerMap();
+      if (tabKey === "dgn") renderDiagnosticsTab();
+      if (tabKey === "fin") runPreflightChecks();
+
+      syncDualStorage();
+      QBC_BUS.emit("ui:tab_changed", { tab: tabKey });
+    }
+
+    function toggleSideDrawer() {
+      state.drawerOpen = !state.drawerOpen;
+      document.getElementById("side-glass-drawer").classList.toggle("translate-x-[115%]", !state.drawerOpen);
+      syncDualStorage();
+    }
+
+    function openPreflightDrawer() {
+      setActiveTab("fin");
+      runPreflightChecks();
+      const panel = document.getElementById("preflight-readiness-panel");
+      if (panel) panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    /**
+     * =========================================================================
+     * LEGACY NPC, FLEET, OPS, BOT, 4-LAYER MAP, SUPERCOMPUTER, MOBILE, SPS, DGN, BKM, FIN
+     * =========================================================================
+     */
+    function renderLandmarkQuickBar() {
+      const container = document.getElementById("landmark-quick-buttons");
+      container.innerHTML = "";
+      LANDMARKS.forEach((lm) => {
+        const active = lm.id === state.selectedLandmarkId;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "px-2.5 py-1 rounded-xl text-[11px] font-semibold transition cursor-pointer shrink-0 " +
+          (active
+            ? "bg-sky-500/30 text-sky-200 border border-sky-400/45"
+            : "glass-subpanel text-slate-300 hover:bg-white/15");
+        btn.textContent = lm.name.split(" ")[0] + " (" + lm.regionType + ")";
+        btn.onclick = () => selectLandmark(lm.id, true);
+        container.appendChild(btn);
+      });
+    }
+
+    function renderViewInspector() {
+      const lm = LANDMARKS.find((item) => item.id === state.selectedLandmarkId) || LANDMARKS[0];
+      document.getElementById("view-sel-district").textContent = lm.district;
+      document.getElementById("view-sel-name").textContent = lm.name;
+      document.getElementById("view-sel-desc").textContent = lm.desc;
+      document.getElementById("view-sel-ring").textContent = lm.ringStatus;
+      const hCount = state.npc40List.filter((n) => n.landmarkId === lm.id).length;
+      document.getElementById("view-sel-npcs").textContent = hCount + " AI";
+      document.getElementById("view-sel-coords").textContent = lm.elevation;
+
+      document.getElementById("slider-cam-distance").value = state.cameraDistance;
+      document.getElementById("label-cam-distance").textContent = state.cameraDistance + "m";
+      document.getElementById("chk-auto-orbit").checked = state.autoOrbit;
+      document.getElementById("chk-show-rings").checked = state.showStatusRings;
+      document.getElementById("chk-show-humanoids").checked = state.showHumanoidNpcs;
+      const synChk = document.getElementById("chk-show-synergy-3d");
+      if (synChk) synChk.checked = state.showSynergyBeams;
+
+      const listEl = document.getElementById("view-landmark-list");
+      listEl.innerHTML = "";
+      LANDMARKS.forEach((item) => {
+        const row = document.createElement("button");
+        row.type = "button";
+        const isSel = item.id === lm.id;
+        row.className = "w-full text-left px-3 py-2 rounded-xl flex items-center justify-between text-xs transition cursor-pointer " +
+          (isSel ? "bg-sky-500/20 border border-sky-400/35 text-white" : "bg-black/25 hover:bg-white/10 text-slate-300 border border-transparent");
+        row.innerHTML = `
+          <div>
+            <div class="font-semibold">${item.name}</div>
+            <div class="text-[10px] text-slate-400">${item.district} · Elev ${item.elevation}</div>
+          </div>
+          <span class="font-mono-code text-[10px] px-2 py-0.5 rounded-full bg-white/10">${item.ringStatus}</span>
+        `;
+        row.onclick = () => selectLandmark(item.id, true);
+        listEl.appendChild(row);
+      });
+    }
+
+    function renderNpcsTab() {
+      document.getElementById("chk-npc-autoreply").checked = state.npcAutoReply;
+      const rosterEl = document.getElementById("npc-roster-list");
+      rosterEl.innerHTML = "";
+
+      state.npcs.forEach((npc) => {
+        const isSelected = npc.id === state.selectedNpcId;
+        const card = document.createElement("div");
+        card.className = "glass-subpanel rounded-2xl p-3 space-y-2 " + (isSelected ? "border-sky-400/50" : "");
+        card.innerHTML = `
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="text-xs font-bold text-white">${npc.name} <span class="text-[10px] font-normal text-slate-400">· ${npc.district}</span></div>
+              <div class="text-[11px] text-slate-400">${npc.role} · <span class="font-mono-code text-emerald-300">${npc.status}</span></div>
+            </div>
+            <button type="button" onclick="selectNpcThread('${npc.id}')" class="px-2.5 py-1 rounded-xl bg-white/10 hover:bg-white/20 text-[11px] font-semibold text-sky-200 cursor-pointer">
+              Chat
+            </button>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="text-[10px] text-slate-400">Job:</span>
+            ${["Survey", "Civic Ops", "Transit"].map((jobName) => `
+              <button type="button" onclick="setSingleNpcJob('${npc.id}', '${jobName}')"
+                class="px-2 py-0.5 rounded-lg text-[10px] font-semibold cursor-pointer ${npc.job === jobName ? "bg-sky-500/30 text-sky-200 border border-sky-400/40" : "bg-black/30 text-slate-300 hover:bg-white/10"}">
+                ${jobName}
+              </button>
+            `).join("")}
+          </div>
+        `;
+        rosterEl.appendChild(card);
+      });
+
+      const activeNpc = state.npcs.find((n) => n.id === state.selectedNpcId) || state.npcs[0];
+      document.getElementById("npc-chat-target-label").textContent = activeNpc ? activeNpc.name : "NPC";
+      const logEl = document.getElementById("npc-chat-log");
+      const msgs = (activeNpc && state.npcMessages[activeNpc.id]) || [];
+      logEl.innerHTML = msgs.map((m) => `
+        <div class="rounded-lg bg-white/5 px-2.5 py-1.5">
+          <div class="flex justify-between text-[10px] text-slate-400">
+            <span class="font-semibold text-sky-300">${m.sender}</span>
+            <span class="font-mono-code">${m.time}</span>
+          </div>
+          <div class="text-slate-200 mt-0.5">${m.text}</div>
+        </div>
+      `).join("");
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    function selectNpcThread(npcId) {
+      state.selectedNpcId = npcId;
+      renderNpcsTab();
+      syncDualStorage();
+    }
+
+    function setSingleNpcJob(npcId, jobName) {
+      const npc = state.npcs.find((n) => n.id === npcId);
+      if (!npc) return;
+      npc.job = jobName;
+      npc.status = "ASSIGNED (" + jobName.toUpperCase() + ")";
+      renderNpcsTab();
+      syncDualStorage();
+      QBC_BUS.emit("npc:job_allocated", { npcId, job: jobName });
+      setStatusToast(npc.name + " assigned to " + jobName + ".");
+    }
+
+    function bulkAllocateNpcJob(jobName) {
+      state.npcs.forEach((n) => {
+        n.job = jobName;
+        n.status = "BULK: " + jobName.toUpperCase();
+      });
+      renderNpcsTab();
+      syncDualStorage();
+      QBC_BUS.emit("npc:bulk_allocated", { job: jobName, count: state.npcs.length });
+      setStatusToast("Bulk allocated all " + state.npcs.length + " NPCs to " + jobName + ".");
+    }
+
+    function broadcastNpcMessage() {
+      const inp = document.getElementById("input-npc-broadcast");
+      const text = (inp.value || "").trim();
+      if (!text) return;
+      const nowTime = new Date().toTimeString().slice(0, 5);
+      state.npcs.forEach((n) => {
+        if (!state.npcMessages[n.id]) state.npcMessages[n.id] = [];
+        state.npcMessages[n.id].push({ sender: "Broadcast Dispatch", text, time: nowTime });
+        if (state.npcAutoReply) {
+          state.npcMessages[n.id].push({
+            sender: n.name,
+            text: "Acknowledged broadcast (" + n.district + "): \"" + text + "\" — executing " + n.job + ".",
+            time: nowTime
+          });
+        }
+      });
+      inp.value = "";
+      renderNpcsTab();
+      syncDualStorage();
+      QBC_BUS.emit("npc:broadcast", { text, autoReply: state.npcAutoReply });
+      setStatusToast("Broadcast sent to all NPCs" + (state.npcAutoReply ? " with auto-reply." : "."));
+    }
+
+    function sendDirectNpcMessage() {
+      const inp = document.getElementById("input-npc-direct-msg");
+      const text = (inp.value || "").trim();
+      if (!text) return;
+      const npc = state.npcs.find((n) => n.id === state.selectedNpcId) || state.npcs[0];
+      if (!npc) return;
+      const nowTime = new Date().toTimeString().slice(0, 5);
+      if (!state.npcMessages[npc.id]) state.npcMessages[npc.id] = [];
+      state.npcMessages[npc.id].push({ sender: "Operator", text, time: nowTime });
+      if (state.npcAutoReply) {
+        state.npcMessages[npc.id].push({
+          sender: npc.name,
+          text: "Copy that. " + npc.role + " at " + npc.district + " logged your directive.",
+          time: nowTime
+        });
+      }
+      inp.value = "";
+      renderNpcsTab();
+      syncDualStorage();
+      QBC_BUS.emit("npc:direct_message", { npcId: npc.id, text });
+    }
+
+    function renderFleetTab() {
+      const listEl = document.getElementById("fleet-units-list");
+      listEl.innerHTML = "";
+      state.fleet.forEach((unit) => {
+        const card = document.createElement("div");
+        card.className = "glass-subpanel rounded-2xl p-3 flex items-center justify-between gap-2";
+        card.innerHTML = `
+          <div>
+            <div class="text-xs font-bold text-white font-mono-code">${unit.callsign} <span class="font-sans font-normal text-slate-400">· ${unit.district}</span></div>
+            <div class="text-[11px] text-slate-400">${unit.kind} · Battery <span class="font-mono-code text-emerald-300">${unit.battery}%</span></div>
+          </div>
+          <div class="flex items-center gap-1">
+            ${["PATROL", "HARVEST", "STANDBY"].map((m) => `
+              <button type="button" onclick="setFleetUnitMode('${unit.id}', '${m}')"
+                class="px-2 py-1 rounded-lg text-[10px] font-mono-code font-semibold cursor-pointer ${unit.mode === m ? "bg-sky-500/30 text-sky-200 border border-sky-400/40" : "bg-black/30 text-slate-300 hover:bg-white/10"}">
+                ${m}
+              </button>
+            `).join("")}
+          </div>
+        `;
+        listEl.appendChild(card);
+      });
+    }
+
+    function setFleetUnitMode(unitId, mode) {
+      const u = state.fleet.find((item) => item.id === unitId);
+      if (!u) return;
+      u.mode = mode;
+      renderFleetTab();
+      syncDualStorage();
+      QBC_BUS.emit("fleet:mode_changed", { unitId, mode });
+      setStatusToast(u.callsign + " set to " + mode + ".");
+    }
+
+    function setAllFleetMode(mode) {
+      state.fleet.forEach((u) => { u.mode = mode; });
+      renderFleetTab();
+      syncDualStorage();
+      QBC_BUS.emit("fleet:bulk_mode", { mode });
+      setStatusToast("All fleet units set to " + mode + ".");
+    }
+
+    function renderOpsTab() {
+      const feed = document.getElementById("ops-feed-list");
+      feed.innerHTML = state.opsEvents.map((ev) => `
+        <div class="glass-subpanel rounded-xl px-3 py-2 text-xs flex items-center justify-between gap-2">
+          <span class="text-slate-200">${ev.text}</span>
+          <span class="font-mono-code text-[10px] text-sky-300 shrink-0">${ev.time}</span>
+        </div>
+      `).join("");
+    }
+
+    function triggerOpsSyncPulse() {
+      const t = new Date().toTimeString().slice(0, 5);
+      state.opsEvents.unshift({ time: t, text: "Linked Ops sync pulse completed across SA & QC hubs." });
+      if (state.opsEvents.length > 12) state.opsEvents.pop();
+      renderOpsTab();
+      syncDualStorage();
+      QBC_BUS.emit("ops:sync_pulse", { time: t });
+      setStatusToast("Linked Ops corridor synchronized.");
+    }
+
+    function dispatchOpsEscort() {
+      const t = new Date().toTimeString().slice(0, 5);
+      state.opsEvents.unshift({ time: t, text: "Corridor escort assigned between Highveld & St. Lawrence sectors." });
+      if (state.opsEvents.length > 12) state.opsEvents.pop();
+      renderOpsTab();
+      syncDualStorage();
+      QBC_BUS.emit("ops:escort_dispatched", { time: t });
+      setStatusToast("Corridor escort dispatched.");
+    }
+
+    function renderBotTab() {
+      const btn = document.getElementById("btn-toggle-bot-sim");
+      if (btn) btn.textContent = state.bot.autonomous ? "AUTO: ON" : "AUTO: PAUSED";
+      document.getElementById("bot-land-scans").textContent = String(state.bot.landScans);
+      document.getElementById("bot-harvested-units").textContent = state.bot.harvestedTons + " t";
+      document.getElementById("bot-built-count").textContent = state.bot.builtModules + " Built";
+
+      const listEl = document.getElementById("bot-units-list");
+      listEl.innerHTML = state.bot.units.map((u) => `
+        <div class="glass-subpanel rounded-xl p-3 space-y-1.5">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-bold text-white font-mono-code">${u.name}</span>
+            <span class="text-[11px] text-emerald-300 font-mono-code">${u.progress}%</span>
+          </div>
+          <div class="text-[11px] text-slate-400">${u.task} · ${u.district}</div>
+          <div class="w-full h-1.5 rounded-full bg-black/40 overflow-hidden">
+            <div class="h-full bg-emerald-400" style="width:${u.progress}%"></div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function toggleBotAutonomousLoop() {
+      state.bot.autonomous = !state.bot.autonomous;
+      renderBotTab();
+      renderFloatingGlassHud();
+      syncDualStorage();
+      QBC_BUS.emit("bot:autonomous_toggled", { autonomous: state.bot.autonomous });
+      setStatusToast("Autonomous Bot loop " + (state.bot.autonomous ? "resumed" : "paused") + ".");
+    }
+
+    function runBotLandDetection() {
+      state.bot.landScans += 12;
+      state.bot.units[0].progress = Math.min(100, ((state.bot.units[0].progress + 11) % 101) || 25);
+      renderBotTab();
+      syncDualStorage();
+      QBC_BUS.emit("bot:land_detected", { totalScans: state.bot.landScans });
+      setStatusToast("Autonomous land detection scan complete (" + state.bot.landScans + " total scans).");
+    }
+
+    function runBotHarvestCycle() {
+      state.bot.harvestedTons += 45;
+      state.bot.units[1].progress = Math.min(100, ((state.bot.units[1].progress + 14) % 101) || 30);
+      renderBotTab();
+      renderFloatingGlassHud();
+      syncDualStorage();
+      QBC_BUS.emit("bot:resource_harvested", { harvestedTons: state.bot.harvestedTons });
+      setStatusToast("Harvested +45t natural resources (" + state.bot.harvestedTons + "t total).");
+    }
+
+    function allocateBotMachineryTool() {
+      const tools = ["Laser Lidar + Core Extractor", "Precision Crane + Weld Rig", "Hydro-Soil Telemetry Pod"];
+      const idx = (tools.indexOf(state.bot.allocatedTool) + 1) % tools.length;
+      state.bot.allocatedTool = tools[idx];
+      state.bot.units[2].task = "Tool: " + state.bot.allocatedTool;
+      renderBotTab();
+      syncDualStorage();
+      QBC_BUS.emit("bot:tool_allocated", { tool: state.bot.allocatedTool });
+      setStatusToast("Allocated machinery tool: " + state.bot.allocatedTool + ".");
+    }
+
+    function spawnBotConstructionModule() {
+      state.bot.builtModules += 1;
+      state.bot.units[3].progress = Math.min(100, ((state.bot.units[3].progress + 18) % 101) || 40);
+      addVisualBuiltModule(state.bot.builtModules, true);
+      renderBotTab();
+      renderDiagnosticsTab();
+      syncDualStorage();
+      setStatusToast("Construction Bot assembled module #" + state.bot.builtModules + ".");
+    }
+
+    function toggleMapLayer(layerKey, enabled) {
+      state.mapLayers[layerKey] = Boolean(enabled);
+      renderFourLayerMap();
+      syncDualStorage();
+      QBC_BUS.emit("map:layer_toggled", { layer: layerKey, enabled });
+    }
+
+    function renderFourLayerMap() {
+      const canvas = document.getElementById("world-4layer-canvas");
+      if (!canvas) return;
+      const dpr = window.devicePixelRatio || 1;
+      const w = canvas.clientWidth || 340;
+      const h = canvas.clientHeight || 208;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      ctx.fillStyle = "#060d1c";
+      ctx.fillRect(0, 0, w, h);
+
+      if (state.mapLayers.land) {
+        ctx.fillStyle = "rgba(16, 185, 129, 0.14)";
+        ctx.beginPath();
+        ctx.ellipse(w * 0.24, h * 0.70, w * 0.16, h * 0.22, -0.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(w * 0.76, h * 0.28, w * 0.16, h * 0.20, 0.3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      if (state.mapLayers.sea) {
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.35)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(w * 0.12, h * 0.85);
+        ctx.quadraticCurveTo(w * 0.45, h * 0.58, w * 0.82, h * 0.32);
+        ctx.stroke();
+      }
+
+      if (state.mapLayers.air) {
+        ctx.strokeStyle = "rgba(167, 139, 250, 0.45)";
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(w * 0.22, h * 0.66);
+        ctx.lineTo(w * 0.76, h * 0.28);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      if (state.mapLayers.robotic) {
+        // Synergy chain links on map
+        const chains = (state.synergy && state.synergy.chains) || [];
+        chains.forEach((c, idx) => {
+          const lmA = LANDMARKS[idx % LANDMARKS.length];
+          const lmB = LANDMARKS[(idx + 2) % LANDMARKS.length];
+          ctx.strokeStyle = "rgba(34, 211, 238, 0.45)";
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(lmA.coords.mapX * w, lmA.coords.mapY * h);
+          ctx.lineTo(lmB.coords.mapX * w, lmB.coords.mapY * h);
+          ctx.stroke();
+        });
+
+        state.npc40List.forEach((npc, idx) => {
+          const lm = LANDMARKS.find((l) => l.id === npc.landmarkId) || LANDMARKS[0];
+          const dept = DEPARTMENTS.find((d) => d.id === npc.departmentId) || DEPARTMENTS[0];
+          const jitterAngle = (idx * 2.39996) % (Math.PI * 2);
+          const jitterR = 0.018 + (idx % 3) * 0.011;
+          const px = (lm.coords.mapX + Math.cos(jitterAngle) * jitterR) * w;
+          const py = (lm.coords.mapY + Math.sin(jitterAngle) * jitterR) * h;
+          const isSelNpc = npc.id === state.selectedNpc40Id;
+
+          ctx.fillStyle = isSelNpc ? "#ffffff" : dept.colorHex;
+          ctx.beginPath();
+          ctx.arc(px, py, isSelNpc ? 3.8 : 2.3, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        LANDMARKS.forEach((lm) => {
+          const px = lm.coords.mapX * w;
+          const py = lm.coords.mapY * h;
+          const isSel = lm.id === state.selectedLandmarkId;
+          ctx.strokeStyle = isSel ? "#38bdf8" : "#f59e0b";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(px, py, isSel ? 7 : 5, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.fillStyle = "#e2e8f0";
+          ctx.font = "10px JetBrains Mono, monospace";
+          ctx.fillText(lm.regionType + "·" + lm.name.split(" ")[0], px + 8, py + 3);
+        });
+      }
+    }
+
+    function handleMapCanvasClick(ev) {
+      const canvas = document.getElementById("world-4layer-canvas");
+      const rect = canvas.getBoundingClientRect();
+      const nx = (ev.clientX - rect.left) / rect.width;
+      const ny = (ev.clientY - rect.top) / rect.height;
+
+      let best = null;
+      let bestDist = Infinity;
+      LANDMARKS.forEach((lm) => {
+        const d = Math.hypot(lm.coords.mapX - nx, lm.coords.mapY - ny);
+        if (d < bestDist) {
+          bestDist = d;
+          best = lm;
+        }
+      });
+      if (best && bestDist < 0.22) {
+        selectLandmark(best.id, true);
+      }
+    }
+
+    function emitBusDiagnosticPing() {
+      QBC_BUS.emit("bus:diagnostic_ping", {
+        release: RELEASE_VERSION,
+        selectedLandmarkId: state.selectedLandmarkId,
+        npc40Total: state.npc40List.length,
+        synergyScore: state.synergy.synergyScore
+      });
+      setStatusToast("Emitted QBC_BUS diagnostic ping.");
+    }
+
+    function renderBusInspector() {
+      const countEl = document.getElementById("bus-event-count");
+      if (countEl) countEl.textContent = String(busEventCount);
+      const streamEl = document.getElementById("bus-event-stream");
+      if (!streamEl) return;
+      streamEl.innerHTML = busEvents.slice(0, 35).map((ev) => `
+        <div class="rounded-lg bg-white/5 px-2 py-1 border border-white/5">
+          <span class="text-sky-300">[${ev.ts}]</span>
+          <span class="text-emerald-300 font-semibold">${ev.event}</span>
+          <span class="text-slate-400"> #${ev.seq}</span>
+        </div>
+      `).join("");
+    }
+
+    function renderSupercomputerTab() {
+      const sup = state.supercomputer;
+      document.getElementById("sup-bridge-badge").textContent = sup.connected ? "CONNECTED" : "STANDBY";
+      document.getElementById("sup-nodes-val").textContent = sup.nodesLabel;
+      document.getElementById("sup-latency-val").textContent = sup.latencyMs + " ms";
+      document.getElementById("sup-telemetry-log").innerHTML = sup.logs.map((line) => `
+        <div class="glass-subpanel rounded-xl px-3 py-2 text-purple-200">${line}</div>
+      `).join("");
+    }
+
+    async function probeSupercomputerEndpointOnce() {
+      try {
+        const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+        const timer = ctrl ? setTimeout(() => ctrl.abort(), 350) : null;
+        const res = await fetch(BRIDGE_ENDPOINT + "/health", { signal: ctrl ? ctrl.signal : undefined });
+        if (timer) clearTimeout(timer);
+        if (res && res.ok) {
+          state.supercomputer.bridgeMode = "LIVE_127_0_0_1_8787";
+          state.supercomputer.nodesLabel = "34.1-CORE · LIVE-8787";
+          state.supercomputer.logs.unshift("[v034.1] Live bridge connected at 127.0.0.1:8787.");
+        }
+      } catch (_err) {
+        state.supercomputer.bridgeMode = "SIMULATION_FALLBACK";
+        state.supercomputer.nodesLabel = "34.1-CORE · SIM-FALLBACK";
+      }
+      renderSupercomputerTab();
+    }
+
+    function runSupercomputerSimPass() {
+      state.supercomputer.simPasses += 1;
+      state.supercomputer.latencyMs = Number((3.6 + ((state.supercomputer.simPasses * 7) % 14) * 0.1).toFixed(1));
+      const line = `[v034.1] Pass #${state.supercomputer.simPasses} (${state.supercomputer.bridgeMode}) solved in ${state.supercomputer.latencyMs}ms.`;
+      state.supercomputer.logs.unshift(line);
+      if (state.supercomputer.logs.length > 8) state.supercomputer.logs.pop();
+      renderSupercomputerTab();
+      renderFloatingGlassHud();
+      syncDualStorage();
+      QBC_BUS.emit("supercomputer:sim_pass", { pass: state.supercomputer.simPasses, latencyMs: state.supercomputer.latencyMs });
+      setStatusToast("Supercomputer v034.1 sim pass #" + state.supercomputer.simPasses + " complete.");
+    }
+
+    function toggleSupercomputerBridge() {
+      state.supercomputer.connected = !state.supercomputer.connected;
+      renderSupercomputerTab();
+      syncDualStorage();
+      QBC_BUS.emit("supercomputer:bridge_toggled", { connected: state.supercomputer.connected });
+      setStatusToast("Supercomputer v034.1 bridge " + (state.supercomputer.connected ? "connected" : "set to standby") + ".");
+    }
+
+    function mobileQuickAction(cmdName) {
+      document.getElementById("mob-last-cmd").textContent = "Last command: " + cmdName + " (" + new Date().toTimeString().slice(0, 5) + ")";
+      if (cmdName === "Snapshot") toggleCanvasCapture();
+      if (cmdName === "Tour Step") nextTourStep();
+      if (cmdName === "Preflight") openPreflightDrawer();
+      if (cmdName === "Sync Storage") syncDualStorage();
+      QBC_BUS.emit("mobile:companion_command", { cmd: cmdName });
+    }
+
+    function renderSponsorshipTab() {
+      document.getElementById("sps-active-count").textContent = state.sponsorship.sponsors.length + " Partners";
+      document.getElementById("sps-payout-zar").textContent = "R " + Number(state.sponsorship.payoutZar).toLocaleString("en-ZA");
+      document.getElementById("sps-sponsors-list").innerHTML = state.sponsorship.sponsors.map((sp) => `
+        <div class="glass-subpanel rounded-xl p-2.5 flex items-center justify-between text-xs">
+          <div>
+            <div class="font-semibold text-white">${sp.name}</div>
+            <div class="text-[10px] text-slate-400">${sp.tier} · <span class="text-emerald-300">${sp.status}</span></div>
+          </div>
+          <span class="font-mono-code text-emerald-300 font-semibold">R ${Number(sp.payoutZar).toLocaleString("en-ZA")}</span>
+        </div>
+      `).join("");
+    }
+
+    function settleSouthAfricaPayoutBatch() {
+      state.sponsorship.payoutZar += 45000;
+      renderSponsorshipTab();
+      syncDualStorage();
+      QBC_BUS.emit("sponsorship:sa_payout_settled", { addedZar: 45000, totalZar: state.sponsorship.payoutZar });
+      setStatusToast("Settled +R 45,000 SA payout batch.");
+    }
+
+    function renderDiagnosticsTab() {
+      let meshCount = 0;
+      if (scene) {
+        scene.traverse((obj) => {
+          if (obj.isMesh) meshCount += 1;
+        });
+      }
+      document.getElementById("dgn-mesh-count").textContent = String(meshCount);
+      document.getElementById("dgn-humanoid-count").textContent = state.npc40List.length + " Active";
+      const fLen = (localStorage.getItem(STORAGE_KEY_FOUNDATION) || "").length;
+      const iLen = (localStorage.getItem(STORAGE_KEY_INTERIOR) || "").length;
+      document.getElementById("dgn-storage-inspect").innerHTML = `
+        <div><span class="text-sky-300">${STORAGE_KEY_FOUNDATION}:</span> ${fLen} bytes</div>
+        <div><span class="text-emerald-300">${STORAGE_KEY_INTERIOR}:</span> ${iLen} bytes</div>
+        <div><span class="text-cyan-300">Synergy Chains:</span> ${(state.synergy.chains || []).length} · Score ${state.synergy.synergyScore}%</div>
+        <div><span class="text-amber-300">Release Lock:</span> ${state.releaseVersion} (demoModeLock=${state.demoModeLock})</div>
+      `;
+    }
+
+    function renderBookmarksTab() {
+      const listEl = document.getElementById("bookmarks-list");
+      listEl.innerHTML = state.bookmarks.map((b) => `
+        <div class="glass-subpanel rounded-xl p-3 flex items-center justify-between gap-2">
+          <div>
+            <div class="text-xs font-bold text-white">${b.label}</div>
+            <div class="text-[10px] font-mono-code text-slate-400">Landmark: ${b.landmarkId} · Dist: ${b.distance}m</div>
+          </div>
+          <button type="button" onclick="applySpatialBookmark('${b.id}')" class="px-2.5 py-1 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/35 text-xs font-semibold text-sky-200 cursor-pointer">
+            Jump
+          </button>
+        </div>
+      `).join("");
+    }
+
+    function saveCurrentSpatialBookmark() {
+      const lm = LANDMARKS.find((item) => item.id === state.selectedLandmarkId) || LANDMARKS[0];
+      const bkm = {
+        id: "bkm-" + Date.now(),
+        label: lm.name + " (" + state.cameraDistance + "m)",
+        landmarkId: lm.id,
+        distance: state.cameraDistance
+      };
+      state.bookmarks.unshift(bkm);
+      if (state.bookmarks.length > 10) state.bookmarks.pop();
+      renderBookmarksTab();
+      syncDualStorage();
+      QBC_BUS.emit("bookmark:saved", bkm);
+      setStatusToast("Saved spatial bookmark: " + bkm.label + ".");
+    }
+
+    function applySpatialBookmark(bkmId) {
+      const b = state.bookmarks.find((item) => item.id === bkmId);
+      if (!b) return;
+      state.cameraDistance = b.distance;
+      selectLandmark(b.landmarkId, true);
+      renderBookmarksTab();
+      QBC_BUS.emit("bookmark:applied", b);
+    }
+
+    function renderTourTab() {
+      const idx = Math.max(0, Math.min(TOUR_STEPS.length - 1, state.tourStepIndex));
+      state.tourStepIndex = idx;
+      const step = TOUR_STEPS[idx];
+      document.getElementById("tour-step-badge").textContent = "Step " + (idx + 1) + " / " + TOUR_STEPS.length;
+      document.getElementById("tour-step-title").textContent = step.title;
+      document.getElementById("tour-step-desc").textContent = step.desc;
+    }
+
+    function nextTourStep() {
+      state.tourStepIndex = (state.tourStepIndex + 1) % TOUR_STEPS.length;
+      const step = TOUR_STEPS[state.tourStepIndex];
+      selectLandmark(step.landmarkId, true);
+      setActiveTab(step.tab);
+      renderTourTab();
+      syncDualStorage();
+    }
+
+    function prevTourStep() {
+      state.tourStepIndex = (state.tourStepIndex - 1 + TOUR_STEPS.length) % TOUR_STEPS.length;
+      const step = TOUR_STEPS[state.tourStepIndex];
+      selectLandmark(step.landmarkId, true);
+      setActiveTab(step.tab);
+      renderTourTab();
+      syncDualStorage();
+    }
+
+    /**
+     * =========================================================================
+     * RELEASE MANIFEST, DEMO INTEGRITY VERIFIER & PREFLIGHT READINESS ENGINE
+     * =========================================================================
+     */
+    function runPreflightChecks() {
+      const checks = [];
+
+      const busListeners = QBC_BUS.getListenerCount();
+      const busOk = typeof QBC_BUS.emit === "function" && busListeners >= 1 && busEventCount >= 1;
+      checks.push({
+        id: "qbc_bus_wiring",
+        label: "QBC_BUS Event Wiring",
+        detail: `listeners=${busListeners}, events=${busEventCount}`,
+        passed: busOk
+      });
+
+      const supOk = Boolean(
+        state.supercomputer &&
+        state.supercomputer.version === "v034.1" &&
+        state.supercomputer.connected === true &&
+        Number(state.supercomputer.simPasses) >= 1
+      );
+      checks.push({
+        id: "supercomputer_v034_1",
+        label: "Supercomputer v034.1 Bridge",
+        detail: `ver=${state.supercomputer.version}, mode=${state.supercomputer.bridgeMode}, passes=${state.supercomputer.simPasses}`,
+        passed: supOk
+      });
+
+      syncDualStorage();
+      const rawF = localStorage.getItem(STORAGE_KEY_FOUNDATION);
+      const rawI = localStorage.getItem(STORAGE_KEY_INTERIOR);
+      const dualStorageOk = Boolean(rawF && rawI && rawF.length > 10 && rawI.length > 10);
+      checks.push({
+        id: "dual_localstorage_keys",
+        label: "Dual localStorage Persistence",
+        detail: `${STORAGE_KEY_FOUNDATION} (${rawF ? rawF.length : 0}B) + ${STORAGE_KEY_INTERIOR} (${rawI ? rawI.length : 0}B)`,
+        passed: dualStorageOk
+      });
+
+      const landmarksCount = Object.keys(landmarkMeshes).length;
+      const humanoidsCount = Object.keys(humanoidMeshes).length;
+      const chainsCount = (state.synergy && Array.isArray(state.synergy.chains)) ? state.synergy.chains.length : 0;
+      const botOk = Boolean(
+        landmarksCount === LANDMARKS.length &&
+        humanoidsCount === 40 &&
+        state.npc40List.length === 40 &&
+        chainsCount >= 1 &&
+        state.bot &&
+        state.bot.builtModules >= 1
+      );
+      checks.push({
+        id: "humanoids_40_synergy_and_buildings",
+        label: "40 Humanoids, Synergy & SA/QC Landmarks",
+        detail: `humanoids=${humanoidsCount}/40, chains=${chainsCount}, landmarks=${landmarksCount}/${LANDMARKS.length}, built=${state.bot.builtModules}`,
+        passed: botOk
+      });
+
+      const bkmAndTourOk = Boolean(
+        Array.isArray(state.bookmarks) &&
+        state.bookmarks.length >= 1 &&
+        Array.isArray(TOUR_STEPS) &&
+        TOUR_STEPS.length >= 3 &&
+        state.tourStepIndex >= 0 &&
+        state.tourStepIndex < TOUR_STEPS.length
+      );
+      checks.push({
+        id: "bookmarks_and_tour",
+        label: "Spatial Bookmarks & Tour Director",
+        detail: `bookmarks=${state.bookmarks.length}, tourStep=${state.tourStepIndex + 1}/${TOUR_STEPS.length}`,
+        passed: bkmAndTourOk
+      });
+
+      const demoLockOk = Boolean(state.releaseVersion === "v6.0.0-demo1" && state.demoModeLock === true);
+      checks.push({
+        id: "v6_demo1_lock",
+        label: "Strict v6.0.0-demo1 Demo-Mode Lock",
+        detail: `release=${state.releaseVersion}, demoModeLock=${state.demoModeLock}`,
+        passed: demoLockOk
+      });
+
+      const passedCount = checks.filter((c) => c.passed).length;
+      const allPassed = passedCount === checks.length;
+      const checkedAt = new Date().toISOString();
+
+      const manifest = {
+        schema: "quebec-world-v6-release-manifest/1.0",
+        release: RELEASE_VERSION,
+        codename: "Quebec World V6 — Departmental AI Synergy & 40 Humanoid NPCs",
+        demoModeLock: true,
+        generatedAt: checkedAt,
+        preflightSummary: {
+          status: allPassed ? "READY" : "ATTENTION",
+          verdict: allPassed ? "PASS" : "WARN",
+          passedChecks: passedCount,
+          totalChecks: checks.length
+        },
+        checks,
+        subsystems: {
+          selectedLandmarkId: state.selectedLandmarkId,
+          selectedNpc40Id: state.selectedNpc40Id,
+          humanoidNpcCount: state.npc40List.length,
+          departmentCount: DEPARTMENTS.length,
+          synergyScore: state.synergy.synergyScore,
+          synergyChainsCount: chainsCount,
+          glassPreset: state.glass.preset,
+          activeTab: state.activeTab,
+          busEventCount,
+          supercomputerVersion: state.supercomputer.version,
+          storageKeys: [STORAGE_KEY_FOUNDATION, STORAGE_KEY_INTERIOR]
+        }
+      };
+
+      state.lastPreflight = {
+        status: manifest.preflightSummary.status,
+        verdict: manifest.preflightSummary.verdict,
+        passedChecks: passedCount,
+        totalChecks: checks.length,
+        checkedAt
+      };
+      lastManifestPayload = manifest;
+      syncDualStorage();
+
+      const scoreLabel = document.getElementById("prf-score-label");
+      const prfDot = document.getElementById("prf-status-dot");
+      const prfBadge = document.getElementById("top-preflight-badge");
+      if (scoreLabel) scoreLabel.textContent = `${passedCount}/${checks.length} ${manifest.preflightSummary.status}`;
+      if (prfDot) {
+        prfDot.className = "w-2 h-2 rounded-full " + (allPassed ? "bg-emerald-400" : "bg-amber-400");
+      }
+      if (prfBadge) {
+        prfBadge.className = allPassed
+          ? "flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-emerald-200 text-xs font-semibold transition cursor-pointer"
+          : "flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-amber-200 text-xs font-semibold transition cursor-pointer";
+      }
+
+      const verdictEl = document.getElementById("prf-panel-verdict");
+      if (verdictEl) {
+        verdictEl.textContent = allPassed ? `PASS (${passedCount}/${checks.length})` : `WARN (${passedCount}/${checks.length})`;
+      }
+
+      const tsEl = document.getElementById("prf-timestamp-label");
+      if (tsEl) tsEl.textContent = checkedAt.replace("T", " ").slice(0, 19) + "Z";
+
+      const listEl = document.getElementById("preflight-checks-list");
+      if (listEl) {
+        listEl.innerHTML = checks.map((c) => `
+          <div class="rounded-xl bg-black/30 border ${c.passed ? "border-emerald-500/20" : "border-amber-500/35"} px-2.5 py-2 flex items-start justify-between gap-2 text-xs">
+            <div>
+              <div class="font-semibold ${c.passed ? "text-emerald-200" : "text-amber-200"}">${c.label}</div>
+              <div class="font-mono-code text-[10px] text-slate-400 mt-0.5">${c.detail}</div>
+            </div>
+            <span class="font-mono-code text-[10px] px-1.5 py-0.5 rounded-md font-bold shrink-0 ${c.passed ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/20 text-amber-300"}">
+              ${c.passed ? "PASS" : "CHECK"}
+            </span>
+          </div>
+        `).join("");
+      }
+
+      const preEl = document.getElementById("preflight-manifest-pre");
+      if (preEl) {
+        preEl.textContent = JSON.stringify(manifest, null, 2);
+      }
+
+      renderFloatingGlassHud();
+      QBC_BUS.emit("preflight:verified", manifest.preflightSummary);
+      return manifest;
+    }
+
+    function copyReleaseManifest() {
+      const manifest = lastManifestPayload || runPreflightChecks();
+      const text = JSON.stringify(manifest, null, 2);
+      const helper = document.createElement("textarea");
+      helper.value = text;
+      helper.setAttribute("readonly", "");
+      helper.style.position = "fixed";
+      helper.style.opacity = "0";
+      document.body.appendChild(helper);
+      helper.select();
+      try {
+        document.execCommand("copy");
+        setStatusToast("Copied v6.0.0-demo1 Release Manifest & Preflight Report to clipboard.");
+      } catch (err) {
+        setStatusToast("Clipboard fallback active; manifest ready in preview.");
+      }
+      document.body.removeChild(helper);
+    }
+
+    function downloadReleaseManifest() {
+      const manifest = lastManifestPayload || runPreflightChecks();
+      const blob = new Blob([JSON.stringify(manifest, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "quebec_world_v6.0.0-demo1_release_manifest.json";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      setStatusToast("Downloaded quebec_world_v6.0.0-demo1_release_manifest.json.");
+    }
+
+    /**
+     * =========================================================================
+     * COMMAND PALETTE & KEYBOARD SHORTCUTS (INCLUDING ALT+Y)
+     * =========================================================================
+     */
+    function buildCommandItems() {
+      const items = [
+        { label: "Open Departmental AI Synergy Orchestrator (Alt+Y)", cat: "Synergy", action: () => setActiveTab("synergy") },
+        { label: "Ignite Global Synergy Wave (+IQ & Bot Capacity)", cat: "Synergy", action: () => { setActiveTab("synergy"); igniteGlobalSynergyWave(); } },
+        { label: "Sync Bots, Machinery Tools & Fleet with Synergy", cat: "Synergy", action: () => { setActiveTab("synergy"); alignFleetAndBotsWithSynergy(); } },
+        { label: "Toggle 3D Synergy Links & Aura Rings", cat: "Synergy", action: () => toggleSynergy3DLinks() },
+        { label: "Open 40-Humanoid High-Intelligence NPC Directory (Alt+N)", cat: "40x NPC", action: () => setActiveTab("npc40") },
+        { label: "Boost Department AI Intelligence (+2 IQ & Bots)", cat: "40x NPC", action: () => { setActiveTab("npc40"); boostDepartmentIntelligence(); } },
+        { label: "Focus Selected 3D Humanoid Body", cat: "40x NPC", action: () => focusSelectedHumanoidIn3D() },
+        { label: "Run Preflight & Release Integrity Check (v6.0.0-demo1)", cat: "Preflight", action: () => openPreflightDrawer() },
+        { label: "Copy Release Manifest & Preflight JSON", cat: "Preflight", action: () => copyReleaseManifest() },
+        { label: "Download Release Manifest JSON", cat: "Preflight", action: () => downloadReleaseManifest() },
+        { label: "Toggle Floating Glass HUD", cat: "Glass", action: () => toggleFloatingGlassHud() },
+        { label: "Apply Glass Preset: Frosted Arctic", cat: "Glass", action: () => applyGlassPreset("frosted-arctic") },
+        { label: "Apply Glass Preset: Highveld Amber", cat: "Glass", action: () => applyGlassPreset("highveld-amber") },
+        { label: "Open Finale Tour & Release Gate (Alt+F)", cat: "Navigation", action: () => setActiveTab("fin") },
+        { label: "Open Linked Ops Hub (Alt+O)", cat: "Navigation", action: () => setActiveTab("ops") },
+        { label: "Open AI Bot System (Alt+G)", cat: "Navigation", action: () => setActiveTab("bot") },
+        { label: "Open 4-Layer World Map (Alt+W)", cat: "Navigation", action: () => setActiveTab("map") },
+        { label: "Open Supercomputer v034.1 Bridge (Alt+M)", cat: "Navigation", action: () => setActiveTab("sup") },
+        { label: "Open Founder Mobile Companion (Alt+P)", cat: "Navigation", action: () => setActiveTab("mob") },
+        { label: "Open Sponsorship & SA Payouts (Alt+S)", cat: "Navigation", action: () => setActiveTab("sps") },
+        { label: "Open 3D Diagnostics Monitor (Alt+D)", cat: "Navigation", action: () => setActiveTab("dgn") },
+        { label: "Open Spatial Bookmarks (Alt+B)", cat: "Navigation", action: () => setActiveTab("bkm") }
+      ];
+
+      LANDMARKS.forEach((lm) => {
+        items.push({
+          label: "Focus 3D Landmark: " + lm.name + " (" + lm.district + ")",
+          cat: "3D View",
+          action: () => selectLandmark(lm.id, true)
+        });
+      });
+
+      DEPARTMENTS.forEach((dept) => {
+        items.push({
+          label: "Filter 40 NPCs by Dept: " + dept.name,
+          cat: "Department",
+          action: () => {
+            state.npc40FilterDept = dept.id;
+            setActiveTab("npc40");
+            renderNpc40Tab();
+            renderFourLayerMap();
+          }
+        });
+      });
+
+      return items;
+    }
+
+    function openCommandPalette() {
+      const backdrop = document.getElementById("cmdk-backdrop");
+      const input = document.getElementById("cmdk-input");
+      backdrop.classList.remove("hidden");
+      input.value = "";
+      renderCommandPaletteList("");
+      setTimeout(() => input.focus(), 20);
+    }
+
+    function closeCommandPalette() {
+      document.getElementById("cmdk-backdrop").classList.add("hidden");
+    }
+
+    function renderCommandPaletteList(filterText) {
+      const q = (filterText || "").trim().toLowerCase();
+      const all = buildCommandItems().filter((item) =>
+        !q || item.label.toLowerCase().includes(q) || item.cat.toLowerCase().includes(q)
+      );
+      const listEl = document.getElementById("cmdk-results");
+      listEl.innerHTML = "";
+      all.slice(0, 14).forEach((item) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "w-full text-left px-3 py-2 rounded-xl hover:bg-sky-500/20 flex items-center justify-between text-xs text-slate-100 cursor-pointer";
+        btn.innerHTML = `<span>${item.label}</span><span class="font-mono-code text-[10px] text-sky-300">${item.cat}</span>`;
+        btn.onclick = () => {
+          closeCommandPalette();
+          item.action();
+        };
+        listEl.appendChild(btn);
+      });
+    }
+
+    function handleCommandPaletteKey(ev) {
+      if (ev.key === "Escape") {
+        closeCommandPalette();
+      } else if (ev.key === "Enter") {
+        const firstBtn = document.querySelector("#cmdk-results button");
+        if (firstBtn) firstBtn.click();
+      }
+    }
+
+    function setStatusToast(msg) {
+      const el = document.getElementById("status-toast-text");
+      if (el) el.textContent = msg;
+    }
+
+    /**
+     * =========================================================================
+     * INITIALIZATION & GLOBAL KEYBOARD BINDINGS
+     * =========================================================================
+     */
+    window.addEventListener("keydown", (ev) => {
+      if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "k") {
+        ev.preventDefault();
+        openCommandPalette();
+        return;
+      }
+      if (ev.key === "Escape") {
+        closeCommandPalette();
+        return;
+      }
+      if (ev.altKey && !ev.ctrlKey && !ev.metaKey) {
+        const k = ev.key.toLowerCase();
+        const altTabMap = {
+          n: "npc40",
+          y: "synergy",
+          o: "ops",
+          g: "bot",
+          w: "map",
+          m: "sup",
+          p: "mob",
+          s: "sps",
+          d: "dgn",
+          b: "bkm",
+          f: "fin"
+        };
+        if (altTabMap[k]) {
+          ev.preventDefault();
+          setActiveTab(altTabMap[k]);
+        }
+      }
+    });
+
+    window.onload = function () {
+      loadDualStorage();
+
+      QBC_BUS.on("preflight:verified", () => {
+        renderFloatingGlassHud();
+      });
+
+      applyGlassSurfaceCss();
+      document.getElementById("floating-glass-hud").classList.toggle("hidden", !state.floatingGlassHud);
+      document.getElementById("side-glass-drawer").classList.toggle("translate-x-[115%]", !state.drawerOpen);
+
+      initThreeViewport();
+
+      renderLandmarkQuickBar();
+      renderViewInspector();
+      renderNpc40Tab();
+      renderSynergyTab();
+      renderNpcsTab();
+      renderFleetTab();
+      renderOpsTab();
+      renderBotTab();
+      renderFourLayerMap();
+      renderSupercomputerTab();
+      renderSponsorshipTab();
+      renderDiagnosticsTab();
+      renderBookmarksTab();
+      renderTourTab();
+
+      probeSupercomputerEndpointOnce();
+
+      QBC_BUS.emit("system:boot", {
+        release: RELEASE_VERSION,
+        demoModeLock: state.demoModeLock,
+        humanoidNpcs: state.npc40List.length,
+        synergyChains: (state.synergy.chains || []).length
+      });
+      setActiveTab(state.activeTab || "view");
+      runPreflightChecks();
+
+      requestAnimationFrame(animateWorldLoop);
+    };
+  </script>
+</body>
+</html>
+
