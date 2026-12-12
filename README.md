@@ -7282,3 +7282,112 @@ function draw(){
   // Animated supply packet along current stage
   const st = STAGES[stageIdx];
   const pA = pts[st.from
+    <!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#050914">
+<title>Quebec World V6 (v6.0.0-demo1) — Step 5 Glass Display & 3D Sector Prototype</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --glass-blur:18px;
+  --glass-opacity:0.74;
+  --glass-sheen:0.16;
+  --accent-primary:#38bdf8;
+  --accent-secondary:#34d399;
+  --accent-warn:#fbbf24;
+  --surface-bg:#050914;
+  --surface-card:rgba(10,18,36,var(--glass-opacity));
+  --surface-border:rgba(148,163,184,0.22);
+  --text-main:#f1f5f9;
+  --text-muted:#94a3b8;
+}
+*{box-sizing:border-box;font-family:'Inter',system-ui,-apple-system,BlinkMacSystemFont,sans-serif;}
+html,body{margin:0;padding:0;min-height:100vh;background-color:var(--surface-bg);color:var(--text-main);overflow-x:hidden;}
+.glass-panel{
+  position:relative;
+  background:var(--surface-card);
+  backdrop-filter:blur(var(--glass-blur)) saturate(155%);
+  -webkit-backdrop-filter:blur(var(--glass-blur)) saturate(155%);
+  border:1px solid var(--surface-border);
+  border-radius:1rem;
+  box-shadow:0 18px 40px -12px rgba(0,0,0,0.45),inset 0 1px 0 0 rgba(255,255,255,var(--glass-sheen));
+}
+.live-dot{animation:pulseDot 1.8s infinite;}
+@keyframes pulseDot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.82)}}
+.tab-btn.active{background:rgba(56,189,248,.22);border-color:rgba(56,189,248,.55);color:#e0f2fe;}
+.cam-preset-btn.active{background:rgba(52,211,153,.2);border-color:rgba(52,211,153,.5);color:#d1fae5;}
+#scene-host{position:relative;width:100%;height:340px;border-radius:.85rem;overflow:hidden;border:1px solid rgba(148,163,184,.2);background:#040811;}
+#scene-host canvas{width:100%;height:100%;display:block;}
+</style>
+</head>
+<body>
+<!-- Command Palette Modal -->
+<div id="cmdk-modal" class="fixed inset-0 z-50 hidden items-start justify-center bg-black/75 p-4 pt-16">
+  <div class="glass-panel w-full max-w-lg p-4">
+    <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-400/20">
+      <div class="flex items-center gap-2 flex-1">
+        <span class="text-xs font-mono px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-400/30">⌘K</span>
+        <input id="cmdk-input" type="text" placeholder="Search tabs, Finale tour, Demo Guard, Release Checklist, NPCs, Fleet..." class="w-full bg-transparent text-sm outline-none placeholder:opacity-50">
+      </div>
+      <button id="cmdk-close" type="button" class="text-xs px-2.5 py-1.5 rounded-lg border border-slate-400/25 hover:bg-white/10">ESC</button>
+    </div>
+    <div id="cmdk-results" class="mt-3 max-h-72 overflow-y-auto space-y-1.5 pr-1"></div>
+  </div>
+</div>
+
+<!-- Main Shell Container -->
+<div class="mx-auto max-w-[1520px] px-3 py-3 sm:px-5 sm:py-4 space-y-3 sm:space-y-4">
+  <header class="glass-panel px-3.5 py-3 sm:px-5 sm:py-3.5 space-y-3">
+    <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <span class="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-sky-500/20 border border-sky-400/40 text-sky-300 font-extrabold text-sm">Q6</span>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-sm sm:text-base font-extrabold tracking-tight">Quebec World V6</h1>
+            <span class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/35 font-semibold">v6.0.0-demo1</span>
+            <button id="topbar-demo-guard-btn" type="button" title="Toggle Pre-Publish Demo Mode Guard" class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40 hover:bg-amber-500/30 transition cursor-pointer">
+              <span class="h-1.5 w-1.5 rounded-full bg-amber-300 live-dot"></span>
+              <span id="topbar-guard-label">DEMO GUARD: ACTIVE</span>
+            </button>
+          </div>
+          <p class="text-[11px] text-slate-400">Step 5 Glass Display Dashboard & 3D Sector Prototype · Manual GitHub Commit Only · QBC_INTERNAL_DEMO isolated</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="cmdk-open" type="button" class="text-xs px-3 py-1.5 rounded-xl border border-slate-400/25 bg-white/5 hover:bg-white/10">⌘K Command Palette</button>
+        <nav class="flex flex-wrap items-center gap-1.5" aria-label="Workspace Tabs">
+          <button type="button" data-tab-btn="viewport" class="tab-btn active px-3 py-1.5 rounded-xl text-xs font-semibold border border-transparent hover:bg-white/10">3D Sector <span class="opacity-65 font-mono text-[10px]">Alt+1</span></button>
+          <button type="button" data-tab-btn="ops" class="tab-btn px-3 py-1.5 rounded-xl text-xs font-semibold border border-transparent hover:bg-white/10">Linked Ops Hub <span class="opacity-65 font-mono text-[10px]">Alt+O</span></button>
+          <button type="button" data-tab-btn="finale" class="tab-btn px-3 py-1.5 rounded-xl text-xs font-semibold border border-amber-400/30 bg-amber-500/10 text-amber-200 hover:bg-amber-500/20">Finale & Release Gate <span class="opacity-65 font-mono text-[10px]">Alt+F</span></button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <div class="grid grid-cols-1 xl:grid-cols-12 gap-3 sm:gap-4 items-start">
+    <section class="xl:col-span-7 glass-panel p-3.5 sm:p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 class="text-sm font-bold">Quebec World V6 — Live 3D Sector Viewport</h2>
+            <span class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-400/30" id="active-sector-badge">Sector: Old Quebec & Harbour</span>
+          </div>
+          <p class="text-[11px] text-slate-400">Drag to orbit · Scroll to zoom · Click any 3D hub/tower mesh for raycast selection</p>
+        </div>
+        <div class="flex items-center gap-1.5 text-[11px] font-mono">
+          <span class="px-2 py-1 rounded-lg bg-black/30 border border-slate-400/20" id="selection-readout">Target: None</span>
+          <span class="px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-400/30" id="fps-readout">60 FPS</span>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1.5">
+        <span class="text-[11px] text-slate-400 mr-1">Camera Framing:</span>
+        <button type="button" data-cam-preset="overview" class="cam-preset-btn active px-2.5 py-1 rounded-lg
