@@ -1583,4 +1583,74 @@ export function createDemoCommsAndGameSync(options = {}) {
     getGatewayStatus: () => wsStatus,
     subscribe
   };
+}export function mountDemoCommsToastWidget(commsController, options = {}) {
+  const container = options.container || document.body;
+  const existing = document.getElementById('qw-v6-toast-stack');
+  if (existing) existing.remove();
+
+  const stack = document.createElement('div');
+  stack.id = 'qw-v6-toast-stack';
+  stack.style.cssText = [
+    'position:fixed',
+    'right:12px',
+    'bottom:12px',
+    'z-index:99995',
+    'display:flex',
+    'flex-direction:column',
+    'gap:8px',
+    'max-width:340px',
+    'pointer-events:none',
+    'font-family:ui-sans-serif,system-ui,-apple-system,sans-serif'
+  ].join(';');
+  container.appendChild(stack);
+
+  function pushToast(title, body, tone = 'info') {
+    const toast = document.createElement('div');
+    const borderColor = tone === 'warn' ? '#f59e0b' : tone === 'ok' ? '#22c55e' : '#38bdf8';
+    toast.style.cssText = [
+      'background:rgba(15,23,42,0.94)',
+      'color:#f8fafc',
+      `border:1px solid ${borderColor}`,
+      'border-radius:8px',
+      'padding:10px 12px',
+      'font-size:12px',
+      'box-shadow:0 8px 24px rgba(0,0,0,0.35)'
+    ].join(';');
+    toast.innerHTML = `
+      <div style="font-weight:700;color:${borderColor};margin-bottom:2px;">${escapeHtml(title)}</div>
+      <div style="color:#cbd5e1;">${escapeHtml(body)}</div>
+    `;
+    stack.appendChild(toast);
+    setTimeout(() => toast.remove(), 4200);
+  }
+
+  const unsubscribe = commsController?.subscribe
+    ? commsController.subscribe((ev) => {
+        if (ev.type === 'comms_simulated') {
+          pushToast('Demo Comms (Simulated)', `${ev.detail.channel} → ${ev.detail.recipient}: ${ev.detail.message}`, 'ok');
+        } else if (ev.type === 'comms_blocked' || ev.type === 'game_sync_blocked') {
+          pushToast('Read-Only Sandbox Lock', `Action blocked (${ev.detail.reason}).`, 'warn');
+        } else if (ev.type === 'game_synced') {
+          pushToast('Indoor Game Sync', `${ev.detail.room} · ${ev.detail.action}`, 'info');
+        } else if (ev.type === 'gateway_status') {
+          pushToast('Gateway :8787', `Status: ${ev.status}`, ev.status === 'connected' ? 'ok' : 'info');
+        }
+      })
+    : () => {};
+
+  return {
+    pushToast,
+    unmount: () => {
+      unsubscribe();
+      stack.remove();
+    }
+  };
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
 }
