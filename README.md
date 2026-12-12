@@ -12350,3 +12350,76 @@ export function computeQuebecPayBusinessFee({
     SETTLEMENT_REMOVED: true
   };
 }
+export const QUEBEC_PAY_ZAR_FEE_RULES = Object.freeze({
+  currency: "ZAR",
+  acquiringBank: "Standard Bank",
+  entityRef: "K2026244798",
+  nonSettlementDemo: true,
+  tiers: {
+    MARKETPLACE_DELIVERY: {
+      label: "Marketplace Delivery (Bolt / Uber Eats / Mr D)",
+      pctRate: 0.01,      // 1.0%
+      fixedZar: 2.0,       // R2.00
+      smallOrderCapZar: 3.50
+    },
+    DIRECT_THIRD_PARTY_COURIER: {
+      label: "Direct Merchant + 3rd-Party Courier",
+      pctRate: 0.015,     // 1.5%
+      fixedZar: 2.5        // R2.50
+    },
+    DIRECT_ECOSYSTEM: {
+      label: "Direct Store / Standard Bank Rail",
+      pctRate: 0.012,     // 1.2%
+      fixedZar: 1.5,       // R1.50
+      maxFeeZar: 25.0
+    }
+  }
+});
+
+function roundZar(amount) {
+  return Math.round((Number(amount) + Number.EPSILON) * 100) / 100;
+}
+
+export function calculateQuebecPayPizzaOrder({
+  pizzaSubtotalZar = 150,
+  deliveryFeeZar = 25,
+  provider = "Bolt",
+  routeType = "MARKETPLACE_DELIVERY",
+  estimatedPlatformCommissionPct = null
+} = {}) {
+  const subtotal = Math.max(0, Number(pizzaSubtotalZar) || 0);
+  const delivery = Math.max(0, Number(deliveryFeeZar) || 0);
+  const grossOrderZar = roundZar(subtotal + delivery);
+
+  const tier =
+    QUEBEC_PAY_ZAR_FEE_RULES.tiers[routeType] ||
+    QUEBEC_PAY_ZAR_FEE_RULES.tiers.MARKETPLACE_DELIVERY;
+
+  let quebecPayFeeZar = roundZar(grossOrderZar * tier.pctRate + tier.fixedZar);
+  if (grossOrderZar < 120 && tier.smallOrderCapZar) {
+    quebecPayFeeZar = Math.min(quebecPayFeeZar, tier.smallOrderCapZar);
+  }
+  if (tier.maxFeeZar) {
+    quebecPayFeeZar = Math.min(quebecPayFeeZar, tier.maxFeeZar);
+  }
+
+  const indicativePartnerShareZar =
+    typeof estimatedPlatformCommissionPct === "number"
+      ? roundZar(subtotal * estimatedPlatformCommissionPct)
+      : null;
+
+  return {
+    currency: "ZAR",
+    rail: "Standard Bank (ZAR)",
+    provider,
+    routeType,
+    tierLabel: tier.label,
+    pizzaSubtotalZar: roundZar(subtotal),
+    deliveryFeeZar: roundZar(delivery),
+    grossOrderZar,
+    quebecPayFeeZar,
+    indicativePartnerShareZar,
+    DISABLED_NON_SETTLEMENT: true,
+    SETTLEMENT_REMOVED: true
+  };
+}
