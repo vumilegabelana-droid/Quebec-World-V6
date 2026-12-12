@@ -2969,3 +2969,310 @@ export function attachNextStageInteractions({
     })
   };
 }
+/**
+ * Mounts a compact HUD & control bar wired to universeController and nextStageInteractions.
+ */
+export function mountUniverseHudBar({
+  universeController,
+  nextStage = null,
+  container = document.body
+} = {}) {
+  if (!universeController || !container) return null;
+
+  const styleId = 'qw-v6-universe-hud-styles';
+  if (!document.getElementById(styleId)) {
+    const style = document.createElement('style');
+    style.id = styleId;
+    style.textContent = `
+      #qwUniverseHud {
+        position: fixed;
+        right: 12px;
+        bottom: 12px;
+        z-index: 40;
+        width: min(360px, calc(100vw - 24px));
+        background: rgba(15, 23, 42, 0.88);
+        color: #f8fafc;
+        border: 1px solid rgba(148, 163, 184, 0.35);
+        border-radius: 12px;
+        padding: 10px 12px;
+        font-family: system-ui, -apple-system, sans-serif;
+        font-size: 12px;
+        backdrop-filter: blur(8px);
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4);
+      }
+      #qwUniverseHud .hud-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 8px;
+      }
+      #qwUniverseHud .hud-title {
+        font-weight: 700;
+        font-size: 12px;
+        letter-spacing: 0.03em;
+        color: #38bdf8;
+      }
+      #qwUniverseHud .hud-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 6px;
+      }
+      #qwUniverseHud select, #qwUniverseHud button {
+        background: #1e293b;
+        color: #f8fafc;
+        border: 1px solid #475569;
+        border-radius: 7px;
+        padding: 5px 8px;
+        font-size: 11px;
+        cursor: pointer;
+      }
+      #qwUniverseHud button:hover {
+        background: #334155;
+      }
+      #qwUniverseHud .hud-meta {
+        font-size: 11px;
+        line-height: 1.4;
+        color: #cbd5e1;
+      }
+      #qwUniverseHud.collapsed .hud-body {
+        display: none;
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  const root = document.createElement('div');
+  root.id = 'qwUniverseHud';
+  root.innerHTML = `
+    <div class="hud-top">
+      <span class="hud-title">QW-V6 · 7P / 4V / 4R / RD19</span>
+      <button type="button" id="qwHudToggleBtn">Minimize</button>
+    </div>
+    <div class="hud-body">
+      <div class="hud-meta" id="qwHudStatus">Loading universe state...</div>
+      <div class="hud-row">
+        <button type="button" id="qwPrevPlanetBtn">◀ Planet</button>
+        <button type="button" id="qwNextPlanetBtn">Planet ▶</button>
+        <button type="button" id="qwCutawayBtn">Cutaway: OFF</button>
+      </div>
+      <div class="hud-row">
+        <select id="qwVehicleSelect" aria-label="Select Vehicle"></select>
+        <button type="button" id="qwBoardBtn">Board</button>
+        <button type="button" id="qwExitBtn">Exit</button>
+      </div>
+      <div class="hud-row">
+        <select id="qwRocketSelect" aria-label="Select Rocket"></select>
+        <button type="button" id="qwRocketPulseBtn">Launch / Pad</button>
+      </div>
+    </div>
+  `;
+  container.appendChild(root);
+
+  const statusEl = root.querySelector('#qwHudStatus');
+  const vehSelect = root.querySelector('#qwVehicleSelect');
+  const rktSelect = root.querySelector('#qwRocketSelect');
+  const cutawayBtn = root.querySelector('#qwCutawayBtn');
+
+  let currentPlanetIdx = 0;
+  let cutawayOn = false;
+
+  const initState = universeController.getState();
+  for (const v of initState.vehicles || []) {
+    const opt = document.createElement('option');
+    opt.value = v.id;
+    opt.textContent = `${v.id} · ${v.name}`;
+    vehSelect.appendChild(opt);
+  }
+  for (const r of initState.rockets || []) {
+    const opt = document.createElement('option');
+    opt.value = r.id;
+    opt.textContent = `${r.id} · ${r.name}`;
+    rktSelect.appendChild(opt);
+  }
+
+  function refreshStatus() {
+    const st = universeController.getState();
+    const p = st.planet;
+    statusEl.textContent = `${p.id} (${p.gravityG}g) · Hub: ${st.activeHub} [${st.activeShift}] · Rot #${st.rotationIndex} · RD19 Active`;
+  }
+
+  root.querySelector('#qwHudToggleBtn').addEventListener('click', (e) => {
+    root.classList.toggle('collapsed');
+    e.target.textContent = root.classList.contains('collapsed') ? 'Expand' : 'Minimize';
+  });
+
+  root.querySelector('#qwPrevPlanetBtn').addEventListener('click', () => {
+    currentPlanetIdx = (currentPlanetIdx + 6) % 7;
+    universeController.setPlanet(currentPlanetIdx);
+    refreshStatus();
+  });
+
+  root.querySelector('#qwNextPlanetBtn').addEventListener('click', () => {
+    currentPlanetIdx = (currentPlanetIdx + 1) % 7;
+    universeController.setPlanet(currentPlanetIdx);
+    refreshStatus();
+  });
+
+  cutawayBtn.addEventListener('click', () => {
+    cutawayOn = !cutawayOn;
+    universeController.setCutaway(cutawayOn);
+    cutawayBtn.textContent = `Cutaway: ${cutawayOn ? 'ON' : 'OFF'}`;
+  });
+
+  root.querySelector('#qwBoardBtn').addEventListener('click', () => {
+    const target =
+      window.__jhbActiveVehicle ||
+      (window.__jhbCityObjects || []).find((o) => o.name?.includes('VEHICLE') || o.name?.includes('RIG'));
+    nextStage?.requestBoard?.(target, { vehicleId: vehSelect.value });
+  });
+
+  root.querySelector('#qwExitBtn').addEventListener('click', () => {
+    nextStage?.requestExit?.();
+  });
+
+  root.querySelector('#qwRocketPulseBtn').addEventListener('click', () => {
+    nextStage?.triggerRocketPulse?.(rktSelect.value);
+    refreshStatus();
+  });
+
+  const intervalId = window.setInterval(refreshStatus, 500);
+  refreshStatus();
+
+  return {
+    root,
+    refreshStatus,
+    destroy() {
+      window.clearInterval(intervalId);
+      root.remove();
+    }
+  };
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ctrqnsportation — Quebec World V6 Manual Push Bundle</title>
+  <style>
+    :root {
+      --bg: #070c16;
+      --panel: rgba(15, 23, 42, 0.9);
+      --border: rgba(148, 163, 184, 0.25);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #f59e0b;
+      --ok: #10b981;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      overflow: hidden;
+    }
+    #sceneCanvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+    .hud-top {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      z-index: 30;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .hud-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      pointer-events: auto;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 10px;
+      backdrop-filter: blur(8px);
+    }
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    .badge.warn {
+      background: rgba(245, 158, 11, 0.15);
+      color: var(--accent-2);
+      border-color: rgba(245, 158, 11, 0.35);
+    }
+    button, select, input {
+      background: #1e293b;
+      color: var(--text);
+      border: 1px solid #475569;
+      border-radius: 7px;
+      padding: 5px 9px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    input[type="text"] {
+      background: #090e1a;
+      cursor: text;
+    }
+    button:hover { background: #334155; }
+    .hud-bottom {
+      position: fixed;
+      left: 12px;
+      bottom: 12px;
+      z-index: 30;
+      width: min(440px, calc(100vw - 24px));
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      backdrop-filter: blur(8px);
+      font-size: 11px;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .log-box {
+      margin-top: 8px;
+      max-height: 110px;
+      overflow-y: auto;
+      background: #090e1a;
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10px;
+      color: #cbd5e1;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="sceneCanvas"></canvas>
+
+  <div class="hud-top">
+    <div class="hud-group">
+      <span class="badge">QW-V6 · MANUAL PUSH BUNDLE</span>
+      <span id="inputBadge" class="badge warn">INPUT: KEYBOARD</span>
+      <span id="lanBadge" class="badge">LAN:
