@@ -12118,3 +12118,81 @@ export function buildQbcFxGlobalTaxRecord({
     }
   };
 }
+export const QUEBEC_PAY_PRICING_TIERS = Object.freeze({
+  FOOD_MARKETPLACE: {
+    id: "FOOD_MARKETPLACE",
+    name: "Food + Marketplace Delivery (Uber Eats / Mr D / Bolt)",
+    pct: 0.01,
+    flatZar: 2.0,
+    under120CapZar: 3.5,
+    maxZar: null
+  },
+  DIRECT_COURIER: {
+    id: "DIRECT_COURIER",
+    name: "Direct Merchant + 3rd-Party Courier",
+    pct: 0.015,
+    flatZar: 2.5,
+    under120CapZar: null,
+    maxZar: null
+  },
+  RETAIL_COMMERCE: {
+    id: "RETAIL_COMMERCE",
+    name: "Retail, Fashion & Merchant Goods",
+    pct: 0.015,
+    flatZar: 2.0,
+    under120CapZar: null,
+    maxZar: 35.0
+  },
+  B2B_INDUSTRIAL: {
+    id: "B2B_INDUSTRIAL",
+    name: "B2B, Commodities, Logistics & Microgrid",
+    pct: 0.0075,
+    flatZar: 5.0,
+    under120CapZar: null,
+    maxZar: 250.0
+  },
+  SUBSCRIPTION: {
+    id: "SUBSCRIPTION",
+    name: "Recurring Subscription / Pass",
+    pct: 0.01,
+    flatZar: 0.0,
+    under120CapZar: null,
+    maxZar: null
+  },
+  DEMO_SANDBOX: {
+    id: "DEMO_SANDBOX",
+    name: "Non-Settlement Demo / Schools Sandbox",
+    pct: 0.0,
+    flatZar: 0.0,
+    under120CapZar: null,
+    maxZar: 0.0
+  }
+});
+
+function roundZar(value) {
+  return Math.round((Number(value) + Number.EPSILON) * 100) / 100;
+}
+
+export function quoteQuebecPayZar(tierId, orderAmountZar) {
+  const amount = Math.max(0, Number(orderAmountZar) || 0);
+  const tier = QUEBEC_PAY_PRICING_TIERS[tierId] || QUEBEC_PAY_PRICING_TIERS.FOOD_MARKETPLACE;
+
+  let feeZar = roundZar(amount * tier.pct + tier.flatZar);
+  if (amount < 120 && typeof tier.under120CapZar === "number") {
+    feeZar = Math.min(feeZar, tier.under120CapZar);
+  }
+  if (typeof tier.maxZar === "number") {
+    feeZar = Math.min(feeZar, tier.maxZar);
+  }
+
+  return {
+    tierId: tier.id,
+    tierName: tier.name,
+    currency: "ZAR",
+    rail: "Standard Bank (ZAR)",
+    orderAmountZar: roundZar(amount),
+    quebecPayFeeZar: feeZar,
+    DISABLED_NON_SETTLEMENT: true,
+    SETTLEMENT_REMOVED: true
+  };
+}
