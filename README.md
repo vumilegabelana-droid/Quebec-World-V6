@@ -6197,3 +6197,294 @@ export function createV6SimulatedAiAdvisor({
     }
   };
 }
+// Manual copy-paste ES module for Quebec World V6 Google Drive Master Inbox Connector
+// Supports any document format (Word/.docx, Excel/.xlsx, CSV, PDF, Markdown, TXT, Google Docs/Sheets)
+// when enqueueing, flushing & exporting Master Inbox records under Entity K2026244798
+// (operating_demo), while keeping readOnlySandbox & non-production guardrails intact.
+// Entity: K2026244798 | Founder & Virtual Landlord: Vumile Vincent Gabelana | Mode: operating_demo
+
+export const SUPPORTED_MASTER_INBOX_FORMATS = Object.freeze([
+  { format: "json", ext: ".json", mimeType: "application/json", label: "JSON Bundle" },
+  { format: "csv", ext: ".csv", mimeType: "text/csv", label: "Excel / Spreadsheet CSV" },
+  { format: "xlsx", ext: ".xlsx", mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", label: "Excel Workbook (.xlsx)" },
+  { format: "docx", ext: ".docx", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", label: "Word Document (.docx)" },
+  { format: "pdf", ext: ".pdf", mimeType: "application/pdf", label: "PDF Document" },
+  { format: "md", ext: ".md", mimeType: "text/markdown", label: "Markdown (.md)" },
+  { format: "txt", ext: ".txt", mimeType: "text/plain", label: "Plain Text (.txt)" },
+  { format: "gdoc", ext: ".gdoc", mimeType: "application/vnd.google-apps.document", label: "Google Doc" },
+  { format: "gsheet", ext: ".gsheet", mimeType: "application/vnd.google-apps.spreadsheet", label: "Google Sheet" }
+]);
+
+function normalizeFormat(fmt) {
+  const clean = String(fmt || "json").trim().toLowerCase().replace(/^\./, "");
+  return SUPPORTED_MASTER_INBOX_FORMATS.find((f) => f.format === clean) || {
+    format: clean || "custom",
+    ext: clean ? `.${clean}` : ".bin",
+    mimeType: "application/octet-stream",
+    label: `Custom (${clean || "format"})`
+  };
+}
+
+function escapeCsvCell(val) {
+  const s = String(val ?? "");
+  if (/[",\n\r]/.test(s)) {
+    return `"${s.replace(/"/g, '""')}"`;
+  }
+  return s;
+}
+
+export function createDriveMasterInboxConnector({
+  entity = "K2026244798",
+  founderName = "Vumile Vincent Gabelana",
+  releaseMode = "operating_demo",
+  readOnlySandbox = false,
+  inboxConfig = null,
+  driveAdapter = null,
+  socket = null,
+  onSynced = null
+} = {}) {
+  const defaultConfig = {
+    driveTargetName: "Quebec World V6 Master Inbox",
+    folderPath: "Quebec World V6 / Master Workspace / Master Inbox",
+    fileId: null,
+    webViewLink: null,
+    defaultFormat: "json",
+    syncChannel: "simulated_demo_inbox_bridge"
+  };
+
+  let target = {
+    ...defaultConfig,
+    ...(inboxConfig && typeof inboxConfig === "object" ? inboxConfig : {}),
+    entity,
+    founderName,
+    releaseMode
+  };
+
+  const outboxQueue = [];
+  const syncedReceipts = [];
+
+  function buildInboxRecord(packet = {}, sourceDomain = "simulated_ai_advisor", documentFormat = null) {
+    const fmtSpec = normalizeFormat(documentFormat || target.defaultFormat || "json");
+    return {
+      recordId: `GMINB-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 5).toUpperCase()}`,
+      entity,
+      founderName,
+      releaseMode,
+      liveLaunchEnabled: false,
+      productionApproved: false,
+      simulatedOnly: true,
+      sourceDomain,
+      documentFormat: fmtSpec.format,
+      fileExtension: fmtSpec.ext,
+      mimeType: fmtSpec.mimeType,
+      formatLabel: fmtSpec.label,
+      driveTargetName: target.driveTargetName,
+      folderPath: target.folderPath,
+      fileId: target.fileId || null,
+      advisoryId: packet?.id || null,
+      severity: packet?.severity || "nominal",
+      summary: packet?.summary || "",
+      recommendations: Array.isArray(packet?.recommendations) ? packet.recommendations.slice() : [],
+      timestamp: new Date().toISOString()
+    };
+  }
+
+  function renderCsvFromRecords(records) {
+    const headers = [
+      "recordId",
+      "entity",
+      "releaseMode",
+      "sourceDomain",
+      "documentFormat",
+      "advisoryId",
+      "severity",
+      "summary",
+      "recommendations",
+      "timestamp"
+    ];
+    const rows = (records || []).map((r) => [
+      r.recordId,
+      r.entity,
+      r.releaseMode,
+      r.sourceDomain,
+      r.documentFormat,
+      r.advisoryId,
+      r.severity,
+      r.summary,
+      (r.recommendations || []).join(" | "),
+      r.timestamp
+    ].map(escapeCsvCell).join(","));
+    return [headers.join(","), ...rows].join("\n");
+  }
+
+  function renderTextOrMarkdownFromRecords(records, asMarkdown = false) {
+    const title = asMarkdown
+      ? `# Quebec World V6 Master Inbox (${entity})`
+      : `QUEBEC WORLD V6 MASTER INBOX (${entity})`;
+    const lines = [
+      title,
+      `Founder: ${founderName} | Mode: ${releaseMode} | Live Launch: false | Production Approved: false`,
+      ""
+    ];
+    for (const r of records || []) {
+      lines.push(
+        asMarkdown
+          ? `- **${r.recordId}** [${r.documentFormat}] (${r.severity}) — ${r.summary}`
+          : `${r.recordId} [${r.documentFormat}] (${r.severity}) — ${r.summary}`
+      );
+      for (const rec of r.recommendations || []) {
+        lines.push(asMarkdown ? `  - ${rec}` : `  * ${rec}`);
+      }
+    }
+    return lines.join("\n");
+  }
+
+  async function flushToMasterInbox({ format = null } = {}) {
+    if (readOnlySandbox) {
+      return { ok: false, reason: "read_only_learner_sandbox_blocked", pendingCount: outboxQueue.length };
+    }
+    if (!outboxQueue.length) {
+      return { ok: true, flushedCount: 0, receipt: null };
+    }
+
+    const fmtSpec = normalizeFormat(format || target.defaultFormat || "json");
+    const batch = outboxQueue.splice(0, outboxQueue.length).map((rec) => ({
+      ...rec,
+      documentFormat: fmtSpec.format,
+      fileExtension: fmtSpec.ext,
+      mimeType: fmtSpec.mimeType,
+      formatLabel: fmtSpec.label
+    }));
+
+    let adapterResult = null;
+    if (driveAdapter && typeof driveAdapter.appendMasterInboxRecords === "function") {
+      adapterResult = await driveAdapter.appendMasterInboxRecords({
+        target,
+        format: fmtSpec,
+        records: batch
+      });
+    }
+
+    if (socket && socket.readyState === 1) {
+      socket.send(JSON.stringify({
+        entity,
+        command: "drive_master_inbox_sync",
+        payload: {
+          target,
+          format: fmtSpec,
+          records: batch
+        }
+      }));
+    }
+
+    const receipt = {
+      receiptId: `INBR-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 5).toUpperCase()}`,
+      entity,
+      releaseMode,
+      driveTargetName: target.driveTargetName,
+      folderPath: target.folderPath,
+      documentFormat: fmtSpec.format,
+      fileExtension: fmtSpec.ext,
+      mimeType: fmtSpec.mimeType,
+      flushedCount: batch.length,
+      records: batch,
+      adapterResult,
+      syncedAt: new Date().toISOString()
+    };
+
+    syncedReceipts.unshift(receipt);
+    if (syncedReceipts.length > 100) syncedReceipts.pop();
+
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("quebec:drive-master-inbox-synced", { detail: receipt }));
+    }
+    if (typeof onSynced === "function") {
+      onSynced(receipt);
+    }
+
+    return { ok: true, flushedCount: batch.length, receipt };
+  }
+
+  return {
+    getSupportedFormats: () => SUPPORTED_MASTER_INBOX_FORMATS.slice(),
+    getTarget: () => ({ ...target }),
+    getOutboxQueue: () => outboxQueue.slice(),
+    getSyncedReceipts: () => syncedReceipts.slice(),
+
+    configureMasterInbox(patch = {}) {
+      if (readOnlySandbox) {
+        return { ok: false, reason: "read_only_learner_sandbox_blocked" };
+      }
+      const nextFmt = patch.defaultFormat ? normalizeFormat(patch.defaultFormat).format : target.defaultFormat;
+      target = {
+        ...target,
+        driveTargetName: typeof patch.driveTargetName === "string" && patch.driveTargetName.trim()
+          ? patch.driveTargetName.trim()
+          : target.driveTargetName,
+        folderPath: typeof patch.folderPath === "string" && patch.folderPath.trim()
+          ? patch.folderPath.trim()
+          : target.folderPath,
+        fileId: patch.fileId !== undefined ? patch.fileId : target.fileId,
+        webViewLink: patch.webViewLink !== undefined ? patch.webViewLink : target.webViewLink,
+        defaultFormat: nextFmt,
+        syncChannel: typeof patch.syncChannel === "string" && patch.syncChannel.trim()
+          ? patch.syncChannel.trim()
+          : target.syncChannel
+      };
+      return { ok: true, target: { ...target } };
+    },
+
+    enqueueAdvisory(packet, sourceDomain = "simulated_ai_advisor", documentFormat = null) {
+      if (readOnlySandbox) {
+        return { ok: false, reason: "read_only_learner_sandbox_blocked" };
+      }
+      const record = buildInboxRecord(packet, sourceDomain, documentFormat);
+      outboxQueue.unshift(record);
+      if (outboxQueue.length > 200) outboxQueue.pop();
+      return { ok: true, record, pendingCount: outboxQueue.length };
+    },
+
+    flushToMasterInbox,
+
+    exportSnapshot({ format = null } = {}) {
+      const fmtSpec = normalizeFormat(format || target.defaultFormat || "json");
+      const allRecords = [
+        ...outboxQueue,
+        ...syncedReceipts.flatMap((r) => r.records || [])
+      ];
+
+      if (fmtSpec.format === "csv") {
+        return { format: "csv", mimeType: fmtSpec.mimeType, content: renderCsvFromRecords(allRecords) };
+      }
+      if (fmtSpec.format === "md") {
+        return { format: "md", mimeType: fmtSpec.mimeType, content: renderTextOrMarkdownFromRecords(allRecords, true) };
+      }
+      if (fmtSpec.format === "txt") {
+        return { format: "txt", mimeType: fmtSpec.mimeType, content: renderTextOrMarkdownFromRecords(allRecords, false) };
+      }
+
+      return {
+        format: fmtSpec.format,
+        fileExtension: fmtSpec.ext,
+        mimeType: fmtSpec.mimeType,
+        content: JSON.stringify({
+          entity,
+          founderName,
+          releaseMode,
+          liveLaunchEnabled: false,
+          productionApproved: false,
+          simulatedOnly: true,
+          target,
+          exportFormat: fmtSpec,
+          pendingCount: outboxQueue.length,
+          pendingQueue: outboxQueue,
+          syncedReceipts
+        }, null, 2)
+      };
+    },
+
+    exportJsonSnapshot() {
+      return this.exportSnapshot({ format: "json" }).content;
+    }
+  };
+}
