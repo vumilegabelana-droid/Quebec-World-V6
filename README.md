@@ -4684,3 +4684,228 @@ export function createV6AnimalsPrototype({
     }
   };
 }
+// Manual copy-paste ES module prototype for Quebec World V6 3D Layout & Profile Customization
+// Models world-scoped 3D layout anchors/landmarks & prop placements across Jozi, Jupiter,
+// 54 Island, 10 Island & Founders Island, alongside founder/user profile customization with
+// strict read-only learner sandbox guards & :8787 bridge telemetry under operating_demo.
+// Entity: K2026244798 | Founder & Virtual Landlord: Vumile Vincent Gabelana | Mode: operating_demo
+
+export const WORLD_3D_LAYOUT_ANCHORS = Object.freeze({
+  jozi: Object.freeze([
+    { anchorId: "JOZI-ANC-CBD", label: "Johannesburg CBD Core", category: "district_hub", coords: { x: 0, y: 0, z: 0 }, yawDeg: 0 },
+    { anchorId: "JOZI-ANC-SANDTON", label: "Sandton Tower & Bay", category: "district_hub", coords: { x: 48, y: 2, z: -36 }, yawDeg: 25 },
+    { anchorId: "JOZI-ANC-GLENDALE", label: "Glendale Reserve & Creek", category: "habitat_zone", coords: { x: -54, y: 0, z: 28 }, yawDeg: -40 },
+    { anchorId: "JOZI-ANC-PTA-BAYS", label: "Pretoria Bays Dock", category: "transport_bay", coords: { x: 22, y: 0, z: 64 }, yawDeg: 90 }
+  ]),
+  jupiter: Object.freeze([
+    { anchorId: "JUP-ANC-CORE", label: "Jupiter Core Platform", category: "rd_bay", coords: { x: 0, y: 16, z: 0 }, yawDeg: 0 },
+    { anchorId: "JUP-ANC-RD11", label: "RD11 Microgrid & Cooling Bay", category: "energy_node", coords: { x: -32, y: 14, z: -18 }, yawDeg: 45 },
+    { anchorId: "JUP-ANC-RD19", label: "RD19 Orbital Telemetry Ring", category: "telemetry_node", coords: { x: 34, y: 20, z: 16 }, yawDeg: -60 }
+  ]),
+  islands_54: Object.freeze([
+    { anchorId: "ISL54-ANC-RING", label: "54 Island Supercomputer Ring", category: "compute_island", coords: { x: 0, y: 6, z: 0 }, yawDeg: 0 },
+    { anchorId: "ISL54-ANC-RIVERGUARD", label: "RiverGuard AI Boom Station", category: "env_robotics", coords: { x: -30, y: 1, z: 24 }, yawDeg: 115 }
+  ]),
+  islands_10: Object.freeze([
+    { anchorId: "ISL10-ANC-DOCK", label: "10 Island OceanSort Pier", category: "env_robotics", coords: { x: 12, y: 1, z: -20 }, yawDeg: 30 },
+    { anchorId: "ISL10-ANC-SOLAR", label: "10 Island Solar-Mesh Array", category: "solar_wifi_node", coords: { x: -20, y: 3, z: 18 }, yawDeg: -75 }
+  ]),
+  founders_island: Object.freeze([
+    { anchorId: "FND-ANC-CITADEL", label: "Founder Command Citadel", category: "command_hub", coords: { x: 0, y: 12, z: 0 }, yawDeg: 0 },
+    { anchorId: "FND-ANC-UPLINK", label: "Quad-World Uplink Pier", category: "uplink_hub", coords: { x: 28, y: 4, z: -14 }, yawDeg: -35 }
+  ])
+});
+
+export function createV6LayoutAndProfilePrototype({
+  entity = "K2026244798",
+  founderName = "Vumile Vincent Gabelana",
+  releaseMode = "operating_demo",
+  readOnlySandbox = false,
+  socket = null,
+  onTelemetry = null
+} = {}) {
+  let activeWorld = "jozi";
+  let cameraPreset = {
+    mode: "orbit_3d_sim",
+    distance: 45,
+    elevationDeg: 28,
+    target: { x: 0, y: 2, z: 0 }
+  };
+
+  let placements = WORLD_3D_LAYOUT_ANCHORS.jozi.map((a) => ({
+    ...a,
+    world: "jozi",
+    coords: { ...a.coords },
+    scale: 1,
+    locked: true
+  }));
+
+  let profile = {
+    entity,
+    displayName: founderName,
+    roleTitle: "CEO, Founder & Virtual Landlord",
+    scopeFocus: "3D Architecture & 3D Testing Sign-Off",
+    avatarStyle: "architect_command_sim",
+    themeAccent: "#d6b36a",
+    hudDensity: "mobile_compact",
+    wardrobeRequiresPurchaseFirst: true,
+    wardrobeNamingMode: "custom_ai_brand",
+    equippedAiBrandItem: null,
+    simulatedOnly: true
+  };
+
+  const telemetryLog = [];
+
+  function cloneState() {
+    return {
+      entity,
+      releaseMode,
+      liveLaunchEnabled: false,
+      readOnlySandbox,
+      activeWorld,
+      cameraPreset: { ...cameraPreset, target: { ...cameraPreset.target } },
+      placements: placements.map((p) => ({ ...p, coords: { ...p.coords } })),
+      profile: { ...profile }
+    };
+  }
+
+  function emitTelemetry(kind, reason, payload) {
+    const packet = {
+      id: `LAYP-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 5).toUpperCase()}`,
+      entity,
+      releaseMode,
+      simulatedOnly: true,
+      kind,
+      reason,
+      payload,
+      timestamp: new Date().toISOString()
+    };
+
+    telemetryLog.unshift(packet);
+    if (telemetryLog.length > 100) telemetryLog.pop();
+
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("quebec:layout-profile-telemetry", { detail: packet }));
+    }
+    if (typeof onTelemetry === "function") {
+      onTelemetry(packet);
+    }
+    if (!readOnlySandbox && socket && socket.readyState === 1) {
+      socket.send(JSON.stringify({
+        entity,
+        command: "layout_profile_telemetry",
+        payload: packet
+      }));
+    }
+
+    return packet;
+  }
+
+  return {
+    getState: cloneState,
+    getAnchors: () => WORLD_3D_LAYOUT_ANCHORS,
+    getTelemetryLog: () => telemetryLog.slice(),
+
+    setWorldLayout(worldKey) {
+      const anchors = WORLD_3D_LAYOUT_ANCHORS[worldKey];
+      if (!anchors) {
+        return { ok: false, reason: "unknown_3d_layout_world" };
+      }
+      activeWorld = worldKey;
+      placements = anchors.map((a) => ({
+        ...a,
+        world: worldKey,
+        coords: { ...a.coords },
+        scale: 1,
+        locked: true
+      }));
+      cameraPreset.target = { ...anchors[0].coords };
+      const packet = emitTelemetry("layout", "world_layout_loaded", {
+        activeWorld,
+        anchorCount: placements.length
+      });
+      return { ok: true, packet };
+    },
+
+    updatePlacement({ anchorId, coords, yawDeg, scale } = {}) {
+      if (readOnlySandbox) {
+        return { ok: false, reason: "read_only_learner_sandbox_blocked" };
+      }
+      const item = placements.find((p) => p.anchorId === anchorId);
+      if (!item) {
+        return { ok: false, reason: "anchor_not_found" };
+      }
+      if (coords && typeof coords === "object") {
+        item.coords = {
+          x: typeof coords.x === "number" && Number.isFinite(coords.x) ? Number(coords.x.toFixed(2)) : item.coords.x,
+          y: typeof coords.y === "number" && Number.isFinite(coords.y) ? Number(coords.y.toFixed(2)) : item.coords.y,
+          z: typeof coords.z === "number" && Number.isFinite(coords.z) ? Number(coords.z.toFixed(2)) : item.coords.z
+        };
+      }
+      if (typeof yawDeg === "number" && Number.isFinite(yawDeg)) {
+        item.yawDeg = ((Math.round(yawDeg) % 360) + 360) % 360;
+      }
+      if (typeof scale === "number" && Number.isFinite(scale)) {
+        item.scale = Math.max(0.25, Math.min(5, Number(scale.toFixed(2))));
+      }
+      item.locked = false;
+      const packet = emitTelemetry("layout", "placement_updated", { item: { ...item, coords: { ...item.coords } } });
+      return { ok: true, packet };
+    },
+
+    setCameraPreset(patch = {}) {
+      cameraPreset = {
+        ...cameraPreset,
+        mode: typeof patch.mode === "string" && patch.mode.trim() ? patch.mode.trim() : cameraPreset.mode,
+        distance: typeof patch.distance === "number" && Number.isFinite(patch.distance)
+          ? Math.max(5, Math.min(300, Number(patch.distance.toFixed(1))))
+          : cameraPreset.distance,
+        elevationDeg: typeof patch.elevationDeg === "number" && Number.isFinite(patch.elevationDeg)
+          ? Math.max(-85, Math.min(85, Math.round(patch.elevationDeg)))
+          : cameraPreset.elevationDeg,
+        target: patch.target && typeof patch.target === "object"
+          ? {
+              x: typeof patch.target.x === "number" ? patch.target.x : cameraPreset.target.x,
+              y: typeof patch.target.y === "number" ? patch.target.y : cameraPreset.target.y,
+              z: typeof patch.target.z === "number" ? patch.target.z : cameraPreset.target.z
+            }
+          : { ...cameraPreset.target }
+      };
+      const packet = emitTelemetry("layout", "camera_preset_updated", { cameraPreset: { ...cameraPreset } });
+      return { ok: true, packet };
+    },
+
+    updateProfile(patch = {}) {
+      if (readOnlySandbox) {
+        return { ok: false, reason: "read_only_learner_sandbox_blocked" };
+      }
+      if (typeof patch.displayName === "string" && patch.displayName.trim()) {
+        profile.displayName = patch.displayName.trim();
+      }
+      if (typeof patch.avatarStyle === "string" && patch.avatarStyle.trim()) {
+        profile.avatarStyle = patch.avatarStyle.trim();
+      }
+      if (typeof patch.themeAccent === "string" && patch.themeAccent.trim()) {
+        profile.themeAccent = patch.themeAccent.trim();
+      }
+      if (typeof patch.hudDensity === "string" && patch.hudDensity.trim()) {
+        profile.hudDensity = patch.hudDensity.trim();
+      }
+      if (patch.equippedAiBrandItem && typeof patch.equippedAiBrandItem === "object") {
+        const purchased = Boolean(patch.equippedAiBrandItem.purchased);
+        const brandName = String(patch.equippedAiBrandItem.brandName || "").trim();
+        if (!purchased || !brandName) {
+          return { ok: false, reason: "wardrobe_requires_purchase_and_custom_ai_brand_name" };
+        }
+        profile.equippedAiBrandItem = {
+          itemId: String(patch.equippedAiBrandItem.itemId || `AIW-${Date.now().toString(36).toUpperCase()}`),
+          brandName,
+          purchased: true,
+          namingMode: "custom_ai_brand"
+        };
+      }
+      const packet = emitTelemetry("profile", "profile_updated", { profile: { ...profile } });
+      return { ok: true, packet };
+    }
+  };
+}
