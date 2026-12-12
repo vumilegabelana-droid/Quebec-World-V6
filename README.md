@@ -9245,4 +9245,68 @@ export function createBayReceiptSyncController({
     buildClampedMfgrReceipt
   };
 }
+  const BASE_URL = process.env.LAN_GATEWAY_URL || 'http://127.0.0.1:8787';
+
+async function postJson(path, body, idempotencyKey) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (idempotencyKey) headers['Idempotency-Key'] = idempotencyKey;
+
+  const res = await fetch(`${BASE_URL}${path}`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(body)
+  });
+  const text = await res.text();
+  let json = null;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    json = { raw: text };
+  }
+  return { status: res.status, ok: res.ok, json };
+}
+
+async function runVerification() {
+  console.log('1. Checking /api/v1/world/health ...');
+  const healthRes = await fetch(`${BASE_URL}/api/v1/world/health`);
+  console.log('Health status:', healthRes.status, await healthRes.text());
+
+  console.log('2. Verifying snapshot coordinate echo ...');
+  const snapKey = `SNAP-VERIFY-${Date.now()}`;
+  const snapRes = await postJson(
+    '/api/v1/city/snapshot',
+    {
+      playerId: 'PLAYER-TEST-01',
+      reason: 'VERIFY_SNAPSHOT_COORDS',
+      position: { x: 24.5, y: 0.25, z: -12.0, yaw: 1.57 }
+    },
+    snapKey
+  );
+  console.log('Snapshot response:', snapRes.status, snapRes.json);
+
+  console.log('3. Testing idempotent POST /api/v1/vehicles/mint-receipt ...');
+  const mintKey = `MINT-VERIFY-${Date.now()}`;
+  const mintPayload = {
+    playerId: 'PLAYER-BUYER',
+    receiptId: process.env.TEST_RECEIPT_ID || 'QW-V6-MFGR-20261207-00551'
+  };
+  const mintFirst = await postJson('/api/v1/vehicles/mint-receipt', mintPayload, mintKey);
+  const mintReplay = await postJson('/api/v1/vehicles/mint-receipt', mintPayload, mintKey);
+  console.log('Mint first:', mintFirst.status, mintFirst.json);
+  console.log('Mint replay:', mintReplay.status, mintReplay.json);
+
+  console.log('4. Testing idempotent POST /api/market/listings/:id/buy ...');
+  const listingId = process.env.TEST_LISTING_ID || 'LST-196000';
+  const buyKey = `BUY-VERIFY-${Date.now()}`;
+  const buyPayload = { buyerId: 'PLAYER-BUYER' };
+  const buyFirst = await postJson(`/api/market/listings/${listingId}/buy`, buyPayload, buyKey);
+  const buyReplay = await postJson(`/api/market/listings/${listingId}/buy`, buyPayload, buyKey);
+  console.log('Buy first:', buyFirst.status, buyFirst.json);
+  console.log('Buy replay:', buyReplay.status, buyReplay.json);
+}
+
+runVerification().catch((err) => {
+  console.error('Verification failed:', err);
+  process.exitCode = 1;
+});
 
