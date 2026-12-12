@@ -3801,3 +3801,149 @@ export function createV6EnergyGridPrototype({
     }
   };
 }
+// Manual copy-paste ES module prototype for Quebec World V6 WiFi Mesh & Solar PV Simulation
+// Models solar array generation, inverter/MPPT load sharing, WiFi mesh node RSSI & link budget,
+// power-save / brownout shedding & :8787 bridge telemetry under operating_demo.
+// Entity: K2026244798 | Founder & Virtual Landlord: Vumile Vincent Gabelana | Mode: operating_demo
+
+export const WIFI_SOLAR_SITES = Object.freeze({
+  jozi: Object.freeze(["Johannesburg CBD Hub", "Sandton Relay", "Glendale Node", "Durban Coastal Link", "Pretoria Bay AP"]),
+  jupiter: Object.freeze(["Jupiter Core Array", "RD11 Solar Bay", "RD19 Orbital Uplink AP"]),
+  islands_54: Object.freeze(["54 Island Solar Ring", "RiverGuard Bank AP"]),
+  islands_10: Object.freeze(["10 Island Solar Array", "OceanSort Dock AP"])
+});
+
+export function createV6WifiAndSolarPrototype({
+  entity = "K2026244798",
+  releaseMode = "operating_demo",
+  readOnlySandbox = false,
+  socket = null,
+  onTelemetry = null
+} = {}) {
+  let state = {
+    world: "jozi",
+    siteId: "Johannesburg CBD Hub",
+    irradianceWm2: 780,
+    arrayCapacityKw: 48,
+    solarOutputKw: 37.4,
+    inverterEfficiencyPct: 96.5,
+    wifiLoadKw: 4.8,
+    meshNodesOnline: 12,
+    meshNodesTotal: 12,
+    avgRssiDbm: -52,
+    throughputMbps: 840,
+    wifiPowerMode: "full_mesh_simulated",
+    simulatedOnly: true
+  };
+
+  const telemetryLog = [];
+
+  function recomputeLinks() {
+    const usableSolarKw = Number(((state.solarOutputKw * state.inverterEfficiencyPct) / 100).toFixed(2));
+    if (usableSolarKw < state.wifiLoadKw * 0.6) {
+      state.wifiPowerMode = "eco_shed_simulated";
+      state.meshNodesOnline = Math.max(2, Math.floor(state.meshNodesTotal * 0.5));
+      state.avgRssiDbm = Math.min(-68, state.avgRssiDbm - 10);
+      state.throughputMbps = 220;
+    } else if (usableSolarKw < state.wifiLoadKw) {
+      state.wifiPowerMode = "throttled_link_simulated";
+      state.meshNodesOnline = Math.max(4, Math.floor(state.meshNodesTotal * 0.75));
+      state.avgRssiDbm = Math.min(-60, state.avgRssiDbm - 4);
+      state.throughputMbps = 510;
+    } else {
+      state.wifiPowerMode = "full_mesh_simulated";
+      state.meshNodesOnline = state.meshNodesTotal;
+      state.throughputMbps = 840;
+    }
+    return usableSolarKw;
+  }
+
+  function emitSnapshot(reason = "update") {
+    const usableSolarKw = recomputeLinks();
+    const packet = {
+      id: `WSOL-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 5).toUpperCase()}`,
+      entity,
+      releaseMode,
+      rdTrackRef: "QW-V6-RD11",
+      simulatedOnly: true,
+      reason,
+      usableSolarKw,
+      state: { ...state },
+      timestamp: new Date().toISOString()
+    };
+
+    telemetryLog.unshift(packet);
+    if (telemetryLog.length > 100) telemetryLog.pop();
+
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("quebec:wifi-solar-telemetry", { detail: packet }));
+    }
+    if (typeof onTelemetry === "function") {
+      onTelemetry(packet);
+    }
+    if (!readOnlySandbox && socket && socket.readyState === 1) {
+      socket.send(JSON.stringify({
+        entity,
+        command: "wifi_solar_telemetry",
+        payload: packet
+      }));
+    }
+
+    return packet;
+  }
+
+  recomputeLinks();
+
+  return {
+    getState: () => ({ ...state }),
+    getSites: () => WIFI_SOLAR_SITES,
+    getTelemetryLog: () => telemetryLog.slice(),
+
+    setSite({ world = state.world, siteId = null } = {}) {
+      const validWorlds = Object.keys(WIFI_SOLAR_SITES);
+      const nextWorld = validWorlds.includes(world) ? world : state.world;
+      const sites = WIFI_SOLAR_SITES[nextWorld];
+      const nextSite = siteId && sites.includes(siteId) ? siteId : sites[0];
+      state = { ...state, world: nextWorld, siteId: nextSite };
+      return emitSnapshot("site_switch");
+    },
+
+    updateSolarAndWifi({
+      irradianceWm2,
+      arrayCapacityKw,
+      inverterEfficiencyPct,
+      wifiLoadKw,
+      meshNodesTotal,
+      avgRssiDbm
+    } = {}) {
+      if (readOnlySandbox) {
+        return { ok: false, reason: "read_only_learner_sandbox_blocked", state: { ...state } };
+      }
+
+      if (typeof arrayCapacityKw === "number" && Number.isFinite(arrayCapacityKw)) {
+        state.arrayCapacityKw = Math.max(1, Math.min(2000, arrayCapacityKw));
+      }
+      if (typeof irradianceWm2 === "number" && Number.isFinite(irradianceWm2)) {
+        state.irradianceWm2 = Math.max(0, Math.min(1400, irradianceWm2));
+      }
+      if (typeof inverterEfficiencyPct === "number" && Number.isFinite(inverterEfficiencyPct)) {
+        state.inverterEfficiencyPct = Math.max(50, Math.min(99.5, inverterEfficiencyPct));
+      }
+      if (typeof wifiLoadKw === "number" && Number.isFinite(wifiLoadKw)) {
+        state.wifiLoadKw = Math.max(0.1, Math.min(500, wifiLoadKw));
+      }
+      if (typeof meshNodesTotal === "number" && Number.isFinite(meshNodesTotal)) {
+        state.meshNodesTotal = Math.max(1, Math.min(256, Math.round(meshNodesTotal)));
+      }
+      if (typeof avgRssiDbm === "number" && Number.isFinite(avgRssiDbm)) {
+        state.avgRssiDbm = Math.max(-95, Math.min(-25, Math.round(avgRssiDbm)));
+      }
+
+      const deratedFactor = Math.min(1, state.irradianceWm2 / 1000);
+      state.solarOutputKw = Number((state.arrayCapacityKw * deratedFactor).toFixed(2));
+
+      const packet = emitSnapshot("solar_wifi_update");
+      return { ok: true, packet };
+    }
+  };
+}
