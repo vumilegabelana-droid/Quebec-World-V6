@@ -1,4 +1,5 @@
-# QUEBEC WORLD V6 — Unified Prototype
+# QUEBEC WORLD V6 — 
+Unified Prototype
 
 **Demo candidate:** full-3D web prototype. This is not a production release.
 
@@ -31,3 +32,29 @@ The pages load Three.js and OrbitControls from a public CDN, so demos require in
 No authentication, database, live Unreal connection, multiplayer, real bookings, payments, live dispatch, or production records are connected. This project is not production-approved.
 
 Other project pages include [`operations.html`](./operations.html), [`modules.html`](./modules.html), [`blueprint.html`](./blueprint.html), and [`relationship-private-life.html`](./relationship-private-life.html).
+# QUEBEC WORLD V6 — MANUAL COPY-AND-PASTE COMMIT CHECKLIST
+Entity: K2026244798 | Founder & Virtual Landlord: Vumile Vincent Gabelana | Mode: operating_demo
+Repository: vumilegabelana-droid/Quebec-World-V6 | Custody: Manual Copy-Paste Only
+
+## 1. Repository Root Files (Commit Manually)
+- [ ] `qr-distribution-registry.json` (minted unique QR tokens, deep-links, SHA-256 digests, entity & operating_demo lock)
+- [ ] `quebec-world-qr-github-distributor.html` (internal unique QR minting, batching, PNG export & JSON registry builder)
+- [ ] `founder-20-pages-es-module.js` (20 control-center pages, worlds list, router & operating_demo config)
+- [ ] `world-layout-bridge-controller.js` (standard landmark labels, clamped NPC count 0-130 & bridge message sync)
+- [ ] `github-qr-session-verifier.js` (URL param parser & registry verification with learner_readonly sandbox lock)
+- [ ] `quebec-world-qr-startup-hook.js` (page-load boot hook wiring QR status into scene controller)
+- [ ] `github-qr-ui-banner.js` (status badge & read-only classroom learner banner)
+- [ ] `demo-comms-and-game-sync.js` (simulated call/text & indoor game sync helpers with zero real carrier calls)
+- [ ] `demo-comms-toast-widget.js` (floating HUD toast notifications for simulated comms & game sync)
+
+## 2. index.html Paste Target
+- [ ] Paste the `<script type="module">` boot snippet right before `</body>` so `mountQrSessionBanner`, `createDemoCommsAndGameSync`, and `mountDemoCommsToastWidget` initialize on load and connect to `:8787` when `wsHint` is present.
+
+## 3. Local :8787 Gateway Paste Target
+- [ ] Place `gateway-8787-qr-session-gate.js` and `gateway-8787-wiring-example.js` alongside your `:8787` gateway server and attach `attachGatewayQrMiddleware(server, { port: 8787 })` to enforce `/qr-handshake`, block duplicate QR sessions, and lock mutating commands in `learner_readonly` mode.
+
+## 4. Pre-Commit Verification
+- [ ] Confirm `liveLaunchEnabled` remains `false` and `releaseMode` remains `"operating_demo"`.
+- [ ] Confirm zero personal/PII data is stored in `qr-distribution-registry.json` or committed scripts.
+- [ ] Manually inspect and paste/commit each file into `vumilegabelana-droid/Quebec-World-V6`.
+- [ ] 
