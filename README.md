@@ -24322,4 +24322,5379 @@ run().catch((err) => {
   </script>
 </body>
 </html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quebec World V6 — Session Replay &amp; Time-Travel Studio (v6.0.0-demo1)</title>
+  <!-- Tailwind CSS with fallback styling support -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'Fira Code', 'ui-monospace', 'SFMono-Regular', 'monospace']
+          },
+          colors: {
+            cmd: {
+              bg: '#060913',
+              panel: '#0c1222',
+              card: '#11192e',
+              border: '#1e2c4a',
+              accent: '#38bdf8',
+              emerald: '#10b981',
+              amber: '#f59e0b',
+              rose: '#f43f5e',
+              violet: '#8b5cf6'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #060913;
+      color: #e2e8f0;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    canvas.webgl-stage {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+    .tab-btn[aria-selected="true"] {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(139, 92, 246, 0.22));
+      border-color: rgba(56, 189, 248, 0.65);
+      color: #ffffff;
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.18);
+    }
+  </style>
+  <!-- Three.js (r128) for 3D Sandton & Gauteng Spatial Viewport -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body class="bg-cmd-bg text-slate-100 min-h-screen flex flex-col selection:bg-sky-500/30 selection:text-sky-200">
+
+  <!-- ===================================================================== -->
+  <!-- TOP TELEMETRY, REPLAY & OPERATIONS BAR                                -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-30 bg-cmd-panel/95 backdrop-blur border-b border-cmd-border px-3 py-2">
+    <div class="max-w-[1800px] mx-auto flex flex-wrap items-center justify-between gap-2">
+      <!-- Brand & Release Badges -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <div class="flex items-center gap-1.5">
+          <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span class="font-mono font-bold text-sm tracking-tight text-white">QUEBEC WORLD V6</span>
+        </div>
+        <span class="px-2 py-0.5 rounded-full text-[11px] font-mono bg-sky-500/15 text-sky-300 border border-sky-500/40">
+          v6.0.0-demo1
+        </span>
+        <span class="px-2 py-0.5 rounded-full text-[11px] font-mono bg-amber-500/15 text-amber-300 border border-amber-500/40">
+          DEMO ONLY
+        </span>
+        <span id="gateway-status-pill" class="px-2 py-0.5 rounded-full text-[11px] font-mono bg-slate-800 text-slate-300 border border-slate-700">
+          GW 127.0.0.1:8787 • STANDBY
+        </span>
+      </div>
+
+      <!-- Live Telemetry Strip -->
+      <div class="flex items-center gap-3 text-[11px] font-mono bg-slate-950/80 px-3 py-1 rounded-xl border border-slate-800 flex-wrap">
+        <div>
+          <span class="text-slate-400">FPS:</span>
+          <span id="tel-fps" class="text-emerald-400 font-semibold">--</span>
+        </div>
+        <span class="text-slate-700">|</span>
+        <div>
+          <span class="text-slate-400">RIG:</span>
+          <span id="tel-rig" class="text-sky-300 font-semibold">RIG-01</span>
+        </div>
+        <span class="text-slate-700">|</span>
+        <div>
+          <span class="text-slate-400">MODE:</span>
+          <span id="tel-mode" class="text-violet-300 font-semibold">CITY</span>
+        </div>
+        <span class="text-slate-700">|</span>
+        <div>
+          <span class="text-slate-400">SORT/COLS:</span>
+          <span id="tel-sort-cols" class="text-fuchsia-300 font-semibold">1K • 6/6</span>
+        </div>
+        <span class="text-slate-700">|</span>
+        <div>
+          <span class="text-slate-400">SEL:</span>
+          <span id="tel-bulk-sel" class="text-amber-300 font-semibold">0 • 0 UNDO</span>
+        </div>
+        <span class="text-slate-700">|</span>
+        <div>
+          <span class="text-slate-400">EDITS:</span>
+          <span id="tel-inline-edits" class="text-emerald-300 font-semibold">0 UNDO</span>
+        </div>
+        <span class="text-slate-700">|</span>
+        <div>
+          <span class="text-slate-400">SCHEMA:</span>
+          <span id="tel-schema-badge" class="text-sky-300 font-semibold">0E • 0W</span>
+        </div>
+        <span class="text-slate-700">|</span>
+        <div>
+          <span class="text-slate-400">WATCHDOG:</span>
+          <span id="tel-watchdog-badge" class="text-emerald-300 font-semibold">OK • 0 ACT</span>
+        </div>
+        <span class="text-slate-700">|</span>
+        <div>
+          <span class="text-slate-400">SCENARIO:</span>
+          <span id="tel-scenario-badge" class="text-cyan-300 font-semibold">IDLE • 1.0x</span>
+        </div>
+        <span class="text-slate-700">|</span>
+        <div>
+          <span class="text-slate-400">REPLAY:</span>
+          <span id="tel-replay-badge" class="text-indigo-300 font-semibold">REC • 0F</span>
+        </div>
+      </div>
+
+      <!-- Comms, PTT, MP4 Recorder & Persist Controls -->
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button id="btn-cmd-palette-trigger" type="button" title="Open Command Palette (Ctrl/Cmd+K)" class="px-2.5 py-1 rounded-lg text-xs font-mono font-semibold bg-fuchsia-500/20 hover:bg-fuchsia-500/30 border border-fuchsia-400/50 text-fuchsia-200 transition">
+          ⌘ Cmd <span class="text-[10px] text-fuchsia-300/80">(Ctrl+K)</span>
+        </button>
+        <button id="btn-bkm-quick-capture" type="button" title="Capture Live Bookmark" class="px-2.5 py-1 rounded-lg text-xs font-mono font-semibold bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-amber-200 transition">
+          🔖 +Bkm
+        </button>
+        <button id="btn-comms-toggle" type="button" class="px-2.5 py-1 rounded-lg text-xs font-mono font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-emerald-200 transition">
+          🔊 Comms: ON
+        </button>
+        <button id="btn-ptt-hold" type="button" class="px-2.5 py-1 rounded-lg text-xs font-mono font-semibold bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/40 text-sky-200 transition select-none">
+          🎙️ PTT
+        </button>
+        <button id="btn-rec-toggle" type="button" class="px-2.5 py-1 rounded-lg text-xs font-mono font-semibold bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/40 text-rose-200 transition">
+          ⏺ Rec MP4/WebM
+        </button>
+        <button id="btn-save-persist" type="button" class="px-2.5 py-1 rounded-lg text-xs font-mono font-semibold bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/40 text-indigo-200 transition">
+          💾 Save
+        </button>
+        <button id="btn-reset-demo" type="button" class="px-2.5 py-1 rounded-lg text-xs font-mono font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 transition">
+          ↺ Reset Demo
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast / Message Banner (No alert() or confirm()) -->
+  <div id="toast-banner" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-slate-900/95 border border-sky-400/50 text-xs font-mono text-sky-100 shadow-2xl max-w-xl text-center"></div>
+
+  <!-- ===================================================================== -->
+  <!-- MAIN SPLIT WORKSPACE: 3D SPATIAL VIEWPORT + COMMAND STUDIO           -->
+  <!-- ===================================================================== -->
+  <main class="flex-1 max-w-[1800px] w-full mx-auto p-3 grid grid-cols-1 xl:grid-cols-12 gap-3 items-start">
+
+    <!-- LEFT: 3D Viewport, Camera Rig Bar, Minimap & Active Pin Banner (7 cols on XL) -->
+    <section class="xl:col-span-7 space-y-2.5">
+      <div class="relative rounded-2xl overflow-hidden border border-cmd-border bg-slate-950 shadow-2xl h-[420px] sm:h-[520px] xl:h-[640px]">
+        <canvas id="webgl-canvas" class="webgl-stage"></canvas>
+
+        <!-- Top-Left 3D HUD Overlay: Scene Modes & Layer Toggles -->
+        <div class="absolute top-3 left-3 z-10 flex flex-wrap items-center gap-1.5 max-w-[72%]">
+          <button type="button" data-scene-mode="city" class="scene-mode-btn px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-slate-900/85 hover:bg-slate-800 border border-sky-400/40 text-sky-200">
+            🏙️ City
+          </button>
+          <button type="button" data-scene-mode="interiors" class="scene-mode-btn px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-slate-900/85 hover:bg-slate-800 border border-slate-700 text-slate-200">
+            🏢 Interiors
+          </button>
+          <button type="button" data-scene-mode="plots" class="scene-mode-btn px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-slate-900/85 hover:bg-slate-800 border border-slate-700 text-slate-200">
+            📐 Land Plots
+          </button>
+          <button type="button" id="btn-toggle-frustums" type="button" class="px-2 py-1 rounded-lg text-[11px] font-mono bg-slate-900/85 hover:bg-slate-800 border border-emerald-500/40 text-emerald-300">
+            📷 Frustums: ON
+          </button>
+          <button type="button" id="btn-toggle-corridors" type="button" class="px-2 py-1 rounded-lg text-[11px] font-mono bg-slate-900/85 hover:bg-slate-800 border border-amber-500/40 text-amber-300">
+            🛣️ Corridors: ON
+          </button>
+        </div>
+
+        <!-- Top-Right Recording Timer Badge -->
+        <div id="rec-indicator" class="hidden absolute top-3 right-3 z-10 px-2.5 py-1 rounded-full bg-rose-600/90 text-white text-[11px] font-mono font-bold flex items-center gap-1.5 shadow-lg">
+          <span class="w-2 h-2 rounded-full bg-white animate-ping"></span>
+          <span id="rec-timer">REC 00:00</span>
+        </div>
+
+        <!-- Bottom-Right Interactive Spatial Radar Minimap -->
+        <div class="absolute bottom-3 right-3 z-10 rounded-xl overflow-hidden border border-sky-400/40 bg-slate-950/90 shadow-xl w-36 h-36 sm:w-44 sm:h-44">
+          <canvas id="minimap-canvas" class="w-full h-full block cursor-crosshair"></canvas>
+          <div class="pointer-events-none absolute top-1 left-1.5 text-[9px] font-mono text-sky-300/90 bg-slate-950/70 px-1 rounded">
+            SANDTON RADAR
+          </div>
+        </div>
+
+        <!-- Bottom-Left Active Pin & Replay Preview Banner -->
+        <div id="active-pin-banner" class="absolute bottom-3 left-3 z-10 max-w-[62%] rounded-xl bg-slate-950/90 border border-amber-400/40 px-3 py-2 text-[11px] font-mono text-amber-100 shadow-xl">
+          <div class="text-[10px] text-amber-300 font-bold">ACTIVE SPATIAL PIN • v6.0.0-demo1</div>
+          <div id="active-pin-text" class="truncate text-slate-200">Sandton Sky Spire (0, 0, 0) — Click Radar or Rig to focus</div>
+        </div>
+      </div>
+
+      <!-- 20-Rig Camera Selector Strip -->
+      <div class="rounded-2xl bg-cmd-panel border border-cmd-border p-2.5">
+        <div class="flex items-center justify-between gap-2 mb-2 px-1">
+          <span class="text-[11px] font-mono font-semibold text-slate-300">20-RIG CAMERA SYSTEM (DRAG CANVAS TO ORBIT • SCROLL TO ZOOM)</span>
+          <span id="camera-rig-readout" class="text-[11px] font-mono text-sky-300">RIG-01 • Sandton Spire</span>
+        </div>
+        <div id="camera-rigs-strip" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
+      </div>
+    </section>
+
+    <!-- RIGHT: Command & Operations Studio (5 cols on XL) -->
+    <section class="xl:col-span-5 rounded-2xl bg-cmd-panel border border-cmd-border overflow-hidden shadow-2xl">
+      <!-- Domain Navigation Tabs -->
+      <div role="tablist" aria-label="Quebec World V6 Subsystems" class="grid grid-cols-7 sm:grid-cols-14 gap-1 p-2 bg-slate-950/90 border-b border-cmd-border text-[11px] font-mono">
+        <button role="tab" id="tab-drv" data-tab="drv" aria-selected="true" type="button" class="tab-btn px-2 py-2 rounded-xl border border-transparent text-slate-300 hover:text-white font-semibold transition text-center">Drv</button>
+        <button role="tab" id="tab-fleet" data-tab="fleet" aria-selected="false" type="button" class="tab-btn px-2 py-2 rounded-xl border border-transparent text-slate-300 hover:text-white font-semibold transition text-center">Fleet</button>
+        <button role="tab" id="tab-npc" data-tab="npc" aria-selected="false" type="button" class="tab-btn px-2 py-2 rounded-xl border border-transparent text-slate-300 hover:text-white font-semibold transition text-center">NPC</button>
+        <button role="tab" id="tab-sps" data-tab="sps" aria-selected="false" type="button" class="tab-btn px-2 py-2 rounded-xl border border-transparent text-slate-300 hover:text-white font-semibold transition text-center">Sps</button>
+        <button role="tab" id="tab-sch" data-tab="sch" aria-selected="false" type="button" class="tab-btn px-2 py-2 rounded-xl border border-transparent text-slate-300 hover:text-white font-semibold transition text-center">Sch</button>
+        <button role="tab" id="tab-cmd" data-tab="cmd" aria-selected="false" type="button" class="tab-btn px-2 py-2 rounded-xl border border-transparent text-slate-300 hover:text-white font-semibold transition text-center">Cmd</button>
+        <button role="tab" id="tab-bkm" data-tab="bkm" aria-selected="false" type="button" class="tab-btn px-2 py-2 rounded-xl border border-transparent text-slate-300 hover:text-white font-semibold transition text-center">Bkm</button>
+        <button role="tab" id="tab-alr" data-tab="alr" aria-selected="false" type="button" class="tab-btn px-2 py-2 rounded-xl border border-transparent text-slate-300 hover:text-white font-semibold transition text-center">Alr</button>
+        <button role="tab" id="tab-scn" data-tab="scn" aria-selected="false" type="button" class="tab-btn px-2 py-2 rounded-xl border border-transparent text-slate-300 hover:text-white font-semibold transition text-center">Scn</button>
+        <button role="tab" id="tab-rpl" data-tab="rpl" aria-selected="false" type="button" class="tab-btn px-2 py-2 rounded-xl border border-transparent text-slate-300 hover:text-white font-semibold transition text-center">Rpl</button>
+        <button role="tab" id="tab-world" data-tab="world" aria-selected="false" type="button" class="tab-btn px-2 py-2 rounded-xl border border-transparent text-slate-300 hover:text-white font-semibold transition text-center">World</button>
+        <button role="tab" id="tab-media" data-tab="media" aria-selected="false" type="button" class="tab-btn px-2 py-2 rounded-xl border border-transparent text-slate-300 hover:text-white font-semibold transition text-center">Media</button>
+        <button role="tab" id="tab-mobile" data-tab="mobile" aria-selected="false" type="button" class="tab-btn px-2 py-2 rounded-xl border border-transparent text-slate-300 hover:text-white font-semibold transition text-center">Mobile</button>
+        <button role="tab" id="tab-ops" data-tab="ops" aria-selected="false" type="button" class="tab-btn px-2 py-2 rounded-xl border border-transparent text-slate-300 hover:text-white font-semibold transition text-center">Ops</button>
+      </div>
+
+      <!-- Tab Panels Container -->
+      <div class="p-3.5 space-y-3.5 max-h-[780px] overflow-y-auto">
+
+        <!-- =============================================================== -->
+        <!-- TAB 1: DRV (Drive Registers, Multi-Sort, Presets, Cols & Sync) -->
+        <!-- =============================================================== -->
+        <div id="panel-drv" data-panel="drv" class="space-y-3.5">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div>
+              <h2 class="text-sm font-bold text-white">Drive Registers &amp; Sync Studio</h2>
+              <p class="text-[11px] text-slate-400">Multi-column sorting, presets, column toggles, filter views, bulk actions, inline editing &amp; CSV/JSON/MD export.</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button id="btn-drv-export-csv" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-mono bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-emerald-200">CSV</button>
+              <button id="btn-drv-export-json" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-mono bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/40 text-sky-200">JSON</button>
+              <button id="btn-drv-export-md" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-mono bg-violet-500/15 hover:bg-violet-500/25 border border-violet-400/40 text-violet-200">MD</button>
+            </div>
+          </div>
+
+          <!-- KPI Strip -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono">
+            <div class="rounded-xl bg-cmd-card border border-cmd-border p-2.5">
+              <div class="text-[10px] text-slate-400">REGISTERS</div>
+              <div id="drv-kpi-total" class="text-base font-bold text-white">6</div>
+            </div>
+            <div class="rounded-xl bg-cmd-card border border-cmd-border p-2.5">
+              <div class="text-[10px] text-slate-400">CEO SIGN-OFF</div>
+              <div id="drv-kpi-signed" class="text-base font-bold text-emerald-400">4</div>
+            </div>
+            <div class="rounded-xl bg-cmd-card border border-cmd-border p-2.5">
+              <div class="text-[10px] text-slate-400">SORT / COLS</div>
+              <div id="drv-kpi-sortcols" class="text-base font-bold text-fuchsia-300">1K • 6/6</div>
+            </div>
+            <div class="rounded-xl bg-cmd-card border border-cmd-border p-2.5">
+              <div class="text-[10px] text-slate-400">LAST EXPORT</div>
+              <div id="drv-kpi-export" class="text-xs font-bold text-sky-300 truncate pt-1">None</div>
+            </div>
+          </div>
+
+          <!-- Filter Views & Quick Search Chips Container (DRV) -->
+          <div id="filter-views-toolbar-drv" class="rounded-2xl bg-slate-950/90 border border-cyan-500/35 p-3 space-y-2.5"></div>
+
+          <!-- Bulk Actions & Undo Container (DRV) -->
+          <div id="bulk-actions-toolbar-drv" class="rounded-2xl bg-slate-950/90 border border-amber-500/35 p-3 space-y-2"></div>
+
+          <!-- Inline Editing & Undo Container (DRV) -->
+          <div id="inline-edit-toolbar-drv" class="rounded-2xl bg-slate-950/90 border border-sky-500/35 p-3 space-y-2"></div>
+
+          <!-- Multi-Sort Presets, Rule Builder & Column Visibility Container (DRV) -->
+          <div id="multisort-toolbar-drv" class="rounded-2xl bg-slate-950/85 border border-violet-500/30 p-3 space-y-2.5"></div>
+
+          <!-- Integrated Schema & Diff Drawer Container (DRV) -->
+          <div id="schema-diff-drawer-drv" class="rounded-2xl bg-slate-950/90 border border-emerald-500/35 p-3 space-y-2"></div>
+
+          <!-- Register Table -->
+          <div class="rounded-2xl bg-cmd-card/85 border border-cmd-border overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs font-mono">
+                <thead id="drv-table-head" class="bg-slate-950/90 text-slate-300 border-b border-cmd-border"></thead>
+                <tbody id="drv-table-body" class="divide-y divide-slate-800/80"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Register Create / Edit Form -->
+          <form id="drv-form" class="rounded-2xl bg-cmd-card/90 border border-cmd-border p-3 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-mono font-semibold text-sky-300">CREATE / UPDATE REGISTER ENTRY</span>
+              <button id="btn-drv-clear-form" type="button" class="text-[11px] font-mono text-slate-400 hover:text-white">Clear</button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs font-mono">
+              <input id="drv-id" type="text" placeholder="ID (e.g. REG-BLD-007)" required class="bg-slate-950 border border-cmd-border rounded-lg px-2.5 py-1.5 text-white" />
+              <input id="drv-title" type="text" placeholder="Register title..." required class="sm:col-span-2 bg-slate-950 border border-cmd-border rounded-lg px-2.5 py-1.5 text-white" />
+              <input id="drv-category" type="text" placeholder="Category (e.g. Construction)" required class="bg-slate-950 border border-cmd-border rounded-lg px-2.5 py-1.5 text-white" />
+              <select id="drv-district" class="bg-slate-950 border border-cmd-border rounded-lg px-2.5 py-1.5 text-white">
+                <option value="Sandton">Sandton</option>
+                <option value="Johannesburg CBD">Johannesburg CBD</option>
+                <option value="Pretoria">Pretoria</option>
+                <option value="Durban Corridor">Durban Corridor</option>
+                <option value="Glendale">Glendale</option>
+                <option value="Jozi">Jozi</option>
+              </select>
+              <select id="drv-status" class="bg-slate-950 border border-cmd-border rounded-lg px-2.5 py-1.5 text-white">
+                <option value="Approved">Approved</option>
+                <option value="Active Sync">Active Sync</option>
+                <option value="Pending Review">Pending Review</option>
+                <option value="Synced">Synced</option>
+              </select>
+            </div>
+            <div class="flex items-center justify-between pt-1">
+              <label class="inline-flex items-center gap-2 text-xs font-mono text-slate-300 cursor-pointer">
+                <input id="drv-ceo" type="checkbox" class="rounded border-slate-600 bg-slate-900 text-emerald-500" />
+                <span>CEO Sign-Off Verified</span>
+              </label>
+              <button type="submit" class="px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/50 text-sky-200 text-xs font-mono font-semibold">
+                Save Register
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- =============================================================== -->
+        <!-- TAB 2: FLEET (34 Vehicles Across Land, Marine & Air)            -->
+        <!-- =============================================================== -->
+        <div id="panel-fleet" data-panel="fleet" class="hidden space-y-3.5">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div>
+              <h2 class="text-sm font-bold text-white">34-Unit Multi-Domain Fleet</h2>
+              <p class="text-[11px] text-slate-400">Land, Marine &amp; Air dispatch with multi-sort, filter views, bulk actions &amp; inline editing.</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <select id="fleet-domain-filter" class="bg-slate-950 border border-cmd-border rounded-lg px-2 py-1 text-xs font-mono text-sky-200">
+                <option value="ALL">All Domains (34)</option>
+                <option value="Land">Land</option>
+                <option value="Marine">Marine</option>
+                <option value="Air">Air</option>
+              </select>
+              <button id="btn-fleet-dispatch-batch" type="button" class="px-2.5 py-1 rounded-lg text-xs font-mono bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-emerald-200">
+                Dispatch Wave
+              </button>
+            </div>
+          </div>
+
+          <div id="filter-views-toolbar-fleet" class="rounded-2xl bg-slate-950/90 border border-cyan-500/35 p-3 space-y-2.5"></div>
+          <div id="bulk-actions-toolbar-fleet" class="rounded-2xl bg-slate-950/90 border border-amber-500/35 p-3 space-y-2"></div>
+          <div id="inline-edit-toolbar-fleet" class="rounded-2xl bg-slate-950/90 border border-sky-500/35 p-3 space-y-2"></div>
+          <div id="multisort-toolbar-fleet" class="rounded-2xl bg-slate-950/85 border border-violet-500/30 p-3 space-y-2.5"></div>
+          <div id="schema-diff-drawer-fleet" class="rounded-2xl bg-slate-950/90 border border-emerald-500/35 p-3 space-y-2"></div>
+
+          <div class="rounded-2xl bg-cmd-card/85 border border-cmd-border overflow-hidden">
+            <div class="overflow-x-auto max-h-96">
+              <table class="w-full text-left border-collapse text-xs font-mono">
+                <thead id="fleet-table-head" class="sticky top-0 bg-slate-950/95 text-slate-300 border-b border-cmd-border"></thead>
+                <tbody id="fleet-table-body" class="divide-y divide-slate-800/80"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- =============================================================== -->
+        <!-- TAB 3: NPC (16-Citizen Roster: P10 Builders, P5 & Standby)      -->
+        <!-- =============================================================== -->
+        <div id="panel-npc" data-panel="npc" class="hidden space-y-3.5">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div>
+              <h2 class="text-sm font-bold text-white">16-Citizen NPC Roster &amp; Pools</h2>
+              <p class="text-[11px] text-slate-400">P10 Builders, P5 Builders &amp; Standby Pool with multi-sort, filter views, bulk actions &amp; inline editing.</p>
+            </div>
+            <button id="btn-npc-rebalance" type="button" class="px-2.5 py-1 rounded-lg text-xs font-mono bg-violet-500/20 hover:bg-violet-500/30 border border-violet-400/40 text-violet-200">
+              Rebalance Shifts
+            </button>
+          </div>
+
+          <div id="filter-views-toolbar-npc" class="rounded-2xl bg-slate-950/90 border border-cyan-500/35 p-3 space-y-2.5"></div>
+          <div id="bulk-actions-toolbar-npc" class="rounded-2xl bg-slate-950/90 border border-amber-500/35 p-3 space-y-2"></div>
+          <div id="inline-edit-toolbar-npc" class="rounded-2xl bg-slate-950/90 border border-sky-500/35 p-3 space-y-2"></div>
+          <div id="multisort-toolbar-npc" class="rounded-2xl bg-slate-950/85 border border-violet-500/30 p-3 space-y-2.5"></div>
+          <div id="schema-diff-drawer-npc" class="rounded-2xl bg-slate-950/90 border border-emerald-500/35 p-3 space-y-2"></div>
+
+          <div class="rounded-2xl bg-cmd-card/85 border border-cmd-border overflow-hidden">
+            <div class="overflow-x-auto max-h-96">
+              <table class="w-full text-left border-collapse text-xs font-mono">
+                <thead id="npc-table-head" class="sticky top-0 bg-slate-950/95 text-slate-300 border-b border-cmd-border"></thead>
+                <tbody id="npc-table-body" class="divide-y divide-slate-800/80"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- =============================================================== -->
+        <!-- TAB 4: SPS (Sponsorships & ZA Commercial Leases)              -->
+        <!-- =============================================================== -->
+        <div id="panel-sps" data-panel="sps" class="hidden space-y-3.5">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div>
+              <h2 class="text-sm font-bold text-white">Sponsorships &amp; ZA Leases</h2>
+              <p class="text-[11px] text-slate-400">Commercial tower &amp; corridor sponsorships with multi-sort, filter views, bulk actions &amp; inline editing.</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg text-xs font-mono bg-amber-500/15 border border-amber-400/40 text-amber-200">
+              ZA • ZAR
+            </span>
+          </div>
+
+          <div id="filter-views-toolbar-sps" class="rounded-2xl bg-slate-950/90 border border-cyan-500/35 p-3 space-y-2.5"></div>
+          <div id="bulk-actions-toolbar-sps" class="rounded-2xl bg-slate-950/90 border border-amber-500/35 p-3 space-y-2"></div>
+          <div id="inline-edit-toolbar-sps" class="rounded-2xl bg-slate-950/90 border border-sky-500/35 p-3 space-y-2"></div>
+          <div id="multisort-toolbar-sps" class="rounded-2xl bg-slate-950/85 border border-violet-500/30 p-3 space-y-2.5"></div>
+          <div id="schema-diff-drawer-sps" class="rounded-2xl bg-slate-950/90 border border-emerald-500/35 p-3 space-y-2"></div>
+
+          <div class="rounded-2xl bg-cmd-card/85 border border-cmd-border overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs font-mono">
+                <thead id="sps-table-head" class="bg-slate-950/95 text-slate-300 border-b border-cmd-border"></thead>
+                <tbody id="sps-table-body" class="divide-y divide-slate-800/80"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <form id="sps-form" class="rounded-2xl bg-cmd-card/90 border border-cmd-border p-3 space-y-2 text-xs font-mono">
+            <div class="text-xs font-semibold text-amber-300">ADD SPONSORSHIP LEASE</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input id="sps-partner" type="text" placeholder="Partner brand (e.g. RandGrid Solar)" required class="bg-slate-950 border border-cmd-border rounded-lg px-2.5 py-1.5 text-white" />
+              <input id="sps-asset" type="text" placeholder="Asset / Tower (e.g. TWR-04 Atrium)" required class="bg-slate-950 border border-cmd-border rounded-lg px-2.5 py-1.5 text-white" />
+              <select id="sps-tier" class="bg-slate-950 border border-cmd-border rounded-lg px-2.5 py-1.5 text-white">
+                <option value="Tier-1 Flagship">Tier-1 Flagship</option>
+                <option value="Tier-2 Corridor">Tier-2 Corridor</option>
+                <option value="Tier-3 Precinct">Tier-3 Precinct</option>
+              </select>
+              <input id="sps-rate" type="number" min="10" step="10" placeholder="Monthly Rate (k ZAR)" required class="bg-slate-950 border border-cmd-border rounded-lg px-2.5 py-1.5 text-white" />
+            </div>
+            <button type="submit" class="px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 font-semibold">
+              Register Lease
+            </button>
+          </form>
+        </div>
+
+        <!-- =============================================================== -->
+        <!-- TAB 4B: SCH (Schema Validator & State Snapshot Diff Studio)      -->
+        <!-- =============================================================== -->
+        <div id="panel-sch" data-panel="sch" class="hidden space-y-3.5">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div>
+              <h2 class="text-sm font-bold text-white">Schema Validator &amp; Snapshot Diff Studio</h2>
+              <p class="text-[11px] text-slate-400">Live schema checks, safe auto-fix with undo, and snapshot diffing across v6.0.0-demo1.</p>
+            </div>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-amber-500/15 text-amber-300 border border-amber-500/40">
+              DEMO ONLY • v6.0.0-demo1
+            </span>
+          </div>
+
+          <!-- Schema Validator Summary & Controls -->
+          <div class="rounded-2xl bg-cmd-card/90 border border-cmd-border p-3 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2 font-mono text-xs">
+                <span class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40">ERR: <strong id="sch-kpi-err">0</strong></span>
+                <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40">WARN: <strong id="sch-kpi-warn">0</strong></span>
+                <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">PASS: <strong id="sch-kpi-pass">0</strong></span>
+              </div>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <button id="btn-sch-run" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-200">
+                  ▶ Validate Now
+                </button>
+                <button id="btn-sch-autofix" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200">
+                  🛠️ Auto-Fix Safe
+                </button>
+                <button id="btn-sch-undo-fix" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200">
+                  ↩ Undo Fix
+                </button>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+              <div class="flex items-center gap-1.5">
+                <span class="text-slate-400">DOMAIN:</span>
+                <select id="sch-domain-filter" class="bg-slate-950 border border-cmd-border rounded-lg px-2 py-1 text-slate-200">
+                  <option value="all">All Domains</option>
+                  <option value="drv">Drv (Registers)</option>
+                  <option value="fleet">Fleet (34 Units)</option>
+                  <option value="npc">NPC (16 Roster)</option>
+                  <option value="sps">Sps (Leases)</option>
+                  <option value="world">World / State</option>
+                </select>
+                <select id="sch-sev-filter" class="bg-slate-950 border border-cmd-border rounded-lg px-2 py-1 text-slate-200">
+                  <option value="all">Errors &amp; Warnings</option>
+                  <option value="error">Errors Only</option>
+                  <option value="warning">Warnings Only</option>
+                </select>
+              </div>
+              <div class="flex items-center gap-1">
+                <button id="btn-sch-exp-json" type="button" class="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-violet-300">JSON</button>
+                <button id="btn-sch-exp-md" type="button" class="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-amber-300">MD</button>
+                <button id="btn-sch-copy" type="button" class="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-sky-300">Copy</button>
+              </div>
+            </div>
+
+            <div id="sch-issues-list" class="space-y-1.5 max-h-52 overflow-y-auto bg-slate-950/85 border border-slate-800 rounded-xl p-2 text-xs font-mono"></div>
+          </div>
+
+          <!-- Snapshot Capture & Diff Engine -->
+          <div class="rounded-2xl bg-cmd-card/90 border border-cmd-border p-3 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-xs font-mono font-bold text-violet-300">STATE SNAPSHOTS &amp; STRUCTURAL DIFF</h3>
+              <div class="flex items-center gap-1.5">
+                <input id="snap-label-input" type="text" placeholder="Snapshot label..." class="w-32 bg-slate-950 border border-cmd-border rounded-lg px-2 py-1 text-[11px] font-mono text-white" />
+                <button id="btn-snap-capture" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-violet-500/20 hover:bg-violet-500/30 border border-violet-400/40 text-violet-200">
+                  + Capture Snap
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] font-mono">
+              <div>
+                <label class="block text-[10px] text-slate-400 mb-0.5">BASE SNAPSHOT (A)</label>
+                <select id="snap-base-select" class="w-full bg-slate-950 border border-cmd-border rounded-lg px-2 py-1 text-slate-200"></select>
+              </div>
+              <div>
+                <label class="block text-[10px] text-slate-400 mb-0.5">TARGET SNAPSHOT (B)</label>
+                <select id="snap-target-select" class="w-full bg-slate-950 border border-cmd-border rounded-lg px-2 py-1 text-slate-200"></select>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+              <div class="flex items-center gap-1.5">
+                <select id="diff-domain-filter" class="bg-slate-950 border border-cmd-border rounded-lg px-2 py-1 text-slate-200">
+                  <option value="all">All Domains</option>
+                  <option value="drv">Drv</option>
+                  <option value="fleet">Fleet</option>
+                  <option value="npc">NPC</option>
+                  <option value="sps">Sps</option>
+                  <option value="world">World/Prefs</option>
+                </select>
+                <select id="diff-type-filter" class="bg-slate-950 border border-cmd-border rounded-lg px-2 py-1 text-slate-200">
+                  <option value="all">All Changes</option>
+                  <option value="added">Added</option>
+                  <option value="modified">Modified</option>
+                  <option value="removed">Removed</option>
+                </select>
+              </div>
+              <div class="flex items-center gap-1">
+                <button id="btn-diff-exp-json" type="button" class="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-violet-300">Diff JSON</button>
+                <button id="btn-diff-exp-md" type="button" class="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-amber-300">Diff MD</button>
+                <button id="btn-diff-copy" type="button" class="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-sky-300">Copy Diff</button>
+              </div>
+            </div>
+
+            <div id="diff-summary-strip" class="flex items-center gap-2 text-[11px] font-mono text-slate-300"></div>
+            <div id="diff-entries-list" class="space-y-1.5 max-h-56 overflow-y-auto bg-slate-950/85 border border-slate-800 rounded-xl p-2 text-xs font-mono"></div>
+          </div>
+        </div>
+
+        <!-- =============================================================== -->
+        <!-- TAB 4C: CMD (Command Palette & Keyboard Shortcut Hub)           -->
+        <!-- =============================================================== -->
+        <div id="panel-cmd" data-panel="cmd" class="hidden space-y-3.5">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div>
+              <h2 class="text-sm font-bold text-white">Command Palette &amp; Keyboard Shortcut Hub</h2>
+              <p class="text-[11px] text-slate-400">Instant command search, shortcut cheat-sheet, and customizable hotkeys persisted in localStorage.</p>
+            </div>
+            <button id="btn-cmd-open-modal" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-fuchsia-500/20 hover:bg-fuchsia-500/30 border border-fuchsia-400/50 text-fuchsia-200">
+              ⌘ Launch Palette (Ctrl+K)
+            </button>
+          </div>
+
+          <!-- Live Shortcut Cheat-Sheet & Custom Remapper -->
+          <div class="rounded-2xl bg-cmd-card/90 border border-cmd-border p-3 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-xs font-mono font-bold text-fuchsia-300">SHORTCUT CHEAT-SHEET &amp; HOTKEY REMAPPING</h3>
+              <button id="btn-cmd-reset-shortcuts" type="button" class="px-2 py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[10px] font-mono text-amber-300">
+                Reset Defaults
+              </button>
+            </div>
+            <div id="cmd-shortcut-list" class="space-y-1.5 max-h-60 overflow-y-auto text-xs font-mono"></div>
+          </div>
+
+          <!-- Recent Commands -->
+          <div class="rounded-2xl bg-cmd-card/90 border border-cmd-border p-3 space-y-2">
+            <h3 class="text-xs font-mono font-bold text-sky-300">RECENTLY EXECUTED COMMANDS</h3>
+            <div id="cmd-recent-list" class="space-y-1 text-[11px] font-mono text-slate-300 max-h-40 overflow-y-auto"></div>
+          </div>
+        </div>
+
+        <!-- =============================================================== -->
+        <!-- TAB 4D: BKM (Saved Bookmarks & Macro Playback Studio)           -->
+        <!-- =============================================================== -->
+        <div id="panel-bkm" data-panel="bkm" class="hidden space-y-3.5">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div>
+              <h2 class="text-sm font-bold text-white">Saved Bookmarks &amp; Macro Playback Studio</h2>
+              <p class="text-[11px] text-slate-400">Capture spatial/operational bookmarks, record or build macros, and run automated or step-by-step tours.</p>
+            </div>
+            <button id="btn-bkm-capture-live" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200">
+              🔖 Capture Live
+            </button>
+          </div>
+
+          <!-- Spatial & Operational Bookmarks Section -->
+          <div class="rounded-2xl bg-cmd-card/90 border border-cmd-border p-3 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-xs font-mono font-bold text-amber-300">SPATIAL &amp; OPERATIONAL BOOKMARKS</h3>
+              <div class="flex items-center gap-1.5">
+                <input id="bkm-new-title" type="text" placeholder="Bookmark title..." class="w-32 bg-slate-950 border border-cmd-border rounded-lg px-2 py-1 text-[11px] font-mono text-white" />
+                <input id="bkm-new-tags" type="text" placeholder="tags (e.g. sandton,tour)" class="w-32 bg-slate-950 border border-cmd-border rounded-lg px-2 py-1 text-[11px] font-mono text-white" />
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+              <input id="bkm-search-input" type="text" placeholder="Search bookmarks by title, tag, zone..." class="flex-1 min-w-[140px] bg-slate-950 border border-cmd-border rounded-lg px-2 py-1 text-white" />
+              <select id="bkm-tag-filter" class="bg-slate-950 border border-cmd-border rounded-lg px-2 py-1 text-slate-200">
+                <option value="all">All Tags</option>
+                <option value="pinned">★ Pinned Only</option>
+                <option value="sandton">sandton</option>
+                <option value="interior">interior</option>
+                <option value="plots">plots</option>
+                <option value="fleet">fleet</option>
+                <option value="npc">npc</option>
+                <option value="sponsorship">sponsorship</option>
+                <option value="appliance">appliance</option>
+                <option value="register">register</option>
+              </select>
+              <label class="inline-flex items-center gap-1 text-[10px] text-slate-300 cursor-pointer">
+                <input id="bkm-smooth-jump" type="checkbox" class="rounded accent-amber-400" />
+                <span>Smooth Pan</span>
+              </label>
+            </div>
+
+            <div id="bkm-list" class="space-y-1.5 max-h-56 overflow-y-auto text-xs font-mono"></div>
+          </div>
+
+          <!-- Macro Recorder, Builder & Playback Engine -->
+          <div class="rounded-2xl bg-cmd-card/90 border border-cmd-border p-3 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-xs font-mono font-bold text-emerald-300">MACRO RECORDER, BUILDER &amp; PLAYBACK</h3>
+              <div class="flex items-center gap-1.5">
+                <button id="btn-macro-rec-toggle" type="button" class="px-2.5 py-1 rounded-lg text-[10px] font-mono font-semibold bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/50 text-rose-200">
+                  ⏺ Rec Macro
+                </button>
+                <button id="btn-macro-new" type="button" class="px-2 py-1 rounded-lg text-[10px] font-mono font-semibold bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/50 text-sky-200">
+                  + New Macro
+                </button>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono bg-slate-950/85 border border-slate-800 rounded-xl p-2">
+              <div class="flex items-center gap-1.5 flex-1 min-w-[160px]">
+                <select id="macro-select" class="w-full bg-slate-900 border border-cmd-border rounded-lg px-2 py-1 text-slate-100"></select>
+                <input id="macro-title-edit" type="text" placeholder="Macro name..." class="w-32 bg-slate-900 border border-cmd-border rounded-lg px-2 py-1 text-white" />
+              </div>
+              <div class="flex items-center gap-1 flex-wrap">
+                <button id="btn-macro-play" type="button" class="px-2 py-1 rounded bg-emerald-500/25 hover:bg-emerald-500/40 text-emerald-200 border border-emerald-400/50 text-[10px] font-bold">▶ Play</button>
+                <button id="btn-macro-pause" type="button" class="px-2 py-1 rounded bg-amber-500/20 hover:bg-amber-500/35 text-amber-200 border border-amber-400/40 text-[10px]">⏸ Pause</button>
+                <button id="btn-macro-step" type="button" class="px-2 py-1 rounded bg-sky-500/20 hover:bg-sky-500/35 text-sky-200 border border-sky-400/40 text-[10px]">⏭ Step</button>
+                <button id="btn-macro-stop" type="button" class="px-2 py-1 rounded bg-rose-500/20 hover:bg-rose-500/35 text-rose-200 border border-rose-400/40 text-[10px]">⏹ Stop</button>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono text-slate-300">
+              <div class="flex items-center gap-2">
+                <span>SPEED:</span>
+                <select id="macro-speed-select" class="bg-slate-950 border border-cmd-border rounded px-1.5 py-0.5 text-sky-300">
+                  <option value="0.5">0.5x</option>
+                  <option value="1" selected>1x</option>
+                  <option value="2">2x</option>
+                  <option value="4">4x</option>
+                </select>
+                <label class="inline-flex items-center gap-1 cursor-pointer">
+                  <input id="macro-loop-chk" type="checkbox" class="rounded accent-emerald-400" />
+                  <span>Loop</span>
+                </label>
+              </div>
+              <div id="macro-progress-label" class="text-emerald-300 font-semibold">State: IDLE • Step 0/0</div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5 text-[10px] font-mono bg-slate-950/70 border border-slate-800/90 rounded-xl p-2">
+              <select id="macro-step-type" class="bg-slate-900 border border-cmd-border rounded px-2 py-1 text-slate-200">
+                <option value="tab_switch">tab_switch</option>
+                <option value="camera_rig_select">camera_rig_select</option>
+                <option value="camera_jump">camera_jump</option>
+                <option value="interior_enter">interior_enter</option>
+                <option value="interior_exit">interior_exit</option>
+                <option value="fleet_dispatch">fleet_dispatch</option>
+                <option value="npc_assign">npc_assign</option>
+                <option value="sponsorship_highlight">sponsorship_highlight</option>
+                <option value="appliance_toggle">appliance_toggle</option>
+                <option value="filter_view_apply">filter_view_apply</option>
+                <option value="multisort_apply">multisort_apply</option>
+                <option value="bookmark_jump">bookmark_jump</option>
+                <option value="time_weather_set">time_weather_set</option>
+              </select>
+              <input id="macro-step-arg" type="text" placeholder="arg (e.g. fleet, RIG-03, TWR-01, day)" class="flex-1 min-w-[110px] bg-slate-900 border border-cmd-border rounded px-2 py-1 text-white" />
+              <input id="macro-step-delay" type="number" min="100" max="10000" step="100" value="700" title="Delay (ms)" class="w-16 bg-slate-900 border border-cmd-border rounded px-1.5 py-1 text-sky-200" />
+              <button id="btn-macro-add-step" type="button" class="px-2 py-1 rounded bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 font-semibold">+ Step</button>
+            </div>
+
+            <div id="macro-steps-list" class="space-y-1.5 max-h-52 overflow-y-auto bg-slate-950/85 border border-slate-800 rounded-xl p-2 text-[11px] font-mono"></div>
+
+            <div class="flex flex-wrap items-center justify-between gap-1.5 pt-1 border-t border-slate-800/80 text-[10px] font-mono">
+              <div class="flex items-center gap-1">
+                <button id="btn-bkm-export-json" type="button" class="px-2 py-1 rounded bg-slate-900 hover:bg-slate-800 border border-slate-700 text-violet-300">Export JSON</button>
+                <button id="btn-bkm-export-md" type="button" class="px-2 py-1 rounded bg-slate-900 hover:bg-slate-800 border border-slate-700 text-amber-300">Runbook MD</button>
+                <label class="px-2 py-1 rounded bg-slate-900 hover:bg-slate-800 border border-slate-700 text-sky-300 cursor-pointer">
+                  Import JSON
+                  <input id="bkm-import-file" type="file" accept=".json,application/json" class="hidden" />
+                </label>
+              </div>
+              <button id="btn-macro-delete" type="button" class="px-2 py-1 rounded bg-rose-950/60 hover:bg-rose-900/60 border border-rose-500/40 text-rose-300">Del Macro</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- =============================================================== -->
+        <!-- TAB 4E: ALR (Automated Alert Rules & Watchdog Studio)           -->
+        <!-- =============================================================== -->
+        <div id="panel-alr" data-panel="alr" class="hidden space-y-3.5">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div>
+              <h2 class="text-sm font-bold text-white">Automated Alert Rules &amp; Watchdog Studio</h2>
+              <p class="text-[11px] text-slate-400">Continuous threshold evaluation across telemetry, FPS, gateway, fleet/NPC pools, leases, appliances &amp; registers.</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button id="btn-alr-eval-now" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/50 text-rose-200">
+                ⚡ Eval Watchdog
+              </button>
+              <button id="btn-alr-clear-resolved" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200">
+                Clear Resolved
+              </button>
+            </div>
+          </div>
+
+          <div id="alr-health-strip" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] font-mono"></div>
+
+          <div class="rounded-2xl bg-cmd-card/90 border border-cmd-border p-3 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-xs font-mono font-bold text-rose-300">ACTIVE &amp; RECENT ALERT FEED</h3>
+              <div class="flex items-center gap-1.5 text-[10px] font-mono">
+                <select id="alr-status-filter" class="bg-slate-950 border border-cmd-border rounded-lg px-2 py-1 text-slate-200">
+                  <option value="all">All Alerts</option>
+                  <option value="ACTIVE">Active Only</option>
+                  <option value="ACK">Acknowledged</option>
+                  <option value="SNOOZED">Snoozed</option>
+                  <option value="RESOLVED">Resolved</option>
+                </select>
+                <button id="btn-alr-exp-json" type="button" class="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-violet-300">JSON</button>
+                <button id="btn-alr-exp-md" type="button" class="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-amber-300">MD</button>
+              </div>
+            </div>
+            <div id="alr-feed-list" class="space-y-1.5 max-h-56 overflow-y-auto bg-slate-950/85 border border-slate-800 rounded-xl p-2 text-xs font-mono"></div>
+          </div>
+
+          <div class="rounded-2xl bg-cmd-card/90 border border-cmd-border p-3 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-xs font-mono font-bold text-sky-300">RULE EDITOR &amp; PRESET LIBRARY</h3>
+              <div class="flex items-center gap-1.5">
+                <button id="btn-alr-new-rule" type="button" class="px-2 py-0.5 rounded bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-[10px] font-mono text-sky-200">+ New Rule</button>
+                <button id="btn-alr-reset-rules" type="button" class="px-2 py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[10px] font-mono text-amber-300">Reset Defaults</button>
+              </div>
+            </div>
+
+            <form id="alr-rule-form" class="grid grid-cols-1 sm:grid-cols-6 gap-1.5 text-[10px] font-mono bg-slate-950/80 border border-slate-800 rounded-xl p-2">
+              <input type="hidden" id="alr-rule-id" />
+              <input id="alr-rule-name" type="text" placeholder="Rule title..." required class="sm:col-span-2 bg-slate-900 border border-cmd-border rounded px-2 py-1 text-white" />
+              <select id="alr-rule-metric" class="sm:col-span-2 bg-slate-900 border border-cmd-border rounded px-2 py-1 text-slate-200">
+                <option value="fps">Metric: FPS</option>
+                <option value="gateway_offline">Metric: Gateway Offline (1=Yes,0=No)</option>
+                <option value="fleet_active_pct">Metric: Fleet Active %</option>
+                <option value="npc_alloc_avg">Metric: NPC Avg Alloc %</option>
+                <option value="sps_rate_total_k">Metric: Sponsorship Total (k ZAR)</option>
+                <option value="appliances_offline_pct">Metric: Appliances Offline %</option>
+                <option value="schema_errors">Metric: Schema Errors Count</option>
+              </select>
+              <select id="alr-rule-op" class="bg-slate-900 border border-cmd-border rounded px-2 py-1 text-amber-200">
+                <option value=">">&gt;</option>
+                <option value="<">&lt;</option>
+                <option value=">=">&gt;=</option>
+                <option value="<=">&lt;=</option>
+                <option value="==">==</option>
+                <option value="!=">!=</option>
+                <option value="contains">contains</option>
+              </select>
+              <input id="alr-rule-val" type="text" placeholder="Threshold" required class="bg-slate-900 border border-cmd-border rounded px-2 py-1 text-white" />
+
+              <select id="alr-rule-sev" class="bg-slate-900 border border-cmd-border rounded px-2 py-1 text-slate-200">
+                <option value="INFO">INFO</option>
+                <option value="WARN" selected>WARN</option>
+                <option value="CRIT">CRIT</option>
+              </select>
+              <input id="alr-rule-cd" type="number" min="5" max="3600" value="30" title="Cooldown (sec)" class="bg-slate-900 border border-cmd-border rounded px-2 py-1 text-sky-200" />
+              <select id="alr-rule-action" class="sm:col-span-2 bg-slate-900 border border-cmd-border rounded px-2 py-1 text-emerald-200">
+                <option value="toast_log">Action: Toast + Telemetry + Audio</option>
+                <option value="pause_macro">Action: Pause Active Macro</option>
+                <option value="highlight_zone">Action: Highlight Sandton 3D Pin</option>
+                <option value="alert_snapshot">Action: Capture Alert Snapshot</option>
+              </select>
+              <button type="submit" class="sm:col-span-2 px-2 py-1 rounded bg-emerald-500/25 hover:bg-emerald-500/40 border border-emerald-400/50 text-emerald-200 font-bold">
+                💾 Save Rule
+              </button>
+            </form>
+
+            <div id="alr-rules-list" class="space-y-1.5 max-h-56 overflow-y-auto text-[11px] font-mono"></div>
+          </div>
+        </div>
+
+        <!-- =============================================================== -->
+        <!-- TAB 4F: SCN (Scenario & Stress Simulation Studio)              -->
+        <!-- =============================================================== -->
+        <div id="panel-scn" data-panel="scn" class="hidden space-y-3.5">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div>
+              <h2 class="text-sm font-bold text-white">Scenario &amp; Stress Simulation Studio</h2>
+              <p class="text-[11px] text-slate-400">Run non-destructive city stress drills, inspect live modifiers, restore baseline or commit state.</p>
+            </div>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-cyan-500/15 text-cyan-300 border border-cyan-500/40">
+              SANDBOX • v6.0.0-demo1
+            </span>
+          </div>
+
+          <div class="rounded-2xl bg-cmd-card/90 border border-cyan-500/35 p-3 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <select id="scn-preset-select" class="flex-1 min-w-[170px] bg-slate-950 border border-cmd-border rounded-lg px-2 py-1 text-xs font-mono text-white"></select>
+              <div class="flex items-center gap-1 flex-wrap font-mono text-[10px]">
+                <button id="btn-scn-start" type="button" class="px-2.5 py-1 rounded bg-emerald-500/25 hover:bg-emerald-500/40 text-emerald-200 border border-emerald-400/50 font-bold">▶ Start</button>
+                <button id="btn-scn-pause" type="button" class="px-2.5 py-1 rounded bg-amber-500/20 hover:bg-amber-500/35 text-amber-200 border border-amber-400/40">⏸ Pause</button>
+                <button id="btn-scn-step5" type="button" class="px-2.5 py-1 rounded bg-sky-500/20 hover:bg-sky-500/35 text-sky-200 border border-sky-400/40">+5s Step</button>
+                <button id="btn-scn-abort" type="button" class="px-2.5 py-1 rounded bg-rose-500/20 hover:bg-rose-500/35 text-rose-200 border border-rose-400/40">⏹ Abort / Restore</button>
+              </div>
+            </div>
+
+            <div class="space-y-1 font-mono text-[11px]">
+              <div class="flex items-center justify-between text-slate-300">
+                <span id="scn-status-phase" class="text-cyan-300 font-semibold">IDLE • Ready</span>
+                <span id="scn-timer-readout" class="text-slate-300">0.0s / 30.0s</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-slate-950 border border-slate-800 overflow-hidden">
+                <div id="scn-progress-bar" class="h-full bg-gradient-to-r from-cyan-400 to-emerald-400 transition-all duration-150" style="width: 0%;"></div>
+              </div>
+            </div>
+
+            <div id="scn-modifiers-readout" class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-[10px] font-mono bg-slate-950/85 border border-slate-800 rounded-xl p-2 text-slate-200"></div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-800/80 text-[10px] font-mono">
+              <button id="btn-scn-commit" type="button" class="px-2.5 py-1 rounded bg-violet-500/20 hover:bg-violet-500/35 text-violet-200 border border-violet-400/40 font-semibold">
+                ✓ Commit Scenario State
+              </button>
+              <div class="flex items-center gap-1">
+                <button id="btn-scn-exp-json" type="button" class="px-2 py-1 rounded bg-slate-900 hover:bg-slate-800 border border-slate-700 text-violet-300">JSON</button>
+                <button id="btn-scn-exp-md" type="button" class="px-2 py-1 rounded bg-slate-900 hover:bg-slate-800 border border-slate-700 text-amber-300">MD</button>
+                <button id="btn-scn-copy" type="button" class="px-2 py-1 rounded bg-slate-900 hover:bg-slate-800 border border-slate-700 text-sky-300">Copy Summary</button>
+              </div>
+            </div>
+          </div>
+
+          <form id="scn-custom-form" class="rounded-2xl bg-cmd-card/90 border border-cmd-border p-3 space-y-2.5 font-mono text-[10px]">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold text-emerald-300">CUSTOM SCENARIO BUILDER</h3>
+              <span class="text-slate-400">Saved in v6.0.0-demo1</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input id="scn-new-name" type="text" placeholder="Scenario name..." required class="bg-slate-950 border border-cmd-border rounded-lg px-2 py-1 text-white" />
+              <input id="scn-new-duration" type="number" min="10" max="600" step="5" value="45" placeholder="Duration (sec)" class="bg-slate-950 border border-cmd-border rounded-lg px-2 py-1 text-sky-200" />
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              <label class="space-y-0.5 text-slate-300">
+                <span>Load Intensity: <strong id="scn-lbl-load" class="text-cyan-300">1.5x</strong></span>
+                <input id="scn-sl-load" type="range" min="0.5" max="3.0" step="0.1" value="1.5" class="w-full accent-cyan-400" />
+              </label>
+              <label class="space-y-0.5 text-slate-300">
+                <span>Event Rate: <strong id="scn-lbl-events" class="text-amber-300">2.0x</strong></span>
+                <input id="scn-sl-events" type="range" min="0.5" max="5.0" step="0.1" value="2.0" class="w-full accent-amber-400" />
+              </label>
+              <label class="space-y-0.5 text-slate-300">
+                <span>Weather / Wind: <strong id="scn-lbl-weather" class="text-sky-300">1.4x</strong></span>
+                <input id="scn-sl-weather" type="range" min="0.0" max="3.0" step="0.1" value="1.4" class="w-full accent-sky-400" />
+              </label>
+              <label class="space-y-0.5 text-slate-300">
+                <span>NPC Pressure: <strong id="scn-lbl-npc" class="text-emerald-300">1.3x</strong></span>
+                <input id="scn-sl-npc" type="range" min="0.5" max="2.5" step="0.1" value="1.3" class="w-full accent-emerald-400" />
+              </label>
+              <label class="space-y-0.5 text-slate-300">
+                <span>Fleet Surge: <strong id="scn-lbl-fleet" class="text-fuchsia-300">1.6x</strong></span>
+                <input id="scn-sl-fleet" type="range" min="0.5" max="3.0" step="0.1" value="1.6" class="w-full accent-fuchsia-400" />
+              </label>
+              <label class="space-y-0.5 text-slate-300">
+                <span>GW Latency (ms): <strong id="scn-lbl-gw" class="text-rose-300">45ms</strong></span>
+                <input id="scn-sl-gw" type="range" min="5" max="600" step="5" value="45" class="w-full accent-rose-400" />
+              </label>
+            </div>
+            <button type="submit" class="w-full py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/50 text-emerald-200 font-bold">
+              + Save Custom Scenario Preset
+            </button>
+          </form>
+
+          <div class="rounded-2xl bg-cmd-card/90 border border-cmd-border p-3 space-y-2">
+            <h3 class="text-xs font-mono font-bold text-violet-300">RECENT SCENARIO RUN HISTORY</h3>
+            <div id="scn-history-list" class="space-y-1.5 max-h-40 overflow-y-auto text-[11px] font-mono"></div>
+          </div>
+        </div>
+
+        <!-- =============================================================== -->
+        <!-- TAB 4G: RPL (Session Replay & Time-Travel Inspector Studio)      -->
+        <!-- =============================================================== -->
+        <div id="panel-rpl" data-panel="rpl" class="hidden space-y-3.5">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div>
+              <h2 class="text-sm font-bold text-white">Session Replay &amp; Time-Travel Studio</h2>
+              <p class="text-[11px] text-slate-400">Scrub time-indexed session frames, preview or restore state safely, and inspect frame-to-frame diffs.</p>
+            </div>
+            <button id="btn-rpl-capture-now" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-indigo-500/20 hover:bg-indigo-500/35 border border-indigo-400/50 text-indigo-200">
+              + Frame Now
+            </button>
+          </div>
+
+          <!-- Transport, Scrubber & Frame Actions -->
+          <div class="rounded-2xl bg-cmd-card/90 border border-indigo-500/35 p-3 space-y-2.5 font-mono">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-[10px]">
+              <div class="flex items-center gap-1 flex-wrap">
+                <button id="btn-rpl-rec-toggle" type="button" class="px-2 py-1 rounded bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/40 text-rose-200 font-semibold">⏺ Capture: ON</button>
+                <button id="btn-rpl-play" type="button" class="px-2 py-1 rounded bg-emerald-500/25 hover:bg-emerald-500/40 border border-emerald-400/50 text-emerald-200 font-bold">▶ Play</button>
+                <button id="btn-rpl-pause" type="button" class="px-2 py-1 rounded bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/40 text-amber-200">⏸ Pause</button>
+                <button id="btn-rpl-prev" type="button" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200">⏮ Back</button>
+                <button id="btn-rpl-next" type="button" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200">⏭ Fwd</button>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <select id="rpl-speed-select" class="bg-slate-950 border border-cmd-border rounded px-1.5 py-0.5 text-sky-300">
+                  <option value="0.5">0.5x</option>
+                  <option value="1" selected>1x</option>
+                  <option value="2">2x</option>
+                  <option value="4">4x</option>
+                </select>
+                <span id="rpl-frame-counter" class="text-indigo-200 font-semibold">Frame 0/0</span>
+              </div>
+            </div>
+
+            <!-- Timeline Slider -->
+            <div class="space-y-1">
+              <input id="rpl-scrubber-slider" type="range" min="0" max="0" value="0" class="w-full accent-indigo-400 cursor-pointer" />
+              <div id="rpl-frame-meta" class="text-[10px] text-slate-300 flex items-center justify-between gap-2">
+                <span id="rpl-frame-ts">No frames captured yet.</span>
+                <span id="rpl-frame-tag" class="text-indigo-300"></span>
+              </div>
+            </div>
+
+            <!-- Preview, Restore, Bookmark & Safety Restore -->
+            <div class="flex flex-wrap items-center justify-between gap-1.5 pt-1 border-t border-slate-800/80 text-[10px]">
+              <div class="flex items-center gap-1 flex-wrap">
+                <button id="btn-rpl-preview" type="button" class="px-2 py-1 rounded bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/40 text-sky-200">👁 Preview Frame</button>
+                <button id="btn-rpl-restore" type="button" class="px-2 py-1 rounded bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/40 text-emerald-200 font-semibold">⏪ Restore Frame</button>
+                <button id="btn-rpl-bookmark-frame" type="button" class="px-2 py-1 rounded bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/40 text-amber-200">🔖 Bookmark Frame</button>
+                <button id="btn-rpl-undo-restore" type="button" class="px-2 py-1 rounded bg-violet-500/20 hover:bg-violet-500/35 border border-violet-400/40 text-violet-200">↩ Restore Previous State</button>
+              </div>
+            </div>
+
+            <!-- Frame Inspector Summary -->
+            <div id="rpl-frame-inspector" class="rounded-xl bg-slate-950/90 border border-slate-800 p-2 text-[10px] text-slate-200 space-y-1"></div>
+          </div>
+
+          <!-- Side-by-Side Frame Diff Viewer & Export -->
+          <div class="rounded-2xl bg-cmd-card/90 border border-cmd-border p-3 space-y-2.5 font-mono">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-xs font-bold text-sky-300">SIDE-BY-SIDE FRAME DIFF VIEWER</h3>
+              <div class="flex items-center gap-1 text-[10px]">
+                <button id="btn-rpl-exp-json" type="button" class="px-2 py-1 rounded bg-slate-900 hover:bg-slate-800 border border-slate-700 text-violet-300">JSON</button>
+                <button id="btn-rpl-exp-md" type="button" class="px-2 py-1 rounded bg-slate-900 hover:bg-slate-800 border border-slate-700 text-amber-300">MD</button>
+                <button id="btn-rpl-copy" type="button" class="px-2 py-1 rounded bg-slate-900 hover:bg-slate-800 border border-slate-700 text-sky-300">Copy Summary</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[10px]">
+              <div>
+                <label class="block text-slate-400 mb-0.5">COMPARE FROM (A)</label>
+                <select id="rpl-diff-a" class="w-full bg-slate-950 border border-cmd-border rounded px-2 py-1 text-slate-200"></select>
+              </div>
+              <div>
+                <label class="block text-slate-400 mb-0.5">COMPARE TO (B)</label>
+                <select id="rpl-diff-b" class="w-full bg-slate-950 border border-cmd-border rounded px-2 py-1 text-slate-200"></select>
+              </div>
+            </div>
+
+            <div id="rpl-diff-list" class="space-y-1 max-h-48 overflow-y-auto bg-slate-950/85 border border-slate-800 rounded-xl p-2 text-[10px]"></div>
+          </div>
+        </div>
+
+        <!-- =============================================================== -->
+        <!-- TAB 5: WORLD (7 Sandton Interiors, Land Plots, Contracts & Relics)-->
+        <!-- =============================================================== -->
+        <div id="panel-world" data-panel="world" class="hidden space-y-3.5">
+          <div>
+            <h2 class="text-sm font-bold text-white">Sandton Towers, Land Plots &amp; Relics</h2>
+            <p class="text-[11px] text-slate-400">7 Sandton tower interiors, construction progress, land leases, contracts &amp; relics.</p>
+          </div>
+
+          <div class="rounded-2xl bg-cmd-card/90 border border-cmd-border p-3 space-y-2.5 font-mono text-xs">
+            <div class="flex items-center justify-between gap-2">
+              <label for="interior-tower-select" class="text-sky-300 font-semibold">ACTIVE TOWER INTERIOR:</label>
+              <select id="interior-tower-select" class="bg-slate-950 border border-cmd-border rounded-lg px-2 py-1 text-white text-xs"></select>
+            </div>
+            <div id="interior-tower-details" class="text-[11px] text-slate-300 bg-slate-950/75 p-2.5 rounded-xl border border-slate-800"></div>
+          </div>
+
+          <div class="rounded-2xl bg-cmd-card/90 border border-cmd-border p-3 space-y-2 font-mono text-xs">
+            <div class="text-emerald-300 font-semibold">CONSTRUCTION &amp; LAND PLOTS</div>
+            <div id="world-plots-list" class="space-y-1.5 text-[11px]"></div>
+          </div>
+
+          <div class="rounded-2xl bg-cmd-card/90 border border-cmd-border p-3 space-y-2 font-mono text-xs">
+            <div class="text-amber-300 font-semibold">ACTIVE CONTRACTS &amp; RELICS</div>
+            <div id="world-relics-list" class="space-y-1.5 text-[11px]"></div>
+          </div>
+        </div>
+
+        <!-- =============================================================== -->
+        <!-- TAB 6: MEDIA (Cameras, MP4 Recorder, Comms & Smart Appliances) -->
+        <!-- =============================================================== -->
+        <div id="panel-media" data-panel="media" class="hidden space-y-3.5">
+          <div>
+            <h2 class="text-sm font-bold text-white">Cameras, MP4 Capture &amp; Smart Appliances</h2>
+            <p class="text-[11px] text-slate-400">20-rig camera presets, live MP4/WebM recording with HUD burn-in, comms &amp; smart interior appliances.</p>
+          </div>
+
+          <div class="rounded-2xl bg-cmd-card/90 border border-cmd-border p-3 space-y-2 font-mono text-xs">
+            <div class="flex items-center justify-between">
+              <span class="text-sky-300 font-semibold">SMART INTERIOR APPLIANCES</span>
+              <button id="btn-appliances-cycle-all" type="button" class="px-2 py-0.5 rounded bg-sky-500/20 border border-sky-400/40 text-sky-200 text-[11px]">Cycle All</button>
+            </div>
+            <div id="appliances-list" class="space-y-1.5 text-[11px]"></div>
+          </div>
+
+          <div class="rounded-2xl bg-cmd-card/90 border border-cmd-border p-3 space-y-2 font-mono text-xs">
+            <div class="text-emerald-300 font-semibold">COMMS &amp; DISPATCH TRANSCRIPT</div>
+            <div id="comms-log-box" class="space-y-1 text-[11px] text-slate-300 max-h-36 overflow-y-auto bg-slate-950/80 p-2 rounded-xl border border-slate-800"></div>
+          </div>
+        </div>
+
+        <!-- =============================================================== -->
+        <!-- TAB 7: MOBILE (Cross-Platform Companion & Appliance Hub)        -->
+        <!-- =============================================================== -->
+        <div id="panel-mobile" data-panel="mobile" class="hidden space-y-3.5">
+          <div>
+            <h2 class="text-sm font-bold text-white">Mobile Companion &amp; Field Hub</h2>
+            <p class="text-[11px] text-slate-400">Responsive field telemetry, pin dispatch &amp; offline-first sync status.</p>
+          </div>
+          <div id="mobile-hub-cards" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 font-mono text-xs"></div>
+        </div>
+
+        <!-- =============================================================== -->
+        <!-- TAB 8: OPS (Audit, Release, Gateway, Contracts, Tel & Logs)     -->
+        <!-- =============================================================== -->
+        <div id="panel-ops" data-panel="ops" class="hidden space-y-3.5">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div>
+              <h2 class="text-sm font-bold text-white">Ops, Gateway, Audit &amp; Telemetry</h2>
+              <p class="text-[11px] text-slate-400">Release v6.0.0-demo1 health, 127.0.0.1:8787 gateway ping, audit sign-offs &amp; telemetry stream.</p>
+            </div>
+            <button id="btn-ping-gateway" type="button" class="px-2.5 py-1 rounded-lg text-xs font-mono bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-200">
+              Ping Gateway
+            </button>
+          </div>
+
+          <div class="rounded-2xl bg-cmd-card/90 border border-cmd-border p-3 space-y-2 font-mono text-xs">
+            <div class="text-emerald-300 font-semibold">RELEASE &amp; GATEWAY CONTRACT</div>
+            <div class="text-[11px] text-slate-300 space-y-1">
+              <div>Release Tag: <span class="text-white font-semibold">v6.0.0-demo1</span> (Demo Only)</div>
+              <div>Local Storage Keys: <span class="text-sky-300">qbc_v6_city_foundation_005</span> &amp; <span class="text-violet-300">qbc_build096_interior</span></div>
+              <div>Gateway Endpoint: <span class="text-amber-300">http://127.0.0.1:8787</span> (Safe offline/demo fallback)</div>
+            </div>
+          </div>
+
+          <div class="rounded-2xl bg-cmd-card/90 border border-cmd-border p-3 space-y-2 font-mono text-xs">
+            <div class="text-amber-300 font-semibold">AUDIT SIGN-OFFS</div>
+            <div class="flex gap-1.5">
+              <input id="audit-note-input" type="text" placeholder="Add sign-off note..." class="flex-1 bg-slate-950 border border-cmd-border rounded-lg px-2.5 py-1 text-xs text-white" />
+              <button id="btn-add-audit" type="button" class="px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-200 text-xs">Sign</button>
+            </div>
+            <div id="audit-signoffs-list" class="space-y-1 text-[11px] text-slate-300 max-h-32 overflow-y-auto"></div>
+          </div>
+
+          <div class="rounded-2xl bg-cmd-card/90 border border-cmd-border p-3 space-y-2 font-mono text-xs">
+            <div class="flex items-center justify-between">
+              <span class="text-sky-300 font-semibold">TELEMETRY EVENT STREAM</span>
+              <button id="btn-clear-telemetry" type="button" class="text-[11px] text-slate-400 hover:text-white">Clear</button>
+            </div>
+            <div id="telemetry-stream-box" class="space-y-1 text-[11px] text-emerald-200/90 max-h-40 overflow-y-auto bg-slate-950/80 p-2 rounded-xl border border-slate-800"></div>
+          </div>
+
+          <div class="rounded-2xl bg-cmd-card/90 border border-amber-500/30 p-3 space-y-2">
+            <div class="text-xs font-mono font-semibold text-amber-300">BATCH SELECTION &amp; UNDO AUDIT LOG</div>
+            <div id="bulk-audit-log-box" class="space-y-1.5 text-[11px] font-mono text-amber-100 max-h-44 overflow-y-auto bg-slate-950/80 p-2.5 rounded-xl border border-slate-800"></div>
+          </div>
+
+          <div class="rounded-2xl bg-cmd-card/90 border border-sky-500/30 p-3 space-y-2">
+            <div class="text-xs font-mono font-semibold text-sky-300">INLINE CELL/ROW EDIT &amp; UNDO AUDIT LOG</div>
+            <div id="inline-audit-log-box" class="space-y-1.5 text-[11px] font-mono text-sky-100 max-h-44 overflow-y-auto bg-slate-950/80 p-2.5 rounded-xl border border-slate-800"></div>
+          </div>
+
+          <div class="rounded-2xl bg-cmd-card/90 border border-emerald-500/30 p-3 space-y-2">
+            <div class="text-xs font-mono font-semibold text-emerald-300">SCHEMA &amp; SNAPSHOT DIFF TELEMETRY LOG</div>
+            <div id="schema-diff-audit-log-box" class="space-y-1.5 text-[11px] font-mono text-emerald-100 max-h-40 overflow-y-auto bg-slate-950/80 p-2.5 rounded-xl border border-slate-800"></div>
+          </div>
+
+          <div class="rounded-2xl bg-cmd-card/90 border border-amber-500/30 p-3 space-y-2">
+            <div class="text-xs font-mono font-semibold text-amber-300">BOOKMARKS &amp; MACRO PLAYBACK AUDIT LOG</div>
+            <div id="bkm-macro-audit-log-box" class="space-y-1.5 text-[11px] font-mono text-amber-100 max-h-40 overflow-y-auto bg-slate-950/80 p-2.5 rounded-xl border border-slate-800"></div>
+          </div>
+
+          <div class="rounded-2xl bg-cmd-card/90 border border-rose-500/30 p-3 space-y-2">
+            <div class="text-xs font-mono font-semibold text-rose-300">AUTOMATED WATCHDOG &amp; ALERT AUDIT LOG</div>
+            <div id="alr-watchdog-audit-log-box" class="space-y-1.5 text-[11px] font-mono text-rose-100 max-h-40 overflow-y-auto bg-slate-950/80 p-2.5 rounded-xl border border-slate-800"></div>
+          </div>
+
+          <div class="rounded-2xl bg-cmd-card/90 border border-cyan-500/30 p-3 space-y-2">
+            <div class="text-xs font-mono font-semibold text-cyan-300">SCENARIO &amp; STRESS SIMULATION AUDIT LOG</div>
+            <div id="scn-audit-log-box" class="space-y-1.5 text-[11px] font-mono text-cyan-100 max-h-40 overflow-y-auto bg-slate-950/80 p-2.5 rounded-xl border border-slate-800"></div>
+          </div>
+
+          <div class="rounded-2xl bg-cmd-card/90 border border-indigo-500/30 p-3 space-y-2">
+            <div class="text-xs font-mono font-semibold text-indigo-300">SESSION REPLAY &amp; TIME-TRAVEL AUDIT LOG</div>
+            <div id="rpl-audit-log-box" class="space-y-1.5 text-[11px] font-mono text-indigo-100 max-h-40 overflow-y-auto bg-slate-950/80 p-2.5 rounded-xl border border-slate-800"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- COMMAND PALETTE MODAL OVERLAY (Ctrl/Cmd+K or '/')                      -->
+  <!-- ===================================================================== -->
+  <div id="cmd-palette-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-start justify-center pt-14 sm:pt-20 px-3" role="dialog" aria-modal="true" aria-label="Quebec World V6 Command Palette">
+    <div class="w-full max-w-2xl rounded-2xl bg-slate-900 border border-fuchsia-400/50 shadow-2xl overflow-hidden font-mono">
+      <div class="flex items-center gap-2 px-3.5 py-2.5 bg-slate-950 border-b border-slate-800">
+        <span class="text-fuchsia-400 text-sm font-bold">⌘</span>
+        <input id="cmd-palette-input" type="text" placeholder="Type a command, tab (Build, Fleet, Sch, Cmd, Rpl...), camera rig, vehicle, or NPC..." class="w-full bg-transparent text-sm text-white placeholder-slate-500 focus:outline-none" autocomplete="off" />
+        <button id="btn-cmd-palette-close" type="button" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-300">ESC</button>
+      </div>
+      <div id="cmd-palette-results" class="max-h-80 overflow-y-auto divide-y divide-slate-800/70 text-xs"></div>
+      <div class="flex items-center justify-between px-3.5 py-2 bg-slate-950/90 border-t border-slate-800 text-[10px] text-slate-400">
+        <span>↑↓ Navigate • Enter Run • Esc Close</span>
+        <span>v6.0.0-demo1 • DEMO ONLY</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // -------------------------------------------------------------------
+      // 1. CONSTANTS, STORAGE KEYS & SEED DATA
+      // -------------------------------------------------------------------
+      const RELEASE_TAG = 'v6.0.0-demo1';
+      const KEY_FOUNDATION = 'qbc_v6_city_foundation_005';
+      const KEY_INTERIOR = 'qbc_build096_interior';
+      const GATEWAY_URL = 'http://127.0.0.1:8787';
+
+      const CAMERA_RIGS_20 = Array.from({ length: 20 }, (_, i) => {
+        const idx = i + 1;
+        const angle = (i / 20) * Math.PI * 2;
+        const radius = 34 + (i % 3) * 7;
+        const height = 16 + (i % 4) * 7;
+        const zones = ['Sandton', 'Johannesburg CBD', 'Pretoria', 'Durban Corridor', 'Glendale', 'Jozi'];
+        return {
+          id: `RIG-${String(idx).padStart(2, '0')}`,
+          name: `Rig ${idx} • ${zones[i % zones.length]}`,
+          zone: zones[i % zones.length],
+          pos: [Number((Math.cos(angle) * radius).toFixed(1)), height, Number((Math.sin(angle) * radius).toFixed(1))],
+          target: [0, 4, 0],
+          fov: 48 + (i % 4) * 3
+        };
+      });
+
+      const TOWERS_7 = [
+        { id: 'TWR-01', name: 'Sandton Sky Spire', zone: 'Sandton', floors: 64, occupancy: '94%', atrium: 'Executive Sky Atrium' },
+        { id: 'TWR-02', name: 'Nelson Mandela Hub', zone: 'Sandton', floors: 48, occupancy: '89%', atrium: 'Civic Rotunda & Media Hall' },
+        { id: 'TWR-03', name: 'Alice Lane Exchange', zone: 'Johannesburg CBD', floors: 52, occupancy: '91%', atrium: 'Transit & Fintech Concourse' },
+        { id: 'TWR-04', name: 'Pretoria Civic Crown', zone: 'Pretoria', floors: 40, occupancy: '86%', atrium: 'Governance Commons' },
+        { id: 'TWR-05', name: 'Glendale Solar Lofts', zone: 'Glendale', floors: 32, occupancy: '96%', atrium: 'Biophilic Terraces' },
+        { id: 'TWR-06', name: 'Jozi Foundry Tower', zone: 'Jozi', floors: 38, occupancy: '88%', atrium: 'Fabrication Bay' },
+        { id: 'TWR-07', name: 'Durban Port Link', zone: 'Durban Corridor', floors: 36, occupancy: '92%', atrium: 'Logistics Command Deck' }
+      ];
+
+      const ZONE_COORDS = {
+        Sandton: { x: 0, z: 0 },
+        'Johannesburg CBD': { x: -24, z: 18 },
+        Pretoria: { x: 0, z: -34 },
+        'Durban Corridor': { x: 28, z: 24 },
+        Glendale: { x: 26, z: -16 },
+        Jozi: { x: -18, z: -22 }
+      };
+
+      const TABLE_COLUMNS = {
+        drv: [
+          { key: 'id', label: 'ID' },
+          { key: 'title', label: 'Register Title' },
+          { key: 'category', label: 'Category' },
+          { key: 'district', label: 'District' },
+          { key: 'status', label: 'Status' },
+          { key: 'ceoSignOff', label: 'CEO' }
+        ],
+        fleet: [
+          { key: 'id', label: 'Unit ID' },
+          { key: 'unit', label: 'Callsign' },
+          { key: 'domain', label: 'Domain' },
+          { key: 'corridor', label: 'Corridor' },
+          { key: 'missionStatus', label: 'Mission' },
+          { key: 'speedKmh', label: 'Speed' }
+        ],
+        npc: [
+          { key: 'id', label: 'NPC ID' },
+          { key: 'name', label: 'Citizen' },
+          { key: 'pool', label: 'Pool' },
+          { key: 'role', label: 'Role' },
+          { key: 'district', label: 'District' },
+          { key: 'allocationPct', label: 'Alloc %' }
+        ],
+        sps: [
+          { key: 'id', label: 'Lease ID' },
+          { key: 'partner', label: 'Partner' },
+          { key: 'tier', label: 'Tier' },
+          { key: 'district', label: 'District' },
+          { key: 'monthlyRateRandK', label: 'Rate (k ZAR)' },
+          { key: 'payoutStatus', label: 'ZA Payout' }
+        ]
+      };
+
+      function createSeedRegisters() {
+        return [
+          { id: 'REG-BLD-001', title: 'Sandton Core Structural Ledger', category: 'Construction', district: 'Sandton', status: 'Approved', ceoSignOff: true },
+          { id: 'REG-FLT-002', title: '34-Unit Corridor Dispatch Manifest', category: 'Fleet', district: 'Durban Corridor', status: 'Active Sync', ceoSignOff: true },
+          { id: 'REG-NPC-003', title: 'P10 & P5 Builder Shift Roster', category: 'Workforce', district: 'Johannesburg CBD', status: 'Synced', ceoSignOff: true },
+          { id: 'REG-SPS-004', title: 'ZA Commercial Lease Schedule', category: 'Sponsorship', district: 'Sandton', status: 'Approved', ceoSignOff: true },
+          { id: 'REG-MED-005', title: 'MP4/WebM Capture & Rig Calibration', category: 'Media', district: 'Pretoria', status: 'Pending Review', ceoSignOff: false },
+          { id: 'REG-INT-006', title: '7-Tower Interior & Appliance Spec', category: 'Interiors', district: 'Glendale', status: 'Active Sync', ceoSignOff: false }
+        ];
+      }
+
+      function createSeedFleet34() {
+        const domains = ['Land', 'Marine', 'Air'];
+        const corridors = ['Sandton-JHB', 'N1 Pretoria', 'Durban-Jozi', 'Glendale Loop', 'Vaal Marine'];
+        const statuses = ['Active', 'En Route', 'Standby'];
+        const modes = ['Express', 'Escort', 'Patrol'];
+        return Array.from({ length: 34 }, (_, i) => {
+          const idx = i + 1;
+          const domain = domains[i % domains.length];
+          const prefix = domain === 'Land' ? 'LND' : domain === 'Marine' ? 'MRN' : 'AIR';
+          return {
+            id: `FLT-${String(idx).padStart(2, '0')}`,
+            unit: `${prefix}-${String(idx).padStart(3, '0')}`,
+            domain,
+            corridor: corridors[i % corridors.length],
+            missionStatus: statuses[i % statuses.length],
+            routeMode: modes[i % modes.length],
+            speedKmh: domain === 'Air' ? 145 + (i % 6) * 12 : domain === 'Marine' ? 38 + (i % 5) * 4 : 62 + (i % 7) * 8,
+            etaMin: 4 + (i % 14)
+          };
+        });
+      }
+
+      function createSeedNpcs16() {
+        const pools = ['P10 Builders', 'P5 Builders', 'Standby Pool'];
+        const roles = ['Structural Lead', 'Grid Architect', 'Surveyor', 'Comms Tech', 'Interior Fitout', 'Safety Marshal'];
+        const districts = ['Sandton', 'Johannesburg CBD', 'Pretoria', 'Durban Corridor', 'Glendale', 'Jozi'];
+        const names = [
+          'Thabo Mokoena', 'Lerato Dlamini', 'Pieter van der Merwe', 'Zanele Khumalo',
+          'Sipho Nkosi', 'Anika Botha', 'Kagiso Molefe', 'Naledi Sithole',
+          'Willem Pretorius', 'Ayanda Zulu', 'Tariq Patel', 'Mpho Mahlangu',
+          'Chantal Fourie', 'Bongani Ngcobo', 'Dineo Modise', 'Rohan Pillay'
+        ];
+        return names.map((name, i) => ({
+          id: `NPC-${String(i + 1).padStart(2, '0')}`,
+          name,
+          pool: pools[i % pools.length],
+          role: roles[i % roles.length],
+          district: districts[i % districts.length],
+          allocationPct: 55 + ((i * 7) % 45)
+        }));
+      }
+
+      function createSeedSponsorships() {
+        return [
+          { id: 'SPS-01', partner: 'Highveld Telecom ZA', tier: 'Tier-1 Flagship', district: 'Sandton', monthlyRateRandK: 480, payoutStatus: 'Ready (ZA)' },
+          { id: 'SPS-02', partner: 'Karoo Freight & Logistics', tier: 'Tier-1 Flagship', district: 'Durban Corridor', monthlyRateRandK: 390, payoutStatus: 'Ready (ZA)' },
+          { id: 'SPS-03', partner: 'Drakensberg Microgrid', tier: 'Tier-2 Corridor', district: 'Glendale', monthlyRateRandK: 240, payoutStatus: 'Pending' },
+          { id: 'SPS-04', partner: 'Tshwane Civic Media', tier: 'Tier-2 Corridor', district: 'Pretoria', monthlyRateRandK: 185, payoutStatus: 'Ready (ZA)' },
+          { id: 'SPS-05', partner: 'Egoli Vault & Custody', tier: 'Tier-3 Precinct', district: 'Johannesburg CBD', monthlyRateRandK: 150, payoutStatus: 'Pending' }
+        ];
+      }
+
+      function createSeedBookmarks() {
+        return [
+          {
+            id: 'bkm-sandton-spire',
+            title: 'Sandton Sky Spire & Rig-01',
+            zone: 'Sandton',
+            rigIndex: 0,
+            pos: [34, 16, 0],
+            target: [0, 4, 0],
+            fov: 48,
+            towerId: 'TWR-01',
+            tab: 'drv',
+            sceneMode: 'city',
+            sprintMultiplier: 1,
+            tags: ['sandton', 'interior'],
+            notes: 'Primary Sandton skyline anchor and Executive Sky Atrium.',
+            pinned: true,
+            createdAt: '2026-12-05T08:00:00Z'
+          },
+          {
+            id: 'bkm-land-plots-ring',
+            title: 'Gauteng Land Plots Perimeter',
+            zone: 'Glendale',
+            rigIndex: 2,
+            pos: [17, 30, -29.4],
+            target: [26, 2, -16],
+            fov: 56,
+            towerId: 'TWR-05',
+            tab: 'world',
+            sceneMode: 'plots',
+            sprintMultiplier: 1,
+            tags: ['plots', 'sandton'],
+            notes: 'Inspecting land plots and Glendale solar precinct.',
+            pinned: true,
+            createdAt: '2026-12-05T08:10:00Z'
+          },
+          {
+            id: 'bkm-corridor-fleet',
+            title: 'Durban-Jozi Corridor Fleet Lane',
+            zone: 'Durban Corridor',
+            rigIndex: 4,
+            pos: [-11.4, 16, 32],
+            target: [28, 3, 24],
+            fov: 52,
+            towerId: 'TWR-07',
+            tab: 'fleet',
+            sceneMode: 'city',
+            sprintMultiplier: 2,
+            tags: ['fleet', 'sponsorship'],
+            notes: '34-unit multi-domain corridor dispatch & commercial lease sightline.',
+            pinned: false,
+            createdAt: '2026-12-05T08:20:00Z'
+          },
+          {
+            id: 'bkm-npc-civic-rotunda',
+            title: 'Civic Rotunda P10/P5 Shift Hub',
+            zone: 'Johannesburg CBD',
+            rigIndex: 1,
+            pos: [10.5, 23, 32.3],
+            target: [-24, 4, 18],
+            fov: 50,
+            towerId: 'TWR-03',
+            tab: 'npc',
+            sceneMode: 'interiors',
+            sprintMultiplier: 1,
+            tags: ['npc', 'interior'],
+            notes: '16-NPC dual-pool allocation & smart appliance zone.',
+            pinned: false,
+            createdAt: '2026-12-05T08:30:00Z'
+          },
+          {
+            id: 'bkm-register-gate',
+            title: 'v6.0.0-demo1 Release Gate Pin',
+            zone: 'Jozi',
+            rigIndex: 3,
+            pos: [-27.6, 37, -19.8],
+            target: [-18, 4, -22],
+            fov: 54,
+            towerId: 'TWR-06',
+            tab: 'drv',
+            sceneMode: 'city',
+            sprintMultiplier: 1,
+            tags: ['register', 'appliance'],
+            notes: 'Register & smart media check along Jozi transit corridor.',
+            pinned: false,
+            createdAt: '2026-12-05T08:40:00Z'
+          }
+        ];
+      }
+
+      function createSeedMacros() {
+        return [
+          {
+            id: 'macro-sandton-tour',
+            name: 'Sandton Executive Tour & Telemetry Sweep',
+            steps: [
+              { id: 'st-1', type: 'tab_switch', arg: 'drv', delayMs: 650 },
+              { id: 'st-2', type: 'camera_rig_select', arg: 'RIG-01', delayMs: 800 },
+              { id: 'st-3', type: 'interior_enter', arg: 'TWR-01', delayMs: 800 },
+              { id: 'st-4', type: 'time_weather_set', arg: '2x', delayMs: 650 },
+              { id: 'st-5', type: 'bookmark_jump', arg: 'bkm-land-plots-ring', delayMs: 700 }
+            ]
+          },
+          {
+            id: 'macro-fleet-sps-run',
+            name: 'Fleet & Sponsorship Inspection Run',
+            steps: [
+              { id: 'st-21', type: 'tab_switch', arg: 'fleet', delayMs: 650 },
+              { id: 'st-22', type: 'fleet_dispatch', arg: 'wave-1', delayMs: 750 },
+              { id: 'st-23', type: 'tab_switch', arg: 'sps', delayMs: 650 },
+              { id: 'st-24', type: 'sponsorship_highlight', arg: 'SPS-01', delayMs: 750 }
+            ]
+          },
+          {
+            id: 'macro-interior-media-chk',
+            name: 'Interior Smart Media & Register Check',
+            steps: [
+              { id: 'st-31', type: 'interior_enter', arg: 'TWR-02', delayMs: 700 },
+              { id: 'st-32', type: 'appliance_toggle', arg: 'APP-01', delayMs: 700 },
+              { id: 'st-33', type: 'tab_switch', arg: 'drv', delayMs: 650 },
+              { id: 'st-34', type: 'filter_view_apply', arg: 'drv-fv-ceo-ready', delayMs: 650 },
+              { id: 'st-35', type: 'multisort_apply', arg: 'drv-preset-status-ver', delayMs: 650 }
+            ]
+          }
+        ];
+      }
+
+      function createDefaultAlertRules() {
+        return [
+          {
+            id: 'rule-fps-low',
+            name: 'Low Frame Rate Budget',
+            metric: 'fps',
+            op: '<',
+            threshold: 24,
+            severity: 'WARN',
+            cooldownSec: 30,
+            action: 'toast_log',
+            enabled: true,
+            lastTriggeredAt: 0,
+            triggerCount: 0
+          },
+          {
+            id: 'rule-gtw-off',
+            name: 'Gateway 127.0.0.1:8787 Offline',
+            metric: 'gateway_offline',
+            op: '==',
+            threshold: 1,
+            severity: 'INFO',
+            cooldownSec: 45,
+            action: 'toast_log',
+            enabled: true,
+            lastTriggeredAt: 0,
+            triggerCount: 0
+          },
+          {
+            id: 'rule-fleet-high',
+            name: 'Fleet Active Utilization Spike',
+            metric: 'fleet_active_pct',
+            op: '>',
+            threshold: 75,
+            severity: 'WARN',
+            cooldownSec: 30,
+            action: 'highlight_zone',
+            enabled: true,
+            lastTriggeredAt: 0,
+            triggerCount: 0
+          },
+          {
+            id: 'rule-npc-cap',
+            name: 'NPC Pool Allocation Saturation',
+            metric: 'npc_alloc_avg',
+            op: '>=',
+            threshold: 92,
+            severity: 'WARN',
+            cooldownSec: 30,
+            action: 'toast_log',
+            enabled: true,
+            lastTriggeredAt: 0,
+            triggerCount: 0
+          },
+          {
+            id: 'rule-schema-err',
+            name: 'Schema Validation Errors Detected',
+            metric: 'schema_errors',
+            op: '>',
+            threshold: 0,
+            severity: 'CRIT',
+            cooldownSec: 20,
+            action: 'alert_snapshot',
+            enabled: true,
+            lastTriggeredAt: 0,
+            triggerCount: 0
+          },
+          {
+            id: 'rule-sps-rev',
+            name: 'Sponsorship Revenue Milestone',
+            metric: 'sps_rate_total_k',
+            op: '>=',
+            threshold: 1500,
+            severity: 'INFO',
+            cooldownSec: 60,
+            action: 'toast_log',
+            enabled: false,
+            lastTriggeredAt: 0,
+            triggerCount: 0
+          }
+        ];
+      }
+
+      function createDefaultScenarios() {
+        return [
+          {
+            id: 'scn-sandton-peak',
+            name: 'Sandton Peak Load & Grid Surge',
+            durationSec: 30,
+            loadIntensity: 2.2,
+            eventRate: 2.8,
+            weatherIntensity: 1.2,
+            npcPressure: 1.5,
+            fleetSurge: 1.8,
+            gatewayLatencyMs: 65,
+            zone: 'Sandton',
+            beaconColor: 0x38bdf8,
+            builtIn: true
+          },
+          {
+            id: 'scn-durban-gusts',
+            name: 'Durban Corridor Convoy & Weather Gusts',
+            durationSec: 35,
+            loadIntensity: 1.6,
+            eventRate: 2.4,
+            weatherIntensity: 2.7,
+            npcPressure: 1.2,
+            fleetSurge: 2.3,
+            gatewayLatencyMs: 85,
+            zone: 'Durban Corridor',
+            beaconColor: 0xf59e0b,
+            builtIn: true
+          },
+          {
+            id: 'scn-npc-rush',
+            name: 'NPC Shift Surge & Construction Rush',
+            durationSec: 30,
+            loadIntensity: 1.8,
+            eventRate: 3.4,
+            weatherIntensity: 0.9,
+            npcPressure: 2.2,
+            fleetSurge: 1.4,
+            gatewayLatencyMs: 40,
+            zone: 'Johannesburg CBD',
+            beaconColor: 0x34d399,
+            builtIn: true
+          },
+          {
+            id: 'scn-gw-drill',
+            name: 'Gateway Latency & Failover Drill',
+            durationSec: 25,
+            loadIntensity: 1.3,
+            eventRate: 2.0,
+            weatherIntensity: 1.0,
+            npcPressure: 1.1,
+            fleetSurge: 1.2,
+            gatewayLatencyMs: 480,
+            zone: 'Sandton',
+            beaconColor: 0xf43f5e,
+            builtIn: true
+          },
+          {
+            id: 'scn-calm-baseline',
+            name: 'Calm Baseline & Audit Sweep',
+            durationSec: 20,
+            loadIntensity: 0.8,
+            eventRate: 0.8,
+            weatherIntensity: 0.4,
+            npcPressure: 0.9,
+            fleetSurge: 0.9,
+            gatewayLatencyMs: 12,
+            zone: 'Sandton',
+            beaconColor: 0xa78bfa,
+            builtIn: true
+          }
+        ];
+      }
+
+      function createDefaultFoundationState() {
+        return {
+          release: RELEASE_TAG,
+          demoModeOnly: true,
+          activeTab: 'drv',
+          activeRigIndex: 0,
+          sceneMode: 'city',
+          showFrustums: true,
+          showPlots: true,
+          showCorridors: true,
+          sprintMultiplier: 1,
+          currentFps: 58,
+          gatewayConnected: false,
+          audioEnabled: true,
+          drvExportAllScope: false,
+          selectedRegisterId: 'REG-BLD-001',
+          followedFleetId: null,
+          lastExportLabel: 'None',
+          activePin: null,
+          gatewayQueue: [],
+          selectedIds: { drv: [], fleet: [], npc: [], sps: [] },
+          bulkUndoStack: { drv: [], fleet: [], npc: [], sps: [] },
+          bulkAuditLog: [
+            `[BATCH AUDIT] v6.0.0-demo1 bulk selection & undo studio initialized.`
+          ],
+          inlineEditSession: null,
+          inlineEditHistory: { drv: [], fleet: [], npc: [], sps: [] },
+          inlineAuditLog: [
+            `[INLINE AUDIT] v6.0.0-demo1 inline row/cell editor & undo log ready.`
+          ],
+          schemaFixUndoStack: [],
+          schemaLastReport: null,
+          schemaDomainFilter: 'all',
+          schemaSeverityFilter: 'all',
+          snapshots: [],
+          diffBaseId: 'snap-baseline',
+          diffTargetId: '__live__',
+          diffDomainFilter: 'all',
+          diffTypeFilter: 'all',
+          schemaDiffAuditLog: [
+            `[SCHEMA/DIFF] v6.0.0-demo1 validator & snapshot diff studio initialized.`
+          ],
+          recentCommands: [],
+          customShortcuts: {},
+          bookmarks: createSeedBookmarks(),
+          bkmFilterTag: 'all',
+          bkmSearchQuery: '',
+          bkmSmoothJump: false,
+          macros: createSeedMacros(),
+          activeMacroId: 'macro-sandton-tour',
+          macroPlaybackSpeed: 1,
+          macroLoopEnabled: false,
+          bkmMacroAuditLog: [
+            `[BKM/MACRO] v6.0.0-demo1 bookmarks & macro playback engine initialized.`
+          ],
+          alertRules: createDefaultAlertRules(),
+          alertsFeed: [],
+          alertStatusFilter: 'all',
+          watchdogAuditLog: [
+            `[WATCHDOG] v6.0.0-demo1 automated alert rule engine initialized.`
+          ],
+          scenarios: createDefaultScenarios(),
+          activeScenarioId: 'scn-sandton-peak',
+          scenarioHistory: [],
+          scenarioAuditLog: [
+            `[SCENARIO] v6.0.0-demo1 scenario & stress simulation studio initialized.`
+          ],
+          replayCaptureEnabled: true,
+          replayPlaybackSpeed: 1,
+          replayFrames: [],
+          replaySelectedIndex: 0,
+          replayDiffAIndex: 0,
+          replayDiffBIndex: -1,
+          replayAuditLog: [
+            `[REPLAY] v6.0.0-demo1 session replay & time-travel inspector initialized.`
+          ],
+          searchQuery: { drv: '', fleet: '', npc: '', sps: '' },
+          activeChips: { drv: [], fleet: [], npc: [], sps: [] },
+          activeFilterViewId: { drv: 'drv-fv-all', fleet: 'fleet-fv-all', npc: 'npc-fv-all', sps: 'sps-fv-all' },
+          customFilterViews: { drv: [], fleet: [], npc: [], sps: [] },
+          multiSort: {
+            drv: [{ key: 'id', dir: 'asc' }],
+            fleet: [{ key: 'id', dir: 'asc' }],
+            npc: [{ key: 'id', dir: 'asc' }],
+            sps: [{ key: 'id', dir: 'asc' }]
+          },
+          activePresetId: { drv: 'drv-preset-id-asc', fleet: 'fleet-preset-id-asc', npc: 'npc-preset-id-asc', sps: 'sps-preset-id-asc' },
+          customSortPresets: { drv: [], fleet: [], npc: [], sps: [] },
+          visibleColumns: {
+            drv: { id: true, title: true, category: true, district: true, status: true, ceoSignOff: true },
+            fleet: { id: true, unit: true, domain: true, corridor: true, missionStatus: true, speedKmh: true },
+            npc: { id: true, name: true, pool: true, role: true, district: true, allocationPct: true },
+            sps: { id: true, partner: true, tier: true, district: true, monthlyRateRandK: true, payoutStatus: true }
+          },
+          registers: createSeedRegisters(),
+          fleet: createSeedFleet34(),
+          npcs: createSeedNpcs16(),
+          sponsorships: createSeedSponsorships(),
+          auditSignoffs: [
+            `[AUDIT ${RELEASE_TAG}] Initial v6.0.0-demo1 foundation baseline verified.`
+          ],
+          telemetryEvents: [],
+          commsMessages: [
+            '[DISPATCH] Quebec World V6 Comms online (demo audio tone enabled).',
+            '[SANDTON] All 20 camera rigs & 7 Sandton tower cores nominal.'
+          ]
+        };
+      }
+
+      function createDefaultInteriorState() {
+        return {
+          activeTowerId: 'TWR-01',
+          appliances: [
+            { id: 'APP-01', name: 'Sky Atrium Holo-Wall', zone: 'TWR-01', state: 'ONLINE', powerKw: 4.2 },
+            { id: 'APP-02', name: 'Civic Rotunda Acoustic Array', zone: 'TWR-02', state: 'ONLINE', powerKw: 2.8 },
+            { id: 'APP-03', name: 'Glendale Biophilic Mist & HVAC', zone: 'TWR-05', state: 'STANDBY', powerKw: 1.5 },
+            { id: 'APP-04', name: 'Port Link Telemetry Beacon', zone: 'TWR-07', state: 'ONLINE', powerKw: 3.1 }
+          ],
+          plots: [
+            { id: 'PLT-SAND-01', parcel: 'Sandton Central Parcel A', areaSqm: 14500, progressPct: 78, status: 'Active Build' },
+            { id: 'PLT-GLEN-02', parcel: 'Glendale Solar Reserve B', areaSqm: 22000, progressPct: 62, status: 'Foundation' },
+            { id: 'PLT-DBN-03', parcel: 'Durban Corridor Freight Yard C', areaSqm: 31000, progressPct: 91, status: 'Near Complete' }
+          ],
+          relics: [
+            { id: 'CTR-901', title: 'Gauteng Grid Interconnect SLA', party: 'RandGrid ZA', valueRandK: 1200, state: 'Active' },
+            { id: 'REL-007', title: 'Highveld Meridian Astrolabe (Demo Relic)', party: 'Heritage Archive', valueRandK: 650, state: 'Verified' }
+          ]
+        };
+      }
+
+      const appState = {
+        foundation: createDefaultFoundationState(),
+        interior: createDefaultInteriorState()
+      };
+
+      // -------------------------------------------------------------------
+      // 2. TOAST, PERSISTENCE & TELEMETRY
+      // -------------------------------------------------------------------
+      let toastTimer = null;
+      function notifyToast(msg, tone = 'info') {
+        const el = document.getElementById('toast-banner');
+        if (!el) return;
+        const toneMap = {
+          info: 'border-sky-400/60 text-sky-100',
+          success: 'border-emerald-400/60 text-emerald-100',
+          warn: 'border-amber-400/60 text-amber-100'
+        };
+        el.className = `fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-slate-900/95 border text-xs font-mono shadow-2xl max-w-xl text-center ${toneMap[tone] || toneMap.info}`;
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+      }
+
+      function persistState(showToast = false) {
+        try {
+          localStorage.setItem(KEY_FOUNDATION, JSON.stringify(appState.foundation));
+          localStorage.setItem(KEY_INTERIOR, JSON.stringify(appState.interior));
+          if (showToast) notifyToast(`Saved ${RELEASE_TAG} state to localStorage.`, 'success');
+        } catch (err) {
+          console.warn('Persist failed:', err);
+          if (showToast) notifyToast('Storage save warning (quota or restricted context).', 'warn');
+        }
+      }
+
+      function emitTelemetry(eventName, payload = {}) {
+        const entry = {
+          ts: new Date().toLocaleTimeString([], { hour12: false }),
+          event: eventName,
+          release: RELEASE_TAG,
+          ...payload
+        };
+        appState.foundation.telemetryEvents.unshift(entry);
+        if (appState.foundation.telemetryEvents.length > 120) {
+          appState.foundation.telemetryEvents.pop();
+        }
+        renderTelemetryStream();
+      }
+
+      function renderTelemetryStream() {
+        const box = document.getElementById('telemetry-stream-box');
+        if (!box) return;
+        box.innerHTML = '';
+        (appState.foundation.telemetryEvents || []).slice(0, 25).forEach(ev => {
+          const line = document.createElement('div');
+          line.className = 'border-b border-slate-800/70 pb-1 last:border-none';
+          line.textContent = `[${ev.ts}] ${ev.event} ${JSON.stringify(ev).slice(0, 120)}`;
+          box.appendChild(line);
+        });
+      }
+
+      function loadPersistedState() {
+        try {
+          const rawF = localStorage.getItem(KEY_FOUNDATION);
+          if (rawF) {
+            const p = JSON.parse(rawF);
+            appState.foundation = {
+              ...appState.foundation,
+              ...p,
+              demoModeOnly: true,
+              selectedIds: { ...appState.foundation.selectedIds, ...(p.selectedIds || {}) },
+              bulkUndoStack: { ...appState.foundation.bulkUndoStack, ...(p.bulkUndoStack || {}) },
+              bulkAuditLog: Array.isArray(p.bulkAuditLog) ? p.bulkAuditLog : appState.foundation.bulkAuditLog,
+              inlineEditSession: p.inlineEditSession && typeof p.inlineEditSession === 'object' ? p.inlineEditSession : null,
+              inlineEditHistory: { ...appState.foundation.inlineEditHistory, ...(p.inlineEditHistory || {}) },
+              inlineAuditLog: Array.isArray(p.inlineAuditLog) ? p.inlineAuditLog : appState.foundation.inlineAuditLog,
+              schemaFixUndoStack: Array.isArray(p.schemaFixUndoStack) ? p.schemaFixUndoStack : appState.foundation.schemaFixUndoStack,
+              snapshots: Array.isArray(p.snapshots) ? p.snapshots : appState.foundation.snapshots,
+              schemaDiffAuditLog: Array.isArray(p.schemaDiffAuditLog) ? p.schemaDiffAuditLog : appState.foundation.schemaDiffAuditLog,
+              recentCommands: Array.isArray(p.recentCommands) ? p.recentCommands : appState.foundation.recentCommands,
+              customShortcuts: p.customShortcuts && typeof p.customShortcuts === 'object' ? p.customShortcuts : appState.foundation.customShortcuts,
+              bookmarks: Array.isArray(p.bookmarks) && p.bookmarks.length ? p.bookmarks : appState.foundation.bookmarks,
+              macros: Array.isArray(p.macros) && p.macros.length ? p.macros : appState.foundation.macros,
+              bkmMacroAuditLog: Array.isArray(p.bkmMacroAuditLog) ? p.bkmMacroAuditLog : appState.foundation.bkmMacroAuditLog,
+              alertRules: Array.isArray(p.alertRules) && p.alertRules.length ? p.alertRules : appState.foundation.alertRules,
+              alertsFeed: Array.isArray(p.alertsFeed) ? p.alertsFeed : appState.foundation.alertsFeed,
+              watchdogAuditLog: Array.isArray(p.watchdogAuditLog) ? p.watchdogAuditLog : appState.foundation.watchdogAuditLog,
+              scenarios: Array.isArray(p.scenarios) && p.scenarios.length ? p.scenarios : appState.foundation.scenarios,
+              scenarioHistory: Array.isArray(p.scenarioHistory) ? p.scenarioHistory : appState.foundation.scenarioHistory,
+              scenarioAuditLog: Array.isArray(p.scenarioAuditLog) ? p.scenarioAuditLog : appState.foundation.scenarioAuditLog,
+              replayFrames: Array.isArray(p.replayFrames) ? p.replayFrames : appState.foundation.replayFrames,
+              replayAuditLog: Array.isArray(p.replayAuditLog) ? p.replayAuditLog : appState.foundation.replayAuditLog,
+              searchQuery: { ...appState.foundation.searchQuery, ...(p.searchQuery || {}) },
+              activeChips: { ...appState.foundation.activeChips, ...(p.activeChips || {}) },
+              activeFilterViewId: { ...appState.foundation.activeFilterViewId, ...(p.activeFilterViewId || {}) },
+              customFilterViews: { ...appState.foundation.customFilterViews, ...(p.customFilterViews || {}) },
+              multiSort: { ...appState.foundation.multiSort, ...(p.multiSort || {}) },
+              activePresetId: { ...appState.foundation.activePresetId, ...(p.activePresetId || {}) },
+              customSortPresets: { ...appState.foundation.customSortPresets, ...(p.customSortPresets || {}) },
+              visibleColumns: {
+                drv: { ...appState.foundation.visibleColumns.drv, ...((p.visibleColumns && p.visibleColumns.drv) || {}) },
+                fleet: { ...appState.foundation.visibleColumns.fleet, ...((p.visibleColumns && p.visibleColumns.fleet) || {}) },
+                npc: { ...appState.foundation.visibleColumns.npc, ...((p.visibleColumns && p.visibleColumns.npc) || {}) },
+                sps: { ...appState.foundation.visibleColumns.sps, ...((p.visibleColumns && p.visibleColumns.sps) || {}) }
+              },
+              registers: Array.isArray(p.registers) && p.registers.length ? p.registers : appState.foundation.registers,
+              fleet: Array.isArray(p.fleet) && p.fleet.length ? p.fleet : appState.foundation.fleet,
+              npcs: Array.isArray(p.npcs) && p.npcs.length ? p.npcs : appState.foundation.npcs,
+              sponsorships: Array.isArray(p.sponsorships) && p.sponsorships.length ? p.sponsorships : appState.foundation.sponsorships,
+              auditSignoffs: Array.isArray(p.auditSignoffs) ? p.auditSignoffs : appState.foundation.auditSignoffs,
+              telemetryEvents: Array.isArray(p.telemetryEvents) ? p.telemetryEvents : appState.foundation.telemetryEvents
+            };
+          }
+        } catch (err) {
+          console.warn('Foundation state parse error:', err);
+        }
+
+        try {
+          const rawI = localStorage.getItem(KEY_INTERIOR);
+          if (rawI) {
+            const pi = JSON.parse(rawI);
+            appState.interior = { ...appState.interior, ...pi };
+          }
+        } catch (err) {
+          console.warn('Interior state parse error:', err);
+        }
+
+        ensureBaselineSnapshotExists();
+      }
+
+      // -------------------------------------------------------------------
+      // 3. WEB AUDIO COMMS & MP4/WEBM RECORDER WITH HUD BURN-IN
+      // -------------------------------------------------------------------
+      let audioCtx = null;
+      function playCommsTone(freq = 580, duration = 0.09) {
+        if (!appState.foundation.audioEnabled) return;
+        try {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          if (!audioCtx) audioCtx = new Ctx();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+          gain.gain.setValueAtTime(0.04, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + duration);
+        } catch (_) {}
+      }
+
+      function appendCommsLine(text) {
+        const ts = new Date().toLocaleTimeString([], { hour12: false });
+        appState.foundation.commsMessages.unshift(`[${ts}] ${text}`);
+        if (appState.foundation.commsMessages.length > 40) appState.foundation.commsMessages.pop();
+        const box = document.getElementById('comms-log-box');
+        if (box) {
+          box.innerHTML = appState.foundation.commsMessages.slice(0, 14).map(m => `<div class="border-b border-slate-800/70 pb-1">${m}</div>`).join('');
+        }
+      }
+
+      let mediaRecorder = null;
+      let recordedChunks = [];
+      let recStartTime = 0;
+      let recTimerInterval = null;
+      let compositeCanvas = null;
+      let compositeCtx = null;
+      let compositeLoopRaf = null;
+
+      function startHudBurnInRecorder() {
+        const srcCanvas = document.getElementById('webgl-canvas');
+        if (!srcCanvas || typeof srcCanvas.captureStream !== 'function' || typeof MediaRecorder === 'undefined') {
+          notifyToast('MediaRecorder/captureStream unavailable in this browser context.', 'warn');
+          return;
+        }
+
+        compositeCanvas = document.createElement('canvas');
+        compositeCanvas.width = Math.min(1280, srcCanvas.width || 960);
+        compositeCanvas.height = Math.min(720, srcCanvas.height || 540);
+        compositeCtx = compositeCanvas.getContext('2d');
+
+        const drawComposite = () => {
+          if (!compositeCtx) return;
+          compositeCtx.drawImage(srcCanvas, 0, 0, compositeCanvas.width, compositeCanvas.height);
+          compositeCtx.fillStyle = 'rgba(6, 9, 19, 0.72)';
+          compositeCtx.fillRect(12, 12, 430, 34);
+          compositeCtx.font = 'bold 13px monospace';
+          compositeCtx.fillStyle = '#38bdf8';
+          const rig = CAMERA_RIGS_20[appState.foundation.activeRigIndex] || CAMERA_RIGS_20[0];
+          compositeCtx.fillText(`QUEBEC V6 (${RELEASE_TAG}) • ${rig.id} • ${appState.foundation.sceneMode.toUpperCase()}`, 20, 34);
+          compositeLoopRaf = requestAnimationFrame(drawComposite);
+        };
+        drawComposite();
+
+        const stream = compositeCanvas.captureStream(24);
+        const mimeTypes = ['video/mp4;codecs=avc1', 'video/webm;codecs=vp9', 'video/webm'];
+        let chosenMime = '';
+        for (const mt of mimeTypes) {
+          if (MediaRecorder.isTypeSupported(mt)) {
+            chosenMime = mt;
+            break;
+          }
+        }
+
+        recordedChunks = [];
+        try {
+          mediaRecorder = chosenMime ? new MediaRecorder(stream, { mimeType: chosenMime }) : new MediaRecorder(stream);
+        } catch (_) {
+          mediaRecorder = new MediaRecorder(stream);
+        }
+
+        mediaRecorder.ondataavailable = e => {
+          if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+        };
+        mediaRecorder.onstop = () => {
+          if (compositeLoopRaf) cancelAnimationFrame(compositeLoopRaf);
+          compositeLoopRaf = null;
+          const isMp4 = (mediaRecorder && mediaRecorder.mimeType || '').includes('mp4');
+          const ext = isMp4 ? 'mp4' : 'webm';
+          const blob = new Blob(recordedChunks, { type: isMp4 ? 'video/mp4' : 'video/webm' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `quebec_world_v6_${RELEASE_TAG}.${ext}`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 4000);
+          notifyToast(`Saved HUD capture as .${ext.toUpperCase()}.`, 'success');
+        };
+
+        mediaRecorder.start(250);
+        recStartTime = Date.now();
+        document.getElementById('rec-indicator')?.classList.remove('hidden');
+        const recBtn = document.getElementById('btn-rec-toggle');
+        if (recBtn) recBtn.textContent = '⏹ Stop Capture';
+        recTimerInterval = setInterval(() => {
+          const sec = Math.floor((Date.now() - recStartTime) / 1000);
+          const mm = String(Math.floor(sec / 60)).padStart(2, '0');
+          const ss = String(sec % 60).padStart(2, '0');
+          const tEl = document.getElementById('rec-timer');
+          if (tEl) tEl.textContent = `REC ${mm}:${ss}`;
+        }, 500);
+        emitTelemetry('recording_started', { release: RELEASE_TAG });
+        notifyToast('Recording 3D viewport + HUD burn-in started.', 'info');
+      }
+
+      function stopHudBurnInRecorder() {
+        if (recTimerInterval) clearInterval(recTimerInterval);
+        recTimerInterval = null;
+        document.getElementById('rec-indicator')?.classList.add('hidden');
+        const recBtn = document.getElementById('btn-rec-toggle');
+        if (recBtn) recBtn.textContent = '⏺ Rec MP4/WebM';
+        if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+          mediaRecorder.stop();
+        }
+        emitTelemetry('recording_stopped', { release: RELEASE_TAG });
+      }
+
+      // -------------------------------------------------------------------
+      // 4. THREE.JS 3D SCENE, 20-RIG CAMERAS, FRUSTUMS & MINIMAP
+      // -------------------------------------------------------------------
+      let scene, camera, renderer, cityGroup, plotGroup, corridorGroup, frustumGroup, beaconGroup;
+      let animFrameId = null;
+      let lastFrameTime = performance.now();
+      let fpsCounterFrames = 0;
+      let fpsLastSample = performance.now();
+      let isDragging = false;
+      let prevPointer = { x: 0, y: 0 };
+      let orbitYaw = 0.55;
+      let orbitPitch = 0.45;
+      let orbitRadius = 46;
+
+      function initThreeViewport() {
+        const canvas = document.getElementById('webgl-canvas');
+        if (!canvas || typeof THREE === 'undefined') return;
+
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x060b19);
+        scene.fog = new THREE.FogExp2(0x060b19, 0.0085);
+
+        const w = canvas.clientWidth || 800;
+        const h = canvas.clientHeight || 560;
+        camera = new THREE.PerspectiveCamera(48, w / h, 0.5, 450);
+
+        renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+        renderer.setSize(w, h, false);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+        const ambient = new THREE.AmbientLight(0x88a4d8, 0.75);
+        scene.add(ambient);
+
+        const dirLight = new THREE.DirectionalLight(0xffffff, 1.35);
+        dirLight.position.set(42, 68, 36);
+        scene.add(dirLight);
+
+        const groundGeo = new THREE.PlaneGeometry(240, 240);
+        const groundMat = new THREE.MeshStandardMaterial({ color: 0x0b1326, roughness: 0.85, metalness: 0.15 });
+        const ground = new THREE.Mesh(groundGeo, groundMat);
+        ground.rotation.x = -Math.PI / 2;
+        scene.add(ground);
+
+        const grid = new THREE.GridHelper(180, 36, 0x1e3a5f, 0x111d33);
+        scene.add(grid);
+
+        cityGroup = new THREE.Group();
+        plotGroup = new THREE.Group();
+        corridorGroup = new THREE.Group();
+        frustumGroup = new THREE.Group();
+        beaconGroup = new THREE.Group();
+        scene.add(cityGroup, plotGroup, corridorGroup, frustumGroup, beaconGroup);
+
+        // 7 Sandton & Gauteng Towers
+        TOWERS_7.forEach((tw, idx) => {
+          const zc = ZONE_COORDS[tw.zone] || { x: 0, z: 0 };
+          const angle = (idx / TOWERS_7.length) * Math.PI * 2;
+          const tx = zc.x + Math.cos(angle) * 7;
+          const tz = zc.z + Math.sin(angle) * 7;
+          const height = 10 + (tw.floors % 28);
+          const geo = new THREE.BoxGeometry(4.2, height, 4.2);
+          const mat = new THREE.MeshStandardMaterial({
+            color: idx < 2 ? 0x0ea5e9 : 0x334155,
+            roughness: 0.35,
+            metalness: 0.65
+          });
+          const mesh = new THREE.Mesh(geo, mat);
+          mesh.position.set(tx, height / 2, tz);
+          mesh.userData = { towerId: tw.id, zone: tw.zone };
+          cityGroup.add(mesh);
+        });
+
+        // Empty Land Plots
+        for (let i = 0; i < 12; i++) {
+          const pAngle = (i / 12) * Math.PI * 2;
+          const px = Math.cos(pAngle) * 54;
+          const pz = Math.sin(pAngle) * 54;
+          const pGeo = new THREE.BoxGeometry(8, 0.3, 8);
+          const pMat = new THREE.MeshBasicMaterial({ color: 0x10b981, wireframe: true });
+          const pMesh = new THREE.Mesh(pGeo, pMat);
+          pMesh.position.set(px, 0.2, pz);
+          plotGroup.add(pMesh);
+        }
+
+        // Corridors & Fleet/Beacon Markers
+        const ringGeo = new THREE.RingGeometry(24, 24.5, 64);
+        const ringMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b, side: THREE.DoubleSide });
+        const ring = new THREE.Mesh(ringGeo, ringMat);
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.y = 0.15;
+        corridorGroup.add(ring);
+
+        for (let i = 0; i < 10; i++) {
+          const bGeo = new THREE.OctahedronGeometry(0.9, 0);
+          const bMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.5 });
+          const bMesh = new THREE.Mesh(bGeo, bMat);
+          bMesh.position.set(Math.cos(i) * 18, 2.5 + (i % 3), Math.sin(i) * 18);
+          beaconGroup.add(bMesh);
+        }
+
+        rebuildFrustumVisualizers();
+        applyCameraRig(appState.foundation.activeRigIndex || 0);
+        bindViewportEvents(canvas);
+        startRenderLoop();
+      }
+
+      function rebuildFrustumVisualizers() {
+        if (!frustumGroup || typeof THREE === 'undefined') return;
+        while (frustumGroup.children.length) {
+          frustumGroup.remove(frustumGroup.children[0]);
+        }
+        if (!appState.foundation.showFrustums) return;
+        CAMERA_RIGS_20.slice(0, 8).forEach(rig => {
+          const helperGeo = new THREE.ConeGeometry(1.6, 4.5, 4);
+          const helperMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true, transparent: true, opacity: 0.45 });
+          const cone = new THREE.Mesh(helperGeo, helperMat);
+          cone.position.set(rig.pos[0], rig.pos[1], rig.pos[2]);
+          cone.lookAt(rig.target[0], rig.target[1], rig.target[2]);
+          cone.rotateX(Math.PI / 2);
+          frustumGroup.add(cone);
+        });
+      }
+
+      function applyCameraRig(idx) {
+        const safeIdx = ((idx % CAMERA_RIGS_20.length) + CAMERA_RIGS_20.length) % CAMERA_RIGS_20.length;
+        appState.foundation.activeRigIndex = safeIdx;
+        const rig = CAMERA_RIGS_20[safeIdx];
+        if (camera) {
+          camera.position.set(rig.pos[0], rig.pos[1], rig.pos[2]);
+          camera.fov = rig.fov;
+          camera.updateProjectionMatrix();
+          camera.lookAt(rig.target[0], rig.target[1], rig.target[2]);
+        }
+        const telRig = document.getElementById('tel-rig');
+        const readout = document.getElementById('camera-rig-readout');
+        if (telRig) telRig.textContent = rig.id;
+        if (readout) readout.textContent = `${rig.id} • ${rig.name}`;
+        renderCameraRigStrip();
+      }
+
+      function jumpToZoneRig(zoneName) {
+        const idx = CAMERA_RIGS_20.findIndex(r => r.zone.toLowerCase() === String(zoneName || '').toLowerCase());
+        if (idx >= 0) applyCameraRig(idx);
+        const zc = ZONE_COORDS[zoneName] || ZONE_COORDS.Sandton;
+        appState.foundation.activePin = {
+          id: `PIN-${zoneName}`,
+          title: `${zoneName} Sector Focus`,
+          zone: zoneName,
+          x: zc.x,
+          z: zc.z
+        };
+        updateActivePinBanner();
+      }
+
+      function bindViewportEvents(canvas) {
+        const onPointerDown = e => {
+          isDragging = true;
+          prevPointer = { x: e.clientX, y: e.clientY };
+        };
+        const onPointerMove = e => {
+          if (!isDragging || !camera) return;
+          const dx = e.clientX - prevPointer.x;
+          const dy = e.clientY - prevPointer.y;
+          prevPointer = { x: e.clientX, y: e.clientY };
+          orbitYaw -= dx * 0.008;
+          orbitPitch = Math.max(0.12, Math.min(1.35, orbitPitch + dy * 0.008));
+          const cx = Math.cos(orbitPitch) * Math.cos(orbitYaw) * orbitRadius;
+          const cy = Math.max(4, Math.sin(orbitPitch) * orbitRadius);
+          const cz = Math.cos(orbitPitch) * Math.sin(orbitYaw) * orbitRadius;
+          camera.position.set(cx, cy, cz);
+          camera.lookAt(0, 4, 0);
+        };
+        const onPointerUp = () => { isDragging = false; };
+        const onWheel = e => {
+          e.preventDefault();
+          if (!camera) return;
+          orbitRadius = Math.max(14, Math.min(115, orbitRadius + e.deltaY * 0.03));
+          const dir = camera.position.clone().normalize();
+          camera.position.copy(dir.multiplyScalar(orbitRadius));
+        };
+
+        canvas.addEventListener('mousedown', onPointerDown);
+        window.addEventListener('mousemove', onPointerMove);
+        window.addEventListener('mouseup', onPointerUp);
+        canvas.addEventListener('wheel', onWheel, { passive: false });
+
+        canvas.addEventListener('touchstart', e => {
+          if (e.touches.length === 1) {
+            isDragging = true;
+            prevPointer = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+          }
+        }, { passive: true });
+        canvas.addEventListener('touchmove', e => {
+          if (!isDragging || !camera || e.touches.length !== 1) return;
+          const dx = e.touches[0].clientX - prevPointer.x;
+          const dy = e.touches[0].clientY - prevPointer.y;
+          prevPointer = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+          orbitYaw -= dx * 0.01;
+          orbitPitch = Math.max(0.12, Math.min(1.35, orbitPitch + dy * 0.01));
+          camera.position.set(
+            Math.cos(orbitPitch) * Math.cos(orbitYaw) * orbitRadius,
+            Math.max(4, Math.sin(orbitPitch) * orbitRadius),
+            Math.cos(orbitPitch) * Math.sin(orbitYaw) * orbitRadius
+          );
+          camera.lookAt(0, 4, 0);
+        }, { passive: true });
+        canvas.addEventListener('touchend', onPointerUp);
+
+        window.addEventListener('resize', () => {
+          if (!renderer || !camera) return;
+          const w = canvas.clientWidth || 800;
+          const h = canvas.clientHeight || 560;
+          camera.aspect = w / h;
+          camera.updateProjectionMatrix();
+          renderer.setSize(w, h, false);
+        });
+      }
+
+      function drawRadarMinimap() {
+        const mm = document.getElementById('minimap-canvas');
+        if (!mm) return;
+        const ctx = mm.getContext('2d');
+        const w = mm.width = mm.clientWidth || 160;
+        const h = mm.height = mm.clientHeight || 160;
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = '#071024';
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.2)';
+        ctx.beginPath();
+        ctx.arc(w / 2, h / 2, w * 0.38, 0, Math.PI * 2);
+        ctx.stroke();
+
+        Object.entries(ZONE_COORDS).forEach(([name, coords]) => {
+          const px = w / 2 + (coords.x / 65) * (w * 0.42);
+          const py = h / 2 + (coords.z / 65) * (h * 0.42);
+          ctx.fillStyle = name === 'Sandton' ? '#38bdf8' : '#10b981';
+          ctx.beginPath();
+          ctx.arc(px, py, 3, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        if (appState.foundation.activePin) {
+          const ap = appState.foundation.activePin;
+          const ax = w / 2 + ((ap.x || 0) / 65) * (w * 0.42);
+          const ay = h / 2 + ((ap.z || 0) / 65) * (h * 0.42);
+          ctx.strokeStyle = '#fbbf24';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(ax, ay, 6, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+
+      function startRenderLoop() {
+        const tick = now => {
+          animFrameId = requestAnimationFrame(tick);
+          const dt = Math.min(0.1, (now - lastFrameTime) / 1000);
+          lastFrameTime = now;
+
+          fpsCounterFrames += 1;
+          if (now - fpsLastSample >= 800) {
+            const fps = Math.round((fpsCounterFrames * 1000) / (now - fpsLastSample));
+            appState.foundation.currentFps = fps;
+            const fpsEl = document.getElementById('tel-fps');
+            if (fpsEl) fpsEl.textContent = String(fps);
+            fpsCounterFrames = 0;
+            fpsLastSample = now;
+          }
+
+          const speedMult = Number(appState.foundation.sprintMultiplier) || 1;
+          if (beaconGroup) {
+            beaconGroup.children.forEach((b, idx) => {
+              const ang = (now * 0.0007 * speedMult) + idx * 0.65;
+              b.position.x = Math.cos(ang) * (14 + (idx % 3) * 5);
+              b.position.z = Math.sin(ang) * (14 + (idx % 3) * 5);
+              b.rotation.y += dt * 1.5 * speedMult;
+            });
+          }
+
+          if (plotGroup) plotGroup.visible = Boolean(appState.foundation.showPlots);
+          if (corridorGroup) corridorGroup.visible = Boolean(appState.foundation.showCorridors);
+          if (frustumGroup) frustumGroup.visible = Boolean(appState.foundation.showFrustums);
+
+          if (renderer && scene && camera) {
+            renderer.render(scene, camera);
+          }
+          drawRadarMinimap();
+        };
+        animFrameId = requestAnimationFrame(tick);
+      }
+
+      // -------------------------------------------------------------------
+      // 5. FILTER VIEWS, QUICK CHIPS, MULTI-SORT, PRESETS & COLUMNS
+      // -------------------------------------------------------------------
+      function getBuiltInFilterViews(tableKey) {
+        if (tableKey === 'drv') {
+          return [
+            { id: 'drv-fv-all', label: 'All Registers', chips: [] },
+            { id: 'drv-fv-ceo-ready', label: 'CEO Sign-Off', chips: ['ceo:yes'] },
+            { id: 'drv-fv-sandton', label: 'Sandton Core', chips: ['district:Sandton'] }
+          ];
+        }
+        if (tableKey === 'fleet') {
+          return [
+            { id: 'fleet-fv-all', label: 'All 34 Units', chips: [] },
+            { id: 'fleet-fv-active', label: 'Active / En Route', chips: ['status:Active'] },
+            { id: 'fleet-fv-air', label: 'Air Wing', chips: ['domain:Air'] }
+          ];
+        }
+        if (tableKey === 'npc') {
+          return [
+            { id: 'npc-fv-all', label: 'All 16 NPCs', chips: [] },
+            { id: 'npc-fv-p10', label: 'P10 Builders', chips: ['pool:P10 Builders'] },
+            { id: 'npc-fv-high-alloc', label: 'High Alloc ≥80%', chips: ['alloc:80+'] }
+          ];
+        }
+        return [
+          { id: 'sps-fv-all', label: 'All Leases', chips: [] },
+          { id: 'sps-fv-tier1', label: 'Tier-1 Flagship', chips: ['tier:Tier-1 Flagship'] },
+          { id: 'sps-fv-ready', label: 'ZA Ready', chips: ['payout:Ready (ZA)'] }
+        ];
+      }
+
+      function getQuickChipsForTable(tableKey) {
+        if (tableKey === 'drv') return ['ceo:yes', 'ceo:no', 'district:Sandton', 'status:Approved'];
+        if (tableKey === 'fleet') return ['domain:Land', 'domain:Marine', 'domain:Air', 'status:Active'];
+        if (tableKey === 'npc') return ['pool:P10 Builders', 'pool:P5 Builders', 'alloc:80+'];
+        return ['tier:Tier-1 Flagship', 'payout:Ready (ZA)', 'payout:Pending'];
+      }
+
+      function matchesChipsAndQuery(tableKey, row) {
+        const q = (appState.foundation.searchQuery[tableKey] || '').trim().toLowerCase();
+        if (q) {
+          const blob = Object.values(row).join(' ').toLowerCase();
+          if (!blob.includes(q)) return false;
+        }
+        const chips = appState.foundation.activeChips[tableKey] || [];
+        for (const ch of chips) {
+          if (ch === 'ceo:yes' && !row.ceoSignOff) return false;
+          if (ch === 'ceo:no' && row.ceoSignOff) return false;
+          if (ch.startsWith('district:') && row.district !== ch.split(':')[1]) return false;
+          if (ch.startsWith('status:') && row.status !== ch.split(':')[1] && row.missionStatus !== ch.split(':')[1]) return false;
+          if (ch.startsWith('domain:') && row.domain !== ch.split(':')[1]) return false;
+          if (ch.startsWith('pool:') && row.pool !== ch.split(':')[1]) return false;
+          if (ch === 'alloc:80+' && Number(row.allocationPct) < 80) return false;
+          if (ch.startsWith('tier:') && row.tier !== ch.split(':')[1]) return false;
+          if (ch.startsWith('payout:') && row.payoutStatus !== ch.split(':')[1]) return false;
+        }
+        return true;
+      }
+
+      function applySavedFilterView(tableKey, viewId, onRender) {
+        const allViews = [...getBuiltInFilterViews(tableKey), ...(appState.foundation.customFilterViews[tableKey] || [])];
+        const v = allViews.find(x => x.id === viewId);
+        if (!v) return;
+        appState.foundation.activeFilterViewId[tableKey] = v.id;
+        appState.foundation.activeChips[tableKey] = [...(v.chips || [])];
+        if (onRender) onRender();
+        persistState(false);
+      }
+
+      function renderFilterViewsAndChipsToolbar(containerId, tableKey, totalCount, shownCount, onRender) {
+        const el = document.getElementById(containerId);
+        if (!el) return;
+        const views = [...getBuiltInFilterViews(tableKey), ...(appState.foundation.customFilterViews[tableKey] || [])];
+        const activeViewId = appState.foundation.activeFilterViewId[tableKey];
+        const activeChips = appState.foundation.activeChips[tableKey] || [];
+        const chipsList = getQuickChipsForTable(tableKey);
+        const searchVal = appState.foundation.searchQuery[tableKey] || '';
+
+        el.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+            <div class="flex items-center gap-1 flex-wrap">
+              ${views.map(v => `
+                <button type="button" data-fv="${v.id}" class="fv-btn px-2 py-0.5 rounded-lg border text-[10px] ${
+                  v.id === activeViewId
+                    ? 'bg-cyan-500/25 border-cyan-400 text-white font-bold'
+                    : 'bg-slate-900 border-slate-700 text-slate-300 hover:text-white'
+                }">${v.label}</button>
+              `).join('')}
+            </div>
+            <span class="text-[10px] text-slate-400">Showing ${shownCount}/${totalCount}</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5 text-[10px] font-mono">
+            <input type="text" value="${searchVal}" placeholder="Filter ${tableKey}..." class="fv-search flex-1 min-w-[120px] bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-white" />
+            ${chipsList.map(c => {
+              const on = activeChips.includes(c);
+              return `<button type="button" data-chip="${c}" class="chip-btn px-2 py-0.5 rounded-full border ${
+                on ? 'bg-emerald-500/25 border-emerald-400 text-emerald-200 font-bold' : 'bg-slate-900 border-slate-700 text-slate-400'
+              }">${c}</button>`;
+            }).join('')}
+          </div>
+        `;
+
+        el.querySelectorAll('.fv-btn').forEach(btn => {
+          btn.addEventListener('click', () => applySavedFilterView(tableKey, btn.getAttribute('data-fv'), onRender));
+        });
+        el.querySelector('.fv-search')?.addEventListener('input', e => {
+          appState.foundation.searchQuery[tableKey] = e.target.value;
+          if (onRender) onRender();
+        });
+        el.querySelectorAll('.chip-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const c = btn.getAttribute('data-chip');
+            const cur = appState.foundation.activeChips[tableKey] || [];
+            if (cur.includes(c)) appState.foundation.activeChips[tableKey] = cur.filter(x => x !== c);
+            else appState.foundation.activeChips[tableKey] = [...cur, c];
+            if (onRender) onRender();
+          });
+        });
+      }
+
+      function getBuiltInSortPresets(tableKey) {
+        if (tableKey === 'drv') {
+          return [
+            { id: 'drv-preset-id-asc', label: 'ID ↑', rules: [{ key: 'id', dir: 'asc' }] },
+            { id: 'drv-preset-status-ver', label: 'Status + CEO', rules: [{ key: 'status', dir: 'asc' }, { key: 'ceoSignOff', dir: 'desc' }] }
+          ];
+        }
+        if (tableKey === 'fleet') {
+          return [
+            { id: 'fleet-preset-id-asc', label: 'Unit ID ↑', rules: [{ key: 'id', dir: 'asc' }] },
+            { id: 'fleet-preset-spd-desc', label: 'Speed ↓', rules: [{ key: 'speedKmh', dir: 'desc' }] }
+          ];
+        }
+        if (tableKey === 'npc') {
+          return [
+            { id: 'npc-preset-id-asc', label: 'NPC ID ↑', rules: [{ key: 'id', dir: 'asc' }] },
+            { id: 'npc-preset-alloc-desc', label: 'Alloc % ↓', rules: [{ key: 'allocationPct', dir: 'desc' }] }
+          ];
+        }
+        return [
+          { id: 'sps-preset-id-asc', label: 'Lease ID ↑', rules: [{ key: 'id', dir: 'asc' }] },
+          { id: 'sps-preset-rate-desc', label: 'Rate ↓', rules: [{ key: 'monthlyRateRandK', dir: 'desc' }] }
+        ];
+      }
+
+      function applySortPreset(tableKey, presetId, onRender) {
+        const allPresets = [...getBuiltInSortPresets(tableKey), ...(appState.foundation.customSortPresets[tableKey] || [])];
+        const pr = allPresets.find(p => p.id === presetId);
+        if (!pr) return;
+        appState.foundation.activePresetId[tableKey] = pr.id;
+        appState.foundation.multiSort[tableKey] = JSON.parse(JSON.stringify(pr.rules));
+        updateTopSortColsBadge();
+        if (onRender) onRender();
+        persistState(false);
+      }
+
+      function getVisibleColumnsForTable(tableKey) {
+        const map = appState.foundation.visibleColumns[tableKey] || {};
+        return TABLE_COLUMNS[tableKey].filter(col => map[col.key] !== false);
+      }
+
+      function updateTopSortColsBadge() {
+        const el = document.getElementById('tel-sort-cols');
+        const activeTab = appState.foundation.activeTab;
+        const tk = ['drv', 'fleet', 'npc', 'sps'].includes(activeTab) ? activeTab : 'drv';
+        const kCount = (appState.foundation.multiSort[tk] || []).length;
+        const vCount = getVisibleColumnsForTable(tk).length;
+        const tCount = TABLE_COLUMNS[tk].length;
+        if (el) el.textContent = `${kCount}K • ${vCount}/${tCount}`;
+      }
+
+      function sortRowsMulti(rows, sortRules) {
+        const rules = Array.isArray(sortRules) && sortRules.length ? sortRules : [{ key: 'id', dir: 'asc' }];
+        return rows.slice().sort((a, b) => {
+          for (const r of rules) {
+            const va = a[r.key];
+            const vb = b[r.key];
+            if (va === vb) continue;
+            const cmp = (typeof va === 'number' && typeof vb === 'number')
+              ? va - vb
+              : String(va ?? '').localeCompare(String(vb ?? ''));
+            return r.dir === 'desc' ? -cmp : cmp;
+          }
+          return 0;
+        });
+      }
+
+      function renderTableSortAndColumnToolbar(containerId, tableKey, onRender) {
+        const el = document.getElementById(containerId);
+        if (!el) return;
+        const presets = [...getBuiltInSortPresets(tableKey), ...(appState.foundation.customSortPresets[tableKey] || [])];
+        const activePreset = appState.foundation.activePresetId[tableKey];
+        const visMap = appState.foundation.visibleColumns[tableKey] || {};
+
+        el.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono">
+            <div class="flex items-center gap-1 flex-wrap">
+              <span class="text-violet-300 font-bold">SORT:</span>
+              ${presets.map(p => `
+                <button type="button" data-pr="${p.id}" class="pr-btn px-2 py-0.5 rounded border ${
+                  p.id === activePreset ? 'bg-violet-500/25 border-violet-400 text-white font-bold' : 'bg-slate-900 border-slate-700 text-slate-300'
+                }">${p.label}</button>
+              `).join('')}
+            </div>
+            <div class="flex items-center gap-1 flex-wrap">
+              <span class="text-slate-400">COLS:</span>
+              ${TABLE_COLUMNS[tableKey].map(c => {
+                const shown = visMap[c.key] !== false;
+                return `<button type="button" data-col="${c.key}" class="col-tog px-1.5 py-0.5 rounded border ${
+                  shown ? 'bg-sky-500/20 border-sky-400/50 text-sky-200' : 'bg-slate-900 border-slate-800 text-slate-500'
+                }">${c.label}</button>`;
+              }).join('')}
+            </div>
+          </div>
+        `;
+
+        el.querySelectorAll('.pr-btn').forEach(btn => {
+          btn.addEventListener('click', () => applySortPreset(tableKey, btn.getAttribute('data-pr'), onRender));
+        });
+        el.querySelectorAll('.col-tog').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const ck = btn.getAttribute('data-col');
+            const cur = appState.foundation.visibleColumns[tableKey][ck] !== false;
+            appState.foundation.visibleColumns[tableKey][ck] = !cur;
+            updateTopSortColsBadge();
+            if (onRender) onRender();
+            persistState(false);
+          });
+        });
+      }
+
+      // -------------------------------------------------------------------
+      // 6. BULK SELECTION, INLINE EDITING & DYNAMIC TABLE RENDERERS
+      // -------------------------------------------------------------------
+      function renderBulkActionsToolbar(containerId, tableKey, visibleRows, onRender) {
+        const el = document.getElementById(containerId);
+        if (!el) return;
+        const sel = appState.foundation.selectedIds[tableKey] || [];
+        const undoStack = appState.foundation.bulkUndoStack[tableKey] || [];
+
+        const topSel = document.getElementById('tel-bulk-sel');
+        if (topSel) topSel.textContent = `${sel.length} • ${undoStack.length} UNDO`;
+
+        el.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono">
+            <div class="flex items-center gap-1.5">
+              <span class="text-amber-300 font-bold">BULK (${sel.length})</span>
+              <button type="button" class="bk-all px-2 py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200">Select Vis</button>
+              <button type="button" class="bk-clr px-2 py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-400">Clear</button>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" class="bk-act px-2 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200">Batch Flag</button>
+              <button type="button" class="bk-undo px-2 py-0.5 rounded bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-200">Undo (${undoStack.length})</button>
+            </div>
+          </div>
+        `;
+
+        el.querySelector('.bk-all')?.addEventListener('click', () => {
+          appState.foundation.selectedIds[tableKey] = visibleRows.map(r => r.id);
+          if (onRender) onRender();
+        });
+        el.querySelector('.bk-clr')?.addEventListener('click', () => {
+          appState.foundation.selectedIds[tableKey] = [];
+          if (onRender) onRender();
+        });
+        el.querySelector('.bk-act')?.addEventListener('click', () => {
+          if (!sel.length) { notifyToast('Select rows first for bulk action.', 'warn'); return; }
+          const arrKey = tableKey === 'drv' ? 'registers' : tableKey === 'fleet' ? 'fleet' : tableKey === 'npc' ? 'npcs' : 'sponsorships';
+          appState.foundation.bulkUndoStack[tableKey].push(JSON.parse(JSON.stringify(appState.foundation[arrKey])));
+          appState.foundation[arrKey].forEach(item => {
+            if (sel.includes(item.id)) {
+              if (tableKey === 'drv') item.ceoSignOff = true;
+              if (tableKey === 'fleet') item.missionStatus = 'Active';
+              if (tableKey === 'npc') item.allocationPct = Math.min(100, (Number(item.allocationPct) || 70) + 5);
+              if (tableKey === 'sps') item.payoutStatus = 'Ready (ZA)';
+            }
+          });
+          const ts = new Date().toLocaleTimeString([], { hour12: false });
+          appState.foundation.bulkAuditLog.unshift(`[${ts}] [BULK ${tableKey.toUpperCase()}] Updated ${sel.length} selected row(s).`);
+          notifyToast(`Applied bulk update to ${sel.length} row(s).`, 'success');
+          if (onRender) onRender();
+          persistState(false);
+        });
+        el.querySelector('.bk-undo')?.addEventListener('click', () => {
+          const prev = appState.foundation.bulkUndoStack[tableKey].pop();
+          if (!prev) { notifyToast('Nothing to undo in bulk stack.', 'warn'); return; }
+          const arrKey = tableKey === 'drv' ? 'registers' : tableKey === 'fleet' ? 'fleet' : tableKey === 'npc' ? 'npcs' : 'sponsorships';
+          appState.foundation[arrKey] = prev;
+          notifyToast('Undid last bulk action.', 'info');
+          if (onRender) onRender();
+          persistState(false);
+        });
+      }
+
+      function renderInlineEditToolbar(containerId, tableKey, onRender) {
+        const el = document.getElementById(containerId);
+        if (!el) return;
+        const hist = appState.foundation.inlineEditHistory[tableKey] || [];
+        const topEd = document.getElementById('tel-inline-edits');
+        if (topEd) topEd.textContent = `${hist.length} UNDO`;
+
+        const sess = appState.foundation.inlineEditSession;
+        const activeSess = sess && sess.table === tableKey ? sess : null;
+
+        el.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono">
+            <div class="text-sky-300">
+              ${activeSess
+                ? `EDITING <strong>${activeSess.rowId}.${activeSess.field}</strong>`
+                : `Click any table cell to inline-edit • Undo stack: <strong>${hist.length}</strong>`}
+            </div>
+            <button type="button" class="ie-undo px-2 py-0.5 rounded bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-200">
+              ↩ Undo Edit (${hist.length})
+            </button>
+          </div>
+          ${activeSess ? `
+            <div class="flex items-center gap-1.5 pt-1">
+              <input type="text" value="${String(activeSess.draftValue ?? '')}" class="ie-draft flex-1 bg-slate-900 border border-sky-400 rounded px-2 py-1 text-xs text-white" />
+              <button type="button" class="ie-save px-2.5 py-1 rounded bg-emerald-500/25 border border-emerald-400/50 text-emerald-200 font-bold">Save</button>
+              <button type="button" class="ie-cancel px-2 py-1 rounded bg-slate-800 border border-slate-600 text-slate-300">Cancel</button>
+            </div>
+          ` : ''}
+        `;
+
+        el.querySelector('.ie-undo')?.addEventListener('click', () => {
+          const last = appState.foundation.inlineEditHistory[tableKey].pop();
+          if (!last) { notifyToast('No inline edit to undo.', 'warn'); return; }
+          const arrKey = tableKey === 'drv' ? 'registers' : tableKey === 'fleet' ? 'fleet' : tableKey === 'npc' ? 'npcs' : 'sponsorships';
+          const row = appState.foundation[arrKey].find(r => r.id === last.rowId);
+          if (row) row[last.field] = last.oldValue;
+          const ts = new Date().toLocaleTimeString([], { hour12: false });
+          appState.foundation.inlineAuditLog.unshift(`[${ts}] [UNDO EDIT] ${tableKey}.${last.rowId}.${last.field} → ${JSON.stringify(last.oldValue)}`);
+          notifyToast(`Undid edit on ${last.rowId}.${last.field}.`, 'info');
+          if (onRender) onRender();
+          persistState(false);
+        });
+
+        if (activeSess) {
+          const draftInp = el.querySelector('.ie-draft');
+          el.querySelector('.ie-save')?.addEventListener('click', () => {
+            const arrKey = tableKey === 'drv' ? 'registers' : tableKey === 'fleet' ? 'fleet' : tableKey === 'npc' ? 'npcs' : 'sponsorships';
+            const row = appState.foundation[arrKey].find(r => r.id === activeSess.rowId);
+            if (row) {
+              const oldVal = row[activeSess.field];
+              let nextVal = draftInp ? draftInp.value : '';
+              if (typeof oldVal === 'number') {
+                const n = Number(nextVal);
+                nextVal = Number.isNaN(n) ? oldVal : n;
+              } else if (typeof oldVal === 'boolean') {
+                nextVal = ['true', '1', 'yes', 'on'].includes(String(nextVal).toLowerCase());
+              }
+              appState.foundation.inlineEditHistory[tableKey].push({
+                rowId: activeSess.rowId,
+                field: activeSess.field,
+                oldValue: oldVal,
+                newValue: nextVal
+              });
+              row[activeSess.field] = nextVal;
+              const ts = new Date().toLocaleTimeString([], { hour12: false });
+              appState.foundation.inlineAuditLog.unshift(`[${ts}] [EDIT ${tableKey.toUpperCase()}] ${activeSess.rowId}.${activeSess.field}: ${JSON.stringify(oldVal)} → ${JSON.stringify(nextVal)}`);
+              notifyToast(`Updated ${activeSess.rowId}.${activeSess.field}.`, 'success');
+            }
+            appState.foundation.inlineEditSession = null;
+            if (onRender) onRender();
+            persistState(false);
+          });
+          el.querySelector('.ie-cancel')?.addEventListener('click', () => {
+            appState.foundation.inlineEditSession = null;
+            if (onRender) onRender();
+          });
+        }
+      }
+
+      function renderDynamicThead(theadEl, tableKey, onRender, rows) {
+        if (!theadEl) return;
+        const visCols = getVisibleColumnsForTable(tableKey);
+        const sel = appState.foundation.selectedIds[tableKey] || [];
+        const allVisSelected = rows.length > 0 && rows.every(r => sel.includes(r.id));
+        theadEl.innerHTML = `
+          <tr>
+            <th class="px-2.5 py-2 w-8">
+              <input type="checkbox" ${allVisSelected ? 'checked' : ''} class="th-sel-all rounded border-slate-600 bg-slate-900" />
+            </th>
+            ${visCols.map(c => `<th class="px-2.5 py-2 whitespace-nowrap">${c.label}</th>`).join('')}
+          </tr>
+        `;
+        theadEl.querySelector('.th-sel-all')?.addEventListener('change', e => {
+          if (e.target.checked) {
+            appState.foundation.selectedIds[tableKey] = rows.map(r => r.id);
+          } else {
+            appState.foundation.selectedIds[tableKey] = [];
+          }
+          if (onRender) onRender();
+        });
+      }
+
+      function renderDynamicBody(tbodyEl, tableKey, rows, onRender) {
+        if (!tbodyEl) return;
+        const visCols = getVisibleColumnsForTable(tableKey);
+        const sel = appState.foundation.selectedIds[tableKey] || [];
+        tbodyEl.innerHTML = '';
+
+        rows.forEach(r => {
+          const isSel = sel.includes(r.id);
+          const tr = document.createElement('tr');
+          tr.className = isSel ? 'bg-amber-500/10 hover:bg-amber-500/15' : 'hover:bg-slate-800/50';
+
+          const chkTd = document.createElement('td');
+          chkTd.className = 'px-2.5 py-2';
+          const chk = document.createElement('input');
+          chk.type = 'checkbox';
+          chk.checked = isSel;
+          chk.className = 'rounded border-slate-600 bg-slate-900';
+          chk.addEventListener('change', () => {
+            if (chk.checked) {
+              if (!appState.foundation.selectedIds[tableKey].includes(r.id)) {
+                appState.foundation.selectedIds[tableKey].push(r.id);
+              }
+            } else {
+              appState.foundation.selectedIds[tableKey] = appState.foundation.selectedIds[tableKey].filter(x => x !== r.id);
+            }
+            if (onRender) onRender();
+          });
+          chkTd.appendChild(chk);
+          tr.appendChild(chkTd);
+
+          visCols.forEach(col => {
+            const td = document.createElement('td');
+            td.className = 'px-2.5 py-2 cursor-pointer whitespace-nowrap';
+            const val = r[col.key];
+            if (typeof val === 'boolean') {
+              td.innerHTML = val
+                ? '<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px]">VERIFIED</span>'
+                : '<span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 text-[10px]">PENDING</span>';
+            } else {
+              td.textContent = String(val ?? '');
+            }
+            td.title = 'Click to inline-edit cell';
+            td.addEventListener('click', () => {
+              appState.foundation.inlineEditSession = {
+                table: tableKey,
+                rowId: r.id,
+                field: col.key,
+                draftValue: String(val ?? '')
+              };
+              if (onRender) onRender();
+            });
+            tr.appendChild(td);
+          });
+
+          tbodyEl.appendChild(tr);
+        });
+      }
+
+      // -------------------------------------------------------------------
+      // 7. DOMAIN PANELS (DRV, FLEET, NPC, SPS, WORLD, MEDIA, MOBILE, OPS)
+      // -------------------------------------------------------------------
+      function getFilteredSortedDrvRows() {
+        const filtered = (appState.foundation.registers || []).filter(r => matchesChipsAndQuery('drv', r));
+        return sortRowsMulti(filtered, appState.foundation.multiSort.drv);
+      }
+
+      function getFilteredSortedFleetRows() {
+        const domSel = document.getElementById('fleet-domain-filter')?.value || 'ALL';
+        const filtered = (appState.foundation.fleet || []).filter(u => {
+          if (domSel !== 'ALL' && u.domain !== domSel) return false;
+          return matchesChipsAndQuery('fleet', u);
+        });
+        return sortRowsMulti(filtered, appState.foundation.multiSort.fleet);
+      }
+
+      function getFilteredSortedNpcRows() {
+        const filtered = (appState.foundation.npcs || []).filter(n => matchesChipsAndQuery('npc', n));
+        return sortRowsMulti(filtered, appState.foundation.multiSort.npc);
+      }
+
+      function getFilteredSortedSpsRows() {
+        const filtered = (appState.foundation.sponsorships || []).filter(s => matchesChipsAndQuery('sps', s));
+        return sortRowsMulti(filtered, appState.foundation.multiSort.sps);
+      }
+
+      function fillDrvForm(row) {
+        if (!row) return;
+        const idEl = document.getElementById('drv-id');
+        const tiEl = document.getElementById('drv-title');
+        const caEl = document.getElementById('drv-category');
+        const diEl = document.getElementById('drv-district');
+        const stEl = document.getElementById('drv-status');
+        const ceEl = document.getElementById('drv-ceo');
+        if (idEl) idEl.value = row.id || '';
+        if (tiEl) tiEl.value = row.title || '';
+        if (caEl) caEl.value = row.category || '';
+        if (diEl) diEl.value = row.district || 'Sandton';
+        if (stEl) stEl.value = row.status || 'Approved';
+        if (ceEl) ceEl.checked = Boolean(row.ceoSignOff);
+      }
+
+      function downloadPayload(filename, content, mimeType) {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        appState.foundation.lastExportLabel = filename;
+        const kExp = document.getElementById('drv-kpi-export');
+        if (kExp) kExp.textContent = filename;
+      }
+
+      function exportRegistersBundle(format) {
+        const rows = getFilteredSortedDrvRows();
+        const fname = `quebec_v6_registers_${RELEASE_TAG}.${format}`;
+        if (format === 'json') {
+          downloadPayload(fname, JSON.stringify({ release: RELEASE_TAG, count: rows.length, rows }, null, 2), 'application/json');
+        } else if (format === 'csv') {
+          const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+          const csv = ['id,title,category,district,status,ceoSignOff', ...rows.map(r => [r.id, r.title, r.category, r.district, r.status, r.ceoSignOff].map(esc).join(','))].join('\n');
+          downloadPayload(fname, csv, 'text/csv;charset=utf-8;');
+        } else {
+          const md = `# Quebec World V6 (${RELEASE_TAG}) — Registers\n\n` + rows.map(r => `- **${r.id}**: ${r.title} (${r.district} • ${r.status} • CEO: ${r.ceoSignOff ? 'Yes' : 'No'})`).join('\n');
+          downloadPayload(fname, md, 'text/markdown;charset=utf-8;');
+        }
+        notifyToast(`Exported registers as ${format.toUpperCase()}.`, 'success');
+      }
+
+      function renderDrvPanel() {
+        const all = appState.foundation.registers;
+        const sorted = getFilteredSortedDrvRows();
+        const visCols = getVisibleColumnsForTable('drv');
+
+        document.getElementById('drv-kpi-total').textContent = String(all.length);
+        document.getElementById('drv-kpi-signed').textContent = String(all.filter(r => r.ceoSignOff).length);
+        document.getElementById('drv-kpi-sortcols').textContent = `${(appState.foundation.multiSort.drv || []).length}K • ${visCols.length}/${TABLE_COLUMNS.drv.length}`;
+        document.getElementById('drv-kpi-export').textContent = appState.foundation.lastExportLabel || 'None';
+
+        renderFilterViewsAndChipsToolbar('filter-views-toolbar-drv', 'drv', all.length, sorted.length, renderDrvPanel);
+        renderBulkActionsToolbar('bulk-actions-toolbar-drv', 'drv', sorted, renderDrvPanel);
+        renderInlineEditToolbar('inline-edit-toolbar-drv', 'drv', renderDrvPanel);
+        renderTableSortAndColumnToolbar('multisort-toolbar-drv', 'drv', renderDrvPanel);
+        renderSchemaDiffDrawer('schema-diff-drawer-drv', 'drv', renderDrvPanel);
+        renderDynamicThead(document.getElementById('drv-table-head'), 'drv', renderDrvPanel, sorted);
+        renderDynamicBody(document.getElementById('drv-table-body'), 'drv', sorted, renderDrvPanel);
+      }
+
+      function renderFleetPanel() {
+        const all = appState.foundation.fleet;
+        const sorted = getFilteredSortedFleetRows();
+
+        renderFilterViewsAndChipsToolbar('filter-views-toolbar-fleet', 'fleet', all.length, sorted.length, renderFleetPanel);
+        renderBulkActionsToolbar('bulk-actions-toolbar-fleet', 'fleet', sorted, renderFleetPanel);
+        renderInlineEditToolbar('inline-edit-toolbar-fleet', 'fleet', renderFleetPanel);
+        renderTableSortAndColumnToolbar('multisort-toolbar-fleet', 'fleet', renderFleetPanel);
+        renderSchemaDiffDrawer('schema-diff-drawer-fleet', 'fleet', renderFleetPanel);
+        renderDynamicThead(document.getElementById('fleet-table-head'), 'fleet', renderFleetPanel, sorted);
+        renderDynamicBody(document.getElementById('fleet-table-body'), 'fleet', sorted, renderFleetPanel);
+      }
+
+      function renderNpcPanel() {
+        const all = appState.foundation.npcs;
+        const sorted = getFilteredSortedNpcRows();
+
+        renderFilterViewsAndChipsToolbar('filter-views-toolbar-npc', 'npc', all.length, sorted.length, renderNpcPanel);
+        renderBulkActionsToolbar('bulk-actions-toolbar-npc', 'npc', sorted, renderNpcPanel);
+        renderInlineEditToolbar('inline-edit-toolbar-npc', 'npc', renderNpcPanel);
+        renderTableSortAndColumnToolbar('multisort-toolbar-npc', 'npc', renderNpcPanel);
+        renderSchemaDiffDrawer('schema-diff-drawer-npc', 'npc', renderNpcPanel);
+        renderDynamicThead(document.getElementById('npc-table-head'), 'npc', renderNpcPanel, sorted);
+        renderDynamicBody(document.getElementById('npc-table-body'), 'npc', sorted, renderNpcPanel);
+      }
+
+      function renderSpsPanel() {
+        const all = appState.foundation.sponsorships;
+        const sorted = getFilteredSortedSpsRows();
+
+        renderFilterViewsAndChipsToolbar('filter-views-toolbar-sps', 'sps', all.length, sorted.length, renderSpsPanel);
+        renderBulkActionsToolbar('bulk-actions-toolbar-sps', 'sps', sorted, renderSpsPanel);
+        renderInlineEditToolbar('inline-edit-toolbar-sps', 'sps', renderSpsPanel);
+        renderTableSortAndColumnToolbar('multisort-toolbar-sps', 'sps', renderSpsPanel);
+        renderSchemaDiffDrawer('schema-diff-drawer-sps', 'sps', renderSpsPanel);
+        renderDynamicThead(document.getElementById('sps-table-head'), 'sps', renderSpsPanel, sorted);
+        renderDynamicBody(document.getElementById('sps-table-body'), 'sps', sorted, renderSpsPanel);
+      }
+
+      function renderWorldPanel() {
+        const sel = document.getElementById('interior-tower-select');
+        const det = document.getElementById('interior-tower-details');
+        if (sel) {
+          sel.innerHTML = TOWERS_7.map(t => `<option value="${t.id}" ${t.id === appState.interior.activeTowerId ? 'selected' : ''}>${t.id} • ${t.name}</option>`).join('');
+        }
+        const curT = TOWERS_7.find(t => t.id === appState.interior.activeTowerId) || TOWERS_7[0];
+        if (det && curT) {
+          det.innerHTML = `<div><strong>${curT.name}</strong> (${curT.zone}) — ${curT.floors} floors • Occ: ${curT.occupancy}</div><div class="text-sky-300 mt-0.5">Atrium: ${curT.atrium}</div>`;
+        }
+
+        const plotsEl = document.getElementById('world-plots-list');
+        if (plotsEl) {
+          plotsEl.innerHTML = (appState.interior.plots || []).map(p =>
+            `<div class="p-2 rounded-lg bg-slate-950/80 border border-slate-800 flex items-center justify-between"><span><strong>${p.parcel}</strong> (${p.areaSqm} m²)</span><span class="text-emerald-300">${p.progressPct}% • ${p.status}</span></div>`
+          ).join('');
+        }
+
+        const relEl = document.getElementById('world-relics-list');
+        if (relEl) {
+          relEl.innerHTML = (appState.interior.relics || []).map(r =>
+            `<div class="p-2 rounded-lg bg-slate-950/80 border border-slate-800 flex items-center justify-between"><span><strong>${r.title}</strong> (${r.party})</span><span class="text-amber-300">R${r.valueRandK}k • ${r.state}</span></div>`
+          ).join('');
+        }
+      }
+
+      function renderMediaPanel() {
+        const appList = document.getElementById('appliances-list');
+        if (appList) {
+          appList.innerHTML = '';
+          (appState.interior.appliances || []).forEach(a => {
+            const row = document.createElement('div');
+            row.className = 'p-2 rounded-lg bg-slate-950/80 border border-slate-800 flex items-center justify-between';
+            row.innerHTML = `<span><strong>${a.name}</strong> (${a.zone} • ${a.powerKw}kW)</span><button type="button" class="px-2 py-0.5 rounded text-[10px] border ${a.state === 'ONLINE' ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-200' : 'bg-slate-800 border-slate-700 text-slate-400'}">${a.state}</button>`;
+            row.querySelector('button')?.addEventListener('click', () => {
+              a.state = a.state === 'ONLINE' ? 'STANDBY' : 'ONLINE';
+              renderMediaPanel();
+              persistState(false);
+            });
+            appList.appendChild(row);
+          });
+        }
+        appendCommsLine('Media panel refreshed.');
+      }
+
+      function renderMobilePanel() {
+        const box = document.getElementById('mobile-hub-cards');
+        if (!box) return;
+        const rig = CAMERA_RIGS_20[appState.foundation.activeRigIndex] || CAMERA_RIGS_20[0];
+        box.innerHTML = `
+          <div class="rounded-xl bg-cmd-card border border-cmd-border p-3 space-y-1">
+            <div class="text-sky-300 font-bold">FIELD RIG SYNC</div>
+            <div class="text-slate-200">${rig.id} (${rig.zone})</div>
+            <div class="text-[11px] text-slate-400">FOV ${rig.fov}° • ${appState.foundation.sceneMode.toUpperCase()}</div>
+          </div>
+          <div class="rounded-xl bg-cmd-card border border-cmd-border p-3 space-y-1">
+            <div class="text-emerald-300 font-bold">OFFLINE CACHE</div>
+            <div class="text-slate-200">${appState.foundation.registers.length} Reg • ${appState.foundation.fleet.length} Fleet</div>
+            <div class="text-[11px] text-slate-400">${RELEASE_TAG} • LocalStorage Active</div>
+          </div>
+        `;
+      }
+
+      function renderOpsPanel() {
+        const signList = document.getElementById('audit-signoffs-list');
+        if (signList) {
+          signList.innerHTML = (appState.foundation.auditSignoffs || []).slice(0, 12).map(s => `<div class="border-b border-slate-800/70 pb-1">${s}</div>`).join('');
+        }
+        renderTelemetryStream();
+
+        const auditBoxes = [
+          ['bulk-audit-log-box', appState.foundation.bulkAuditLog],
+          ['inline-audit-log-box', appState.foundation.inlineAuditLog],
+          ['schema-diff-audit-log-box', appState.foundation.schemaDiffAuditLog],
+          ['bkm-macro-audit-log-box', appState.foundation.bkmMacroAuditLog],
+          ['alr-watchdog-audit-log-box', appState.foundation.watchdogAuditLog],
+          ['scn-audit-log-box', appState.foundation.scenarioAuditLog],
+          ['rpl-audit-log-box', appState.foundation.replayAuditLog]
+        ];
+        auditBoxes.forEach(([id, list]) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          el.innerHTML = '';
+          (list || []).slice(0, 24).forEach(line => {
+            const div = document.createElement('div');
+            div.className = 'border-b border-slate-800/80 pb-1 last:border-none';
+            div.textContent = line;
+            el.appendChild(div);
+          });
+        });
+      }
+
+      function renderCameraRigStrip() {
+        const strip = document.getElementById('camera-rigs-strip');
+        if (!strip) return;
+        strip.innerHTML = '';
+        CAMERA_RIGS_20.forEach((rig, idx) => {
+          const active = idx === appState.foundation.activeRigIndex;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `shrink-0 px-2.5 py-1 rounded-xl text-[11px] font-mono border transition ${
+            active
+              ? 'bg-sky-500/25 border-sky-400 text-white font-bold'
+              : 'bg-slate-900/90 border-slate-800 text-slate-300 hover:text-white'
+          }`;
+          btn.textContent = rig.id;
+          btn.title = rig.name;
+          btn.addEventListener('click', () => {
+            applyCameraRig(idx);
+            appState.foundation.activePin = { id: rig.id, title: rig.name, zone: rig.zone, x: rig.pos[0], z: rig.pos[2] };
+            updateActivePinBanner();
+            persistState(false);
+          });
+          strip.appendChild(btn);
+        });
+      }
+
+      function updateActivePinBanner() {
+        const txt = document.getElementById('active-pin-text');
+        if (!txt) return;
+        const pin = appState.foundation.activePin;
+        if (pin) {
+          txt.textContent = `${pin.title} • Zone: ${pin.zone} (${pin.x || 0}, ${pin.z || 0})`;
+        } else {
+          const rig = CAMERA_RIGS_20[appState.foundation.activeRigIndex] || CAMERA_RIGS_20[0];
+          txt.textContent = `${rig.name} (${rig.pos.join(', ')}) — Click Radar or Rig to focus`;
+        }
+      }
+
+      // -------------------------------------------------------------------
+      // 8B. SCHEMA VALIDATOR & STATE SNAPSHOT DIFF ENGINE
+      // -------------------------------------------------------------------
+      const VALID_DISTRICTS = Object.keys(ZONE_COORDS);
+      const VALID_DRV_STATUS = ['Approved', 'Active Sync', 'Pending Review', 'Synced'];
+      const VALID_FLEET_DOMAINS = ['Land', 'Marine', 'Air'];
+      const VALID_FLEET_STATUS = ['Active', 'En Route', 'Standby'];
+      const VALID_FLEET_MODES = ['Express', 'Escort', 'Patrol'];
+      const VALID_NPC_POOLS = ['P10 Builders', 'P5 Builders', 'Standby Pool'];
+      const VALID_SPS_TIERS = ['Tier-1 Flagship', 'Tier-2 Corridor', 'Tier-3 Precinct'];
+      const VALID_SPS_PAYOUTS = ['Ready (ZA)', 'Pending'];
+
+      function runSchemaValidation(emitEvt = true) {
+        const issues = [];
+        let passCount = 0;
+
+        const drvSeen = new Set();
+        (appState.foundation.registers || []).forEach((r, idx) => {
+          let rowOk = true;
+          if (!r.id || !String(r.id).trim()) {
+            issues.push({ id: `sch-drv-id-${idx}`, domain: 'drv', severity: 'error', rowId: r.id || `ROW-${idx}`, field: 'id', message: 'Register ID is required.' });
+            rowOk = false;
+          } else if (drvSeen.has(r.id)) {
+            issues.push({ id: `sch-drv-dup-${idx}`, domain: 'drv', severity: 'error', rowId: r.id, field: 'id', message: `Duplicate register ID "${r.id}".` });
+            rowOk = false;
+          }
+          drvSeen.add(r.id);
+
+          if (!r.title || !String(r.title).trim()) {
+            issues.push({ id: `sch-drv-title-${idx}`, domain: 'drv', severity: 'error', rowId: r.id, field: 'title', message: 'Register title cannot be empty.' });
+            rowOk = false;
+          }
+          if (!VALID_DRV_STATUS.includes(r.status)) {
+            issues.push({ id: `sch-drv-status-${idx}`, domain: 'drv', severity: 'warning', rowId: r.id, field: 'status', message: `Non-standard status "${r.status}".` });
+            rowOk = false;
+          }
+          if (!VALID_DISTRICTS.includes(r.district)) {
+            issues.push({ id: `sch-drv-dist-${idx}`, domain: 'drv', severity: 'warning', rowId: r.id, field: 'district', message: `Unknown district "${r.district}".` });
+            rowOk = false;
+          }
+          if (rowOk) passCount += 1;
+        });
+
+        const fltSeen = new Set();
+        (appState.foundation.fleet || []).forEach((u, idx) => {
+          let rowOk = true;
+          if (!u.id || fltSeen.has(u.id)) {
+            issues.push({ id: `sch-flt-id-${idx}`, domain: 'fleet', severity: 'error', rowId: u.id || `FLT-${idx}`, field: 'id', message: `Invalid or duplicate fleet ID "${u.id}".` });
+            rowOk = false;
+          }
+          fltSeen.add(u.id);
+          if (!VALID_FLEET_DOMAINS.includes(u.domain)) {
+            issues.push({ id: `sch-flt-dom-${idx}`, domain: 'fleet', severity: 'error', rowId: u.id, field: 'domain', message: `Invalid vehicle domain "${u.domain}".` });
+            rowOk = false;
+          }
+          if (!VALID_FLEET_STATUS.includes(u.missionStatus)) {
+            issues.push({ id: `sch-flt-st-${idx}`, domain: 'fleet', severity: 'warning', rowId: u.id, field: 'missionStatus', message: `Invalid missionStatus "${u.missionStatus}".` });
+            rowOk = false;
+          }
+          if (!VALID_FLEET_MODES.includes(u.routeMode)) {
+            issues.push({ id: `sch-flt-rm-${idx}`, domain: 'fleet', severity: 'warning', rowId: u.id, field: 'routeMode', message: `Invalid routeMode "${u.routeMode}".` });
+            rowOk = false;
+          }
+          const spd = Number(u.speedKmh);
+          if (Number.isNaN(spd) || spd < 0 || spd > 240) {
+            issues.push({ id: `sch-flt-spd-${idx}`, domain: 'fleet', severity: 'error', rowId: u.id, field: 'speedKmh', message: `Speed out of bounds [0..240]: ${u.speedKmh}.` });
+            rowOk = false;
+          }
+          if (rowOk) passCount += 1;
+        });
+
+        (appState.foundation.npcs || []).forEach((n, idx) => {
+          let rowOk = true;
+          if (!n.name || !String(n.name).trim()) {
+            issues.push({ id: `sch-npc-name-${idx}`, domain: 'npc', severity: 'error', rowId: n.id || `NPC-${idx}`, field: 'name', message: 'NPC name cannot be empty.' });
+            rowOk = false;
+          }
+          if (!VALID_NPC_POOLS.includes(n.pool)) {
+            issues.push({ id: `sch-npc-pool-${idx}`, domain: 'npc', severity: 'warning', rowId: n.id, field: 'pool', message: `Unknown NPC pool "${n.pool}".` });
+            rowOk = false;
+          }
+          const alloc = Number(n.allocationPct);
+          if (Number.isNaN(alloc) || alloc < 0 || alloc > 100) {
+            issues.push({ id: `sch-npc-alloc-${idx}`, domain: 'npc', severity: 'error', rowId: n.id, field: 'allocationPct', message: `Allocation % out of [0..100]: ${n.allocationPct}.` });
+            rowOk = false;
+          }
+          if (rowOk) passCount += 1;
+        });
+
+        (appState.foundation.sponsorships || []).forEach((s, idx) => {
+          let rowOk = true;
+          if (!s.partner || !String(s.partner).trim()) {
+            issues.push({ id: `sch-sps-ptr-${idx}`, domain: 'sps', severity: 'error', rowId: s.id || `SPS-${idx}`, field: 'partner', message: 'Partner name is required.' });
+            rowOk = false;
+          }
+          const rate = Number(s.monthlyRateRandK);
+          if (Number.isNaN(rate) || rate < 10 || rate > 10000) {
+            issues.push({ id: `sch-sps-rate-${idx}`, domain: 'sps', severity: 'error', rowId: s.id, field: 'monthlyRateRandK', message: `Rate (k ZAR) out of bounds [10..10000]: ${s.monthlyRateRandK}.` });
+            rowOk = false;
+          }
+          if (rowOk) passCount += 1;
+        });
+
+        if (appState.foundation.release !== RELEASE_TAG) {
+          issues.push({ id: 'sch-w-rel', domain: 'world', severity: 'error', rowId: 'FOUNDATION', field: 'release', message: `Release mismatch: expected ${RELEASE_TAG}.` });
+        } else {
+          passCount += 1;
+        }
+
+        const errorCount = issues.filter(i => i.severity === 'error').length;
+        const warningCount = issues.filter(i => i.severity === 'warning').length;
+        const report = {
+          release: RELEASE_TAG,
+          timestamp: new Date().toISOString(),
+          errorCount,
+          warningCount,
+          passCount,
+          issues
+        };
+        appState.foundation.schemaLastReport = report;
+
+        const hdrBadge = document.getElementById('tel-schema-badge');
+        if (hdrBadge) {
+          hdrBadge.textContent = `${errorCount}E • ${warningCount}W`;
+          hdrBadge.className = errorCount > 0 ? 'text-rose-300 font-semibold' : warningCount > 0 ? 'text-amber-300 font-semibold' : 'text-emerald-300 font-semibold';
+        }
+
+        if (emitEvt) {
+          const ts = new Date().toLocaleTimeString([], { hour12: false });
+          appState.foundation.schemaDiffAuditLog.unshift(`[${ts}] [SCHEMA] Validated: ${errorCount} errors, ${warningCount} warnings, ${passCount} passed.`);
+          if (appState.foundation.schemaDiffAuditLog.length > 80) appState.foundation.schemaDiffAuditLog.pop();
+          emitTelemetry('schema_validated', { errors: errorCount, warnings: warningCount, passed: passCount });
+          renderOpsPanel();
+          persistState(false);
+        }
+        return report;
+      }
+
+      function applyAutoFixSafeDefaults() {
+        const beforeSnap = {
+          registers: JSON.parse(JSON.stringify(appState.foundation.registers)),
+          fleet: JSON.parse(JSON.stringify(appState.foundation.fleet)),
+          npcs: JSON.parse(JSON.stringify(appState.foundation.npcs)),
+          sponsorships: JSON.parse(JSON.stringify(appState.foundation.sponsorships)),
+          release: appState.foundation.release,
+          demoModeOnly: appState.foundation.demoModeOnly,
+          activeTowerId: appState.interior.activeTowerId
+        };
+
+        let fixedCount = 0;
+        const seenDrv = new Set();
+        appState.foundation.registers.forEach((r, i) => {
+          if (!r.id || !String(r.id).trim() || seenDrv.has(r.id)) { r.id = `REG-FIX-${String(i + 1).padStart(3, '0')}`; fixedCount += 1; }
+          seenDrv.add(r.id);
+          if (!r.title || !String(r.title).trim()) { r.title = `Demo Register ${r.id}`; fixedCount += 1; }
+          if (!VALID_DRV_STATUS.includes(r.status)) { r.status = 'Active Sync'; fixedCount += 1; }
+          if (!VALID_DISTRICTS.includes(r.district)) { r.district = 'Sandton'; fixedCount += 1; }
+        });
+
+        appState.foundation.fleet.forEach((u, i) => {
+          if (!u.id) { u.id = `FLT-${String(i + 1).padStart(2, '0')}`; fixedCount += 1; }
+          if (!VALID_FLEET_DOMAINS.includes(u.domain)) { u.domain = 'Land'; fixedCount += 1; }
+          if (!VALID_FLEET_STATUS.includes(u.missionStatus)) { u.missionStatus = 'Standby'; fixedCount += 1; }
+          if (!VALID_FLEET_MODES.includes(u.routeMode)) { u.routeMode = 'Patrol'; fixedCount += 1; }
+          const spd = Number(u.speedKmh);
+          if (Number.isNaN(spd) || spd < 0 || spd > 240) { u.speedKmh = 45; fixedCount += 1; }
+        });
+
+        appState.foundation.npcs.forEach((n, i) => {
+          if (!n.name || !String(n.name).trim()) { n.name = `Citizen Unit ${i + 1}`; fixedCount += 1; }
+          if (!VALID_NPC_POOLS.includes(n.pool)) { n.pool = 'P10 Builders'; fixedCount += 1; }
+          const alloc = Number(n.allocationPct);
+          if (Number.isNaN(alloc) || alloc < 0 || alloc > 100) { n.allocationPct = 75; fixedCount += 1; }
+        });
+
+        appState.foundation.sponsorships.forEach((s, i) => {
+          if (!s.partner || !String(s.partner).trim()) { s.partner = `Demo Partner ${i + 1}`; fixedCount += 1; }
+          const rate = Number(s.monthlyRateRandK);
+          if (Number.isNaN(rate) || rate < 10 || rate > 10000) { s.monthlyRateRandK = 250; fixedCount += 1; }
+        });
+
+        appState.foundation.release = RELEASE_TAG;
+        appState.foundation.demoModeOnly = true;
+
+        if (fixedCount > 0) {
+          appState.foundation.schemaFixUndoStack.push({ id: `fix-${Date.now().toString(36)}`, fixedCount, beforeSnap });
+          emitTelemetry('schema_autofix_applied', { fixedCount });
+          notifyToast(`Auto-fixed ${fixedCount} schema issue(s).`, 'success');
+        } else {
+          notifyToast('No schema issues required auto-fixing.', 'info');
+        }
+        runSchemaValidation(false);
+        renderAll();
+        persistState(false);
+      }
+
+      function undoLastSchemaFix() {
+        const entry = appState.foundation.schemaFixUndoStack.pop();
+        if (!entry) { notifyToast('No schema auto-fix to undo.', 'warn'); return; }
+        const b = entry.beforeSnap;
+        appState.foundation.registers = b.registers;
+        appState.foundation.fleet = b.fleet;
+        appState.foundation.npcs = b.npcs;
+        appState.foundation.sponsorships = b.sponsorships;
+        appState.foundation.release = RELEASE_TAG;
+        appState.foundation.demoModeOnly = true;
+        appState.interior.activeTowerId = b.activeTowerId;
+        notifyToast(`Reverted auto-fix (${entry.fixedCount} item(s)).`, 'info');
+        runSchemaValidation(false);
+        renderAll();
+        persistState(false);
+      }
+
+      function focusIssueTarget(issue) {
+        if (!issue) return;
+        if (issue.domain === 'drv') {
+          switchTab('drv');
+          const row = appState.foundation.registers.find(r => r.id === issue.rowId);
+          if (row) { fillDrvForm(row); jumpToZoneRig(row.district); }
+        } else if (issue.domain === 'fleet') {
+          switchTab('fleet');
+        } else if (issue.domain === 'npc') {
+          switchTab('npc');
+        } else if (issue.domain === 'sps') {
+          switchTab('sps');
+        } else {
+          switchTab('world');
+        }
+      }
+
+      function buildCurrentSnapshotPayload(label, id) {
+        return {
+          id,
+          label,
+          release: RELEASE_TAG,
+          demoModeOnly: true,
+          capturedAt: new Date().toISOString(),
+          data: {
+            drv: JSON.parse(JSON.stringify(appState.foundation.registers)),
+            fleet: JSON.parse(JSON.stringify(appState.foundation.fleet)),
+            npc: JSON.parse(JSON.stringify(appState.foundation.npcs)),
+            sps: JSON.parse(JSON.stringify(appState.foundation.sponsorships)),
+            world: {
+              sceneMode: appState.foundation.sceneMode,
+              activeRigIndex: appState.foundation.activeRigIndex,
+              sprintMultiplier: appState.foundation.sprintMultiplier,
+              activeTowerId: appState.interior.activeTowerId
+            }
+          }
+        };
+      }
+
+      function ensureBaselineSnapshotExists() {
+        const snaps = appState.foundation.snapshots || [];
+        if (!snaps.some(s => s.id === 'snap-baseline')) {
+          snaps.unshift(buildCurrentSnapshotPayload('Baseline (v6.0.0-demo1)', 'snap-baseline'));
+          appState.foundation.snapshots = snaps;
+        }
+      }
+
+      function captureNamedSnapshot(customLabel) {
+        ensureBaselineSnapshotExists();
+        const label = (customLabel || '').trim() || `Snap #${appState.foundation.snapshots.length}`;
+        const id = `snap-${Date.now().toString(36)}`;
+        const snap = buildCurrentSnapshotPayload(label, id);
+        appState.foundation.snapshots.push(snap);
+        if (appState.foundation.snapshots.length > 25) appState.foundation.snapshots.splice(1, 1);
+        appState.foundation.diffTargetId = id;
+        emitTelemetry('snapshot_captured', { id, label });
+        notifyToast(`Captured snapshot "${label}".`, 'success');
+        renderSchemaDiffPanel();
+        persistState(false);
+      }
+
+      function resolveSnapshotById(snapId) {
+        if (snapId === '__live__') return buildCurrentSnapshotPayload('Live Current State', '__live__');
+        return (appState.foundation.snapshots || []).find(s => s.id === snapId) || appState.foundation.snapshots[0];
+      }
+
+      function computeSnapshotDiff(baseId, targetId) {
+        ensureBaselineSnapshotExists();
+        const snapA = resolveSnapshotById(baseId);
+        const snapB = resolveSnapshotById(targetId);
+        const entries = [];
+        ['drv', 'fleet', 'npc', 'sps'].forEach(dom => {
+          const listA = (snapA && snapA.data && snapA.data[dom]) || [];
+          const listB = (snapB && snapB.data && snapB.data[dom]) || [];
+          const mapA = new Map(listA.map(item => [item.id, item]));
+          const mapB = new Map(listB.map(item => [item.id, item]));
+          mapB.forEach((itemB, id) => {
+            if (!mapA.has(id)) entries.push({ domain: dom, type: 'added', id, summary: `Added ${id}`, changes: [] });
+            else {
+              const itemA = mapA.get(id);
+              const changes = [];
+              Object.keys(itemB).forEach(k => {
+                if (JSON.stringify(itemA[k]) !== JSON.stringify(itemB[k])) {
+                  changes.push({ field: k, oldValue: itemA[k], newValue: itemB[k] });
+                }
+              });
+              if (changes.length) entries.push({ domain: dom, type: 'modified', id, summary: `Modified ${id} (${changes.length})`, changes });
+            }
+          });
+          mapA.forEach((_itemA, id) => {
+            if (!mapB.has(id)) entries.push({ domain: dom, type: 'removed', id, summary: `Removed ${id}`, changes: [] });
+          });
+        });
+        return { snapA, snapB, entries };
+      }
+
+      function getFilteredDiffEntries() {
+        const res = computeSnapshotDiff(appState.foundation.diffBaseId, appState.foundation.diffTargetId);
+        const domF = appState.foundation.diffDomainFilter || 'all';
+        const typF = appState.foundation.diffTypeFilter || 'all';
+        const filtered = res.entries.filter(e => (domF === 'all' || e.domain === domF) && (typF === 'all' || e.type === typF));
+        return { ...res, filtered };
+      }
+
+      function exportSchemaReport(format) {
+        const rep = appState.foundation.schemaLastReport || runSchemaValidation(false);
+        const fname = `quebec_v6_schema_${RELEASE_TAG}.${format}`;
+        if (format === 'json') downloadPayload(fname, JSON.stringify(rep, null, 2), 'application/json');
+        else {
+          const lines = [`# Quebec World V6 (${RELEASE_TAG}) — Schema Report`, `- Errors: ${rep.errorCount} | Warnings: ${rep.warningCount} | Passed: ${rep.passCount}`, '', ...rep.issues.map(i => `- [${i.severity.toUpperCase()}] ${i.domain}/${i.rowId}: ${i.message}`)];
+          downloadPayload(fname, lines.join('\n'), 'text/markdown;charset=utf-8;');
+        }
+        notifyToast(`Exported schema report (${format.toUpperCase()}).`, 'success');
+      }
+
+      function exportSnapshotDiff(format) {
+        const { snapA, snapB, filtered } = getFilteredDiffEntries();
+        const fname = `quebec_v6_diff_${RELEASE_TAG}.${format}`;
+        if (format === 'json') downloadPayload(fname, JSON.stringify({ base: snapA?.label, target: snapB?.label, entries: filtered }, null, 2), 'application/json');
+        else {
+          const lines = [`# Quebec World V6 (${RELEASE_TAG}) — Snapshot Diff`, `- Base: ${snapA?.label} → Target: ${snapB?.label}`, '', ...filtered.map(e => `- [${e.type.toUpperCase()}] ${e.domain}/${e.id}: ${e.summary}`)];
+          downloadPayload(fname, lines.join('\n'), 'text/markdown;charset=utf-8;');
+        }
+        notifyToast(`Exported snapshot diff (${format.toUpperCase()}).`, 'success');
+      }
+
+      function copyTextToClipboard(text, label) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (_) {}
+        ta.remove();
+        notifyToast(`Copied ${label} to clipboard.`, 'success');
+      }
+
+      function renderSchemaDiffDrawer(containerId, domainKey) {
+        const container = document.getElementById(containerId);
+        if (!container) return;
+        const rep = appState.foundation.schemaLastReport || runSchemaValidation(false);
+        const domIssues = rep.issues.filter(i => i.domain === domainKey);
+        const errs = domIssues.filter(i => i.severity === 'error').length;
+        const warns = domIssues.filter(i => i.severity === 'warning').length;
+        const { filtered } = getFilteredDiffEntries();
+        const domDiffs = filtered.filter(d => d.domain === domainKey);
+
+        container.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-1.5 text-[10px] font-mono">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="px-2 py-0.5 rounded-full font-bold bg-emerald-500/20 text-emerald-200 border border-emerald-400/40">SCHEMA/DIFF • ${domainKey.toUpperCase()}</span>
+              <span class="${errs > 0 ? 'text-rose-300 font-bold' : 'text-emerald-300'}">${errs}E</span>
+              <span class="${warns > 0 ? 'text-amber-300 font-bold' : 'text-slate-400'}">${warns}W</span>
+              <span class="text-violet-300">${domDiffs.length} diff(s)</span>
+            </div>
+            <div class="flex items-center gap-1">
+              <button type="button" class="sd-snap-btn px-2 py-0.5 rounded bg-violet-500/20 hover:bg-violet-500/30 text-violet-200 border border-violet-400/40">+ Snap</button>
+              <button type="button" class="sd-fix-btn px-2 py-0.5 rounded bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-400/40">Auto-Fix</button>
+              <button type="button" class="sd-open-sch-btn px-2 py-0.5 rounded bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-400/40">Open Sch</button>
+            </div>
+          </div>
+        `;
+        container.querySelector('.sd-snap-btn')?.addEventListener('click', () => captureNamedSnapshot(`${domainKey.toUpperCase()} Check`));
+        container.querySelector('.sd-fix-btn')?.addEventListener('click', () => applyAutoFixSafeDefaults());
+        container.querySelector('.sd-open-sch-btn')?.addEventListener('click', () => {
+          appState.foundation.schemaDomainFilter = domainKey;
+          appState.foundation.diffDomainFilter = domainKey;
+          switchTab('sch');
+        });
+      }
+
+      function renderSchemaDiffPanel() {
+        ensureBaselineSnapshotExists();
+        const rep = appState.foundation.schemaLastReport || runSchemaValidation(false);
+        const kErr = document.getElementById('sch-kpi-err');
+        const kWarn = document.getElementById('sch-kpi-warn');
+        const kPass = document.getElementById('sch-kpi-pass');
+        if (kErr) kErr.textContent = String(rep.errorCount);
+        if (kWarn) kWarn.textContent = String(rep.warningCount);
+        if (kPass) kPass.textContent = String(rep.passCount);
+
+        const issuesList = document.getElementById('sch-issues-list');
+        if (issuesList) {
+          const domF = appState.foundation.schemaDomainFilter || 'all';
+          const sevF = appState.foundation.schemaSeverityFilter || 'all';
+          const shown = rep.issues.filter(i => (domF === 'all' || i.domain === domF) && (sevF === 'all' || i.severity === sevF));
+          issuesList.innerHTML = '';
+          if (!shown.length) {
+            issuesList.innerHTML = `<div class="text-emerald-300 py-2 text-center">✓ All checked records in this scope pass schema rules.</div>`;
+          } else {
+            shown.forEach(iss => {
+              const row = document.createElement('div');
+              row.className = `p-2 rounded-lg border flex items-center justify-between gap-2 ${iss.severity === 'error' ? 'bg-rose-950/35 border-rose-500/40 text-rose-100' : 'bg-amber-950/30 border-amber-500/40 text-amber-100'}`;
+              row.innerHTML = `<div class="min-w-0"><span class="font-bold uppercase">[${iss.severity}]</span> <span class="text-sky-300">${iss.domain.toUpperCase()} / ${iss.rowId} (${iss.field})</span>: <span>${iss.message}</span></div><button type="button" class="shrink-0 px-2 py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-600 text-[10px] text-sky-200">Jump</button>`;
+              row.querySelector('button')?.addEventListener('click', () => focusIssueTarget(iss));
+              issuesList.appendChild(row);
+            });
+          }
+        }
+
+        const baseSel = document.getElementById('snap-base-select');
+        const targSel = document.getElementById('snap-target-select');
+        const snaps = appState.foundation.snapshots || [];
+        if (baseSel) baseSel.innerHTML = snaps.map(s => `<option value="${s.id}" ${s.id === appState.foundation.diffBaseId ? 'selected' : ''}>${s.label}</option>`).join('');
+        if (targSel) {
+          targSel.innerHTML = [
+            `<option value="__live__" ${appState.foundation.diffTargetId === '__live__' ? 'selected' : ''}>Live Current State</option>`,
+            ...snaps.map(s => `<option value="${s.id}" ${s.id === appState.foundation.diffTargetId ? 'selected' : ''}>${s.label}</option>`)
+          ].join('');
+        }
+
+        const { filtered } = getFilteredDiffEntries();
+        const addedN = filtered.filter(e => e.type === 'added').length;
+        const modN = filtered.filter(e => e.type === 'modified').length;
+        const remN = filtered.filter(e => e.type === 'removed').length;
+        const sumEl = document.getElementById('diff-summary-strip');
+        if (sumEl) sumEl.innerHTML = `<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">+${addedN} Added</span><span class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300">~${modN} Modified</span><span class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300">-${remN} Removed</span>`;
+
+        const diffList = document.getElementById('diff-entries-list');
+        if (diffList) {
+          diffList.innerHTML = '';
+          if (!filtered.length) diffList.innerHTML = `<div class="text-slate-500 py-2 text-center">No differences found between selected snapshots.</div>`;
+          else {
+            filtered.forEach(ent => {
+              const card = document.createElement('div');
+              card.className = 'p-2 rounded-lg bg-slate-900/90 border border-slate-800 space-y-1';
+              card.innerHTML = `<div class="flex items-center justify-between"><span class="font-semibold text-sky-300">[${ent.type.toUpperCase()}] ${ent.domain.toUpperCase()} / ${ent.id}</span><span class="text-[10px] text-slate-400">${ent.summary}</span></div>`;
+              diffList.appendChild(card);
+            });
+          }
+        }
+      }
+
+      // -------------------------------------------------------------------
+      // 8C. COMMAND PALETTE & KEYBOARD SHORTCUT HUB ENGINE
+      // -------------------------------------------------------------------
+      const DEFAULT_SHORTCUTS = {
+        open_palette: 'Mod+K',
+        quick_search: '/',
+        open_bookmarks: 'Alt+B',
+        open_alerts: 'Alt+A',
+        open_scenarios: 'Alt+Shift+S',
+        open_replay: 'Alt+R',
+        toggle_day_night: 'Alt+D',
+        cycle_time_speed: 'Alt+T',
+        run_schema_validate: 'Alt+V',
+        capture_snapshot: 'Alt+S'
+      };
+
+      const SHORTCUT_LABELS = {
+        open_palette: 'Open Command Palette',
+        quick_search: 'Quick Open Palette Search',
+        open_bookmarks: 'Open Bookmarks & Macro Studio (Bkm)',
+        open_alerts: 'Open Alert Rules & Watchdog Studio (Alr)',
+        open_scenarios: 'Open Scenario & Stress Studio (Scn)',
+        open_replay: 'Open Session Replay & Time-Travel Studio (Rpl)',
+        toggle_day_night: 'Toggle Day / Night Mode',
+        cycle_time_speed: 'Cycle Simulation Time Speed',
+        run_schema_validate: 'Run Schema Validator',
+        capture_snapshot: 'Capture Named State Snapshot'
+      };
+
+      let cmdPaletteOpen = false;
+      let cmdPaletteIndex = 0;
+      let cmdPaletteItems = [];
+      let listeningShortcutAction = null;
+
+      function getEffectiveShortcut(actionId) {
+        const custom = (appState.foundation.customShortcuts || {})[actionId];
+        return custom && String(custom).trim() ? custom : DEFAULT_SHORTCUTS[actionId];
+      }
+
+      function formatKeyEventCombo(e) {
+        const parts = [];
+        if (e.metaKey || e.ctrlKey) parts.push('Mod');
+        if (e.altKey) parts.push('Alt');
+        if (e.shiftKey) parts.push('Shift');
+        let k = e.key || '';
+        if (k === ' ') k = 'Space';
+        if (k.length === 1) k = k.toUpperCase();
+        if (!['Control', 'Meta', 'Alt', 'Shift'].includes(k) && k) parts.push(k);
+        return parts.join('+');
+      }
+
+      function setCustomShortcut(actionId, combo) {
+        if (!DEFAULT_SHORTCUTS[actionId] || !combo) return;
+        const oldCombo = getEffectiveShortcut(actionId);
+        appState.foundation.customShortcuts[actionId] = combo;
+        emitTelemetry('shortcut_remapped', { actionId, oldCombo, newCombo: combo });
+        notifyToast(`Remapped ${SHORTCUT_LABELS[actionId]} to ${combo}.`, 'success');
+        renderShortcutHub();
+        persistState(false);
+      }
+
+      function resetAllShortcuts() {
+        appState.foundation.customShortcuts = {};
+        notifyToast('Reset shortcuts to defaults.', 'info');
+        renderShortcutHub();
+        persistState(false);
+      }
+
+      function buildCommandCatalog(queryText) {
+        const q = (queryText || '').trim().toLowerCase();
+        const cmds = [];
+
+        const tabAliases = [
+          { label: 'Go to Drv (Registers & Drive Sync)', category: 'Tabs', tab: 'drv', keywords: 'drv drive registers sync' },
+          { label: 'Go to Fleet (34 Vehicles)', category: 'Tabs', tab: 'fleet', keywords: 'fleet vehicles land marine air' },
+          { label: 'Go to NPC (16 Citizens Pool)', category: 'Tabs', tab: 'npc', keywords: 'npc citizens p10 p5 builders' },
+          { label: 'Go to Sps (Sponsorships & ZA Payouts)', category: 'Tabs', tab: 'sps', keywords: 'sps sponsorship leases zar' },
+          { label: 'Go to Sch (Schema Validator & Diff Studio)', category: 'Tabs', tab: 'sch', keywords: 'sch schema validator snapshot diff' },
+          { label: 'Go to Cmd (Command Palette & Shortcuts)', category: 'Tabs', tab: 'cmd', keywords: 'cmd command palette shortcuts hotkey' },
+          { label: 'Go to Bkm (Saved Bookmarks & Macro Studio)', category: 'Tabs', tab: 'bkm', keywords: 'bkm bookmarks macro playback tour jump' },
+          { label: 'Go to Alr (Automated Alert Rules & Watchdog Studio)', category: 'Tabs', tab: 'alr', keywords: 'alr alert rules watchdog monitor threshold' },
+          { label: 'Go to Scn (Scenario & Stress Simulation Studio)', category: 'Tabs', tab: 'scn', keywords: 'scn scenario stress simulation runner load weather' },
+          { label: 'Go to Rpl (Session Replay & Time-Travel Studio)', category: 'Tabs', tab: 'rpl', keywords: 'rpl replay time travel scrub frame restore diff' },
+          { label: 'Go to World (7 Sandton Interiors, Build & Land)', category: 'Tabs', tab: 'world', keywords: 'world build land construction interior sandton tower' },
+          { label: 'Go to Media (Cameras, MP4 Recorder & Comms)', category: 'Tabs', tab: 'media', keywords: 'media cam cameras mp4 record comms ptt' },
+          { label: 'Go to Mobile (Cross-Platform & Appliances)', category: 'Tabs', tab: 'mobile', keywords: 'mobile app appliances smart' },
+          { label: 'Go to Ops (Audit, Release, Gateway, Contracts, Tel & Logs)', category: 'Tabs', tab: 'ops', keywords: 'ops audit release gateway telemetry logs' }
+        ];
+        tabAliases.forEach(t => cmds.push({ id: `tab-${t.tab}`, title: t.label, category: 'Tabs', keywords: t.keywords, action: () => switchTab(t.tab) }));
+
+        cmds.push(
+          { id: 'act-rpl-capture', title: 'Capture Replay Frame Now', category: 'Session Replay', keywords: 'replay capture frame snapshot', action: () => { captureReplayFrame('manual_cmd'); renderReplayPanel(); } },
+          { id: 'act-rpl-play', title: 'Play Session Replay', category: 'Session Replay', keywords: 'replay play scrub timeline', action: () => { switchTab('rpl'); startReplayPlayback(); } },
+          { id: 'act-rpl-undo', title: 'Restore Previous State (Undo Replay Restore)', category: 'Session Replay', keywords: 'replay undo restore previous state', action: () => restorePreviousStateBeforeReplay() },
+          { id: 'act-sch-validate', title: 'Run Schema Validator Now', category: 'Validation & Diff', keywords: 'schema validate errors warnings', action: () => { switchTab('sch'); runSchemaValidation(true); renderSchemaDiffPanel(); } },
+          { id: 'act-sch-autofix', title: 'Auto-Fix Safe Schema Defaults', category: 'Validation & Diff', keywords: 'schema autofix fix defaults', action: () => applyAutoFixSafeDefaults() },
+          { id: 'act-snap-capture', title: 'Capture State Snapshot', category: 'Validation & Diff', keywords: 'snapshot capture diff state', action: () => captureNamedSnapshot('Cmd Palette Snap') },
+          { id: 'act-bkm-capture', title: 'Capture Live Spatial/Operational Bookmark', category: 'Bookmarks & Macros', keywords: 'bookmark capture save pin camera', action: () => captureLiveBookmark() },
+          { id: 'act-macro-play', title: 'Play Active Macro Sequence', category: 'Bookmarks & Macros', keywords: 'macro play run tour sequence', action: () => { switchTab('bkm'); startMacroPlayback(); } },
+          { id: 'act-alr-eval', title: 'Evaluate Watchdog Alert Rules Now', category: 'Alerts & Watchdog', keywords: 'alert watchdog evaluate rules check', action: () => { switchTab('alr'); evaluateAlertRulesEngine(true); renderAlertsPanel(); } },
+          { id: 'act-scn-start', title: 'Start Active Stress Scenario', category: 'Scenario Studio', keywords: 'scenario start stress run simulation', action: () => { switchTab('scn'); startActiveScenario(); } },
+          { id: 'act-scn-abort', title: 'Abort Scenario & Restore Baseline', category: 'Scenario Studio', keywords: 'scenario abort stop restore baseline', action: () => abortAndRestoreScenarioBaseline() },
+          { id: 'act-rec-toggle', title: 'Start / Stop MP4/WebM Capture', category: 'Media & Recording', keywords: 'record mp4 webm capture video hud', action: () => document.getElementById('btn-rec-toggle')?.click() }
+        );
+
+        CAMERA_RIGS_20.forEach((rig, idx) => {
+          cmds.push({
+            id: `rig-${rig.id}`,
+            title: `Camera Rig ${idx + 1}: ${rig.name} (${rig.zone})`,
+            category: 'Cameras',
+            keywords: `camera rig ${rig.name} ${rig.zone}`,
+            action: () => {
+              applyCameraRig(idx);
+              appState.foundation.activePin = { id: rig.id, title: rig.name, zone: rig.zone, x: rig.pos[0], z: rig.pos[2] };
+              updateActivePinBanner();
+              persistState(false);
+            }
+          });
+        });
+
+        if (!q) return cmds.slice(0, 36);
+        const terms = q.split(/\s+/).filter(Boolean);
+        return cmds.filter(c => {
+          const hay = `${c.title} ${c.category} ${c.keywords}`.toLowerCase();
+          return terms.every(t => hay.includes(t));
+        }).slice(0, 36);
+      }
+
+      function executeCommandItem(cmd) {
+        if (!cmd || typeof cmd.action !== 'function') return;
+        closeCommandPalette();
+        cmd.action();
+        const entry = { id: cmd.id, title: cmd.title, category: cmd.category, ts: new Date().toLocaleTimeString([], { hour12: false }) };
+        appState.foundation.recentCommands = [entry, ...(appState.foundation.recentCommands || []).filter(x => x.id !== cmd.id)].slice(0, 12);
+        emitTelemetry('command_executed', { id: cmd.id, title: cmd.title, category: cmd.category });
+        renderShortcutHub();
+        persistState(false);
+      }
+
+      function renderCommandPaletteResults() {
+        const inp = document.getElementById('cmd-palette-input');
+        const listEl = document.getElementById('cmd-palette-results');
+        if (!listEl) return;
+        cmdPaletteItems = buildCommandCatalog(inp ? inp.value : '');
+        if (cmdPaletteIndex >= cmdPaletteItems.length) cmdPaletteIndex = 0;
+        if (cmdPaletteIndex < 0) cmdPaletteIndex = 0;
+
+        listEl.innerHTML = '';
+        if (!cmdPaletteItems.length) {
+          listEl.innerHTML = `<div class="p-4 text-center text-slate-500">No matching commands found.</div>`;
+          return;
+        }
+
+        cmdPaletteItems.forEach((item, idx) => {
+          const active = idx === cmdPaletteIndex;
+          const row = document.createElement('button');
+          row.type = 'button';
+          row.className = `w-full px-3.5 py-2 text-left flex items-center justify-between gap-2 transition ${active ? 'bg-fuchsia-500/20 text-white' : 'hover:bg-slate-800/70 text-slate-200'}`;
+          row.innerHTML = `<span class="truncate font-medium">${item.title}</span><span class="shrink-0 text-[10px] px-2 py-0.5 rounded bg-slate-800 text-fuchsia-300 border border-slate-700">${item.category}</span>`;
+          row.addEventListener('click', () => executeCommandItem(item));
+          listEl.appendChild(row);
+        });
+      }
+
+      function openCommandPalette(prefill = '') {
+        const modal = document.getElementById('cmd-palette-modal');
+        const inp = document.getElementById('cmd-palette-input');
+        if (!modal || !inp) return;
+        cmdPaletteOpen = true;
+        cmdPaletteIndex = 0;
+        modal.classList.remove('hidden');
+        inp.value = prefill;
+        renderCommandPaletteResults();
+        setTimeout(() => inp.focus(), 10);
+        emitTelemetry('command_palette_opened', { source: prefill ? 'slash' : 'palette' });
+      }
+
+      function closeCommandPalette() {
+        const modal = document.getElementById('cmd-palette-modal');
+        if (modal) modal.classList.add('hidden');
+        cmdPaletteOpen = false;
+        listeningShortcutAction = null;
+      }
+
+      function renderShortcutHub() {
+        const listEl = document.getElementById('cmd-shortcut-list');
+        if (listEl) {
+          listEl.innerHTML = '';
+          Object.keys(DEFAULT_SHORTCUTS).forEach(actId => {
+            const combo = getEffectiveShortcut(actId);
+            const isListening = listeningShortcutAction === actId;
+            const row = document.createElement('div');
+            row.className = 'p-2 rounded-lg bg-slate-950/85 border border-slate-800 flex items-center justify-between gap-2';
+            row.innerHTML = `
+              <span class="text-slate-200">${SHORTCUT_LABELS[actId]}</span>
+              <div class="flex items-center gap-1.5">
+                <span class="px-2 py-0.5 rounded bg-fuchsia-500/15 text-fuchsia-200 border border-fuchsia-500/30 text-[11px]">${combo}</span>
+                <button type="button" class="remap-btn px-2 py-0.5 rounded text-[10px] border ${isListening ? 'bg-amber-500/30 border-amber-400 text-amber-100 animate-pulse' : 'bg-slate-900 hover:bg-slate-800 border-slate-700 text-sky-200'}">${isListening ? 'Press keys...' : 'Remap'}</button>
+              </div>
+            `;
+            row.querySelector('.remap-btn')?.addEventListener('click', () => {
+              listeningShortcutAction = isListening ? null : actId;
+              renderShortcutHub();
+            });
+            listEl.appendChild(row);
+          });
+        }
+
+        const recentEl = document.getElementById('cmd-recent-list');
+        if (recentEl) {
+          const rec = appState.foundation.recentCommands || [];
+          if (!rec.length) recentEl.innerHTML = `<div class="text-slate-500">No commands executed yet this session.</div>`;
+          else recentEl.innerHTML = rec.map(r => `<div class="p-1.5 rounded bg-slate-950/70 border border-slate-800/80 flex items-center justify-between"><span class="truncate">${r.title}</span><span class="text-[10px] text-slate-400">${r.ts}</span></div>`).join('');
+        }
+      }
+
+      function triggerShortcutAction(actId) {
+        if (actId === 'open_palette') {
+          if (cmdPaletteOpen) closeCommandPalette();
+          else openCommandPalette('');
+        } else if (actId === 'quick_search') {
+          openCommandPalette('');
+        } else if (actId === 'open_bookmarks') {
+          switchTab('bkm');
+          notifyToast('Opened Bookmarks & Macro Studio (Alt+B).', 'info');
+        } else if (actId === 'open_alerts') {
+          switchTab('alr');
+          notifyToast('Opened Alert Rules & Watchdog Studio (Alt+A).', 'info');
+        } else if (actId === 'open_scenarios') {
+          switchTab('scn');
+          notifyToast('Opened Scenario & Stress Studio (Alt+Shift+S).', 'info');
+        } else if (actId === 'open_replay') {
+          switchTab('rpl');
+          notifyToast('Opened Session Replay & Time-Travel Studio (Alt+R).', 'info');
+        } else if (actId === 'toggle_day_night') {
+          appState.foundation.sceneMode = appState.foundation.sceneMode === 'day' ? 'city' : 'day';
+          notifyToast(`Mode: ${appState.foundation.sceneMode.toUpperCase()}.`, 'info');
+          persistState(false);
+        } else if (actId === 'cycle_time_speed') {
+          const opts = [1, 2, 5];
+          const cur = Number(appState.foundation.sprintMultiplier) || 1;
+          appState.foundation.sprintMultiplier = opts[(opts.indexOf(cur) + 1) % opts.length];
+          notifyToast(`Speed: ${appState.foundation.sprintMultiplier}x.`, 'info');
+          persistState(false);
+        } else if (actId === 'run_schema_validate') {
+          switchTab('sch');
+          runSchemaValidation(true);
+          renderSchemaDiffPanel();
+        } else if (actId === 'capture_snapshot') {
+          captureNamedSnapshot('Shortcut Snap');
+        }
+      }
+
+      // -------------------------------------------------------------------
+      // 8D. SAVED BOOKMARKS & MACRO PLAYBACK STUDIO ENGINE
+      // -------------------------------------------------------------------
+      let macroRecordingActive = false;
+      let macroPlaybackState = 'IDLE';
+      let macroCurrentStepIndex = 0;
+      let macroPlaybackTimer = null;
+
+      function appendBkmMacroAudit(msg) {
+        const ts = new Date().toLocaleTimeString([], { hour12: false });
+        appState.foundation.bkmMacroAuditLog.unshift(`[${ts}] ${msg}`);
+        if (appState.foundation.bkmMacroAuditLog.length > 80) appState.foundation.bkmMacroAuditLog.pop();
+        renderOpsPanel();
+      }
+
+      function getActiveMacro() {
+        const list = appState.foundation.macros || [];
+        return list.find(m => m.id === appState.foundation.activeMacroId) || list[0] || null;
+      }
+
+      function captureLiveBookmark(overrideTitle, overrideTags) {
+        const titleInp = document.getElementById('bkm-new-title');
+        const tagsInp = document.getElementById('bkm-new-tags');
+        const rawTitle = (overrideTitle || (titleInp ? titleInp.value : '') || '').trim();
+        const rawTags = (overrideTags || (tagsInp ? tagsInp.value : '') || '').trim();
+        const rig = CAMERA_RIGS_20[appState.foundation.activeRigIndex] || CAMERA_RIGS_20[0];
+        const pos = camera ? [Number(camera.position.x.toFixed(1)), Number(camera.position.y.toFixed(1)), Number(camera.position.z.toFixed(1))] : rig.pos.slice();
+        const fov = camera ? Math.round(camera.fov) : rig.fov;
+        const parsedTags = rawTags ? rawTags.split(',').map(t => t.trim().toLowerCase()).filter(Boolean) : [rig.zone.toLowerCase().split(' ')[0]];
+
+        const bkm = {
+          id: `bkm-${Date.now().toString(36)}`,
+          title: rawTitle || `${rig.name} (${appState.foundation.sceneMode.toUpperCase()})`,
+          zone: rig.zone,
+          rigIndex: appState.foundation.activeRigIndex,
+          pos,
+          target: rig.target.slice(),
+          fov,
+          towerId: appState.interior.activeTowerId,
+          tab: appState.foundation.activeTab,
+          sceneMode: appState.foundation.sceneMode,
+          sprintMultiplier: appState.foundation.sprintMultiplier,
+          tags: parsedTags,
+          notes: `Captured on ${rig.id} in ${appState.foundation.sceneMode} mode.`,
+          pinned: false,
+          createdAt: new Date().toISOString()
+        };
+
+        appState.foundation.bookmarks.unshift(bkm);
+        if (titleInp) titleInp.value = '';
+        if (tagsInp) tagsInp.value = '';
+        appendBkmMacroAudit(`[BOOKMARK] Captured "${bkm.title}" (${bkm.zone}).`);
+        emitTelemetry('bookmark_captured', { id: bkm.id, title: bkm.title, zone: bkm.zone });
+        notifyToast(`Captured bookmark "${bkm.title}".`, 'success');
+        renderBookmarksPanel();
+        persistState(false);
+        return bkm;
+      }
+
+      function jumpToBookmark(bookmarkId) {
+        const bkm = (appState.foundation.bookmarks || []).find(b => b.id === bookmarkId);
+        if (!bkm) { notifyToast(`Bookmark "${bookmarkId}" not found.`, 'warn'); return; }
+        if (typeof bkm.rigIndex === 'number') applyCameraRig(bkm.rigIndex);
+        if (camera && Array.isArray(bkm.pos) && bkm.pos.length === 3) {
+          camera.position.set(bkm.pos[0], bkm.pos[1], bkm.pos[2]);
+          if (typeof bkm.fov === 'number') { camera.fov = bkm.fov; camera.updateProjectionMatrix(); }
+          if (Array.isArray(bkm.target) && bkm.target.length === 3) camera.lookAt(bkm.target[0], bkm.target[1], bkm.target[2]);
+        }
+        if (bkm.towerId) appState.interior.activeTowerId = bkm.towerId;
+        if (bkm.sceneMode) appState.foundation.sceneMode = bkm.sceneMode;
+        if (bkm.sprintMultiplier) appState.foundation.sprintMultiplier = bkm.sprintMultiplier;
+        const zp = ZONE_COORDS[bkm.zone] || ZONE_COORDS.Sandton;
+        appState.foundation.activePin = { id: bkm.id, title: bkm.title, zone: bkm.zone, x: zp.x, z: zp.z };
+        updateActivePinBanner();
+        if (bkm.tab && bkm.tab !== 'bkm' && bkm.tab !== appState.foundation.activeTab) switchTab(bkm.tab);
+        appendBkmMacroAudit(`[BOOKMARK] Jumped to "${bkm.title}" (${bkm.zone}).`);
+        emitTelemetry('bookmark_jumped', { id: bkm.id, title: bkm.title, zone: bkm.zone });
+        playCommsTone(740, 0.08);
+        notifyToast(`Jumped to "${bkm.title}".`, 'info');
+        persistState(false);
+      }
+
+      function toggleBookmarkPin(bookmarkId) {
+        const bkm = (appState.foundation.bookmarks || []).find(b => b.id === bookmarkId);
+        if (!bkm) return;
+        bkm.pinned = !bkm.pinned;
+        renderBookmarksPanel();
+        persistState(false);
+      }
+
+      function duplicateBookmark(bookmarkId) {
+        const bkm = (appState.foundation.bookmarks || []).find(b => b.id === bookmarkId);
+        if (!bkm) return;
+        const copy = { ...JSON.parse(JSON.stringify(bkm)), id: `bkm-${Date.now().toString(36)}`, title: `${bkm.title} (Copy)`, pinned: false };
+        appState.foundation.bookmarks.unshift(copy);
+        renderBookmarksPanel();
+        persistState(false);
+      }
+
+      function deleteBookmark(bookmarkId) {
+        appState.foundation.bookmarks = (appState.foundation.bookmarks || []).filter(b => b.id !== bookmarkId);
+        renderBookmarksPanel();
+        persistState(false);
+      }
+
+      function recordMacroAction(type, arg, delayMs = 650) {
+        if (!macroRecordingActive) return;
+        const m = getActiveMacro();
+        if (!m) return;
+        m.steps.push({ id: `st-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`, type, arg: String(arg ?? ''), delayMs });
+        if (appState.foundation.activeTab === 'bkm') renderBookmarksPanel();
+      }
+
+      function executeSingleMacroStep(step) {
+        if (!step) return;
+        const type = step.type;
+        const arg = String(step.arg || '').trim();
+        if (type === 'tab_switch') {
+          if (arg) switchTab(arg);
+        } else if (type === 'camera_rig_select' || type === 'camera_jump') {
+          const idx = CAMERA_RIGS_20.findIndex(r => r.id.toLowerCase() === arg.toLowerCase() || String(r.pos).includes(arg));
+          applyCameraRig(idx >= 0 ? idx : 0);
+        } else if (type === 'interior_enter') {
+          appState.interior.activeTowerId = arg || 'TWR-01';
+          appState.foundation.sceneMode = 'interiors';
+          renderWorldPanel();
+        } else if (type === 'interior_exit') {
+          appState.foundation.sceneMode = 'city';
+        } else if (type === 'fleet_dispatch') {
+          const first = (appState.foundation.fleet || [])[0];
+          if (first) { first.missionStatus = 'Active'; renderFleetPanel(); }
+        } else if (type === 'npc_assign') {
+          const first = (appState.foundation.npcs || [])[0];
+          if (first) { first.allocationPct = Math.min(100, (Number(first.allocationPct) || 70) + 5); renderNpcPanel(); }
+        } else if (type === 'sponsorship_highlight') {
+          const sps = (appState.foundation.sponsorships || []).find(s => s.id === arg) || (appState.foundation.sponsorships || [])[0];
+          if (sps) jumpToZoneRig(sps.district);
+        } else if (type === 'appliance_toggle') {
+          const appItem = (appState.interior.appliances || []).find(a => a.id === arg) || (appState.interior.appliances || [])[0];
+          if (appItem) { appItem.state = appItem.state === 'ONLINE' ? 'STANDBY' : 'ONLINE'; renderMediaPanel(); }
+        } else if (type === 'filter_view_apply') {
+          applySavedFilterView('drv', arg || 'drv-fv-all', renderDrvPanel);
+        } else if (type === 'multisort_apply') {
+          applySortPreset('drv', arg || 'drv-preset-id-asc', renderDrvPanel);
+        } else if (type === 'bookmark_jump') {
+          const targetBkm = (appState.foundation.bookmarks || []).find(b => b.id === arg || b.title.toLowerCase().includes(arg.toLowerCase()));
+          if (targetBkm) jumpToBookmark(targetBkm.id);
+        } else if (type === 'time_weather_set') {
+          const num = parseFloat(arg);
+          if (!Number.isNaN(num) && num > 0) appState.foundation.sprintMultiplier = Math.min(5, Math.max(1, num));
+          else appState.foundation.sceneMode = arg || 'city';
+        }
+      }
+
+      function clearMacroTimer() {
+        if (macroPlaybackTimer) { clearTimeout(macroPlaybackTimer); macroPlaybackTimer = null; }
+      }
+
+      function stopMacroPlayback(reason = 'stopped') {
+        clearMacroTimer();
+        const m = getActiveMacro();
+        macroPlaybackState = 'IDLE';
+        macroCurrentStepIndex = 0;
+        if (m) appendBkmMacroAudit(`[MACRO ${reason.toUpperCase()}] "${m.name}".`);
+        renderBookmarksPanel();
+      }
+
+      function pauseMacroPlayback() {
+        clearMacroTimer();
+        if (macroPlaybackState === 'PLAYING') {
+          macroPlaybackState = 'PAUSED';
+          renderBookmarksPanel();
+        }
+      }
+
+      function scheduleNextMacroStep() {
+        clearMacroTimer();
+        if (macroPlaybackState !== 'PLAYING') return;
+        const m = getActiveMacro();
+        if (!m || !m.steps.length) { stopMacroPlayback('completed'); return; }
+        if (macroCurrentStepIndex >= m.steps.length) {
+          if (appState.foundation.macroLoopEnabled) macroCurrentStepIndex = 0;
+          else { stopMacroPlayback('completed'); return; }
+        }
+        const step = m.steps[macroCurrentStepIndex];
+        const speed = Number(appState.foundation.macroPlaybackSpeed) || 1;
+        const delay = Math.max(120, Math.round((Number(step.delayMs) || 650) / speed));
+
+        macroPlaybackTimer = setTimeout(() => {
+          if (macroPlaybackState !== 'PLAYING') return;
+          executeSingleMacroStep(step);
+          macroCurrentStepIndex += 1;
+          renderBookmarksPanel();
+          scheduleNextMacroStep();
+        }, delay);
+      }
+
+      function startMacroPlayback() {
+        const m = getActiveMacro();
+        if (!m || !m.steps.length) { notifyToast('Selected macro has no steps.', 'warn'); return; }
+        macroPlaybackState = 'PLAYING';
+        if (macroCurrentStepIndex >= m.steps.length) macroCurrentStepIndex = 0;
+        emitTelemetry('macro_playback_started', { macroId: m.id, name: m.name, stepCount: m.steps.length });
+        renderBookmarksPanel();
+        scheduleNextMacroStep();
+      }
+
+      function stepMacroOnce() {
+        const m = getActiveMacro();
+        if (!m || !m.steps.length) return;
+        clearMacroTimer();
+        macroPlaybackState = 'PAUSED';
+        if (macroCurrentStepIndex >= m.steps.length) macroCurrentStepIndex = 0;
+        const step = m.steps[macroCurrentStepIndex];
+        executeSingleMacroStep(step);
+        macroCurrentStepIndex += 1;
+        renderBookmarksPanel();
+      }
+
+      function exportBookmarksAndMacrosBundle(format) {
+        const payload = {
+          release: RELEASE_TAG,
+          demoModeOnly: true,
+          exportedAt: new Date().toISOString(),
+          bookmarks: appState.foundation.bookmarks || [],
+          macros: appState.foundation.macros || []
+        };
+        const fname = `quebec_v6_bookmarks_macros_${RELEASE_TAG}.${format}`;
+        if (format === 'json') downloadPayload(fname, JSON.stringify(payload, null, 2), 'application/json');
+        else {
+          const bLines = (payload.bookmarks || []).map(b => `- **${b.title}** (\`${b.zone}\`, rig \`${CAMERA_RIGS_20[b.rigIndex]?.id || 'RIG-01'}\`)`);
+          const mLines = (payload.macros || []).map(m => `- **${m.name}** (${m.steps.length} steps)`);
+          const md = `# Quebec World V6 (${RELEASE_TAG}) — Bookmarks & Macros Runbook\n\n## Bookmarks\n${bLines.join('\n')}\n\n## Macros\n${mLines.join('\n')}\n`;
+          downloadPayload(fname, md, 'text/markdown;charset=utf-8;');
+        }
+        notifyToast(`Exported bookmarks & macros (${format.toUpperCase()}).`, 'success');
+      }
+
+      function importBookmarksAndMacrosJson(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result || '{}'));
+            if (Array.isArray(parsed.bookmarks)) appState.foundation.bookmarks = [...parsed.bookmarks, ...(appState.foundation.bookmarks || [])].slice(0, 60);
+            if (Array.isArray(parsed.macros)) appState.foundation.macros = [...parsed.macros, ...(appState.foundation.macros || [])].slice(0, 30);
+            notifyToast('Imported bookmarks & macros JSON.', 'success');
+            renderBookmarksPanel();
+            persistState(false);
+          } catch (_) {
+            notifyToast('Invalid JSON file for bookmarks/macros import.', 'warn');
+          }
+        };
+        reader.readAsText(file);
+      }
+
+      function renderBookmarksPanel() {
+        const listEl = document.getElementById('bkm-list');
+        if (listEl) {
+          const q = (appState.foundation.bkmSearchQuery || '').trim().toLowerCase();
+          const tagF = appState.foundation.bkmFilterTag || 'all';
+          const items = (appState.foundation.bookmarks || []).filter(b => {
+            if (tagF === 'pinned' && !b.pinned) return false;
+            if (tagF !== 'all' && tagF !== 'pinned' && !(b.tags || []).includes(tagF)) return false;
+            if (q && !`${b.title} ${b.zone} ${(b.tags || []).join(' ')}`.toLowerCase().includes(q)) return false;
+            return true;
+          });
+          listEl.innerHTML = '';
+          if (!items.length) listEl.innerHTML = `<div class="text-slate-500 py-2 text-center">No matching bookmarks.</div>`;
+          else {
+            items.forEach(b => {
+              const row = document.createElement('div');
+              row.className = 'p-2 rounded-lg bg-slate-950/90 border border-slate-800 flex items-center justify-between gap-2';
+              row.innerHTML = `<div class="min-w-0"><div class="font-semibold text-white truncate">${b.pinned ? '★ ' : ''}${b.title}</div><div class="text-[10px] text-slate-400 truncate">${b.zone} • ${(b.tags || []).join(', ')}</div></div><div class="flex items-center gap-1 shrink-0 text-[10px]"><button type="button" class="bkm-go px-2 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/35 text-amber-200 border border-amber-400/40 font-semibold">Jump</button><button type="button" class="bkm-pin px-1.5 py-0.5 rounded bg-slate-900 text-amber-300 border border-slate-700">★</button><button type="button" class="bkm-dup px-1.5 py-0.5 rounded bg-slate-900 text-sky-300 border border-slate-700">Dup</button><button type="button" class="bkm-del px-1.5 py-0.5 rounded bg-slate-900 text-rose-300 border border-slate-700">✕</button></div>`;
+              row.querySelector('.bkm-go')?.addEventListener('click', () => jumpToBookmark(b.id));
+              row.querySelector('.bkm-pin')?.addEventListener('click', () => toggleBookmarkPin(b.id));
+              row.querySelector('.bkm-dup')?.addEventListener('click', () => duplicateBookmark(b.id));
+              row.querySelector('.bkm-del')?.addEventListener('click', () => deleteBookmark(b.id));
+              listEl.appendChild(row);
+            });
+          }
+        }
+
+        const mSel = document.getElementById('macro-select');
+        const mTitleInp = document.getElementById('macro-title-edit');
+        const activeM = getActiveMacro();
+        if (mSel) mSel.innerHTML = (appState.foundation.macros || []).map(m => `<option value="${m.id}" ${activeM && m.id === activeM.id ? 'selected' : ''}>${m.name} (${m.steps.length})</option>`).join('');
+        if (mTitleInp && activeM && document.activeElement !== mTitleInp) mTitleInp.value = activeM.name;
+
+        const progLbl = document.getElementById('macro-progress-label');
+        if (progLbl) progLbl.textContent = `State: ${macroPlaybackState} • Step ${Math.min(macroCurrentStepIndex, activeM ? activeM.steps.length : 0)}/${activeM ? activeM.steps.length : 0}`;
+
+        const stepsEl = document.getElementById('macro-steps-list');
+        if (stepsEl) {
+          stepsEl.innerHTML = '';
+          (activeM ? activeM.steps : []).forEach((st, idx) => {
+            const isCur = macroPlaybackState !== 'IDLE' && idx === macroCurrentStepIndex;
+            const row = document.createElement('div');
+            row.className = `p-1.5 rounded border flex items-center justify-between gap-2 ${isCur ? 'bg-emerald-950/50 border-emerald-400/60 text-emerald-100' : 'bg-slate-900/80 border-slate-800 text-slate-200'}`;
+            row.innerHTML = `<span class="truncate"><strong>#${idx + 1}</strong> <span class="text-sky-300">${st.type}</span> <code>${st.arg || '-'}</code> <span class="text-slate-400">(${st.delayMs}ms)</span></span><button type="button" class="st-del px-1.5 py-0.5 rounded bg-slate-950 text-rose-300 border border-slate-700 text-[10px]">✕</button>`;
+            row.querySelector('.st-del')?.addEventListener('click', () => {
+              activeM.steps.splice(idx, 1);
+              renderBookmarksPanel();
+              persistState(false);
+            });
+            stepsEl.appendChild(row);
+          });
+        }
+      }
+
+      // -------------------------------------------------------------------
+      // 8E. AUTOMATED ALERT RULES & WATCHDOG STUDIO ENGINE
+      // -------------------------------------------------------------------
+      function appendWatchdogAudit(msg) {
+        const ts = new Date().toLocaleTimeString([], { hour12: false });
+        appState.foundation.watchdogAuditLog.unshift(`[${ts}] ${msg}`);
+        if (appState.foundation.watchdogAuditLog.length > 80) appState.foundation.watchdogAuditLog.pop();
+        renderOpsPanel();
+      }
+
+      function sampleLiveWatchdogMetrics() {
+        const fpsVal = Number(appState.foundation.currentFps) || 58;
+        const gtwOffline = appState.foundation.gatewayConnected ? 0 : 1;
+        const fleetArr = appState.foundation.fleet || [];
+        const activeFlt = fleetArr.filter(u => u.missionStatus === 'Active' || u.missionStatus === 'En Route').length;
+        const fleetActivePct = fleetArr.length ? Math.round((activeFlt / fleetArr.length) * 100) : 0;
+        const npcArr = appState.foundation.npcs || [];
+        const npcAllocAvg = npcArr.length ? Math.round(npcArr.reduce((acc, n) => acc + (Number(n.allocationPct) || 0), 0) / npcArr.length) : 0;
+        const spsArr = appState.foundation.sponsorships || [];
+        const spsRateTotalK = spsArr.reduce((acc, s) => acc + (Number(s.monthlyRateRandK) || 0), 0);
+        const appArr = appState.interior.appliances || [];
+        const offApps = appArr.filter(a => a.state !== 'ONLINE').length;
+        const appliancesOfflinePct = appArr.length ? Math.round((offApps / appArr.length) * 100) : 0;
+        const schemaErrors = appState.foundation.schemaLastReport ? Number(appState.foundation.schemaLastReport.errorCount || 0) : 0;
+
+        return {
+          fps: fpsVal,
+          gateway_offline: gtwOffline,
+          fleet_active_pct: fleetActivePct,
+          npc_alloc_avg: npcAllocAvg,
+          sps_rate_total_k: spsRateTotalK,
+          appliances_offline_pct: appliancesOfflinePct,
+          schema_errors: schemaErrors
+        };
+      }
+
+      function compareRuleCondition(actualVal, op, thresholdVal) {
+        if (op === 'contains') return String(actualVal).toLowerCase().includes(String(thresholdVal).toLowerCase());
+        const aNum = Number(actualVal);
+        const bNum = Number(thresholdVal);
+        if (!Number.isNaN(aNum) && !Number.isNaN(bNum) && String(thresholdVal).trim() !== '') {
+          if (op === '>') return aNum > bNum;
+          if (op === '<') return aNum < bNum;
+          if (op === '>=') return aNum >= bNum;
+          if (op === '<=') return aNum <= bNum;
+          if (op === '==') return aNum === bNum;
+          if (op === '!=') return aNum !== bNum;
+        }
+        if (op === '==') return String(actualVal) === String(thresholdVal);
+        if (op === '!=') return String(actualVal) !== String(thresholdVal);
+        return false;
+      }
+
+      function getTargetTabForMetric(metric) {
+        if (metric === 'fleet_active_pct') return 'fleet';
+        if (metric === 'npc_alloc_avg') return 'npc';
+        if (metric === 'sps_rate_total_k') return 'sps';
+        if (metric === 'schema_errors') return 'sch';
+        if (metric === 'appliances_offline_pct') return 'media';
+        return 'ops';
+      }
+
+      function executeAlertRuleAction(rule, actualVal) {
+        if (rule.action === 'pause_macro') {
+          pauseMacroPlayback();
+          appendWatchdogAudit(`[ACTION] Paused active macro due to "${rule.name}".`);
+        } else if (rule.action === 'highlight_zone') {
+          appState.foundation.activePin = { id: rule.id, title: `Alert: ${rule.name}`, zone: 'Sandton', x: 0, z: 0 };
+          updateActivePinBanner();
+          appendWatchdogAudit(`[ACTION] Highlighted Sandton pin for "${rule.name}".`);
+        } else if (rule.action === 'alert_snapshot') {
+          captureNamedSnapshot(`Alert: ${rule.name}`);
+          appendWatchdogAudit(`[ACTION] Captured alert snapshot for "${rule.name}".`);
+        }
+        playCommsTone(rule.severity === 'CRIT' ? 420 : 620, 0.09);
+        notifyToast(`[${rule.severity}] ${rule.name} (${rule.metric} ${rule.op} ${rule.threshold} • now ${actualVal})`, rule.severity === 'CRIT' ? 'warn' : 'info');
+      }
+
+      function triggerAlertForRule(rule, actualVal, isManualTest = false) {
+        const nowMs = Date.now();
+        const cdMs = (Number(rule.cooldownSec) || 30) * 1000;
+        if (!isManualTest && rule.lastTriggeredAt && (nowMs - rule.lastTriggeredAt) < cdMs) return false;
+        const existingActive = (appState.foundation.alertsFeed || []).find(a => a.ruleId === rule.id && (a.status === 'ACTIVE' || a.status === 'ACK'));
+        if (!isManualTest && existingActive) {
+          existingActive.lastSeenAt = new Date().toISOString();
+          existingActive.actualValue = actualVal;
+          return false;
+        }
+        rule.lastTriggeredAt = nowMs;
+        rule.triggerCount = (Number(rule.triggerCount) || 0) + 1;
+        const alertObj = {
+          id: `alr-${nowMs.toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
+          ruleId: rule.id,
+          ruleName: rule.name,
+          metric: rule.metric,
+          op: rule.op,
+          threshold: rule.threshold,
+          actualValue: actualVal,
+          severity: rule.severity,
+          action: rule.action,
+          targetTab: getTargetTabForMetric(rule.metric),
+          status: 'ACTIVE',
+          snoozedUntil: 0,
+          createdAt: new Date().toISOString(),
+          lastSeenAt: new Date().toISOString()
+        };
+        appState.foundation.alertsFeed.unshift(alertObj);
+        if (appState.foundation.alertsFeed.length > 100) appState.foundation.alertsFeed.pop();
+        appendWatchdogAudit(`[ALERT ${rule.severity}] "${rule.name}" (${rule.metric}=${actualVal} ${rule.op} ${rule.threshold})${isManualTest ? ' [TEST]' : ''}.`);
+        emitTelemetry('alert_triggered', { alertId: alertObj.id, ruleId: rule.id, ruleName: rule.name, severity: rule.severity, metric: rule.metric, actualValue: actualVal, manualTest: isManualTest });
+        executeAlertRuleAction(rule, actualVal);
+        return true;
+      }
+
+      function evaluateAlertRulesEngine(emitAuditEvenWhenClean = false) {
+        const metrics = sampleLiveWatchdogMetrics();
+        const nowMs = Date.now();
+        let newlyTriggered = 0;
+
+        (appState.foundation.alertsFeed || []).forEach(a => {
+          if (a.status === 'SNOOZED' && a.snoozedUntil && nowMs >= a.snoozedUntil) {
+            a.status = 'ACTIVE';
+            a.snoozedUntil = 0;
+          }
+        });
+
+        (appState.foundation.alertRules || []).forEach(rule => {
+          if (!rule.enabled) return;
+          const actualVal = metrics[rule.metric];
+          if (actualVal === undefined) return;
+          if (compareRuleCondition(actualVal, rule.op, rule.threshold)) {
+            if (triggerAlertForRule(rule, actualVal, false)) newlyTriggered += 1;
+          }
+        });
+
+        updateWatchdogHealthStrip(metrics);
+        if (emitAuditEvenWhenClean && newlyTriggered === 0) {
+          appendWatchdogAudit(`[WATCHDOG] Evaluated ${(appState.foundation.alertRules || []).filter(r => r.enabled).length} active rules — 0 new alerts.`);
+        }
+        return newlyTriggered;
+      }
+
+      function updateWatchdogHealthStrip(metricsOverride) {
+        const metrics = metricsOverride || sampleLiveWatchdogMetrics();
+        const enabledRules = (appState.foundation.alertRules || []).filter(r => r.enabled).length;
+        const activeAlerts = (appState.foundation.alertsFeed || []).filter(a => a.status === 'ACTIVE').length;
+        const critAlerts = (appState.foundation.alertsFeed || []).filter(a => a.status === 'ACTIVE' && a.severity === 'CRIT').length;
+
+        const hdrBadge = document.getElementById('tel-watchdog-badge');
+        if (hdrBadge) {
+          if (critAlerts > 0) { hdrBadge.textContent = `CRIT • ${activeAlerts} ACT`; hdrBadge.className = 'text-rose-300 font-bold'; }
+          else if (activeAlerts > 0) { hdrBadge.textContent = `WARN • ${activeAlerts} ACT`; hdrBadge.className = 'text-amber-300 font-semibold'; }
+          else { hdrBadge.textContent = `OK • ${enabledRules} RULES`; hdrBadge.className = 'text-emerald-300 font-semibold'; }
+        }
+
+        const strip = document.getElementById('alr-health-strip');
+        if (strip) {
+          strip.innerHTML = `
+            <div class="rounded-xl bg-slate-950/90 border border-slate-800 p-2"><div class="text-[10px] text-slate-400">ACTIVE ALERTS</div><div class="text-sm font-bold ${activeAlerts > 0 ? 'text-rose-300' : 'text-emerald-300'}">${activeAlerts} (${critAlerts} CRIT)</div></div>
+            <div class="rounded-xl bg-slate-950/90 border border-slate-800 p-2"><div class="text-[10px] text-slate-400">ENABLED RULES</div><div class="text-sm font-bold text-sky-300">${enabledRules} / ${(appState.foundation.alertRules || []).length}</div></div>
+            <div class="rounded-xl bg-slate-950/90 border border-slate-800 p-2"><div class="text-[10px] text-slate-400">FLEET / NPC</div><div class="text-sm font-bold text-amber-200">${metrics.fleet_active_pct}% / ${metrics.npc_alloc_avg}%</div></div>
+            <div class="rounded-xl bg-slate-950/90 border border-slate-800 p-2"><div class="text-[10px] text-slate-400">FPS / SCHEMA ERR</div><div class="text-sm font-bold text-violet-200">${metrics.fps} / ${metrics.schema_errors}E</div></div>
+          `;
+        }
+      }
+
+      function acknowledgeAlert(alertId) {
+        const al = (appState.foundation.alertsFeed || []).find(a => a.id === alertId);
+        if (!al) return;
+        al.status = 'ACK';
+        appendWatchdogAudit(`[ACK] Acknowledged alert "${al.ruleName}" (${al.id}).`);
+        emitTelemetry('alert_acknowledged', { alertId: al.id, ruleId: al.ruleId });
+        renderAlertsPanel();
+        persistState(false);
+      }
+
+      function snoozeAlert(alertId, sec = 60) {
+        const al = (appState.foundation.alertsFeed || []).find(a => a.id === alertId);
+        if (!al) return;
+        al.status = 'SNOOZED';
+        al.snoozedUntil = Date.now() + sec * 1000;
+        appendWatchdogAudit(`[SNOOZE] Snoozed "${al.ruleName}" for ${sec}s.`);
+        renderAlertsPanel();
+        persistState(false);
+      }
+
+      function resolveAlert(alertId) {
+        const al = (appState.foundation.alertsFeed || []).find(a => a.id === alertId);
+        if (!al) return;
+        al.status = 'RESOLVED';
+        appendWatchdogAudit(`[RESOLVED] Resolved alert "${al.ruleName}" (${al.id}).`);
+        emitTelemetry('alert_resolved', { alertId: al.id, ruleId: al.ruleId });
+        renderAlertsPanel();
+        persistState(false);
+      }
+
+      function clearResolvedAlerts() {
+        const before = (appState.foundation.alertsFeed || []).length;
+        appState.foundation.alertsFeed = (appState.foundation.alertsFeed || []).filter(a => a.status !== 'RESOLVED');
+        appendWatchdogAudit(`[CLEAR] Cleared ${before - appState.foundation.alertsFeed.length} resolved alert(s).`);
+        renderAlertsPanel();
+        persistState(false);
+      }
+
+      function jumpToAlertSource(alertId) {
+        const al = (appState.foundation.alertsFeed || []).find(a => a.id === alertId);
+        if (!al) return;
+        if (al.targetTab) switchTab(al.targetTab);
+        jumpToZoneRig('Sandton');
+      }
+
+      function toggleAlertRuleEnabled(ruleId) {
+        const r = (appState.foundation.alertRules || []).find(x => x.id === ruleId);
+        if (!r) return;
+        r.enabled = !r.enabled;
+        appendWatchdogAudit(`[RULE] ${r.enabled ? 'Enabled' : 'Disabled'} rule "${r.name}".`);
+        emitTelemetry('alert_rule_toggled', { ruleId: r.id, name: r.name, enabled: r.enabled });
+        renderAlertsPanel();
+        persistState(false);
+      }
+
+      function editAlertRuleIntoForm(ruleId) {
+        const r = (appState.foundation.alertRules || []).find(x => x.id === ruleId);
+        if (!r) return;
+        document.getElementById('alr-rule-id').value = r.id;
+        document.getElementById('alr-rule-name').value = r.name;
+        document.getElementById('alr-rule-metric').value = r.metric;
+        document.getElementById('alr-rule-op').value = r.op;
+        document.getElementById('alr-rule-val').value = String(r.threshold);
+        document.getElementById('alr-rule-sev').value = r.severity;
+        document.getElementById('alr-rule-cd').value = String(r.cooldownSec || 30);
+        document.getElementById('alr-rule-action').value = r.action;
+      }
+
+      function clearAlertRuleForm() {
+        document.getElementById('alr-rule-id').value = '';
+        document.getElementById('alr-rule-name').value = '';
+        document.getElementById('alr-rule-val').value = '';
+        document.getElementById('alr-rule-sev').value = 'WARN';
+        document.getElementById('alr-rule-cd').value = '30';
+        document.getElementById('alr-rule-action').value = 'toast_log';
+      }
+
+      function saveAlertRuleFromForm(e) {
+        e.preventDefault();
+        const idVal = document.getElementById('alr-rule-id').value.trim();
+        const nameVal = document.getElementById('alr-rule-name').value.trim();
+        const metricVal = document.getElementById('alr-rule-metric').value;
+        const opVal = document.getElementById('alr-rule-op').value;
+        const rawThresh = document.getElementById('alr-rule-val').value.trim();
+        const sevVal = document.getElementById('alr-rule-sev').value;
+        const cdVal = Math.max(5, Math.min(3600, Number(document.getElementById('alr-rule-cd').value) || 30));
+        const actVal = document.getElementById('alr-rule-action').value;
+        if (!nameVal || rawThresh === '') return;
+        const numThresh = Number(rawThresh);
+        const threshold = (!Number.isNaN(numThresh) && opVal !== 'contains') ? numThresh : rawThresh;
+
+        if (idVal) {
+          const existing = (appState.foundation.alertRules || []).find(r => r.id === idVal);
+          if (existing) {
+            Object.assign(existing, { name: nameVal, metric: metricVal, op: opVal, threshold, severity: sevVal, cooldownSec: cdVal, action: actVal });
+            appendWatchdogAudit(`[RULE SAVED] Updated rule "${existing.name}".`);
+            emitTelemetry('alert_rule_saved', { ruleId: existing.id, name: existing.name, mode: 'update' });
+          }
+        } else {
+          const created = { id: `rule-${Date.now().toString(36)}`, name: nameVal, metric: metricVal, op: opVal, threshold, severity: sevVal, cooldownSec: cdVal, action: actVal, enabled: true, lastTriggeredAt: 0, triggerCount: 0 };
+          appState.foundation.alertRules.unshift(created);
+          appendWatchdogAudit(`[RULE SAVED] Created rule "${created.name}".`);
+          emitTelemetry('alert_rule_saved', { ruleId: created.id, name: created.name, mode: 'create' });
+        }
+        clearAlertRuleForm();
+        renderAlertsPanel();
+        persistState(false);
+      }
+
+      function manualTestTriggerRule(ruleId) {
+        const r = (appState.foundation.alertRules || []).find(x => x.id === ruleId);
+        if (!r) return;
+        const metrics = sampleLiveWatchdogMetrics();
+        triggerAlertForRule(r, metrics[r.metric] !== undefined ? metrics[r.metric] : r.threshold, true);
+        renderAlertsPanel();
+        persistState(false);
+      }
+
+      function deleteAlertRule(ruleId) {
+        appState.foundation.alertRules = (appState.foundation.alertRules || []).filter(r => r.id !== ruleId);
+        renderAlertsPanel();
+        persistState(false);
+      }
+
+      function resetDefaultAlertRules() {
+        appState.foundation.alertRules = createDefaultAlertRules();
+        clearAlertRuleForm();
+        renderAlertsPanel();
+        persistState(false);
+      }
+
+      function exportAlertsAndRulesBundle(format) {
+        const payload = { release: RELEASE_TAG, demoModeOnly: true, exportedAt: new Date().toISOString(), rules: appState.foundation.alertRules || [], alerts: appState.foundation.alertsFeed || [] };
+        const fname = `quebec_v6_alerts_rules_${RELEASE_TAG}.${format}`;
+        if (format === 'json') downloadPayload(fname, JSON.stringify(payload, null, 2), 'application/json');
+        else {
+          const md = `# Quebec World V6 (${RELEASE_TAG}) — Alert Rules & Watchdog Report\n\n` + (payload.rules || []).map(r => `- [${r.enabled ? 'ON' : 'OFF'}] **${r.name}** (\`${r.severity}\`): \`${r.metric} ${r.op} ${r.threshold}\``).join('\n');
+          downloadPayload(fname, md, 'text/markdown;charset=utf-8;');
+        }
+        notifyToast(`Exported alerts & rules (${format.toUpperCase()}).`, 'success');
+      }
+
+      function renderAlertsPanel() {
+        updateWatchdogHealthStrip();
+        const stSel = document.getElementById('alr-status-filter');
+        if (stSel) stSel.value = appState.foundation.alertStatusFilter || 'all';
+
+        const feedEl = document.getElementById('alr-feed-list');
+        if (feedEl) {
+          const fSt = appState.foundation.alertStatusFilter || 'all';
+          const items = (appState.foundation.alertsFeed || []).filter(a => fSt === 'all' || a.status === fSt);
+          feedEl.innerHTML = '';
+          if (!items.length) feedEl.innerHTML = `<div class="text-slate-500 py-2 text-center">No alerts in "${fSt}" state.</div>`;
+          else {
+            items.forEach(al => {
+              const sevCls = al.severity === 'CRIT' ? 'border-rose-500/50 bg-rose-950/35 text-rose-100' : al.severity === 'WARN' ? 'border-amber-500/45 bg-amber-950/30 text-amber-100' : 'border-sky-500/40 bg-sky-950/25 text-sky-100';
+              const row = document.createElement('div');
+              row.className = `p-2 rounded-lg border flex items-center justify-between gap-2 ${sevCls}`;
+              row.innerHTML = `<div class="min-w-0"><div class="font-bold truncate">[${al.severity}] [${al.status}] ${al.ruleName}</div><div class="text-[10px] text-slate-300 truncate">${al.metric}: <strong>${al.actualValue}</strong> (${al.op} ${al.threshold})</div></div><div class="flex items-center gap-1 shrink-0 text-[10px]"><button type="button" class="alr-jump px-1.5 py-0.5 rounded bg-slate-900 text-sky-200 border border-slate-700">Jump</button><button type="button" class="alr-ack px-1.5 py-0.5 rounded bg-slate-900 text-amber-200 border border-slate-700">Ack</button><button type="button" class="alr-snz px-1.5 py-0.5 rounded bg-slate-900 text-violet-200 border border-slate-700">60s</button><button type="button" class="alr-res px-1.5 py-0.5 rounded bg-emerald-950/70 text-emerald-200 border border-emerald-500/40">Resolve</button></div>`;
+              row.querySelector('.alr-jump')?.addEventListener('click', () => jumpToAlertSource(al.id));
+              row.querySelector('.alr-ack')?.addEventListener('click', () => acknowledgeAlert(al.id));
+              row.querySelector('.alr-snz')?.addEventListener('click', () => snoozeAlert(al.id, 60));
+              row.querySelector('.alr-res')?.addEventListener('click', () => resolveAlert(al.id));
+              feedEl.appendChild(row);
+            });
+          }
+        }
+
+        const rulesEl = document.getElementById('alr-rules-list');
+        if (rulesEl) {
+          rulesEl.innerHTML = '';
+          (appState.foundation.alertRules || []).forEach(r => {
+            const row = document.createElement('div');
+            row.className = 'p-2 rounded-lg bg-slate-950/90 border border-slate-800 flex items-center justify-between gap-2';
+            row.innerHTML = `<div class="min-w-0"><div class="font-semibold ${r.enabled ? 'text-white' : 'text-slate-500 line-through'} truncate">${r.name}</div><div class="text-[10px] text-slate-400 truncate">${r.metric} ${r.op} ${r.threshold} • ${r.severity} • ${r.action} • cd ${r.cooldownSec}s (hits: ${r.triggerCount || 0})</div></div><div class="flex items-center gap-1 shrink-0 text-[10px]"><button type="button" class="rl-tog px-1.5 py-0.5 rounded border ${r.enabled ? 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40' : 'bg-slate-800 text-slate-400 border-slate-700'}">${r.enabled ? 'ON' : 'OFF'}</button><button type="button" class="rl-test px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200 border border-amber-400/40">Test</button><button type="button" class="rl-edit px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-200 border border-sky-400/40">Edit</button><button type="button" class="rl-del px-1.5 py-0.5 rounded bg-slate-900 text-rose-300 border border-slate-700">✕</button></div>`;
+            row.querySelector('.rl-tog')?.addEventListener('click', () => toggleAlertRuleEnabled(r.id));
+            row.querySelector('.rl-test')?.addEventListener('click', () => manualTestTriggerRule(r.id));
+            row.querySelector('.rl-edit')?.addEventListener('click', () => editAlertRuleIntoForm(r.id));
+            row.querySelector('.rl-del')?.addEventListener('click', () => deleteAlertRule(r.id));
+            rulesEl.appendChild(row);
+          });
+        }
+      }
+
+      // -------------------------------------------------------------------
+      // 8F. SCENARIO & STRESS SIMULATION STUDIO ENGINE
+      // -------------------------------------------------------------------
+      let scenarioRunnerState = 'IDLE';
+      let scenarioElapsedSec = 0;
+      let scenarioBaselineSnap = null;
+      let scenarioTickInterval = null;
+      let scenarioPulsePhase = 0;
+
+      function appendScenarioAudit(msg) {
+        const ts = new Date().toLocaleTimeString([], { hour12: false });
+        appState.foundation.scenarioAuditLog.unshift(`[${ts}] ${msg}`);
+        if (appState.foundation.scenarioAuditLog.length > 80) appState.foundation.scenarioAuditLog.pop();
+        renderOpsPanel();
+      }
+
+      function getSelectedScenario() {
+        const list = appState.foundation.scenarios || [];
+        return list.find(s => s.id === appState.foundation.activeScenarioId) || list[0] || null;
+      }
+
+      function getScenarioPhaseLabel(progressRatio) {
+        if (scenarioRunnerState === 'IDLE') return 'IDLE • Ready';
+        if (scenarioRunnerState === 'PAUSED') return 'PAUSED • Holding';
+        if (progressRatio < 0.25) return 'PHASE 1/3 • Ramp-Up';
+        if (progressRatio < 0.80) return 'PHASE 2/3 • Peak Stress';
+        return 'PHASE 3/3 • Wind-Down';
+      }
+
+      function capturePreScenarioBaseline() {
+        scenarioBaselineSnap = {
+          sprintMultiplier: appState.foundation.sprintMultiplier,
+          sceneMode: appState.foundation.sceneMode,
+          showCorridors: appState.foundation.showCorridors,
+          fleet: JSON.parse(JSON.stringify(appState.foundation.fleet)),
+          npcs: JSON.parse(JSON.stringify(appState.foundation.npcs))
+        };
+      }
+
+      function restorePreScenarioBaseline() {
+        if (!scenarioBaselineSnap) return;
+        appState.foundation.sprintMultiplier = scenarioBaselineSnap.sprintMultiplier;
+        appState.foundation.sceneMode = scenarioBaselineSnap.sceneMode;
+        appState.foundation.showCorridors = scenarioBaselineSnap.showCorridors;
+        appState.foundation.fleet = JSON.parse(JSON.stringify(scenarioBaselineSnap.fleet));
+        appState.foundation.npcs = JSON.parse(JSON.stringify(scenarioBaselineSnap.npcs));
+        scenarioBaselineSnap = null;
+      }
+
+      function applyScenarioLiveModifiers(scn, deltaSec) {
+        if (!scn) return;
+        scenarioPulsePhase += deltaSec * (2.2 + scn.eventRate * 0.7);
+        const wave = 0.5 + 0.5 * Math.sin(scenarioPulsePhase);
+        appState.foundation.sprintMultiplier = Math.min(5, Math.max(1, Number((0.8 + scn.fleetSurge * 0.8 + wave * 0.6).toFixed(1))));
+        if (beaconGroup) {
+          beaconGroup.children.forEach((child, idx) => {
+            if (child && child.material) child.material.emissiveIntensity = 0.4 + wave * (0.4 * scn.loadIntensity) + (idx % 2) * 0.1;
+          });
+        }
+      }
+
+      function clearScenarioTimer() {
+        if (scenarioTickInterval) { clearInterval(scenarioTickInterval); scenarioTickInterval = null; }
+      }
+
+      function finalizeScenarioRun(outcome) {
+        const scn = getSelectedScenario();
+        clearScenarioTimer();
+        scenarioRunnerState = 'IDLE';
+        restorePreScenarioBaseline();
+        if (scn) {
+          const rec = {
+            id: `run-${Date.now().toString(36)}`,
+            scenarioId: scn.id,
+            scenarioName: scn.name,
+            outcome,
+            elapsedSec: Number(scenarioElapsedSec.toFixed(1)),
+            durationSec: scn.durationSec,
+            ts: new Date().toLocaleTimeString([], { hour12: false })
+          };
+          appState.foundation.scenarioHistory.unshift(rec);
+          if (appState.foundation.scenarioHistory.length > 30) appState.foundation.scenarioHistory.pop();
+          appendScenarioAudit(`[SCENARIO ${outcome.toUpperCase()}] "${scn.name}" (${rec.elapsedSec}s/${scn.durationSec}s).`);
+          emitTelemetry(outcome === 'completed' ? 'scenario_completed' : 'scenario_aborted', { scenarioId: scn.id, name: scn.name, elapsedSec: rec.elapsedSec });
+          notifyToast(`Scenario "${scn.name}" ${outcome} — baseline restored.`, outcome === 'completed' ? 'success' : 'info');
+        }
+        scenarioElapsedSec = 0;
+        renderScenarioPanel();
+        renderFleetPanel();
+        renderNpcPanel();
+        renderOpsPanel();
+        persistState(false);
+      }
+
+      function advanceScenarioBySeconds(dtSec) {
+        const scn = getSelectedScenario();
+        if (!scn) return;
+        scenarioElapsedSec = Math.min(Number(scn.durationSec) || 30, scenarioElapsedSec + dtSec);
+        applyScenarioLiveModifiers(scn, dtSec);
+        updateTopScenarioBadge(scn);
+        renderScenarioPanel();
+        if (scenarioElapsedSec >= (Number(scn.durationSec) || 30)) finalizeScenarioRun('completed');
+      }
+
+      function startActiveScenario() {
+        const scn = getSelectedScenario();
+        if (!scn) return;
+        if (scenarioRunnerState === 'PAUSED') {
+          scenarioRunnerState = 'RUNNING';
+          clearScenarioTimer();
+          scenarioTickInterval = setInterval(() => advanceScenarioBySeconds(0.5), 500);
+          appendScenarioAudit(`[SCENARIO RESUMED] "${scn.name}".`);
+          renderScenarioPanel();
+          return;
+        }
+        if (scenarioRunnerState === 'RUNNING') return;
+        capturePreScenarioBaseline();
+        scenarioElapsedSec = 0;
+        scenarioRunnerState = 'RUNNING';
+        applyScenarioLiveModifiers(scn, 0.25);
+        clearScenarioTimer();
+        scenarioTickInterval = setInterval(() => advanceScenarioBySeconds(0.5), 500);
+        appendScenarioAudit(`[SCENARIO STARTED] "${scn.name}" (${scn.durationSec}s).`);
+        emitTelemetry('scenario_started', { scenarioId: scn.id, name: scn.name, durationSec: scn.durationSec });
+        notifyToast(`Started scenario "${scn.name}".`, 'info');
+        renderScenarioPanel();
+        persistState(false);
+      }
+
+      function pauseOrResumeScenario() {
+        const scn = getSelectedScenario();
+        if (!scn) return;
+        if (scenarioRunnerState === 'RUNNING') {
+          scenarioRunnerState = 'PAUSED';
+          clearScenarioTimer();
+          appendScenarioAudit(`[SCENARIO PAUSED] "${scn.name}" at ${scenarioElapsedSec.toFixed(1)}s.`);
+          emitTelemetry('scenario_paused', { scenarioId: scn.id, name: scn.name, elapsedSec: Number(scenarioElapsedSec.toFixed(1)) });
+          renderScenarioPanel();
+        } else if (scenarioRunnerState === 'PAUSED') startActiveScenario();
+        else notifyToast('Start a scenario first to pause/resume.', 'warn');
+      }
+
+      function stepScenarioPlus5s() {
+        const scn = getSelectedScenario();
+        if (!scn) return;
+        if (!scenarioBaselineSnap) capturePreScenarioBaseline();
+        if (scenarioRunnerState === 'IDLE') scenarioRunnerState = 'PAUSED';
+        advanceScenarioBySeconds(5.0);
+        appendScenarioAudit(`[SCENARIO STEP +5s] "${scn.name}" → ${scenarioElapsedSec.toFixed(1)}s.`);
+        emitTelemetry('scenario_stepped', { scenarioId: scn.id, name: scn.name, stepSec: 5, elapsedSec: Number(scenarioElapsedSec.toFixed(1)) });
+      }
+
+      function abortAndRestoreScenarioBaseline() {
+        if (scenarioRunnerState === 'IDLE' && !scenarioBaselineSnap) { notifyToast('No active scenario to abort.', 'info'); return; }
+        finalizeScenarioRun('aborted');
+      }
+
+      function commitScenarioStateToWorld() {
+        const scn = getSelectedScenario();
+        scenarioBaselineSnap = null;
+        clearScenarioTimer();
+        scenarioRunnerState = 'IDLE';
+        scenarioElapsedSec = 0;
+        if (scn) {
+          appendScenarioAudit(`[SCENARIO COMMITTED] Committed live modifiers from "${scn.name}".`);
+          emitTelemetry('scenario_state_committed', { scenarioId: scn.id, name: scn.name });
+          notifyToast(`Committed scenario modifiers from "${scn.name}".`, 'success');
+        }
+        renderScenarioPanel();
+        persistState(false);
+      }
+
+      function saveCustomScenarioFromForm(e) {
+        e.preventDefault();
+        const name = (document.getElementById('scn-new-name')?.value || '').trim();
+        if (!name) return;
+        const durationSec = Math.max(10, Math.min(600, Number(document.getElementById('scn-new-duration')?.value) || 45));
+        const created = {
+          id: `scn-custom-${Date.now().toString(36)}`,
+          name,
+          durationSec,
+          loadIntensity: Number(document.getElementById('scn-sl-load')?.value) || 1.5,
+          eventRate: Number(document.getElementById('scn-sl-events')?.value) || 2.0,
+          weatherIntensity: Number(document.getElementById('scn-sl-weather')?.value) || 1.4,
+          npcPressure: Number(document.getElementById('scn-sl-npc')?.value) || 1.3,
+          fleetSurge: Number(document.getElementById('scn-sl-fleet')?.value) || 1.6,
+          gatewayLatencyMs: Number(document.getElementById('scn-sl-gw')?.value) || 45,
+          zone: 'Sandton',
+          beaconColor: 0x22d3ee,
+          builtIn: false
+        };
+        appState.foundation.scenarios.push(created);
+        appState.foundation.activeScenarioId = created.id;
+        document.getElementById('scn-new-name').value = '';
+        appendScenarioAudit(`[SCENARIO SAVED] Created custom scenario "${created.name}".`);
+        emitTelemetry('scenario_saved', { id: created.id, name: created.name, durationSec });
+        notifyToast(`Saved custom scenario "${created.name}".`, 'success');
+        renderScenarioPanel();
+        persistState(false);
+      }
+
+      function exportScenarioReport(format) {
+        const scn = getSelectedScenario();
+        const payload = { release: RELEASE_TAG, demoModeOnly: true, exportedAt: new Date().toISOString(), activeScenario: scn, runnerState: scenarioRunnerState, elapsedSec: Number(scenarioElapsedSec.toFixed(1)), history: appState.foundation.scenarioHistory || [] };
+        const fname = `quebec_v6_scenarios_${RELEASE_TAG}.${format}`;
+        if (format === 'json') downloadPayload(fname, JSON.stringify(payload, null, 2), 'application/json');
+        else {
+          const hLines = (payload.history || []).map(h => `- [${h.outcome.toUpperCase()}] **${h.scenarioName}** — ${h.elapsedSec}s/${h.durationSec}s (${h.ts})`);
+          downloadPayload(fname, `# Quebec World V6 (${RELEASE_TAG}) — Scenario Report\n\n## Run History\n${hLines.join('\n') || '- *(none)*'}\n`, 'text/markdown;charset=utf-8;');
+        }
+        notifyToast(`Exported scenario report (${format.toUpperCase()}).`, 'success');
+      }
+
+      function updateTopScenarioBadge(scnOverride) {
+        const badge = document.getElementById('tel-scenario-badge');
+        if (!badge) return;
+        const scn = scnOverride || getSelectedScenario();
+        if (scenarioRunnerState === 'IDLE') {
+          badge.textContent = `IDLE • ${Number(appState.foundation.sprintMultiplier || 1).toFixed(1)}x`;
+          badge.className = 'text-cyan-300 font-semibold';
+        } else {
+          badge.textContent = `${scenarioRunnerState} • ${scn ? scn.name.slice(0, 14) : 'SCN'} (${scenarioElapsedSec.toFixed(0)}s)`;
+          badge.className = 'text-emerald-300 font-bold';
+        }
+      }
+
+      function renderScenarioPanel() {
+        const scn = getSelectedScenario();
+        updateTopScenarioBadge(scn);
+        const sel = document.getElementById('scn-preset-select');
+        if (sel) sel.innerHTML = (appState.foundation.scenarios || []).map(s => `<option value="${s.id}" ${scn && s.id === scn.id ? 'selected' : ''}>${s.name} (${s.durationSec}s)</option>`).join('');
+
+        const dur = scn ? (Number(scn.durationSec) || 30) : 30;
+        const ratio = Math.min(1, Math.max(0, scenarioElapsedSec / dur));
+        const phaseEl = document.getElementById('scn-status-phase');
+        const timerEl = document.getElementById('scn-timer-readout');
+        const barEl = document.getElementById('scn-progress-bar');
+        if (phaseEl) phaseEl.textContent = getScenarioPhaseLabel(ratio);
+        if (timerEl) timerEl.textContent = `${scenarioElapsedSec.toFixed(1)}s / ${dur.toFixed(1)}s`;
+        if (barEl) barEl.style.width = `${Math.round(ratio * 100)}%`;
+
+        const modEl = document.getElementById('scn-modifiers-readout');
+        if (modEl && scn) {
+          modEl.innerHTML = `<div>LOAD: <strong class="text-cyan-300">${scn.loadIntensity}x</strong></div><div>EVENTS: <strong class="text-amber-300">${scn.eventRate}x</strong></div><div>WEATHER: <strong class="text-sky-300">${scn.weatherIntensity}x</strong></div><div>NPC PRESS: <strong class="text-emerald-300">${scn.npcPressure}x</strong></div><div>FLEET SURGE: <strong class="text-fuchsia-300">${scn.fleetSurge}x</strong></div><div>GW LAT: <strong class="text-rose-300">${scn.gatewayLatencyMs}ms</strong></div>`;
+        }
+
+        const histEl = document.getElementById('scn-history-list');
+        if (histEl) {
+          const hist = appState.foundation.scenarioHistory || [];
+          if (!hist.length) histEl.innerHTML = `<div class="text-slate-500 py-1.5 text-center">No scenario runs executed yet.</div>`;
+          else histEl.innerHTML = hist.slice(0, 12).map(h => `<div class="p-1.5 rounded bg-slate-950/85 border border-slate-800 flex items-center justify-between gap-2"><span class="truncate text-slate-200"><strong>[${h.outcome.toUpperCase()}]</strong> ${h.scenarioName}</span><span class="text-[10px] text-cyan-300 shrink-0">${h.elapsedSec}s/${h.durationSec}s • ${h.ts}</span></div>`).join('');
+        }
+      }
+
+      // -------------------------------------------------------------------
+      // 8G. SESSION REPLAY & TIME-TRAVEL INSPECTOR STUDIO ENGINE
+      // -------------------------------------------------------------------
+      const MAX_REPLAY_FRAMES = 80;
+      let replayPlaybackState = 'IDLE'; // IDLE | PLAYING | PAUSED
+      let replayTimer = null;
+      let lastPreRestoreBackup = null;
+
+      function appendReplayAudit(msg) {
+        const ts = new Date().toLocaleTimeString([], { hour12: false });
+        appState.foundation.replayAuditLog.unshift(`[${ts}] ${msg}`);
+        if (appState.foundation.replayAuditLog.length > 80) appState.foundation.replayAuditLog.pop();
+        renderOpsPanel();
+      }
+
+      function buildReplayFrameObject(tag = 'auto') {
+        const metrics = sampleLiveWatchdogMetrics();
+        const rig = CAMERA_RIGS_20[appState.foundation.activeRigIndex] || CAMERA_RIGS_20[0];
+        const activeMacro = getActiveMacro();
+        const activeScn = getSelectedScenario();
+        const activeAlerts = (appState.foundation.alertsFeed || []).filter(a => a.status === 'ACTIVE').length;
+
+        return {
+          id: `rpl-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
+          ts: new Date().toLocaleTimeString([], { hour12: false }),
+          capturedAt: new Date().toISOString(),
+          tag,
+          activeTab: appState.foundation.activeTab,
+          rigId: rig.id,
+          rigIndex: appState.foundation.activeRigIndex,
+          sceneMode: appState.foundation.sceneMode,
+          sprintMultiplier: appState.foundation.sprintMultiplier,
+          activeAlerts,
+          scenarioState: scenarioRunnerState,
+          scenarioName: activeScn ? activeScn.name : 'None',
+          macroState: macroPlaybackState,
+          macroName: activeMacro ? activeMacro.name : 'None',
+          metrics,
+          latestTelemetry: (appState.foundation.telemetryEvents || [])[0] || null,
+          snapshot: {
+            registers: JSON.parse(JSON.stringify(appState.foundation.registers)),
+            fleet: JSON.parse(JSON.stringify(appState.foundation.fleet)),
+            npcs: JSON.parse(JSON.stringify(appState.foundation.npcs)),
+            sponsorships: JSON.parse(JSON.stringify(appState.foundation.sponsorships)),
+            activeTowerId: appState.interior.activeTowerId,
+            appliances: JSON.parse(JSON.stringify(appState.interior.appliances))
+          }
+        };
+      }
+
+      function captureReplayFrame(tag = 'auto') {
+        if (!appState.foundation.replayCaptureEnabled && tag === 'auto') return null;
+        const frame = buildReplayFrameObject(tag);
+        const frames = appState.foundation.replayFrames || [];
+        frames.push(frame);
+        if (frames.length > MAX_REPLAY_FRAMES) frames.shift();
+        appState.foundation.replayFrames = frames;
+        if (replayPlaybackState === 'IDLE') {
+          appState.foundation.replaySelectedIndex = frames.length - 1;
+        }
+        updateTopReplayBadge();
+        return frame;
+      }
+
+      function toggleReplayCapture() {
+        appState.foundation.replayCaptureEnabled = !appState.foundation.replayCaptureEnabled;
+        const stateStr = appState.foundation.replayCaptureEnabled ? 'ENABLED' : 'PAUSED';
+        appendReplayAudit(`[CAPTURE] Session frame capture ${stateStr}.`);
+        emitTelemetry('replay_capture_toggled', { enabled: appState.foundation.replayCaptureEnabled });
+        notifyToast(`Replay capture ${stateStr}.`, 'info');
+        renderReplayPanel();
+        persistState(false);
+      }
+
+      function getSelectedReplayFrame() {
+        const frames = appState.foundation.replayFrames || [];
+        if (!frames.length) return null;
+        const idx = Math.max(0, Math.min(frames.length - 1, Number(appState.foundation.replaySelectedIndex) || 0));
+        appState.foundation.replaySelectedIndex = idx;
+        return frames[idx];
+      }
+
+      function scrubReplayToIndex(idx, emitEvt = true) {
+        const frames = appState.foundation.replayFrames || [];
+        if (!frames.length) return;
+        const clamped = Math.max(0, Math.min(frames.length - 1, Number(idx) || 0));
+        appState.foundation.replaySelectedIndex = clamped;
+        if (emitEvt) {
+          const fr = frames[clamped];
+          emitTelemetry('replay_frame_scrubbed', { index: clamped, total: frames.length, frameId: fr.id, tag: fr.tag });
+        }
+        renderReplayPanel();
+      }
+
+      function stepReplay(delta) {
+        const frames = appState.foundation.replayFrames || [];
+        if (!frames.length) return;
+        clearReplayTimer();
+        replayPlaybackState = 'PAUSED';
+        const cur = Number(appState.foundation.replaySelectedIndex) || 0;
+        scrubReplayToIndex(Math.max(0, Math.min(frames.length - 1, cur + delta)), true);
+      }
+
+      function clearReplayTimer() {
+        if (replayTimer) { clearInterval(replayTimer); replayTimer = null; }
+      }
+
+      function startReplayPlayback() {
+        const frames = appState.foundation.replayFrames || [];
+        if (frames.length < 2) { notifyToast('Capture at least 2 replay frames first.', 'warn'); return; }
+        clearReplayTimer();
+        replayPlaybackState = 'PLAYING';
+        if (appState.foundation.replaySelectedIndex >= frames.length - 1) {
+          appState.foundation.replaySelectedIndex = 0;
+        }
+        const speed = Number(appState.foundation.replayPlaybackSpeed) || 1;
+        const intervalMs = Math.max(180, Math.round(900 / speed));
+        replayTimer = setInterval(() => {
+          if (replayPlaybackState !== 'PLAYING') return;
+          const nextIdx = (appState.foundation.replaySelectedIndex || 0) + 1;
+          if (nextIdx >= frames.length) {
+            replayPlaybackState = 'PAUSED';
+            clearReplayTimer();
+            renderReplayPanel();
+            return;
+          }
+          scrubReplayToIndex(nextIdx, false);
+        }, intervalMs);
+        appendReplayAudit(`[PLAYBACK] Started replay at ${speed}x.`);
+        renderReplayPanel();
+      }
+
+      function pauseReplayPlayback() {
+        clearReplayTimer();
+        if (replayPlaybackState === 'PLAYING') {
+          replayPlaybackState = 'PAUSED';
+          appendReplayAudit(`[PLAYBACK] Paused replay.`);
+          renderReplayPanel();
+        }
+      }
+
+      function previewSelectedReplayFrame() {
+        const fr = getSelectedReplayFrame();
+        if (!fr) { notifyToast('No replay frame selected.', 'warn'); return; }
+        if (typeof fr.rigIndex === 'number') applyCameraRig(fr.rigIndex);
+        if (fr.sceneMode) appState.foundation.sceneMode = fr.sceneMode;
+        appState.foundation.activePin = {
+          id: fr.id,
+          title: `Replay Preview: ${fr.rigId} (${fr.ts})`,
+          zone: 'Sandton',
+          x: 0,
+          z: 0
+        };
+        updateActivePinBanner();
+        appendReplayAudit(`[PREVIEW] Previewed frame ${fr.id} (${fr.ts}) on ${fr.rigId}.`);
+        notifyToast(`Previewing frame ${fr.ts} (${fr.rigId}).`, 'info');
+      }
+
+      function restoreSelectedReplayFrame() {
+        const fr = getSelectedReplayFrame();
+        if (!fr || !fr.snapshot) { notifyToast('No snapshot data on selected frame.', 'warn'); return; }
+
+        lastPreRestoreBackup = {
+          registers: JSON.parse(JSON.stringify(appState.foundation.registers)),
+          fleet: JSON.parse(JSON.stringify(appState.foundation.fleet)),
+          npcs: JSON.parse(JSON.stringify(appState.foundation.npcs)),
+          sponsorships: JSON.parse(JSON.stringify(appState.foundation.sponsorships)),
+          sceneMode: appState.foundation.sceneMode,
+          sprintMultiplier: appState.foundation.sprintMultiplier,
+          activeRigIndex: appState.foundation.activeRigIndex,
+          activeTowerId: appState.interior.activeTowerId,
+          appliances: JSON.parse(JSON.stringify(appState.interior.appliances))
+        };
+
+        appState.foundation.registers = JSON.parse(JSON.stringify(fr.snapshot.registers));
+        appState.foundation.fleet = JSON.parse(JSON.stringify(fr.snapshot.fleet));
+        appState.foundation.npcs = JSON.parse(JSON.stringify(fr.snapshot.npcs));
+        appState.foundation.sponsorships = JSON.parse(JSON.stringify(fr.snapshot.sponsorships));
+        appState.foundation.sceneMode = fr.sceneMode || appState.foundation.sceneMode;
+        appState.foundation.sprintMultiplier = fr.sprintMultiplier || appState.foundation.sprintMultiplier;
+        if (typeof fr.rigIndex === 'number') applyCameraRig(fr.rigIndex);
+        if (fr.snapshot.activeTowerId) appState.interior.activeTowerId = fr.snapshot.activeTowerId;
+        if (Array.isArray(fr.snapshot.appliances)) appState.interior.appliances = JSON.parse(JSON.stringify(fr.snapshot.appliances));
+
+        appendReplayAudit(`[RESTORED] Restored state from frame ${fr.id} (${fr.ts}). Safety backup saved.`);
+        emitTelemetry('replay_frame_restored', { frameId: fr.id, ts: fr.ts, tag: fr.tag });
+        notifyToast(`Restored state from frame ${fr.ts}. Use "Restore Previous State" to undo.`, 'success');
+        renderAll();
+        persistState(false);
+      }
+
+      function restorePreviousStateBeforeReplay() {
+        if (!lastPreRestoreBackup) {
+          notifyToast('No pre-restore safety backup available.', 'warn');
+          return;
+        }
+        const b = lastPreRestoreBackup;
+        appState.foundation.registers = b.registers;
+        appState.foundation.fleet = b.fleet;
+        appState.foundation.npcs = b.npcs;
+        appState.foundation.sponsorships = b.sponsorships;
+        appState.foundation.sceneMode = b.sceneMode;
+        appState.foundation.sprintMultiplier = b.sprintMultiplier;
+        if (typeof b.activeRigIndex === 'number') applyCameraRig(b.activeRigIndex);
+        appState.interior.activeTowerId = b.activeTowerId;
+        appState.interior.appliances = b.appliances;
+        lastPreRestoreBackup = null;
+
+        appendReplayAudit(`[UNDO RESTORE] Restored previous live state prior to frame restore.`);
+        notifyToast('Restored previous live state.', 'info');
+        renderAll();
+        persistState(false);
+      }
+
+      function bookmarkSelectedReplayFrame() {
+        const fr = getSelectedReplayFrame();
+        if (!fr) return;
+        captureLiveBookmark(`Replay Frame ${fr.ts} (${fr.rigId})`, `replay,${fr.activeTab}`);
+      }
+
+      function computeReplayFrameDiff(idxA, idxB) {
+        const frames = appState.foundation.replayFrames || [];
+        if (!frames.length) return [];
+        const a = frames[Math.max(0, Math.min(frames.length - 1, idxA))];
+        const b = idxB === -1 ? buildReplayFrameObject('live') : frames[Math.max(0, Math.min(frames.length - 1, idxB))];
+        if (!a || !b) return [];
+
+        const diffs = [];
+        const pairs = [
+          ['Active Tab', a.activeTab, b.activeTab],
+          ['Camera Rig', a.rigId, b.rigId],
+          ['Scene Mode', a.sceneMode, b.sceneMode],
+          ['Speed Mult', `${a.sprintMultiplier}x`, `${b.sprintMultiplier}x`],
+          ['Active Alerts', a.activeAlerts, b.activeAlerts],
+          ['Scenario State', `${a.scenarioState} (${a.scenarioName})`, `${b.scenarioState} (${b.scenarioName})`],
+          ['Macro State', `${a.macroState} (${a.macroName})`, `${b.macroState} (${b.macroName})`],
+          ['FPS', a.metrics?.fps, b.metrics?.fps],
+          ['Fleet Active %', `${a.metrics?.fleet_active_pct}%`, `${b.metrics?.fleet_active_pct}%`],
+          ['NPC Avg Alloc %', `${a.metrics?.npc_alloc_avg}%`, `${b.metrics?.npc_alloc_avg}%`],
+          ['Sponsorship Total', `R${a.metrics?.sps_rate_total_k}k`, `R${b.metrics?.sps_rate_total_k}k`],
+          ['Schema Errors', a.metrics?.schema_errors, b.metrics?.schema_errors]
+        ];
+        pairs.forEach(([label, va, vb]) => {
+          if (String(va) !== String(vb)) {
+            diffs.push({ label, from: String(va), to: String(vb) });
+          }
+        });
+        return diffs;
+      }
+
+      function exportReplayBundle(format) {
+        const frames = appState.foundation.replayFrames || [];
+        const payload = {
+          release: RELEASE_TAG,
+          demoModeOnly: true,
+          exportedAt: new Date().toISOString(),
+          frameCount: frames.length,
+          selectedIndex: appState.foundation.replaySelectedIndex || 0,
+          frames: frames.map(({ snapshot, ...rest }) => rest)
+        };
+        const fname = `quebec_v6_replay_${RELEASE_TAG}.${format}`;
+        if (format === 'json') downloadPayload(fname, JSON.stringify(payload, null, 2), 'application/json');
+        else {
+          const lines = frames.map((f, i) => `- **#${i + 1}** (\`${f.ts}\`, \`${f.tag}\`): Tab=\`${f.activeTab}\`, Rig=\`${f.rigId}\`, FPS=${f.metrics?.fps}, Alerts=${f.activeAlerts}`);
+          downloadPayload(fname, `# Quebec World V6 (${RELEASE_TAG}) — Session Replay Report\n\nTotal Frames: ${frames.length}\n\n${lines.join('\n') || '- *(no frames)*'}\n`, 'text/markdown;charset=utf-8;');
+        }
+        appendReplayAudit(`[EXPORT] Exported session replay bundle as ${format.toUpperCase()}.`);
+        emitTelemetry('replay_bundle_exported', { format, frameCount: frames.length });
+        notifyToast(`Exported session replay bundle (${format.toUpperCase()}).`, 'success');
+      }
+
+      function updateTopReplayBadge() {
+        const badge = document.getElementById('tel-replay-badge');
+        if (!badge) return;
+        const count = (appState.foundation.replayFrames || []).length;
+        const capLabel = appState.foundation.replayCaptureEnabled ? 'REC' : 'PAUSED';
+        badge.textContent = `${capLabel} • ${count}F`;
+        badge.className = appState.foundation.replayCaptureEnabled ? 'text-indigo-300 font-semibold' : 'text-amber-300 font-semibold';
+      }
+
+      function renderReplayPanel() {
+        updateTopReplayBadge();
+        const frames = appState.foundation.replayFrames || [];
+        const selIdx = Math.max(0, Math.min(Math.max(0, frames.length - 1), Number(appState.foundation.replaySelectedIndex) || 0));
+        appState.foundation.replaySelectedIndex = selIdx;
+        const fr = frames[selIdx] || null;
+
+        const recBtn = document.getElementById('btn-rpl-rec-toggle');
+        if (recBtn) recBtn.textContent = appState.foundation.replayCaptureEnabled ? '⏺ Capture: ON' : '⏸ Capture: OFF';
+
+        const counterEl = document.getElementById('rpl-frame-counter');
+        if (counterEl) counterEl.textContent = `Frame ${frames.length ? selIdx + 1 : 0}/${frames.length}`;
+
+        const slider = document.getElementById('rpl-scrubber-slider');
+        if (slider) {
+          slider.max = String(Math.max(0, frames.length - 1));
+          slider.value = String(selIdx);
+        }
+
+        const tsEl = document.getElementById('rpl-frame-ts');
+        const tagEl = document.getElementById('rpl-frame-tag');
+        if (tsEl) tsEl.textContent = fr ? `Captured at ${fr.ts} (${fr.capturedAt.slice(11, 19)} UTC)` : 'No frames captured yet.';
+        if (tagEl) tagEl.textContent = fr ? `Tag: ${fr.tag} • ${replayPlaybackState}` : '';
+
+        const inspEl = document.getElementById('rpl-frame-inspector');
+        if (inspEl) {
+          if (!fr) inspEl.innerHTML = `<div class="text-slate-500">Click "+ Frame Now" or interact with the workspace to record session frames.</div>`;
+          else {
+            inspEl.innerHTML = `
+              <div>Tab: <strong class="text-sky-300">${fr.activeTab.toUpperCase()}</strong> • Rig: <strong class="text-emerald-300">${fr.rigId}</strong> • Mode: <strong class="text-violet-300">${fr.sceneMode}</strong> • Speed: <strong>${fr.sprintMultiplier}x</strong></div>
+              <div>FPS: <strong>${fr.metrics?.fps}</strong> • Fleet: <strong>${fr.metrics?.fleet_active_pct}%</strong> • NPC: <strong>${fr.metrics?.npc_alloc_avg}%</strong> • Alerts: <strong class="text-amber-300">${fr.activeAlerts}</strong></div>
+              <div class="text-slate-400 truncate">Scenario: ${fr.scenarioState} (${fr.scenarioName}) • Macro: ${fr.macroState} (${fr.macroName})</div>
+            `;
+          }
+        }
+
+        const diffASel = document.getElementById('rpl-diff-a');
+        const diffBSel = document.getElementById('rpl-diff-b');
+        const idxA = Math.max(0, Math.min(Math.max(0, frames.length - 1), Number(appState.foundation.replayDiffAIndex) || 0));
+        const rawIdxB = Number(appState.foundation.replayDiffBIndex);
+        const idxB = rawIdxB === -1 ? -1 : Math.max(0, Math.min(Math.max(0, frames.length - 1), rawIdxB || 0));
+
+        if (diffASel) {
+          diffASel.innerHTML = frames.length
+            ? frames.map((f, i) => `<option value="${i}" ${i === idxA ? 'selected' : ''}>#${i + 1} • ${f.ts} (${f.tag})</option>`).join('')
+            : `<option value="0">No frames</option>`;
+        }
+        if (diffBSel) {
+          diffBSel.innerHTML = [
+            `<option value="-1" ${idxB === -1 ? 'selected' : ''}>Live Current State</option>`,
+            ...frames.map((f, i) => `<option value="${i}" ${i === idxB ? 'selected' : ''}>#${i + 1} • ${f.ts} (${f.tag})</option>`)
+          ].join('');
+        }
+
+        const diffList = document.getElementById('rpl-diff-list');
+        if (diffList) {
+          const diffs = computeReplayFrameDiff(idxA, idxB);
+          if (!diffs.length) diffList.innerHTML = `<div class="text-slate-500 py-1.5 text-center">No differences between compared frames.</div>`;
+          else {
+            diffList.innerHTML = diffs.map(d =>
+              `<div class="p-1.5 rounded bg-slate-900/90 border border-slate-800 flex items-center justify-between gap-2"><span class="text-sky-300 font-semibold">${d.label}</span><span class="text-rose-300">${d.from}</span><span class="text-slate-500">→</span><span class="text-emerald-300">${d.to}</span></div>`
+            ).join('');
+          }
+        }
+      }
+
+      // -------------------------------------------------------------------
+      // 9. TAB NAVIGATION, GATEWAY CONTRACT & EVENT WIRING
+      // -------------------------------------------------------------------
+      function switchTab(tabName) {
+        const validTabs = ['drv', 'fleet', 'npc', 'sps', 'sch', 'cmd', 'bkm', 'alr', 'scn', 'rpl', 'world', 'media', 'mobile', 'ops'];
+        const next = validTabs.includes(tabName) ? tabName : 'drv';
+        appState.foundation.activeTab = next;
+
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          btn.setAttribute('aria-selected', btn.getAttribute('data-tab') === next ? 'true' : 'false');
+        });
+        document.querySelectorAll('[data-panel]').forEach(panel => {
+          if (panel.getAttribute('data-panel') === next) panel.classList.remove('hidden');
+          else panel.classList.add('hidden');
+        });
+
+        updateTopSortColsBadge();
+        if (next === 'drv') renderDrvPanel();
+        if (next === 'fleet') renderFleetPanel();
+        if (next === 'npc') renderNpcPanel();
+        if (next === 'sps') renderSpsPanel();
+        if (next === 'sch') renderSchemaDiffPanel();
+        if (next === 'cmd') renderShortcutHub();
+        if (next === 'bkm') renderBookmarksPanel();
+        if (next === 'alr') renderAlertsPanel();
+        if (next === 'scn') renderScenarioPanel();
+        if (next === 'rpl') renderReplayPanel();
+        if (next === 'world') renderWorldPanel();
+        if (next === 'media') renderMediaPanel();
+        if (next === 'mobile') renderMobilePanel();
+        if (next === 'ops') renderOpsPanel();
+        persistState(false);
+      }
+
+      async function pingLocalGateway() {
+        const pill = document.getElementById('gateway-status-pill');
+        if (pill) pill.textContent = 'GW 127.0.0.1:8787 • Pinging...';
+        try {
+          const ctrl = new AbortController();
+          const tid = setTimeout(() => ctrl.abort(), 1400);
+          const res = await fetch(`${GATEWAY_URL}/health`, { signal: ctrl.signal });
+          clearTimeout(tid);
+          if (res.ok) {
+            appState.foundation.gatewayConnected = true;
+            if (pill) { pill.textContent = 'GW 127.0.0.1:8787 • ONLINE'; pill.className = 'px-2 py-0.5 rounded-full text-[11px] font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'; }
+            notifyToast('Connected to local gateway 127.0.0.1:8787.', 'success');
+            return;
+          }
+        } catch (_) {}
+        appState.foundation.gatewayConnected = false;
+        if (pill) { pill.textContent = 'GW 127.0.0.1:8787 • DEMO FALLBACK'; pill.className = 'px-2 py-0.5 rounded-full text-[11px] font-mono bg-amber-500/15 text-amber-300 border border-amber-500/40'; }
+        notifyToast('Gateway 127.0.0.1:8787 offline — running safe v6.0.0-demo1 fallback.', 'info');
+      }
+
+      function bindAllEvents() {
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
+        });
+
+        document.querySelectorAll('.scene-mode-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const mode = btn.getAttribute('data-scene-mode');
+            appState.foundation.sceneMode = mode;
+            const telMode = document.getElementById('tel-mode');
+            if (telMode) telMode.textContent = String(mode || 'city').toUpperCase();
+            if (mode === 'interiors') switchTab('world');
+            if (mode === 'plots') appState.foundation.showPlots = true;
+            notifyToast(`Scene mode: ${String(mode).toUpperCase()}.`, 'info');
+            persistState(false);
+          });
+        });
+
+        document.getElementById('btn-toggle-frustums')?.addEventListener('click', e => {
+          appState.foundation.showFrustums = !appState.foundation.showFrustums;
+          e.currentTarget.textContent = `📷 Frustums: ${appState.foundation.showFrustums ? 'ON' : 'OFF'}`;
+          rebuildFrustumVisualizers();
+          persistState(false);
+        });
+
+        document.getElementById('btn-toggle-corridors')?.addEventListener('click', e => {
+          appState.foundation.showCorridors = !appState.foundation.showCorridors;
+          e.currentTarget.textContent = `🛣️ Corridors: ${appState.foundation.showCorridors ? 'ON' : 'OFF'}`;
+          persistState(false);
+        });
+
+        document.getElementById('minimap-canvas')?.addEventListener('click', e => {
+          const rect = e.currentTarget.getBoundingClientRect();
+          const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+          const nz = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+          appState.foundation.activePin = { id: `PIN-${Date.now().toString(36)}`, title: 'Radar Pin', zone: 'Sandton', x: Math.round(nx * 65), z: Math.round(nz * 65) };
+          updateActivePinBanner();
+          persistState(false);
+        });
+
+        // Header Comms, PTT, MP4 Recorder & Persist
+        document.getElementById('btn-comms-toggle')?.addEventListener('click', e => {
+          appState.foundation.audioEnabled = !appState.foundation.audioEnabled;
+          e.currentTarget.textContent = appState.foundation.audioEnabled ? '🔊 Comms: ON' : '🔇 Comms: MUTED';
+          playCommsTone(660, 0.08);
+          persistState(false);
+        });
+
+        const pttBtn = document.getElementById('btn-ptt-hold');
+        if (pttBtn) {
+          pttBtn.addEventListener('mousedown', () => { playCommsTone(820, 0.12); appendCommsLine('[PTT TX] Operator push-to-talk active.'); });
+          pttBtn.addEventListener('touchstart', () => { playCommsTone(820, 0.12); appendCommsLine('[PTT TX] Operator touch PTT active.'); }, { passive: true });
+        }
+
+        document.getElementById('btn-rec-toggle')?.addEventListener('click', () => {
+          if (mediaRecorder && mediaRecorder.state !== 'inactive') stopHudBurnInRecorder();
+          else startHudBurnInRecorder();
+        });
+
+        document.getElementById('btn-save-persist')?.addEventListener('click', () => persistState(true));
+        document.getElementById('btn-reset-demo')?.addEventListener('click', () => {
+          try { localStorage.removeItem(KEY_FOUNDATION); localStorage.removeItem(KEY_INTERIOR); } catch (_) {}
+          appState.foundation = createDefaultFoundationState();
+          appState.interior = createDefaultInteriorState();
+          ensureBaselineSnapshotExists();
+          runSchemaValidation(false);
+          renderAll();
+          notifyToast(`Reset to clean ${RELEASE_TAG} demo baseline.`, 'info');
+        });
+
+        // Register Form & Exports
+        document.getElementById('btn-drv-export-csv')?.addEventListener('click', () => exportRegistersBundle('csv'));
+        document.getElementById('btn-drv-export-json')?.addEventListener('click', () => exportRegistersBundle('json'));
+        document.getElementById('btn-drv-export-md')?.addEventListener('click', () => exportRegistersBundle('md'));
+        document.getElementById('btn-drv-clear-form')?.addEventListener('click', () => fillDrvForm({ id: '', title: '', category: '', district: 'Sandton', status: 'Approved', ceoSignOff: false }));
+        document.getElementById('drv-form')?.addEventListener('submit', e => {
+          e.preventDefault();
+          const id = document.getElementById('drv-id').value.trim();
+          const title = document.getElementById('drv-title').value.trim();
+          const category = document.getElementById('drv-category').value.trim();
+          const district = document.getElementById('drv-district').value;
+          const status = document.getElementById('drv-status').value;
+          const ceoSignOff = document.getElementById('drv-ceo').checked;
+          if (!id || !title) return;
+          const existing = appState.foundation.registers.find(r => r.id === id);
+          if (existing) Object.assign(existing, { title, category, district, status, ceoSignOff });
+          else appState.foundation.registers.unshift({ id, title, category, district, status, ceoSignOff });
+          runSchemaValidation(false);
+          renderDrvPanel();
+          persistState(false);
+          notifyToast(`Saved register ${id}.`, 'success');
+        });
+
+        // Fleet & NPC & Sponsorships
+        document.getElementById('fleet-domain-filter')?.addEventListener('change', renderFleetPanel);
+        document.getElementById('btn-fleet-dispatch-batch')?.addEventListener('click', () => {
+          appState.foundation.fleet.slice(0, 4).forEach(u => { u.missionStatus = 'Active'; });
+          renderFleetPanel();
+          persistState(false);
+          notifyToast('Dispatched fleet wave (4 units).', 'success');
+        });
+        document.getElementById('btn-npc-rebalance')?.addEventListener('click', () => {
+          appState.foundation.npcs.forEach((n, idx) => { n.allocationPct = 65 + ((idx * 5) % 30); });
+          renderNpcPanel();
+          persistState(false);
+          notifyToast('Rebalanced 16-NPC shift allocations.', 'success');
+        });
+        document.getElementById('sps-form')?.addEventListener('submit', e => {
+          e.preventDefault();
+          const partner = document.getElementById('sps-partner').value.trim();
+          const asset = document.getElementById('sps-asset').value.trim();
+          const tier = document.getElementById('sps-tier').value;
+          const rate = Number(document.getElementById('sps-rate').value) || 200;
+          if (!partner) return;
+          appState.foundation.sponsorships.unshift({ id: `SPS-${String(appState.foundation.sponsorships.length + 1).padStart(2, '0')}`, partner, tier, district: 'Sandton', monthlyRateRandK: rate, payoutStatus: 'Ready (ZA)', asset });
+          renderSpsPanel();
+          persistState(false);
+          notifyToast(`Registered lease for ${partner}.`, 'success');
+        });
+
+        // World & Ops
+        document.getElementById('interior-tower-select')?.addEventListener('change', e => {
+          appState.interior.activeTowerId = e.target.value;
+          renderWorldPanel();
+          persistState(false);
+        });
+        document.getElementById('btn-appliances-cycle-all')?.addEventListener('click', () => {
+          (appState.interior.appliances || []).forEach(a => { a.state = a.state === 'ONLINE' ? 'STANDBY' : 'ONLINE'; });
+          renderMediaPanel();
+          persistState(false);
+        });
+        document.getElementById('btn-ping-gateway')?.addEventListener('click', pingLocalGateway);
+        document.getElementById('btn-add-audit')?.addEventListener('click', () => {
+          const inp = document.getElementById('audit-note-input');
+          const txt = (inp && inp.value || '').trim();
+          if (!txt) return;
+          appState.foundation.auditSignoffs.unshift(`[${RELEASE_TAG} SIGN-OFF] ${txt}`);
+          if (inp) inp.value = '';
+          renderOpsPanel();
+          persistState(false);
+        });
+        document.getElementById('btn-clear-telemetry')?.addEventListener('click', () => {
+          appState.foundation.telemetryEvents = [];
+          renderTelemetryStream();
+          persistState(false);
+        });
+
+        // Schema & Diff Studio
+        document.getElementById('btn-sch-run')?.addEventListener('click', () => { runSchemaValidation(true); renderSchemaDiffPanel(); });
+        document.getElementById('btn-sch-autofix')?.addEventListener('click', applyAutoFixSafeDefaults);
+        document.getElementById('btn-sch-undo-fix')?.addEventListener('click', undoLastSchemaFix);
+        document.getElementById('sch-domain-filter')?.addEventListener('change', e => { appState.foundation.schemaDomainFilter = e.target.value; renderSchemaDiffPanel(); });
+        document.getElementById('sch-sev-filter')?.addEventListener('change', e => { appState.foundation.schemaSeverityFilter = e.target.value; renderSchemaDiffPanel(); });
+        document.getElementById('btn-sch-exp-json')?.addEventListener('click', () => exportSchemaReport('json'));
+        document.getElementById('btn-sch-exp-md')?.addEventListener('click', () => exportSchemaReport('md'));
+        document.getElementById('btn-sch-copy')?.addEventListener('click', () => copyTextToClipboard(JSON.stringify(appState.foundation.schemaLastReport || {}, null, 2), 'Schema Report'));
+        document.getElementById('btn-snap-capture')?.addEventListener('click', () => {
+          const inp = document.getElementById('snap-label-input');
+          captureNamedSnapshot(inp ? inp.value : '');
+          if (inp) inp.value = '';
+        });
+        document.getElementById('snap-base-select')?.addEventListener('change', e => { appState.foundation.diffBaseId = e.target.value; renderSchemaDiffPanel(); });
+        document.getElementById('snap-target-select')?.addEventListener('change', e => { appState.foundation.diffTargetId = e.target.value; renderSchemaDiffPanel(); });
+        document.getElementById('diff-domain-filter')?.addEventListener('change', e => { appState.foundation.diffDomainFilter = e.target.value; renderSchemaDiffPanel(); });
+        document.getElementById('diff-type-filter')?.addEventListener('change', e => { appState.foundation.diffTypeFilter = e.target.value; renderSchemaDiffPanel(); });
+        document.getElementById('btn-diff-exp-json')?.addEventListener('click', () => exportSnapshotDiff('json'));
+        document.getElementById('btn-diff-exp-md')?.addEventListener('click', () => exportSnapshotDiff('md'));
+        document.getElementById('btn-diff-copy')?.addEventListener('click', () => copyTextToClipboard(JSON.stringify(getFilteredDiffEntries().filtered, null, 2), 'Snapshot Diff'));
+
+        // Command Palette & Shortcuts
+        document.getElementById('btn-cmd-palette-trigger')?.addEventListener('click', () => openCommandPalette(''));
+        document.getElementById('btn-cmd-open-modal')?.addEventListener('click', () => openCommandPalette(''));
+        document.getElementById('btn-cmd-palette-close')?.addEventListener('click', closeCommandPalette);
+        document.getElementById('cmd-palette-modal')?.addEventListener('click', e => { if (e.target === e.currentTarget) closeCommandPalette(); });
+        document.getElementById('cmd-palette-input')?.addEventListener('input', () => { cmdPaletteIndex = 0; renderCommandPaletteResults(); });
+        document.getElementById('cmd-palette-input')?.addEventListener('keydown', e => {
+          if (e.key === 'ArrowDown') { e.preventDefault(); cmdPaletteIndex = Math.min(cmdPaletteItems.length - 1, cmdPaletteIndex + 1); renderCommandPaletteResults(); }
+          else if (e.key === 'ArrowUp') { e.preventDefault(); cmdPaletteIndex = Math.max(0, cmdPaletteIndex - 1); renderCommandPaletteResults(); }
+          else if (e.key === 'Enter') { e.preventDefault(); if (cmdPaletteItems[cmdPaletteIndex]) executeCommandItem(cmdPaletteItems[cmdPaletteIndex]); }
+          else if (e.key === 'Escape') { e.preventDefault(); closeCommandPalette(); }
+        });
+        document.getElementById('btn-cmd-reset-shortcuts')?.addEventListener('click', resetAllShortcuts);
+
+        // Bookmarks & Macros
+        document.getElementById('btn-bkm-quick-capture')?.addEventListener('click', () => captureLiveBookmark());
+        document.getElementById('btn-bkm-capture-live')?.addEventListener('click', () => captureLiveBookmark());
+        document.getElementById('bkm-search-input')?.addEventListener('input', e => { appState.foundation.bkmSearchQuery = e.target.value; renderBookmarksPanel(); });
+        document.getElementById('bkm-tag-filter')?.addEventListener('change', e => { appState.foundation.bkmFilterTag = e.target.value; renderBookmarksPanel(); });
+        document.getElementById('btn-macro-rec-toggle')?.addEventListener('click', e => {
+          macroRecordingActive = !macroRecordingActive;
+          e.currentTarget.textContent = macroRecordingActive ? '⏹ Stop Rec' : '⏺ Rec Macro';
+          notifyToast(macroRecordingActive ? 'Macro recording ON.' : 'Macro recording STOPPED.', 'info');
+        });
+        document.getElementById('btn-macro-new')?.addEventListener('click', () => {
+          const nm = { id: `macro-${Date.now().toString(36)}`, name: `Custom Macro #${appState.foundation.macros.length + 1}`, steps: [{ id: `st-${Date.now().toString(36)}`, type: 'tab_switch', arg: 'drv', delayMs: 600 }] };
+          appState.foundation.macros.push(nm);
+          appState.foundation.activeMacroId = nm.id;
+          renderBookmarksPanel();
+          persistState(false);
+        });
+        document.getElementById('macro-select')?.addEventListener('change', e => { stopMacroPlayback('switched'); appState.foundation.activeMacroId = e.target.value; renderBookmarksPanel(); persistState(false); });
+        document.getElementById('macro-title-edit')?.addEventListener('input', e => { const m = getActiveMacro(); if (m) { m.name = e.target.value; persistState(false); } });
+        document.getElementById('btn-macro-play')?.addEventListener('click', startMacroPlayback);
+        document.getElementById('btn-macro-pause')?.addEventListener('click', pauseMacroPlayback);
+        document.getElementById('btn-macro-step')?.addEventListener('click', stepMacroOnce);
+        document.getElementById('btn-macro-stop')?.addEventListener('click', () => stopMacroPlayback('stopped'));
+        document.getElementById('macro-speed-select')?.addEventListener('change', e => { appState.foundation.macroPlaybackSpeed = Number(e.target.value) || 1; if (macroPlaybackState === 'PLAYING') scheduleNextMacroStep(); });
+        document.getElementById('macro-loop-chk')?.addEventListener('change', e => { appState.foundation.macroLoopEnabled = Boolean(e.target.checked); });
+        document.getElementById('btn-macro-add-step')?.addEventListener('click', () => {
+          const m = getActiveMacro();
+          if (!m) return;
+          const type = document.getElementById('macro-step-type')?.value || 'tab_switch';
+          const arg = (document.getElementById('macro-step-arg')?.value || '').trim();
+          const delayMs = Math.max(100, Math.min(10000, Number(document.getElementById('macro-step-delay')?.value) || 650));
+          m.steps.push({ id: `st-${Date.now().toString(36)}`, type, arg, delayMs });
+          renderBookmarksPanel();
+          persistState(false);
+        });
+        document.getElementById('btn-macro-delete')?.addEventListener('click', () => {
+          if ((appState.foundation.macros || []).length <= 1) { notifyToast('At least one macro must remain.', 'warn'); return; }
+          appState.foundation.macros = appState.foundation.macros.filter(m => m.id !== appState.foundation.activeMacroId);
+          appState.foundation.activeMacroId = appState.foundation.macros[0].id;
+          renderBookmarksPanel();
+          persistState(false);
+        });
+        document.getElementById('btn-bkm-export-json')?.addEventListener('click', () => exportBookmarksAndMacrosBundle('json'));
+        document.getElementById('btn-bkm-export-md')?.addEventListener('click', () => exportBookmarksAndMacrosBundle('md'));
+        document.getElementById('bkm-import-file')?.addEventListener('change', e => { if (e.target.files && e.target.files[0]) { importBookmarksAndMacrosJson(e.target.files[0]); e.target.value = ''; } });
+
+        // Alert Rules & Watchdog Studio
+        document.getElementById('btn-alr-eval-now')?.addEventListener('click', () => { evaluateAlertRulesEngine(true); renderAlertsPanel(); });
+        document.getElementById('btn-alr-clear-resolved')?.addEventListener('click', clearResolvedAlerts);
+        document.getElementById('alr-status-filter')?.addEventListener('change', e => { appState.foundation.alertStatusFilter = e.target.value; renderAlertsPanel(); persistState(false); });
+        document.getElementById('btn-alr-exp-json')?.addEventListener('click', () => exportAlertsAndRulesBundle('json'));
+        document.getElementById('btn-alr-exp-md')?.addEventListener('click', () => exportAlertsAndRulesBundle('md'));
+        document.getElementById('btn-alr-new-rule')?.addEventListener('click', clearAlertRuleForm);
+        document.getElementById('btn-alr-reset-rules')?.addEventListener('click', resetDefaultAlertRules);
+        document.getElementById('alr-rule-form')?.addEventListener('submit', saveAlertRuleFromForm);
+
+        // Scenario & Stress Simulation Studio
+        document.getElementById('scn-preset-select')?.addEventListener('change', e => { if (scenarioRunnerState !== 'IDLE') finalizeScenarioRun('aborted'); appState.foundation.activeScenarioId = e.target.value; renderScenarioPanel(); persistState(false); });
+        document.getElementById('btn-scn-start')?.addEventListener('click', startActiveScenario);
+        document.getElementById('btn-scn-pause')?.addEventListener('click', pauseOrResumeScenario);
+        document.getElementById('btn-scn-step5')?.addEventListener('click', stepScenarioPlus5s);
+        document.getElementById('btn-scn-abort')?.addEventListener('click', abortAndRestoreScenarioBaseline);
+        document.getElementById('btn-scn-commit')?.addEventListener('click', commitScenarioStateToWorld);
+        document.getElementById('btn-scn-exp-json')?.addEventListener('click', () => exportScenarioReport('json'));
+        document.getElementById('btn-scn-exp-md')?.addEventListener('click', () => exportScenarioReport('md'));
+        document.getElementById('btn-scn-copy')?.addEventListener('click', () => {
+          const scn = getSelectedScenario();
+          copyTextToClipboard(JSON.stringify({ release: RELEASE_TAG, scenario: scn ? scn.name : 'None', state: scenarioRunnerState, elapsedSec: Number(scenarioElapsedSec.toFixed(1)) }, null, 2), 'Scenario Summary');
+        });
+        const sliderPairs = [
+          ['scn-sl-load', 'scn-lbl-load', v => `${Number(v).toFixed(1)}x`],
+          ['scn-sl-events', 'scn-lbl-events', v => `${Number(v).toFixed(1)}x`],
+          ['scn-sl-weather', 'scn-lbl-weather', v => `${Number(v).toFixed(1)}x`],
+          ['scn-sl-npc', 'scn-lbl-npc', v => `${Number(v).toFixed(1)}x`],
+          ['scn-sl-fleet', 'scn-lbl-fleet', v => `${Number(v).toFixed(1)}x`],
+          ['scn-sl-gw', 'scn-lbl-gw', v => `${Number(v)}ms`]
+        ];
+        sliderPairs.forEach(([slId, lblId, fmt]) => {
+          const sl = document.getElementById(slId);
+          const lbl = document.getElementById(lblId);
+          if (sl && lbl) { lbl.textContent = fmt(sl.value); sl.addEventListener('input', () => { lbl.textContent = fmt(sl.value); }); }
+        });
+        document.getElementById('scn-custom-form')?.addEventListener('submit', saveCustomScenarioFromForm);
+
+        // Session Replay & Time-Travel Studio
+        document.getElementById('btn-rpl-capture-now')?.addEventListener('click', () => { captureReplayFrame('manual'); renderReplayPanel(); notifyToast('Captured replay frame.', 'success'); });
+        document.getElementById('btn-rpl-rec-toggle')?.addEventListener('click', toggleReplayCapture);
+        document.getElementById('btn-rpl-play')?.addEventListener('click', startReplayPlayback);
+        document.getElementById('btn-rpl-pause')?.addEventListener('click', pauseReplayPlayback);
+        document.getElementById('btn-rpl-prev')?.addEventListener('click', () => stepReplay(-1));
+        document.getElementById('btn-rpl-next')?.addEventListener('click', () => stepReplay(1));
+        document.getElementById('rpl-speed-select')?.addEventListener('change', e => {
+          appState.foundation.replayPlaybackSpeed = Number(e.target.value) || 1;
+          if (replayPlaybackState === 'PLAYING') startReplayPlayback();
+        });
+        document.getElementById('rpl-scrubber-slider')?.addEventListener('input', e => {
+          clearReplayTimer();
+          replayPlaybackState = 'PAUSED';
+          scrubReplayToIndex(Number(e.target.value) || 0, true);
+        });
+        document.getElementById('btn-rpl-preview')?.addEventListener('click', previewSelectedReplayFrame);
+        document.getElementById('btn-rpl-restore')?.addEventListener('click', restoreSelectedReplayFrame);
+        document.getElementById('btn-rpl-bookmark-frame')?.addEventListener('click', bookmarkSelectedReplayFrame);
+        document.getElementById('btn-rpl-undo-restore')?.addEventListener('click', restorePreviousStateBeforeReplay);
+        document.getElementById('btn-rpl-exp-json')?.addEventListener('click', () => exportReplayBundle('json'));
+        document.getElementById('btn-rpl-exp-md')?.addEventListener('click', () => exportReplayBundle('md'));
+        document.getElementById('btn-rpl-copy')?.addEventListener('click', () => {
+          const frames = appState.foundation.replayFrames || [];
+          copyTextToClipboard(JSON.stringify({ release: RELEASE_TAG, totalFrames: frames.length, selectedIndex: appState.foundation.replaySelectedIndex || 0 }, null, 2), 'Session Replay Summary');
+        });
+        document.getElementById('rpl-diff-a')?.addEventListener('change', e => { appState.foundation.replayDiffAIndex = Number(e.target.value) || 0; renderReplayPanel(); });
+        document.getElementById('rpl-diff-b')?.addEventListener('change', e => { appState.foundation.replayDiffBIndex = Number(e.target.value); renderReplayPanel(); });
+
+        // Global Keyboard Shortcuts
+        window.addEventListener('keydown', e => {
+          if (listeningShortcutAction) {
+            e.preventDefault();
+            if (e.key === 'Escape') { listeningShortcutAction = null; renderShortcutHub(); return; }
+            const combo = formatKeyEventCombo(e);
+            if (combo) { const act = listeningShortcutAction; listeningShortcutAction = null; setCustomShortcut(act, combo); }
+            return;
+          }
+          const tag = (e.target && e.target.tagName) || '';
+          const isTyping = ['INPUT', 'TEXTAREA', 'SELECT'].includes(tag);
+          if (e.key === 'Escape' && cmdPaletteOpen) { e.preventDefault(); closeCommandPalette(); return; }
+          if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if (cmdPaletteOpen) closeCommandPalette(); else openCommandPalette(''); return; }
+          if (!isTyping && e.key === '/') { e.preventDefault(); openCommandPalette(''); return; }
+          if (isTyping) return;
+
+          const combo = formatKeyEventCombo(e);
+          Object.keys(DEFAULT_SHORTCUTS).forEach(actId => {
+            if (getEffectiveShortcut(actId) === combo) { e.preventDefault(); triggerShortcutAction(actId); }
+          });
+        });
+      }
+
+      function renderAll() {
+        runSchemaValidation(false);
+        evaluateAlertRulesEngine(false);
+        updateActivePinBanner();
+        updateTopSortColsBadge();
+        updateTopReplayBadge();
+        renderDrvPanel();
+        renderFleetPanel();
+        renderNpcPanel();
+        renderSpsPanel();
+        renderSchemaDiffPanel();
+        renderShortcutHub();
+        renderBookmarksPanel();
+        renderAlertsPanel();
+        renderScenarioPanel();
+        renderReplayPanel();
+        renderWorldPanel();
+        renderMediaPanel();
+        renderMobilePanel();
+        renderOpsPanel();
+      }
+
+      window.addEventListener('DOMContentLoaded', () => {
+        loadPersistedState();
+        initThreeViewport();
+        bindAllEvents();
+        switchTab(appState.foundation.activeTab || 'drv');
+        renderAll();
+        if (!(appState.foundation.replayFrames || []).length) {
+          captureReplayFrame('init');
+          renderReplayPanel();
+        }
+        setInterval(() => {
+          evaluateAlertRulesEngine(false);
+          updateWatchdogHealthStrip();
+          if (appState.foundation.replayCaptureEnabled && replayPlaybackState === 'IDLE') {
+            captureReplayFrame('tick');
+            if (appState.foundation.activeTab === 'rpl') renderReplayPanel();
+          }
+        }, 4500);
+        pingLocalGateway();
+      });
+    })();
+  </script>
+</body>
+</html>
 
