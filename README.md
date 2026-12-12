@@ -7109,3 +7109,176 @@ function render(){
   const cur = activeNpc();
   state.selectedId = cur.id;
   document.getElementById("npc-count-readout").
+    <!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#08101d">
+<title>QUEBEC WORLD V6 | Step 4 Live Supply-Stage Progress Prototype</title>
+<style>
+:root{--bg:#08101d;--panel:#101c31;--sub:#152540;--line:#253a5b;--text:#eef4ff;--muted:#9cb0cc;--sky:#38bdf8;--emerald:#34d399;--gold:#eab308}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 80% 0%,#1a3256 0,transparent 45%),var(--bg);color:var(--text);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}.wrap{max-width:1100px;margin:auto;padding:18px 18px 48px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:16px}
+.top h1{margin:0;font-size:21px}.pill{font-size:11px;font-family:monospace;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:#0c1627;color:#bae6fd}
+.stations{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.st{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px}
+.st.active{border-color:var(--emerald);box-shadow:0 0 0 1px rgba(52,211,153,.3)}
+.st small{display:block;font-family:monospace;color:var(--sky);font-size:11px}.st strong{display:block;font-size:14px;margin:2px 0}.st span{font-size:12px;color:var(--muted)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+.prog-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-family:monospace;font-size:12px}
+.bar-track{height:12px;border-radius:999px;background:#091220;border:1px solid var(--line);overflow:hidden;margin:10px 0 12px}
+.bar-fill{height:100%;width:25%;background:linear-gradient(90deg,var(--sky),var(--emerald));transition:width .25s ease}
+.stages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+.stage{border:1px solid var(--line);background:var(--sub);border-radius:10px;padding:8px 10px;font-size:12px}
+.stage.done{border-color:rgba(52,211,153,.45);background:rgba(52,211,153,.1)}
+.stage.curr{border-color:var(--sky);background:rgba(56,189,248,.14);font-weight:700}
+.canvas-box{position:relative;height:250px;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#070e1a}
+canvas{width:100%;height:100%;display:block}
+.controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.btn{border:1px solid var(--line);background:var(--sub);border-radius:10px;padding:8px 13px;font-size:12px}
+.btn.em{border-color:rgba(52,211,153,.5);background:rgba(52,211,153,.2);color:#d1fae5;font-weight:700}
+.btn.sky{border-color:rgba(56,189,248,.5);background:rgba(56,189,248,.18);color:#e0f2fe;font-weight:600}
+.meta{margin-top:10px;font-size:12px;color:var(--muted);font-family:monospace}
+@media(max-width:820px){.stations,.stages{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Supply Chain Stations · QBC_INTERNAL_DEMO</h1>
+      <div style="font-size:12px;color:var(--muted)">3D Supply Chain + Live Progress Bar Ready · settlement_disabled: true · zar_commercial_separated: true · Manual GitHub Commit Only</div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <span class="pill">Latest Receipt: QW-V6-MFGR-READY</span>
+      <span class="pill" id="rigReadout">Rigs: 2 · Cycles: 0</span>
+    </div>
+  </header>
+
+  <section class="stations" id="stationGrid"></section>
+
+  <section class="card">
+    <div class="prog-head">
+      <span id="pctLabel" style="color:#6ee7b7;font-weight:700">25% · STAGE 1/4</span>
+      <span id="stepLabel">Active Step: 1. BAT → TLS (battery_cells)</span>
+      <span id="cycleLabel">Cycles Completed: 0 · Rigs: 2</span>
+    </div>
+    <div class="bar-track"><div class="bar-fill" id="barFill"></div></div>
+
+    <div class="stages" id="stageList"></div>
+
+    <div class="canvas-box" style="margin-top:12px">
+      <canvas id="sceneCanvas"></canvas>
+    </div>
+
+    <div class="controls">
+      <button class="btn em" id="stepBtn" type="button">Step Exchange (+1)</button>
+      <button class="btn sky" id="cycleBtn" type="button">Run 4-Stage Cycle</button>
+      <button class="btn" id="resetCamBtn" type="button">Reset Camera</button>
+      <span style="font-size:12px;color:var(--muted);margin-left:auto">WASD / Arrows move rig · Step Exchange advances progress bar & animated supply packet</span>
+    </div>
+    <div class="meta" id="statusLine">Ready — Live supply-stage progress bar wired into scene.</div>
+  </section>
+</div>
+
+<script>
+const STATIONS = [
+  { code:"01-BATRD12", line:"BAT: 24 bat · 120,000 QBC", x:0.14, y:0.56 },
+  { code:"02-TLSRD14", line:"TLS: 20 tls · 120,000 QBC", x:0.38, y:0.34 },
+  { code:"03-PRTRD11", line:"PRT: 32 prt · 140,000 QBC", x:0.62, y:0.62 },
+  { code:"04-ASMRD16", line:"ASM: 2 rigs · 180,000 QBC", x:0.86, y:0.40 }
+];
+const STAGES = [
+  { step:1, label:"1. BAT → TLS", detail:"battery_cells", from:0, to:1 },
+  { step:2, label:"2. TLS → PRT", detail:"thermal_lattice_sets", from:1, to:2 },
+  { step:3, label:"3. PRT → ASM", detail:"power_rail_trays", from:2, to:3 },
+  { step:4, label:"4. ASM MINT", detail:"qbc_internal_demo_batch", from:3, to:3 }
+];
+
+let stageIdx = 0, cycles = 0, rigs = 2, packetT = 0, camOffset = { x:0, y:0 }, rigPos = { x:0.14, y:0.56 };
+const keys = {};
+
+const stationGrid = document.getElementById("stationGrid");
+const stageList = document.getElementById("stageList");
+const canvas = document.getElementById("sceneCanvas");
+const ctx = canvas.getContext("2d");
+
+function renderStations(){
+  const curStage = STAGES[stageIdx];
+  stationGrid.innerHTML = STATIONS.map((s,i)=>{
+    const active = i===curStage.from || i===curStage.to;
+    return `<div class="st ${active?"active":""}"><small>${s.code}</small><strong>${s.code.slice(3)}</strong><span>${s.line}</span></div>`;
+  }).join("");
+}
+
+function renderStages(){
+  stageList.innerHTML = STAGES.map((st,i)=>{
+    const cls = i < stageIdx ? "stage done" : i === stageIdx ? "stage curr" : "stage";
+    return `<div class="${cls}">${st.label}<br><span style="font-size:11px;opacity:.8">${st.detail}</span></div>`;
+  }).join("");
+}
+
+function renderProgress(){
+  const st = STAGES[stageIdx];
+  const pct = Math.round(((stageIdx + 1) / STAGES.length) * 100);
+  document.getElementById("pctLabel").textContent = `${pct}% · STAGE ${st.step}/4`;
+  document.getElementById("stepLabel").textContent = `Active Step: ${st.label} (${st.detail})`;
+  document.getElementById("cycleLabel").textContent = `Cycles Completed: ${cycles} · Rigs: ${rigs}`;
+  document.getElementById("rigReadout").textContent = `Rigs: ${rigs} · Cycles: ${cycles}`;
+  document.getElementById("barFill").style.width = `${pct}%`;
+  renderStations();
+  renderStages();
+}
+
+function advanceStep(){
+  packetT = 0;
+  if(stageIdx < STAGES.length - 1){
+    stageIdx += 1;
+  }else{
+    stageIdx = 0;
+    cycles += 1;
+  }
+  const targetStation = STATIONS[STAGES[stageIdx].to];
+  rigPos.x = targetStation.x;
+  rigPos.y = targetStation.y;
+  renderProgress();
+  document.getElementById("statusLine").textContent = `Advanced to Stage ${STAGES[stageIdx].step}/4 (${STAGES[stageIdx].label}) · Cycles: ${cycles} · QW-V6-MFGR-READY`;
+}
+
+function runCycle(){
+  const remaining = STAGES.length - stageIdx;
+  for(let i=0;i<remaining;i++) advanceStep();
+}
+
+function resize(){
+  const r = canvas.getBoundingClientRect();
+  canvas.width = Math.max(1, Math.floor(r.width * devicePixelRatio));
+  canvas.height = Math.max(1, Math.floor(r.height * devicePixelRatio));
+}
+
+function draw(){
+  resize();
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0,0,w,h);
+
+  // Subtle isometric-style grid
+  ctx.strokeStyle = "rgba(56,189,248,0.10)";
+  ctx.lineWidth = 1;
+  const step = 36 * devicePixelRatio;
+  for(let x=(camOffset.x%step);x<w;x+=step){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,h); ctx.stroke(); }
+  for(let y=(camOffset.y%step);y<h;y+=step){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(w,y); ctx.stroke(); }
+
+  const pts = STATIONS.map(s=>({ x:s.x*w + camOffset.x, y:s.y*h + camOffset.y, label:s.code }));
+  ctx.strokeStyle = "#38bdf8";
+  ctx.lineWidth = 2.5 * devicePixelRatio;
+  ctx.setLineDash([7*devicePixelRatio, 5*devicePixelRatio]);
+  ctx.beginPath();
+  pts.forEach((p,i)=> i===0 ? ctx.moveTo(p.x,p.y) : ctx.lineTo(p.x,p.y));
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Animated supply packet along current stage
+  const st = STAGES[stageIdx];
+  const pA = pts[st.from
