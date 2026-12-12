@@ -9752,4 +9752,2146 @@ async function handleMintReceipt({ playerId, receiptId, idempotencyKey }) {
     receiptId: rec.receipt_id,
     instanceId,
     vehicleId: rec.vehicle_id,
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quebec World V6 — Wardrobe, Body Types &amp; Store Demo</title>
+  <style>
+    :root {
+      --bg-dark: #0a0c10;
+      --panel-bg: rgba(16, 22, 34, 0.9);
+      --border-color: #1e293b;
+      --accent-blue: #38bdf8;
+      --accent-gold: #f59e0b;
+      --accent-green: #10b981;
+      --accent-red: #f87171;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --slot-bg: #131d31;
+    }
 
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      user-select: none;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      overflow: hidden;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    #canvas-container {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+    }
+
+    #wardrobe-interface {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      display: grid;
+      grid-template-columns: 345px 1fr 415px;
+      gap: 20px;
+      padding: 20px;
+      pointer-events: none;
+    }
+
+    .ui-panel {
+      background: var(--panel-bg);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 16px;
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.55);
+      max-height: calc(100vh - 40px);
+    }
+
+    h2 {
+      font-size: 0.95rem;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--accent-blue);
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mode-badge {
+      font-size: 0.64rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent-blue);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      letter-spacing: 0.4px;
+      white-space: nowrap;
+    }
+
+    .body-switcher {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 6px;
+    }
+
+    .body-btn {
+      background: var(--slot-bg);
+      border: 1px solid var(--border-color);
+      color: var(--text-muted);
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .body-btn.active {
+      background: var(--accent-blue);
+      color: #041019;
+      border-color: var(--accent-blue);
+    }
+
+    .wallet-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 9px 10px;
+    }
+
+    .wallet-stat {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .wallet-label {
+      font-size: 0.66rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .wallet-val {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--accent-gold);
+    }
+
+    .sandbox-controls {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .equipment-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .equip-slot {
+      background: var(--slot-bg);
+      border: 1px dashed #334155;
+      border-radius: 8px;
+      min-height: 64px;
+      padding: 7px 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .equip-slot.active {
+      border: 1px solid var(--accent-blue);
+      background: rgba(56, 189, 248, 0.12);
+    }
+
+    .equip-slot .slot-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.63rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .tint-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      display: inline-block;
+    }
+
+    .equip-slot .item-name {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-main);
+      line-height: 1.2;
+    }
+
+    .stats-container,
+    .gate-box,
+    .presets-box,
+    .color-picker-section {
+      background: rgba(0, 0, 0, 0.32);
+      border: 1px solid rgba(30, 41, 59, 0.85);
+      border-radius: 8px;
+      padding: 9px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.79rem;
+    }
+
+    .stat-value {
+      color: var(--accent-gold);
+      font-weight: 700;
+    }
+
+    .gate-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .gate-select {
+      flex: 1;
+      background: var(--slot-bg);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 0.74rem;
+      outline: none;
+    }
+
+    .gate-badge {
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .gate-badge.pass {
+      background: rgba(16, 185, 129, 0.16);
+      color: var(--accent-green);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+    }
+
+    .gate-badge.fail {
+      background: rgba(248, 113, 113, 0.16);
+      color: var(--accent-red);
+      border: 1px solid rgba(248, 113, 113, 0.4);
+    }
+
+    .gate-checks {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .gate-metric {
+      background: var(--slot-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      padding: 5px 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 0.67rem;
+    }
+
+    .gate-metric.met {
+      border-color: rgba(16, 185, 129, 0.45);
+    }
+
+    .gate-metric.unmet {
+      border-color: rgba(248, 113, 113, 0.45);
+    }
+
+    .gate-metric-title {
+      color: var(--text-muted);
+      font-size: 0.62rem;
+    }
+
+    .gate-metric-val {
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .gate-summary {
+      font-size: 0.71rem;
+      line-height: 1.25;
+    }
+
+    .gate-summary.pass {
+      color: var(--accent-green);
+    }
+
+    .gate-summary.fail {
+      color: var(--accent-red);
+    }
+
+    .preset-row-create {
+      display: flex;
+      gap: 6px;
+    }
+
+    .preset-input {
+      flex: 1;
+      background: var(--slot-bg);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 0.75rem;
+      user-select: text;
+      outline: none;
+    }
+
+    .preset-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      max-height: 84px;
+      overflow-y: auto;
+    }
+
+    .preset-chip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: var(--slot-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 0.74rem;
+    }
+
+    .preset-name {
+      flex: 1;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .preset-name:hover {
+      color: var(--accent-blue);
+    }
+
+    .filter-strip {
+      display: flex;
+      gap: 5px;
+      overflow-x: auto;
+      padding-bottom: 3px;
+    }
+
+    .tab-btn {
+      background: var(--slot-bg);
+      border: 1px solid var(--border-color);
+      color: var(--text-muted);
+      padding: 5px 9px;
+      border-radius: 6px;
+      font-size: 0.7rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .tab-btn.active {
+      background: var(--accent-blue);
+      color: #041019;
+      font-weight: 700;
+      border-color: var(--accent-blue);
+    }
+
+    .store-btn.active {
+      background: rgba(245, 158, 11, 0.2);
+      color: var(--accent-gold);
+      border-color: var(--accent-gold);
+      font-weight: 700;
+    }
+
+    .inventory-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-right: 4px;
+    }
+
+    .inventory-item {
+      background: var(--slot-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 9px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: border-color 0.16s;
+    }
+
+    .inventory-item:hover {
+      border-color: var(--accent-blue);
+    }
+
+    .inventory-item.equipped {
+      border-color: var(--accent-gold);
+    }
+
+    .inventory-item.locked {
+      opacity: 0.92;
+      border-style: dashed;
+    }
+
+    .item-info h4 {
+      font-size: 0.82rem;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .store-tag {
+      font-size: 0.61rem;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: rgba(148, 163, 184, 0.15);
+      color: var(--text-muted);
+    }
+
+    .fit-tag {
+      font-size: 0.6rem;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(56, 189, 248, 0.12);
+      color: var(--accent-blue);
+      text-transform: uppercase;
+    }
+
+    .item-info p {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .item-actions {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+      min-width: 84px;
+    }
+
+    .color-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    .color-options {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .color-swatch {
+      width: 25px;
+      height: 25px;
+      border-radius: 50%;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: transform 0.15s;
+    }
+
+    .color-swatch.selected {
+      border-color: #ffffff;
+      transform: scale(1.12);
+    }
+
+    .center-space {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      padding-bottom: 10px;
+    }
+
+    .status-toast {
+      background: rgba(16, 22, 34, 0.88);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      max-width: 100%;
+      text-align: center;
+    }
+
+    .action-bar {
+      pointer-events: auto;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .btn {
+      background: var(--accent-blue);
+      color: #041019;
+      border: none;
+      padding: 7px 14px;
+      border-radius: 7px;
+      font-weight: 700;
+      font-size: 0.75rem;
+      cursor: pointer;
+      transition: background-color 0.15s, transform 0.1s;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: #7dd3fc;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-unlock {
+      background: var(--accent-gold);
+      color: #09090b;
+    }
+
+    .btn-unlock:hover:not(:disabled) {
+      background: #fbbf24;
+    }
+
+    .btn-secondary {
+      background: transparent;
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .btn-mini {
+      padding: 4px 8px;
+      font-size: 0.67rem;
+      border-radius: 5px;
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <div id="wardrobe-interface">
+    <!-- Left Panel: Body Switcher, Wallet, 6 Slots, Stats, District Gate & Presets -->
+    <div class="ui-panel">
+      <h2>
+        Wardrobe &amp; Rig
+        <span class="mode-badge" id="loader-mode-badge">Procedural Fallback</span>
+      </h2>
+
+      <div class="body-switcher" role="group" aria-label="Body Type Switcher">
+        <button class="body-btn active" id="body-male-btn" type="button">Male Body</button>
+        <button class="body-btn" id="body-female-btn" type="button">Female Body</button>
+      </div>
+
+      <div class="wallet-bar">
+        <div class="wallet-stat">
+          <span class="wallet-label">Demo Balance</span>
+          <span class="wallet-val" id="demo-credits-val">1,200 QBC</span>
+        </div>
+        <div class="wallet-stat">
+          <span class="wallet-label">District Rep</span>
+          <span class="wallet-val" id="district-rep-val">+15%</span>
+        </div>
+      </div>
+
+      <div class="sandbox-controls">
+        <button class="btn btn-secondary btn-mini" id="add-credits-btn">+500 QBC</button>
+        <button class="btn btn-secondary btn-mini" id="add-rep-btn">+10% Rep</button>
+        <button class="btn btn-secondary btn-mini" id="reset-demo-btn">Reset Demo</button>
+      </div>
+
+      <div class="equipment-grid" id="equipment-grid"></div>
+
+      <div class="stats-container">
+        <div class="stat-row">
+          <span>Style Score</span>
+          <span class="stat-value" id="stat-style">0</span>
+        </div>
+        <div class="stat-row">
+          <span>Thermal Protection</span>
+          <span class="stat-value" id="stat-thermal">0</span>
+        </div>
+        <div class="stat-row">
+          <span>Outfit Rep Bonus</span>
+          <span class="stat-value" id="stat-rep">+0%</span>
+        </div>
+      </div>
+
+      <div class="gate-box">
+        <div class="gate-header">
+          <select id="district-selector" class="gate-select" aria-label="District Threshold Selector"></select>
+          <span id="gate-status-badge" class="gate-badge fail">Fail</span>
+        </div>
+        <div class="gate-checks" id="gate-checks"></div>
+        <p class="gate-summary fail" id="gate-summary"></p>
+      </div>
+
+      <div class="presets-box">
+        <div class="color-header">
+          <span>Apartment Presets</span>
+          <span id="preset-count">0</span>
+        </div>
+        <div class="preset-row-create">
+          <input
+            type="text"
+            id="preset-name-input"
+            class="preset-input"
+            placeholder="Preset name (e.g. Client Meeting)"
+            maxlength="28"
+          />
+          <button class="btn btn-mini" id="save-preset-btn">Save</button>
+        </div>
+        <div class="preset-list" id="preset-list"></div>
+      </div>
+    </div>
+
+    <!-- Center Viewport Controls -->
+    <div class="center-space">
+      <div class="status-toast" id="status-toast">Ready — Male Silhouette Active</div>
+      <div class="action-bar">
+        <button class="btn btn-secondary" id="reset-camera-btn">Reset View</button>
+        <button class="btn btn-secondary" id="unequip-slot-btn">Clear Active Slot</button>
+        <button class="btn btn-secondary" id="restore-equipped-btn">Restore Equipped</button>
+        <button class="btn" id="quick-save-btn">Quick Save Preset</button>
+      </div>
+    </div>
+
+    <!-- Right Panel: Store Filters, Slot Tabs, Catalog & Tint Controls -->
+    <div class="ui-panel">
+      <h2>Boutique &amp; Catalog</h2>
+
+      <div class="filter-strip" id="store-filters"></div>
+      <div class="filter-strip" id="category-tabs"></div>
+      <div class="inventory-list" id="inventory-list"></div>
+
+      <div class="color-picker-section">
+        <div class="color-header">
+          <span>Slot Tint (<span id="tint-slot-label">Top</span>)</span>
+          <span id="tint-hex-label">#FFFFFF</span>
+        </div>
+        <div class="color-options" id="color-options"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+    export const WARDROBE_SLOTS = {
+      HEADWEAR: 'Headwear',
+      TOP: 'Top',
+      OUTERWEAR: 'Outerwear',
+      PANTS: 'Pants',
+      FOOTWEAR: 'Footwear',
+      ACCESSORY: 'Accessory',
+    };
+
+    export const BODY_TYPES = {
+      MALE: 'male',
+      FEMALE: 'female',
+    };
+
+    export const DISTRICT_ENTRY_THRESHOLDS = {
+      sandton_financial: {
+        id: 'sandton_financial',
+        name: 'Sandton Financial Quarter',
+        minStyle: 65,
+        minThermal: 10,
+        minRep: 20,
+      },
+      nightlife_strip: {
+        id: 'nightlife_strip',
+        name: 'Nightlife District',
+        minStyle: 45,
+        minThermal: 0,
+        minRep: 5,
+      },
+      highland_ridge: {
+        id: 'highland_ridge',
+        name: 'Highland Ridge (Cool Evening)',
+        minStyle: 25,
+        minThermal: 35,
+        minRep: 0,
+      },
+    };
+
+    export function resolveGarmentVariant(item, bodyType = BODY_TYPES.MALE) {
+      if (!item) return null;
+      const variant = item.variants?.[bodyType] || item.variants?.unisex || null;
+      return {
+        url: variant?.url ?? item.url ?? null,
+        socketName: variant?.socketName ?? item.socketName ?? null,
+        hideBodyZones: variant?.hideBodyZones ?? item.hideBodyZones ?? [],
+        offset: variant?.offset ?? item.offset ?? {},
+        fallbackGeom: variant?.fallbackGeom ?? item.fallbackGeom ?? null,
+      };
+    }
+
+    export function computeOutfitStats(slotState, catalog) {
+      const byId = new Map(catalog.map((item) => [item.id, item]));
+      let style = 0;
+      let thermal = 0;
+      let rep = 0;
+
+      Object.values(slotState || {}).forEach((entry) => {
+        if (!entry || !entry.itemId) return;
+        const item = byId.get(entry.itemId);
+        if (!item) return;
+        style += item.style || 0;
+        thermal += item.thermal || 0;
+        rep += item.rep || 0;
+      });
+
+      return { style, thermal, rep };
+    }
+
+    export function evaluateDistrictEntry(stats, threshold) {
+      const minStyle = threshold.minStyle || 0;
+      const minThermal = threshold.minThermal || 0;
+      const minRep = threshold.minRep || 0;
+
+      const checks = [
+        {
+          stat: 'style',
+          label: 'Style',
+          current: stats.style,
+          required: minStyle,
+          met: stats.style >= minStyle,
+          deficit: Math.max(0, minStyle - stats.style),
+        },
+        {
+          stat: 'thermal',
+          label: 'Thermal',
+          current: stats.thermal,
+          required: minThermal,
+          met: stats.thermal >= minThermal,
+          deficit: Math.max(0, minThermal - stats.thermal),
+        },
+        {
+          stat: 'rep',
+          label: 'Outfit Rep',
+          current: stats.rep,
+          required: minRep,
+          met: stats.rep >= minRep,
+          deficit: Math.max(0, minRep - stats.rep),
+        },
+      ];
+
+      const missing = checks.filter((c) => !c.met);
+      const allowed = missing.length === 0;
+
+      const summary = allowed
+        ? `Entry approved for ${threshold.name}`
+        : `${threshold.name} needs: ${missing
+            .map((m) => `+${m.deficit}${m.stat === 'rep' ? '%' : ''} ${m.label}`)
+            .join(', ')}`;
+
+      return {
+        allowed,
+        districtName: threshold.name,
+        stats,
+        checks,
+        missing,
+        summary,
+      };
+    }
+
+    const STORE_THEMES = [
+      'All',
+      'Streetwear',
+      'Executive Atelier',
+      'Nightlife',
+      'Activewear',
+    ];
+
+    const PRESET_STORAGE_KEY = 'qw_v6_wardrobe_presets_v3';
+
+    const INITIAL_CATALOG = [
+      {
+        id: 'h1',
+        name: 'Cyber Visor v1',
+        slot: WARDROBE_SLOTS.HEADWEAR,
+        storeTheme: 'Nightlife',
+        bodyType: 'unisex',
+        tier: 2,
+        demoPrice: 350,
+        requiredRep: 10,
+        unlocked: false,
+        socketName: 'head_socket',
+        hideBodyZones: [],
+        style: 25,
+        thermal: 0,
+        rep: 5,
+        baseColor: 0x38bdf8,
+        fallbackGeom: 'visor',
+        variants: {
+          male: { url: '/assets/garments/male/prop_head_h1_visor.glb', socketName: 'head_socket', fallbackGeom: 'visor' },
+          female: { url: '/assets/garments/female/prop_head_h1_visor.glb', socketName: 'head_socket', fallbackGeom: 'visor' },
+        },
+      },
+      {
+        id: 'h2',
+        name: 'Streetwear Beanie',
+        slot: WARDROBE_SLOTS.HEADWEAR,
+        storeTheme: 'Streetwear',
+        bodyType: 'unisex',
+        tier: 1,
+        demoPrice: 120,
+        requiredRep: 0,
+        unlocked: true,
+        socketName: 'head_socket',
+        hideBodyZones: ['head_scalp'],
+        style: 12,
+        thermal: 15,
+        rep: 0,
+        baseColor: 0x475569,
+        fallbackGeom: 'beanie',
+        variants: {
+          male: { url: '/assets/garments/male/garment_head_h2_beanie.glb', socketName: 'head_socket', fallbackGeom: 'beanie' },
+          female: { url: '/assets/garments/female/garment_head_h2_beanie.glb', socketName: 'head_socket', fallbackGeom: 'beanie' },
+        },
+      },
+      {
+        id: 't1',
+        name: 'Fitted Tech Tee',
+        slot: WARDROBE_SLOTS.TOP,
+        storeTheme: 'Activewear',
+        bodyType: 'unisex',
+        tier: 1,
+        demoPrice: 0,
+        requiredRep: 0,
+        unlocked: true,
+        hideBodyZones: ['torso_front', 'torso_back', 'upper_arms'],
+        style: 15,
+        thermal: 5,
+        rep: 2,
+        baseColor: 0x334155,
+        fallbackGeom: 'top',
+        variants: {
+          male: { url: '/assets/garments/male/garment_top_t1_tee.glb', fallbackGeom: 'top' },
+          female: { url: '/assets/garments/female/garment_top_t1_tee.glb', fallbackGeom: 'top' },
+        },
+      },
+      {
+        id: 't2',
+        name: 'Executive Silk Shirt',
+        slot: WARDROBE_SLOTS.TOP,
+        storeTheme: 'Executive Atelier',
+        bodyType: 'unisex',
+        tier: 2,
+        demoPrice: 400,
+        requiredRep: 15,
+        unlocked: false,
+        hideBodyZones: ['torso_front', 'torso_back', 'upper_arms'],
+        style: 45,
+        thermal: 2,
+        rep: 15,
+        baseColor: 0xf8fafc,
+        fallbackGeom: 'top',
+        variants: {
+          male: { url: '/assets/garments/male/garment_top_t2_silk.glb', fallbackGeom: 'top' },
+          female: { url: '/assets/garments/female/garment_top_t2_silk.glb', fallbackGeom: 'top' },
+        },
+      },
+      {
+        id: 'o1',
+        name: 'Sandton Leather Trench',
+        slot: WARDROBE_SLOTS.OUTERWEAR,
+        storeTheme: 'Executive Atelier',
+        bodyType: 'unisex',
+        tier: 3,
+        demoPrice: 750,
+        requiredRep: 25,
+        unlocked: false,
+        hideBodyZones: ['torso_front', 'torso_back', 'upper_arms', 'legs_thighs'],
+        style: 60,
+        thermal: 30,
+        rep: 20,
+        baseColor: 0x5c4033,
+        fallbackGeom: 'outer',
+        variants: {
+          male: { url: '/assets/garments/male/garment_outer_o1_trench.glb', fallbackGeom: 'outer' },
+          female: { url: '/assets/garments/female/garment_outer_o1_trench.glb', fallbackGeom: 'outer' },
+        },
+      },
+      {
+        id: 'o2',
+        name: 'Neon Bomber Jacket',
+        slot: WARDROBE_SLOTS.OUTERWEAR,
+        storeTheme: 'Nightlife',
+        bodyType: 'unisex',
+        tier: 2,
+        demoPrice: 420,
+        requiredRep: 10,
+        unlocked: true,
+        hideBodyZones: ['torso_front', 'torso_back', 'upper_arms'],
+        style: 40,
+        thermal: 20,
+        rep: 5,
+        baseColor: 0xef4444,
+        fallbackGeom: 'outer',
+        variants: {
+          male: { url: '/assets/garments/male/garment_outer_o2_bomber.glb', fallbackGeom: 'outer' },
+          female: { url: '/assets/garments/female/garment_outer_o2_bomber.glb', fallbackGeom: 'outer' },
+        },
+      },
+      {
+        id: 'p1',
+        name: 'Tactical Cargo Pants',
+        slot: WARDROBE_SLOTS.PANTS,
+        storeTheme: 'Streetwear',
+        bodyType: 'unisex',
+        tier: 1,
+        demoPrice: 0,
+        requiredRep: 0,
+        unlocked: true,
+        hideBodyZones: ['legs_thighs', 'legs_calves'],
+        style: 20,
+        thermal: 10,
+        rep: 0,
+        baseColor: 0x1e293b,
+        fallbackGeom: 'pants',
+        variants: {
+          male: { url: '/assets/garments/male/garment_pants_p1_cargo.glb', fallbackGeom: 'pants' },
+          female: { url: '/assets/garments/female/garment_pants_p1_cargo.glb', fallbackGeom: 'pants' },
+        },
+      },
+      {
+        id: 'p2',
+        name: 'Tailored Trousers',
+        slot: WARDROBE_SLOTS.PANTS,
+        storeTheme: 'Executive Atelier',
+        bodyType: 'unisex',
+        tier: 2,
+        demoPrice: 380,
+        requiredRep: 15,
+        unlocked: false,
+        hideBodyZones: ['legs_thighs', 'legs_calves'],
+        style: 35,
+        thermal: 5,
+        rep: 12,
+        baseColor: 0x475569,
+        fallbackGeom: 'pants',
+        variants: {
+          male: { url: '/assets/garments/male/garment_pants_p2_tailored.glb', fallbackGeom: 'pants' },
+          female: { url: '/assets/garments/female/garment_pants_p2_tailored.glb', fallbackGeom: 'pants' },
+        },
+      },
+      {
+        id: 'f1',
+        name: 'High-Top Runners',
+        slot: WARDROBE_SLOTS.FOOTWEAR,
+        storeTheme: 'Activewear',
+        bodyType: 'unisex',
+        tier: 1,
+        demoPrice: 0,
+        requiredRep: 0,
+        unlocked: true,
+        hideBodyZones: ['feet'],
+        style: 20,
+        thermal: 5,
+        rep: 2,
+        baseColor: 0xe2e8f0,
+        fallbackGeom: 'shoes',
+        variants: {
+          male: { url: '/assets/garments/male/garment_foot_f1_runners.glb', fallbackGeom: 'shoes' },
+          female: { url: '/assets/garments/female/garment_foot_f1_runners.glb', fallbackGeom: 'shoes' },
+        },
+      },
+      {
+        id: 'f2',
+        name: 'Formal Oxford Shoes',
+        slot: WARDROBE_SLOTS.FOOTWEAR,
+        storeTheme: 'Executive Atelier',
+        bodyType: 'unisex',
+        tier: 2,
+        demoPrice: 320,
+        requiredRep: 10,
+        unlocked: false,
+        hideBodyZones: ['feet'],
+        style: 30,
+        thermal: 0,
+        rep: 10,
+        baseColor: 0x292524,
+        fallbackGeom: 'shoes',
+        variants: {
+          male: { url: '/assets/garments/male/garment_foot_f2_oxfords.glb', fallbackGeom: 'shoes' },
+          female: { url: '/assets/garments/female/garment_foot_f2_oxfords.glb', fallbackGeom: 'shoes' },
+        },
+      },
+      {
+        id: 'a1',
+        name: 'Gold QBC Pendant',
+        slot: WARDROBE_SLOTS.ACCESSORY,
+        storeTheme: 'Nightlife',
+        bodyType: 'unisex',
+        tier: 3,
+        demoPrice: 850,
+        requiredRep: 25,
+        unlocked: false,
+        socketName: 'chest_socket',
+        hideBodyZones: [],
+        style: 50,
+        thermal: 0,
+        rep: 25,
+        baseColor: 0xf59e0b,
+        fallbackGeom: 'pendant',
+        variants: {
+          male: { url: '/assets/garments/male/prop_acc_a1_pendant.glb', socketName: 'chest_socket', fallbackGeom: 'pendant' },
+          female: { url: '/assets/garments/female/prop_acc_a1_pendant.glb', socketName: 'chest_socket', fallbackGeom: 'pendant' },
+        },
+      },
+    ];
+
+    const TINT_SWATCHES = [
+      { label: 'Pure', hex: '#FFFFFF' },
+      { label: 'Sky', hex: '#38BDF8' },
+      { label: 'Cobalt', hex: '#3B82F6' },
+      { label: 'Crimson', hex: '#EF4444' },
+      { label: 'Emerald', hex: '#10B981' },
+      { label: 'Gold', hex: '#F59E0B' },
+    ];
+
+    export class ModularGarmentLoader {
+      constructor(options = {}) {
+        this.loader = options.loader || new GLTFLoader();
+        this.fallbackBuilder = options.fallbackBuilder || null;
+        this.onModeChange = options.onModeChange || null;
+        this.cache = new Map();
+        this.failedUrls = new Set();
+        this.baseRoot = null;
+        this.bodyType = BODY_TYPES.MALE;
+        this.baseSkeleton = null;
+        this.baseBones = new Map();
+        this.sockets = new Map();
+        this.bodyZoneTargets = new Map();
+        this.equippedSlots = new Map();
+        this._sharedHiddenMat = null;
+        this._usedFallback = false;
+      }
+
+      setBaseCharacter(baseRoot, bodyType = BODY_TYPES.MALE) {
+        this.clearAllSlots();
+        this.baseRoot = baseRoot;
+        this.bodyType = bodyType;
+        this.baseSkeleton = null;
+        this.baseBones.clear();
+        this.sockets.clear();
+        this.bodyZoneTargets.clear();
+
+        baseRoot.traverse((obj) => {
+          if (obj.isBone) this.baseBones.set(obj.name, obj);
+          if (obj.name && obj.name.endsWith('_socket')) this.sockets.set(obj.name, obj);
+          if (obj.isSkinnedMesh && obj.skeleton && !this.baseSkeleton) {
+            this.baseSkeleton = obj.skeleton;
+            obj.skeleton.bones.forEach((b) => this.baseBones.set(b.name, b));
+          }
+          if (obj.userData && obj.userData.bodyZone) {
+            this._registerBodyZoneTarget(obj.userData.bodyZone, obj);
+          }
+        });
+
+        if (!this.baseSkeleton && this.baseBones.size > 0) {
+          this.baseSkeleton = new THREE.Skeleton(Array.from(this.baseBones.values()));
+        }
+      }
+
+      _registerBodyZoneTarget(zone, obj) {
+        if (!this.bodyZoneTargets.has(zone)) this.bodyZoneTargets.set(zone, []);
+        const list = this.bodyZoneTargets.get(zone);
+        if (Array.isArray(obj.material)) {
+          obj.material.forEach((mat, idx) => {
+            if (mat && mat.userData && mat.userData.bodyZone === zone) {
+              list.push({ mesh: obj, materialIndex: idx, originalMaterial: mat });
+            }
+          });
+        } else {
+          list.push({ mesh: obj, materialIndex: null, originalMaterial: obj.material });
+        }
+      }
+
+      async loadAsset(url, item, resolvedVariant) {
+        if (!url || this.failedUrls.has(url)) {
+          return this._buildFallbackTemplate(item, resolvedVariant);
+        }
+        if (this.cache.has(url)) {
+          return this.cache.get(url);
+        }
+        try {
+          const gltf = await new Promise((resolve, reject) => {
+            this.loader.load(url, resolve, undefined, reject);
+          });
+          const template = gltf.scene || gltf.scenes[0];
+          this.cache.set(url, template);
+          return template;
+        } catch {
+          this.failedUrls.add(url);
+          if (!this._usedFallback) {
+            this._usedFallback = true;
+            if (this.onModeChange) this.onModeChange('Procedural Fallback');
+          }
+          return this._buildFallbackTemplate(item, resolvedVariant);
+        }
+      }
+
+      _buildFallbackTemplate(item, resolvedVariant) {
+        if (this.fallbackBuilder) {
+          return this.fallbackBuilder(item, this.bodyType, resolvedVariant);
+        }
+        const group = new THREE.Group();
+        const mesh = new THREE.Mesh(
+          new THREE.BoxGeometry(0.2, 0.2, 0.2),
+          new THREE.MeshStandardMaterial({ color: item?.baseColor || 0x38bdf8, roughness: 0.4 })
+        );
+        group.add(mesh);
+        return group;
+      }
+
+      async equipGarment(config) {
+        if (!this.baseRoot) {
+          throw new Error('ModularGarmentLoader: setBaseCharacter() must be called first.');
+        }
+
+        const {
+          slot,
+          item,
+          tintHex = '#FFFFFF',
+          socketName = null,
+          hideBodyZones = [],
+          offset = {},
+        } = config;
+
+        const resolved = resolveGarmentVariant(item, this.bodyType) || {};
+        const effectiveUrl = resolved.url ?? item.url ?? null;
+        const effectiveSocket = socketName ?? resolved.socketName ?? item.socketName ?? null;
+        const effectiveZones =
+          hideBodyZones.length > 0 ? hideBodyZones : resolved.hideBodyZones ?? item.hideBodyZones ?? [];
+        const effectiveOffset = { ...(resolved.offset || {}), ...offset };
+
+        this.unequipSlot(slot);
+
+        const template = await this.loadAsset(effectiveUrl, item, resolved);
+        const garmentRoot = this._instantiateGarment(template, {
+          slot,
+          socketName: effectiveSocket,
+          offset: effectiveOffset,
+        });
+        const disposables = [];
+        this._prepareMaterials(garmentRoot, disposables);
+
+        this.equippedSlots.set(slot, {
+          itemId: item.id,
+          rootObject: garmentRoot,
+          hideBodyZones: effectiveZones,
+          disposables,
+        });
+
+        this.applyTintToSlot(slot, tintHex);
+        this.recomputeHiddenBodyZones();
+        return garmentRoot;
+      }
+
+      _instantiateGarment(template, { slot, socketName, offset }) {
+        const clone = template.clone(true);
+        const container = new THREE.Group();
+        container.name = `equipped_${slot}`;
+
+        const skinnedMeshes = [];
+        const rigidMeshes = [];
+
+        clone.traverse((child) => {
+          if (child.isSkinnedMesh) skinnedMeshes.push(child);
+          else if (child.isMesh) rigidMeshes.push(child);
+        });
+
+        if (skinnedMeshes.length > 0 && this.baseSkeleton) {
+          skinnedMeshes.forEach((m) => {
+            m.bind(this.baseSkeleton, m.bindMatrix);
+            m.frustumCulled = false;
+            container.add(m);
+          });
+          this.baseRoot.add(container);
+        } else {
+          const anchor = this._resolveAnchor(socketName, slot);
+          rigidMeshes.forEach((m) => container.add(m));
+          anchor.add(container);
+        }
+
+        if (offset.position) container.position.set(...offset.position);
+        if (offset.rotation) container.rotation.set(...offset.rotation);
+        if (offset.scale) container.scale.set(...offset.scale);
+
+        return container;
+      }
+
+      _resolveAnchor(socketName, slot) {
+        if (socketName && this.sockets.has(socketName)) return this.sockets.get(socketName);
+
+        const defaultSockets = {
+          [WARDROBE_SLOTS.HEADWEAR]: 'head_socket',
+          [WARDROBE_SLOTS.ACCESSORY]: 'chest_socket',
+        };
+        const inferred = defaultSockets[slot];
+        if (inferred && this.sockets.has(inferred)) return this.sockets.get(inferred);
+
+        const fallbackBones = {
+          [WARDROBE_SLOTS.HEADWEAR]: 'Head',
+          [WARDROBE_SLOTS.TOP]: 'Spine2',
+          [WARDROBE_SLOTS.OUTERWEAR]: 'Spine2',
+          [WARDROBE_SLOTS.PANTS]: 'Hips',
+          [WARDROBE_SLOTS.FOOTWEAR]: 'Hips',
+          [WARDROBE_SLOTS.ACCESSORY]: 'Spine2',
+        };
+        return this.baseBones.get(fallbackBones[slot]) || this.baseRoot;
+      }
+
+      _prepareMaterials(root, disposables) {
+        root.traverse((obj) => {
+          if (!obj.isMesh || !obj.material) return;
+          const cloneOne = (mat) => {
+            const cloned = mat.clone();
+            if (cloned.color && !cloned.userData.baseColor) {
+              cloned.userData.baseColor = cloned.color.clone();
+            }
+            disposables.push(cloned);
+            return cloned;
+          };
+          obj.material = Array.isArray(obj.material)
+            ? obj.material.map(cloneOne)
+            : cloneOne(obj.material);
+        });
+      }
+
+      applyTintToSlot(slot, tintHex) {
+        const entry = this.equippedSlots.get(slot);
+        if (!entry) return;
+        const tintColor = new THREE.Color(tintHex);
+
+        entry.rootObject.traverse((obj) => {
+          if (!obj.isMesh || !obj.material) return;
+          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+          mats.forEach((mat) => {
+            if (!mat || !mat.color) return;
+            if (mat.userData && mat.userData.tintable === false) return;
+            const base = mat.userData.baseColor || mat.color;
+            mat.color.copy(base).multiply(tintColor);
+            mat.needsUpdate = true;
+          });
+        });
+      }
+
+      recomputeHiddenBodyZones() {
+        const zonesToHide = new Set();
+        this.equippedSlots.forEach((entry) => {
+          (entry.hideBodyZones || []).forEach((z) => zonesToHide.add(z));
+        });
+
+        this.bodyZoneTargets.forEach((targets, zone) => {
+          const hide = zonesToHide.has(zone);
+          targets.forEach(({ mesh, materialIndex, originalMaterial }) => {
+            if (materialIndex === null) {
+              mesh.visible = !hide;
+              return;
+            }
+            if (hide) {
+              if (!this._sharedHiddenMat) {
+                this._sharedHiddenMat = new THREE.MeshBasicMaterial({ visible: false });
+              }
+              mesh.material[materialIndex] = this._sharedHiddenMat;
+            } else {
+              mesh.material[materialIndex] = originalMaterial;
+            }
+          });
+        });
+      }
+
+      unequipSlot(slot) {
+        const entry = this.equippedSlots.get(slot);
+        if (!entry) return;
+        if (entry.rootObject.parent) {
+          entry.rootObject.parent.remove(entry.rootObject);
+        }
+        entry.disposables.forEach((m) => m.dispose());
+        this.equippedSlots.delete(slot);
+        this.recomputeHiddenBodyZones();
+      }
+
+      clearAllSlots() {
+        Array.from(this.equippedSlots.keys()).forEach((slot) => this.unequipSlot(slot));
+      }
+    }
+
+    export class WardrobeStoreBridge {
+      constructor({
+        catalog,
+        slotState,
+        onEquipItem,
+        onPreviewItem,
+        onStateChange,
+        initialCredits = 1200,
+        initialRep = 15,
+      }) {
+        this.catalog = catalog;
+        this.slotState = slotState;
+        this.onEquipItem = onEquipItem;
+        this.onPreviewItem = onPreviewItem;
+        this.onStateChange = onStateChange;
+
+        this.initialCredits = initialCredits;
+        this.initialRep = initialRep;
+        this.demoCredits = initialCredits;
+        this.districtRep = initialRep;
+        this.activeStoreFilter = 'All';
+      }
+
+      getFilteredCatalog(selectedSlot) {
+        return this.catalog.filter((item) => {
+          const matchesSlot = !selectedSlot || item.slot === selectedSlot;
+          const matchesStore =
+            this.activeStoreFilter === 'All' || item.storeTheme === this.activeStoreFilter;
+          return matchesSlot && matchesStore;
+        });
+      }
+
+      canUnlock(item) {
+        if (item.unlocked) return { ok: true, reason: 'Unlocked' };
+        const reqRep = item.requiredRep || 0;
+        const price = item.demoPrice || 0;
+
+        if (this.districtRep < reqRep) {
+          return { ok: false, reason: `Needs ${reqRep}% Rep` };
+        }
+        if (this.demoCredits < price) {
+          return { ok: false, reason: `Needs ${price} QBC` };
+        }
+        return { ok: true, reason: `Unlock (${price} QBC)` };
+      }
+
+      async unlockItem(itemId) {
+        const item = this.catalog.find((i) => i.id === itemId);
+        if (!item) return { success: false, message: 'Item not found' };
+        if (item.unlocked) return { success: true, message: `${item.name} already unlocked` };
+
+        const check = this.canUnlock(item);
+        if (!check.ok) {
+          return { success: false, message: `${item.name}: ${check.reason}` };
+        }
+
+        this.demoCredits -= item.demoPrice || 0;
+        item.unlocked = true;
+        if (this.onStateChange) this.onStateChange();
+        return { success: true, message: `Unlocked ${item.name}` };
+      }
+
+      async selectCatalogItem(item, { autoEquipUnlocked = true } = {}) {
+        if (!item.unlocked) {
+          if (this.onPreviewItem) {
+            await this.onPreviewItem(item);
+          }
+          return { action: 'preview', item };
+        }
+
+        if (autoEquipUnlocked && this.onEquipItem) {
+          await this.onEquipItem(item);
+          return { action: 'equipped', item };
+        }
+
+        return { action: 'selected', item };
+      }
+
+      addDemoProgress({ credits = 0, rep = 0 } = {}) {
+        this.demoCredits = Math.max(0, this.demoCredits + credits);
+        this.districtRep = Math.max(0, this.districtRep + rep);
+        if (this.onStateChange) this.onStateChange();
+      }
+
+      resetDemoProgress() {
+        this.demoCredits = this.initialCredits;
+        this.districtRep = this.initialRep;
+        this.activeStoreFilter = 'All';
+        if (this.onStateChange) this.onStateChange();
+      }
+    }
+
+    // --- THREE.JS MANNEQUINS (MALE & FEMALE SILHOUETTES + SOCKETS) ---
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0a0c10);
+    scene.fog = new THREE.FogExp2(0x0a0c10, 0.14);
+
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(0, 1.25, 3.2);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.minDistance = 1.4;
+    controls.maxDistance = 5.0;
+    controls.target.set(0, 1.0, 0);
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+    const keyLight = new THREE.DirectionalLight(0x38bdf8, 1.2);
+    keyLight.position.set(2, 3, 2);
+    scene.add(keyLight);
+    const fillLight = new THREE.DirectionalLight(0xf59e0b, 0.45);
+    fillLight.position.set(-2, 1.5, -2);
+    scene.add(fillLight);
+
+    scene.add(new THREE.GridHelper(10, 20, 0x38bdf8, 0x1e293b));
+
+    function createBodyMannequin(bodyType = BODY_TYPES.MALE) {
+      const isFemale = bodyType === BODY_TYPES.FEMALE;
+      const root = new THREE.Group();
+      root.name = `base_mannequin_${bodyType}`;
+
+      const skinMat = new THREE.MeshStandardMaterial({
+        color: isFemale ? 0x78889e : 0x64748b,
+        roughness: 0.52,
+      });
+
+      const headY = isFemale ? 1.58 : 1.65;
+      const headRadius = isFemale ? 0.11 : 0.12;
+      const head = new THREE.Mesh(new THREE.SphereGeometry(headRadius, 16, 16), skinMat);
+      head.position.set(0, headY, 0);
+      head.userData.bodyZone = 'head_scalp';
+
+      const torsoTop = isFemale ? 0.145 : 0.185;
+      const torsoBottom = isFemale ? 0.115 : 0.125;
+      const torsoHeight = isFemale ? 0.54 : 0.6;
+      const torsoY = isFemale ? 1.22 : 1.25;
+      const torso = new THREE.Mesh(
+        new THREE.CylinderGeometry(torsoTop, torsoBottom, torsoHeight, 16),
+        skinMat
+      );
+      torso.position.set(0, torsoY, 0);
+      torso.userData.bodyZone = 'torso_front';
+
+      const legSpread = isFemale ? 0.078 : 0.09;
+      const legRadiusTop = isFemale ? 0.055 : 0.062;
+      const legRadiusBot = isFemale ? 0.042 : 0.048;
+      const legHeight = isFemale ? 0.68 : 0.7;
+      const legY = legHeight * 0.5 + 0.25;
+
+      const legL = new THREE.Mesh(
+        new THREE.CylinderGeometry(legRadiusTop, legRadiusBot, legHeight, 16),
+        skinMat
+      );
+      legL.position.set(-legSpread, legY, 0);
+      legL.userData.bodyZone = 'legs_thighs';
+
+      const legR = legL.clone();
+      legR.position.set(legSpread, legY, 0);
+
+      const headSocket = new THREE.Object3D();
+      headSocket.name = 'head_socket';
+      headSocket.position.set(0, headY + 0.01, 0);
+
+      const chestSocket = new THREE.Object3D();
+      chestSocket.name = 'chest_socket';
+      chestSocket.position.set(0, torsoY + 0.14, torsoTop * 0.68);
+
+      root.add(head, torso, legL, legR, headSocket, chestSocket);
+      return root;
+    }
+
+    function buildProceduralGarmentFallback(item, bodyType, resolvedVariant) {
+      const isFemale = bodyType === BODY_TYPES.FEMALE;
+      const geomType = resolvedVariant?.fallbackGeom || item.fallbackGeom;
+      const group = new THREE.Group();
+      const mat = new THREE.MeshStandardMaterial({
+        color: item.baseColor || 0x38bdf8,
+        roughness: 0.35,
+        metalness: 0.1,
+      });
+
+      const torsoTop = isFemale ? 0.155 : 0.195;
+      const torsoBottom = isFemale ? 0.125 : 0.135;
+      const torsoHeight = isFemale ? 0.52 : 0.58;
+      const torsoY = isFemale ? 1.23 : 1.26;
+      const legSpread = isFemale ? 0.078 : 0.09;
+
+      let mesh;
+      switch (geomType) {
+        case 'visor':
+          mesh = new THREE.Mesh(
+            new THREE.BoxGeometry(isFemale ? 0.21 : 0.24, 0.055, 0.17),
+            mat
+          );
+          mesh.position.set(0, 0.015, isFemale ? 0.05 : 0.06);
+          break;
+        case 'beanie':
+          mesh = new THREE.Mesh(
+            new THREE.SphereGeometry(isFemale ? 0.12 : 0.13, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55),
+            mat
+          );
+          break;
+        case 'top':
+          mesh = new THREE.Mesh(
+            new THREE.CylinderGeometry(torsoTop, torsoBottom, torsoHeight, 16),
+            mat
+          );
+          mesh.position.set(0, torsoY, 0);
+          break;
+        case 'outer':
+          mesh = new THREE.Mesh(
+            new THREE.CylinderGeometry(torsoTop + 0.03, torsoBottom + 0.035, torsoHeight + 0.08, 16),
+            mat
+          );
+          mesh.position.set(0, torsoY - 0.03, 0);
+          break;
+        case 'pants': {
+          const g = new THREE.Group();
+          const pL = new THREE.Mesh(
+            new THREE.CylinderGeometry(isFemale ? 0.062 : 0.072, isFemale ? 0.05 : 0.058, 0.66, 16),
+            mat
+          );
+          pL.position.set(-legSpread, 0.59, 0);
+          const pR = pL.clone();
+          pR.position.set(legSpread, 0.59, 0);
+          g.add(pL, pR);
+          mesh = g;
+          break;
+        }
+        case 'shoes': {
+          const g = new THREE.Group();
+          const sL = new THREE.Mesh(
+            new THREE.BoxGeometry(isFemale ? 0.078 : 0.09, 0.075, isFemale ? 0.18 : 0.2),
+            mat
+          );
+          sL.position.set(-legSpread, 0.038, 0.03);
+          const sR = sL.clone();
+          sR.position.set(legSpread, 0.038, 0.03);
+          g.add(sL, sR);
+          mesh = g;
+          break;
+        }
+        case 'pendant':
+          mesh = new THREE.Mesh(
+            new THREE.TorusGeometry(isFemale ? 0.065 : 0.075, 0.011, 8, 24),
+            mat
+          );
+          mesh.position.set(0, -0.025, 0.015);
+          mesh.rotation.x = Math.PI / 3;
+          break;
+        default:
+          mesh = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.2), mat);
+      }
+
+      group.add(mesh);
+      return group;
+    }
+
+    const catalog = structuredClone(INITIAL_CATALOG);
+    let activeBodyType = BODY_TYPES.MALE;
+    let activeMannequin = createBodyMannequin(activeBodyType);
+    scene.add(activeMannequin);
+
+    const garmentLoader = new ModularGarmentLoader({
+      fallbackBuilder: buildProceduralGarmentFallback,
+      onModeChange: (label) => {
+        document.getElementById('loader-mode-badge').textContent = label;
+      },
+    });
+    garmentLoader.setBaseCharacter(activeMannequin, activeBodyType);
+
+    let selectedSlot = WARDROBE_SLOTS.TOP;
+    let selectedDistrictId = 'sandton_financial';
+    let previewingItem = null;
+
+    const slotState = {
+      [WARDROBE_SLOTS.HEADWEAR]: { itemId: null, tintHex: '#FFFFFF' },
+      [WARDROBE_SLOTS.TOP]: { itemId: 't1', tintHex: '#FFFFFF' },
+      [WARDROBE_SLOTS.OUTERWEAR]: { itemId: null, tintHex: '#FFFFFF' },
+      [WARDROBE_SLOTS.PANTS]: { itemId: 'p1', tintHex: '#FFFFFF' },
+      [WARDROBE_SLOTS.FOOTWEAR]: { itemId: 'f1', tintHex: '#FFFFFF' },
+      [WARDROBE_SLOTS.ACCESSORY]: { itemId: null, tintHex: '#FFFFFF' },
+    };
+
+    const DEFAULT_PRESETS = [
+      {
+        id: 'preset_street_day',
+        name: 'Streetwear Day',
+        bodyType: BODY_TYPES.MALE,
+        slots: {
+          [WARDROBE_SLOTS.HEADWEAR]: { itemId: 'h2', tintHex: '#38BDF8' },
+          [WARDROBE_SLOTS.TOP]: { itemId: 't1', tintHex: '#FFFFFF' },
+          [WARDROBE_SLOTS.OUTERWEAR]: { itemId: 'o2', tintHex: '#EF4444' },
+          [WARDROBE_SLOTS.PANTS]: { itemId: 'p1', tintHex: '#FFFFFF' },
+          [WARDROBE_SLOTS.FOOTWEAR]: { itemId: 'f1', tintHex: '#FFFFFF' },
+          [WARDROBE_SLOTS.ACCESSORY]: { itemId: null, tintHex: '#FFFFFF' },
+        },
+      },
+    ];
+
+    let presets = loadPresetsFromStorage();
+
+    function loadPresetsFromStorage() {
+      try {
+        const raw = localStorage.getItem(PRESET_STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_PRESETS);
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) && parsed.length > 0 ? parsed : structuredClone(DEFAULT_PRESETS);
+      } catch {
+        return structuredClone(DEFAULT_PRESETS);
+      }
+    }
+
+    function savePresetsToStorage() {
+      try {
+        localStorage.setItem(PRESET_STORAGE_KEY, JSON.stringify(presets));
+      } catch {
+        // Ignore storage errors in demo context
+      }
+    }
+
+    function setStatus(msg) {
+      document.getElementById('status-toast').textContent = msg;
+    }
+
+    function getItemById(id) {
+      return catalog.find((i) => i.id === id) || null;
+    }
+
+    async function switchBodyType(nextBodyType) {
+      if (nextBodyType === activeBodyType) return;
+      activeBodyType = nextBodyType;
+
+      if (activeMannequin.parent) {
+        activeMannequin.parent.remove(activeMannequin);
+      }
+
+      activeMannequin = createBodyMannequin(activeBodyType);
+      scene.add(activeMannequin);
+      garmentLoader.setBaseCharacter(activeMannequin, activeBodyType);
+
+      if (previewingItem) {
+        await garmentLoader.equipGarment({
+          slot: previewingItem.slot,
+          item: previewingItem,
+          tintHex: slotState[previewingItem.slot].tintHex,
+        });
+      }
+
+      for (const slot of Object.values(WARDROBE_SLOTS)) {
+        const currentId = slotState[slot].itemId;
+        if (!currentId) continue;
+        const item = getItemById(currentId);
+        if (!item) continue;
+        if (item.bodyType && item.bodyType !== 'unisex' && item.bodyType !== activeBodyType) {
+          slotState[slot].itemId = null;
+          continue;
+        }
+        await garmentLoader.equipGarment({
+          slot,
+          item,
+          tintHex: slotState[slot].tintHex,
+        });
+      }
+
+      const label = activeBodyType === BODY_TYPES.FEMALE ? 'Female' : 'Male';
+      setStatus(`Switched mannequin & sockets to ${label} silhouette`);
+      renderAllUI();
+    }
+
+    async function syncSlotToLoader(slot) {
+      const state = slotState[slot];
+      const item = getItemById(state.itemId);
+      if (!item) {
+        garmentLoader.unequipSlot(slot);
+        return;
+      }
+      await garmentLoader.equipGarment({
+        slot,
+        item,
+        tintHex: state.tintHex,
+      });
+    }
+
+    async function syncAllSlotsToLoader() {
+      previewingItem = null;
+      for (const slot of Object.values(WARDROBE_SLOTS)) {
+        await syncSlotToLoader(slot);
+      }
+    }
+
+    const storeBridge = new WardrobeStoreBridge({
+      catalog,
+      slotState,
+      onPreviewItem: async (item) => {
+        previewingItem = item;
+        await garmentLoader.equipGarment({
+          slot: item.slot,
+          item,
+          tintHex: slotState[item.slot].tintHex,
+        });
+        setStatus(`Previewing locked item: ${item.name} (${activeBodyType})`);
+        renderAllUI();
+      },
+      onEquipItem: async (item) => {
+        previewingItem = null;
+        const current = slotState[item.slot];
+        if (current.itemId === item.id) {
+          current.itemId = null;
+          garmentLoader.unequipSlot(item.slot);
+          setStatus(`Unequipped ${item.name}`);
+        } else {
+          current.itemId = item.id;
+          await syncSlotToLoader(item.slot);
+          setStatus(`Equipped ${item.name} on ${activeBodyType} rig`);
+        }
+        renderAllUI();
+      },
+      onStateChange: () => {
+        renderAllUI();
+      },
+    });
+
+    async function handleUnlockClick(event, item) {
+      event.stopPropagation();
+      const res = await storeBridge.unlockItem(item.id);
+      if (!res.success) {
+        setStatus(res.message);
+        return;
+      }
+      slotState[item.slot].itemId = item.id;
+      previewingItem = null;
+      await syncSlotToLoader(item.slot);
+      setStatus(`${res.message} — equipped to ${item.slot}`);
+      renderAllUI();
+    }
+
+    function applyTintToActiveSlot(hex) {
+      const state = slotState[selectedSlot];
+      state.tintHex = hex;
+      if ((previewingItem && previewingItem.slot === selectedSlot) || state.itemId) {
+        garmentLoader.applyTintToSlot(selectedSlot, hex);
+      }
+      setStatus(`Tinted ${selectedSlot} → ${hex}`);
+      renderAllUI();
+    }
+
+    function saveCurrentAsPreset(customName) {
+      const name = (customName || '').trim() || `Look #${presets.length + 1}`;
+      const snapshot = structuredClone(slotState);
+      const existingIdx = presets.findIndex((p) => p.name.toLowerCase() === name.toLowerCase());
+
+      if (existingIdx >= 0) {
+        presets[existingIdx].slots = snapshot;
+        presets[existingIdx].bodyType = activeBodyType;
+        setStatus(`Updated preset "${presets[existingIdx].name}"`);
+      } else {
+        presets.unshift({
+          id: `preset_${Date.now()}`,
+          name,
+          bodyType: activeBodyType,
+          slots: snapshot,
+        });
+        setStatus(`Saved preset "${name}"`);
+      }
+
+      savePresetsToStorage();
+      document.getElementById('preset-name-input').value = '';
+      renderPresets();
+    }
+
+    async function applyPreset(presetId) {
+      const preset = presets.find((p) => p.id === presetId);
+      if (!preset) return;
+
+      if (preset.bodyType && preset.bodyType !== activeBodyType) {
+        await switchBodyType(preset.bodyType);
+      }
+
+      for (const slot of Object.values(WARDROBE_SLOTS)) {
+        const incoming = preset.slots?.[slot] || { itemId: null, tintHex: '#FFFFFF' };
+        const candidate = getItemById(incoming.itemId);
+        slotState[slot] = {
+          itemId: candidate && candidate.unlocked ? candidate.id : null,
+          tintHex: incoming.tintHex || '#FFFFFF',
+        };
+      }
+
+      await syncAllSlotsToLoader();
+      setStatus(`Applied preset "${preset.name}"`);
+      renderAllUI();
+    }
+
+    function deletePreset(presetId) {
+      const target = presets.find((p) => p.id === presetId);
+      presets = presets.filter((p) => p.id !== presetId);
+      savePresetsToStorage();
+      if (target) setStatus(`Removed preset "${target.name}"`);
+      renderPresets();
+    }
+
+    function initDistrictSelector() {
+      const select = document.getElementById('district-selector');
+      select.innerHTML = '';
+      Object.values(DISTRICT_ENTRY_THRESHOLDS).forEach((district) => {
+        const opt = document.createElement('option');
+        opt.value = district.id;
+        opt.textContent = district.name;
+        select.appendChild(opt);
+      });
+      select.value = selectedDistrictId;
+      select.onchange = (e) => {
+        selectedDistrictId = e.target.value;
+        updateWalletStatsAndGate();
+      };
+    }
+
+    function updateWalletStatsAndGate() {
+      document.getElementById('body-male-btn').classList.toggle('active', activeBodyType === BODY_TYPES.MALE);
+      document.getElementById('body-female-btn').classList.toggle('active', activeBodyType === BODY_TYPES.FEMALE);
+
+      document.getElementById('demo-credits-val').textContent =
+        `${storeBridge.demoCredits.toLocaleString()} QBC`;
+      document.getElementById('district-rep-val').textContent = `+${storeBridge.districtRep}%`;
+
+      const stats = computeOutfitStats(slotState, catalog);
+      document.getElementById('stat-style').textContent = stats.style;
+      document.getElementById('stat-thermal').textContent = stats.thermal;
+      document.getElementById('stat-rep').textContent = `+${stats.rep}%`;
+
+      const threshold =
+        DISTRICT_ENTRY_THRESHOLDS[selectedDistrictId] ||
+        Object.values(DISTRICT_ENTRY_THRESHOLDS)[0];
+      const gate = evaluateDistrictEntry(stats, threshold);
+
+      const badge = document.getElementById('gate-status-badge');
+      badge.textContent = gate.allowed ? 'Pass' : 'Fail';
+      badge.className = `gate-badge ${gate.allowed ? 'pass' : 'fail'}`;
+
+      const checksContainer = document.getElementById('gate-checks');
+      checksContainer.innerHTML = '';
+      gate.checks.forEach((c) => {
+        const box = document.createElement('div');
+        box.className = `gate-metric ${c.met ? 'met' : 'unmet'}`;
+        const suffix = c.stat === 'rep' ? '%' : '';
+        box.innerHTML = `
+          <span class="gate-metric-title">${c.label}</span>
+          <span class="gate-metric-val">${c.current}${suffix} / ${c.required}${suffix}</span>
+        `;
+        checksContainer.appendChild(box);
+      });
+
+      const summaryEl = document.getElementById('gate-summary');
+      summaryEl.textContent = gate.summary;
+      summaryEl.className = `gate-summary ${gate.allowed ? 'pass' : 'fail'}`;
+    }
+
+    function renderEquipmentGrid() {
+      const grid = document.getElementById('equipment-grid');
+      grid.innerHTML = '';
+
+      Object.values(WARDROBE_SLOTS).forEach((slot) => {
+        const st = slotState[slot];
+        const item = getItemById(st.itemId);
+        const div = document.createElement('div');
+        div.className = `equip-slot ${selectedSlot === slot ? 'active' : ''}`;
+        div.onclick = () => {
+          selectedSlot = slot;
+          renderAllUI();
+        };
+
+        div.innerHTML = `
+          <div class="slot-top">
+            <span>${slot}</span>
+            <span class="tint-dot" style="background:${st.tintHex}" title="Tint ${st.tintHex}"></span>
+          </div>
+          <div class="item-name">${item ? item.name : 'Empty'}</div>
+        `;
+        grid.appendChild(div);
+      });
+    }
+
+    function renderStoreFilters() {
+      const strip = document.getElementById('store-filters');
+      strip.innerHTML = '';
+
+      STORE_THEMES.forEach((theme) => {
+        const btn = document.createElement('button');
+        btn.className = `tab-btn store-btn ${storeBridge.activeStoreFilter === theme ? 'active' : ''}`;
+        btn.textContent = theme === 'All' ? 'All Stores' : theme;
+        btn.onclick = () => {
+          storeBridge.activeStoreFilter = theme;
+          renderCatalogList();
+          renderStoreFilters();
+        };
+        strip.appendChild(btn);
+      });
+    }
+
+    function renderCategoryTabs() {
+      const tabs = document.getElementById('category-tabs');
+      tabs.innerHTML = '';
+
+      Object.values(WARDROBE_SLOTS).forEach((slot) => {
+        const btn = document.createElement('button');
+        btn.className = `tab-btn ${selectedSlot === slot ? 'active' : ''}`;
+        btn.textContent = slot;
+        btn.onclick = () => {
+          selectedSlot = slot;
+          renderAllUI();
+        };
+        tabs.appendChild(btn);
+      });
+    }
+
+    function renderCatalogList() {
+      const list = document.getElementById('inventory-list');
+      list.innerHTML = '';
+
+      const items = storeBridge.getFilteredCatalog(selectedSlot);
+      if (items.length === 0) {
+        list.innerHTML = `<p style="font-size:0.76rem;color:var(--text-muted);padding:8px;">No ${selectedSlot} items in ${storeBridge.activeStoreFilter}.</p>`;
+        return;
+      }
+
+      items.forEach((item) => {
+        const isEquipped = slotState[item.slot].itemId === item.id;
+        const unlockCheck = storeBridge.canUnlock(item);
+        const fitLabel = item.variants?.[activeBodyType]
+          ? `${activeBodyType} fit`
+          : item.bodyType || 'unisex';
+
+        const row = document.createElement('div');
+        row.className = `inventory-item ${isEquipped ? 'equipped' : ''} ${!item.unlocked ? 'locked' : ''}`;
+        row.onclick = () => storeBridge.selectCatalogItem(item);
+
+        const metaText = item.unlocked
+          ? `Style +${item.style} · Thermal +${item.thermal} · Rep +${item.rep}%`
+          : `${item.demoPrice} QBC · Req ${item.requiredRep}% Rep · Style +${item.style}`;
+
+        const actionBtn = item.unlocked
+          ? `<button class="btn btn-secondary btn-mini">${isEquipped ? 'Unequip' : 'Equip'}</button>`
+          : `<button class="btn btn-unlock btn-mini" ${unlockCheck.ok ? '' : 'disabled'}>${
+              unlockCheck.ok ? `Unlock (${item.demoPrice})` : unlockCheck.reason
+            }</button>`;
+
+        row.innerHTML = `
+          <div class="item-info">
+            <h4>
+              ${item.name}
+              <span class="store-tag">${item.storeTheme}</span>
+              <span class="fit-tag">${fitLabel}</span>
+            </h4>
+            <p>${metaText}</p>
+          </div>
+          <div class="item-actions">${actionBtn}</div>
+        `;
+
+        if (!item.unlocked) {
+          const btn = row.querySelector('button');
+          btn.onclick = (e) => handleUnlockClick(e, item);
+        }
+
+        list.appendChild(row);
+      });
+    }
+
+    function renderTintControls() {
+      const activeTint = slotState[selectedSlot].tintHex.toUpperCase();
+      document.getElementById('tint-slot-label').textContent = selectedSlot;
+      document.getElementById('tint-hex-label').textContent = activeTint;
+
+      const wrap = document.getElementById('color-options');
+      wrap.innerHTML = '';
+
+      TINT_SWATCHES.forEach((sw) => {
+        const el = document.createElement('div');
+        el.className = `color-swatch ${sw.hex.toUpperCase() === activeTint ? 'selected' : ''}`;
+        el.style.background = sw.hex;
+        el.title = `${sw.label} (${sw.hex})`;
+        el.onclick = () => applyTintToActiveSlot(sw.hex);
+        wrap.appendChild(el);
+      });
+    }
+
+    function renderPresets() {
+      const list = document.getElementById('preset-list');
+      document.getElementById('preset-count').textContent = String(presets.length);
+      list.innerHTML = '';
+
+      presets.forEach((p) => {
+        const chip = document.createElement('div');
+        chip.className = 'preset-chip';
+
+        const fitTag = p.bodyType ? ` (${p.bodyType[0].toUpperCase()})` : '';
+        const nameSpan = document.createElement('span');
+        nameSpan.className = 'preset-name';
+        nameSpan.textContent = `${p.name}${fitTag}`;
+        nameSpan.onclick = () => applyPreset(p.id);
+
+        const applyBtn = document.createElement('button');
+        applyBtn.className = 'btn btn-mini';
+        applyBtn.textContent = 'Load';
+        applyBtn.onclick = () => applyPreset(p.id);
+
+        const delBtn = document.createElement('button');
+        delBtn.className = 'btn btn-secondary btn-mini';
+        delBtn.textContent = '×';
+        delBtn.title = 'Delete preset';
+        delBtn.onclick = () => deletePreset(p.id);
+
+        chip.append(nameSpan, applyBtn, delBtn);
+        list.appendChild(chip);
+      });
+    }
+
+    function renderAllUI() {
+      renderEquipmentGrid();
+      renderStoreFilters();
+      renderCategoryTabs();
+      renderCatalogList();
+      renderTintControls();
+      renderPresets();
+      updateWalletStatsAndGate();
+    }
+
+    document.getElementById('body-male-btn').onclick = () => switchBodyType(BODY_TYPES.MALE);
+    document.getElementById('body-female-btn').onclick = () => switchBodyType(BODY_TYPES.FEMALE);
+
+    document.getElementById('add-credits-btn').onclick = () => {
+      storeBridge.addDemoProgress({ credits: 500 });
+      setStatus('Added +500 QBC demo balance');
+    };
+
+    document.getElementById('add-rep-btn').onclick = () => {
+      storeBridge.addDemoProgress({ rep: 10 });
+      setStatus('Increased District Rep by +10%');
+    };
+
+    document.getElementById('reset-demo-btn').onclick = async () => {
+      catalog.splice(0, catalog.length, ...structuredClone(INITIAL_CATALOG));
+      storeBridge.resetDemoProgress();
+      slotState[WARDROBE_SLOTS.HEADWEAR] = { itemId: null, tintHex: '#FFFFFF' };
+      slotState[WARDROBE_SLOTS.TOP] = { itemId: 't1', tintHex: '#FFFFFF' };
+      slotState[WARDROBE_SLOTS.OUTERWEAR] = { itemId: null, tintHex: '#FFFFFF' };
+      slotState[WARDROBE_SLOTS.PANTS] = { itemId: 'p1', tintHex: '#FFFFFF' };
+      slotState[WARDROBE_SLOTS.FOOTWEAR] = { itemId: 'f1', tintHex: '#FFFFFF' };
+      slotState[WARDROBE_SLOTS.ACCESSORY] = { itemId: null, tintHex: '#FFFFFF' };
+      await syncAllSlotsToLoader();
+      setStatus('Reset demo credits, reputation, and starter loadout');
+      renderAllUI();
+    };
+
+    document.getElementById('reset-camera-btn').onclick = () => {
+      camera.position.set(0, 1.25, 3.2);
+      controls.target.set(0, 1.0, 0);
+      controls.update();
+    };
+
+    document.getElementById('unequip-slot-btn').onclick = async () => {
+      previewingItem = null;
+      slotState[selectedSlot].itemId = null;
+      await syncSlotToLoader(selectedSlot);
+      setStatus(`Cleared ${selectedSlot}`);
+      renderAllUI();
+    };
+
+    document.getElementById('restore-equipped-btn').onclick = async () => {
+      await syncAllSlotsToLoader();
+      setStatus('Restored equipped wardrobe items');
+      renderAllUI();
+    };
+
+    document.getElementById('save-preset-btn').onclick = () => {
+      saveCurrentAsPreset(document.getElementById('preset-name-input').value);
+    };
+
+    document.getElementById('quick-save-btn').onclick = () => {
+      saveCurrentAsPreset(document.getElementById('preset-name-input').value);
+    };
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    initDistrictSelector();
+    await syncAllSlotsToLoader();
+    renderAllUI();
+    animate();
+  </script>
+</body>
+</html>
