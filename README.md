@@ -9127,4 +9127,122 @@ export function createNextStageTelemetryBridge({
     getTestReceipts: () => testReceipts.slice()
   };
 }
+  const VALID_RESEARCH_TRACKS = new Set([
+  'QW-V6-RD11', 'QW-V6-RD12', 'QW-V6-RD13',
+  'QW-V6-RD14', 'QW-V6-RD15', 'QW-V6-RD16',
+  'QW-V6-RD17', 'QW-V6-RD18', 'QW-V6-RD19'
+]);
+
+const DEFAULT_TEST_BAYS = [
+  { id: 'TST-TWR-01', x: 18, z: -28, radius: 6.5, track: 'QW-V6-RD17', speed: 175, thermal: 0.64, energy: -4.8, wear: 0.025, rust: 0.005 },
+  { id: 'TST-LAB-02', x: -24, z: -18, radius: 8.5, track: 'QW-V6-RD13', speed: 148, thermal: 0.72, energy: -5.5, wear: 0.035, rust: 0.010 },
+  { id: 'TST-HNG-03', x: 52, z: 18, radius: 11.5, track: 'QW-V6-RD18', speed: 190, thermal: 0.61, energy: -7.2, wear: 0.030, rust: 0.006 },
+  { id: 'TST-DOCK-04', x: -36, z: -8, radius: 8.5, track: 'QW-V6-RD11', speed: 68, thermal: 0.49, energy: 3.4, wear: 0.020, rust: 0.035 }
+];
+
+function clampNumber(val, min, max, fallback) {
+  const num = Number(val);
+  if (!Number.isFinite(num)) return fallback;
+  return Math.min(max, Math.max(min, num));
+}
+
+export function buildClampedMfgrReceipt(data = {}) {
+  const track = VALID_RESEARCH_TRACKS.has(data.track) ? data.track : 'QW-V6-RD13';
+  const suffix = Math.random().toString(36).slice(2, 10).toUpperCase();
+  return {
+    type: 'MFGR_RECEIPT_ISSUED',
+    receipt_id: `QW-V6-MFGR-${suffix}`,
+    vehicle_id: String(data.vehicleId || 'VEH-CAR-01'),
+    prototype_track: track,
+    platform: data.platform || 'web_lan',
+    ironState: {
+      ironUpgradeTier: Math.round(clampNumber(data.ironUpgradeTier, 0, 4, 1)),
+      addedIronMassKg: Number(clampNumber(data.addedIronMassKg, 0, 2500, 25).toFixed(2)),
+      wearAmount: Number(clampNumber(data.wearAmount, 0, 1, 0.1).toFixed(3)),
+      rustMaskStrength: Number(clampNumber(data.rustMaskStrength, 0, 1, 0.05).toFixed(3)),
+      energyStorageKwh: Number(clampNumber(data.energyStorageKwh, 0, 500, 18).toFixed(2))
+    },
+    accounting: {
+      unit: 'QBC_INTERNAL_DEMO',
+      settlement_disabled: true,
+      zar_commercial_separated: true
+    },
+    engineeringReviewRequired: true,
+    issuedAt: new Date().toISOString()
+  };
+}
+
+export function createBayReceiptSyncController({
+  gatewayUrl = '',
+  bays = DEFAULT_TEST_BAYS
+} = {}) {
+  const bayState = {
+    lastVehicleId: null,
+    activeInsideBayIds: new Set()
+  };
+
+  async function postEventToGateway(payload) {
+    if (typeof window.addItem === 'function') window.addItem(payload);
+    if (typeof window.inspectObject === 'function') window.inspectObject(payload);
+    if (!gatewayUrl) return null;
+
+    try {
+      const res = await fetch(`${gatewayUrl.replace(/\/$/, '')}/api/v1/world/events`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Idempotency-Key': `EVT-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
+        },
+        body: JSON.stringify(payload)
+      });
+      return res.ok ? await res.json().catch(() => ({ ok: true })) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function update(pos) {
+    const ctrl = window.simController;
+    if (!pos || !ctrl || !ctrl.possessedVehicleId) return null;
+
+    const vehId = ctrl.possessedVehicleId;
+    if (bayState.lastVehicleId !== vehId) {
+      bayState.lastVehicleId = vehId;
+      bayState.activeInsideBayIds.clear();
+    }
+
+    for (const bay of bays) {
+      const dist = Math.hypot((pos.x || 0) - bay.x, (pos.z || 0) - bay.z);
+      if (dist <= bay.radius) {
+        if (!bayState.activeInsideBayIds.has(bay.id)) {
+          bayState.activeInsideBayIds.add(bay.id);
+          if (typeof window.recordVehicleTestRun === 'function') {
+            const receipt = window.recordVehicleTestRun({
+              vehicleId: vehId,
+              facilityId: bay.id,
+              track: bay.track,
+              peakSpeedKmh: bay.speed,
+              thermalLoad: bay.thermal,
+              energyDeltaKwh: bay.energy,
+              wearDelta: bay.wear,
+              rustDelta: bay.rust,
+              qbcEvalFee: 50
+            });
+            postEventToGateway(receipt);
+            return receipt;
+          }
+        }
+      } else if (dist > bay.radius + 2.5) {
+        bayState.activeInsideBayIds.delete(bay.id);
+      }
+    }
+    return null;
+  }
+
+  return {
+    update,
+    postEventToGateway,
+    buildClampedMfgrReceipt
+  };
+}
 
