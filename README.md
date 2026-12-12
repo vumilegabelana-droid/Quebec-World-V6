@@ -3377,3 +3377,7 @@ export function buildHomeScreenPageGroups(blueprint = FOUNDER_MOBILE_HOME_BLUEPR
   }
   return Array.from(grouped.values());
 }
+<script type="module">
+  import { initQuebecWorldFounderHome } from "./quebec-world-founder-home-mount.js";
+  await initQuebecWorldFounderHome({ containerEl: document.body, registryUrl: "./qr-distribution-registry.json" });
+</script>
