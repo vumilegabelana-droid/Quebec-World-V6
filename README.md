@@ -8581,3 +8581,206 @@ render();
 </script>
 </body>
 </html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070e1a">
+<title>QUEBEC WORLD V6 | Step 15 — Founder Mobile 3D World (QW-DASH-008)</title>
+<style>
+:root{--bg:#070e1a;--panel:#0f1b2f;--sub:#152540;--line:#253a5d;--text:#eef4ff;--muted:#9cb0cc;--sky:#38bdf8;--emerald:#34d399;--gold:#eab308;--amber:#f59e0b}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 80% -5%,#193054 0,transparent 42%),var(--bg);color:var(--text);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,select{font:inherit;color:inherit}button{cursor:pointer}.wrap{max-width:1200px;margin:auto;padding:18px 18px 54px}
+.modebar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:#0a1424;border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-family:monospace;font-size:11px;color:#bae6fd;margin-bottom:14px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:14px}
+.top h1{margin:2px 0 0;font-size:24px;letter-spacing:-.02em}
+.subchips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.chip{font-size:11px;font-family:monospace;padding:4px 9px;border-radius:999px;border:1px solid var(--line);background:#0c1729;color:#cbd5e1}
+.btn{border:1px solid var(--line);background:var(--sub);border-radius:10px;padding:7px 11px;font-size:12px}
+.btn.sky{border-color:rgba(56,189,248,.45);background:rgba(56,189,248,.18);color:#e0f2fe;font-weight:600}
+.btn.em{border-color:rgba(52,211,153,.45);background:rgba(52,211,153,.2);color:#d1fae5;font-weight:700}
+.btn.gold{border-color:rgba(234,179,8,.5);background:rgba(234,179,8,.2);color:#fef08a;font-weight:700}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px}.kpi small{display:block;color:var(--muted);font-size:11px}.kpi b{display:block;font-family:monospace;font-size:16px;margin:2px 0}.kpi span{font-size:11px;color:var(--sky)}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:14px}.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:15px;min-width:0}
+.s7{grid-column:span 7}.s5{grid-column:span 5}.s12{grid-column:1/-1}.card h2{margin:0 0 8px;font-size:15px}
+.vp{position:relative;height:230px;border-radius:12px;border:1px solid var(--line);overflow:hidden;background:#060c17}
+.vp canvas{width:100%;height:100%;display:block}
+.vp-hud{position:absolute;top:8px;left:8px;right:8px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-family:monospace;font-size:10px;color:#cbd5e1;pointer-events:none}
+.crew-split{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.cbox{border:1px solid var(--line);background:#091221;border-radius:10px;padding:9px;font-size:11px}.cbox strong{display:block;font-family:monospace;font-size:13px;color:var(--emerald)}
+.log{max-height:145px;overflow:auto;font-family:monospace;font-size:11px;background:#091221;border:1px solid var(--line);border-radius:10px;padding:9px;margin-top:8px}
+@media(max-width:860px){.s7,.s5{grid-column:1/-1}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.crew-split{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="modebar">
+    <span>DATA-FREE TEST MODE · QW-DASH-008 / QW-INT-002</span>
+    <span id="lanPill">LAN: FALLBACK (192.168.1.x:8787)</span>
+    <span>v6.0.0-demo1 · MANUAL COMMIT ONLY</span>
+  </div>
+
+  <header class="top">
+    <div>
+      <div style="font-family:monospace;font-size:11px;color:var(--gold);letter-spacing:.12em">QUEBEC WORLD V6 · 3D PROTOTYPE</div>
+      <h1>Founder Mobile 3D World</h1>
+      <div class="subchips">
+        <span class="chip" id="worldChip">3D World</span>
+        <span class="chip">40 Crew &amp; 20 Depts</span>
+        <span class="chip">LAN &amp; Save/Load</span>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn em" id="despatchBtn" type="button">Despatch +1 Tick</button>
+      <button class="btn" id="refreshBtn" type="button">Refresh</button>
+    </div>
+  </header>
+
+  <section class="kpis">
+    <div class="kpi"><small>Tick / Clock</small><b id="kpiTick">T0 · 08:00</b><span id="kpiWeather">Clear · 1.0x</span></div>
+    <div class="kpi"><small>Blueprints</small><b id="kpiBp">0</b><span id="kpiBpSub">0 Ex · 0 Int</span></div>
+    <div class="kpi"><small>Stockpile</small><b id="kpiStock">W45 · S30</b><span id="kpiThreat">Threat 15%</span></div>
+    <div class="kpi"><small>Active Crew</small><b>40 NPCs</b><span>16A·12B·12F</span></div>
+  </section>
+
+  <div class="grid">
+    <section class="card s7">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+        <h2 style="margin:0">3D Viewport · Zero-Build Start</h2>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="btn" id="autoBtn" type="button">Auto: ON</button>
+          <button class="btn" id="camBtn" type="button">Cam: Orbit</button>
+          <button class="btn gold" id="lockBtn" type="button">Island Lock</button>
+          <button class="btn sky" id="syncLanBtn" type="button">Sync LAN</button>
+        </div>
+      </div>
+
+      <div class="vp">
+        <canvas id="vpCanvas"></canvas>
+        <div class="vp-hud">
+          <span id="hudLeft">ZONE_MAINCLEARING · ZONE_ISLANDSITE</span>
+          <span id="hudRight">0 Ex · 0 Int · Lock: ON</span>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
+        <button class="btn sky" data-place="Outpost" type="button">Outpost</button>
+        <button class="btn sky" data-place="Bridge" type="button">Bridge</button>
+        <button class="btn sky" data-place="StorageHall" type="button">StorageHall</button>
+        <button class="btn sky" data-place="FortificationWall" type="button">FortificationWall</button>
+        <button class="btn" data-zone="Zone_MainClearing" type="button">Zone_MainClearing</button>
+        <button class="btn" data-zone="Zone_IslandSite" type="button">Zone_IslandSite</button>
+      </div>
+    </section>
+
+    <section class="card s5">
+      <h2>Audit &amp; Simulation Log #811c9dc5</h2>
+      <div class="crew-split">
+        <div class="cbox"><strong>16 Fixed A</strong>Zone_MainClearing</div>
+        <div class="cbox"><strong>12 Fixed B</strong>Zone_IslandSite</div>
+        <div class="cbox"><strong>12 Flex</strong><span id="flexLabel">20s Cooldown</span></div>
+      </div>
+      <div style="font-size:11px;color:var(--muted);margin-top:10px">20 Faction Departments active · JSON Snapshot &amp; LAN Bridge (192.168.1.x:8787 offline fallback)</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+        <button class="btn em" id="saveJsonBtn" type="button">Save JSON</button>
+        <button class="btn" id="loadJsonBtn" type="button">Load JSON</button>
+      </div>
+      <div class="log" id="simLog"><div>[#811c9dc5 · T0] Zero-build start initialized · 40 NPCs &amp; 20 Depts ready.</div></div>
+    </section>
+  </div>
+</div>
+
+<script>
+const SNAP_KEY = "qw_v6_step15_snapshot_811c9dc5";
+let d = {
+  tick: 0,
+  wood: 45,
+  stone: 30,
+  threat: 15,
+  ex: 0,
+  intCount: 0,
+  auto: true,
+  camMode: "Orbit",
+  islandLocked: true,
+  activeZone: "Zone_MainClearing",
+  flexSec: 20,
+  logs: ["[#811c9dc5 · T0] Zero-build start initialized · 40 NPCs & 20 Depts ready."]
+};
+
+try { const s = JSON.parse(localStorage.getItem(SNAP_KEY)); if (s && typeof s.tick === "number") d = s; } catch (_) {}
+
+function pushLog(msg) {
+  d.logs.unshift(`[#811c9dc5 · T${d.tick}] ${msg}`);
+  d.logs = d.logs.slice(0, 25);
+}
+
+function render() {
+  const hh = String(Math.floor((8 * 60 + d.tick * 15) / 60) % 24).padStart(2, "0");
+  const mm = String((8 * 60 + d.tick * 15) % 60).padStart(2, "0");
+  document.getElementById("kpiTick").textContent = `T${d.tick} · ${hh}:${mm}`;
+  document.getElementById("kpiBp").textContent = String(d.ex + d.intCount);
+  document.getElementById("kpiBpSub").textContent = `${d.ex} Ex · ${d.intCount} Int`;
+  document.getElementById("kpiStock").textContent = `W${d.wood} · S${d.stone}`;
+  document.getElementById("kpiThreat").textContent = `Threat ${d.threat}%`;
+  document.getElementById("autoBtn").textContent = `Auto: ${d.auto ? "ON" : "OFF"}`;
+  document.getElementById("camBtn").textContent = `Cam: ${d.camMode}`;
+  document.getElementById("hudLeft").textContent = `${d.activeZone} · Cam: ${d.camMode}`;
+  document.getElementById("hudRight").textContent = `${d.ex} Ex · ${d.intCount} Int · Lock: ${d.islandLocked ? "ON" : "OFF"}`;
+  document.getElementById("flexLabel").textContent = `${d.flexSec}s Cooldown`;
+  document.getElementById("simLog").innerHTML = d.logs.map(x => `<div>${x}</div>`).join("");
+}
+
+document.querySelectorAll("[data-place]").forEach(b => {
+  b.onclick = () => {
+    if (d.activeZone === "Zone_IslandSite" && d.islandLocked) {
+      pushLog("Zone_IslandSite locked — toggle Island Lock to place on island.");
+      render();
+      return;
+    }
+    d.ex += 1;
+    if (d.ex % 2 === 0) d.intCount += 1;
+    d.wood = Math.max(0, d.wood - 4);
+    d.stone = Math.max(0, d.stone - 3);
+    pushLog(`Placed ${b.dataset.place} in ${d.activeZone}.`);
+    render();
+  };
+});
+
+document.querySelectorAll("[data-zone]").forEach(b => {
+  b.onclick = () => { d.activeZone = b.dataset.zone; pushLog(`Switched zone focus to ${d.activeZone}.`); render(); };
+});
+
+document.getElementById("lockBtn").onclick = () => { d.islandLocked = !d.islandLocked; pushLog(`Island Lock set to ${d.islandLocked ? "ON" : "OFF"}.`); render(); };
+document.getElementById("autoBtn").onclick = () => { d.auto = !d.auto; pushLog(`Auto-despatch set to ${d.auto ? "ON" : "OFF"}.`); render(); };
+document.getElementById("camBtn").onclick = () => { d.camMode = d.camMode === "Orbit" ? "Follow" : "Orbit"; render(); };
+document.getElementById("syncLanBtn").onclick = () => {
+  document.getElementById("lanPill").textContent = "LAN: FALLBACK (192.168.1.x:8787 synced)";
+  pushLog("LAN bridge check complete (offline fallback active).");
+  render();
+};
+document.getElementById("despatchBtn").onclick = () => {
+  d.tick += 1; d.wood += 5; d.stone += 4;
+  d.flexSec = d.flexSec <= 5 ? 20 : d.flexSec - 5;
+  pushLog("Despatched +1 tick across 40 crew (16A·12B·12F) & 20 Depts.");
+  render();
+};
+document.getElementById("refreshBtn").onclick = () => { render(); pushLog("Viewport & counters refreshed."); };
+document.getElementById("saveJsonBtn").onclick = () => { try { localStorage.setItem(SNAP_KEY, JSON.stringify(d)); pushLog("Saved JSON snapshot locally."); render(); } catch (_) {} };
+document.getElementById("loadJsonBtn").onclick = () => { try { const s = JSON.parse(localStorage.getItem(SNAP_KEY)); if (s) { d = s; pushLog("Loaded JSON snapshot from storage."); render(); } } catch (_) {} };
+
+const vc = document.getElementById("vpCanvas");
+const vctx = vc.getContext("2d");
+let t = 0;
+function drawVp() {
+  requestAnimationFrame(drawVp);
+  t += 0.02;
+  vc.width = vc.clientWidth || 600;
+  vc.height = vc.clientHeight || 230;
+  const w = vc.width, h = vc.height;
+  vctx.fillStyle = "#060d19";
+  vctx.fillRect(0, 0, w, h);
+
+  // Main clearing (left) & Island site (right)
+  vctx.fillStyle = "#12263d";
+  vctx.fillRect(w * 0.08, h * 0.
