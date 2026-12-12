@@ -5162,3 +5162,55 @@ export function createV6LayoutAndProfileHarness({
     }
   };
 }
+// Manual copy-paste ES module master test runner for Quebec World V6
+// Combines createV6SystemsTestHarness and createV6LayoutAndProfileHarness into a single
+// end-to-end smoke runner covering comms, energy grid, solar/WiFi mesh, supercomputer island,
+// 3D layout anchors, camera presets, profile customization & wardrobe/sandbox guardrails.
+// Entity: K2026244798 | Founder & Virtual Landlord: Vumile Vincent Gabelana | Mode: operating_demo
+
+import { createV6SystemsTestHarness } from "./v6-systems-test-harness.js";
+import { createV6LayoutAndProfileHarness } from "./v6-3d-layout-and-profile-harness.js";
+
+export function createV6MasterTestRunner({
+  containerEl = typeof document !== "undefined" ? document.body : null,
+  readOnlySandbox = false,
+  socket = null
+} = {}) {
+  const systemsHarness = createV6SystemsTestHarness({
+    containerEl,
+    readOnlySandbox,
+    socket
+  });
+
+  const layoutProfileHarness = createV6LayoutAndProfileHarness({
+    containerEl,
+    readOnlySandbox,
+    socket
+  });
+
+  function runAllSmokeChecks() {
+    const telemetryReport = systemsHarness.runTelemetrySmokeCheck();
+    const layoutProfileReport = layoutProfileHarness.runLayoutAndProfileSmokeCheck();
+
+    return {
+      ok: Boolean(telemetryReport?.ok && layoutProfileReport?.ok),
+      entity: "K2026244798",
+      releaseMode: "operating_demo",
+      liveLaunchEnabled: false,
+      readOnlySandbox,
+      timestamp: new Date().toISOString(),
+      telemetryReport,
+      layoutProfileReport
+    };
+  }
+
+  return {
+    systemsHarness,
+    layoutProfileHarness,
+    runAllSmokeChecks,
+    destroy() {
+      systemsHarness.destroy();
+      layoutProfileHarness.destroy();
+    }
+  };
+}
