@@ -12605,3 +12605,169 @@ export class QuebecPayGateway {
     };
   }
 }
+export class QuebecBankHudController {
+  constructor(connector, options = {}) {
+    this.connector = connector;
+    this.mineScene = options.mineScene || null;
+    this.selectedSite = null;
+    this.trackedAccounts = options.trackedAccounts || [
+      "PLAYER-01",
+      "SUP-GLD-01",
+      "REST-JHB-01",
+      "COURIER-BOT-01"
+    ];
+    this.fxPairs = options.fxPairs || [
+      ["QBC", "ZAR"],
+      ["USD", "ZAR"],
+      ["EUR", "ZAR"],
+      ["GBP", "ZAR"]
+    ];
+    this.chainVerifiedStatus = "UNVERIFIED";
+    this.lastActionMessage = "Ready • Non-settlement simulation active.";
+
+    this.testOrderConfig = options.testOrderConfig || {
+      buyerId: "PLAYER-01",
+      merchantId: "REST-JHB-01",
+      sku: "MEAL_PACK_01",
+      qty: 1,
+      unitPriceQbc: 75,
+      deliveryFeeQbc: 10,
+      courierId: "COURIER-BOT-01",
+      destination3D: { x: 28, y: 0, z: 18 }
+    };
+
+    this.mineRestockConfig = options.mineRestockConfig || {
+      nodeId: "MINE-JOZI-GOLD-01",
+      supplierId: "SUP-GLD-01",
+      merchantId: "REST-JHB-01",
+      sku: "MEAL_PACK_01",
+      requestedUnits: 10,
+      quoteCurrency: "ZAR"
+    };
+
+    this.activeHolderId = options.activeHolderId || "PLAYER-01";
+    this._bindEvents();
+    if (this.mineScene) {
+      this.attachMineScene(this.mineScene);
+    }
+  }
+
+  attachMineScene(mineScene) {
+    this.mineScene = mineScene;
+    const prevSelect = mineScene.onSelectMine;
+    const prevExtracted = mineScene.onMineExtracted;
+
+    mineScene.onSelectMine = (site, nodeState) => {
+      this.setSelectedMine(site, nodeState);
+      if (typeof prevSelect === "function") prevSelect(site, nodeState);
+    };
+
+    mineScene.onMineExtracted = (site, res) => {
+      this.setSelectedMine(site, this.connector?.mining?.nodes?.get(site.nodeId));
+      this._setStatus(
+        `Mined ${res.mineResult.refinedUnits} ${site.commodityId} at ${site.siteName} • Restocked ${res.newStockLevel ?? "node"}`
+      );
+      if (typeof prevExtracted === "function") prevExtracted(site, res);
+    };
+
+    this.render();
+  }
+
+  setSelectedMine(site, nodeState = null) {
+    this.selectedSite = site || null;
+    if (site) {
+      const state = nodeState || this.connector?.mining?.nodes?.get(site.nodeId);
+      const rem = state ? Number(state.reserveUnits).toFixed(1) : site.reserveUnits;
+      this._setStatus(
+        `Selected ${site.nodeId} (${site.district} • ${site.commodityId}) — Reserve: ${rem}`
+      );
+    } else {
+      this.render();
+    }
+  }
+
+  _bindEvents() {
+    const mineSelectedBtn = document.getElementById("qbc-btn-mine-selected");
+    if (mineSelectedBtn) {
+      mineSelectedBtn.addEventListener("click", () => {
+        try {
+          if (!this.selectedSite) {
+            this._setStatus("Select a 3D mine node in the viewport first.");
+            return;
+          }
+          if (!this.mineScene) {
+            this._setStatus("3D mining scene manager is not attached.");
+            return;
+          }
+
+          const res = this.mineScene.triggerPlayerMineAction(this.selectedSite.nodeId, {
+            actorId: this.activeHolderId,
+            merchantId: this.selectedSite.defaultMerchantId,
+            sku: this.selectedSite.defaultSku,
+            requestedUnits: 15,
+            equipmentEfficiency: 1.0,
+            jurisdiction: "ZA",
+            quoteCurrency: "ZAR",
+            playerTaxRate: 0.15
+          });
+
+          const state = this.connector?.mining?.nodes?.get(this.selectedSite.nodeId);
+          const rem = state ? Number(state.reserveUnits).toFixed(1) : "—";
+          this._setStatus(
+            `Extracted ${res.mineResult.refinedUnits} ${this.selectedSite.commodityId} -> ${this.selectedSite.defaultMerchantId} (${this.selectedSite.defaultSku}) • Rem: ${rem}`
+          );
+        } catch (err) {
+          this._setStatus(`Mine node error: ${err.message}`);
+        }
+      });
+    }
+
+    // Keep existing Place Test Order, Advance Delivery Tick, Step Market Cycle, Mine & Restock, Verify Chain handlers here
+  }
+
+  renderSelectedMineCard() {
+    const cardEl = document.getElementById("qbc-hud-selected-mine");
+    const btnEl = document.getElementById("qbc-btn-mine-selected");
+
+    if (!this.selectedSite) {
+      if (btnEl) btnEl.disabled = true;
+      if (cardEl) {
+        cardEl.innerHTML = `
+          <div style="color:#94a3b8;">Selected 3D Mine Site: <strong style="color:#f8fafc;">None</strong></div>
+          <div class="qbc-hud-mono" style="color:#94a3b8; margin-top:2px;">
+            Click any of the 10 district mine landmarks in the 3D scene.
+          </div>`;
+      }
+      return;
+    }
+
+    if (btnEl) {
+      btnEl.disabled = false;
+      btnEl.textContent = `Mine Selected 3D Node (${this.selectedSite.commodityId})`;
+    }
+
+    const state = this.connector?.mining?.nodes?.get(this.selectedSite.nodeId);
+    const remaining = state ? Number(state.reserveUnits).toFixed(1) : this.selectedSite.reserveUnits;
+    const gradePct = Math.round((state?.oreGrade ?? this.selectedSite.oreGrade) * 100);
+
+    if (cardEl) {
+      cardEl.innerHTML = `
+        <div class="qbc-hud-row" style="padding:0 0 2px 0;">
+          <strong style="color:#38bdf8;">${this.selectedSite.nodeId}</strong>
+          <span class="qbc-hud-mono">${this.selectedSite.district}</span>
+        </div>
+        <div class="qbc-hud-row" style="padding:0; font-size:11px; color:#cbd5e1;">
+          <span>Commodity: <strong>${this.selectedSite.commodityId}</strong> (Grade ${gradePct}%)</span>
+          <span class="qbc-hud-mono">Reserve: ${remaining}</span>
+        </div>
+        <div class="qbc-hud-mono" style="color:#94a3b8; margin-top:2px;">
+          Restocks: ${this.selectedSite.defaultMerchantId} [${this.selectedSite.defaultSku}]
+        </div>`;
+    }
+  }
+
+  render() {
+    this.renderSelectedMineCard();
+    // ...existing render logic for status, entity, balances, FX, tax buckets, deliveries, and FNV-1a chain...
+  }
+}
