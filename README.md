@@ -8075,3 +8075,170 @@ label{display:block;font-size:12px;color:var(--muted);margin-top:10px}input[type
 
       <div class="kv">
         <div class="box"><small>OceanSort AI-01
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070e1a">
+<title>QUEBEC WORLD V6 | Step 12 — TRL/BRL/MRL Matrix, Learner-01 Sandbox & FNV-1a Log</title>
+<style>
+:root{--bg:#070e1a;--panel:#0f1b2f;--sub:#152540;--line:#253a5d;--text:#eef4ff;--muted:#9cb0cc;--sky:#38bdf8;--emerald:#34d399;--gold:#eab308}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 85% -5%,#193054 0,transparent 42%),var(--bg);color:var(--text);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,select,input{font:inherit;color:inherit}button{cursor:pointer}.wrap{max-width:1180px;margin:auto;padding:18px 18px 54px}
+.banner{border:1px solid rgba(56,189,248,.35);background:rgba(56,189,248,.1);color:#bae6fd;border-radius:12px;padding:9px 13px;font-size:12px;margin-bottom:16px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:16px}
+.top h1{margin:0;font-size:21px}.pill{font-size:11px;font-family:monospace;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:#0b1526;color:#cbd5e1}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:14px}.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;min-width:0}
+.s6{grid-column:span 6}.s12{grid-column:1/-1}.card h2{margin:0 0 8px;font-size:15px}
+.bars{display:grid;gap:10px;margin-top:10px}
+.bar-row{background:var(--sub);border:1px solid var(--line);border-radius:10px;padding:9px 11px}
+.bar-top{display:flex;justify-content:space-between;font-family:monospace;font-size:12px;margin-bottom:5px}
+.track{height:8px;border-radius:999px;background:#091221;overflow:hidden}.fill{height:100%;background:linear-gradient(90deg,var(--sky),var(--emerald));transition:width .25s}
+.stages4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px}
+.st4{border:1px solid var(--line);background:#091221;border-radius:8px;padding:7px;font-size:11px}.st4.active{border-color:var(--gold);background:rgba(234,179,8,.14);color:#fef08a;font-weight:700}
+.btn{border:1px solid var(--line);background:var(--sub);border-radius:10px;padding:7px 11px;font-size:12px}
+.btn.sky{border-color:rgba(56,189,248,.45);background:rgba(56,189,248,.18);color:#e0f2fe;font-weight:600}
+.btn.gold{border-color:rgba(234,179,8,.5);background:rgba(234,179,8,.2);color:#fef08a;font-weight:700}
+.audit-box{margin-top:10px;border:1px solid var(--line);background:#091221;border-radius:10px;padding:10px;font-family:monospace;font-size:11px;max-height:130px;overflow:auto}
+@media(max-width:860px){.s6{grid-column:1/-1}.stages4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="banner">operating_demo: true · live_release: false · readOnlyVault: true · readOnlyBaseScene: true · Learner-01 Zero-PII Sandbox · Manual GitHub Commit Only</div>
+  <header class="top">
+    <div>
+      <h1>TRL / BRL / MRL Readiness, Learner Sandbox & Audit Chain</h1>
+      <div style="font-size:12px;color:var(--muted)">Step 12 Prototype · v6.0.0-demo1 Baseline · 4-Stage Research Flow · Chained FNV-1a Genesis 811c9dc5</div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <span class="pill" id="fnvPill">FNV-1a: 811c9dc5</span>
+      <span class="pill">Entity: K2026244798</span>
+    </div>
+  </header>
+
+  <div class="grid">
+    <section class="card s6">
+      <h2>Readiness Matrix (TRL / BRL / MRL Scale 1–9)</h2>
+      <div style="font-size:12px;color:var(--muted)">Baseline v6.0.0-demo1 at TRL 4–5 / BRL 4–5 / MRL 4–5; advance milestones as verification logs complete.</div>
+      <div class="bars">
+        <div class="bar-row">
+          <div class="bar-top"><span>TRL (Technology)</span><strong id="trlVal">5 / 9</strong></div>
+          <div class="track"><div class="fill" id="trlBar" style="width:55%"></div></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-top"><span>BRL (Business)</span><strong id="brlVal">5 / 9</strong></div>
+          <div class="track"><div class="fill" id="brlBar" style="width:55%"></div></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-top"><span>MRL (Market / Pilot)</span><strong id="mrlVal">4 / 9</strong></div>
+          <div class="track"><div class="fill" id="mrlBar" style="width:44%"></div></div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+        <button class="btn sky" id="bumpReadinessBtn" type="button">Record Verification Gate (+1)</button>
+        <button class="btn" id="resetReadinessBtn" type="button">Reset to Demo1 Baseline</button>
+      </div>
+    </section>
+
+    <section class="card s6">
+      <h2>Learner-01 Read-Only Sandbox (4-Stage Flow)</h2>
+      <select id="topicSelect" style="width:100%;padding:7px 9px;border-radius:10px;background:#091221;border:1px solid var(--line);font-size:12px">
+        <option>Agriculture & Drip-Pulse Trials (1,400 ppm TDS Ref)</option>
+        <option>Structural CEB & Solar Frame Testing</option>
+        <option>Marine Waste & River Boom Telemetry</option>
+        <option>Renewable Microgrid & Battery 29 Storage</option>
+      </select>
+      <div class="stages4" id="flow4">
+        <div class="st4 active">1. input_hypothesis</div>
+        <div class="st4">2. process_simulation</div>
+        <div class="st4">3. measured_output</div>
+        <div class="st4">4. real_world_takeaway</div>
+      </div>
+      <p id="flowDesc" style="font-size:12px;color:var(--muted);margin:10px 0 0">Stage 1 (input_hypothesis): Define controlled parameters under read-only vault rules without mutating base scene state.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+        <button class="btn gold" id="nextFlowBtn" type="button">Advance Research Stage</button>
+      </div>
+    </section>
+
+    <section class="card s12">
+      <h2>Deterministic FNV-1a Audit Log (Genesis 811c9dc5)</h2>
+      <div class="audit-box" id="auditLog"></div>
+    </section>
+  </div>
+</div>
+
+<script>
+const FLOW_STAGES = [
+  { key:"input_hypothesis", desc:"Stage 1 (input_hypothesis): Define controlled parameters under read-only vault rules without mutating base scene state." },
+  { key:"process_simulation", desc:"Stage 2 (process_simulation): Run local browser simulation with reserve buffer and thermal safety guards active." },
+  { key:"measured_output", desc:"Stage 3 (measured_output): Capture deterministic metrics and zero-PII Learner-01 sandbox telemetry." },
+  { key:"real_world_takeaway", desc:"Stage 4 (real_world_takeaway): Document lab/TVET validation notes for manual review prior to physical trials." }
+];
+
+let trl = 5, brl = 5, mrl = 4, flowIdx = 0, fnvHash = 0x811c9dc5;
+const entries = ["[GENESIS] 811c9dc5 · v6.0.0-demo1 read-only baseline initialized"];
+
+function fnv1aStep(str){
+  let h = fnvHash >>> 0;
+  for(let i = 0; i < str.length; i++){
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  fnvHash = h;
+  return h.toString(16).padStart(8, "0");
+}
+
+function renderReadiness(){
+  document.getElementById("trlVal").textContent = `${trl} / 9`;
+  document.getElementById("brlVal").textContent = `${brl} / 9`;
+  document.getElementById("mrlVal").textContent = `${mrl} / 9`;
+  document.getElementById("trlBar").style.width = `${Math.round((trl/9)*100)}%`;
+  document.getElementById("brlBar").style.width = `${Math.round((brl/9)*100)}%`;
+  document.getElementById("mrlBar").style.width = `${Math.round((mrl/9)*100)}%`;
+}
+
+function renderFlow(){
+  const els = document.querySelectorAll("#flow4 .st4");
+  els.forEach((el, i) => el.classList.toggle("active", i === flowIdx));
+  document.getElementById("flowDesc").textContent = FLOW_STAGES[flowIdx].desc;
+}
+
+function renderAudit(){
+  const hex = (fnvHash >>> 0).toString(16).padStart(8, "0");
+  document.getElementById("fnvPill").textContent = `FNV-1a: ${hex}`;
+  document.getElementById("auditLog").innerHTML = entries.slice(0, 12).map(e => `<div>${e}</div>`).join("");
+}
+
+document.getElementById("bumpReadinessBtn").onclick = () => {
+  trl = Math.min(9, trl + 1);
+  brl = Math.min(9, brl + (trl % 2 === 0 ? 1 : 0));
+  mrl = Math.min(9, mrl + (trl % 3 === 0 ? 1 : 0));
+  const digest = fnv1aStep(`READINESS:${trl}:${brl}:${mrl}`);
+  entries.unshift(`[${digest}] TRL ${trl}/9 · BRL ${brl}/9 · MRL ${mrl}/9 recorded (demo1)`);
+  renderReadiness(); renderAudit();
+};
+
+document.getElementById("resetReadinessBtn").onclick = () => {
+  trl = 5; brl = 5; mrl = 4;
+  const digest = fnv1aStep("RESET_BASELINE");
+  entries.unshift(`[${digest}] Reset to TRL 5 / BRL 5 / MRL 4 baseline`);
+  renderReadiness(); renderAudit();
+};
+
+document.getElementById("nextFlowBtn").onclick = () => {
+  flowIdx = (flowIdx + 1) % FLOW_STAGES.length;
+  const topic = document.getElementById("topicSelect").value;
+  const st = FLOW_STAGES[flowIdx].key;
+  const digest = fnv1aStep(`LEARNER-01:${topic}:${st}`);
+  entries.unshift(`[${digest}] Learner-01 · ${st} · ${topic}`);
+  renderFlow(); renderAudit();
+};
+
+renderReadiness();
+renderFlow();
+renderAudit();
+</script>
+</body>
+</html>
