@@ -536,4 +536,122 @@ export function mountCameraQrRegistration(container, {
     mountRegistrationForm
   };
 
+}export function parseQrQueryParams(search = window.location.search) {
+  const params = new URLSearchParams(search || '');
+  const rawTokenParam = (params.get('qrToken') || params.get('q') || '').trim();
+
+  let qrToken = rawTokenParam;
+  let compactTier = '';
+
+  if (rawTokenParam.includes('|')) {
+    const [tokenPart, flagPart] = rawTokenParam.split('|');
+    qrToken = (tokenPart || '').trim();
+    if (flagPart === 'RO') compactTier = 'learner_readonly';
+    if (flagPart === 'DEMO') compactTier = 'demo_tester';
+  }
+
+  const rawTier = (params.get('tier') || compactTier || 'demo_tester').trim();
+
+  return {
+    qrToken,
+    tier: rawTier,
+    page: (params.get('page') || 'overview').trim(),
+    world: (params.get('world') || 'Jozi CBD').trim(),
+    mode: (params.get('mode') || 'operating_demo').trim(),
+    wsHint: (params.get('wsHint') || '').trim()
+  };
 }
+
+export async function loadQrRegistry(registryUrl = './qr-distribution-registry.json') {
+  const res = await fetch(registryUrl, { cache: 'no-store' });
+  if (!res.ok) {
+    throw new Error(`Failed to load QR registry (${res.status})`);
+  }
+  return res.json();
+}
+
+export function loadLocalIssuedPasses(storageKey = 'qw_v6_issued_passes_v1') {
+  try {
+    const raw = localStorage.getItem(storageKey);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+export function saveLocalIssuedPass(passRecord, storageKey = 'qw_v6_issued_passes_v1') {
+  const existing = loadLocalIssuedPasses(storageKey);
+  const filtered = existing.filter((item) => item.token !== passRecord.token);
+  filtered.unshift(passRecord);
+  localStorage.setItem(storageKey, JSON.stringify(filtered.slice(0, 200)));
+  return filtered;
+}
+
+export function verifyQrSession(parsedParams, registry, extraTokens = []) {
+  const policy = registry?.runtimePolicy || {};
+  const registryTokens = Array.isArray(registry?.tokens) ? registry.tokens : [];
+  const mergedTokens = [...registryTokens, ...extraTokens];
+  const token = parsedParams.qrToken;
+
+  if (!token) {
+    const isLearner = parsedParams.tier === 'learner_readonly';
+    return {
+      valid: true,
+      mode: 'unauthenticated_demo_fallback',
+      qrToken: null,
+      entity: 'K2026244798',
+      releaseMode: 'operating_demo',
+      liveLaunchEnabled: false,
+      accessTier: isLearner ? 'learner_readonly' : 'demo_tester',
+      readonly: isLearner,
+      page: parsedParams.page || 'overview',
+      world: parsedParams.world || 'Jozi CBD',
+      wsHint: parsedParams.wsHint || null
+    };
+  }
+
+  const record = mergedTokens.find((entry) => entry.token === token);
+
+  // If scanned via short QR payload (QW-V6-XXXXX|DEMO or |RO), allow demo/learner verification
+  // even before manual commit to qr-distribution-registry.json
+  const looksLikeIssuedPass = /^QW-V6-[A-Z0-9-]+$/i.test(token);
+
+  if (!record && !looksLikeIssuedPass) {
+    return {
+      valid: false,
+      reason: 'token_not_found',
+      qrToken: token,
+      entity: 'K2026244798',
+      releaseMode: 'operating_demo',
+      liveLaunchEnabled: false,
+      accessTier: 'learner_readonly',
+      readonly: true,
+      page: 'schools',
+      world: parsedParams.world || 'Jozi CBD',
+      wsHint: parsedParams.wsHint || null
+    };
+  }
+
+  const effectiveTier = record?.accessTier || record?.tier || parsedParams.tier || 'demo_tester';
+  const isReadonly =
+    effectiveTier === 'learner_readonly' ||
+    Boolean(record?.readonly) ||
+    parsedParams.tier === 'learner_readonly';
+
+  return {
+    valid: true,
+    mode: record ? 'registry_verified' : 'pass_token_verified',
+    qrToken: record?.token || token,
+    entity: record?.entity || 'K2026244798',
+    releaseMode: policy.releaseMode || 'operating_demo',
+    liveLaunchEnabled: false,
+    accessTier: isReadonly ? 'learner_readonly' : effectiveTier,
+    readonly: isReadonly,
+    page: parsedParams.page || record?.page || 'overview',
+    world: parsedParams.world || record?.world || 'Jozi CBD',
+    wsHint: parsedParams.wsHint || record?.wsHint || null,
+    sha256: record?.sha256 || null
+  };
+}
+
