@@ -6764,3 +6764,348 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeInfo()});
 </script>
 </body>
 </html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#080e19">
+<title>QUEBEC WORLD V6 | Step 2 Mission & V6 Fleet Prototype</title>
+<style>
+:root{--bg:#080e19;--panel:#101a2b;--line:#24344d;--text:#edf3ff;--muted:#9aabc4;--gold:#d6b36a;--blue:#7da9ff;--green:#69c79a;--warn:#f59e0b}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 85% -10%,#1b3050 0,transparent 42%),var(--bg);color:var(--text);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,select,input{font:inherit;color:inherit}button{cursor:pointer}.wrap{max-width:1120px;margin:auto;padding:18px 18px 48px}
+.banner{border:1px solid #8a6a2b;background:#261c09;color:#fde68a;border-radius:12px;padding:10px 14px;font-size:12px;margin-bottom:16px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.eyebrow{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold)}.top h1{margin:4px 0;font-size:26px}.muted{color:var(--muted)}
+.pills{display:flex;gap:8px;flex-wrap:wrap}.pill{border:1px solid var(--line);background:#0d1626;border-radius:999px;padding:6px 11px;font-size:12px;color:var(--muted)}
+.targets{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}.tbtn{border:1px solid var(--line);background:#101a2b;border-radius:999px;padding:7px 12px;font-size:12px}.tbtn.active{background:var(--gold);color:#111827;border-color:var(--gold);font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:14px}.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;min-width:0}
+.s7{grid-column:span 7}.s5{grid-column:span 5}.s12{grid-column:1/-1}
+.card h2{margin:0 0 10px;font-size:15px}.kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}.box{border:1px solid var(--line);background:#0c1422;border-radius:12px;padding:10px}.box small{display:block;color:var(--muted);font-size:11px}.box b{font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}.btn{border:1px solid var(--line);background:#17263d;border-radius:10px;padding:8px 12px;font-size:12px}.btn.gold{background:var(--gold);color:#111827;border-color:var(--gold);font-weight:700}
+.status-chip{display:inline-block;padding:4px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#132b22;color:var(--green);border:1px solid #295c48}
+.status-chip.hold{background:#331f07;color:#fbbf24;border-color:#7c4a10}
+.seats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:10px}.seat{border:1px solid var(--line);background:#0b1320;border-radius:8px;padding:6px;text-align:center;font-size:11px}
+label{display:block;font-size:12px;color:var(--muted);margin-top:10px}input[type=range]{width:100%;margin-top:4px}
+@media(max-width:820px){.s7,.s5{grid-column:1/-1}.seats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="banner">SIMULATION / DEMO ONLY: v6.0.0-demo1 prototype · operating_demo: true · live_release: false · manual_review_required: true · FIN-RES-V6: READ_ONLY · Learner-01 zero-PII sandbox · Reserve rule: minReserveM3 + foundationReserveBufferM3 intact.</div>
+  <header class="top">
+    <div>
+      <div class="eyebrow">Step 2 Prototype · Quebec World V6 / V6 Forbes</div>
+      <h1>7 Targets, 4 Rockets & V6 Iron Fleet</h1>
+      <div class="muted">CEO 3D & Rocket Simulation Prototype · Entity K2026244798 · Manual GitHub Commit Only</div>
+    </div>
+    <div class="pills">
+      <span class="pill" id="clock">UTC --:--:--</span>
+      <span class="pill">Seats: 30 (P-01..P-30) + 4 NPC Pilots</span>
+      <span class="pill">Fleet: 15 Two-Seaters</span>
+    </div>
+  </header>
+
+  <nav class="targets" id="targetBar" aria-label="7 Exploration Targets"></nav>
+
+  <div class="grid">
+    <section class="card s7">
+      <h2>Active Target & Rocket Mission Briefing</h2>
+      <div id="missionSummary" class="muted"></div>
+      <div class="kv">
+        <div class="box"><small>Rocket Archetype</small><b id="rocketId">QW-V6-R1</b></div>
+        <div class="box"><small>V6 Forbes Batch Receipt</small><b id="batchId">QW-V6-MFGR-R1-20261212-001</b></div>
+        <div class="box"><small>Landing Zone & Sky Node</small><b id="lzNode">LZ-R1-A · sky-planet-QW-V6-R1</b></div>
+        <div class="box"><small>NPC Pilots & Guardrail</small><b id="pilotGuard">PILOT-01..04 · FIN-RES-V6 Read-Only</b></div>
+      </div>
+      <div class="row">
+        <button class="btn" id="roofBtn" type="button">Roof: OPEN</button>
+        <button class="btn gold" id="verdictBtn" type="button">Toggle Landing Verdict</button>
+        <span class="status-chip" id="verdictChip">SAFE_TO_LAND</span>
+      </div>
+    </section>
+
+    <section class="card s5">
+      <h2>V6 Convertible Iron Two-Seater Telemetry</h2>
+      <label for="vehSelect">Select V6 Iron Model (15 Units = 30 Players)</label>
+      <select id="vehSelect" style="width:100%;padding:8px 10px;border-radius:10px;background:#0c1422;border:1px solid var(--line);margin-top:4px"></select>
+
+      <label for="rpmRange">V6 Engine RPM: <strong id="rpmVal">3200</strong> RPM (800–7,500)</label>
+      <input id="rpmRange" type="range" min="800" max="7500" step="50" value="3200">
+
+      <label for="thermRange">Iron Block Thermal Load: <strong id="thermVal">64</strong>% (20–100% · Hold @ &gt;85%)</label>
+      <input id="thermRange" type="range" min="20" max="100" step="1" value="64">
+
+      <div class="row" style="justify-content:space-between;margin-top:12px">
+        <span class="status-chip" id="thermChip">NOMINAL</span>
+        <span class="muted" id="pairInfo">Pair: V-01 (P-01 + P-02)</span>
+      </div>
+    </section>
+
+    <section class="card s12">
+      <h2>Rockets Quantum Cabin Roster (Zero-PII P-01..P-30)</h2>
+      <div class="muted">Paired across 15 two-seater units on active simulation target <strong id="rosterTarget">Proxima Centauri b</strong>.</div>
+      <div class="seats" id="seatGrid"></div>
+    </section>
+  </div>
+</div>
+
+<script>
+const TARGETS = [
+  { id:"proxima", name:"Proxima Centauri b", rocket:"QW-V6-R1", batch:"QW-V6-MFGR-R1-20261212-001", lz:"LZ-R1-A", sky:"sky-planet-QW-V6-R1", pilots:"PILOT-01..04", ref:"~0.0485 AU · ~11.18 d · ~234 K (-39 °C) simulation benchmark." },
+  { id:"lhs1140", name:"LHS 1140 b", rocket:"QW-V6-R2", batch:"QW-V6-MFGR-R2-20261212-002", lz:"LZ-R2-B", sky:"sky-planet-QW-V6-R2", pilots:"PILOT-05..08", ref:"~0.0946 AU · ~24.74 d · ~226 K (-47 °C) cryo-thermal simulation benchmark." },
+  { id:"kepler452", name:"Kepler-452b", rocket:"QW-V6-R3", batch:"QW-V6-MFGR-R3-20261212-003", lz:"LZ-R3-C", sky:"sky-planet-QW-V6-R3", pilots:"PILOT-09..12", ref:"~1.046 AU · ~384.8 d · ~265 K (-8 °C) solar/energy simulation benchmark." },
+  { id:"gj3378", name:"GJ 3378 b", rocket:"QW-V6-R4", batch:"QW-V6-MFGR-R4-20261212-004", lz:"LZ-R4-D", sky:"sky-planet-QW-V6-R4", pilots:"PILOT-13..16", ref:"~0.09673 AU · ~21.5 d · super-Earth fault-hold simulation benchmark." },
+  { id:"moon", name:"Moon (Spline Ref)", rocket:"QW-V6-R1", batch:"QW-V6-MFGR-R1-20261212-001", lz:"LUNAR-PAD-01", sky:"sky-spline-MOON", pilots:"PILOT-01..04", ref:"Nearby lunar spline & landing-pad reference profile." },
+  { id:"mars", name:"Mars (Spline Ref)", rocket:"QW-V6-R2", batch:"QW-V6-MFGR-R2-20261212-002", lz:"MARS-PAD-02", sky:"sky-spline-MARS", pilots:"PILOT-05..08", ref:"Nearby Martian slope & thermal-trim spline reference profile." },
+  { id:"venus", name:"Venus (Spline Ref)", rocket:"QW-V6-R3", batch:"QW-V6-MFGR-R3-20261212-003", lz:"VENUS-REF-03", sky:"sky-spline-VENUS", pilots:"PILOT-09..12", ref:"High-altitude & solar-bus reference spline profile." }
+];
+const VEHICLES = [
+  { model:"IronV6-Apex", bay:"V6F-AIRFRAME-R1", unit:"V-01", pair:"P-01 + P-02" },
+  { model:"IronV6-Cryo", bay:"V6F-AVIONICS-6DOF", unit:"V-05", pair:"P-09 + P-10" },
+  { model:"IronV6-Solar", bay:"V6F-CEB-8MPA", unit:"V-09", pair:"P-17 + P-18" },
+  { model:"IronV6-Pulse", bay:"V6F-AVIONICS-6DOF", unit:"V-13", pair:"P-25 + P-26" }
+];
+let activeTarget = TARGETS[0], roofOpen = true, safeLand = true;
+
+const targetBar = document.getElementById("targetBar");
+const vehSelect = document.getElementById("vehSelect");
+VEHICLES.forEach((v, i) => {
+  const opt = document.createElement("option");
+  opt.value = i; opt.textContent = `${v.model} (${v.bay})`;
+  vehSelect.appendChild(opt);
+});
+
+function renderTargets(){
+  targetBar.innerHTML = "";
+  TARGETS.forEach(t => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "tbtn" + (t.id === activeTarget.id ? " active" : "");
+    b.textContent = t.name;
+    b.onclick = () => { activeTarget = t; renderAll(); };
+    targetBar.appendChild(b);
+  });
+}
+
+function renderSeats(){
+  const grid = document.getElementById("seatGrid");
+  grid.innerHTML = "";
+  for(let i = 1; i <= 30; i++){
+    const code = `P-${String(i).padStart(2,"0")}`;
+    const unit = `V-${String(Math.ceil(i/2)).padStart(2,"0")}`;
+    const d = document.createElement("div");
+    d.className = "seat";
+    d.innerHTML = `<strong>${code}</strong><br><span class="muted">${unit}</span>`;
+    grid.appendChild(d);
+  }
+}
+
+function renderThermal(){
+  const rpm = Number(document.getElementById("rpmRange").value);
+  const therm = Number(document.getElementById("thermRange").value);
+  const v = VEHICLES[Number(vehSelect.value)];
+  document.getElementById("rpmVal").textContent = rpm;
+  document.getElementById("thermVal").textContent = therm;
+  document.getElementById("pairInfo").textContent = `Pair: ${v.unit} (${v.pair})`;
+  const chip = document.getElementById("thermChip");
+  if(therm > 85
+     
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#09111f">
+<title>QUEBEC WORLD V6 | Step 3 NPC Dispatch & Gateway Prototype</title>
+<style>
+:root{--bg:#09111f;--panel:#111d32;--sub:#162540;--line:#263957;--text:#eef4ff;--muted:#9cb0cc;--sky:#38bdf8;--emerald:#34d399;--gold:#eab308}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 80% 0%,#1a3052 0,transparent 45%),var(--bg);color:var(--text);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,select,input,textarea{font:inherit;color:inherit}button{cursor:pointer}.wrap{max-width:1100px;margin:auto;padding:18px 18px 48px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:16px}
+.top h1{margin:0;font-size:21px}.badge{font-size:11px;font-family:monospace;padding:4px 10px;border-radius:999px;border:1px solid rgba(56,189,248,.35);background:rgba(56,189,248,.12);color:#bae6fd}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0;font-size:12px;color:var(--muted)}
+.btn{border:1px solid var(--line);background:var(--sub);border-radius:10px;padding:7px 11px;font-size:12px}
+.btn.sky{border-color:rgba(56,189,248,.4);background:rgba(56,189,248,.18);color:#e0f2fe;font-weight:600}
+.btn.em{border-color:rgba(52,211,153,.45);background:rgba(52,211,153,.2);color:#d1fae5;font-weight:600}
+.npc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-bottom:14px}
+.npc-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.npc-card.active{border-color:var(--sky);box-shadow:0 0 0 1px rgba(56,189,248,.35)}
+.npc-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700;font-size:13px}
+.card,.subcard{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}
+.subcard{background:var(--sub);border-radius:12px;margin-top:12px}
+.cols4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:10px}
+.split{display:grid;grid-template-columns:repeat(12,1fr);gap:12px;margin-top:14px}
+.c5{grid-column:span 5}.c7{grid-column:span 7}
+label{display:block;font-size:11px;color:var(--muted);margin-bottom:4px}
+select,input[type=text],textarea{width:100%;padding:8px 10px;border-radius:10px;background:#0c1627;border:1px solid var(--line);font-size:12px}
+.log{max-height:220px;overflow:auto;display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.msg{border:1px solid var(--line);background:#0c1627;border-radius:10px;padding:8px 10px;font-size:12px}
+.status{margin-top:12px;font-size:12px;color:var(--muted)}
+@media(max-width:860px){.cols4{grid-template-columns:repeat(2,minmax(0,1fr))}.c5,.c7{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>NPC Dispatch & Job Allocation (Demo)</h1>
+      <div style="font-size:12px;color:var(--muted)">Allocate jobs to a single NPC or in bulk, chat directly or broadcast, and test local gateway (<code style="font-family:monospace">127.0.0.1:8787</code>) payload envelopes.</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <span class="badge">127.0.0.1:8787 · Sim Ready</span>
+      <button id="npc-reconnect-gw" class="btn" type="button">Sync 8787 Gateway</button>
+      <span style="font-size:12px;color:var(--muted)">Pool: <strong id="npc-count-readout" style="font-family:monospace">6</strong></span>
+      <button id="npc-add-btn" class="btn" type="button">+6 NPCs</button>
+    </div>
+  </header>
+
+  <div class="bar">
+    <span>Click a card to focus for chat/single job, or check boxes for bulk job allocation: <strong id="npc-bulk-count" style="font-family:monospace;color:#6ee7b7">0 selected</strong></span>
+    <span style="display:flex;gap:8px">
+      <button id="npc-select-all-btn" class="btn" type="button">Select All</button>
+      <button id="npc-clear-sel-btn" class="btn" type="button">Clear Bulk</button>
+    </span>
+  </div>
+
+  <div id="npc-list" class="npc-grid"></div>
+
+  <section class="subcard">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+      <strong style="font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#6ee7b7">Job Allocation (Single NPC or Bulk Multi-NPC)</strong>
+      <span id="npc-job-target-label" style="font-size:11px;font-family:monospace;color:#7dd3fc">Single Target: NPC-101 · Bulk Checked: 0</span>
+    </div>
+    <div class="cols4">
+      <div>
+        <label for="npc-job-preset">Job / Role</label>
+        <select id="npc-job-preset">
+          <option>Sandton Concierge</option>
+          <option>Structural Inspector</option>
+          <option>Fleet Dispatcher</option>
+          <option>Atrium Steward</option>
+          <option>Facade & Glass Tech</option>
+          <option>Security Patrol Lead</option>
+          <option>Telemetry Specialist</option>
+        </select>
+      </div>
+      <div>
+        <label for="npc-job-custom">Custom Job Override (Optional)</label>
+        <input id="npc-job-custom" type="text" placeholder="e.g., Skydeck VIP Guide">
+      </div>
+      <div>
+        <label for="npc-job-zone">Assigned Zone</label>
+        <select id="npc-job-zone">
+          <option>Ground Atrium</option>
+          <option>Sky Penthouse</option>
+          <option>Ops Deck</option>
+          <option>Harbor Plaza</option>
+          <option>Tower Core</option>
+          <option>Glass Command</option>
+        </select>
+      </div>
+      <div>
+        <label for="npc-job-state">Duty State</label>
+        <select id="npc-job-state">
+          <option>Routing</option>
+          <option>Inspecting</option>
+          <option>Monitoring</option>
+          <option>Patrolling</option>
+          <option>Streaming</option>
+        </select>
+      </div>
+    </div>
+    <div class="bar" style="margin-bottom:0">
+      <span style="font-size:11px">Local state key: <code style="font-family:monospace">qbc_v6_city_foundation_005</code> · Emits <code style="font-family:monospace">npc.job_assigned</code> / <code style="font-family:monospace">npc.job_bulk_assigned</code></span>
+      <span style="display:flex;gap:8px;flex-wrap:wrap">
+        <button id="npc-assign-job-btn" class="btn sky" type="button">Assign Selected NPC</button>
+        <button id="npc-assign-bulk-btn" class="btn em" type="button">Bulk Assign Checked</button>
+      </span>
+    </div>
+  </section>
+
+  <div class="split">
+    <section class="card c5">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <strong style="font-size:12px;text-transform:uppercase;color:#7dd3fc">Chat & Dispatch Message</strong>
+        <span id="npc-selected-badge" style="font-size:11px;font-family:monospace;color:#7dd3fc">NPC-101</span>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
+        <div>
+          <label for="npc-target-select">Recipient</label>
+          <select id="npc-target-select"></select>
+        </div>
+        <div>
+          <label for="npc-state-select">Update Route State</label>
+          <select id="npc-state-select">
+            <option>Routing</option><option>Inspecting</option><option>Monitoring</option>
+            <option>Walking</option><option>Patrolling</option><option>Streaming</option>
+          </select>
+        </div>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+        <button type="button" class="btn npc-quick-btn" data-quick-msg="Hold position at Sandton Atrium concourse and report status.">Atrium Hold</button>
+        <button type="button" class="btn npc-quick-btn" data-quick-msg="Proceed to Sky Penthouse west glass perimeter for inspection.">Penthouse Sweep</button>
+        <button type="button" class="btn npc-quick-btn" data-quick-msg="All units: Sandton Rush telemetry sync confirmed.">Sync Ping</button>
+      </div>
+      <div style="margin-top:8px">
+        <label for="npc-message-input">Chat / Directive Message</label>
+        <textarea id="npc-message-input" rows="2" placeholder="Write a chat message or directive..."></textarea>
+      </div>
+      <div style="display:flex;gap:14px;flex-wrap:wrap;margin:8px 0;font-size:11px;color:var(--muted)">
+        <label style="display:inline-flex;align-items:center;gap:5px;margin:0"><input id="npc-autoreply-toggle" type="checkbox" checked> Simulated NPC auto-reply</label>
+        <label style="display:inline-flex;align-items:center;gap:5px;margin:0"><input id="npc-chime-toggle" type="checkbox" checked> Audio chime</label>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button id="npc-send-btn" class="btn sky" style="flex:1" type="button">Send Chat Message</button>
+        <button id="npc-broadcast-btn" class="btn" type="button">Broadcast All</button>
+      </div>
+    </section>
+
+    <section class="card c7">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <strong style="font-size:12px;text-transform:uppercase;color:#7dd3fc">Dispatch & Telemetry Thread</strong>
+        <button id="npc-clear-log-btn" class="btn" type="button">Clear Thread</button>
+      </div>
+      <div id="npc-log" class="log"></div>
+    </section>
+  </div>
+
+  <div class="status" id="npc-status">Ready · Local simulation mode (no external network required).</div>
+</div>
+
+<script>
+const ROLES = ["Sandton Concierge","Structural Inspector","Fleet Dispatcher","Atrium Steward","Facade & Glass Tech","Security Patrol Lead","Telemetry Specialist"];
+const ZONES = ["Ground Atrium","Sky Penthouse","Ops Deck","Harbor Plaza","Tower Core","Glass Command"];
+const STATES = ["Routing","Inspecting","Monitoring","Patrolling","Streaming"];
+const STORAGE_KEY = "qbc_v6_city_foundation_005_step3";
+
+let state = {
+  selectedId: "NPC-101",
+  bulkIds: [],
+  npcs: Array.from({length:6}, (_,i)=>({
+    id:`NPC-${101+i}`, name:`Unit ${101+i}`, role:ROLES[i%ROLES.length], zone:ZONES[i%ZONES.length], state:STATES[i%STATES.length]
+  })),
+  messages: [{ id:"INIT-1", ts:new Date().toTimeString().slice(0,8), from:"System", to:"All Units", text:"Step 3 NPC Dispatch sandbox initialized." }]
+};
+
+try{ const saved = JSON.parse(localStorage.getItem(STORAGE_KEY)); if(saved?.npcs?.length) state = saved; }catch(_){}
+
+function save(){ try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(_){} }
+function setStatus(msg){ document.getElementById("npc-status").textContent = msg; }
+function chime(f1=540,f2=760){
+  if(!document.getElementById("npc-chime-toggle").checked) return;
+  try{
+    const ctx = new (window.AudioContext||window.webkitAudioContext)();
+    const o = ctx.createOscillator(); const g = ctx.createGain();
+    o.type = "sine"; o.frequency.setValueAtTime(f1, ctx.currentTime); o.frequency.exponentialRampToValueAtTime(f2, ctx.currentTime+.12);
+    g.gain.setValueAtTime(.04, ctx.currentTime); g.gain.exponentialRampToValueAtTime(.0001, ctx.currentTime+.14);
+    o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime+.15);
+  }catch(_){}
+}
+function activeNpc(){ return state.npcs.find(n=>n.id===state.selectedId) || state.npcs[0]; }
+
+function render(){
+  const cur = activeNpc();
+  state.selectedId = cur.id;
+  document.getElementById("npc-count-readout").
