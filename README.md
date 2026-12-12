@@ -29697,4 +29697,16 @@ run().catch((err) => {
   </script>
 </body>
 </html>
++-----------------------------------------------------------------------+
+| MASTER COMMAND BAR | Auto-Tick [ON/OFF] | Speed [1x-10x] | Vault QBC  |
++------------------------------------+----------------------------------+
+| DESPATCH MATRIX                    | DEVELOPED INVENTORY & FIT-OUT    |
+| - Active Orders & Queues           | - Raw vs. Crafted Stock          |
+| - Assign NPC (NPC-01..30)          | - 8 Dev Machines & 5 Tools       |
+| - Select Craft (VEH-001..150)      | - Building Fit-Out Readiness     |
+| - Route: Room -> Lift -> Bay -> Out| - Dispatch Craft to Deliver Stock|
++------------------------------------+----------------------------------+
+| LIVE 3D / RADAR / FLOORPLAN STAGE  | REAL-TIME DESPATCH & BUILD LOG   |
+| - Reticle Lock + Zoom + Director   | - Timestamped orders & yields    |
++-----------------------------------------------------------------------+
 
