@@ -4086,3 +4086,133 @@ export function createV6SupercomputerIslandPrototype({
     }
   };
 }
+// Manual copy-paste ES module panel for Quebec World V6 Energy Grid, Solar/WiFi & Island Control
+// Renders live telemetry & controls for createV6EnergyGridPrototype, createV6WifiAndSolarPrototype,
+// and createV6SupercomputerIslandPrototype under Entity K2026244798 (operating_demo).
+// Entity: K2026244798 | Founder & Virtual Landlord: Vumile Vincent Gabelana | Mode: operating_demo
+
+function escHtml(val) {
+  return String(val ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+export function mountEnergySolarWifiIslandPanel({
+  containerEl = typeof document !== "undefined" ? document.body : null,
+  energyGrid = null,
+  wifiSolar = null,
+  islandCtrl = null
+} = {}) {
+  if (!containerEl || typeof document === "undefined") {
+    return { refresh() {}, destroy() {} };
+  }
+
+  let root = document.getElementById("qw-v6-energy-solar-island-panel");
+  if (!root) {
+    root = document.createElement("section");
+    root.id = "qw-v6-energy-solar-island-panel";
+    root.style.cssText = [
+      "margin:12px 0",
+      "padding:14px",
+      "border-radius:14px",
+      "background:#0b1220",
+      "border:1px solid #233552",
+      "color:#eef4ff",
+      "font-family:ui-monospace,SFMono-Regular,Menlo,monospace",
+      "font-size:12px"
+    ].join(";");
+    containerEl.appendChild(root);
+  }
+
+  function refresh() {
+    const gridState = energyGrid?.getState ? energyGrid.getState() : null;
+    const wsState = wifiSolar?.getState ? wifiSolar.getState() : null;
+    const islState = islandCtrl?.getState ? islandCtrl.getState() : null;
+
+    const netGridKw = gridState
+      ? gridState.generationKw + gridState.passiveCoolingOffsetKw - gridState.loadKw
+      : 0;
+    const usableSolarKw = wsState
+      ? Number(((wsState.solarOutputKw * wsState.inverterEfficiencyPct) / 100).toFixed(2))
+      : 0;
+    const netIslandKw = islState
+      ? Number((islState.solarInputKw + islState.passiveRadiativeCoolingKw - islState.computeLoadPct * 0.85).toFixed(2))
+      : 0;
+
+    root.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+        <div>
+          <div style="font-size:13px;font-weight:700;color:#d6b36a;">QUEBEC WORLD V6 — ENERGY GRID, SOLAR/WIFI & ISLAND TELEMETRY</div>
+          <div style="font-size:11px;color:#98abc7;">Entity K2026244798 • Mode: operating_demo • Simulated Telemetry Only</div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" data-qw-sim="tick_grid" style="padding:5px 9px;border-radius:8px;border:1px solid #38bdf8;background:#101b2e;color:#38bdf8;cursor:pointer;font-size:11px;">Tick Grid +15s</button>
+          <button type="button" data-qw-sim="solar_eco" style="padding:5px 9px;border-radius:8px;border:1px solid #fbbf24;background:#101b2e;color:#fbbf24;cursor:pointer;font-size:11px;">Test Low Solar</button>
+          <button type="button" data-qw-sim="solar_full" style="padding:5px 9px;border-radius:8px;border:1px solid #34d399;background:#101b2e;color:#34d399;cursor:pointer;font-size:11px;">Restore Full Solar</button>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;">
+        <div style="padding:10px;border-radius:10px;background:#0f192a;border:1px solid #1b2a42;">
+          <div style="font-weight:700;color:#34d399;margin-bottom:6px;">Energy Grid (RD11)</div>
+          <div>Bus: ${escHtml(gridState?.busId || "N/A")}</div>
+          <div>Gen: ${escHtml(gridState?.generationKw ?? 0)} kW • Load: ${escHtml(gridState?.loadKw ?? 0)} kW</div>
+          <div>Passive Cool: +${escHtml(gridState?.passiveCoolingOffsetKw ?? 0)} kW • Net: ${escHtml(netGridKw)} kW</div>
+          <div>Battery SoC: ${escHtml(gridState?.batterySocPct ?? 0)}% • ${escHtml(gridState?.gridStatus || "idle")}</div>
+        </div>
+
+        <div style="padding:10px;border-radius:10px;background:#0f192a;border:1px solid #1b2a42;">
+          <div style="font-weight:700;color:#fbbf24;margin-bottom:6px;">Solar PV & WiFi Mesh</div>
+          <div>Site: ${escHtml(wsState?.siteId || "N/A")}</div>
+          <div>Irradiance: ${escHtml(wsState?.irradianceWm2 ?? 0)} W/m² • Usable: ${escHtml(usableSolarKw)} kW</div>
+          <div>Mesh APs: ${escHtml(wsState?.meshNodesOnline ?? 0)}/${escHtml(wsState?.meshNodesTotal ?? 0)} • RSSI: ${escHtml(wsState?.avgRssiDbm ?? 0)} dBm</div>
+          <div>Link Mode: ${escHtml(wsState?.wifiPowerMode || "idle")} • ${escHtml(wsState?.throughputMbps ?? 0)} Mbps</div>
+        </div>
+
+        <div style="padding:10px;border-radius:10px;background:#0f192a;border:1px solid #1b2a42;">
+          <div style="font-weight:700;color:#38bdf8;margin-bottom:6px;">Supercomputer Island</div>
+          <div>Zone: ${escHtml(islState?.islandZone || "N/A")}</div>
+          <div>Racks: ${escHtml(islState?.activeRacks ?? 0)}/${escHtml(islState?.totalRacks ?? 0)} • Load: ${escHtml(islState?.computeLoadPct ?? 0)}%</div>
+          <div>Temp: ${escHtml(islState?.rackTempC ?? 0)}°C • Net Power: ${escHtml(netIslandKw)} kW</div>
+          <div>RiverGuard: ${escHtml(islState?.riverGuardAlertLevel || "nominal_sim")} • OceanSort: ${escHtml(islState?.oceanSortBatchRateKgHr ?? 0)} kg/h</div>
+        </div>
+      </div>
+    `;
+
+    root.querySelector('[data-qw-sim="tick_grid"]')?.addEventListener("click", () => {
+      energyGrid?.tickSimulation?.(15);
+      refresh();
+    });
+    root.querySelector('[data-qw-sim="solar_eco"]')?.addEventListener("click", () => {
+      wifiSolar?.updateSolarAndWifi?.({ irradianceWm2: 80, wifiLoadKw: 12 });
+      refresh();
+    });
+    root.querySelector('[data-qw-sim="solar_full"]')?.addEventListener("click", () => {
+      wifiSolar?.updateSolarAndWifi?.({ irradianceWm2: 820, wifiLoadKw: 4.8 });
+      refresh();
+    });
+  }
+
+  refresh();
+
+  if (typeof window !== "undefined") {
+    const onAnyTelemetry = () => refresh();
+    window.addEventListener("quebec:energy-grid-telemetry", onAnyTelemetry);
+    window.addEventListener("quebec:wifi-solar-telemetry", onAnyTelemetry);
+    window.addEventListener("quebec:supercomputer-island-telemetry", onAnyTelemetry);
+
+    return {
+      refresh,
+      destroy() {
+        window.removeEventListener("quebec:energy-grid-telemetry", onAnyTelemetry);
+        window.removeEventListener("quebec:wifi-solar-telemetry", onAnyTelemetry);
+        window.removeEventListener("quebec:supercomputer-island-telemetry", onAnyTelemetry);
+        if (root.parentNode) root.parentNode.removeChild(root);
+      }
+    };
+  }
+
+  return { refresh, destroy() {} };
+}
