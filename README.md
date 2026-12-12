@@ -2290,4 +2290,121 @@ export function createFounderPageRouter(options = {}) {
     setDistrict,
     getState
   };
+}import { QUEBEC_WORLD_V6_CONFIG } from './founder-20-pages-es-module.js';
+
+export const STANDARD_DISTRICT_LANDMARKS = Object.freeze({
+  'Jozi CBD': Object.freeze([
+    'Johannesburg Central Hub',
+    'Civic Plaza & Transit Core',
+    'Founders Studio Pavilion'
+  ]),
+  'Sandton': Object.freeze([
+    'Sandton Innovation Tower',
+    'Corporate Lease Exchange',
+    'Executive Promenade'
+  ]),
+  'Glendale': Object.freeze([
+    'Glendale Residential Quarter',
+    'AI Wardrobe & Retail Arcade',
+    'RiverGuard Observation Weir'
+  ]),
+  'Durban': Object.freeze([
+    'Durban Coastal Marina',
+    'OceanSort AI-01 Harbour Bay',
+    'Maritime Fleet Dock'
+  ]),
+  'Pretoria Project Bay': Object.freeze([
+    'Pretoria R&D Test Bay',
+    'Supercomputer Node Hall',
+    'Learner Sandbox Forum'
+  ])
+});
+
+export function clampNpcPopulation(value) {
+  const numeric = Number(value);
+  if (!Number.isFinite(numeric)) return 40;
+  return Math.max(
+    QUEBEC_WORLD_V6_CONFIG.npcMin,
+    Math.min(QUEBEC_WORLD_V6_CONFIG.npcMax, Math.round(numeric))
+  );
+}
+
+export function createWorldLayoutBridgeController(options = {}) {
+  let activeDistrict = QUEBEC_WORLD_V6_CONFIG.districts.includes(options.initialDistrict)
+    ? options.initialDistrict
+    : 'Jozi CBD';
+  let npcCount = clampNpcPopulation(options.initialNpcCount ?? 40);
+  let isReadonly = Boolean(options.readonly);
+  let gatewaySocket = options.gatewaySocket || null;
+
+  function sendGatewayMessage(payload) {
+    if (!gatewaySocket || gatewaySocket.readyState !== 1) return false;
+    gatewaySocket.send(JSON.stringify({
+      ...payload,
+      entity: QUEBEC_WORLD_V6_CONFIG.entity,
+      releaseMode: QUEBEC_WORLD_V6_CONFIG.releaseMode,
+      liveLaunchEnabled: false,
+      ts: Date.now()
+    }));
+    return true;
+  }
+
+  function getLayoutSnapshot() {
+    const landmarks = STANDARD_DISTRICT_LANDMARKS[activeDistrict] || STANDARD_DISTRICT_LANDMARKS['Jozi CBD'];
+    return {
+      entity: QUEBEC_WORLD_V6_CONFIG.entity,
+      releaseMode: QUEBEC_WORLD_V6_CONFIG.releaseMode,
+      liveLaunchEnabled: false,
+      district: activeDistrict,
+      landmarks: [...landmarks],
+      npcCount,
+      readonly: isReadonly
+    };
+  }
+
+  function setDistrict(nextDistrict, { mutate = false } = {}) {
+    if (!QUEBEC_WORLD_V6_CONFIG.districts.includes(nextDistrict)) {
+      return { ok: false, reason: 'unknown_district' };
+    }
+    if (isReadonly && mutate) {
+      return { ok: false, reason: 'learner_readonly_lock' };
+    }
+
+    activeDistrict = nextDistrict;
+    const snap = getLayoutSnapshot();
+    sendGatewayMessage({ type: 'district_selected', event: 'district_selected', district: activeDistrict });
+    window.dispatchEvent(new CustomEvent('qw:layout-updated', { detail: snap }));
+    return { ok: true, ...snap };
+  }
+
+  function setNpcCount(nextCount) {
+    if (isReadonly) {
+      const blocked = { ok: false, reason: 'learner_readonly_lock', npcCount };
+      window.dispatchEvent(new CustomEvent('qw:mutation-blocked', { detail: blocked }));
+      return blocked;
+    }
+
+    npcCount = clampNpcPopulation(nextCount);
+    const snap = getLayoutSnapshot();
+    sendGatewayMessage({ type: 'npc_count_updated', event: 'npc_count_updated', mutate: true, npcCount });
+    window.dispatchEvent(new CustomEvent('qw:layout-updated', { detail: snap }));
+    return { ok: true, ...snap };
+  }
+
+  function setReadonly(readonly) {
+    isReadonly = Boolean(readonly);
+    return getLayoutSnapshot();
+  }
+
+  function attachGatewaySocket(ws) {
+    gatewaySocket = ws || null;
+  }
+
+  return {
+    getLayoutSnapshot,
+    setDistrict,
+    setNpcCount,
+    setReadonly,
+    attachGatewaySocket
+  };
 }
