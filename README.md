@@ -4216,3 +4216,100 @@ export function mountEnergySolarWifiIslandPanel({
 
   return { refresh, destroy() {} };
 }
+// Manual copy-paste ES module test & mount harness for Quebec World V6
+// Wires createV6WorldCommsPrototype, createV6EnergyGridPrototype, createV6WifiAndSolarPrototype,
+// createV6SupercomputerIslandPrototype & mountEnergySolarWifiIslandPanel into one harness.
+// Entity: K2026244798 | Founder & Virtual Landlord: Vumile Vincent Gabelana | Mode: operating_demo
+
+import { createV6WorldCommsPrototype } from "./v6-world-communications-prototype.js";
+import { createV6EnergyGridPrototype } from "./v6-energy-grid-prototype.js";
+import { createV6WifiAndSolarPrototype } from "./v6-wifi-and-solar-prototype.js";
+import { createV6SupercomputerIslandPrototype } from "./v6-supercomputer-island-prototype.js";
+import { mountEnergySolarWifiIslandPanel } from "./v6-energy-solar-wifi-island-panel.js";
+
+export function createV6SystemsTestHarness({
+  containerEl = typeof document !== "undefined" ? document.body : null,
+  readOnlySandbox = false,
+  socket = null
+} = {}) {
+  const comms = createV6WorldCommsPrototype({
+    entity: "K2026244798",
+    releaseMode: "operating_demo",
+    readOnlySandbox,
+    socket
+  });
+
+  const energyGrid = createV6EnergyGridPrototype({
+    entity: "K2026244798",
+    releaseMode: "operating_demo",
+    readOnlySandbox,
+    socket
+  });
+
+  const wifiSolar = createV6WifiAndSolarPrototype({
+    entity: "K2026244798",
+    releaseMode: "operating_demo",
+    readOnlySandbox,
+    socket
+  });
+
+  const islandCtrl = createV6SupercomputerIslandPrototype({
+    entity: "K2026244798",
+    releaseMode: "operating_demo",
+    readOnlySandbox,
+    socket
+  });
+
+  const panel = mountEnergySolarWifiIslandPanel({
+    containerEl,
+    energyGrid,
+    wifiSolar,
+    islandCtrl
+  });
+
+  function runTelemetrySmokeCheck() {
+    const callEvt = comms.startSimulatedCall({
+      peer: "54 Island Relay",
+      channel: "bay_intercom",
+      topic: "Solar & Grid Link Check",
+      world: "islands_54"
+    });
+    const textEvt = comms.sendSimulatedText({
+      sender: "RiverGuard AI Bay",
+      channel: "bay_alert",
+      message: "Simulated bank telemetry nominal.",
+      world: "islands_54"
+    });
+    const gridEvt = energyGrid.tickSimulation(10);
+    const wsEvt = wifiSolar.updateSolarAndWifi({ irradianceWm2: 840, wifiLoadKw: 5.2 });
+    const islEvt = islandCtrl.updateIslandSystems({ computeLoadPct: 58, rackTempC: 30.8 });
+
+    panel.refresh();
+
+    return {
+      ok: Boolean(callEvt?.id && textEvt?.id && gridEvt?.id && wsEvt?.id && islEvt?.id),
+      entity: "K2026244798",
+      releaseMode: "operating_demo",
+      liveLaunchEnabled: false,
+      lastEvents: {
+        callId: callEvt.id,
+        textId: textEvt.id,
+        gridId: gridEvt.id,
+        wifiSolarId: wsEvt.id,
+        islandId: islEvt.id
+      }
+    };
+  }
+
+  return {
+    comms,
+    energyGrid,
+    wifiSolar,
+    islandCtrl,
+    panel,
+    runTelemetrySmokeCheck,
+    destroy() {
+      panel.destroy();
+    }
+  };
+}
