@@ -9035,3 +9035,96 @@ document.getElementById("btn-ptt").onclick = () => {
     osc.stop(ctx.currentTime + 0.08);
   } catch (_) {}
   setToast(pttActive ? "PTT comms channel keyed (local sim)" : "PTT released
+           
+/**
+ * Connects stereo transport routing, shoreline/NPC road & building steps,
+ * and bay drive-through QW-V6-MFGR-TST-... test-run telemetry.
+ */
+export function createNextStageTelemetryBridge({
+  simController = window.simController,
+  worldState = window.worldState,
+  setStereoZone = null,
+  stepShorelineOnce = null,
+  toggleBridges = null
+} = {}) {
+  const testedBayCooldown = new Map();
+  const testReceipts = [];
+
+  function emit(type, payload) {
+    const entry = {
+      type,
+      ...payload,
+      accounting: {
+        unit: 'QBC_INTERNAL_DEMO',
+        settlement_disabled: true,
+        zar_commercial_separated: true
+      },
+      at: new Date().toISOString()
+    };
+    if (typeof window.addItem === 'function') window.addItem(entry);
+    if (typeof window.inspectObject === 'function') window.inspectObject(entry);
+    if (typeof window.notifyNativeBridge === 'function') window.notifyNativeBridge('haptic', type);
+    return entry;
+  }
+
+  function syncModeToStereo(mode = 'ON_FOOT') {
+    const zoneMap = {
+      ON_FOOT: 'Apt Speaker',
+      DRIVING: 'Car Cabin Stereo',
+      SAILING: 'Boat Helm Stereo',
+      FLYING: 'Plane Cockpit Stereo'
+    };
+    const zone = zoneMap[mode] || 'Apt Speaker';
+    if (typeof setStereoZone === 'function') {
+      setStereoZone(zone);
+    }
+    return zone;
+  }
+
+  function stepRoadAndNpc(dt = 0.016, amount = 0.1) {
+    if (typeof stepShorelineOnce === 'function') {
+      stepShorelineOnce(amount);
+    }
+    if (simController && Array.isArray(simController.npcJobs)) {
+      for (const job of simController.npcJobs) {
+        if (job.status !== 'COMPLETE') {
+          job.progress = Math.min(1, Number((job.progress + dt * amount).toFixed(3)));
+          if (job.progress >= 1) job.status = 'COMPLETE';
+        }
+      }
+    }
+  }
+
+  function evaluateBayTestRun({ bayId, bayName, track = 'QW-V6-RD13', completed = true, vehicleId = 'VEH-01-HEAVY', speed = 0 }) {
+    if (!bayId || !completed) return null;
+    const now = Date.now();
+    const lastTs = testedBayCooldown.get(bayId) || 0;
+    if (now - lastTs < 8000) return null; // Prevent duplicate receipts every frame
+    testedBayCooldown.set(bayId, now);
+
+    const passed = speed <= 45;
+    const receiptId = `QW-V6-MFGR-TST-${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
+    const receipt = {
+      receipt_id: receiptId,
+      bayId,
+      bayName,
+      vehicleId,
+      prototype_track: track,
+      result: passed ? 'PASS' : 'OVERSPEED_WARN',
+      speed: Number(speed.toFixed(1)),
+      planetIndex: worldState?.planetIndex ?? 0
+    };
+    testReceipts.unshift(receipt);
+    emit('BAY_TEST_RECEIPT_MINTED', receipt);
+    return receipt;
+  }
+
+  return {
+    syncModeToStereo,
+    stepRoadAndNpc,
+    toggleBridges,
+    evaluateBayTestRun,
+    getTestReceipts: () => testReceipts.slice()
+  };
+}
+
