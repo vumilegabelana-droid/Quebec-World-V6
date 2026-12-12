@@ -5075,3 +5075,90 @@ export function mountV6LayoutAndProfilePanel({
 
   return { refresh, destroy() {} };
 }
+// Manual copy-paste ES module harness for Quebec World V6 3D Layout & Profile Customization
+// Wires createV6LayoutAndProfilePrototype & mountV6LayoutAndProfilePanel and provides a smoke
+// check covering world layout switching, anchor placement, camera presets, profile customization,
+// custom AI brand wardrobe gating & read-only learner sandbox protection under operating_demo.
+// Entity: K2026244798 | Founder & Virtual Landlord: Vumile Vincent Gabelana | Mode: operating_demo
+
+import { createV6LayoutAndProfilePrototype } from "./v6-3d-layout-and-profile-prototype.js";
+import { mountV6LayoutAndProfilePanel } from "./v6-3d-layout-and-profile-panel.js";
+
+export function createV6LayoutAndProfileHarness({
+  containerEl = typeof document !== "undefined" ? document.body : null,
+  readOnlySandbox = false,
+  socket = null
+} = {}) {
+  const layoutProfile = createV6LayoutAndProfilePrototype({
+    entity: "K2026244798",
+    founderName: "Vumile Vincent Gabelana",
+    releaseMode: "operating_demo",
+    readOnlySandbox,
+    socket
+  });
+
+  const panel = mountV6LayoutAndProfilePanel({
+    containerEl,
+    layoutProfile
+  });
+
+  function runLayoutAndProfileSmokeCheck() {
+    const worldRes = layoutProfile.setWorldLayout("founders_island");
+    const camRes = layoutProfile.setCameraPreset({ mode: "citadel_overlook_sim", distance: 65, elevationDeg: 34 });
+    const profRes = layoutProfile.updateProfile({
+      hudDensity: "mobile_compact",
+      themeAccent: "#d6b36a",
+      equippedAiBrandItem: {
+        itemId: "AIW-FND-01",
+        brandName: "V6 Architect Studio",
+        purchased: true
+      }
+    });
+
+    const unpurchasedBlock = layoutProfile.updateProfile({
+      equippedAiBrandItem: {
+        itemId: "AIW-UNPAID-01",
+        brandName: "Unpaid Brand",
+        purchased: false
+      }
+    });
+
+    const nudgeRes = layoutProfile.updatePlacement({
+      anchorId: "FND-ANC-CITADEL",
+      coords: { x: 4, y: 12, z: -2 },
+      yawDeg: 15
+    });
+
+    panel.refresh();
+
+    return {
+      ok: Boolean(
+        worldRes?.ok &&
+        camRes?.ok &&
+        profRes?.ok &&
+        unpurchasedBlock?.ok === false &&
+        (readOnlySandbox ? nudgeRes?.ok === false : nudgeRes?.ok === true)
+      ),
+      entity: "K2026244798",
+      releaseMode: "operating_demo",
+      liveLaunchEnabled: false,
+      readOnlySandbox,
+      lastEvents: {
+        worldEventId: worldRes?.packet?.id || null,
+        cameraEventId: camRes?.packet?.id || null,
+        profileEventId: profRes?.packet?.id || null,
+        placementEventId: nudgeRes?.packet?.id || null,
+        blockedUnpurchasedReason: unpurchasedBlock?.reason || null
+      }
+    };
+  }
+
+  return {
+    layoutProfile,
+    panel,
+    runLayoutAndProfileSmokeCheck,
+    destroy() {
+      panel.destroy();
+    }
+  };
+}
