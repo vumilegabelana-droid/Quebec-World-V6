@@ -15803,3 +15803,390 @@ export class QuebecBankUnifiedConnector {
         renderStudiosAndInventoryUI();
         renderIronFleetPanels();
 // ... existing code ...
+<!-- ... existing code ... -->
+            <button id="drillClearQuickBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 font-semibold">
+              Clear Incident
+            </button>
+            <button id="rotateShiftQuickBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 font-semibold">
+              Rotate Shift Crew
+            </button>
+          </div>
+          <div class="flex items-center gap-2 mono text-[11px] text-slate-300">
+<!-- ... existing code ... -->
+          <!-- Predictive Guard & Scenario Drill Engine -->
+          <div class="sub-card rounded-xl p-3 space-y-2 border border-amber-400/35">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-amber-300 mono">Predictive Guard &amp; Scenario Drills</span>
+              <span id="incidentStatusBadge" class="text-[10px] mono px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-400/40 text-emerald-300">
+                NOMINAL • GUARD ACTIVE
+              </span>
+            </div>
+            <div id="predictiveGuardSummary" class="bg-slate-950/90 border border-slate-800 rounded-lg p-2 text-[11px] mono text-slate-200 space-y-0.5">
+              GRID LOAD: 64.0% • ORE STOCKPILE: 58,290t • MAX MAT GATE: 34.0% (≤35.0%)
+            </div>
+            <div class="flex flex-wrap gap-1.5 text-[10px] mono font-bold">
+              <button id="guardBalanceGridBtn" type="button" class="px-2 py-1 rounded bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-200">
+                Balance Grid Load
+              </button>
+              <button id="guardThrottleGateBtn" type="button" class="px-2 py-1 rounded bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200">
+                Throttle Ore Gate &lt;=35%
+              </button>
+              <button id="guardRerouteVitalsBtn" type="button" class="px-2 py-1 rounded bg-purple-500/20 hover:bg-purple-500/30 border border-purple-400/40 text-purple-200">
+                Re-Route Crew Vitals
+              </button>
+            </div>
+            <div class="flex flex-wrap gap-1.5 pt-0.5 text-[10px] mono font-bold">
+              <button id="drillTunnelBtn" type="button" class="px-2 py-1 rounded bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/40 text-rose-200">
+                Subsea Pressure &amp; Tunnel Drill
+              </button>
+              <button id="drillResortBtn" type="button" class="px-2 py-1 rounded bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200">
+                Port &amp; Resort Surge Drill
+              </button>
+              <button id="drillGridBtn" type="button" class="px-2 py-1 rounded bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/40 text-indigo-200">
+                Grid Compute Peak Load Drill
+              </button>
+              <button id="drillClearBtn" type="button" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200">
+                Clear Active Incident
+              </button>
+            </div>
+          </div>
+
+          <!-- Autonomous Shift Scheduler, Fatigue/Morale Recovery & Telemetry Replay Engine -->
+          <div class="sub-card rounded-xl p-3 space-y-2 border border-cyan-400/35">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-cyan-300 mono">Shift Scheduler &amp; Telemetry Replay</span>
+              <span id="replayModeBadge" class="text-[10px] mono px-2 py-0.5 rounded bg-cyan-500/15 border border-cyan-400/40 text-cyan-200">
+                LIVE STREAM
+              </span>
+            </div>
+            <div id="shiftTelemetrySummary" class="bg-slate-950/90 border border-slate-800 rounded-lg p-2 text-[11px] mono text-slate-200 space-y-0.5">
+              AVG FATIGUE: 24.0% • AVG MORALE: 86.0% • AUTO-SHIFT: ON • CYCLE: #1
+            </div>
+            <div class="flex flex-wrap gap-1.5 text-[10px] mono font-bold">
+              <button id="rotateShiftBtn" type="button" class="px-2 py-1 rounded bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200">
+                Rotate Shift Crew
+              </button>
+              <button id="spaRecoveryWaveBtn" type="button" class="px-2 py-1 rounded bg-pink-500/20 hover:bg-pink-500/30 border border-pink-400/40 text-pink-200">
+                Spa &amp; Vitals Recovery Wave
+              </button>
+              <button id="toggleAutoShiftBtn" type="button" class="px-2 py-1 rounded bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200">
+                Auto-Shift: ON
+              </button>
+            </div>
+            <div class="space-y-1.5 pt-1 border-t border-slate-800/80">
+              <div class="flex items-center justify-between text-[10px] mono text-slate-300">
+                <span id="replayScrubberLabel">REPLAY FRAME: LIVE (0 / 0)</span>
+                <span id="replayFrameDetail" class="text-cyan-300">SAST LIVE</span>
+              </div>
+              <input id="replayScrubberInput" type="range" min="0" max="0" value="0" class="w-full accent-cyan-400 cursor-pointer" />
+              <div class="flex flex-wrap gap-1.5 text-[10px] mono font-bold">
+                <button id="toggleReplayPlayBtn" type="button" class="px-2 py-1 rounded bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/40 text-indigo-200">
+                  Play Replay
+                </button>
+                <button id="exitReplayLiveBtn" type="button" class="px-2 py-1 rounded bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-200">
+                  Return to Live
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+<!-- ... existing code ... -->
+          hydration: 72 + ((i * 5) % 26),
+          energy: 74 + ((i * 7) % 24),
+          fatigue: 18 + ((i * 6) % 34),
+          morale: 76 + ((i * 4) % 22),
+          shiftState: i % 14 === 0 ? "SPA_RECOVERY" : (i % 7 === 0 ? "ROTATING_RELIEF" : "ACTIVE_SHIFT"),
+          mood: 76 + ((i * 4) % 22),
+<!-- ... existing code ... -->
+          paused3d: false,
+          spaTempC: 38.5,
+          gridLoadPct: 64.0,
+          activeIncident: null,
+          autoShiftEnabled: true,
+          shiftCycleCount: 1,
+          replayBuffer: [],
+          replayIndex: -1,
+          replayPlaying: false,
+          sseConnected: true,
+          sseSeq: 1,
+          selectedRouteId: "TR-LAND-01",
+<!-- ... existing code ... -->
+        billboardCanvases: [],
+        npcVisuals: [],
+        planeMeshes: [],
+        transportVisuals: [],
+        incidentBeaconGroup: null,
+        lastReplayRecord: 0,
+        lastAutoShiftTick: 0,
+        raycaster: new THREE.Raycaster(),
+<!-- ... existing code ... -->
+      function getTotalOreTons() {
+        return state.mines.reduce((sum, m) => sum + (Number(m.extractedTons) || 0), 0);
+      }
+
+      function getAvgCrewFatigue() {
+        if (!state.npcs || !state.npcs.length) return 24.0;
+        const sum = state.npcs.reduce((acc, n) => acc + (Number(n.fatigue) || 0), 0);
+        return Number((sum / state.npcs.length).toFixed(1));
+      }
+
+      function getAvgCrewMorale() {
+        if (!state.npcs || !state.npcs.length) return 85.0;
+        const sum = state.npcs.reduce((acc, n) => acc + (Number(n.morale) || 0), 0);
+        return Number((sum / state.npcs.length).toFixed(1));
+      }
+
+      function recordReplaySnapshot(force = false) {
+        const nowSec = Math.floor(world3D.elapsed || 0);
+        if (!force && nowSec === world3D.lastReplayRecord) return;
+        world3D.lastReplayRecord = nowSec;
+        const frame = {
+          tick: state.sseSeq,
+          timestamp: new Date().toTimeString().slice(0, 8),
+          sseSeq: state.sseSeq,
+          avgFatigue: getAvgCrewFatigue(),
+          avgMorale: getAvgCrewMorale(),
+          oreTotal: getTotalOreTons(),
+          gridLoad: Number(state.gridLoadPct.toFixed(1)),
+          activeIncident: state.activeIncident ? state.activeIncident.code : "NONE",
+          selectedNode: state.selectedNodeId,
+          cameraPreset: state.cameraPreset
+        };
+        state.replayBuffer.push(frame);
+        if (state.replayBuffer.length > 120) {
+          state.replayBuffer.shift();
+          if (state.replayIndex > 0) state.replayIndex -= 1;
+        }
+        syncReplayUI();
+      }
+
+      function applyReplayFrameVisuals(frame) {
+        if (!frame) return;
+        const idx = state.npcs.findIndex((n) => n.id === state.selectedNpcId);
+        if (idx >= 0 && world3D.npcVisuals[idx]) {
+          const vis = world3D.npcVisuals[idx];
+          const fRatio = Math.min(1, Math.max(0, (frame.avgFatigue || 20) / 100));
+          vis.ring.material.color.set(fRatio > 0.55 ? "#fbbf24" : "#22d3ee");
+        }
+        const detail = document.getElementById("replayFrameDetail");
+        if (detail) {
+          detail.textContent = `${frame.timestamp} • F:${frame.avgFatigue}% M:${frame.avgMorale}% • ${frame.activeIncident}`;
+        }
+      }
+
+      function syncReplayUI() {
+        const total = state.replayBuffer.length;
+        const scrubber = document.getElementById("replayScrubberInput");
+        const label = document.getElementById("replayScrubberLabel");
+        const badge = document.getElementById("replayModeBadge");
+        const playBtn = document.getElementById("toggleReplayPlayBtn");
+        const shiftSum = document.getElementById("shiftTelemetrySummary");
+
+        if (scrubber) {
+          scrubber.max = String(Math.max(0, total - 1));
+          if (state.replayIndex >= 0 && state.replayIndex < total) {
+            scrubber.value = String(state.replayIndex);
+          } else {
+            scrubber.value = String(Math.max(0, total - 1));
+          }
+        }
+
+        if (state.replayIndex >= 0 && state.replayIndex < total) {
+          const fr = state.replayBuffer[state.replayIndex];
+          if (label) label.textContent = `REPLAY FRAME: #${state.replayIndex + 1} / ${total}`;
+          if (badge) {
+            badge.className = "text-[10px] mono px-2 py-0.5 rounded bg-indigo-500/20 border border-indigo-400/50 text-indigo-200 font-bold";
+            badge.textContent = state.replayPlaying ? "REPLAY PLAYING" : "REPLAY SCRUBBED";
+          }
+          applyReplayFrameVisuals(fr);
+        } else {
+          if (label) label.textContent = `REPLAY FRAME: LIVE (${total} / 120)`;
+          if (badge) {
+            badge.className = "text-[10px] mono px-2 py-0.5 rounded bg-cyan-500/15 border border-cyan-400/40 text-cyan-200";
+            badge.textContent = "LIVE STREAM";
+          }
+          const detail = document.getElementById("replayFrameDetail");
+          if (detail) {
+            detail.textContent = `SSE #${state.sseSeq} • ORE ${getTotalOreTons().toLocaleString()}t`;
+          }
+        }
+
+        if (playBtn) {
+          playBtn.textContent = state.replayPlaying ? "Pause Replay" : "Play Replay";
+        }
+
+        if (shiftSum) {
+          shiftSum.textContent =
+            `AVG FATIGUE: ${getAvgCrewFatigue().toFixed(1)}% • AVG MORALE: ${getAvgCrewMorale().toFixed(1)}% • ` +
+            `AUTO-SHIFT: ${state.autoShiftEnabled ? "ON" : "OFF"} • CYCLE #${state.shiftCycleCount}`;
+        }
+      }
+
+      function rotateShiftCrew(isAuto = false) {
+        state.shiftCycleCount += 1;
+        const sectors = [
+          "MINING_EXTRACTION",
+          "AVIATION_RUNWAY",
+          "UNIVERSITY_CAMPUS",
+          "SUBSEA_TUNNEL",
+          "VISITOR_RESORT_SPA",
+          "FURNISHED_NODE_OPS"
+        ];
+        state.npcs.forEach((npc, idx) => {
+          if (npc.fatigue >= 45 || idx % 4 === 0) {
+            npc.fatigue = Math.max(10, npc.fatigue - 22);
+            npc.morale = Math.min(100, npc.morale + 8);
+            npc.shiftState = "ROTATING_RELIEF";
+            const nextSec = sectors[(idx + state.shiftCycleCount) % sectors.length];
+            npc.sector = nextSec;
+            npc.activity = `Shift #${state.shiftCycleCount} @ ${nextSec}`;
+          } else {
+            npc.fatigue = Math.min(100, npc.fatigue + 6);
+            npc.shiftState = "ACTIVE_SHIFT";
+          }
+        });
+        renderCrewTab();
+        renderOpsTab();
+        syncReplayUI();
+        recordReplaySnapshot(true);
+        saveState();
+        audioEngine.playInteriorChime(1);
+        const lead = state.npcs[0] || { name: "Naledi", gender: "FEMALE" };
+        const msg = `${isAuto ? "Auto-Shift" : "Shift Rotation"} #${state.shiftCycleCount}: rotated relieved crew across Jupiter sectors.`;
+        if (!isAuto) {
+          speakLine(`Shift cycle ${state.shiftCycleCount} complete. Relieved crew rotated across Jupiter sectors.`, lead.gender);
+        }
+        pushFeed(isAuto ? "AUTO-SHIFT SCHEDULER" : "SHIFT SCHEDULER", `CYCLE #${state.shiftCycleCount}`, msg);
+        logAudit("SHIFT_ROTATION", msg);
+        if (!isAuto) showBannerMsg(msg);
+      }
+
+      function triggerSpaRecoveryWave() {
+        state.spaTempC = 38.5;
+        state.npcs.forEach((npc, idx) => {
+          npc.fatigue = Math.max(6, npc.fatigue - 26);
+          npc.morale = Math.min(100, npc.morale + 12);
+          npc.hydration = Math.min(100, npc.hydration + 14);
+          npc.energy = Math.min(100, npc.energy + 14);
+          if (idx % 3 === 0) {
+            npc.shiftState = "SPA_RECOVERY";
+            npc.activity = "Hydrotherapy & Spa Recovery";
+          } else {
+            npc.shiftState = "STANDBY";
+          }
+        });
+        renderCrewTab();
+        renderOpsTab();
+        syncReplayUI();
+        recordReplaySnapshot(true);
+        saveState();
+        audioEngine.playInteriorChime(2);
+        const msg = `Spa & Vitals Recovery Wave completed: fatigue lowered, morale & hydration boosted across all 49 crew.`;
+        speakLine("Spa and vitals recovery wave complete. Crew fatigue reduced and morale restored.", "FEMALE");
+        pushFeed("SPA & VITALS WAVE", "RECOVERY", msg);
+        logAudit("SPA_RECOVERY_WAVE", msg);
+        showBannerMsg(msg);
+      }
+
+      function toggleAutoShiftScheduler() {
+        state.autoShiftEnabled = !state.autoShiftEnabled;
+        syncReplayUI();
+        saveState();
+        audioEngine.playInteriorChime(0);
+        const msg = `Autonomous Shift Scheduler set to ${state.autoShiftEnabled ? "ON" : "OFF"}.`;
+        pushFeed("SHIFT SCHEDULER", state.autoShiftEnabled ? "AUTO ON" : "AUTO OFF", msg);
+        logAudit("AUTO_SHIFT_TOGGLE", msg);
+        showBannerMsg(msg);
+      }
+
+      function scrubReplayIndex(newIndex) {
+        if (!state.replayBuffer.length) {
+          recordReplaySnapshot(true);
+        }
+        const maxIdx = Math.max(0, state.replayBuffer.length - 1);
+        const clamped = Math.max(0, Math.min(maxIdx, Number(newIndex) || 0));
+        state.replayIndex = clamped;
+        state.replayPlaying = false;
+        syncReplayUI();
+      }
+
+      function toggleReplayPlayback() {
+        if (!state.replayBuffer.length) {
+          recordReplaySnapshot(true);
+        }
+        if (state.replayPlaying) {
+          state.replayPlaying = false;
+          syncReplayUI();
+          return;
+        }
+        if (state.replayIndex < 0 || state.replayIndex >= state.replayBuffer.length - 1) {
+          state.replayIndex = 0;
+        }
+        state.replayPlaying = true;
+        syncReplayUI();
+        logAudit("REPLAY_PLAY", `Started multi-district telemetry replay from frame #${state.replayIndex + 1}.`);
+      }
+
+      function exitReplayToLive() {
+        state.replayPlaying = false;
+        state.replayIndex = -1;
+        syncReplayUI();
+        const detail = document.getElementById("replayFrameDetail");
+        if (detail) {
+          detail.textContent = `LIVE STREAM • SSE #${state.sseSeq}`;
+        }
+        showBannerMsg("Returned telemetry monitor to LIVE stream.");
+      }
+
+      function syncIncidentVisuals() {
+// ... existing code ...
+        document.getElementById("rotateShiftQuickBtn").addEventListener("click", () => rotateShiftCrew(false));
+        document.getElementById("rotateShiftBtn").addEventListener("click", () => rotateShiftCrew(false));
+        document.getElementById("spaRecoveryWaveBtn").addEventListener("click", triggerSpaRecoveryWave);
+        document.getElementById("toggleAutoShiftBtn").addEventListener("click", toggleAutoShiftScheduler);
+        document.getElementById("replayScrubberInput").addEventListener("input", (ev) => scrubReplayIndex(ev.target.value));
+        document.getElementById("toggleReplayPlayBtn").addEventListener("click", toggleReplayPlayback);
+        document.getElementById("exitReplayLiveBtn").addEventListener("click", exitReplayToLive);
+
+        document.getElementById("copyChainSummaryBtn").addEventListener("click", copyChainSummary);
+// ... existing code ...
+          // Periodic :8787 SSE telemetry counter tick
+          if (state.sseConnected && now - world3D.lastSseTick > 2500) {
+            world3D.lastSseTick = now;
+            state.sseSeq += 1;
+            const sseBadge = document.getElementById("sseStreamBadge");
+            if (sseBadge) sseBadge.textContent = `:8787 SSE LIVE (#${state.sseSeq})`;
+            if (state.autoShiftEnabled && !state.replayPlaying && now - world3D.lastAutoShiftTick > 18000) {
+              world3D.lastAutoShiftTick = now;
+              rotateShiftCrew(true);
+            } else {
+              recordReplaySnapshot(false);
+            }
+          }
+
+          // Advance telemetry replay playback frame when active
+          if (state.replayPlaying && state.replayBuffer.length > 0 && now - world3D.lastReplayRecord > 0.75) {
+            world3D.lastReplayRecord = now;
+            if (state.replayIndex < state.replayBuffer.length - 1) {
+              state.replayIndex += 1;
+              syncReplayUI();
+            } else {
+              state.replayPlaying = false;
+              syncReplayUI();
+            }
+          }
+
+          // Pulse active scenario drill 3D beacon ring
+// ... existing code ...
+        renderMinesAirTab();
+        renderLeasingAndAudit();
+        syncIncidentVisuals();
+        recordReplaySnapshot(true);
+        syncReplayUI();
+        draw2DMap();
+        requestAnimationFrame(animate);
+      });
+    })();
+  </script>
+</body>
+</html>
