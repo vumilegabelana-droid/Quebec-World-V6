@@ -206,7 +206,322 @@ Repository: vumilegabelana-droid/Quebec-World-V6 | Custody: Manual Copy-Paste On
       downloadLink.download = `${token}.png`;
       resultBox.style.display = 'grid';
 
-      if (typeof onPassIssued === 'function') {
+      if (typeof onPassIssued === 'function') {// Pure JS ISO/IEC 18004 QR Code Generator (Version 2-L, Byte mode, up to 32 bytes)
+// Zero third-party apps or external network APIs.
+
+const GF256_EXP = new Uint8Array(512);
+const GF256_LOG = new Uint8Array(256);
+(() => {
+  let x = 1;
+  for (let i = 0; i < 255; i++) {
+    GF256_EXP[i] = x;
+    GF256_LOG[x] = i;
+    x <<= 1;
+    if (x & 0x100) x ^= 0x11d;
+  }
+  for (let i = 255; i < 512; i++) {
+    GF256_EXP[i] = GF256_EXP[i - 255];
+  }
+})();
+
+function gfMul(a, b) {
+  if (a === 0 || b === 0) return 0;
+  return GF256_EXP[(GF256_LOG[a] + GF256_LOG[b]) % 255];
+}
+
+function reedSolomonGeneratorPoly(ecLen) {
+  let poly = [1];
+  for (let i = 0; i < ecLen; i++) {
+    const next = new Array(poly.length + 1).fill(0);
+    const factor = GF256_EXP[i];
+    for (let j = 0; j < poly.length; j++) {
+      next[j] ^= poly[j];
+      next[j + 1] ^= gfMul(poly[j], factor);
+    }
+    poly = next;
+  }
+  return poly;
+}
+
+function computeEcCodewords(dataBytes, ecLen) {
+  const gen = reedSolomonGeneratorPoly(ecLen);
+  const msg = dataBytes.concat(new Array(ecLen).fill(0));
+  for (let i = 0; i < dataBytes.length; i++) {
+    const coef = msg[i];
+    if (coef !== 0) {
+      for (let j = 0; j < gen.length; j++) {
+        msg[i + j] ^= gfMul(gen[j], coef);
+      }
+    }
+  }
+  return msg.slice(dataBytes.length);
+}
+
+// Format bits for ECC level L (01) + mask pattern (0..7)
+const FORMAT_BITS_L = [
+  0x77c4, 0x72f3, 0x7daa, 0x789d, 0x662f, 0x6318, 0x6c41, 0x6976
+];
+
+// Version 2-L parameters: 25x25 grid, 34 data codewords, 10 EC codewords (44 total)
+export function encodeQrV2LMatrix(text) {
+  const utf8 = new TextEncoder().encode(String(text));
+  const maxBytes = 32; // 34 data codewords * 8 bits = 272 bits; 4 (mode) + 8 (len) + 32*8 (data) + 4 (term) = 272 bits
+  if (utf8.length === 0 || utf8.length > maxBytes) {
+    throw new Error(`QR V2-L supports 1-${maxBytes} UTF-8 bytes (got ${utf8.length}). Shorten URL/payload.`);
+  }
+
+  const bits = [];
+  const pushBits = (val, len) => {
+    for (let i = len - 1; i >= 0; i--) bits.push((val >> i) & 1);
+  };
+
+  pushBits(0b0100, 4);          // Byte mode indicator
+  pushBits(utf8.length, 8);    // Character count (8-bit for V1-9 byte mode)
+  for (const b of utf8) pushBits(b, 8);
+  pushBits(0, Math.min(4, 272 - bits.length)); // Terminator
+  while (bits.length % 8 !== 0) bits.push(0);
+
+  const dataBytes = [];
+  for (let i = 0; i < bits.length; i += 8) {
+    let byte = 0;
+    for (let j = 0; j < 8; j++) byte = (byte << 1) | bits[i + j];
+    dataBytes.push(byte);
+  }
+  const padBytes = [0xec, 0x11];
+  let padIdx = 0;
+  while (dataBytes.length < 34) {
+    dataBytes.push(padBytes[padIdx % 2]);
+    padIdx++;
+  }
+
+  const ecBytes = computeEcCodewords(dataBytes, 10);
+  const fullCodewords = dataBytes.concat(ecBytes);
+
+  const size = 25;
+  const grid = Array.from({ length: size }, () => Array(size).fill(null));
+  const reserved = Array.from({ length: size }, () => Array(size).fill(false));
+
+  function placeFinder(r0, c0) {
+    for (let r = -1; r <= 7; r++) {
+      for (let c = -1; c <= 7; c++) {
+        const rr = r0 + r;
+        const cc = c0 + c;
+        if (rr < 0 || rr >= size || cc < 0 || cc >= size) continue;
+        const inBox = r >= 0 && r <= 6 && c >= 0 && c <= 6;
+        const border = r === 0 || r === 6 || c === 0 || c === 6;
+        const center = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+        grid[rr][cc] = inBox && (border || center) ? 1 : 0;
+        reserved[rr][cc] = true;
+      }
+    }
+  }
+
+  function placeAlignment(r0, c0) {
+    for (let r = -2; r <= 2; r++) {
+      for (let c = -2; c <= 2; c++) {
+        const rr = r0 + r;
+        const cc = c0 + c;
+        if (reserved[rr][cc]) continue;
+        const dark = Math.max(Math.abs(r), Math.abs(c)) !== 1;
+        grid[rr][cc] = dark ? 1 : 0;
+        reserved[rr][cc] = true;
+      }
+    }
+  }
+
+  placeFinder(0, 0);
+  placeFinder(0, size - 7);
+  placeFinder(size - 7, 0);
+  placeAlignment(18, 18); // Version 2 alignment center
+
+  // Timing patterns
+  for (let i = 8; i < size - 8; i++) {
+    const val = i % 2 === 0 ? 1 : 0;
+    if (!reserved[6][i]) { grid[6][i] = val; reserved[6][i] = true; }
+    if (!reserved[i][6]) { grid[i][6] = val; reserved[i][6] = true; }
+  }
+
+  // Dark module
+  grid[size - 8][8] = 1;
+  reserved[size - 8][8] = true;
+
+  // Reserve format info areas
+  for (let i = 0; i < 9; i++) {
+    if (i < size) { reserved[8][i] = true; reserved[i][8] = true; }
+  }
+  for (let i = 0; i < 8; i++) {
+    reserved[8][size - 1 - i] = true;
+    reserved[size - 1 - i][8] = true;
+  }
+
+  // Data placement (upward/downward zig-zag)
+  const msgBits = [];
+  for (const cw of fullCodewords) {
+    for (let b = 7; b >= 0; b--) msgBits.push((cw >> b) & 1);
+  }
+
+  let bitPtr = 0;
+  let goingUp = true;
+  for (let col = size - 1; col >= 1; col -= 2) {
+    if (col === 6) col = 5; // Skip vertical timing column
+    for (let step = 0; step < size; step++) {
+      const row = goingUp ? size - 1 - step : step;
+      for (let dCol = 0; dCol <= 1; dCol++) {
+        const c = col - dCol;
+        if (reserved[row][c]) continue;
+        const rawBit = bitPtr < msgBits.length ? msgBits[bitPtr++] : 0;
+        // Apply mask pattern 0: (row + col) % 2 === 0
+        const masked = ((row + c) % 2 === 0) ? (rawBit ^ 1) : rawBit;
+        grid[row][c] = masked;
+      }
+    }
+    goingUp = !goingUp;
+  }
+
+  // Write format bits for ECC L + Mask 0
+  const fmt = FORMAT_BITS_L[0];
+  const fmtBits = [];
+  for (let i = 14; i >= 0; i--) fmtBits.push((fmt >> i) & 1);
+
+  const aroundTopLeft = [
+    [0, 8], [1, 8], [2, 8], [3, 8], [4, 8], [5, 8], [7, 8], [8, 8],
+    [8, 7], [8, 5], [8, 4], [8, 3], [8, 2], [8, 1], [8, 0]
+  ];
+  aroundTopLeft.forEach(([r, c], idx) => { grid[r][c] = fmtBits[idx]; });
+
+  for (let i = 0; i < 7; i++) grid[size - 1 - i][8] = fmtBits[i];
+  for (let i = 7; i < 15; i++) grid[8][size - 15 + i] = fmtBits[i];
+
+  return grid;
+}
+
+export function renderQrToCanvas(canvas, text, { quietZone = 4, modulePx = 8 } = {}) {
+  const matrix = encodeQrV2LMatrix(text);
+  const totalModules = matrix.length + quietZone * 2;
+  canvas.width = totalModules * modulePx;
+  canvas.height = totalModules * modulePx;
+  const ctx = canvas.getContext('2d');
+
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  ctx.fillStyle = '#000000';
+  for (let r = 0; r < matrix.length; r++) {
+    for (let c = 0; c < matrix.length; c++) {
+      if (matrix[r][c] === 1) {
+        ctx.fillRect(
+          (c + quietZone) * modulePx,
+          (r + quietZone) * modulePx,
+          modulePx,
+          modulePx
+        );
+      }
+    }
+  }
+  return canvas.toDataURL('image/png');
+}
+
+export function mountCameraQrRegistration(container, {
+  baseUrl = 'https://vumilegabelana-droid.github.io/Quebec-World-V6/',
+  onIssued = null
+} = {}) {
+  if (!container) return null;
+  container.innerHTML = `
+    <div style="display:grid;gap:12px;max-width:380px;padding:14px;border:1px solid #334155;border-radius:10px;background:#0f172a;color:#f8fafc;font-family:system-ui,sans-serif;">
+      <div style="font-weight:700;font-size:15px;">Quebec World V6 — 3D Pass &amp; Camera QR</div>
+      <form id="qw-iso-qr-form" style="display:grid;gap:8px;">
+        <label style="display:grid;gap:4px;font-size:12px;color:#cbd5e1;">
+          Player Alias (no personal info)
+          <input name="alias" type="text" maxlength="16" placeholder="Player-01" required style="padding:7px;border-radius:6px;border:1px solid #475569;background:#020617;color:#fff;" />
+        </label>
+        <label style="display:grid;gap:4px;font-size:12px;color:#cbd5e1;">
+          World
+          <select name="world" style="padding:7px;border-radius:6px;border:1px solid #475569;background:#020617;color:#fff;">
+            <option value="Jozi CBD">Jozi CBD</option>
+            <option value="Sandton">Sandton</option>
+            <option value="Glendale">Glendale</option>
+            <option value="Durban">Durban</option>
+            <option value="Pretoria Project Bay">Pretoria Project Bay</option>
+          </select>
+        </label>
+        <label style="display:grid;gap:4px;font-size:12px;color:#cbd5e1;">
+          Tier
+          <select name="tier" style="padding:7px;border-radius:6px;border:1px solid #475569;background:#020617;color:#fff;">
+            <option value="demo_tester">demo_tester</option>
+            <option value="learner_readonly">learner_readonly</option>
+          </select>
+        </label>
+        <button type="submit" style="padding:8px 12px;border:0;border-radius:6px;background:#38bdf8;color:#041019;font-weight:700;cursor:pointer;">
+          Generate Camera-Scannable QR
+        </button>
+      </form>
+      <div id="qw-iso-qr-out" style="display:none;grid-gap:8px;justify-items:center;text-align:center;">
+        <canvas id="qw-iso-qr-canvas" style="width:216px;height:216px;border-radius:6px;background:#fff;"></canvas>
+        <div id="qw-iso-qr-meta" style="font-size:11px;color:#94a3b8;word-break:break-all;"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+          <a id="qw-iso-open-3d" href="#" style="padding:7px 12px;border-radius:6px;background:#22c55e;color:#052e16;font-weight:700;text-decoration:none;font-size:12px;">Open 3D Demo</a>
+          <a id="qw-iso-save-png" download="qw-v6-qr.png" style="padding:7px 12px;border-radius:6px;background:#1e293b;color:#e2e8f0;text-decoration:none;font-size:12px;border:1px solid #475569;">Save QR PNG</a>
+        </div>
+      </div>
+    </div>
+  `;
+
+  const form = container.querySelector('#qw-iso-qr-form');
+  const out = container.querySelector('#qw-iso-qr-out');
+  const canvas = container.querySelector('#qw-iso-qr-canvas');
+  const meta = container.querySelector('#qw-iso-qr-meta');
+  const open3d = container.querySelector('#qw-iso-open-3d');
+  const savePng = container.querySelector('#qw-iso-save-png');
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const fd = new FormData(form);
+    const alias = String(fd.get('alias') || 'Player-01').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 14) || 'Player-01';
+    const world = String(fd.get('world') || 'Jozi CBD');
+    const tier = String(fd.get('tier') || 'demo_tester');
+
+    const rand = Math.random().toString(36).slice(2, 7).toUpperCase();
+    const qrToken = `QW-V6-${rand}`;
+
+    // Keep encoded string <= 32 chars so Version 2-L QR stays crisp and easy for phone cameras to scan
+    const url = new URL(baseUrl);
+    url.searchParams.set('qrToken', qrToken);
+    if (tier === 'learner_readonly') url.searchParams.set('tier', 'learner_readonly');
+
+    let payload = url.toString();
+    if (payload.length > 32) {
+      // Fallback compact token payload if base URL is long
+      payload = `${qrToken}|${tier === 'learner_readonly' ? 'RO' : 'DEMO'}`;
+    }
+
+    const pngDataUrl = renderQrToCanvas(canvas, payload);
+    const launchHref = payload.startsWith('http')
+      ? payload
+      : `${baseUrl}?qrToken=${encodeURIComponent(qrToken)}&tier=${encodeURIComponent(tier)}&world=${encodeURIComponent(world)}&mode=operating_demo`;
+
+    meta.textContent = `Token: ${qrToken} · Alias: ${alias} · Mode: operating_demo`;
+    open3d.href = launchHref;
+    savePng.href = pngDataUrl;
+    savePng.download = `${qrToken}.png`;
+    out.style.display = 'grid';
+
+    if (typeof onIssued === 'function') {
+      onIssued({
+        qrToken,
+        alias,
+        world,
+        tier,
+        readonly: tier === 'learner_readonly',
+        entity: 'K2026244798',
+        releaseMode: 'operating_demo',
+        liveLaunchEnabled: false,
+        qrPayload: payload,
+        launchHref
+      });
+    }
+  });
+}
+
         onPassIssued(passRecord);
       }
     });
