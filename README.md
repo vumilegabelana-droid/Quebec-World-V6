@@ -1889,3 +1889,89 @@ export function attachGatewayQrMiddleware(httpServer, options = {}) {
   gate.attachWebSocketGate(httpServer);
   return gate;
 }
+export const FOUNDER_CONFIG = Object.freeze({
+  entity: 'K2026244798',
+  founderAndLandlord: 'Vumile Vincent Gabelana',
+  repository: 'vumilegabelana-droid/Quebec-World-V6',
+  releaseMode: 'operating_demo',
+  liveLaunchEnabled: false,
+  npcRange: Object.freeze({ min: 0, max: 130 }),
+  defaultGatewayPort: 8787
+});
+
+export const QUEBEC_WORLDS = Object.freeze([
+  { id: 'jozi-cbd', name: 'Jozi CBD', zoneType: 'urban_core' },
+  { id: 'sandton', name: 'Sandton', zoneType: 'commercial_district' },
+  { id: 'glendale', name: 'Glendale', zoneType: 'civic_bay' },
+  { id: 'durban', name: 'Durban', zoneType: 'coastal_logistics' },
+  { id: 'pretoria-bay', name: 'Pretoria Project Bay', zoneType: 'rd_test_bay' }
+]);
+
+export const FOUNDER_20_PAGES = Object.freeze([
+  { slug: 'overview', title: 'Founder Overview', category: 'executive', mutating: false },
+  { slug: 'qr-gate', title: 'Master QR & Session Gate', category: 'security', mutating: true },
+  { slug: 'worlds', title: 'World Districts & Landmarks', category: '3d_world', mutating: true },
+  { slug: 'npc-sim', title: 'NPC Population Controller (0-130)', category: '3d_world', mutating: true },
+  { slug: 'vehicles', title: 'Land, Sea & Air Fleet', category: '3d_world', mutating: true },
+  { slug: 'machinery', title: 'Construction & Site Machinery', category: '3d_world', mutating: true },
+  { slug: 'economy-qbc', title: 'QbC Receipt Ledger & Leases', category: 'economy', mutating: true },
+  { slug: 'wardrobe', title: 'AI Naming Wardrobe & Stores', category: 'fashion', mutating: true },
+  { slug: 'surveillance', title: '12-Camera Surveillance Matrix', category: 'security', mutating: false },
+  { slug: 'fraud-guard', title: 'Duplicate & Unauthorized Account Guard', category: 'security', mutating: true },
+  { slug: 'riverguard', title: 'RiverGuard AI Telemetry', category: 'hardware_ai', mutating: false },
+  { slug: 'oceansort', title: 'OceanSort AI-01 Telemetry', category: 'hardware_ai', mutating: false },
+  { slug: 'jupiter-os', title: 'Jupiter Founder Mobile OS', category: 'os', mutating: true },
+  { slug: 'jupiter-rd', title: 'Jupiter PR R&D Tracks (RD11-RD19)', category: 'rd', mutating: false },
+  { slug: 'gateway-8787', title: 'Gateway :8787 Bridge Monitor', category: 'infra', mutating: false },
+  { slug: 'comms-sync', title: 'Demo Comms & Indoor Game Sync', category: 'comms', mutating: true },
+  { slug: 'schools', title: 'Classroom Learner Sandbox', category: 'education', mutating: false },
+  { slug: 'governance', title: 'K2026244798 Governance & Readiness', category: 'governance', mutating: false },
+  { slug: 'audit-log', title: 'Session & Demo Audit Stream', category: 'governance', mutating: false },
+  { slug: 'demo-lock', title: 'Operating Demo Lock & Safeguards', category: 'release', mutating: false }
+]);
+
+export function isMutatingPage(slug) {
+  const page = FOUNDER_20_PAGES.find((p) => p.slug === slug);
+  return Boolean(page && page.mutating);
+}
+
+export function createFounderRouter(initialSlug = 'overview') {
+  let currentSlug = FOUNDER_20_PAGES.some((p) => p.slug === initialSlug) ? initialSlug : 'overview';
+  const listeners = new Set();
+
+  function getPage(slug = currentSlug) {
+    return FOUNDER_20_PAGES.find((p) => p.slug === slug) || FOUNDER_20_PAGES[0];
+  }
+
+  function navigate(slug, context = {}) {
+    const target = FOUNDER_20_PAGES.find((p) => p.slug === slug);
+    if (!target) {
+      return { ok: false, reason: 'unknown_page', page: getPage() };
+    }
+    if (context.readonly && target.mutating) {
+      return {
+        ok: false,
+        reason: 'learner_readonly_lock',
+        page: getPage()
+      };
+    }
+    currentSlug = target.slug;
+    const active = getPage();
+    listeners.forEach((fn) => fn(active, context));
+    return { ok: true, page: active };
+  }
+
+  function subscribe(fn) {
+    listeners.add(fn);
+    return () => listeners.delete(fn);
+  }
+
+  return {
+    config: FOUNDER_CONFIG,
+    worlds: QUEBEC_WORLDS,
+    pages: FOUNDER_20_PAGES,
+    getCurrentPage: () => getPage(),
+    navigate,
+    subscribe
+  };
+}
