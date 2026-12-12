@@ -7809,3 +7809,197 @@ input[type="range"] { accent-color: #38bdf8; }
 
 <!-- Toast & Proximity Prompt -->
 <div class="pointer-events-none fixed bottom-24
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070e1a">
+<title>QUEBEC WORLD V6 | Step 10 — 54-Island Archipelago, 5 Stores & QR Pass</title>
+<style>
+:root{--bg:#070e1a;--panel:#0f1b2f;--sub:#152540;--line:#253a5d;--text:#eef4ff;--muted:#9cb0cc;--sky:#38bdf8;--emerald:#34d399;--gold:#eab308;--rose:#fb7185}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 85% -5%,#193054 0,transparent 42%),var(--bg);color:var(--text);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,select,input{font:inherit;color:inherit}button{cursor:pointer}.wrap{max-width:1180px;margin:auto;padding:18px 18px 54px}
+.banner{border:1px solid rgba(56,189,248,.35);background:rgba(56,189,248,.1);color:#bae6fd;border-radius:12px;padding:9px 13px;font-size:12px;margin-bottom:16px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:16px}
+.top h1{margin:0;font-size:21px}.pill{font-size:11px;font-family:monospace;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:#0b1526;color:#cbd5e1}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:14px}.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;min-width:0}
+.s7{grid-column:span 7}.s5{grid-column:span 5}.s12{grid-column:1/-1}
+.card h2{margin:0 0 8px;font-size:15px}
+.isl-grid{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:6px;margin-top:10px}
+.isl{border:1px solid var(--line);background:var(--sub);border-radius:8px;padding:6px 4px;text-align:center;font-family:monospace;font-size:11px}
+.isl.active{background:rgba(56,189,248,.22);border-color:var(--sky);color:#e0f2fe;font-weight:700}
+.isl.unlocked{border-color:rgba(52,211,153,.45);color:#a7f3d0}
+.stores{display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:10px;margin-top:10px}
+.store{border:1px solid var(--line);background:var(--sub);border-radius:12px;padding:11px;display:flex;flex-direction:column;gap:5px}
+.store.selected{border-color:var(--gold);box-shadow:0 0 0 1px rgba(234,179,8,.35)}
+.store small{font-family:monospace;color:var(--sky);font-size:10px}.store strong{font-size:13px}.store span{font-size:11px;color:var(--muted)}
+.btn{border:1px solid var(--line);background:var(--sub);border-radius:10px;padding:7px 11px;font-size:12px}
+.btn.sky{border-color:rgba(56,189,248,.45);background:rgba(56,189,248,.18);color:#e0f2fe;font-weight:600}
+.btn.em{border-color:rgba(52,211,153,.45);background:rgba(52,211,153,.2);color:#d1fae5;font-weight:700}
+.btn.gold{border-color:rgba(234,179,8,.5);background:rgba(234,179,8,.2);color:#fef08a;font-weight:700}
+.qr-box{display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:#091221;border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px}
+.qr-canvas{border-radius:10px;border:2px solid rgba(56,189,248,.35);background:#fff}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.status{margin-top:12px;font-size:12px;color:var(--muted);font-family:monospace}
+@media(max-width:860px){.s7,.s5{grid-column:1/-1}.isl-grid{grid-template-columns:repeat(6,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="banner">v6.0.0-demo1 · Simulation Guard Active · Zero-PII Sandbox · Non-Settlement (QBC Internal Demo Only) · Manual GitHub Commit Workflow</div>
+  <header class="top">
+    <div>
+      <h1>54-Island Archipelago, 5 Stores & Master QR Pass</h1>
+      <div style="font-size:12px;color:var(--muted)">Step 10 Prototype · Island Sector Selector (ISL-01..ISL-54), 5 Themed Stores & Offline/LAN Session QR</div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <span class="pill" id="islCountPill">Active: ISL-01</span>
+      <span class="pill" id="bagPill">Demo Bag: 0 QBC</span>
+    </div>
+  </header>
+
+  <div class="grid">
+    <section class="card s7">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <h2 style="margin:0">54-Island Archipelago Matrix (ISL-01..ISL-54)</h2>
+        <div style="display:flex;gap:6px">
+          <button class="btn" id="prevIslBtn" type="button">◀ Prev</button>
+          <button class="btn" id="nextIslBtn" type="button">Next ▶</button>
+        </div>
+      </div>
+      <div style="font-size:12px;color:var(--muted);margin-top:4px" id="islDetail">ISL-01 · Harbour Gateway Atoll · Sector A · Status: Active</div>
+      <div class="isl-grid" id="islandGrid"></div>
+    </section>
+
+    <section class="card s5">
+      <h2>V6 World Master QR Session Pass</h2>
+      <div style="font-size:12px;color:var(--muted)">Zero-third-party-app local session code for mobile, tablet, laptop, Smart TV & console.</div>
+      <div class="row" style="margin-top:8px">
+        <select id="deviceSelect" style="flex:1;padding:7px 9px;border-radius:10px;background:#091221;border:1px solid var(--line);font-size:12px">
+          <option value="MOBILE">Mobile Browser</option>
+          <option value="SMART_TV">Smart TV Browser</option>
+          <option value="LAPTOP">Laptop / Desktop</option>
+          <option value="TABLET">Tablet</option>
+          <option value="CONSOLE">Gaming Console</option>
+        </select>
+        <button class="btn sky" id="genQrBtn" type="button">Issue Pass</button>
+      </div>
+      <div class="qr-box">
+        <canvas id="qrCanvas" class="qr-canvas" width="112" height="112"></canvas>
+        <div style="flex:1;min-width:160px;font-family:monospace;font-size:11px">
+          <div>PASS: <strong id="qrCodeText" style="color:#7dd3fc">QW6-DEMO-ISL01-MOB</strong></div>
+          <div style="color:var(--muted);margin-top:4px" id="qrMetaText">Device: MOBILE · Island: ISL-01 · Mode: DEMO_SANDBOX</div>
+          <div class="row" style="margin-top:8px">
+            <button class="btn em" id="saveStateBtn" type="button">Save JSON</button>
+            <button class="btn" id="loadStateBtn" type="button">Load JSON</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card s12">
+      <h2>5 Themed Archipelago & District Stores (Simulated QBC Catalog)</h2>
+      <div class="stores" id="storeGrid"></div>
+    </section>
+  </div>
+
+  <div class="status" id="statusBar">Ready · Step 10 prototype loaded locally (no external payment or settlement).</div>
+</div>
+
+<script>
+const STORAGE_KEY = "qbc_v6_step10_archipelago_qr";
+const SECTORS = ["Harbour Ring", "Sandton Sky", "Jozi Core", "Durban Coast", "QIA Airfield", "Outer Atolls"];
+const STORES = [
+  { id:"STR-01", code:"STORE 01 · SKYLINE", name:"Jozi Glass & Neon Threads", item:"V6 Windbreaker (Demo)", qbc:180, desc:"Weather-shell jackets & visor caps for coastal and CBD shifts." },
+  { id:"STR-02", code:"STORE 02 · SANDTON", name:"Sandton Executive Tailors", item:"Atrium Blazer Kit (Demo)", qbc:240, desc:"Structured urban coats, badges & dispatch satchels." },
+  { id:"STR-03", code:"STORE 03 · MARINA", name:"Golden Mile Surf & Deck", item:"Marina Rash & Deck Boots (Demo)", qbc:150, desc:"Quick-dry marina apparel and non-slip deck footwear." },
+  { id:"STR-04", code:"STORE 04 · AIRFIELD", name:"QIA Flight & Cargo Gear", item:"Runway Utility Vest (Demo)", qbc:210, desc:"High-visibility tarmac vests, flight gloves & headset cases." },
+  { id:"STR-05", code:"STORE 05 · ARCHIPELAGO", name:"54-Island Expedition Outfitter", item:"Atoll Surveyor Pack (Demo)", qbc:260, desc:"Modular field packs & thermal layers across ISL-01..ISL-54." }
+];
+
+let state = {
+  activeIsland: 1,
+  unlockedIslands: [1, 2, 3],
+  selectedStoreId: STORES[0].id,
+  bagQbc: 0,
+  bagItems: [],
+  device: "MOBILE",
+  passNonce: "A01"
+};
+
+try{ const saved = JSON.parse(localStorage.getItem(STORAGE_KEY)); if(saved?.activeIsland) state = saved; }catch(_){}
+
+function saveLocal(){
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); document.getElementById("statusBar").textContent = "Saved Step 10 state to localStorage."; }catch(_){}
+}
+function loadLocal(){
+  try{
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if(saved?.activeIsland){ state = saved; renderAll(); document.getElementById("statusBar").textContent = "Loaded Step 10 state from localStorage."; }
+  }catch(_){}
+}
+
+function drawQrMatrix(seedStr){
+  const c = document.getElementById("qrCanvas");
+  const ctx = c.getContext("2d");
+  const cells = 15, pad = 8, size = c.width - pad * 2, cell = size / cells;
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, c.width, c.height);
+
+  let hash = 2166136261;
+  for(let i = 0; i < seedStr.length; i++){
+    hash ^= seedStr.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+
+  ctx.fillStyle = "#070e1a";
+  for(let r = 0; r < cells; r++){
+    for(let col = 0; col < cells; col++){
+      const inCorner = (r < 4 && col < 4) || (r < 4 && col >= cells - 4) || (r >= cells - 4 && col < 4);
+      const bit = inCorner ? ((r === 0 || r === 3 || col === 0 || col === 3 || (r === 1 && col === 1) || (r === 2 && col === 2)) ? 1 : 0) : (((hash >>> ((r * cells + col) % 24)) ^ (r * 7 + col * 13)) & 1);
+      if(bit) ctx.fillRect(pad + col * cell, pad + r * cell, Math.ceil(cell), Math.ceil(cell));
+    }
+  }
+}
+
+function renderIslands(){
+  const grid = document.getElementById("islandGrid");
+  grid.innerHTML = "";
+  for(let i = 1; i <= 54; i++){
+    const code = `ISL-${String(i).padStart(2, "0")}`;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    const isActive = state.activeIsland === i;
+    const isUnlocked = state.unlockedIslands.includes(i);
+    btn.className = "isl" + (isActive ? " active" : isUnlocked ? " unlocked" : "");
+    btn.textContent = code;
+    btn.onclick = () => {
+      state.activeIsland = i;
+      if(!state.unlockedIslands.includes(i)) state.unlockedIslands.push(i);
+      renderAll();
+    };
+    grid.appendChild(btn);
+  }
+  const islCode = `ISL-${String(state.activeIsland).padStart(2, "0")}`;
+  const sector = SECTORS[(state.activeIsland - 1) % SECTORS.length];
+  document.getElementById("islCountPill").textContent = `Active: ${islCode}`;
+  document.getElementById("islDetail").textContent = `${islCode} · ${sector} · Unlocked: ${state.unlockedIslands.length}/54 · Status: Active`;
+}
+
+function renderStores(){
+  const grid = document.getElementById("storeGrid");
+  grid.innerHTML = "";
+  STORES.forEach(st => {
+    const el = document.createElement("div");
+    el.className = "store" + (st.id === state.selectedStoreId ? " selected" : "");
+    el.innerHTML = `<small>${st.code}</small><strong>${st.name}</strong><span>${st.desc}</span><div style="font-family:monospace;font-size:11px;color:#fde68a;margin-top:4px">${st.item} · ${st.qbc} QBC</div><button class="btn gold" style="margin-top:6px" type="button">Add Demo Item</button>`;
+    el.querySelector("button").onclick = e => {
+      e.stopPropagation();
+      state.selectedStoreId = st.id;
+      state.bagQbc += st.qbc;
+      state.bagItems.push(st.item);
+      renderAll();
+      document.getElementById("statusBar").textContent = `Added "${st.item}" (${st.qbc} QBC sim) · Total Sim Bag: ${state.bagQbc} QBC.`;
+    };
+    el.onclick
