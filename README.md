@@ -5814,3 +5814,139 @@ export function createV6DemoLockProcedure({
     }
   };
 }
+// Manual copy-paste ES module UI panel for Quebec World V6 Demo Lock & Release Gate
+// Renders live lock state, Pages/device checklist verification, sponsor freeze controls,
+// project pages & runtime/non-production disclosures for createV6DemoLockProcedure.
+// Entity: K2026244798 | Founder & Virtual Landlord: Vumile Vincent Gabelana | Mode: operating_demo
+
+function escHtml(val) {
+  return String(val ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+export function mountV6DemoLockPanel({
+  containerEl = typeof document !== "undefined" ? document.body : null,
+  demoLock = null
+} = {}) {
+  if (!containerEl || typeof document === "undefined") {
+    return { refresh() {}, destroy() {} };
+  }
+
+  let root = document.getElementById("qw-v6-demo-lock-panel");
+  if (!root) {
+    root = document.createElement("section");
+    root.id = "qw-v6-demo-lock-panel";
+    root.style.cssText = [
+      "margin:12px 0",
+      "padding:14px",
+      "border-radius:14px",
+      "background:#0b1220",
+      "border:1px solid #233552",
+      "color:#eef4ff",
+      "font-family:ui-monospace,SFMono-Regular,Menlo,monospace",
+      "font-size:12px"
+    ].join(";");
+    containerEl.appendChild(root);
+  }
+
+  function refresh() {
+    const snap = demoLock?.getState ? demoLock.getState() : null;
+    const pagesList = (snap?.pages || [])
+      .map((p) => `<span style="padding:3px 7px;border-radius:6px;background:#0f192a;border:1px solid #1b2a42;font-size:11px;">${escHtml(p)}</span>`)
+      .join(" ");
+
+    const runtimeItems = (snap?.disclosures?.runtimeRequirements || [])
+      .map((item) => `<li style="margin-bottom:4px;">${escHtml(item)}</li>`)
+      .join("");
+
+    const nonProdItems = (snap?.disclosures?.disconnectedAndNonProduction || [])
+      .map((item) => `<li style="margin-bottom:4px;">${escHtml(item)}</li>`)
+      .join("");
+
+    const versionsText = (snap?.deviceBrowserVersions || []).length
+      ? snap.deviceBrowserVersions.join(", ")
+      : "None recorded";
+
+    const issuesText = (snap?.knownIssues || []).length
+      ? snap.knownIssues.join("; ")
+      : "None recorded";
+
+    root.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+        <div>
+          <div style="font-size:13px;font-weight:700;color:#d6b36a;">QUEBEC WORLD V6 — DEMO LOCK & RELEASE GATE</div>
+          <div style="font-size:11px;color:#98abc7;">Entity ${escHtml(snap?.entity || "K2026244798")} • Mode: ${escHtml(snap?.releaseMode || "operating_demo")} • Branch: ${escHtml(snap?.activeBranch || "main")} • Live Launch: FALSE</div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" data-qw-dlock="record_sample" style="padding:5px 9px;border-radius:8px;border:1px solid #34d399;background:#101b2e;color:#34d399;cursor:pointer;font-size:11px;">Record Sample Check</button>
+          <button type="button" data-qw-dlock="toggle_freeze" style="padding:5px 9px;border-radius:8px;border:1px solid #fbbf24;background:#101b2e;color:#fbbf24;cursor:pointer;font-size:11px;">${snap?.sponsorFreezeActive ? "Release Freeze" : "Freeze for Sponsor"}</button>
+          <button type="button" data-qw-dlock="stage_update" style="padding:5px 9px;border-radius:8px;border:1px solid #38bdf8;background:#101b2e;color:#38bdf8;cursor:pointer;font-size:11px;">Stage Dev Update</button>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">${pagesList}</div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;">
+        <div style="padding:10px;border-radius:10px;background:#0f192a;border:1px solid #1b2a42;">
+          <div style="font-weight:700;color:#34d399;margin-bottom:6px;">Checklist & Deployment Status</div>
+          <div>Launch URL: ${escHtml(snap?.launchUrl || "")}</div>
+          <div>Candidate SHA: ${escHtml(snap?.candidateCommitSha || "Unset")}</div>
+          <div>Pages Deployed: ${snap?.pagesDeploymentSucceeded ? "YES" : "NO"} • Checklist Passed: ${snap?.checklistPassed ? "YES" : "NO"}</div>
+          <div>Desktop Tested: ${snap?.desktopTested ? "YES" : "NO"} • Mobile Tested: ${snap?.mobileTested ? "YES" : "NO"}</div>
+          <div>Devices/Browsers: ${escHtml(versionsText)}</div>
+          <div>Tested Date: ${escHtml(snap?.testedDateIso || "Not recorded")}</div>
+          <div>Known Issues: ${escHtml(issuesText)}</div>
+        </div>
+
+        <div style="padding:10px;border-radius:10px;background:#0f192a;border:1px solid #1b2a42;">
+          <div style="font-weight:700;color:#38bdf8;margin-bottom:6px;">Runtime & Geometry Disclosures</div>
+          <ul style="margin:0 0 8px 16px;padding:0;font-size:11px;">${runtimeItems}</ul>
+          <div style="font-weight:700;color:#fbbf24;margin-bottom:4px;">Disconnected & Non-Production Status</div>
+          <ul style="margin:0 0 0 16px;padding:0;font-size:11px;">${nonProdItems}</ul>
+        </div>
+      </div>
+    `;
+
+    root.querySelector('[data-qw-dlock="record_sample"]')?.addEventListener("click", () => {
+      demoLock?.recordChecklistVerification?.({
+        candidateCommitSha: snap?.candidateCommitSha || "operating_demo_candidate",
+        pagesDeploymentSucceeded: true,
+        desktopTested: true,
+        mobileTested: true,
+        deviceBrowserVersions: ["Desktop Chrome", "Mobile Browser"],
+        testedDateIso: new Date().toISOString(),
+        knownIssues: []
+      });
+      refresh();
+    });
+
+    root.querySelector('[data-qw-dlock="toggle_freeze"]')?.addEventListener("click", () => {
+      demoLock?.setSponsorPresentationFreeze?.(!snap?.sponsorFreezeActive, "dev/operating-demo");
+      refresh();
+    });
+
+    root.querySelector('[data-qw-dlock="stage_update"]')?.addEventListener("click", () => {
+      demoLock?.stageBranchUpdateBeforeRerun?.("dev-next-candidate");
+      refresh();
+    });
+  }
+
+  refresh();
+
+  if (typeof window !== "undefined") {
+    const onAudit = () => refresh();
+    window.addEventListener("quebec:demo-lock-audit", onAudit);
+    return {
+      refresh,
+      destroy() {
+        window.removeEventListener("quebec:demo-lock-audit", onAudit);
+        if (root.parentNode) root.parentNode.removeChild(root);
+      }
+    };
+  }
+
+  return { refresh, destroy() {} };
+}
