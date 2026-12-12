@@ -8003,3 +8003,75 @@ function renderStores(){
       document.getElementById("statusBar").textContent = `Added "${st.item}" (${st.qbc} QBC sim) · Total Sim Bag: ${state.bagQbc} QBC.`;
     };
     el.onclick
+    <!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070e1a">
+<title>QUEBEC WORLD V6 | Step 11 — 20-Faction Shift Payroll, Reserves & R&D Telemetry</title>
+<style>
+:root{--bg:#070e1a;--panel:#0f1b2f;--sub:#152540;--line:#253a5d;--text:#eef4ff;--muted:#9cb0cc;--sky:#38bdf8;--emerald:#34d399;--gold:#eab308;--amber:#f59e0b}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 80% -5%,#193054 0,transparent 42%),var(--bg);color:var(--text);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,select,input{font:inherit;color:inherit}button{cursor:pointer}.wrap{max-width:1180px;margin:auto;padding:18px 18px 54px}
+.banner{border:1px solid rgba(52,211,153,.35);background:rgba(52,211,153,.1);color:#a7f3d0;border-radius:12px;padding:9px 13px;font-size:12px;margin-bottom:16px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:16px}
+.top h1{margin:0;font-size:21px}.pill{font-size:11px;font-family:monospace;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:#0b1526;color:#cbd5e1}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:14px}.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;min-width:0}
+.s6{grid-column:span 6}.s12{grid-column:1/-1}.card h2{margin:0 0 8px;font-size:15px}
+.factions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;max-height:220px;overflow:auto;margin-top:10px;padding-right:4px}
+.fbtn{border:1px solid var(--line);background:var(--sub);border-radius:8px;padding:6px 8px;text-align:left;font-size:11px}
+.fbtn.active{background:rgba(56,189,248,.22);border-color:var(--sky);color:#e0f2fe;font-weight:700}
+.kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.box{border:1px solid var(--line);background:#091221;border-radius:10px;padding:9px}.box small{display:block;color:var(--muted);font-size:10px}.box b{font-family:monospace;font-size:13px}
+.btn{border:1px solid var(--line);background:var(--sub);border-radius:10px;padding:7px 11px;font-size:12px}
+.btn.em{border-color:rgba(52,211,153,.45);background:rgba(52,211,153,.2);color:#d1fae5;font-weight:700}
+.btn.gold{border-color:rgba(234,179,8,.5);background:rgba(234,179,8,.2);color:#fef08a;font-weight:700}
+label{display:block;font-size:12px;color:var(--muted);margin-top:10px}input[type=range]{width:100%;margin-top:4px}
+.status{margin-top:12px;font-size:12px;color:var(--muted);font-family:monospace}
+@media(max-width:860px){.s6{grid-column:1/-1}.factions{grid-template-columns:repeat(2,minmax(0,1fr))}.kv{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="banner">QBC_INTERNAL_DEMO (settlement_disabled: true · zar_commercial_separated: true) · Reserve Floor Guard: minReserveM3 + foundationReserveBufferM3 · Manual GitHub Commit Only</div>
+  <header class="top">
+    <div>
+      <h1>20-Faction Shift Payroll, Reserves & Field Telemetry</h1>
+      <div style="font-size:12px;color:var(--muted)">Step 11 Prototype · DEPT-01..DEPT-20 · Shift Tiers (100/175/250 QBC) · OceanSort AI-01 & RiverGuard AI</div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <span class="pill" id="payrollTotalPill">Sim Shift Ledger: 0 QBC</span>
+      <span class="pill" id="reservePill">Reserve Guard: SAFE</span>
+    </div>
+  </header>
+
+  <div class="grid">
+    <section class="card s6">
+      <h2>20 Faction Departments & Shift Payroll (100 / 175 / 250 QBC)</h2>
+      <div style="font-size:12px;color:var(--muted)" id="activeFactionInfo">DEPT-01 · 3D Megastructure & District Architecture · Base Grade: 175 QBC/shift</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+        <button class="btn" data-tier="100" type="button">Tier A: 100 QBC</button>
+        <button class="btn em" data-tier="175" type="button">Tier B: 175 QBC</button>
+        <button class="btn gold" data-tier="250" type="button">Tier C: 250 QBC</button>
+        <button class="btn" id="runShiftBtn" type="button">Log Demo Shift</button>
+      </div>
+      <div class="factions" id="factionGrid"></div>
+    </section>
+
+    <section class="card s6">
+      <h2>Reserve Buffer & Environmental R&D Nodes</h2>
+      <label>Water & Energy Reserve Level: <strong id="resVal">780</strong> m³ (Floor = minReserveM3 300 + foundationReserveBufferM3 150 = <strong>450 m³</strong>)</label>
+      <input id="resRange" type="range" min="200" max="1200" step="10" value="780">
+
+      <label>R&D Track Focus (QW-V6-RD11..RD19):</label>
+      <select id="rdSelect" style="width:100%;padding:7px 9px;border-radius:10px;background:#091221;border:1px solid var(--line);font-size:12px">
+        <option value="QW-V6-RD11 · Everything-to-Grid Nodes (OceanSort AI-01)">QW-V6-RD11 · Everything-to-Grid Nodes (OceanSort AI-01)</option>
+        <option value="QW-V6-RD12 · Direct Lithium Extraction & Sodium Batteries">QW-V6-RD12 · Direct Lithium Extraction & Sodium Batteries</option>
+        <option value="QW-V6-RD14 · Passive Radiative Cooling (RiverGuard AI)">QW-V6-RD14 · Passive Radiative Cooling (RiverGuard AI)</option>
+        <option value="QW-V6-RD16 · Autonomous Freight & Urban Mobility">QW-V6-RD16 · Autonomous Freight & Urban Mobility</option>
+        <option value="QW-V6-RD19 · Quantum Simulation & Agentic Engineering">QW-V6-RD19 · Quantum Simulation & Agentic Engineering</option>
+      </select>
+
+      <div class="kv">
+        <div class="box"><small>OceanSort AI-01
