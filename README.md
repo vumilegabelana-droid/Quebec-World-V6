@@ -6050,3 +6050,150 @@ export function createUserQrPassRegistration({
     }
   };
 }
+// Manual copy-paste ES module for Quebec World V6 Simulated AI Advisors
+// Provides offline-safe, deterministic rule-based advisors for telemetry/environmental
+// alerts, fauna habitat health, 3D layout/camera framing & demo lock checklist readiness
+// without external API dependencies or live production side effects.
+// Entity: K2026244798 | Founder & Virtual Landlord: Vumile Vincent Gabelana | Mode: operating_demo
+
+export function createV6SimulatedAiAdvisor({
+  entity = "K2026244798",
+  releaseMode = "operating_demo",
+  readOnlySandbox = false,
+  socket = null,
+  onAdvice = null
+} = {}) {
+  const adviceHistory = [];
+
+  function recordAdvice(domain, severity, summary, recommendations = [], meta = {}) {
+    const packet = {
+      id: `AIADV-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 5).toUpperCase()}`,
+      entity,
+      releaseMode,
+      liveLaunchEnabled: false,
+      productionApproved: false,
+      simulatedOnly: true,
+      deterministicLocalRules: true,
+      domain,
+      severity,
+      summary,
+      recommendations: recommendations.slice(),
+      meta,
+      timestamp: new Date().toISOString()
+    };
+
+    adviceHistory.unshift(packet);
+    if (adviceHistory.length > 100) adviceHistory.pop();
+
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("quebec:ai-advisor-note", { detail: packet }));
+    }
+    if (typeof onAdvice === "function") {
+      onAdvice(packet);
+    }
+    if (!readOnlySandbox && socket && socket.readyState === 1) {
+      socket.send(JSON.stringify({
+        entity,
+        command: "simulated_ai_advice",
+        payload: packet
+      }));
+    }
+
+    return packet;
+  }
+
+  return {
+    getHistory: () => adviceHistory.slice(),
+
+    adviseTelemetry({
+      gridLoadKw = 18.4,
+      batteryPct = 76,
+      irradianceWm2 = 780,
+      wifiLoadKw = 4.6,
+      rackTempC = 31.2,
+      computeLoadPct = 54
+    } = {}) {
+      const recs = [];
+      let severity = "nominal";
+
+      if (rackTempC >= 38 || computeLoadPct >= 85) {
+        severity = "watch";
+        recs.push("Throttle non-essential island compute tasks and increase bay airflow simulation.");
+      }
+      if (batteryPct <= 30 && irradianceWm2 < 350) {
+        severity = "caution";
+        recs.push("Prioritize critical comms/telemetry relays and shed secondary WiFi mesh load.");
+      }
+      if (!recs.length) {
+        recs.push("Maintain current microgrid dispatch, solar/WiFi balance, and cooling setpoint.");
+      }
+
+      const summary = `Telemetry advisory (${severity}): grid ${gridLoadKw}kW, battery ${batteryPct}%, solar ${irradianceWm2}W/m², WiFi ${wifiLoadKw}kW, rack ${rackTempC}°C (${computeLoadPct}% load).`;
+      return recordAdvice("telemetry_grid_island", severity, summary, recs, {
+        gridLoadKw,
+        batteryPct,
+        irradianceWm2,
+        wifiLoadKw,
+        rackTempC,
+        computeLoadPct
+      });
+    },
+
+    adviseFaunaHabitat({ groups = [] } = {}) {
+      const list = Array.isArray(groups) ? groups : [];
+      const lowHealth = list.filter((g) => Number(g?.healthScore ?? 100) < 90);
+      const severity = lowHealth.length > 0 ? "watch" : "nominal";
+      const recs = lowHealth.length > 0
+        ? lowHealth.map((g) => `Review ${g.groupId} (${g.habitat}) — health score ${g.healthScore}%; consider conservation_alert_sim check.`)
+        : ["All simulated fauna groups show healthy baseline scores; continue corridor_patrol_sim and foraging_sim steps."];
+
+      const summary = `Fauna advisory (${severity}): monitored ${list.length} simulated groups; ${lowHealth.length} below health threshold 90.`;
+      return recordAdvice("fauna_habitat", severity, summary, recs, {
+        groupCount: list.length,
+        lowHealthIds: lowHealth.map((g) => g.groupId)
+      });
+    },
+
+    adviseLayoutAndCamera({ activeWorld = "jozi", placements = [], cameraPreset = null } = {}) {
+      const world = String(activeWorld || "jozi");
+      const count = Array.isArray(placements) ? placements.length : 0;
+      const dist = Number(cameraPreset?.distance ?? 45);
+      const suggestedPreset = dist > 95
+        ? { mode: "orbit_3d_sim", distance: 45, elevationDeg: 28 }
+        : { mode: "aerial_overview_sim", distance: 105, elevationDeg: 55 };
+
+      const summary = `3D layout advisory for ${world}: ${count} anchor(s) mapped; current camera distance ${dist}m.`;
+      return recordAdvice("layout_3d_camera", "nominal", summary, [
+        `Test ${suggestedPreset.mode} (distance ${suggestedPreset.distance}m, elevation ${suggestedPreset.elevationDeg}°) across ${world}.`,
+        "Verify procedural geometry framing on both desktop and mobile viewports."
+      ], { activeWorld: world, anchorCount: count, suggestedPreset });
+    },
+
+    adviseDemoLockReadiness(lockState = {}) {
+      const missing = [];
+      if (!lockState?.candidateCommitSha) missing.push("candidateCommitSha");
+      if (!lockState?.pagesDeploymentSucceeded) missing.push("pagesDeploymentSucceeded");
+      if (!lockState?.desktopTested) missing.push("desktopTested");
+      if (!lockState?.mobileTested) missing.push("mobileTested");
+      if (!Array.isArray(lockState?.deviceBrowserVersions) || lockState.deviceBrowserVersions.length === 0) {
+        missing.push("deviceBrowserVersions");
+      }
+      if (!lockState?.testedDateIso) missing.push("testedDateIso");
+
+      const ready = missing.length === 0 && Boolean(lockState?.checklistPassed);
+      const severity = ready ? "nominal" : "watch";
+      const recs = ready
+        ? ["Checklist complete for current candidate; keep sponsor freeze active during presentations and use a dev branch for edits."]
+        : [`Complete missing checklist items before locking: ${missing.join(", ")}.`];
+
+      const summary = ready
+        ? `Demo lock checklist verified for SHA ${lockState.candidateCommitSha}.`
+        : `Demo lock pending (${missing.length} item(s) missing/incomplete); project remains not production-approved.`;
+
+      return recordAdvice("demo_lock_gate", severity, summary, recs, {
+        ready,
+        missing
+      });
+    }
+  };
+}
