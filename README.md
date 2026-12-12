@@ -13197,3 +13197,651 @@ export class QuebecBankUnifiedConnector {
     };
   }
 }
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Quebec World V6 — Founder Mobile Console</title>
+    <!-- Three.js for 3D Spatial Rendering -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        :root {
+            --bg-color: #090d13;
+            --card-bg: #141a23;
+            --card-border: #212936;
+            --accent-blue: #2f81f7;
+            --accent-green: #238636;
+            --accent-amber: #d29922;
+            --accent-red: #da3633;
+            --text-primary: #f0f6fc;
+            --text-secondary: #8b949e;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            padding: 10px;
+            padding-bottom: 30px;
+        }
+
+        .header {
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--card-border);
+            margin-bottom: 10px;
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+
+        .header h1 {
+            font-size: 1.1rem;
+            font-weight: 700;
+        }
+
+        .meta-line {
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+
+        .badge-container {
+            display: flex;
+            gap: 4px;
+            margin-top: 6px;
+        }
+
+        .badge {
+            font-size: 0.65rem;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .badge-demo {
+            background: rgba(47, 129, 247, 0.15);
+            color: var(--accent-blue);
+            border: 1px solid var(--accent-blue);
+        }
+
+        .badge-disabled {
+            background: rgba(218, 54, 51, 0.15);
+            color: var(--accent-red);
+            border: 1px solid var(--accent-red);
+        }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            padding: 10px;
+            margin-bottom: 10px;
+        }
+
+        .card-title {
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        /* 3D Spatial Viewport Canvas */
+        #viewport-container {
+            position: relative;
+            width: 100%;
+            height: 220px;
+            border-radius: 6px;
+            overflow: hidden;
+            border: 1px solid var(--card-border);
+            background: #000;
+        }
+
+        #spatial-canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .viewport-overlay {
+            position: absolute;
+            top: 6px;
+            left: 6px;
+            background: rgba(12, 16, 23, 0.85);
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.65rem;
+            font-family: monospace;
+            border: 1px solid var(--card-border);
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .stat-box {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--card-border);
+            border-radius: 6px;
+            padding: 6px;
+            text-align: center;
+        }
+
+        .stat-val {
+            font-size: 1rem;
+            font-weight: 700;
+        }
+
+        .stat-lbl {
+            font-size: 0.65rem;
+            color: var(--text-secondary);
+        }
+
+        /* Controls & Buttons */
+        .btn-group {
+            display: flex;
+            gap: 6px;
+            margin-top: 6px;
+        }
+
+        button {
+            flex: 1;
+            background: #1c232d;
+            color: var(--text-primary);
+            border: 1px solid var(--card-border);
+            border-radius: 6px;
+            padding: 8px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        button:active {
+            transform: scale(0.97);
+        }
+
+        button.active {
+            background: var(--accent-blue);
+            border-color: var(--accent-blue);
+            color: #fff;
+        }
+
+        select {
+            width: 100%;
+            background: #1c232d;
+            color: var(--text-primary);
+            border: 1px solid var(--card-border);
+            border-radius: 6px;
+            padding: 8px;
+            font-size: 0.8rem;
+            margin-bottom: 6px;
+        }
+
+        /* Crew Allocation Rows */
+        .hub-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+        }
+
+        .hub-row:last-child {
+            border-bottom: none;
+        }
+
+        .hub-info {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .hub-name {
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .hub-sub {
+            font-size: 0.65rem;
+            color: var(--text-secondary);
+        }
+
+        .counter-ctrl {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-sm {
+            width: 26px;
+            height: 26px;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9rem;
+            border-radius: 4px;
+        }
+
+        .counter-val {
+            font-size: 0.85rem;
+            font-weight: 700;
+            min-width: 32px;
+            text-align: center;
+        }
+
+        /* Threshold Alert Banner */
+        .alert-banner {
+            font-size: 0.7rem;
+            padding: 6px 8px;
+            border-radius: 4px;
+            margin-bottom: 8px;
+            display: none;
+            font-weight: 600;
+        }
+
+        .alert-warning {
+            background: rgba(210, 153, 34, 0.15);
+            color: var(--accent-amber);
+            border: 1px solid var(--accent-amber);
+        }
+
+        .alert-danger {
+            background: rgba(218, 54, 51, 0.15);
+            color: var(--accent-red);
+            border: 1px solid var(--accent-red);
+        }
+
+        /* Audit Log */
+        .audit-log {
+            font-family: monospace;
+            font-size: 0.65rem;
+            color: #7ee787;
+            background: #090c10;
+            border: 1px solid var(--card-border);
+            border-radius: 6px;
+            padding: 8px;
+            max-height: 110px;
+            overflow-y: auto;
+            word-break: break-all;
+            line-height: 1.3;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header Governance Metadata -->
+    <div class="header">
+        <div class="header-top">
+            <div>
+                <h1>Quebec World V6</h1>
+                <div class="meta-line">Entity: K2026244798 | CSD: MAAA1704550</div>
+                <div class="meta-line">CEO & Landlord Console</div>
+            </div>
+            <div>
+                <span class="badge badge-demo">v6.0.0-demo1</span>
+            </div>
+        </div>
+        <div class="badge-container">
+            <span class="badge badge-disabled">DISABLED_NON_SETTLEMENT: true</span>
+            <span class="badge badge-disabled">SETTLEMENT_REMOVED: true</span>
+        </div>
+    </div>
+
+    <!-- 3D Spatial Zoning & Inspection Viewport -->
+    <div class="card">
+        <div class="card-title">
+            <span>3D Spatial Zoning Viewport</span>
+            <span id="camera-label" style="color: var(--accent-blue);">WALK VIEW</span>
+        </div>
+        <div id="viewport-container">
+            <canvas id="spatial-canvas"></canvas>
+            <div class="viewport-overlay" id="spatial-overlay">
+                ZONE: District 1 Grid | Height: 45m | Storeys: 12
+            </div>
+        </div>
+        
+        <!-- Multi-View Inspection Controls -->
+        <div class="btn-group">
+            <button id="v-walk" class="active" onclick="setView('walk')">Walk</button>
+            <button id="v-drive" onclick="setView('drive')">Drive</button>
+            <button id="v-sail" onclick="setView('sail')">Sail</button>
+            <button id="v-fly" onclick="setView('fly')">Fly</button>
+        </div>
+    </div>
+
+    <!-- Active Regional Coordination Selection -->
+    <div class="card">
+        <div class="card-title">Regional Coordination Centre</div>
+        <select id="hub-selector" onchange="switchHub(this.value)">
+            <option value="JHB">Johannesburg (Primary Coordination Centre)</option>
+            <option value="CPT">Cape Town (Coastal Hub)</option>
+            <option value="DBN">Durban (Maritime Logistics Hub)</option>
+        </select>
+    </div>
+
+    <!-- 4-Phase Spatial Sequencing -->
+    <div class="card">
+        <div class="card-title">4-Phase Spatial Sequence</div>
+        <div class="btn-group">
+            <button id="p1" class="active" onclick="setPhase(1)">P1: Site Prep</button>
+            <button id="p2" onclick="setPhase(2)">P2: Staging</button>
+        </div>
+        <div class="btn-group">
+            <button id="p3" onclick="setPhase(3)">P3: Fit-Out</button>
+            <button id="p4" onclick="setPhase(4)">P4: Access</button>
+        </div>
+    </div>
+
+    <!-- Multi-Hub Crew Allocation & Dual-Pool Capacity -->
+    <div class="card">
+        <div class="card-title">
+            <span>Crew Allocation (Active vs Reserve)</span>
+            <span id="capacity-status" style="color: var(--accent-green);">CAPACITY OK</span>
+        </div>
+
+        <div id="alert-box" class="alert-banner"></div>
+
+        <div class="hub-row">
+            <div class="hub-info">
+                <span class="hub-name">Management Pool</span>
+                <span class="hub-sub" id="sub-mgmt">Active: 4 | Reserve: 6</span>
+            </div>
+            <div class="counter-ctrl">
+                <button class="btn-sm" onclick="adjCrew('mgmt', -1)">-</button>
+                <span class="counter-val" id="cnt-mgmt">4</span>
+                <button class="btn-sm" onclick="adjCrew('mgmt', 1)">+</button>
+            </div>
+        </div>
+
+        <div class="hub-row">
+            <div class="hub-info">
+                <span class="hub-name">Construction Crew</span>
+                <span class="hub-sub" id="sub-const">Active: 12 | Reserve: 8</span>
+            </div>
+            <div class="counter-ctrl">
+                <button class="btn-sm" onclick="adjCrew('const', -1)">-</button>
+                <span class="counter-val" id="cnt-const">12</span>
+                <button class="btn-sm" onclick="adjCrew('const', 1)">+</button>
+            </div>
+        </div>
+
+        <div class="hub-row">
+            <div class="hub-info">
+                <span class="hub-name">Tech Dev & Engineering</span>
+                <span class="hub-sub" id="sub-tech">Active: 8 | Reserve: 4</span>
+            </div>
+            <div class="counter-ctrl">
+                <button class="btn-sm" onclick="adjCrew('tech', -1)">-</button>
+                <span class="counter-val" id="cnt-tech">8</span>
+                <button class="btn-sm" onclick="adjCrew('tech', 1)">+</button>
+            </div>
+        </div>
+
+        <div class="hub-row">
+            <div class="hub-info">
+                <span class="hub-name">Raw Materials Logistics</span>
+                <span class="hub-sub" id="sub-raw">Active: 6 | Reserve: 10</span>
+            </div>
+            <div class="counter-ctrl">
+                <button class="btn-sm" onclick="adjCrew('raw', -1)">-</button>
+                <span class="counter-val" id="cnt-raw">6</span>
+                <button class="btn-sm" onclick="adjCrew('raw', 1)">+</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Audit Chain Integrity Log -->
+    <div class="card">
+        <div class="card-title">Chained FNV-1a State Audit Log</div>
+        <div class="audit-log" id="audit-log"></div>
+    </div>
+
+    <script>
+        // --- 1. Global State Definition ---
+        let state = {
+            hub: 'JHB',
+            phase: 1,
+            view: 'walk',
+            crew: {
+                mgmt: { active: 4, reserve: 6, maxActive: 8 },
+                const: { active: 12, reserve: 8, maxActive: 18 },
+                tech: { active: 8, reserve: 4, maxActive: 10 },
+                raw: { active: 6, reserve: 10, maxActive: 12 }
+            },
+            prevHash: '811c9dc5'
+        };
+
+        // --- 2. BroadcastChannel Cross-Tab Synchronization ---
+        const channel = new BroadcastChannel('quebec_world_v6_sync');
+        channel.onmessage = (event) => {
+            if (event.data && event.data.type === 'STATE_UPDATE') {
+                state = event.data.state;
+                updateUI(false);
+                appendLog(`[CROSS_TAB_SYNC] State synced from external window.`);
+            }
+        };
+
+        function broadcastState() {
+            channel.postMessage({ type: 'STATE_UPDATE', state: state });
+        }
+
+        // --- 3. FNV-1a Hash Chain Implementation ---
+        function fnv1a(str, seedHex = '811c9dc5') {
+            let hash = parseInt(seedHex, 16);
+            for (let i = 0; i < str.length; i++) {
+                hash ^= str.charCodeAt(i);
+                hash += (hash << 1) + (hash << 4) + (hash << 7) + (hash << 8) + (hash << 24);
+            }
+            return (hash >>> 0).toString(16).padStart(8, '0');
+        }
+
+        function appendLog(actionText) {
+            const logElement = document.getElementById('audit-log');
+            const payload = `${actionText}|HUB:${state.hub}|P:${state.phase}|V:${state.view}|CREW:${JSON.stringify(state.crew)}`;
+            const newHash = fnv1a(payload, state.prevHash);
+            const timestamp = new Date().toLocaleTimeString();
+
+            const entry = `[${timestamp}] ${actionText}<br>&gt; HASH: 0x${newHash} (Prev: 0x${state.prevHash})<br>`;
+            logElement.innerHTML = entry + logElement.innerHTML;
+            state.prevHash = newHash;
+        }
+
+        // --- 4. Dual-Pool Crew Allocation & Threshold Alerts ---
+        function adjCrew(poolKey, delta) {
+            const pool = state.crew[poolKey];
+            if (delta > 0) {
+                if (pool.reserve <= 0) {
+                    showAlert(`Reserve pool for ${poolKey.toUpperCase()} depleted!`, 'danger');
+                    return;
+                }
+                if (pool.active + 1 > pool.maxActive) {
+                    showAlert(`Capacity limit reached for ${poolKey.toUpperCase()}! Dual-pool protection active.`, 'warning');
+                    return;
+                }
+                pool.active += 1;
+                pool.reserve -= 1;
+            } else if (delta < 0) {
+                if (pool.active <= 0) return;
+                pool.active -= 1;
+                pool.reserve += 1;
+            }
+
+            clearAlert();
+            updateUI(true);
+            appendLog(`Crew updated [${poolKey.toUpperCase()}]: Active=${pool.active}, Reserve=${pool.reserve}`);
+        }
+
+        function showAlert(msg, type) {
+            const alertBox = document.getElementById('alert-box');
+            alertBox.innerText = msg;
+            alertBox.className = `alert-banner alert-${type}`;
+            alertBox.style.display = 'block';
+        }
+
+        function clearAlert() {
+            const alertBox = document.getElementById('alert-box');
+            alertBox.style.display = 'none';
+        }
+
+        // --- 5. Phase & View Controllers ---
+        function setPhase(p) {
+            state.phase = p;
+            [1, 2, 3, 4].forEach(i => {
+                document.getElementById(`p${i}`).classList.toggle('active', i === p);
+            });
+            updateBuildingPhaseVisuals(p);
+            updateUI(true);
+            appendLog(`Phase shifted to P${p}`);
+        }
+
+        function setView(v) {
+            state.view = v;
+            ['walk', 'drive', 'sail', 'fly'].forEach(mode => {
+                document.getElementById(`v-${mode}`).classList.toggle('active', mode === v);
+            });
+            document.getElementById('camera-label').innerText = `${v.toUpperCase()} VIEW`;
+            updateCameraPosition(v);
+            updateUI(true);
+            appendLog(`Camera view mode: ${v.toUpperCase()}`);
+        }
+
+        function switchHub(hubCode) {
+            state.hub = hubCode;
+            updateUI(true);
+            appendLog(`Regional hub selected: ${hubCode}`);
+        }
+
+        function updateUI(triggerBroadcast = true) {
+            // Update Crew Counts
+            Object.keys(state.crew).forEach(key => {
+                const pool = state.crew[key];
+                document.getElementById(`cnt-${key}`).innerText = pool.active;
+                document.getElementById(`sub-${key}`).innerText = `Active: ${pool.active} | Reserve: ${pool.reserve}`;
+            });
+
+            // Update Hub Selector
+            document.getElementById('hub-selector').value = state.hub;
+
+            if (triggerBroadcast) broadcastState();
+        }
+
+        // --- 6. Three.js 3D Viewport Setup ---
+        let scene, camera, renderer, buildings = [];
+
+        function init3D() {
+            const container = document.getElementById('viewport-container');
+            const canvas = document.getElementById('spatial-canvas');
+
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x090d13);
+
+            camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
+            renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+
+            // Lighting
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+            scene.add(ambientLight);
+
+            const dirLight = new THREE.DirectionalLight(0x2f81f7, 0.8);
+            dirLight.position.set(20, 40, 20);
+            scene.add(dirLight);
+
+            // Grid Floor
+            const gridHelper = new THREE.GridHelper(60, 20, 0x212936, 0x141a23);
+            scene.add(gridHelper);
+
+            // Procedural District Grid Buildings
+            const buildingGeo = new THREE.BoxGeometry(3, 1, 3);
+            for (let x = -15; x <= 15; x += 8) {
+                for (let z = -15; z <= 15; z += 8) {
+                    const height = Math.floor(Math.random() * 12) + 4;
+                    const mat = new THREE.MeshLambertMaterial({
+                        color: 0x1c232d,
+                        wireframe: false
+                    });
+                    const mesh = new THREE.Mesh(buildingGeo, mat);
+                    mesh.scale.set(1, height, 1);
+                    mesh.position.set(x, height / 2, z);
+                    scene.add(mesh);
+                    buildings.push({ mesh, baseHeight: height });
+                }
+            }
+
+            setView('walk');
+            animate();
+        }
+
+        function updateCameraPosition(mode) {
+            if (!camera) return;
+            switch (mode) {
+                case 'walk':
+                    camera.position.set(0, 3, 25);
+                    camera.lookAt(0, 3, 0);
+                    break;
+                case 'drive':
+                    camera.position.set(0, 6, 18);
+                    camera.lookAt(0, 2, -10);
+                    break;
+                case 'sail':
+                    camera.position.set(-25, 8, 25);
+                    camera.lookAt(0, 0, 0);
+                    break;
+                case 'fly':
+                    camera.position.set(0, 45, 0.1);
+                    camera.lookAt(0, 0, 0);
+                    break;
+            }
+        }
+
+        function updateBuildingPhaseVisuals(phase) {
+            const colors = { 1: 0xd29922, 2: 0x2f81f7, 3: 0x238636, 4: 0x7ee787 };
+            buildings.forEach(b => {
+                b.mesh.material.color.setHex(colors[phase]);
+            });
+            document.getElementById('spatial-overlay').innerText = 
+                `PHASE ${phase}: ${['Site Prep', 'Staging', 'Fit-Out', 'Corridor Access'][phase-1]} | Grid: 4x4 Blocks`;
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            if (scene) scene.rotation.y += 0.002;
+            renderer.render(scene, camera);
+        }
+
+        // --- 7. Initialization ---
+        window.onload = () => {
+            init3D();
+            updateUI(false);
+            appendLog(`[SYS_INIT] Quebec World V6 (v6.0.0-demo1) initialized.`);
+        };
+
+        window.onresize = () => {
+            const container = document.getElementById('viewport-container');
+            if (camera && renderer && container) {
+                camera.aspect = container.clientWidth / container.clientHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(container.clientWidth, container.clientHeight);
+            }
+        };
+    </script>
+</body>
+</html>
