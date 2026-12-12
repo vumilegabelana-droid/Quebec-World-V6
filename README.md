@@ -3276,3 +3276,104 @@ export function mountUniverseHudBar({
       <span class="badge">QW-V6 · MANUAL PUSH BUNDLE</span>
       <span id="inputBadge" class="badge warn">INPUT: KEYBOARD</span>
       <span id="lanBadge" class="badge">LAN:
+// Manual copy-paste ES module blueprint for Quebec World V6 Founder Mobile Home Screen
+// Consolidates all 20 control-center pages, 4 live 3D worlds, QR session & sandbox rules,
+// simulated comms/game sync, and QbC/lease/wardrobe/fraud guardrails into one blueprint object.
+// Entity: K2026244798 | Founder & Virtual Landlord: Vumile Vincent Gabelana | Mode: operating_demo
+
+export const FOUNDER_MOBILE_HOME_BLUEPRINT = Object.freeze({
+  entity: "K2026244798",
+  repository: "vumilegabelana-droid/Quebec-World-V6",
+  founderRole: "CEO, Founder & Virtual Landlord (3D Architecture & 3D Testing Sign-Off)",
+  releaseMode: "operating_demo",
+  liveLaunchEnabled: false,
+  manualCustodyOnly: true,
+
+  worlds: Object.freeze({
+    jozi: { id: "jozi", label: "Jozi", landmarks: ["Johannesburg CBD", "Sandton", "Glendale", "Durban", "Pretoria Bays"], npcRange: [0, 130] },
+    jupiter: { id: "jupiter", label: "Jupiter", tracks: ["QW-V6-RD11", "QW-V6-RD19"], mfgrPrefix: "QW-V6-MFGR-" },
+    islands_54: { id: "islands_54", label: "54 Island", prototypes: ["RiverGuard AI", "OceanSort AI-01"] },
+    islands_10: { id: "islands_10", label: "10 Island", prototypes: ["RiverGuard AI", "OceanSort AI-01"] }
+  }),
+
+  homeScreenSections: Object.freeze([
+    {
+      id: "top_status_and_qr_bar",
+      title: "Top Status, Entity & QR Session Bar",
+      controls: ["entity_k2026244798_badge", "operating_demo_lock_pill", "qr_token_verifier_status", "learner_readonly_banner"]
+    },
+    {
+      id: "world_and_page_dock",
+      title: "4-World Switcher & 20-Page Launch Dock",
+      controls: ["world_selector_4", "page_grid_20", "quick_return_home"]
+    },
+    {
+      id: "live_3d_viewport_and_joypad",
+      title: "Live 3D Viewport, Joypad & :8787 Bridge HUD",
+      controls: ["threejs_canvas_frame", "dual_touchpad_joypad", "ws_8787_handshake_indicator", "sim_call_text_game_sync_toasts"]
+    },
+    {
+      id: "economy_wardrobe_and_fraud_panel",
+      title: "QbC Ledger, Corporate Leases, AI Wardrobe & Fraud Guard",
+      controls: ["qbc_receipt_log", "corporate_lease_notes", "ai_wardrobe_store_gate", "dup_and_unauth_account_alerts"]
+    },
+    {
+      id: "governance_and_validation_rail",
+      title: "Governance, TIA (1-44436) & External Ref Rail",
+      controls: ["demo_readiness_gate", "delegation_and_shareholder_routing", "tia_1_44436_notes", "standard_bank_and_sasria_refs"]
+    }
+  ]),
+
+  pages20: Object.freeze([
+    { pageNo: 1, id: "home", title: "Home 3D Frame", section: "top_status_and_qr_bar", worldScoped: true, mutatingInLearner: false },
+    { pageNo: 2, id: "districts", title: "Districts & Bays", section: "world_and_page_dock", worldScoped: true, mutatingInLearner: true },
+    { pageNo: 3, id: "terrain", title: "Terrain & Sculptor", section: "live_3d_viewport_and_joypad", worldScoped: true, mutatingInLearner: true },
+    { pageNo: 4, id: "fleet", title: "Fleet & Machinery", section: "live_3d_viewport_and_joypad", worldScoped: true, mutatingInLearner: true },
+    { pageNo: 5, id: "npc", title: "NPC Director (0-130)", section: "live_3d_viewport_and_joypad", worldScoped: true, mutatingInLearner: true },
+    { pageNo: 6, id: "rd_blueprints", title: "Jupiter RD11-RD19", section: "governance_and_validation_rail", worldScoped: false, mutatingInLearner: false },
+    { pageNo: 7, id: "mfgr_receipts", title: "MFGR Receipts", section: "governance_and_validation_rail", worldScoped: false, mutatingInLearner: false },
+    { pageNo: 8, id: "riverguard", title: "RiverGuard AI", section: "live_3d_viewport_and_joypad", worldScoped: true, mutatingInLearner: false },
+    { pageNo: 9, id: "oceansort", title: "OceanSort AI-01", section: "live_3d_viewport_and_joypad", worldScoped: true, mutatingInLearner: false },
+    { pageNo: 10, id: "qbc_leases", title: "QbC & Corporate Leases", section: "economy_wardrobe_and_fraud_panel", worldScoped: false, mutatingInLearner: true },
+    { pageNo: 11, id: "wardrobe_atelier", title: "AI Wardrobe Store", section: "economy_wardrobe_and_fraud_panel", worldScoped: true, mutatingInLearner: true },
+    { pageNo: 12, id: "fraud_guard", title: "Account Fraud Guard", section: "economy_wardrobe_and_fraud_panel", worldScoped: false, mutatingInLearner: false },
+    { pageNo: 13, id: "joypad", title: "Joypad & QR Pair", section: "live_3d_viewport_and_joypad", worldScoped: true, mutatingInLearner: false },
+    { pageNo: 14, id: "tv", title: "Smart TV & Media", section: "live_3d_viewport_and_joypad", worldScoped: true, mutatingInLearner: false },
+    { pageNo: 15, id: "bridge", title: "WS Bridge :8787", section: "live_3d_viewport_and_joypad", worldScoped: false, mutatingInLearner: false },
+    { pageNo: 16, id: "learner_sandbox", title: "Learner Sandbox", section: "top_status_and_qr_bar", worldScoped: false, mutatingInLearner: false },
+    { pageNo: 17, id: "demo_readiness", title: "Demo Readiness", section: "governance_and_validation_rail", worldScoped: false, mutatingInLearner: false },
+    { pageNo: 18, id: "role_delegation", title: "Role Delegation", section: "governance_and_validation_rail", worldScoped: false, mutatingInLearner: false },
+    { pageNo: 19, id: "compliance_audit", title: "Compliance & Audit", section: "governance_and_validation_rail", worldScoped: false, mutatingInLearner: false },
+    { pageNo: 20, id: "funding_tracker", title: "TIA & Partner Refs", section: "governance_and_validation_rail", worldScoped: false, mutatingInLearner: false }
+  ]),
+
+  guardrails: Object.freeze({
+    qrRegistryRequiredForVerifiedSession: true,
+    learnerReadonlyBlocksMutations: true,
+    simulatedCommsOnly: true,
+    wardrobeRequiresPurchaseFirst: true,
+    wardrobeNamingMode: "custom_ai_brand",
+    qbcSeparateFromRealMoneyLeases: true,
+    fraudTriggers: Object.freeze(["unauthorised_user", "duplicated_account"]),
+    externalRefs: Object.freeze({
+      tia: "1-44436",
+      standardBank: ["C-0030987139", "72186351"],
+      sasria: "CAS-79096-G9X1T0"
+    })
+  })
+});
+
+export function buildHomeScreenPageGroups(blueprint = FOUNDER_MOBILE_HOME_BLUEPRINT) {
+  const grouped = new Map();
+  for (const sec of blueprint.homeScreenSections) {
+    grouped.set(sec.id, {
+      section: sec,
+      pages: []
+    });
+  }
+  for (const page of blueprint.pages20) {
+    const bucket = grouped.get(page.section);
+    if (bucket) bucket.pages.push(page);
+  }
+  return Array.from(grouped.values());
+}
