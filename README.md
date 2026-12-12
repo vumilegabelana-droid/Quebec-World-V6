@@ -5950,3 +5950,103 @@ export function mountV6DemoLockPanel({
 
   return { refresh, destroy() {} };
 }
+// Manual copy-paste ES module for Quebec World V6 User QR Pass Registration
+// Builds QR pass registration URLs, token validation against registryTokens, read-only learner
+// sandbox & operating_demo guardrails, and event/callback pass issuance under K2026244798.
+// Entity: K2026244798 | Founder & Virtual Landlord: Vumile Vincent Gabelana | Mode: operating_demo
+
+export function createUserQrPassRegistration({
+  entity = "K2026244798",
+  releaseMode = "operating_demo",
+  readOnlySandbox = false,
+  baseUrl = "https://vumilegabelana-droid.github.io/Quebec-World-V6/",
+  registryTokens = [],
+  onPassIssued = null
+} = {}) {
+  const knownTokens = new Set(
+    Array.isArray(registryTokens)
+      ? registryTokens
+          .map((t) => (typeof t === "string" ? t : t?.token))
+          .filter((tok) => typeof tok === "string" && tok.trim().length > 0)
+          .map((tok) => tok.trim())
+      : []
+  );
+
+  const issuedPasses = [];
+
+  function buildPassUrl(pass) {
+    const cleanBase = String(baseUrl || "https://vumilegabelana-droid.github.io/Quebec-World-V6/");
+    const sep = cleanBase.includes("?") ? "&" : "?";
+    const params = new URLSearchParams({
+      passId: pass.passId,
+      token: pass.token,
+      world: pass.world,
+      mode: pass.releaseMode,
+      sandbox: pass.readOnlySandbox ? "learner_readonly" : "operating_demo"
+    });
+    return `${cleanBase}${sep}${params.toString()}`;
+  }
+
+  return {
+    getKnownTokens: () => Array.from(knownTokens),
+    getIssuedPasses: () => issuedPasses.slice(),
+
+    registerToken(token) {
+      if (readOnlySandbox) {
+        return { ok: false, reason: "read_only_learner_sandbox_blocked" };
+      }
+      const clean = String(token || "").trim();
+      if (!clean) {
+        return { ok: false, reason: "token_required" };
+      }
+      knownTokens.add(clean);
+      return { ok: true, token: clean, totalKnown: knownTokens.size };
+    },
+
+    issueQrPass({
+      token,
+      displayName = "Demo Visitor",
+      world = "jozi",
+      deviceClass = "mobile_browser"
+    } = {}) {
+      if (readOnlySandbox) {
+        return { ok: false, reason: "read_only_learner_sandbox_blocked" };
+      }
+      const cleanToken = String(token || "").trim();
+      if (!cleanToken) {
+        return { ok: false, reason: "token_required" };
+      }
+      if (!knownTokens.has(cleanToken)) {
+        return { ok: false, reason: "unregistered_qr_token", token: cleanToken };
+      }
+
+      const pass = {
+        passId: `QRP-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 5).toUpperCase()}`,
+        entity,
+        releaseMode,
+        liveLaunchEnabled: false,
+        productionApproved: false,
+        readOnlySandbox: Boolean(readOnlySandbox),
+        token: cleanToken,
+        displayName: String(displayName || "Demo Visitor").trim() || "Demo Visitor",
+        world: ["jozi", "jupiter", "islands_54", "islands_10", "founders_island"].includes(world) ? world : "jozi",
+        deviceClass: String(deviceClass || "mobile_browser").trim() || "mobile_browser",
+        simulatedOnly: true,
+        issuedAt: new Date().toISOString()
+      };
+      pass.passUrl = buildPassUrl(pass);
+
+      issuedPasses.unshift(pass);
+      if (issuedPasses.length > 200) issuedPasses.pop();
+
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("quebec:qr-pass-issued", { detail: pass }));
+      }
+      if (typeof onPassIssued === "function") {
+        onPassIssued(pass);
+      }
+
+      return { ok: true, pass };
+    }
+  };
+}
