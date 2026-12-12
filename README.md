@@ -7512,3 +7512,53 @@ sun.shadow.mapSize.set(2048, 2048);
 sun.shadow.camera.left = -240;
 sun.shadow.camera.right = 240;
 sun.shadow.camera.
+  <!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#071523">
+<title>QUEBEC BANK V6 — Johannesburg + Sandton + QIA Airport Build 010</title>
+<style>
+:root{--gold:#d8b56a;--ink:#071523;--panel:rgba(7,21,35,.91);--line:rgba(216,181,106,.35);--muted:#b7c5d3}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#071523;color:#fff;font-family:Inter,system-ui,Arial,sans-serif}
+canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none}
+.top{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.brand,.stats,.panel,.hint{background:var(--panel);border:1px solid var(--line);border-radius:12px;backdrop-filter:blur(10px);box-shadow:0 8px 30px #0005}
+.brand{padding:10px 13px}
+.brand b{letter-spacing:.12em;color:var(--gold);font-size:13px}
+.brand small{display:block;color:var(--muted);font-size:10px;margin-top:3px}
+.stats{padding:9px 12px;display:flex;gap:12px;font-size:11px;color:var(--muted)}
+.stats strong{color:#fff;display:block;font-size:14px}
+.panel{position:absolute;right:12px;top:82px;width:min(295px,calc(100vw - 24px));padding:13px;pointer-events:auto}
+.panel h2{font-size:14px;color:var(--gold);margin:0 0 8px}
+.panel p{font-size:12px;line-height:1.45;color:var(--muted);margin:5px 0}
+.panel button{border:1px solid var(--line);border-radius:8px;background:#17324a;color:white;padding:8px 10px;font-weight:650;font-size:11px;cursor:pointer;margin:5px 4px 0 0}
+.panel button.primary{background:var(--gold);color:#071523}
+.hint{position:absolute;left:12px;bottom:12px;padding:9px 12px;font-size:11px;color:var(--muted);max-width:calc(100vw - 24px)}
+#toast{position:absolute;top:76px;left:50%;transform:translateX(-50%);background:#102a40;border:1px solid var(--line);border-radius:9px;padding:9px 13px;font-size:12px;opacity:0;transition:opacity .2s}
+#toast.show{opacity:1}
+.mobile{display:none;position:absolute;left:16px;bottom:85px;pointer-events:auto;gap:7px}
+.mobile .stack{display:grid;grid-template-columns:repeat(3,47px);gap:5px}
+.mobile .stack button{width:47px;height:43px;border-radius:10px;border:1px solid var(--line);background:#0b2238dd;color:white;font-size:17px}
+.bottomBtns{position:absolute;right:12px;bottom:85px;display:flex;flex-direction:column;gap:7px;pointer-events:auto}
+.bottomBtns button{background:#0b2238dd;border:1px solid var(--line);color:#fff;padding:10px;border-radius:9px;font-size:11px;cursor:pointer}
+.tag{display:inline-block;color:var(--gold);font-size:10px;letter-spacing:.08em;margin-bottom:6px}
+.bar{height:5px;background:#294156;border-radius:5px;overflow:hidden;margin:5px 0}
+.bar i{display:block;height:100%;background:var(--gold);width:0}
+#zoneList{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+#zoneList span{border:1px solid #38536a;border-radius:20px;padding:4px 7px;font-size:10px;color:#cbd6df}
+@media(max-width:700px){
+  .stats{gap:8px}.stats div:nth-child(3){display:none}
+  .panel{top:auto;bottom:12px;right:12px;width:min(250px,58vw);max-height:38vh;overflow:auto}
+  .hint{bottom:12px;left:12px;max-width:37vw;font-size:10px}
+  .mobile{display:flex}.bottomBtns{bottom:42vh}
+}
+</style>
+</head>
+<body>
+<div id="hud">
+  <div class="top">
+    <div class="brand"><b>QUEBEC
