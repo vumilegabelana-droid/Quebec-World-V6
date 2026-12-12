@@ -8412,3 +8412,172 @@ render();
 </script>
 </body>
 </html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070e1a">
+<title>QUEBEC WORLD V6 | Step 14 — Zero-Start Clearing & Island Outpost Prototype</title>
+<style>
+:root{--bg:#070e1a;--panel:#0f1b2f;--sub:#152540;--line:#253a5d;--text:#eef4ff;--muted:#9cb0cc;--sky:#38bdf8;--emerald:#34d399;--gold:#eab308;--rose:#fb7185}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 80% -5%,#193054 0,transparent 42%),var(--bg);color:var(--text);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,input{font:inherit;color:inherit}button{cursor:pointer}.wrap{max-width:1180px;margin:auto;padding:18px 18px 54px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:14px}
+.top h1{margin:0;font-size:21px}.pill{font-size:11px;font-family:monospace;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:#0b1526;color:#cbd5e1}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:14px}.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:15px;min-width:0}
+.s7{grid-column:span 7}.s5{grid-column:span 5}.s12{grid-column:1/-1}.card h2{margin:0 0 8px;font-size:15px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+.kpi{border:1px solid var(--line);background:#091221;border-radius:10px;padding:9px}.kpi small{display:block;color:var(--muted);font-size:10px}.kpi b{font-family:monospace;font-size:13px}
+.zones{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.zone-box{border:1px solid var(--line);background:var(--sub);border-radius:12px;padding:11px}
+.btn{border:1px solid var(--line);background:var(--sub);border-radius:10px;padding:7px 11px;font-size:12px}
+.btn.sky{border-color:rgba(56,189,248,.45);background:rgba(56,189,248,.18);color:#e0f2fe;font-weight:600}
+.btn.em{border-color:rgba(52,211,153,.45);background:rgba(52,211,153,.2);color:#d1fae5;font-weight:700}
+.btn.gold{border-color:rgba(234,179,8,.5);background:rgba(234,179,8,.2);color:#fef08a;font-weight:700}
+.log{max-height:145px;overflow:auto;font-family:monospace;font-size:11px;background:#091221;border:1px solid var(--line);border-radius:10px;padding:9px;margin-top:8px}
+@media(max-width:860px){.s7,.s5{grid-column:1/-1}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.zones{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>QUEBEC WORLD V6 · Zero-Start Clearing & Island Site</h1>
+      <div style="font-size:12px;color:var(--muted)">Step 14 Prototype · v6.0.0-demo1 · 40 Crew (16A·12B·12F) & 20 Depts · Manual GitHub Commit Only</div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn em" id="tickBtn" type="button">Despatch +1 Tick</button>
+      <button class="btn" id="saveBtn" type="button">Save JSON</button>
+      <button class="btn" id="loadBtn" type="button">Load JSON</button>
+    </div>
+  </header>
+
+  <div class="kpis">
+    <div class="kpi"><small>Tick / Time</small><b id="tickVal">T0 · 08:00</b></div>
+    <div class="kpi"><small>Blueprints Built</small><b id="bpVal">0 (0 Ex · 0 Int)</b></div>
+    <div class="kpi"><small>Stockpile & Threat</small><b id="stockVal">W40 · S25 · Threat 14%</b></div>
+    <div class="kpi"><small>Crew Split</small><b id="crewVal">40 NPCs · 16A·12B·12F</b></div>
+  </div>
+
+  <div class="grid" style="margin-top:14px">
+    <section class="card s7">
+      <h2>Zero-Start Map & Blueprints</h2>
+      <div style="font-size:12px;color:var(--muted)">Starts on an empty map with zero pre-existing buildings across Zone_MainClearing and Zone_IslandSite.</div>
+      <div class="zones">
+        <div class="zone-box">
+          <div style="font-family:monospace;font-size:11px;color:var(--sky)">ZONE_MAINCLEARING</div>
+          <div style="font-weight:700;margin:2px 0">Mainland Clearing</div>
+          <div style="font-size:11px;color:var(--muted)" id="mainBuilt">Structures: None placed</div>
+        </div>
+        <div class="zone-box">
+          <div style="font-family:monospace;font-size:11px;color:var(--gold)">ZONE_ISLANDSITE</div>
+          <div style="font-weight:700;margin:2px 0" id="islandStateLabel">Island Site (LOCKED)</div>
+          <div style="font-size:11px;color:var(--muted)" id="islandBuilt">Structures: None placed</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+        <button class="btn sky" data-bp="Outpost" type="button">+ Outpost</button>
+        <button class="btn sky" data-bp="Bridge" type="button">+ Bridge</button>
+        <button class="btn sky" data-bp="StorageHall" type="button">+ StorageHall</button>
+        <button class="btn sky" data-bp="FortificationWall" type="button">+ FortificationWall</button>
+        <button class="btn gold" id="lockBtn" type="button">Unlock / Lock Island</button>
+      </div>
+    </section>
+
+    <section class="card s5">
+      <h2>Prototype Event Log</h2>
+      <div style="font-size:12px;color:var(--muted)">Flex crew cooldown: <strong style="font-family:monospace;color:var(--sky)" id="flexCd">20s Ready</strong></div>
+      <div class="log" id="eventLog"><div>[T0 · 08:00] Empty clearing & island site initialized (zero pre-existing buildings).</div></div>
+    </section>
+  </div>
+</div>
+
+<script>
+const SAVE_KEY = "qbc_v6_step14_zero_start";
+let sim = {
+  tick: 0,
+  wood: 40,
+  stone: 25,
+  threat: 14,
+  islandUnlocked: false,
+  flexCooldown: 0,
+  mainList: [],
+  islandList: [],
+  logs: ["[T0 · 08:00] Empty clearing & island site initialized (zero pre-existing buildings)."]
+};
+
+try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s && typeof s.tick === "number") sim = s; } catch (_) {}
+
+function formatClock(t) {
+  const totalMins = 8 * 60 + t * 15;
+  const hh = String(Math.floor((totalMins / 60) % 24)).padStart(2, "0");
+  const mm = String(totalMins % 60).padStart(2, "0");
+  return `T${t} · ${hh}:${mm}`;
+}
+
+function addLog(line) {
+  sim.logs.unshift(`[${formatClock(sim.tick)}] ${line}`);
+  sim.logs = sim.logs.slice(0, 30);
+}
+
+function render() {
+  const totalBp = sim.mainList.length + sim.islandList.length;
+  const intCount = Math.floor(totalBp / 2);
+  document.getElementById("tickVal").textContent = formatClock(sim.tick);
+  document.getElementById("bpVal").textContent = `${totalBp} (${totalBp} Ex · ${intCount} Int)`;
+  document.getElementById("stockVal").textContent = `W${sim.wood} · S${sim.stone} · Threat ${sim.threat}%`;
+  document.getElementById("mainBuilt").textContent = sim.mainList.length ? `Structures: ${sim.mainList.join(", ")}` : "Structures: None placed";
+  document.getElementById("islandStateLabel").textContent = sim.islandUnlocked ? "Island Site (UNLOCKED)" : "Island Site (LOCKED)";
+  document.getElementById("islandBuilt").textContent = sim.islandList.length ? `Structures: ${sim.islandList.join(", ")}` : "Structures: None placed";
+  document.getElementById("flexCd").textContent = sim.flexCooldown > 0 ? `${sim.flexCooldown}s Cooldown` : "20s Ready";
+  document.getElementById("eventLog").innerHTML = sim.logs.map(l => `<div>${l}</div>`).join("");
+}
+
+document.querySelectorAll("[data-bp]").forEach(btn => {
+  btn.onclick = () => {
+    const bp = btn.dataset.bp;
+    if (bp === "Bridge" && !sim.islandUnlocked) {
+      addLog("Bridge placed to unlock Zone_IslandSite.");
+      sim.islandUnlocked = true;
+      sim.mainList.push(bp);
+    } else if (sim.islandUnlocked && bp !== "Bridge") {
+      sim.islandList.push(bp);
+      addLog(`Built ${bp} on Zone_IslandSite.`);
+    } else {
+      sim.mainList.push(bp);
+      addLog(`Built ${bp} on Zone_MainClearing.`);
+    }
+    sim.wood = Math.max(0, sim.wood - 5);
+    sim.stone = Math.max(0, sim.stone - 4);
+    render();
+  };
+});
+
+document.getElementById("lockBtn").onclick = () => {
+  sim.islandUnlocked = !sim.islandUnlocked;
+  addLog(`Zone_IslandSite ${sim.islandUnlocked ? "unlocked" : "locked"}.`);
+  render();
+};
+
+document.getElementById("tickBtn").onclick = () => {
+  sim.tick += 1;
+  sim.wood += 6;
+  sim.stone += 4;
+  sim.threat = Math.min(95, Math.max(5, sim.threat + ((sim.tick % 3 === 0) ? -2 : 1)));
+  sim.flexCooldown = sim.flexCooldown > 0 ? Math.max(0, sim.flexCooldown - 5) : 20;
+  addLog("Despatched 40 crew (16A·12B·12F) across 20 faction departments.");
+  render();
+};
+
+document.getElementById("saveBtn").onclick = () => {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(sim)); addLog("Saved state to localStorage JSON."); render(); } catch (_) {}
+};
+document.getElementById("loadBtn").onclick = () => {
+  try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s) { sim = s; addLog("Loaded state from localStorage JSON."); render(); } } catch (_) {}
+};
+
+render();
+</script>
+</body>
+</html>
