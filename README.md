@@ -2840,3 +2840,132 @@ export function createUniverseController({ scene = window.__jhbScene, shiftSec =
     })
   };
 }
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+/**
+ * Wraps a universe controller with 0.25s IK boarding/exiting, roof cutaway updates,
+ * and rocket launch/landing triggers tied to the 7 planets & Quantum (RD19) scorer.
+ */
+export function attachNextStageInteractions({
+  universeController,
+  player,
+  buildingsManager = null,
+  cutawayGroups = []
+} = {}) {
+  let activeBoardTarget = null;
+  let boardingProgress = 0; // 0 = outside, 1 = seated
+  let isBoarding = false;
+  let isExiting = false;
+  const BOARD_DURATION = 0.25;
+
+  function emit(type, detail) {
+    const payload = { type, ...detail, at: new Date().toISOString() };
+    if (typeof window.addItem === 'function') window.addItem(payload);
+    if (typeof window.inspectObject === 'function') window.inspectObject(payload);
+    if (typeof window.notifyNativeBridge === 'function') window.notifyNativeBridge('haptic', type);
+    return payload;
+  }
+
+  function requestBoard(targetObj, meta = {}) {
+    if (!targetObj || !player) return;
+    activeBoardTarget = { obj: targetObj, meta };
+    isBoarding = true;
+    isExiting = false;
+    if (targetObj.userData?.rig) {
+      targetObj.userData.rig.animState = 'ENTERING';
+    }
+    emit('BOARDING_STARTED', { targetName: targetObj.name || meta.id || 'Craft', ...meta });
+  }
+
+  function requestExit() {
+    if (!activeBoardTarget) return;
+    isExiting = true;
+    isBoarding = false;
+    if (activeBoardTarget.obj.userData?.rig) {
+      activeBoardTarget.obj.userData.rig.animState = 'EXITING';
+    }
+    emit('EXITING_STARTED', { targetName: activeBoardTarget.obj.name || activeBoardTarget.meta.id || 'Craft' });
+  }
+
+  function triggerRocketPulse(rocketId) {
+    const state = universeController?.getState?.();
+    const rockets = state?.rockets || [];
+    const rkt = rockets.find((r) => r.id === rocketId) || rockets[0];
+    if (!rkt) return null;
+
+    rkt.state = rkt.state === 'IN_FLIGHT' ? 'PAD_READY' : 'IN_FLIGHT';
+    rkt.altitude = rkt.state === 'IN_FLIGHT' ? 120 : 0;
+
+    return emit('ROCKET_STAGE_TOGGLED', {
+      rocketId: rkt.id,
+      name: rkt.name,
+      track: rkt.track,
+      state: rkt.state,
+      altitude: rkt.altitude,
+      planetId: state?.planet?.id || 'P1-JOZI'
+    });
+  }
+
+  function step(dt = 0.016) {
+    universeController?.step?.(dt);
+
+    const playerPos = player?.position || window.__jhbPlayer?.position;
+    if (buildingsManager?.updateWalkthroughCutaways && playerPos) {
+      buildingsManager.updateWalkthroughCutaways(playerPos);
+    }
+
+    for (const grp of cutawayGroups) {
+      const roof = grp?.userData?.roofMesh || grp?.userData?.megastructure?.roofMesh;
+      const radius = grp?.userData?.cutawayRadius ?? 12;
+      if (roof && playerPos) {
+        roof.visible = playerPos.distanceTo(grp.position) > radius;
+      }
+    }
+
+    if (activeBoardTarget && player) {
+      const { obj, meta } = activeBoardTarget;
+      const rig = obj.userData?.rig;
+      const seatOffset = rig?.sockets?.Socket_Pelvis_Seat || new THREE.Vector3(0, 1.4, 0);
+      const entryOffset = rig?.sockets?.Socket_Entry_Point || new THREE.Vector3(-3, 0, 0);
+
+      const seatWorld = obj.position.clone().add(seatOffset);
+      const entryWorld = obj.position.clone().add(entryOffset);
+
+      if (isBoarding) {
+        boardingProgress = Math.min(1, boardingProgress + dt / BOARD_DURATION);
+        player.position.lerpVectors(entryWorld, seatWorld, boardingProgress);
+        if (rig) rig.ikWeight = boardingProgress;
+        if (boardingProgress >= 1) {
+          isBoarding = false;
+          if (rig) rig.animState = 'SEATED';
+          emit('BOARDING_COMPLETE', { targetName: obj.name || meta.id || 'Craft', ...meta });
+        }
+      } else if (isExiting) {
+        boardingProgress = Math.max(0, boardingProgress - dt / BOARD_DURATION);
+        player.position.lerpVectors(entryWorld, seatWorld, boardingProgress);
+        if (rig) rig.ikWeight = boardingProgress;
+        if (boardingProgress <= 0) {
+          isExiting = false;
+          if (rig) rig.animState = 'IDLE';
+          emit('EXITING_COMPLETE', { targetName: obj.name || meta.id || 'Craft', ...meta });
+          activeBoardTarget = null;
+        }
+      } else if (boardingProgress >= 1) {
+        player.position.copy(seatWorld);
+      }
+    }
+  }
+
+  return {
+    step,
+    requestBoard,
+    requestExit,
+    triggerRocketPulse,
+    getBoardingState: () => ({
+      active: Boolean(activeBoardTarget),
+      progress: boardingProgress,
+      isBoarding,
+      isExiting
+    })
+  };
+}
