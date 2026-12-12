@@ -2407,4 +2407,34 @@ export function createWorldLayoutBridgeController(options = {}) {
     setReadonly,
     attachGatewaySocket
   };
+}  function setNpcCount(nextCount) {
+    if (isReadonly) {
+      const blocked = { ok: false, reason: 'learner_readonly_lock', npcCount };
+      window.dispatchEvent(new CustomEvent('qw:mutation-blocked', { detail: blocked }));
+      return blocked;
+    }
+
+    npcCount = clampNpcPopulation(nextCount);
+    const snap = getLayoutSnapshot();
+    sendGatewayMessage({ type: 'npc_count_updated', event: 'npc_count_updated', mutate: true, npcCount });
+    window.dispatchEvent(new CustomEvent('qw:layout-updated', { detail: snap }));
+    return { ok: true, ...snap };
+  }
+
+  function setReadonly(readonly) {
+    isReadonly = Boolean(readonly);
+    return getLayoutSnapshot();
+  }
+
+  function attachGatewaySocket(ws) {
+    gatewaySocket = ws || null;
+  }
+
+  return {
+    getLayoutSnapshot,
+    setDistrict,
+    setNpcCount,
+    setReadonly,
+    attachGatewaySocket
+  };
 }
