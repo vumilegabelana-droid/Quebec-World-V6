@@ -1993,3 +1993,27 @@ export function createFounderRouter(initialSlug = 'overview') {
       Generate QR &amp; Enable 3D Game
     </button>
   </form>
+  const passRecord = {
+  token,
+  alias: rawAlias,
+  world,
+  tier,
+  readonly: tier === 'learner_readonly',
+  entity: 'K2026244798',
+  releaseMode: 'operating_demo',
+  liveLaunchEnabled: false,
+  launchUrl,
+  createdAt: new Date().toISOString()
+};
+
+const pngDataUrl = drawPassCardCanvas(canvas, passRecord);
+launchLink.href = launchUrl;
+if (pngDataUrl) downloadLink.href = pngDataUrl;
+downloadLink.download = `${token}.png`;
+resultBox.style.display = 'grid';
+
+if (typeof onPassIssued === 'function') {
+  onPassIssued(passRecord);
+}
+
+// Pure JS ISO/IEC 18004 QR Code Generator (Version 2-L, Byte mode, up to 32 bytes)
