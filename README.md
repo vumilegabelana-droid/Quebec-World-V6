@@ -6680,4 +6680,87 @@ class LiveHumanControls {
 // // Inside animation loop:
 // // playerRig.update(deltaTime, moveSpeed);
 // // humanControls.update(deltaTime);
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<title>QUEBEC WORLD | Founder Mobile</title>
+<style>
+:root{--bg:#080e19;--panel:#101a2b;--panel2:#142137;--line:#24344d;--text:#edf3ff;--muted:#9aabc4;--gold:#d6b36a;--blue:#7da9ff;--green:#69c79a;--red:#e5a06f}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 80% -10%,#1c3151 0,transparent 42%),var(--bg);color:var(--text);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}.shell{max-width:1180px;margin:auto;padding:22px 22px 48px}.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px 0 24px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:12px}.mark{width:43px;height:43px;border:1px solid #8e7544;border-radius:13px;display:grid;place-items:center;color:var(--gold);font-weight:800;letter-spacing:-2px;background:linear-gradient(145deg,#1b2a40,#0c1422);font-size:19px}.brand strong{display:block;letter-spacing:.13em;font-size:13px}.brand small{color:var(--muted);font-size:11px;letter-spacing:.16em}
+.top-actions{display:flex;align-items:center;gap:10px}.pill{border:1px solid var(--line);border-radius:999px;padding:8px 12px;color:var(--muted);font-size:12px;background:#0c1524}.avatar{width:36px;height:36px;border-radius:50%;border:1px solid #6d5b3d;background:#1b2a40;color:var(--gold);display:grid;place-items:center;font-weight:700}
+.hero{padding:34px 0 25px;display:flex;justify-content:space-between;align-items:flex-end;gap:20px}.eyebrow{color:var(--gold);font-size:11px;letter-spacing:.2em;text-transform:uppercase}.hero h1{font-size:clamp(28px,5vw,44px);line-height:1.08;margin:8px 0 10px;letter-spacing:-.04em}.hero p{margin:0;color:var(--muted);max-width:620px}.datebox{text-align:right;color:var(--muted);font-size:12px;white-space:nowrap}.datebox b{display:block;color:var(--text);font-size:20px;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:15px}.card{background:linear-gradient(145deg,rgba(20,33,55,.96),rgba(13,22,37,.96));border:1px solid var(--line);border-radius:17px;padding:19px;min-width:0;box-shadow:0 12px 32px #0002}.welcome{grid-column:span 8;min-height:190px;position:relative;overflow:hidden}.welcome:after{content:"Q";position:absolute;right:22px;bottom:-70px;font-size:240px;line-height:1;color:#d6b36a0b;font-weight:900;pointer-events:none}.welcome h2{font-size:23px;margin:8px 0}.welcome p{color:var(--muted);max-width:510px;margin:0 0 18px}.actions{display:flex;gap:9px;flex-wrap:wrap;position:relative;z-index:1}.btn{border:1px solid var(--line);background:#17263d;border-radius:10px;padding:10px 14px;font-size:13px}.btn.primary{background:var(--gold);color:#111827;border-color:var(--gold);font-weight:700}.status{grid-column:span 4}.cardhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}.cardhead h3{font-size:14px;margin:0;letter-spacing:.02em}.tag{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);padding:4px 7px;border-radius:999px}.statusline{display:flex;align-items:center;gap:9px;margin:12px 0;color:var(--muted);font-size:13px}.dot{width:8px;height:8px;border-radius:50%;background:var(--gold);box-shadow:0 0 10px #d6b36a55}.dot.green{background:var(--green);box-shadow:0 0 10px #69c79a55}.dot.grey{background:#718096}
+.section-title{grid-column:1/-1;margin:9px 0 -3px;color:var(--muted);font-size:11px;letter-spacing:.18em;text-transform:uppercase}
+.module{grid-column:span 3;min-height:145px;display:flex;flex-direction:column;gap:10px;transition:.18s}.module:hover{transform:translateY(-2px);border-color:#526987}.module .ico{width:35px;height:35px;border-radius:10px;background:#1c2d46;display:grid;place-items:center;color:var(--gold);font-size:17px}.module h3{font-size:14px;margin:0}.module p{font-size:12px;color:var(--muted);margin:0}.module button{margin-top:auto;align-self:flex-start;background:none;border:0;padding:0;color:var(--blue);font-size:12px}
+.wide{grid-column:span 6}.activity{list-style:none;padding:0;margin:0}.activity li{padding:10px 0;border-bottom:1px solid #26364b;color:var(--muted);font-size:12px}.activity li:last-child{border:0}.activity b{color:var(--text);font-weight:600}.notice{grid-column:span 6}.notice p{color:var(--muted);font-size:13px;margin:0}.notice strong{color:var(--gold)}
+.footer{display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap;color:#71829b;font-size:11px;padding:24px 2px 0}.modal{display:none;position:fixed;inset:0;background:#02060dcc;z-index:5;place-items:center;padding:18px}.modal.open{display:grid}.dialog{width:min(480px,100%);background:#101b2d;border:1px solid var(--line);border-radius:18px;padding:22px}.dialog h2{margin:0 0 8px}.dialog p{color:var(--muted);font-size:13px}.dialog .btn{margin-top:8px}
+@media(max-width:760px){.shell{padding:15px 14px 35px}.topbar{padding-bottom:16px}.pill.hide-mobile{display:none}.hero{padding:27px 0 20px;align-items:flex-start;flex-direction:column}.datebox{text-align:left}.welcome,.status,.wide,.notice{grid-column:1/-1}.module{grid-column:span 6}.welcome{min-height:205px}.footer{flex-direction:column}}
+@media(max-width:390px){.module{grid-column:1/-1}.brand strong{font-size:11px}.brand small{font-size:9px}}
+</style>
+</head>
+<body>
+<div class="shell">
+<header class="topbar">
+  <div class="brand"><div class="mark">QW</div><div><strong>QUEBEC WORLD</strong><small>FOUNDER MOBILE</small></div></div>
+  <div class="top-actions"><span class="pill hide-mobile">Founder workspace</span><span class="pill">Prototype · Local UI</span><div class="avatar" aria-label="Founder profile">F</div></div>
+</header>
+<main>
+  <section class="hero">
+    <div><div class="eyebrow">Founder control centre</div><h1>Welcome to Founder Mobile.</h1><p>Your central workspace for QUEBEC WORLD oversight, development, governance and platform services.</p></div>
+    <div class="datebox"><b id="clock">--:--</b><span id="today">Loading date…</span></div>
+  </section>
+  <div class="grid">
+    <section class="card welcome">
+      <div class="eyebrow">QUEBEC WORLD · Founder access</div><h2>One workspace. A connected world.</h2>
+      <p>Access your founder tools, review system readiness and continue approved development work from one mobile-friendly home screen.</p>
+      <div class="actions"><button class="btn primary" onclick="showInfo('Founder workspace','This home screen is a standalone front-end prototype. Connect your approved authentication service to enable protected founder access.')">Open workspace</button><button class="btn" onclick="showInfo('System overview','Review the service cards below. Live connection states require configured services and verified credentials.')">System overview</button></div>
+    </section>
+    <section class="card status">
+      <div class="cardhead"><h3>Platform connections</h3><span class="tag">Setup required</span></div>
+      <div class="statusline"><span class="dot grey"></span><span>Founder authentication</span><span style="margin-left:auto">Not connected</span></div>
+      <div class="statusline"><span class="dot grey"></span><span>iCloud backup</span><span style="margin-left:auto">Not connected</span></div>
+      <div class="statusline"><span class="dot grey"></span><span>SUPERCOMPUTER</span><span style="margin-left:auto">Not verified</span></div>
+      <p style="font-size:11px;color:var(--muted);margin:15px 0 0">No account, cloud or server connection is made by this offline prototype.</p>
+    </section>
 
+    <div class="section-title">Founder applications</div>
+    <section class="card module"><div class="ico">▦</div><h3>Founder Dashboard</h3><p>Workspace overview, priorities and system status.</p><button onclick="showInfo('Founder Dashboard','Dashboard panels are represented in this prototype. Live operational data requires backend integration.')">Open module →</button></section>
+    <section class="card module"><div class="ico">⌘</div><h3>Developer Studio</h3><p>QUEBEC WORLD development tools and SDK workspace.</p><button onclick="showInfo('Developer Studio','Connect the approved QMOBILE developer services to enable projects, builds and SDK tools.')">Open module →</button></section>
+    <section class="card module"><div class="ico">◇</div><h3>Founder Store</h3><p>Application catalogue and approved platform services.</p><button onclick="showInfo('Founder Store','The catalogue interface can be connected to the Founder Store service when available.')">Open module →</button></section>
+    <section class="card module"><div class="ico">▤</div><h3>Governance</h3><p>Ownership, permissions, policies and audit records.</p><button onclick="showInfo('Governance','QUEBEC WORLD ownership and role-based access policies must be enforced by the backend, not this screen.')">Open module →</button></section>
+
+    <div class="section-title">Infrastructure & protection</div>
+    <section class="card module"><div class="ico">☁</div><h3>iCloud & Backup</h3><p>Planned cloud storage, backup scheduling and recovery.</p><button onclick="showInfo('iCloud & Backup','iCloud integration is not active. A native iOS app, Apple entitlements, user sign-in and CloudKit configuration are required.')">View setup →</button></section>
+    <section class="card module"><div class="ico">⬡</div><h3>SUPERCOMPUTER</h3><p>Verified infrastructure status and protected data services.</p><button onclick="showInfo('SUPERCOMPUTER','No connection or data access is present. Integrate only through an authenticated, approved API with least-privilege access.')">View status →</button></section>
+    <section class="card module"><div class="ico">▣</div><h3>Security Centre</h3><p>Authentication, device sessions and security controls.</p><button onclick="showInfo('Security Centre','Security controls shown here are placeholders. Production security needs server-side identity, authorization, logging and recovery.')">Open security →</button></section>
+    <section class="card module"><div class="ico">↻</div><h3>Recovery Manager</h3><p>Restore planning, backup history and recovery checks.</p><button onclick="showInfo('Recovery Manager','Recovery workflows require verified backup snapshots and tested restore procedures.')">Open recovery →</button></section>
+
+    <section class="card wide">
+      <div class="cardhead"><h3>Workspace activity</h3><span class="tag">Demo data</span></div>
+      <ul class="activity"><li><b>Founder Mobile home screen</b> — interface prototype available</li><li><b>Cloud integration</b> — architecture defined; provider setup pending</li><li><b>Authentication</b> — implementation and identity provider required</li></ul>
+    </section>
+    <section class="card notice">
+      <div class="cardhead"><h3>Ownership & data protection</h3><span class="tag">Platform principle</span></div>
+      <p><strong>QUEBEC WORLD owns Founder Mobile.</strong> Production deployment should preserve QUEBEC WORLD intellectual-property rights, founder authorization, role-based access and SUPERCOMPUTER confidentiality. Do not place secrets or private credentials in this HTML file.</p>
+    </section>
+  </div>
+</main>
+<footer class="footer"><span>© QUEBEC WORLD · Founder Mobile</span><span>Standalone HTML prototype · No live services connected</span></footer>
+</div>
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" onclick="if(event.target===this)closeInfo()">
+  <div class="dialog"><div class="eyebrow">Founder Mobile</div><h2 id="modalTitle">Module</h2><p id="modalText"></p><button class="btn primary" onclick="closeInfo()">Close</button></div>
+</div>
+<script>
+function showInfo(title, text){document.getElementById('modalTitle').textContent=title;document.getElementById('modalText').textContent=text;document.getElementById('modal').classList.add('open')}
+function closeInfo(){document.getElementById('modal').classList.remove('open')}
+function tick(){const d=new Date();document.getElementById('clock').textContent=d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});document.getElementById('today').textContent=d.toLocaleDateString([], {weekday:'long',day:'numeric',month:'long',year:'numeric'})}
+tick();setInterval(tick,30000);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeInfo()});
+</script>
+</body>
+</html>
