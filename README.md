@@ -1654,3 +1654,24 @@ function escapeHtml(str) {
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;');
 }
+<script type="module">
+  import { runQuebecWorldQrStartupHook } from './quebec-world-qr-startup-hook.js';
+  import { mountQrSessionBanner } from './github-qr-ui-banner.js';
+  import { createDemoCommsAndGameSync } from './demo-comms-and-game-sync.js';
+  import { mountDemoCommsToastWidget } from './demo-comms-toast-widget.js';
+
+  const session = await runQuebecWorldQrStartupHook({
+    registryUrl: './qr-distribution-registry.json'
+  });
+
+  mountQrSessionBanner(session);
+
+  const commsSync = createDemoCommsAndGameSync({ session });
+  window.QuebecDemoCommsAndGameSync = commsSync;
+
+  mountDemoCommsToastWidget(commsSync);
+
+  if (session.wsHint) {
+    commsSync.connectGateway(session.wsHint);
+  }
+</script>
