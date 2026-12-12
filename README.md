@@ -2181,3 +2181,113 @@ server.listen(PORT, '0.0.0.0', () => {
 });
 
 export { server, qrGate };
+export const QUEBEC_WORLD_V6_CONFIG = Object.freeze({
+  entity: 'K2026244798',
+  releaseMode: 'operating_demo',
+  liveLaunchEnabled: false,
+  npcMin: 0,
+  npcMax: 130,
+  districts: Object.freeze([
+    'Jozi CBD',
+    'Sandton',
+    'Glendale',
+    'Durban',
+    'Pretoria Project Bay'
+  ]),
+  gatewayPort: 8787
+});
+
+export const FOUNDER_20_PAGES = Object.freeze([
+  { id: 'overview', title: 'Executive Overview', readonlyAllowed: true },
+  { id: 'worlds', title: '3D Districts & Landmarks', readonlyAllowed: true },
+  { id: 'qr-passes', title: 'QR Pass Issuance', readonlyAllowed: false },
+  { id: 'schools', title: 'Schools & Learner Sandbox', readonlyAllowed: true },
+  { id: 'npc-sim', title: 'NPC Population Control', readonlyAllowed: false },
+  { id: 'vehicles', title: 'Land, Sea & Air Fleet', readonlyAllowed: false },
+  { id: 'wardrobe', title: 'AI Wardrobe & Retail', readonlyAllowed: false },
+  { id: 'economy', title: 'QbC Receipt Ledger', readonlyAllowed: true },
+  { id: 'leases', title: 'Corporate Leases', readonlyAllowed: true },
+  { id: 'surveillance', title: '12-Cam Security Feed', readonlyAllowed: true },
+  { id: 'fraud-guard', title: 'Account & Duplicate Guard', readonlyAllowed: true },
+  { id: 'comms-sync', title: 'Demo Comms & Sync', readonlyAllowed: false },
+  { id: 'rd-tracks', title: 'R&D Blueprints (RD11-RD19)', readonlyAllowed: true },
+  { id: 'env-ai', title: 'RiverGuard & OceanSort AI', readonlyAllowed: true },
+  { id: 'gateway-8787', title: 'Gateway :8787 Telemetry', readonlyAllowed: true },
+  { id: 'governance', title: 'Governance & POPIA/PAIA', readonlyAllowed: true },
+  { id: 'partners', title: 'Institutional & Studio Links', readonlyAllowed: true },
+  { id: 'build-checklist', title: 'Demo Test Checklist', readonlyAllowed: true },
+  { id: 'snapshots', title: 'Baseline Snapshots', readonlyAllowed: true },
+  { id: 'founder-profile', title: 'Founder & Entity Profile', readonlyAllowed: true }
+]);
+
+export function createFounderPageRouter(options = {}) {
+  const pages = Array.isArray(options.pages) && options.pages.length ? options.pages : FOUNDER_20_PAGES;
+  let activePageId = options.initialPage || 'overview';
+  let activeDistrict = QUEBEC_WORLD_V6_CONFIG.districts.includes(options.initialDistrict)
+    ? options.initialDistrict
+    : 'Jozi CBD';
+  let isReadonly = Boolean(options.readonly);
+
+  function getPage(pageId) {
+    return pages.find((p) => p.id === pageId) || pages[0];
+  }
+
+  function navigateTo(pageId, meta = {}) {
+    const target = getPage(pageId);
+
+    if (isReadonly && meta.mutate && !target.readonlyAllowed) {
+      const blockedEvent = {
+        type: 'route_blocked',
+        reason: 'learner_readonly_lock',
+        requestedPage: target.id,
+        currentPage: activePageId,
+        releaseMode: QUEBEC_WORLD_V6_CONFIG.releaseMode,
+        liveLaunchEnabled: false
+      };
+      window.dispatchEvent(new CustomEvent('qw:page-blocked', { detail: blockedEvent }));
+      return { ok: false, ...blockedEvent };
+    }
+
+    activePageId = target.id;
+    if (meta.district && QUEBEC_WORLD_V6_CONFIG.districts.includes(meta.district)) {
+      activeDistrict = meta.district;
+    }
+
+    const state = getState();
+    window.dispatchEvent(new CustomEvent('qw:page-changed', { detail: state }));
+    return { ok: true, ...state };
+  }
+
+  function setReadonly(readonly) {
+    isReadonly = Boolean(readonly);
+    return getState();
+  }
+
+  function setDistrict(district) {
+    if (QUEBEC_WORLD_V6_CONFIG.districts.includes(district)) {
+      activeDistrict = district;
+    }
+    return getState();
+  }
+
+  function getState() {
+    return {
+      entity: QUEBEC_WORLD_V6_CONFIG.entity,
+      releaseMode: QUEBEC_WORLD_V6_CONFIG.releaseMode,
+      liveLaunchEnabled: false,
+      activePage: getPage(activePageId),
+      activeDistrict,
+      readonly: isReadonly,
+      totalPages: pages.length
+    };
+  }
+
+  return {
+    pages,
+    getPage,
+    navigateTo,
+    setReadonly,
+    setDistrict,
+    getState
+  };
+}
