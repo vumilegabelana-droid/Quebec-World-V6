@@ -7562,3 +7562,155 @@ canvas{display:block}
 <div id="hud">
   <div class="top">
     <div class="brand"><b>QUEBEC
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>QUEBEC BANK V6 — Durban 3D City Prototype (Step 8)</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#081521;color:#eef6ff;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+#scene{position:fixed;inset:0}
+#hud{position:fixed;inset:0;pointer-events:none}
+.panel{pointer-events:auto;background:rgba(5,17,29,.82);backdrop-filter:blur(12px);border:1px solid rgba(155,205,230,.22);border-radius:14px;padding:12px 14px;box-shadow:0 8px 30px #0005}
+.brand{position:absolute;top:12px;left:12px;max-width:min(390px,calc(100vw - 24px))}
+.brand strong{letter-spacing:.08em;font-size:12px;color:#8fd5ed}
+.brand h1{font-size:19px;margin:4px 0}
+.brand p{font-size:12px;color:#b8c9d7;margin:0}
+.zones{position:absolute;top:12px;right:12px;width:195px;display:grid;gap:7px}
+.zones button,.controls button{border:1px solid #537184;background:#10283a;color:#eaf7ff;border-radius:9px;padding:9px;text-align:left;font-size:12px;cursor:pointer}
+.zones button.active{background:#14536a;border-color:#7ed5ed}
+.info{position:absolute;left:12px;bottom:12px;width:min(365px,calc(100vw - 24px));font-size:12px;line-height:1.45}
+.info h2{font-size:15px;margin:0 0 5px}
+.info p{margin:0;color:#c2d3df}
+.controls{position:absolute;right:12px;bottom:12px;display:flex;gap:6px;pointer-events:auto}
+.controls button{padding:10px 12px;text-align:center}
+.hint{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);font-size:11px;color:#c6d8e3;background:#081521aa;padding:6px 10px;border-radius:20px;white-space:nowrap}
+@media(max-width:650px){
+  .zones{top:auto;bottom:95px;right:10px;width:155px}
+  .brand{max-width:calc(100vw - 20px)}
+  .brand p{max-width:210px}
+  .info{bottom:12px;width:calc(100vw - 200px);min-height:64px}
+  .hint{display:none}
+  .controls{right:10px;bottom:12px}
+}
+</style>
+</head>
+<body>
+<div id="scene"></div>
+<div id="hud">
+  <div class="panel brand">
+    <strong>QUEBEC BANK V6 · WORLD DEVELOPMENT</strong>
+    <h1>Durban — Exterior Architecture Pass</h1>
+    <p>Connected 3D city · Facades, entrances, windows, signage & roof details · v6.0.0-demo1</p>
+  </div>
+  <div class="panel zones" id="zones">
+    <button class="active" data-zone="port">01 · Port & Harbour</button>
+    <button data-zone="industry">02 · Industrial Estate</button>
+    <button data-zone="central">03 · Central Business District</button>
+    <button data-zone="beach">04 · Golden Mile</button>
+    <button data-zone="marina">05 · Grand Marina</button>
+    <button data-zone="network">06 · National Connections</button>
+  </div>
+  <div class="panel info">
+    <h2 id="infoTitle">Port & Harbour</h2>
+    <p id="infoText">Exterior pass added: port administration frontage, customs gatehouse details, container-yard structures and illuminated operational entrances. The port feeds the industrial estate and national logistics network.</p>
+  </div>
+  <div class="controls">
+    <button id="reset">Reset view</button>
+    <button id="labels">Hide labels</button>
+  </div>
+  <div class="hint">Drag to orbit · Pinch / scroll to zoom · Select a district to inspect</div>
+</div>
+
+<script type="module">
+import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
+import { OrbitControls } from 'https://unpkg.com/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+
+const mount = document.getElementById('scene');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x9cc6d4);
+scene.fog = new THREE.Fog(0x9cc6d4, 150, 340);
+
+const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, 0.1, 800);
+camera.position.set(105, 105, 135);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+mount.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.target.set(0, 0, 0);
+controls.maxPolarAngle = Math.PI * 0.48;
+controls.minDistance = 35;
+controls.maxDistance = 260;
+
+scene.add(new THREE.HemisphereLight(0xe8f7ff, 0x50606a, 2));
+const sun = new THREE.DirectionalLight(0xfff2d7, 2.2);
+sun.position.set(-80, 130, 70);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+scene.add(sun);
+
+const mat = (c, r = 0.85) => new THREE.MeshStandardMaterial({ color: c, roughness: r });
+const mats = {
+  land: mat(0x9baf9a),
+  road: mat(0x303b43),
+  line: mat(0xe7d6a0),
+  water: mat(0x287d9d, 0.35),
+  concrete: mat(0x9ba6a9),
+  warehouse: mat(0xc4c6bc),
+  roof: mat(0x65757c),
+  glass: mat(0x8bb7c4, 0.25),
+  sand: mat(0xe2c99b),
+  green: mat(0x427a53),
+  crane: mat(0xe2a23b),
+  white: mat(0xe8eceb),
+  red: mat(0xc75b49),
+  blue: mat(0x397f9e),
+  dark: mat(0x26343c)
+};
+
+function box(parent, x, y, z, w, h, d, m) {
+  const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+  o.position.set(x, y + h / 2, z);
+  o.castShadow = true;
+  o.receiveShadow = true;
+  parent.add(o);
+  return o;
+}
+
+const world = new THREE.Group();
+scene.add(world);
+
+// Coastal base: ocean east, mainland west
+box(world, 0, -2, 0, 220, 3, 190, mats.land);
+box(world, 95, -1, -5, 70, 1, 210, mats.water);
+box(world, 38, -0.2, -75, 105, 1, 45, mats.water);
+
+// Beach strip
+box(world, 42, -0.2, 35, 12, 0.6, 95, mats.sand);
+
+// Roads and markings
+function road(x, z, w, d) {
+  box(world, x, 0.05, z, w, 0.25, d, mats.road);
+  if (w > d) {
+    for (let a = -w / 2 + 5; a < w / 2 - 3; a += 9) box(world, x + a, 0.19, z, 0.9, 0.025, 0.18, mats.line);
+  } else {
+    for (let a = -d / 2 + 5; a < d / 2 - 3; a += 9) box(world, x, 0.19, z + a, 0.18, 0.025, 0.9, mats.line);
+  }
+}
+road(-18, 8, 18, 150);
+road(8, -18, 120, 13);
+road(5, 42, 120, 10);
+road(-45, -12, 10, 90);
+road(28, -55, 100, 9);
+
+// 01 Port terminal north-east
+const port = new THREE.Group();
+world.add(port);
+for (let i = 0; i < 5
