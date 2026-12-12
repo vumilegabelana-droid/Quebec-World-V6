@@ -8784,3 +8784,254 @@ function drawVp() {
   // Main clearing (left) & Island site (right)
   vctx.fillStyle = "#12263d";
   vctx.fillRect(w * 0.08, h * 0.
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#0d121e" />
+<title>Quebec World V6 — Step 16 Glass HUD & Camera Rig Prototype (v6.0.0-demo1)</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+:root {
+  --glass-blur: 18px;
+  --glass-opacity: 0.72;
+  --glass-sheen: 0.24;
+  --glass-bg: 13, 18, 30;
+  --glass-panel: 20, 28, 46;
+  --glass-text: 241, 245, 249;
+  --glass-muted: 148, 163, 184;
+  --glass-accent: 56, 189, 248;
+  --glass-border: 255, 255, 255;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+  background-color: rgb(var(--glass-bg));
+  color: rgb(var(--glass-text));
+  user-select: none;
+}
+
+#three-stage {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 0;
+  display: block;
+}
+
+.glass-surface {
+  background: rgba(var(--glass-panel), var(--glass-opacity));
+  backdrop-filter: blur(var(--glass-blur)) saturate(145%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(145%);
+  border: 1px solid rgba(var(--glass-border), var(--glass-sheen));
+  box-shadow: inset 0 1px 0 0 rgba(var(--glass-border), calc(var(--glass-sheen) * 1.4)), 0 14px 36px -10px rgba(0, 0, 0, 0.45);
+}
+
+.glass-subcard {
+  background: rgba(var(--glass-bg), calc(var(--glass-opacity) * 0.78));
+  border: 1px solid rgba(var(--glass-border), calc(var(--glass-sheen) * 0.75));
+}
+
+@keyframes pulseDot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.85); }
+}
+.live-dot { animation: pulseDot 1.8s infinite ease-in-out; }
+</style>
+</head>
+<body>
+<canvas id="three-stage" aria-label="Quebec World V6 Step 16 3D Viewport"></canvas>
+
+<div class="relative z-10 w-screen h-screen flex flex-col justify-between p-2.5 sm:p-4 pointer-events-none">
+  <!-- Top Bar -->
+  <header class="glass-surface rounded-2xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 pointer-events-auto">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="w-9 h-9 rounded-xl glass-subcard flex items-center justify-center shrink-0 text-sky-400 font-extrabold text-sm">Q6</div>
+      <div class="truncate">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="font-bold text-sm sm:text-base tracking-tight">Quebec World V6</span>
+          <span class="text-[11px] font-mono px-2 py-0.5 rounded-full glass-subcard text-sky-300">v6.0.0-demo1</span>
+          <span class="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 live-dot"></span>
+            <span>Demo Guard Active</span>
+          </span>
+        </div>
+        <div class="text-[11px] text-slate-400 truncate">
+          Glass HUD &amp; Rig Telemetry · <span id="top-rig-label" class="text-sky-300 font-medium">Exterior Orbit</span> · <span id="top-fps-label" class="font-mono">-- FPS</span> · <span class="font-mono text-sky-300">127.0.0.1:8787 (Sim)</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+      <button id="btn-hud-mode" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-400/40 cursor-pointer">
+        <span id="hud-mode-label">HUD Mode</span>
+      </button>
+      <button id="btn-ptt" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-medium glass-subcard hover:brightness-110 flex items-center gap-1.5 cursor-pointer">
+        <span id="ptt-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+        <span id="ptt-label">PTT</span>
+      </button>
+      <button id="btn-bookmark" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-medium glass-subcard hover:brightness-110 cursor-pointer">+ Bookmark</button>
+    </div>
+  </header>
+
+  <!-- Floating Glass Telemetry & Quick Deck -->
+  <div id="floating-glass-hud" class="flex-1 my-2 flex flex-col justify-between pointer-events-none">
+    <div class="flex flex-wrap items-start justify-between gap-2">
+      <div class="glass-surface rounded-2xl p-3 w-full sm:w-72 pointer-events-auto">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-sky-300">Glass HUD Telemetry</span>
+          <span id="hud-preset-badge" class="text-[10px] font-mono px-2 py-0.5 rounded-full glass-subcard text-slate-200">Obsidian Frost</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="glass-subcard rounded-xl p-2">
+            <div id="hud-fps" class="text-sm font-bold font-mono">60</div>
+            <div class="text-[10px] text-slate-400">FPS</div>
+          </div>
+          <div class="glass-subcard rounded-xl p-2">
+            <div id="hud-fleet" class="text-sm font-bold font-mono">3/4</div>
+            <div class="text-[10px] text-slate-400">Fleet</div>
+          </div>
+          <div class="glass-subcard rounded-xl p-2">
+            <div id="hud-npc" class="text-sm font-bold font-mono">24</div>
+            <div class="text-[10px] text-slate-400">NPCs</div>
+          </div>
+        </div>
+        <div class="mt-2 flex items-center justify-between text-[11px] text-slate-400">
+          <span>Gateway: <strong class="text-emerald-300 font-mono">127.0.0.1:8787</strong></span>
+          <span id="hud-sim-time" class="font-mono">08:00</span>
+        </div>
+      </div>
+
+      <div class="glass-surface rounded-2xl p-3 pointer-events-auto flex flex-col gap-2 w-full sm:w-64">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-sky-300">Quick Glass Deck</span>
+          <span id="bookmark-count" class="text-[10px] font-mono text-emerald-300">0 Pins</span>
+        </div>
+        <div class="grid grid-cols-2 gap-1.5 text-xs">
+          <button type="button" data-rig="orbit" class="hud-rig-btn glass-subcard rounded-xl px-2 py-1.5 text-left hover:brightness-110 cursor-pointer">Orbit Rig</button>
+          <button type="button" data-rig="sandton" class="hud-rig-btn glass-subcard rounded-xl px-2 py-1.5 text-left hover:brightness-110 cursor-pointer">Sandton Atrium</button>
+          <button type="button" data-rig="penthouse" class="hud-rig-btn glass-subcard rounded-xl px-2 py-1.5 text-left hover:brightness-110 cursor-pointer">Sky Penthouse</button>
+          <button type="button" data-rig="fleet" class="hud-rig-btn glass-subcard rounded-xl px-2 py-1.5 text-left hover:brightness-110 cursor-pointer">Fleet Deck</button>
+        </div>
+        <div id="toast-line" class="text-[11px] font-mono text-amber-300 truncate">Ready · Manual GitHub commit workflow</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById("three-stage");
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x07101f);
+scene.fog = new THREE.Fog(0x07101f, 45, 160);
+
+const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.2, 400);
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+
+scene.add(new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 1.35));
+const keyLight = new THREE.DirectionalLight(0xfef08a, 1.25);
+keyLight.position.set(22, 38, 26);
+scene.add(keyLight);
+
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(140, 140),
+  new THREE.MeshStandardMaterial({ color: 0x0f1f36, roughness: 0.88 })
+);
+ground.rotation.x = -Math.PI / 2;
+scene.add(ground);
+
+const grid = new THREE.GridHelper(140, 28, 0x38bdf8, 0x172742);
+grid.position.y = 0.02;
+scene.add(grid);
+
+const tower = new THREE.Mesh(
+  new THREE.BoxGeometry(7, 22, 7),
+  new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.3, roughness: 0.3 })
+);
+tower.position.set(-4, 11, -6);
+scene.add(tower);
+
+const penthouse = new THREE.Mesh(
+  new THREE.BoxGeometry(9, 4, 9),
+  new THREE.MeshStandardMaterial({ color: 0x34d399, metalness: 0.25, roughness: 0.35 })
+);
+penthouse.position.set(-4, 24, -6);
+scene.add(penthouse);
+
+const fleetPad = new THREE.Mesh(
+  new THREE.CylinderGeometry(8, 8, 0.6, 24),
+  new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.2, roughness: 0.5 })
+);
+fleetPad.position.set(11, 0.3, 9);
+scene.add(fleetPad);
+
+const RIGS = {
+  orbit: { label: "Exterior Orbit", pos: [18, 18, 24], look: [0, 6, 0] },
+  sandton: { label: "Sandton Atrium", pos: [5, 7, 6], look: [-4, 6, -6] },
+  penthouse: { label: "Sky Penthouse", pos: [7, 27, 8], look: [-4, 24, -6] },
+  fleet: { label: "Fleet Deck", pos: [20, 9, 19], look: [11, 2, 9] }
+};
+
+let activeRig = "orbit";
+let targetPos = new THREE.Vector3(...RIGS.orbit.pos);
+let targetLook = new THREE.Vector3(...RIGS.orbit.look);
+let bookmarks = [];
+let compactHud = false;
+
+function setToast(msg) {
+  document.getElementById("toast-line").textContent = msg;
+}
+
+function applyRig(key) {
+  const r = RIGS[key] || RIGS.orbit;
+  activeRig = key;
+  targetPos.set(...r.pos);
+  targetLook.set(...r.look);
+  document.getElementById("top-rig-label").textContent = r.label;
+  setToast(`Camera rig -> ${r.label}`);
+}
+
+document.querySelectorAll(".hud-rig-btn").forEach(btn => {
+  btn.onclick = () => applyRig(btn.dataset.rig);
+});
+
+document.getElementById("btn-hud-mode").onclick = () => {
+  compactHud = !compactHud;
+  document.getElementById("hud-mode-label").textContent = compactHud ? "Full HUD" : "HUD Mode";
+  document.getElementById("hud-preset-badge").textContent = compactHud ? "Compact HUD" : "Obsidian Frost";
+  setToast(compactHud ? "Compact telemetry badge active" : "Obsidian Frost HUD active");
+};
+
+document.getElementById("btn-bookmark").onclick = () => {
+  bookmarks.push(activeRig);
+  document.getElementById("bookmark-count").textContent = `${bookmarks.length} Pins`;
+  setToast(`Bookmarked ${RIGS[activeRig].label} (${bookmarks.length} total)`);
+};
+
+let pttActive = false;
+document.getElementById("btn-ptt").onclick = () => {
+  pttActive = !pttActive;
+  document.getElementById("ptt-dot").className = pttActive ? "w-2 h-2 rounded-full bg-emerald-400 live-dot" : "w-2 h-2 rounded-full bg-slate-400";
+  document.getElementById("ptt-label").textContent = pttActive ? "LIVE" : "PTT";
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.frequency.value = pttActive ? 680 : 440;
+    gain.gain.value = 0.03;
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.08);
+  } catch (_) {}
+  setToast(pttActive ? "PTT comms channel keyed (local sim)" : "PTT released
