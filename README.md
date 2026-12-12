@@ -5614,3 +5614,203 @@ export function createV6DemoLockProcedure({
     }
   };
 }
+// Complete copy-paste ES module for Quebec World V6 Demo Lock & Release Gate
+// Codifies operating_demo lock state, Pages deployment & checklist verification records,
+// branch freeze & re-verification rules, runtime/environment disclosures & non-production
+// boundaries across index.html, operations.html, modules.html, blueprint.html &
+// relationship-private-life.html.
+// Entity: K2026244798 | Founder & Virtual Landlord: Vumile Vincent Gabelana | Mode: operating_demo
+
+export const DEMO_LOCK_PROJECT_PAGES = Object.freeze([
+  "index.html",
+  "operations.html",
+  "modules.html",
+  "blueprint.html",
+  "relationship-private-life.html"
+]);
+
+export const DEMO_LOCK_DISCLOSURES = Object.freeze({
+  runtimeRequirements: Object.freeze([
+    "Loads Three.js and OrbitControls from a public CDN — requires internet access and WebGL support",
+    "City and building geometry is procedural concept art, not surveyed or geospatially accurate architecture",
+    "Room templates are illustrative"
+  ]),
+  disconnectedAndNonProduction: Object.freeze([
+    "No authentication connected",
+    "No database connected",
+    "No live Unreal connection connected",
+    "No multiplayer connected",
+    "No real bookings connected",
+    "No payments connected",
+    "No live dispatch connected",
+    "No production records connected",
+    "This project is not production-approved"
+  ])
+});
+
+export function createV6DemoLockProcedure({
+  entity = "K2026244798",
+  founderName = "Vumile Vincent Gabelana",
+  repository = "vumilegabelana-droid/Quebec-World-V6",
+  launchUrl = "https://vumilegabelana-droid.github.io/Quebec-World-V6/",
+  releaseMode = "operating_demo",
+  socket = null,
+  onTelemetry = null
+} = {}) {
+  let lockRecord = {
+    entity,
+    founderName,
+    repository,
+    launchUrl,
+    releaseMode,
+    liveLaunchEnabled: false,
+    productionApproved: false,
+    candidateCommitSha: null,
+    pagesDeploymentSucceeded: false,
+    desktopTested: false,
+    mobileTested: false,
+    deviceBrowserVersions: [],
+    testedDateIso: null,
+    knownIssues: [],
+    sponsorFreezeActive: false,
+    activeBranch: "main",
+    checklistPassed: false,
+    simulatedOnly: true,
+    pages: DEMO_LOCK_PROJECT_PAGES.slice()
+  };
+
+  const auditLog = [];
+
+  function emitAudit(reason, extra = {}) {
+    const entry = {
+      id: `DLOCK-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 5).toUpperCase()}`,
+      entity,
+      releaseMode,
+      liveLaunchEnabled: false,
+      productionApproved: false,
+      reason,
+      lockState: {
+        ...lockRecord,
+        deviceBrowserVersions: lockRecord.deviceBrowserVersions.slice(),
+        knownIssues: lockRecord.knownIssues.slice(),
+        pages: lockRecord.pages.slice()
+      },
+      extra,
+      timestamp: new Date().toISOString()
+    };
+
+    auditLog.unshift(entry);
+    if (auditLog.length > 100) auditLog.pop();
+
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("quebec:demo-lock-audit", { detail: entry }));
+    }
+    if (typeof onTelemetry === "function") {
+      onTelemetry(entry);
+    }
+    if (socket && socket.readyState === 1) {
+      socket.send(JSON.stringify({
+        entity,
+        command: "demo_lock_audit",
+        payload: entry
+      }));
+    }
+
+    return entry;
+  }
+
+  return {
+    getState: () => ({
+      ...lockRecord,
+      deviceBrowserVersions: lockRecord.deviceBrowserVersions.slice(),
+      knownIssues: lockRecord.knownIssues.slice(),
+      pages: lockRecord.pages.slice(),
+      disclosures: DEMO_LOCK_DISCLOSURES
+    }),
+    getAuditLog: () => auditLog.slice(),
+
+    recordChecklistVerification({
+      candidateCommitSha,
+      pagesDeploymentSucceeded = false,
+      desktopTested = false,
+      mobileTested = false,
+      deviceBrowserVersions = [],
+      testedDateIso = new Date().toISOString(),
+      knownIssues = []
+    } = {}) {
+      if (lockRecord.sponsorFreezeActive) {
+        return { ok: false, reason: "sponsor_presentation_freeze_active" };
+      }
+      const sha = String(candidateCommitSha || "").trim();
+      if (!sha) {
+        return { ok: false, reason: "candidate_commit_sha_required" };
+      }
+
+      const versions = Array.isArray(deviceBrowserVersions)
+        ? deviceBrowserVersions.map((v) => String(v).trim()).filter(Boolean)
+        : [];
+      const issues = Array.isArray(knownIssues)
+        ? knownIssues.map((i) => String(i).trim()).filter(Boolean)
+        : [];
+
+      const passed = Boolean(
+        pagesDeploymentSucceeded &&
+        desktopTested &&
+        mobileTested &&
+        versions.length > 0 &&
+        testedDateIso
+      );
+
+      lockRecord = {
+        ...lockRecord,
+        candidateCommitSha: sha,
+        pagesDeploymentSucceeded: Boolean(pagesDeploymentSucceeded),
+        desktopTested: Boolean(desktopTested),
+        mobileTested: Boolean(mobileTested),
+        deviceBrowserVersions: versions,
+        testedDateIso: String(testedDateIso),
+        knownIssues: issues,
+        checklistPassed: passed
+      };
+
+      return { ok: true, entry: emitAudit("checklist_recorded", { checklistPassed: passed }) };
+    },
+
+    setSponsorPresentationFreeze(freezeEnabled = true, devBranch = "dev/operating-demo") {
+      const enabled = Boolean(freezeEnabled);
+      lockRecord = {
+        ...lockRecord,
+        sponsorFreezeActive: enabled,
+        activeBranch: enabled ? String(devBranch || "dev/operating-demo").trim() : "main"
+      };
+      return {
+        ok: true,
+        entry: emitAudit(enabled ? "sponsor_freeze_enabled" : "sponsor_freeze_released", {
+          sponsorFreezeActive: lockRecord.sponsorFreezeActive,
+          activeBranch: lockRecord.activeBranch
+        })
+      };
+    },
+
+    stageBranchUpdateBeforeRerun(nextCommitSha) {
+      if (!lockRecord.sponsorFreezeActive) {
+        return { ok: false, reason: "must_freeze_demo_on_dev_branch_before_updating" };
+      }
+      lockRecord = {
+        ...lockRecord,
+        candidateCommitSha: String(nextCommitSha || "").trim() || lockRecord.candidateCommitSha,
+        pagesDeploymentSucceeded: false,
+        desktopTested: false,
+        mobileTested: false,
+        checklistPassed: false
+      };
+      return {
+        ok: true,
+        entry: emitAudit("branch_update_staged_requires_checklist_rerun", {
+          activeBranch: lockRecord.activeBranch,
+          checklistPassed: false
+        })
+      };
+    }
+  };
+}
