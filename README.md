@@ -12196,3 +12196,80 @@ export function quoteQuebecPayZar(tierId, orderAmountZar) {
     SETTLEMENT_REMOVED: true
   };
 }
+export const QUEBEC_PROTOTYPE_REGISTRY = Object.freeze([
+  {
+    id: "QW-V6-RD11",
+    name: "Everything-to-Grid & Microgrid Balancing Prototype",
+    stageBand: "TRL 4-5 (Simulated Environment)",
+    settlementStatus: "NON_SETTLEMENT_DEMO",
+    DISABLED_NON_SETTLEMENT: true,
+    SETTLEMENT_REMOVED: true
+  },
+  {
+    id: "QW-V6-RD14",
+    name: "RiverGuard AI & OceanSort AI-01 Telemetry Twin",
+    stageBand: "TRL 3-5 (Prototype & Telemetry Link)",
+    settlementStatus: "NON_SETTLEMENT_DEMO",
+    DISABLED_NON_SETTLEMENT: true,
+    SETTLEMENT_REMOVED: true
+  },
+  {
+    id: "QW-V6-GW8787",
+    name: "Quebec Supercomputer Gateway (:8787) + Auto-Fallback",
+    stageBand: "TRL 4-6 (Gateway & Fallback Testbed)",
+    settlementStatus: "NON_SETTLEMENT_DEMO",
+    DISABLED_NON_SETTLEMENT: true,
+    SETTLEMENT_REMOVED: true
+  }
+]);
+
+export function getPrototypeSummary(id) {
+  return (
+    QUEBEC_PROTOTYPE_REGISTRY.find((item) => item.id === id) || {
+      id,
+      name: "Unregistered Research Track",
+      stageBand: "TRL 1-3 (Early Research)",
+      settlementStatus: "NON_SETTLEMENT_DEMO",
+      DISABLED_NON_SETTLEMENT: true,
+      SETTLEMENT_REMOVED: true
+    }
+  );
+}export const QUEBEC_PROTOTYPE_REGISTRY = Object.freeze([
+  {
+    id: "QW-V6-RD11",
+    name: "Everything-to-Grid & Microgrid Balancing Prototype",
+    stageBand: "TRL 4-5 (Simulated Environment)",
+    settlementStatus: "NON_SETTLEMENT_DEMO",
+    DISABLED_NON_SETTLEMENT: true,
+    SETTLEMENT_REMOVED: true
+  },
+  {
+    id: "QW-V6-RD14",
+    name: "RiverGuard AI & OceanSort AI-01 Telemetry Twin",
+    stageBand: "TRL 3-5 (Prototype & Telemetry Link)",
+    settlementStatus: "NON_SETTLEMENT_DEMO",
+    DISABLED_NON_SETTLEMENT: true,
+    SETTLEMENT_REMOVED: true
+  },
+  {
+    id: "QW-V6-GW8787",
+    name: "Quebec Supercomputer Gateway (:8787) + Auto-Fallback",
+    stageBand: "TRL 4-6 (Gateway & Fallback Testbed)",
+    settlementStatus: "NON_SETTLEMENT_DEMO",
+    DISABLED_NON_SETTLEMENT: true,
+    SETTLEMENT_REMOVED: true
+  }
+]);
+
+export function getPrototypeSummary(id) {
+  return (
+    QUEBEC_PROTOTYPE_REGISTRY.find((item) => item.id === id) || {
+      id,
+      name: "Unregistered Research Track",
+      stageBand: "TRL 1-3 (Early Research)",
+      settlementStatus: "NON_SETTLEMENT_DEMO",
+      DISABLED_NON_SETTLEMENT: true,
+      SETTLEMENT_REMOVED: true
+    }
+  );
+}
