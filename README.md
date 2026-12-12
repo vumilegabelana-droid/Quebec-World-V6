@@ -12496,3 +12496,14 @@ export function calculateQuebecPayPizzaOrder({
     SETTLEMENT_REMOVED: true
   };
 }
+
+Upstream Supercomputer / HPC / Telemetry Feeds
+  (Grid models, climate/river/ocean sims, routing/optimization batches)
+        │
+        ▼  HTTPS / MQTT / WebSocket / Webhook (validated schema + auth)
+Local Node.js Gateway (:8787) — "QUEBEC SUPERCOMPUTER GATEWAY"
+  (Normalizes payload, stamps source=SUPERCOMPUTER_LIVE, enforces guardrails)
+        │
+        ├──► Chained FNV-1a (811c9dc5) Audit Ledger (verifiable event history)
+        └──► WebSocket / SSE / JSON Feed ──► Quebec World V6 & Bank V6 Master Console
+                                              (3D districts, microgrid, receipts, HUD)
