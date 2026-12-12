@@ -654,4 +654,36 @@ export function verifyQrSession(parsedParams, registry, extraTokens = []) {
     sha256: record?.sha256 || null
   };
 }
+import { renderQrToCanvas } from './iso-qr-and-registration.js';
+import { attachPassRegistryPersistence } from './register-and-export-helper.js';
 
+export function mountQuebec3dEntryGate(container, {
+  baseUrl = 'https://vumilegabelana-droid.github.io/Quebec-World-V6/',
+  onUnlock3d = null
+} = {}) {
+  if (!container) return null;
+
+  container.innerHTML = `
+    <section id="qw-v6-3d-gate" aria-label="Quebec World V6 3D Entry Gate" style="max-width:440px;padding:16px;border-radius:12px;border:1px solid #334155;background:#0f172a;color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;display:grid;gap:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <div>
+          <div style="font-weight:700;font-size:15px;color:#7dd3fc;">Quebec World V6 · 3D Access Pass</div>
+          <div style="font-size:11px;color:#94a3b8;">Entity K2026244798 · operating_demo · No 3rd-party app needed</div>
+        </div>
+        <span id="qw-gate-lock-badge" style="padding:3px 8px;border-radius:999px;font-size:11px;font-weight:600;background:rgba(245,158,11,0.16);color:#fbbf24;">3D LOCKED</span>
+      </div>
+
+      <form id="qw-gate-reg-form" style="display:grid;gap:9px;">
+        <label style="display:grid;gap:4px;font-size:12px;color:#cbd5e1;">
+          Player Alias (no personal details)
+          <input name="alias" type="text" maxlength="16" placeholder="Pilot-01" required style="padding:8px;border-radius:7px;border:1px solid #475569;background:#020617;color:#fff;" />
+        </label>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <label style="display:grid;gap:4px;font-size:12px;color:#cbd5e1;">
+            Starting District
+            <select name="world" style="padding:8px;border-radius:7px;border:1px solid #475569;background:#020617;color:#fff;">
+              <option value="Jozi CBD">Jozi CBD</option>
+              <option value="Sandton">Sandton</option>
+              <option value="Glendale">Glendale</option>
+              <option value="Durban">
