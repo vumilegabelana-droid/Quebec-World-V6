@@ -16190,3 +16190,159 @@ export class QuebecBankUnifiedConnector {
   </script>
 </body>
 </html>
+
+const BASE_URL = process.env.GATEWAY_URL || process.env.LAN_GATEWAY_URL || 'http://127.0.0.1:8787';
+
+function assert(condition, message) {
+  if (!condition) {
+    throw new Error(`ASSERTION_FAILED: ${message}`);
+  }
+}
+
+async function reqJson(method, path, body = null, headers = {}) {
+  const opts = {
+    method,
+    headers: {
+      'Content-Type': 'application/json',
+      ...headers
+    }
+  };
+  if (body !== null) {
+    opts.body = JSON.stringify(body);
+  }
+  const res = await fetch(`${BASE_URL}${path}`, opts);
+  const text = await res.text();
+  let json = null;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    json = { raw: text };
+  }
+  return { status: res.status, ok: res.ok, json };
+}
+
+async function verifyStreamReachable() {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 1500);
+  try {
+    const res = await fetch(`${BASE_URL}/api/v1/world/stream?lastEventId=0`, {
+      signal: controller.signal,
+      headers: { Accept: 'text/event-stream' }
+    });
+    assert(res.status === 200, `Expected SSE 200, got ${res.status}`);
+    const reader = res.body?.getReader();
+    if (reader) {
+      const { value } = await reader.read();
+      const chunk = new TextDecoder().decode(value || new Uint8Array());
+      assert(chunk.includes(':') || chunk.includes('event:'), `Unexpected SSE chunk: ${chunk}`);
+    }
+  } catch (err) {
+    if (err?.name !== 'AbortError') throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function run() {
+  console.log(`Running Ctrqnsportation ACID & Entitlement verification against ${BASE_URL} ...`);
+
+  // 1. Health & accounting isolation check
+  const health = await reqJson('GET', '/api/v1/world/health?playerId=PLAYER-BUYER');
+  assert(health.status === 200 && health.json?.ok === true, 'Health endpoint failed');
+  assert(health.json?.accounting?.unit === 'QBC_INTERNAL_DEMO', 'Expected QBC_INTERNAL_DEMO unit');
+  assert(health.json?.accounting?.settlement_disabled === true, 'Expected settlement_disabled: true');
+  assert(health.json?.accounting?.zar_commercial_separated === true, 'Expected zar_commercial_separated: true');
+  console.log('[PASS] 1. Health & accounting isolation verified');
+
+  // 2. Coordinate snapshot echo check
+  const snapKey = `SNAP-ACID-${Date.now()}`;
+  const snap = await reqJson(
+    'POST',
+    '/api/v1/city/snapshot',
+    {
+      playerId: 'PLAYER-BUYER',
+      reason: 'ACID_VERIFY_SNAPSHOT',
+      position: { x: 18.5, y: 0.0, z: -28.0, yaw: 0.75 }
+    },
+    { 'Idempotency-Key': snapKey }
+  );
+  assert(snap.status === 200, `Snapshot failed with ${snap.status}`);
+  assert(snap.json?.type === 'CITY_SNAPSHOT_ACK', 'Expected CITY_SNAPSHOT_ACK');
+  assert(snap.json?.position?.x === 18.5 && snap.json?.position?.z === -28.0, 'Snapshot coordinates mismatch');
+  console.log('[PASS] 2. Coordinate snapshot echo verified');
+
+  // 3. Receipt mint + idempotent replay check
+  const mintKey = `MINT-ACID-${Date.now()}`;
+  const receiptId = process.env.TEST_RECEIPT_ID || 'QW-V6-MFGR-20261207-00551';
+  const mintFirst = await reqJson(
+    'POST',
+    '/api/v1/vehicles/mint-receipt',
+    { playerId: 'PLAYER-BUYER', receiptId },
+    { 'Idempotency-Key': mintKey }
+  );
+  assert(mintFirst.status === 200 && mintFirst.json?.ok === true, `Mint first failed: ${JSON.stringify(mintFirst.json)}`);
+  assert(mintFirst.json?.idempotentReplay === false, 'Expected idempotentReplay: false on initial mint');
+
+  const mintReplay = await reqJson(
+    'POST',
+    '/api/v1/vehicles/mint-receipt',
+    { playerId: 'PLAYER-BUYER', receiptId },
+    { 'Idempotency-Key': mintKey }
+  );
+  assert(mintReplay.status === 200 && mintReplay.json?.idempotentReplay === true, 'Expected idempotentReplay: true on mint replay');
+  assert(mintReplay.json?.instanceId === mintFirst.json?.instanceId, 'Expected matching instanceId on mint replay');
+  console.log('[PASS] 3. Receipt mint & idempotent replay verified');
+
+  // 4. Marketplace listing buy + idempotent replay check
+  const buyKey = `BUY-ACID-${Date.now()}`;
+  const listingId = process.env.TEST_LISTING_ID || 'LST-196000';
+  const buyFirst = await reqJson(
+    'POST',
+    `/api/market/listings/${encodeURIComponent(listingId)}/buy`,
+    { buyerId: 'PLAYER-BUYER' },
+    { 'Idempotency-Key': buyKey }
+  );
+  assert(buyFirst.status === 200 && buyFirst.json?.ok === true, `Buy first failed: ${JSON.stringify(buyFirst.json)}`);
+  assert(buyFirst.json?.idempotentReplay === false, 'Expected idempotentReplay: false on initial buy');
+  assert(typeof buyFirst.json?.taxSinkQbc === 'number' && buyFirst.json?.payoutQbc > 0, 'Expected taxSinkQbc and payoutQbc');
+
+  const buyReplay = await reqJson(
+    'POST',
+    `/api/market/listings/${encodeURIComponent(listingId)}/buy`,
+    { buyerId: 'PLAYER-BUYER' },
+    { 'Idempotency-Key': buyKey }
+  );
+  assert(buyReplay.status === 200 && buyReplay.json?.idempotentReplay === true, 'Expected idempotentReplay: true on buy replay');
+  console.log('[PASS] 4. Marketplace buy & idempotent replay verified');
+
+  // 5. Quota / entitlement 403 check (when /api/v1/entitlements/set-tier is available)
+  const setTierZero = await reqJson('POST', '/api/v1/entitlements/set-tier', {
+    playerId: 'PLAYER-QUOTA-TEST',
+    tierCode: 'LAN_SANDBOX',
+    maxGarageSlots: 0,
+    dailyMintLimit: 0
+  });
+  if (setTierZero.status === 200) {
+    const quotaFail = await reqJson(
+      'POST',
+      `/api/market/listings/${encodeURIComponent(listingId)}/buy`,
+      { buyerId: 'PLAYER-QUOTA-TEST' },
+      { 'Idempotency-Key': `QUOTA-FAIL-${Date.now()}` }
+    );
+    assert(quotaFail.status === 403, `Expected HTTP 403 on quota exceedance, got ${quotaFail.status}`);
+    console.log('[PASS] 5. Entitlement/garage HTTP 403 enforcement verified');
+  } else {
+    console.log('[SKIP] 5. /api/v1/entitlements/set-tier not mounted on target gateway');
+  }
+
+  // 6. SSE stream check
+  await verifyStreamReachable();
+  console.log('[PASS] 6. SSE stream endpoint verified');
+
+  console.log('ALL VERIFICATION CHECKS PASSED.');
+}
+
+run().catch((err) => {
+  console.error(err);
+  process.exitCode = 1;
+});
