@@ -2437,4 +2437,43 @@ export function createWorldLayoutBridgeController(options = {}) {
     setReadonly,
     attachGatewaySocket
   };
-}
+}<!-- Place beside your welcome button -->
+<button type="button" id="open-qr-btn">Show QR</button>
+
+<!-- Place near the end of <body> -->
+<div id="qr-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.7); align-items:center; justify-content:center; z-index:9999;">
+  <div style="background:#ffffff; color:#0f172a; padding:20px; border-radius:12px; text-align:center; max-width:300px; width:90%;">
+    <p style="margin:0 0 12px; font-weight:700;">Scan to open Quebec World V6</p>
+    <div id="welcome-qr-box" style="display:inline-block; padding:12px; background:#ffffff;"></div>
+    <p style="margin:10px 0 14px; font-size:12px; word-break:break-all;">https://vumilegabelana-droid.github.io/Quebec-World-V6/</p>
+    <button type="button" id="close-qr-btn">Close</button>
+  </div>
+</div>
+
+<script>
+  const QW_DEMO_URL = "https://vumilegabelana-droid.github.io/Quebec-World-V6/";
+  const openQrBtn = document.getElementById("open-qr-btn");
+  const closeQrBtn = document.getElementById("close-qr-btn");
+  const qrModal = document.getElementById("qr-modal");
+  const qrBox = document.getElementById("welcome-qr-box");
+  let qrRendered = false;
+
+  openQrBtn.addEventListener("click", () => {
+    if (!qrRendered && typeof QRCode !== "undefined") {
+      new QRCode(qrBox, {
+        text: QW_DEMO_URL,
+        width: 180,
+        height: 180,
+        colorDark: "#000000",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.M
+      });
+      qrRendered = true;
+    }
+    qrModal.style.display = "flex";
+  });
+
+  closeQrBtn.addEventListener("click", () => {
+    qrModal.style.display = "none";
+  });
+</script>
