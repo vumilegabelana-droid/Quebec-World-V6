@@ -11895,3 +11895,184 @@ async function handleMintReceipt({ playerId, receiptId, idempotencyKey }) {
   </script>
 </body>
 </html>
+export const QUEBEC_ENTITY_GUARDRAILS = Object.freeze({
+  entityRef: "K2026244798",
+  regNumber: "2026/244798/07",
+  csdNumber: "MAAA1704550",
+  standardBankRef: "C-0030987139",
+  releaseVersion: "v6.0.0-demo1",
+  DISABLED_NON_SETTLEMENT: true,
+  SETTLEMENT_REMOVED: true,
+  operating_demo: true,
+  live_release: false
+});
+
+export function createRealWorldAssetRecord({
+  itemId,
+  name,
+  assetClass = "PHYSICAL_EQUIPMENT_HARDWARE",
+  custodyChannel = "COMPANY_FIXED_ASSET_REGISTER",
+  recordedByStandardBank = false,
+  currency = "ZAR",
+  acquisitionDateIso = "2026-12-01",
+  costAmount = 0,
+  assetTag = "",
+  sarsWearAndTearSection = "SEC_11E",
+  usefulLifeYears = 3,
+  supportingDocumentRef = "",
+  ownerDomain = "JUNIOR_BIZDEV_COMMERCIAL_COMPLIANCE"
+}) {
+  const bankBacked =
+    custodyChannel === "STANDARD_BANK_ACCOUNT_LEDGER" ||
+    custodyChannel === "STANDARD_BANK_CUSTODY_CSD"
+      ? true
+      : Boolean(recordedByStandardBank);
+
+  return {
+    itemId,
+    name,
+    realm: "REAL_WORLD_ASSET",
+    entityRef: QUEBEC_ENTITY_GUARDRAILS.entityRef,
+    releaseVersion: QUEBEC_ENTITY_GUARDRAILS.releaseVersion,
+    ownerDomain,
+    DISABLED_NON_SETTLEMENT: true,
+    SETTLEMENT_REMOVED: true,
+    operating_demo: true,
+    live_release: false,
+    realWorldDetails: {
+      assetClass,
+      custodyChannel,
+      recordedByStandardBank: bankBacked,
+      currency,
+      acquisitionDateIso,
+      costAmount: Number(costAmount) || 0,
+      assetTag,
+      sarsWearAndTearSection,
+      usefulLifeYears: Number(usefulLifeYears) || 0,
+      supportingDocumentRef
+    }
+  };
+}
+
+export function createSimulationItemRecord({
+  itemId,
+  name,
+  simKind = "DISTRICT_3D_OR_BUILDING",
+  rdTrackId = "QW-V6-RD11",
+  qbcUnitsSim = 0,
+  ownerDomain = "SKY_TECH_3D_ARCHITECTURE"
+}) {
+  return {
+    itemId,
+    name,
+    realm: "SIMULATION_ONLY",
+    entityRef: QUEBEC_ENTITY_GUARDRAILS.entityRef,
+    releaseVersion: QUEBEC_ENTITY_GUARDRAILS.releaseVersion,
+    ownerDomain,
+    DISABLED_NON_SETTLEMENT: true,
+    SETTLEMENT_REMOVED: true,
+    operating_demo: true,
+    live_release: false,
+    simulationDetails: {
+      simKind,
+      recordedByStandardBank: false,
+      settlesRealFunds: false,
+      rdTrackId,
+      qbcUnitsSim: Number(qbcUnitsSim) || 0
+    }
+  };
+}
+
+export function validateSeparatedItem(item) {
+  const errors = [];
+  if (!item || typeof item !== "object") {
+    return { valid: false, errors: ["Item must be an object."] };
+  }
+  if (!item.itemId || typeof item.itemId !== "string") {
+    errors.push("Missing valid itemId.");
+  }
+  if (!item.name || typeof item.name !== "string") {
+    errors.push("Missing valid name.");
+  }
+  if (item.entityRef !== "K2026244798") {
+    errors.push("entityRef must be K2026244798.");
+  }
+  if (
+    item.DISABLED_NON_SETTLEMENT !== true ||
+    item.SETTLEMENT_REMOVED !== true ||
+    item.operating_demo !== true ||
+    item.live_release !== false
+  ) {
+    errors.push("Non-settlement demo guardrail flags must remain enforced.");
+  }
+
+  if (item.realm === "REAL_WORLD_ASSET") {
+    const rw = item.realWorldDetails;
+    if (!rw || typeof rw !== "object") {
+      errors.push("REAL_WORLD_ASSET requires realWorldDetails.");
+    } else {
+      if (!rw.assetClass) errors.push("Missing realWorldDetails.assetClass.");
+      if (!rw.custodyChannel) errors.push("Missing realWorldDetails.custodyChannel.");
+      if (!rw.currency || !/^[A-Z]{3}$/.test(rw.currency)) {
+        errors.push("realWorldDetails.currency must be a 3-letter code.");
+      }
+      if (typeof rw.costAmount !== "number" || rw.costAmount < 0) {
+        errors.push("realWorldDetails.costAmount must be a non-negative number.");
+      }
+    }
+  } else if (item.realm === "SIMULATION_ONLY") {
+    const sim = item.simulationDetails;
+    if (!sim || typeof sim !== "object") {
+      errors.push("SIMULATION_ONLY requires simulationDetails.");
+    } else {
+      if (!sim.simKind) errors.push("Missing simulationDetails.simKind.");
+      if (sim.recordedByStandardBank !== false || sim.settlesRealFunds !== false) {
+        errors.push("Simulation items cannot be recorded by Standard Bank or settle real funds.");
+      }
+    }
+  } else {
+    errors.push("realm must be REAL_WORLD_ASSET or SIMULATION_ONLY.");
+  }
+
+  return { valid: errors.length === 0, errors };
+}
+
+export function separateRealWorldAndSimulation(items = []) {
+  const realWorldAssets = [];
+  const simulationItems = [];
+  const invalidItems = [];
+
+  for (const item of items) {
+    const check = validateSeparatedItem(item);
+    if (!check.valid) {
+      invalidItems.push({ item, errors: check.errors });
+      continue;
+    }
+    if (item.realm === "REAL_WORLD_ASSET") {
+      realWorldAssets.push(item);
+    } else {
+      simulationItems.push(item);
+    }
+  }
+
+  const standardBankRecordedAssets = realWorldAssets.filter(
+    (x) => x.realWorldDetails.recordedByStandardBank === true
+  );
+  const companyRegisterOnlyAssets = realWorldAssets.filter(
+    (x) => x.realWorldDetails.recordedByStandardBank === false
+  );
+
+  return {
+    realWorldAssets,
+    simulationItems,
+    invalidItems,
+    summary: {
+      totalInput: items.length,
+      realWorldCount: realWorldAssets.length,
+      simulationCount: simulationItems.length,
+      standardBankRecordedCount: standardBankRecordedAssets.length,
+      companyRegisterOnlyCount: companyRegisterOnlyAssets.length,
+      invalidCount: invalidItems.length
+    }
+  };
+}
