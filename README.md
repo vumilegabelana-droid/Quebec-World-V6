@@ -687,3 +687,34 @@ export function mountQuebec3dEntryGate(container, {
               <option value="Sandton">Sandton</option>
               <option value="Glendale">Glendale</option>
               <option value="Durban">
+<form id="qw-gate-reg-form" style="display:grid;gap:9px;">
+  <label style="display:grid;gap:4px;font-size:12px;color:#cbd5e1;">
+    Player Alias (no personal details)
+    <input name="alias" type="text" maxlength="16" placeholder="Pilot-01" required style="padding:8px;border-radius:7px;border:1px solid #475569;background:#020617;color:#fff;" />
+  </label>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+    <label style="display:grid;gap:4px;font-size:12px;color:#cbd5e1;">
+      Starting District
+      <select name="world" style="padding:8px;border-radius:7px;border:1px solid #475569;background:#020617;color:#fff;">
+        <option value="Jozi CBD">Jozi CBD</option>
+        <option value="Sandton">Sandton</option>
+        <option value="Glendale">Glendale</option>
+        <option value="Durban">Durban</option>
+        <option value="Pretoria Project Bay">Pretoria Project Bay</option>
+      </select>
+    </label>
+
+    <label style="display:grid;gap:4px;font-size:12px;color:#cbd5e1;">
+      Access Mode
+      <select name="tier" style="padding:8px;border-radius:7px;border:1px solid #475569;background:#020617;color:#fff;">
+        <option value="demo_tester">demo_tester</option>
+        <option value="learner_readonly">learner_readonly</option>
+      </select>
+    </label>
+  </div>
+
+  <button type="submit" style="padding:9px 12px;border:0;border-radius:7px;background:#38bdf8;color:#041019;font-weight:700;cursor:pointer;">
+    Generate QR &amp; Enable 3D Game
+  </button>
+</form>
