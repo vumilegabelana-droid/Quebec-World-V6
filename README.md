@@ -12076,3 +12076,45 @@ export function separateRealWorldAndSimulation(items = []) {
     }
   };
 }
+export function buildQbcFxGlobalTaxRecord({
+  qbcUnitsSim = 100,
+  baseCurrency = "ZAR",
+  targetCurrency = "USD",
+  indicativeFxRate = null,
+  jurisdictionCode = "ZA",
+  crossBorder = false,
+  taxCategory = "STANDARD_COMMERCIAL_SIM",
+  vatApplicable = false
+} = {}) {
+  const rate =
+    typeof indicativeFxRate === "number" && Number.isFinite(indicativeFxRate) && indicativeFxRate > 0
+      ? indicativeFxRate
+      : null;
+
+  return {
+    entityRef: "K2026244798",
+    release: "v6.0.0-demo1",
+    DISABLED_NON_SETTLEMENT: true,
+    SETTLEMENT_REMOVED: true,
+    operating_demo: true,
+    live_release: false,
+    qbc: {
+      unitsSim: Number(qbcUnitsSim) || 0,
+      settlementMode: "NON_SETTLEMENT_SIMULATION"
+    },
+    fx: {
+      baseCurrency,
+      targetCurrency,
+      indicativeRate: rate,
+      mode: "SANDBOX_REFERENCE_ONLY",
+      regulatedRailNote: "Real-world FX and ZAR transfers require SARB Authorised Dealer rails."
+    },
+    globalTax: {
+      jurisdictionCode,
+      crossBorder: Boolean(crossBorder),
+      taxCategory,
+      vatApplicable: Boolean(vatApplicable),
+      complianceStatus: "DEMO_METADATA_ONLY_NO_LIVE_FILING"
+    }
+  };
+}
