@@ -3947,3 +3947,142 @@ export function createV6WifiAndSolarPrototype({
     }
   };
 }
+// Manual copy-paste ES module prototype for Quebec World V6 Supercomputer Control Centre Island
+// Models compute cluster nodes, cooling/energy & solar-WiFi integration, RiverGuard AI & OceanSort AI-01
+// island telemetry, and :8787 WebSocket / MQTT-style bridge packets under operating_demo.
+// Entity: K2026244798 | Founder & Virtual Landlord: Vumile Vincent Gabelana | Mode: operating_demo
+
+export const SUPERCOMPUTER_ISLAND_ZONES = Object.freeze({
+  islands_54: Object.freeze(["54 Island Core Ring", "RiverGuard Bank Telemetry Bay", "Solar-Mesh Relay Pier"]),
+  islands_10: Object.freeze(["10 Island Core Ring", "OceanSort Dock Telemetry Bay", "Solar-Mesh Relay Pier"])
+});
+
+export function createV6SupercomputerIslandPrototype({
+  entity = "K2026244798",
+  releaseMode = "operating_demo",
+  readOnlySandbox = false,
+  socket = null,
+  onTelemetry = null
+} = {}) {
+  let state = {
+    world: "islands_54",
+    islandZone: "54 Island Core Ring",
+    activeRacks: 16,
+    totalRacks: 16,
+    computeLoadPct: 64,
+    rackTempC: 31.5,
+    passiveRadiativeCoolingKw: 38,
+    solarInputKw: 44,
+    batteryReservePct: 86,
+    meshLinkHealthy: true,
+    riverGuardAlertLevel: "nominal_sim",
+    oceanSortBatchRateKgHr: 145,
+    simulatedOnly: true
+  };
+
+  const telemetryLog = [];
+
+  function recomputeIslandHealth() {
+    const netPowerKw = state.solarInputKw + state.passiveRadiativeCoolingKw - (state.computeLoadPct * 0.85);
+    if (state.rackTempC > 42 || state.batteryReservePct < 15) {
+      state.activeRacks = Math.max(4, Math.floor(state.totalRacks * 0.5));
+      state.meshLinkHealthy = false;
+    } else if (netPowerKw < 0) {
+      state.activeRacks = Math.max(8, Math.floor(state.totalRacks * 0.75));
+      state.meshLinkHealthy = true;
+    } else {
+      state.activeRacks = state.totalRacks;
+      state.meshLinkHealthy = true;
+    }
+    return Number(netPowerKw.toFixed(2));
+  }
+
+  function emitSnapshot(reason = "update") {
+    const netPowerKw = recomputeIslandHealth();
+    const packet = {
+      id: `ISLC-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 5).toUpperCase()}`,
+      entity,
+      releaseMode,
+      rdTrackRef: "QW-V6-RD11..RD19",
+      simulatedOnly: true,
+      reason,
+      netPowerKw,
+      state: { ...state },
+      timestamp: new Date().toISOString()
+    };
+
+    telemetryLog.unshift(packet);
+    if (telemetryLog.length > 100) telemetryLog.pop();
+
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("quebec:supercomputer-island-telemetry", { detail: packet }));
+    }
+    if (typeof onTelemetry === "function") {
+      onTelemetry(packet);
+    }
+    if (!readOnlySandbox && socket && socket.readyState === 1) {
+      socket.send(JSON.stringify({
+        entity,
+        command: "supercomputer_island_telemetry",
+        payload: packet
+      }));
+    }
+
+    return packet;
+  }
+
+  recomputeIslandHealth();
+
+  return {
+    getState: () => ({ ...state }),
+    getZones: () => SUPERCOMPUTER_ISLAND_ZONES,
+    getTelemetryLog: () => telemetryLog.slice(),
+
+    setIslandZone({ world = "islands_54", islandZone = null } = {}) {
+      const targetWorld = world === "islands_10" ? "islands_10" : "islands_54";
+      const zones = SUPERCOMPUTER_ISLAND_ZONES[targetWorld];
+      const nextZone = islandZone && zones.includes(islandZone) ? islandZone : zones[0];
+      state = { ...state, world: targetWorld, islandZone: nextZone };
+      return emitSnapshot("island_zone_switch");
+    },
+
+    updateIslandSystems({
+      computeLoadPct,
+      rackTempC,
+      passiveRadiativeCoolingKw,
+      solarInputKw,
+      batteryReservePct,
+      riverGuardAlertLevel,
+      oceanSortBatchRateKgHr
+    } = {}) {
+      if (readOnlySandbox) {
+        return { ok: false, reason: "read_only_learner_sandbox_blocked", state: { ...state } };
+      }
+
+      if (typeof computeLoadPct === "number" && Number.isFinite(computeLoadPct)) {
+        state.computeLoadPct = Math.max(0, Math.min(100, computeLoadPct));
+      }
+      if (typeof rackTempC === "number" && Number.isFinite(rackTempC)) {
+        state.rackTempC = Math.max(10, Math.min(85, rackTempC));
+      }
+      if (typeof passiveRadiativeCoolingKw === "number" && Number.isFinite(passiveRadiativeCoolingKw)) {
+        state.passiveRadiativeCoolingKw = Math.max(0, Math.min(1000, passiveRadiativeCoolingKw));
+      }
+      if (typeof solarInputKw === "number" && Number.isFinite(solarInputKw)) {
+        state.solarInputKw = Math.max(0, Math.min(2000, solarInputKw));
+      }
+      if (typeof batteryReservePct === "number" && Number.isFinite(batteryReservePct)) {
+        state.batteryReservePct = Math.max(0, Math.min(100, batteryReservePct));
+      }
+      if (typeof riverGuardAlertLevel === "string" && riverGuardAlertLevel.trim()) {
+        state.riverGuardAlertLevel = riverGuardAlertLevel.trim();
+      }
+      if (typeof oceanSortBatchRateKgHr === "number" && Number.isFinite(oceanSortBatchRateKgHr)) {
+        state.oceanSortBatchRateKgHr = Math.max(0, Math.min(5000, oceanSortBatchRateKgHr));
+      }
+
+      const packet = emitSnapshot("island_systems_update");
+      return { ok: true, packet };
+    }
+  };
+}
