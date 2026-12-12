@@ -8242,3 +8242,173 @@ renderAudit();
 </script>
 </body>
 </html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070e1a">
+<title>QUEBEC WORLD V6 | Step 13 — Unified Founder Mobile Display (v6.0.0-demo1)</title>
+<style>
+:root{--bg:#070e1a;--panel:#0f1b2f;--sub:#152540;--line:#253a5d;--text:#eef4ff;--muted:#9cb0cc;--sky:#38bdf8;--emerald:#34d399;--gold:#eab308;--amber:#f59e0b}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 80% -5%,#193054 0,transparent 42%),var(--bg);color:var(--text);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,select{font:inherit;color:inherit}button{cursor:pointer}.wrap{max-width:1200px;margin:auto;padding:18px 18px 54px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:14px}
+.brand{display:flex;align-items:center;gap:10px}.mark{width:38px;height:38px;border-radius:11px;background:rgba(56,189,248,.16);border:1px solid rgba(56,189,248,.4);color:var(--sky);font-weight:800;display:grid;place-items:center}
+.pill{font-size:11px;font-family:monospace;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:#0b1526;color:#cbd5e1}
+.btn{border:1px solid var(--line);background:var(--sub);border-radius:10px;padding:7px 11px;font-size:12px}
+.btn.sky{border-color:rgba(56,189,248,.45);background:rgba(56,189,248,.18);color:#e0f2fe;font-weight:600}
+.btn.em{border-color:rgba(52,211,153,.45);background:rgba(52,211,153,.2);color:#d1fae5;font-weight:700}
+.btn.gold{border-color:rgba(234,179,8,.5);background:rgba(234,179,8,.2);color:#fef08a;font-weight:700}
+.roles{display:flex;gap:6px;flex-wrap:wrap}.role-btn.active{background:var(--gold);color:#09111f;border-color:var(--gold);font-weight:700}
+.frames{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.frame{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px}
+.frame.focused{border-color:var(--sky);box-shadow:0 0 0 1px rgba(56,189,248,.35)}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:14px}.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:15px;min-width:0}
+.s6{grid-column:span 6}.s4{grid-column:span 4}.s8{grid-column:span 8}.s12{grid-column:1/-1}
+.track{height:9px;border-radius:999px;background:#091221;overflow:hidden;margin-top:8px}.fill{height:100%;background:linear-gradient(90deg,var(--sky),var(--emerald));transition:width .25s}
+.log{max-height:130px;overflow:auto;font-family:monospace;font-size:11px;background:#091221;border:1px solid var(--line);border-radius:10px;padding:9px;margin-top:8px}
+@media(max-width:860px){.frames{grid-template-columns:repeat(2,minmax(0,1fr))}.s6,.s4,.s8{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div class="mark">QW</div>
+      <div>
+        <strong style="letter-spacing:.08em;font-size:14px">QUEBEC WORLD V6 OPERATING_DEMO</strong>
+        <div style="font-size:11px;color:var(--muted)" id="tickMeta">v6.0.0-demo1 · DEMO_SIMULATED · Tick 24 · Manual GitHub Commit Only</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <span class="pill" id="sysPill">FPS: 60 · GATEWAY :8787 · 2027-Q1 KPI: 68.0%</span>
+      <button class="btn sky" id="tickBtn" type="button">+1 Tick</button>
+    </div>
+  </header>
+
+  <section class="frames">
+    <div class="frame focused" data-frame="F1">
+      <div style="font-family:monospace;font-size:11px;color:var(--sky)">F1 · PARCELS & CUES</div>
+      <div style="font-weight:700;margin:3px 0" id="f1Parcel">BLDG_01 · LEASE_ACTIVE</div>
+      <div style="font-size:11px;color:var(--muted)">Grid: NOMINAL · Demo cues synced</div>
+      <button class="btn" style="margin-top:8px" data-focus="F1" type="button">Focus</button>
+    </div>
+    <div class="frame" data-frame="F2">
+      <div style="font-family:monospace;font-size:11px;color:var(--emerald)">F2 · JOZI & SUPERCOMPUTER</div>
+      <div style="font-weight:700;margin:3px 0">Sandton / Jozi / Glendale</div>
+      <div style="font-size:11px;color:var(--muted)">13F command rigs · :8787 probes</div>
+      <button class="btn" style="margin-top:8px" data-focus="F2" type="button">Focus</button>
+    </div>
+    <div class="frame" data-frame="F3">
+      <div style="font-family:monospace;font-size:11px;color:var(--gold)">F3 · JUPITER SECTOR</div>
+      <div style="font-weight:700;margin:3px 0">LAT -22° · LON 148°</div>
+      <div style="font-size:11px;color:var(--muted)">GRS relay · Io, Europa & Ganymede</div>
+      <button class="btn" style="margin-top:8px" data-focus="F3" type="button">Focus</button>
+    </div>
+    <div class="frame" data-frame="F4">
+      <div style="font-family:monospace;font-size:11px;color:var(--amber)">F4 · PATROL & :8787 BUS</div>
+      <div style="font-weight:700;margin:3px 0" id="f4Probe">127.0.0.1:8787 · RTT 4.2ms</div>
+      <div style="font-size:11px;color:var(--muted)">SSE & event replay simulation</div>
+      <button class="btn" style="margin-top:8px" data-focus="F4" type="button">Focus</button>
+    </div>
+  </section>
+
+  <div class="grid">
+    <section class="card s8">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <h2 style="margin:0;font-size:15px">Role-Gated Command Bar</h2>
+        <div class="roles" id="roleBar">
+          <button class="btn role-btn active" data-role="FOUNDER" type="button">FOUNDER</button>
+          <button class="btn role-btn" data-role="GOV" type="button">GOV</button>
+          <button class="btn role-btn" data-role="CORP" type="button">CORP</button>
+          <button class="btn role-btn" data-role="PLAYER" type="button">PLAYER</button>
+        </div>
+      </div>
+      <div style="font-size:12px;color:var(--muted);margin-top:8px" id="roleDesc">Active Role: FOUNDER · Full 3D architecture, reserve & audit inspection (DEMO_SIMULATED only).</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+        <button class="btn sky" id="leaseBtn" type="button">Sign / Toggle Lease</button>
+        <button class="btn" id="shedBtn" type="button">Toggle Load-Shed</button>
+        <button class="btn gold" id="xferBtn" type="button">Transfer 100 QbC (Sim)</button>
+        <button class="btn" id="probeBtn" type="button">Probe :8787</button>
+      </div>
+    </section>
+
+    <section class="card s4">
+      <h2 style="margin:0 0 6px;font-size:15px">Treasury & Reserves (Sim)</h2>
+      <div style="font-family:monospace;font-size:16px;font-weight:700;color:var(--emerald)" id="qbcLedger">2,050 QbC · R 184.2M Ref</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:4px">QBC_INTERNAL_DEMO isolated from live settlement · Reserve floor enforced.</div>
+    </section>
+
+    <section class="card s6">
+      <h2 style="margin:0 0 6px;font-size:15px">2027-Q1 Pilot Cycle Tracker (Target &ge; 75%)</h2>
+      <div style="display:flex;justify-content:space-between;font-family:monospace;font-size:12px">
+        <span id="kpiLabel">Current Readiness: 68.0%</span>
+        <span>Target: 75.0%</span>
+      </div>
+      <div class="track"><div class="fill" id="kpiBar" style="width:68%"></div></div>
+      <button class="btn em" style="margin-top:10px" id="milestoneBtn" type="button">Complete Pilot Milestone (+8%)</button>
+    </section>
+
+    <section class="card s6">
+      <h2 style="margin:0 0 6px;font-size:15px">Governance Audit Log</h2>
+      <div class="log" id="auditEntries"><div>[00:00:00] Unified Founder Mobile Display initialized (DEMO_SIMULATED).</div></div>
+    </section>
+  </div>
+</div>
+
+<script>
+let tick = 24, role = "FOUNDER", qbc = 2050, kpi = 68.0, leaseActive = true, loadShed = false;
+const ROLE_NOTES = {
+  FOUNDER: "Active Role: FOUNDER · 3D architecture, reserve & audit inspection (DEMO_SIMULATED only).",
+  GOV: "Active Role: GOV · Steward/compliance audit and non-settlement guardrail verification.",
+  CORP: "Active Role: CORP · Segregated ZAR/USD commercial lease & entity K2026244798 review.",
+  PLAYER: "Active Role: PLAYER · 3D exploration, QbC demo ledger & sector cues."
+};
+
+function logEvent(msg){
+  const el = document.getElementById("auditEntries");
+  const ts = new Date().toTimeString().slice(0,8);
+  el.innerHTML = `<div>[${ts}] (${role}) ${msg}</div>` + el.innerHTML;
+}
+
+function render(){
+  document.getElementById("tickMeta").textContent = `v6.0.0-demo1 · DEMO_SIMULATED · Tick ${tick} · Manual GitHub Commit Only`;
+  document.getElementById("sysPill").textContent = `FPS: 60 · GATEWAY :8787 · 2027-Q1 KPI: ${kpi.toFixed(1)}%`;
+  document.getElementById("f1Parcel").textContent = `BLDG_01 · ${leaseActive ? "LEASE_ACTIVE" : "LEASE_STANDBY"}`;
+  document.getElementById("qbcLedger").textContent = `${qbc.toLocaleString()} QbC · R 184.2M Ref`;
+  document.getElementById("kpiLabel").textContent = `Current Readiness: ${kpi.toFixed(1)}%${kpi >= 75 ? " (TARGET MET)" : ""}`;
+  document.getElementById("kpiBar").style.width = `${Math.min(100, kpi)}%`;
+  document.getElementById("roleDesc").textContent = ROLE_NOTES[role];
+}
+
+document.querySelectorAll("[data-focus]").forEach(btn=>{
+  btn.onclick = ()=>{
+    const f = btn.dataset.focus;
+    document.querySelectorAll(".frame").forEach(el=>el.classList.toggle("focused", el.dataset.frame === f));
+    logEvent(`Focused viewport frame ${f}.`);
+  };
+});
+document.querySelectorAll(".role-btn").forEach(btn=>{
+  btn.onclick = ()=>{
+    role = btn.dataset.role;
+    document.querySelectorAll(".role-btn").forEach(b=>b.classList.toggle("active", b.dataset.role === role));
+    render();
+    logEvent(`Switched active role to ${role}.`);
+  };
+});
+document.getElementById("tickBtn").onclick = ()=>{ tick += 1; render(); logEvent(`Advanced simulation to Tick ${tick}.`); };
+document.getElementById("leaseBtn").onclick = ()=>{ leaseActive = !leaseActive; render(); logEvent(`Toggled BLDG_01 lease state to ${leaseActive ? "LEASE_ACTIVE" : "LEASE_STANDBY"}.`); };
+document.getElementById("shedBtn").onclick = ()=>{ loadShed = !loadShed; logEvent(`Load-shedding set to ${loadShed ? "ENGAGED" : "NOMINAL"}.`); };
+document.getElementById("xferBtn").onclick = ()=>{ qbc = Math.max(0, qbc - 100); render(); logEvent("Simulated 100 QbC internal demo transfer (zero live settlement)."); };
+document.getElementById("probeBtn").onclick = ()=>{
+  const rtt = (3.4 + Math.random() * 2.5).toFixed(1);
+  document.getElementById("f4Probe").textContent = `127.0.0.1:8787 · RTT ${rtt}ms`;
+  logEvent(`Probed 127.0.0.1:8787 simulation endpoint · RTT ${rtt}ms.`);
+};
+document.getElementById("milestoneBtn").onclick = ()=>{ kpi = Math.min(100, kpi + 8.0); render(); logEvent(`Recorded pilot milestone (+8.0%) -> ${kpi.toFixed(1)}%.`); };
+
+render();
+</script>
+</body>
+</html>
