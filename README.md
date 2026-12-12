@@ -3524,3 +3524,148 @@ export function buildHomeScreenPageGroups(blueprint = FOUNDER_MOBILE_HOME_BLUEPR
   }
   return Array.from(grouped.values());
 }
+// Manual copy-paste ES module prototype for Quebec World V6 Communications Hub
+// Supports simulated voice call channel, simulated SMS/text channel, Smart TV / multi-transport
+// stereo media state, and :8787 WebSocket / MQTT-style bridge event dispatch under operating_demo.
+// Entity: K2026244798 | Founder & Virtual Landlord: Vumile Vincent Gabelana | Mode: operating_demo
+
+export const COMMS_MEDIA_CHANNELS = Object.freeze({
+  simulatedVoice: Object.freeze(["ops_dispatch", "bay_intercom", "fleet_radio"]),
+  simulatedText: Object.freeze(["bay_alert", "demo_note", "learner_prompt"]),
+  stereoMediaTargets: Object.freeze(["smart_tv", "jozi_transport", "jupiter_bay", "islands_hub"])
+});
+
+export function createV6WorldCommsPrototype({
+  entity = "K2026244798",
+  releaseMode = "operating_demo",
+  readOnlySandbox = false,
+  socket = null,
+  onEvent = null
+} = {}) {
+  const history = [];
+  let activeCall = null;
+  let stereoState = {
+    sourceLabel: "Demo Stereo Stream",
+    target: "smart_tv",
+    playing: false,
+    volume: 65,
+    muted: false
+  };
+
+  function recordAndEmit(kind, detail) {
+    const entry = {
+      id: `COMMS-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`,
+      entity,
+      releaseMode,
+      simulatedOnly: true,
+      kind,
+      detail,
+      timestamp: new Date().toISOString()
+    };
+    history.unshift(entry);
+    if (history.length > 100) history.pop();
+
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("quebec:v6-comms", { detail: entry }));
+      window.dispatchEvent(new CustomEvent("quebec:demo-comms-sync", {
+        detail: {
+          id: entry.id,
+          kind: kind === "voice_call" ? "simulated_call" : kind === "text_msg" ? "simulated_text" : "indoor_game_sync",
+          simulatedOnly: true,
+          callerLabel: detail.peer || detail.sender || detail.target,
+          senderLabel: detail.sender || detail.peer,
+          topic: detail.topic || detail.channel,
+          message: detail.message || detail.sourceLabel || "",
+          zone: detail.world || "jozi",
+          action: kind,
+          coords: detail.coords || { x: 0, y: 0, z: 0 },
+          timestamp: entry.timestamp
+        }
+      }));
+    }
+
+    if (typeof onEvent === "function") {
+      onEvent(entry);
+    }
+
+    if (!readOnlySandbox && socket && socket.readyState === 1) {
+      socket.send(JSON.stringify({
+        entity,
+        command: "v6_comms_proto_event",
+        payload: entry
+      }));
+    }
+
+    return entry;
+  }
+
+  return {
+    getHistory: () => history.slice(),
+    getActiveCall: () => (activeCall ? { ...activeCall } : null),
+    getStereoState: () => ({ ...stereoState }),
+
+    startSimulatedCall({ peer = "Sandton Bay Ops", channel = "ops_dispatch", topic = "3D Bay Check", world = "jozi" } = {}) {
+      activeCall = {
+        callId: `VC-${Date.now().toString(36).toUpperCase()}`,
+        peer,
+        channel: COMMS_MEDIA_CHANNELS.simulatedVoice.includes(channel) ? channel : "ops_dispatch",
+        topic,
+        world,
+        state: "connected_simulated",
+        startedAt: new Date().toISOString()
+      };
+      return recordAndEmit("voice_call", { ...activeCall });
+    },
+
+    endSimulatedCall(reason = "completed") {
+      if (!activeCall) return null;
+      const ended = { ...activeCall, state: "ended_simulated", reason, endedAt: new Date().toISOString() };
+      activeCall = null;
+      return recordAndEmit("voice_call", ended);
+    },
+
+    sendSimulatedText({ sender = "Pretoria Project Bay", channel = "bay_alert", message = "Demo telemetry check ready.", world = "jozi" } = {}) {
+      return recordAndEmit("text_msg", {
+        sender,
+        channel: COMMS_MEDIA_CHANNELS.simulatedText.includes(channel) ? channel : "bay_alert",
+        message,
+        world
+      });
+    },
+
+    updateStereoMedia(patch = {}) {
+      const nextTarget = COMMS_MEDIA_CHANNELS.stereoMediaTargets.includes(patch.target)
+        ? patch.target
+        : stereoState.target;
+      const nextVol = typeof patch.volume === "number"
+        ? Math.max(0, Math.min(100, Math.round(patch.volume)))
+        : stereoState.volume;
+
+      stereoState = {
+        ...stereoState,
+        sourceLabel: typeof patch.sourceLabel === "string" && patch.sourceLabel.trim()
+          ? patch.sourceLabel.trim()
+          : stereoState.sourceLabel,
+        target: nextTarget,
+        playing: typeof patch.playing === "boolean" ? patch.playing : stereoState.playing,
+        volume: nextVol,
+        muted: typeof patch.muted === "boolean" ? patch.muted : stereoState.muted
+      };
+
+      return recordAndEmit("stereo_media", { ...stereoState });
+    },
+
+    handleIncomingBridgeMessage(rawData) {
+      try {
+        const parsed = typeof rawData === "string" ? JSON.parse(rawData) : rawData;
+        if (!parsed || typeof parsed !== "object") return null;
+        if (parsed.command === "v6_comms_proto_event" && parsed.payload) {
+          return recordAndEmit(parsed.payload.kind || "bridge_sync", parsed.payload.detail || parsed.payload);
+        }
+        return null;
+      } catch {
+        return null;
+      }
+    }
+  };
+}
