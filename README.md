@@ -2477,3 +2477,366 @@ export function createWorldLayoutBridgeController(options = {}) {
     qrModal.style.display = "none";
   });
 </script>
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+export const PLANETS_7 = [
+  { id: 'P1-JOZI', label: 'Jozi / Terra Prime', gravityG: 1.0, waterLevel: 0.0, accent: 0x38bdf8 },
+  { id: 'P2-JUPITER', label: 'Jupiter Frontier', gravityG: 1.35, waterLevel: -2.0, accent: 0xf59e0b },
+  { id: 'P3-ISLANDS-10', label: '10 Islands Sector', gravityG: 0.92, waterLevel: 0.5, accent: 0x10b981 },
+  { id: 'P4-STATES-54', label: '54 States Grid', gravityG: 1.0, waterLevel: 0.0, accent: 0x6366f1 },
+  { id: 'P5-CRYO', label: 'Cryo Basin', gravityG: 0.85, waterLevel: 0.2, accent: 0x22d3ee },
+  { id: 'P6-FORGE', label: 'Iron Forge World', gravityG: 1.15, waterLevel: -1.0, accent: 0xeab308 },
+  { id: 'P7-ORBIT', label: 'Orbital Quantum Ring', gravityG: 0.45, waterLevel: -99, accent: 0xf43f5e }
+];
+
+export const VEHICLES_4 = [
+  { id: 'VEH-01-HEAVY', name: 'Ironclad Heavy Rig', class: 'LAND', category: 'heavy', track: 'QW-V6-RD11', ironTier: 2, addedIronKg: 650, wear: 0.08, rust: 0.02 },
+  { id: 'VEH-02-CAR', name: 'Veloce Strada GT', class: 'LAND', category: 'car', track: 'QW-V6-RD13', ironTier: 1, addedIronKg: 180, wear: 0.04, rust: 0.01 },
+  { id: 'VEH-03-SCOUT', name: 'Ridge-Viper Cycle', class: 'LAND', category: 'bike', track: 'QW-V6-RD16', ironTier: 1, addedIronKg: 65, wear: 0.05, rust: 0.01 },
+  { id: 'VEH-04-MARINE', name: 'Corsair Coastal Craft', class: 'SEA', category: 'boat', track: 'QW-V6-RD17', ironTier: 2, addedIronKg: 420, wear: 0.12, rust: 0.09 }
+];
+
+export const ROCKETS_4 = [
+  { id: 'RKT-01-CARGO', name: 'Aegis Heavy Booster', role: 'HEAVY_PAYLOAD', track: 'QW-V6-RD11', altitude: 0, state: 'READY' },
+  { id: 'RKT-02-CREW', name: 'Valkyrie Shift Shuttle', role: 'CREW_ROTATION', track: 'QW-V6-RD15', altitude: 0, state: 'READY' },
+  { id: 'RKT-03-BIO', name: 'Helios Bio-Carrier', role: 'COLD_CARGO', track: 'QW-V6-RD18', altitude: 0, state: 'READY' },
+  { id: 'RKT-04-QUANT', name: 'Q-Vector Relay Craft', role: 'QUANTUM_LINK', track: 'QW-V6-RD19', altitude: 0, state: 'READY' }
+];
+
+export const ROTATION_HUBS = ['JOZI', 'JUPITER', 'ISLANDS_10', 'STATES_54'];
+export const SHIFT_SLOTS = ['SHIFT_A', 'SHIFT_B', 'SHIFT_C'];
+
+/**
+ * Quantum (QW-V6-RD19) candidate scorer for shift/corridor/launch decisions.
+ */
+export function quantumScoreCandidates(candidates, { gravityG = 1.0, loadFactor = 0.5 } = {}) {
+  let best = null;
+  let bestScore = -Infinity;
+  for (let i = 0; i < candidates.length; i++) {
+    const c = candidates[i];
+    const phase = (c.phase ?? i * 0.65) + loadFactor * Math.PI * 0.5;
+    const coherence = (c.baseScore ?? 0.6) * (0.75 + 0.25 * Math.cos(phase));
+    const gDelta = Math.abs(gravityG - (c.idealGravityG ?? 1.0)) * 0.22;
+    const score = coherence - gDelta;
+    if (score > bestScore) {
+      bestScore = score;
+      best = { ...c, quantumScore: Number(score.toFixed(4)) };
+    }
+  }
+  return best;
+}
+
+/**
+ * Attaches rig sockets & IK state onto a 3D vehicle or rocket object.
+ */
+export function attachVehicleRigSockets(obj, category = 'car') {
+  const isHeavy = category === 'heavy' || category === 'rocket';
+  const isBoat = category === 'boat';
+  obj.userData.rig = {
+    skeleton: 'SK_Player_Rig',
+    sockets: {
+      Socket_Pelvis_Seat: new THREE.Vector3(0, isHeavy ? 2.4 : 1.35, 0),
+      Socket_Entry_Point: new THREE.Vector3(-3.0, 0, isBoat ? 1.5 : 0),
+      Socket_Hand_L: new THREE.Vector3(-0.35, isHeavy ? 2.8 : 1.75, -0.55),
+      Socket_Hand_R: new THREE.Vector3(0.35, isHeavy ? 2.8 : 1.75, -0.55),
+      Socket_Foot_L: new THREE.Vector3(-0.25, isHeavy ? 2.0 : 0.75, -0.75),
+      Socket_Foot_R: new THREE.Vector3(0.25, isHeavy ? 2.0 : 0.75, -0.75),
+      Socket_Head_Camera: new THREE.Vector3(0, isHeavy ? 3.2 : 1.95, -0.15)
+    },
+    animState: 'IDLE',
+    ikWeight: 0
+  };
+}
+
+/**
+ * Creates a full-body articulated humanoid worker with jointed limbs.
+ */
+export function createArticulatedHumanoid({ id, name, hub, shift, suitColor = 0x2563eb, hatColor = 0xf59e0b }) {
+  const root = new THREE.Group();
+  root.name = `HUMANOID_${id}`;
+
+  const skinMat = new THREE.MeshStandardMaterial({ color: 0xd9a87e, roughness: 0.72 });
+  const suitMat = new THREE.MeshStandardMaterial({ color: suitColor, roughness: 0.62, metalness: 0.15 });
+  const legMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.75 });
+  const hatMat = new THREE.MeshStandardMaterial({ color: hatColor, roughness: 0.35, metalness: 0.2 });
+
+  const pelvis = new THREE.Group();
+  pelvis.position.y = 0.95;
+  root.add(pelvis);
+
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.72, 0.3), suitMat);
+  torso.position.y = 0.36;
+  torso.castShadow = true;
+  pelvis.add(torso);
+
+  const headPivot = new THREE.Group();
+  headPivot.position.y = 0.82;
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.36, 0.34), skinMat);
+  head.position.y = 0.18;
+  const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.25, 0.16, 16), hatMat);
+  hat.position.y = 0.38;
+  headPivot.add(head, hat);
+  pelvis.add(headPivot);
+
+  function limb(w, h, d, mat, x, y) {
+    const p = new THREE.Group();
+    p.position.set(x, y, 0);
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.y = -h * 0.5;
+    m.castShadow = true;
+    p.add(m);
+    return p;
+  }
+
+  const leftArm = limb(0.16, 0.58, 0.16, suitMat, -0.38, 0.66);
+  const rightArm = limb(0.16, 0.58, 0.16, suitMat, 0.38, 0.66);
+  const leftLeg = limb(0.2, 0.82, 0.22, legMat, -0.15, 0.02);
+  const rightLeg = limb(0.2, 0.82, 0.22, legMat, 0.15, 0.02);
+  pelvis.add(leftArm, rightArm, leftLeg, rightLeg);
+
+  root.userData = {
+    id,
+    name,
+    hub,
+    shift,
+    phase: Math.random() * Math.PI * 2,
+    joints: { pelvis, headPivot, leftArm, rightArm, leftLeg, rightLeg }
+  };
+
+  return root;
+}
+
+export function stepHumanoidLimbs(humanoid, dt, mode = 'WALK') {
+  const ud = humanoid.userData;
+  const { pelvis, headPivot, leftArm, rightArm, leftLeg, rightLeg } = ud.joints;
+  if (mode === 'WALK') {
+    ud.phase += dt * 9.5;
+    const s = Math.sin(ud.phase) * 0.65;
+    leftLeg.rotation.x = s;
+    rightLeg.rotation.x = -s;
+    leftArm.rotation.x = -s * 0.75;
+    rightArm.rotation.x = s * 0.75;
+    pelvis.position.y = 0.95 + Math.abs(Math.cos(ud.phase)) * 0.06;
+    headPivot.rotation.y = Math.sin(ud.phase * 0.5) * 0.08;
+  } else if (mode === 'WORK') {
+    ud.phase += dt * 11.0;
+    const c = Math.sin(ud.phase) * 0.85;
+    leftLeg.rotation.x = -0.16;
+    rightLeg.rotation.x = 0.16;
+    leftArm.rotation.x = -0.7 + c * 0.5;
+    rightArm.rotation.x = -0.9 + c;
+    pelvis.position.y = 0.91 + Math.abs(Math.sin(ud.phase)) * 0.04;
+    headPivot.rotation.x = 0.22;
+  } else {
+    leftLeg.rotation.x = THREE.MathUtils.lerp(leftLeg.rotation.x, 0, dt * 6);
+    rightLeg.rotation.x = THREE.MathUtils.lerp(rightLeg.rotation.x, 0, dt * 6);
+    leftArm.rotation.x = THREE.MathUtils.lerp(leftArm.rotation.x, -0.05, dt * 6);
+    rightArm.rotation.x = THREE.MathUtils.lerp(rightArm.rotation.x, 0.05, dt * 6);
+  }
+}
+
+/**
+ * Builds megastructure hub with doorway opening and cutaway roof mesh, plus a bullet train consist.
+ */
+export function buildMegastructureAndBulletTrain(scene) {
+  const group = new THREE.Group();
+  group.name = 'CIVIL_MEGA_AND_BULLET_TRAIN';
+
+  const wallMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.62, metalness: 0.3 });
+  const trimMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.35, metalness: 0.5 });
+  const roofMesh = new THREE.Mesh(
+    new THREE.BoxGeometry(22, 0.4, 14),
+    new THREE.MeshStandardMaterial({ color: 0x0f172a, transparent: true, opacity: 0.92 })
+  );
+  roofMesh.position.set(36, 9.2, -18);
+
+  const hub = new THREE.Group();
+  hub.position.set(36, 0, -18);
+  const backW = new THREE.Mesh(new THREE.BoxGeometry(22, 9, 0.6), wallMat);
+  backW.position.set(0, 4.5, -6.7);
+  const leftW = new THREE.Mesh(new THREE.BoxGeometry(0.6, 9, 14), wallMat);
+  leftW.position.set(-10.7, 4.5, 0);
+  const rightW = new THREE.Mesh(new THREE.BoxGeometry(0.6, 9, 14), wallMat);
+  rightW.position.set(10.7, 4.5, 0);
+  const lintel = new THREE.Mesh(new THREE.BoxGeometry(6, 2.2, 0.6), trimMat);
+  lintel.position.set(0, 7.9, 6.7);
+  hub.add(backW, leftW, rightW, lintel, roofMesh);
+  group.add(hub);
+
+  // Elevated guideway & bullet train consist
+  const curve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-45, 5.5, 22),
+    new THREE.Vector3(-10, 6.5, 26),
+    new THREE.Vector3(25, 6.5, 22),
+    new THREE.Vector3(55, 5.5, 14)
+  ]);
+
+  const railPts = curve.getPoints(60);
+  const railGeom = new THREE.BufferGeometry().setFromPoints(railPts);
+  const railLine = new THREE.Line(
+    railGeom,
+    new THREE.LineBasicMaterial({ color: 0x38bdf8 })
+  );
+  group.add(railLine);
+
+  const trainCars = [];
+  const trainMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.25, metalness: 0.65 });
+  const noseMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.3, metalness: 0.45 });
+  for (let i = 0; i < 4; i++) {
+    const car = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.7, 5.5), i === 0 ? noseMat : trainMat);
+    car.castShadow = true;
+    group.add(car);
+    trainCars.push(car);
+  }
+
+  if (scene) scene.add(group);
+
+  let tHead = 0;
+  return {
+    setCutaway(enabled) {
+      roofMesh.visible = !enabled;
+    },
+    stepTrain(dt) {
+      tHead = (tHead + dt * 0.09) % 1;
+      const up = new THREE.Vector3(0, 1, 0);
+      trainCars.forEach((car, idx) => {
+        const t = (tHead - idx * 0.045 + 1) % 1;
+        const pos = curve.getPointAt(t);
+        const tan = curve.getTangentAt(t).normalize();
+        car.position.copy(pos);
+        const m = new THREE.Matrix4().lookAt(new THREE.Vector3(0, 0, 0), tan, up);
+        car.quaternion.setFromRotationMatrix(m);
+      });
+    }
+  };
+}
+
+/**
+ * Main universe controller tying together 7 planets, 4 vehicles, 4 rockets,
+ * rotating humanoid shifts across Jozi/Jupiter/10 Islands/54 States, and Quantum RD19.
+ */
+export function createUniverseController({ scene = window.__jhbScene, shiftSec = 40 } = {}) {
+  let planetIndex = 0;
+  let rotationIndex = 0;
+  let simTime = 0;
+
+  if (typeof window.worldState === 'object' && window.worldState) {
+    window.worldState.vehicles = window.worldState.vehicles || VEHICLES_4.map((v) => ({ ...v }));
+    window.worldState.rockets = window.worldState.rockets || ROCKETS_4.map((r) => ({ ...r }));
+  }
+
+  const megaAndTrain = buildMegastructureAndBulletTrain(scene);
+  const humanoids = [];
+  if (scene) {
+    for (let i = 0; i < 8; i++) {
+      const hub = ROTATION_HUBS[i % ROTATION_HUBS.length];
+      const shift = SHIFT_SLOTS[i % SHIFT_SLOTS.length];
+      const h = createArticulatedHumanoid({
+        id: `H-0${i + 1}`,
+        name: `Crew-${hub}-${i + 1}`,
+        hub,
+        shift
+      });
+      h.position.set(16 + (i % 4) * 4.5, 0, -10 + Math.floor(i / 4) * 5);
+      scene.add(h);
+      humanoids.push(h);
+    }
+  }
+
+  function emit(ev) {
+    if (typeof window.addItem === 'function') window.addItem(ev);
+    if (typeof window.inspectObject === 'function') window.inspectObject(ev);
+    if (typeof window.notifyNativeBridge === 'function') window.notifyNativeBridge('haptic', ev.type);
+  }
+
+  function setPlanet(indexOrId) {
+    const nextIdx =
+      typeof indexOrId === 'number'
+        ? ((indexOrId % PLANETS_7.length) + PLANETS_7.length) % PLANETS_7.length
+        : Math.max(0, PLANETS_7.findIndex((p) => p.id === indexOrId));
+    planetIndex = nextIdx;
+    const planet = PLANETS_7[planetIndex];
+
+    const qPick = quantumScoreCandidates(
+      [
+        { id: 'CAND-SHIFT-A', baseScore: 0.88, idealGravityG: 1.0, phase: 0.2 },
+        { id: 'CAND-SHIFT-B', baseScore: 0.84, idealGravityG: 1.25, phase: 1.1 },
+        { id: 'CAND-SHIFT-C', baseScore: 0.86, idealGravityG: 0.85, phase: 2.0 }
+      ],
+      { gravityG: planet.gravityG, loadFactor: 0.5 }
+    );
+
+    const ev = {
+      type: 'PLANET_SECTOR_ACTIVE',
+      planet,
+      quantumCandidate: qPick,
+      activeHub: ROTATION_HUBS[rotationIndex % ROTATION_HUBS.length],
+      activeShift: SHIFT_SLOTS[rotationIndex % SHIFT_SLOTS.length],
+      vehiclesCount: VEHICLES_4.length,
+      rocketsCount: ROCKETS_4.length,
+      at: new Date().toISOString()
+    };
+    emit(ev);
+    return ev;
+  }
+
+  function step(dt = 0.016) {
+    simTime += dt;
+    megaAndTrain.stepTrain(dt);
+
+    const activeHub = ROTATION_HUBS[rotationIndex % ROTATION_HUBS.length];
+    const activeShift = SHIFT_SLOTS[rotationIndex % SHIFT_SLOTS.length];
+
+    humanoids.forEach((h, idx) => {
+      const mode = h.userData.hub === activeHub ? 'WORK' : 'WALK';
+      stepHumanoidLimbs(h, dt, mode);
+      h.position.x += Math.cos(simTime * 0.7 + idx) * dt * 0.6;
+      h.position.z += Math.sin(simTime * 0.7 + idx) * dt * 0.6;
+    });
+
+    const nextRotations = Math.floor(simTime / shiftSec);
+    if (nextRotations > rotationIndex) {
+      rotationIndex = nextRotations;
+      const newHub = ROTATION_HUBS[rotationIndex % ROTATION_HUBS.length];
+      const newShift = SHIFT_SLOTS[rotationIndex % SHIFT_SLOTS.length];
+      const planet = PLANETS_7[planetIndex];
+      const qPick = quantumScoreCandidates(
+        [
+          { id: 'ROUTE-CORRIDOR-ALPHA', baseScore: 0.9, idealGravityG: planet.gravityG, phase: rotationIndex * 0.4 },
+          { id: 'ROUTE-ORBIT-RELAY', baseScore: 0.87, idealGravityG: 0.7, phase: rotationIndex * 0.9 }
+        ],
+        { gravityG: planet.gravityG, loadFactor: (rotationIndex % 5) * 0.2 }
+      );
+
+      humanoids.forEach((h, idx) => {
+        h.userData.hub = ROTATION_HUBS[(rotationIndex + idx) % ROTATION_HUBS.length];
+        h.userData.shift = SHIFT_SLOTS[(rotationIndex + idx) % SHIFT_SLOTS.length];
+      });
+
+      emit({
+        type: 'ROTATION_SHIFT_SYNC',
+        rotationIndex,
+        planetId: planet.id,
+        hub: newHub,
+        shift: newShift,
+        quantumPick: qPick,
+        at: new Date().toISOString()
+      });
+    }
+  }
+
+  return {
+    step,
+    setPlanet,
+    setCutaway: megaAndTrain.setCutaway,
+    getState: () => ({
+      simTime,
+      planet: PLANETS_7[planetIndex],
+      rotationIndex,
+      activeHub: ROTATION_HUBS[rotationIndex % ROTATION_HUBS.length],
+      activeShift: SHIFT_SLOTS[rotationIndex % SHIFT_SLOTS.length],
+      vehicles: VEHICLES_4,
+      rockets: ROCKETS_4
+    })
+  };
+}
