@@ -1975,3 +1975,21 @@ export function createFounderRouter(initialSlug = 'overview') {
     subscribe
   };
 }
+          <option value="Durban">Durban</option>
+          <option value="Pretoria Project Bay">Pretoria Project Bay</option>
+        </select>
+      </label>
+
+      <label style="display:grid;gap:4px;font-size:12px;color:#cbd5e1;">
+        Access Mode
+        <select name="tier" style="padding:8px;border-radius:7px;border:1px solid #475569;background:#020617;color:#fff;">
+          <option value="demo_tester">demo_tester</option>
+          <option value="learner_readonly">learner_readonly</option>
+        </select>
+      </label>
+    </div>
+
+    <button type="submit" style="padding:9px 12px;border:0;border-radius:7px;background:#38bdf8;color:#041019;font-weight:700;cursor:pointer;">
+      Generate QR &amp; Enable 3D Game
+    </button>
+  </form>
