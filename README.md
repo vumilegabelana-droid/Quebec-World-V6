@@ -4506,4 +4506,181 @@ export function createV6SystemsTestHarness({
     }
   };
 }
+// Manual copy-paste ES module prototype for Quebec World V6 Fauna & Habitat Simulation
+// Models world-scoped animal habitats, patrol/foraging/conservation behaviors, environmental
+// sensor interactions (RiverGuard AI / OceanSort AI-01 / terrain zones), read-only learner sandbox
+// protection & :8787 bridge telemetry under operating_demo.
+// Entity: K2026244798 | Founder & Virtual Landlord: Vumile Vincent Gabelana | Mode: operating_demo
 
+export const ANIMAL_HABITAT_ZONES = Object.freeze({
+  jozi: Object.freeze(["Highveld Savanna Reserve", "Glendale Creek Sanctuary", "Sandton Greenbelt"]),
+  jupiter: Object.freeze(["Jupiter Bio-Dome Sector", "RD11 Terra-Bay Enclosure"]),
+  islands_54: Object.freeze(["54 Island Estuary Reserve", "RiverGuard Wetland Corridor"]),
+  islands_10: Object.freeze(["10 Island Coastal Reef", "OceanSort Pelagic Sanctuary"])
+});
+
+export const ANIMAL_BEHAVIOR_MODES = Object.freeze([
+  "foraging_sim",
+  "corridor_patrol_sim",
+  "habitat_rest_sim",
+  "conservation_alert_sim"
+]);
+
+export function createV6AnimalsPrototype({
+  entity = "K2026244798",
+  releaseMode = "operating_demo",
+  readOnlySandbox = false,
+  socket = null,
+  onTelemetry = null
+} = {}) {
+  let activeWorld = "jozi";
+  let activeHabitat = "Highveld Savanna Reserve";
+
+  const herdsOrGroups = [
+    {
+      groupId: "FAUNA-JOZI-01",
+      world: "jozi",
+      habitat: "Highveld Savanna Reserve",
+      speciesLabel: "Highveld Ungulate Herd (Sim)",
+      count: 18,
+      behavior: "foraging_sim",
+      healthScore: 94,
+      coords: { x: 42, y: 0, z: -18 }
+    },
+    {
+      groupId: "FAUNA-ISL54-01",
+      world: "islands_54",
+      habitat: "54 Island Estuary Reserve",
+      speciesLabel: "Estuary Avian & Otter Pod (Sim)",
+      count: 14,
+      behavior: "corridor_patrol_sim",
+      healthScore: 91,
+      coords: { x: -24, y: 0, z: 36 }
+    },
+    {
+      groupId: "FAUNA-ISL10-01",
+      world: "islands_10",
+      habitat: "10 Island Coastal Reef",
+      speciesLabel: "Coastal Marine Fauna Group (Sim)",
+      count: 26,
+      behavior: "conservation_alert_sim",
+      healthScore: 88,
+      coords: { x: 15, y: -2, z: 22 }
+    },
+    {
+      groupId: "FAUNA-JUP-01",
+      world: "jupiter",
+      habitat: "Jupiter Bio-Dome Sector",
+      speciesLabel: "Closed-Loop Bio-Dome Specimen Pod (Sim)",
+      count: 8,
+      behavior: "habitat_rest_sim",
+      healthScore: 97,
+      coords: { x: 0, y: 4, z: 0 }
+    }
+  ];
+
+  const telemetryLog = [];
+
+  function cloneGroups() {
+    return herdsOrGroups.map((g) => ({ ...g, coords: { ...g.coords } }));
+  }
+
+  function emitSnapshot(reason = "update") {
+    const packet = {
+      id: `FAUNA-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 5).toUpperCase()}`,
+      entity,
+      releaseMode,
+      rdTrackRef: "QW-V6-RD14",
+      simulatedOnly: true,
+      reason,
+      activeWorld,
+      activeHabitat,
+      groups: cloneGroups(),
+      timestamp: new Date().toISOString()
+    };
+
+    telemetryLog.unshift(packet);
+    if (telemetryLog.length > 100) telemetryLog.pop();
+
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("quebec:animals-telemetry", { detail: packet }));
+    }
+    if (typeof onTelemetry === "function") {
+      onTelemetry(packet);
+    }
+    if (!readOnlySandbox && socket && socket.readyState === 1) {
+      socket.send(JSON.stringify({
+        entity,
+        command: "animals_habitat_telemetry",
+        payload: packet
+      }));
+    }
+
+    return packet;
+  }
+
+  return {
+    getState: () => ({
+      entity,
+      releaseMode,
+      activeWorld,
+      activeHabitat,
+      groups: cloneGroups(),
+      simulatedOnly: true
+    }),
+    getZones: () => ANIMAL_HABITAT_ZONES,
+    getTelemetryLog: () => telemetryLog.slice(),
+
+    setHabitat({ world = activeWorld, habitat = null } = {}) {
+      const validWorlds = Object.keys(ANIMAL_HABITAT_ZONES);
+      const nextWorld = validWorlds.includes(world) ? world : activeWorld;
+      const habitats = ANIMAL_HABITAT_ZONES[nextWorld];
+      const nextHabitat = habitat && habitats.includes(habitat) ? habitat : habitats[0];
+      activeWorld = nextWorld;
+      activeHabitat = nextHabitat;
+      return emitSnapshot("habitat_switch");
+    },
+
+    updateGroup({ groupId, behavior, countDelta = 0, healthDelta = 0, coords = null } = {}) {
+      if (readOnlySandbox) {
+        return { ok: false, reason: "read_only_learner_sandbox_blocked" };
+      }
+      const target = herdsOrGroups.find((g) => g.groupId === groupId);
+      if (!target) {
+        return { ok: false, reason: "unknown_fauna_group" };
+      }
+
+      if (typeof behavior === "string" && ANIMAL_BEHAVIOR_MODES.includes(behavior)) {
+        target.behavior = behavior;
+      }
+      if (typeof countDelta === "number" && Number.isFinite(countDelta)) {
+        target.count = Math.max(0, Math.min(500, Math.round(target.count + countDelta)));
+      }
+      if (typeof healthDelta === "number" && Number.isFinite(healthDelta)) {
+        target.healthScore = Math.max(0, Math.min(100, Math.round(target.healthScore + healthDelta)));
+      }
+      if (coords && typeof coords === "object") {
+        target.coords = {
+          x: typeof coords.x === "number" ? coords.x : target.coords.x,
+          y: typeof coords.y === "number" ? coords.y : target.coords.y,
+          z: typeof coords.z === "number" ? coords.z : target.coords.z
+        };
+      }
+
+      const packet = emitSnapshot("group_update");
+      return { ok: true, packet };
+    },
+
+    stepSimulation(steps = 1) {
+      const n = Math.max(1, Math.min(30, Math.round(Number(steps) || 1)));
+      for (let i = 0; i < n; i += 1) {
+        for (const g of herdsOrGroups) {
+          const drift = g.behavior === "corridor_patrol_sim" ? 2.5 : g.behavior === "foraging_sim" ? 1.2 : 0.4;
+          g.coords.x = Number((g.coords.x + drift).toFixed(2));
+          g.coords.z = Number((g.coords.z - drift * 0.5).toFixed(2));
+        }
+      }
+      return emitSnapshot("sim_step");
+    }
+  };
+}
