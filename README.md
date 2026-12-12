@@ -2030,3 +2030,73 @@ if (typeof onPassIssued === 'function') {
   Generate QR &amp; Enable 3D Game
 </button>
 </form>
+httpServer.on('upgrade', (req, socket, head) => {
+  const url = new URL(req.url, `http://127.0.0.1:${port}`);
+  const qrToken = (url.searchParams.get('qrToken') || '').trim();
+  const tier = (url.searchParams.get('tier') || '').trim();
+  const check = validateToken(qrToken, tier);
+
+  if (!check.valid) {
+    socket.write('HTTP/1.1 403 Forbidden\r\nContent-Type: text/plain\r\n\r\nQR session rejected\r\n');
+    socket.destroy();
+    return;
+  }
+
+  wss.handleUpgrade(req, socket, head, (ws) => {
+    const sessionId = crypto.randomUUID();
+    registerSession(check.qrToken, sessionId, check.accessTier, check.readonly);
+    ws.qwSession = {
+      sessionId,
+      qrToken: check.qrToken,
+      accessTier: check.accessTier,
+      readonly: check.readonly
+    };
+
+    ws.send(JSON.stringify({
+      type: 'qr_handshake_accepted',
+      sessionId,
+      qrToken: check.qrToken,
+      entity: 'K2026244798',
+      releaseMode: 'operating_demo',
+      liveLaunchEnabled: false,
+      accessTier: check.accessTier,
+      readonly: check.readonly
+    }));
+
+    ws.on('message', (raw) => {
+      let parsed;
+      try {
+        parsed = JSON.parse(String(raw));
+      } catch (_) {
+        ws.send(JSON.stringify({ type: 'error', reason: 'invalid_json' }));
+        return;
+      }
+
+      const eventName = parsed?.event || parsed?.type || '';
+      const isMutating = MUTATING_EVENTS.has(eventName) || Boolean(parsed?.mutate);
+
+      if (ws.qwSession.readonly && isMutating) {
+        ws.send(JSON.stringify({
+          type: 'command_blocked',
+          reason: 'learner_readonly_lock',
+          event: eventName
+        }));
+        return;
+      }
+
+      ws.send(JSON.stringify({
+        type: 'ack',
+        event: eventName,
+        releaseMode: 'operating_demo',
+        liveLaunchEnabled: false,
+        ts: Date.now()
+      }));
+    });
+
+    ws.on('close', () => {
+      releaseSession(ws.qwSession.qrToken, ws.qwSession.sessionId);
+    });
+  });
+});
+
+return wss;
