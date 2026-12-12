@@ -9309,4 +9309,447 @@ runVerification().catch((err) => {
   console.error('Verification failed:', err);
   process.exitCode = 1;
 });
+  import http from 'node:http';
+import os from 'node:os';
+import { randomUUID } from 'node:crypto';
+import pg from 'pg';
+
+const { Pool } = pg;
+
+const PORT = Number(process.env.PORT || 8787);
+const HOST = process.env.HOST || '0.0.0.0';
+const DATABASE_URL = process.env.DATABASE_URL || '';
+
+const ALLOWED_TRACKS = new Set([
+  'QW-V6-RD11',
+  'QW-V6-RD12',
+  'QW-V6-RD13',
+  'QW-V6-RD14',
+  'QW-V6-RD15',
+  'QW-V6-RD16',
+  'QW-V6-RD17',
+  'QW-V6-RD18',
+  'QW-V6-RD19'
+]);
+
+const TIER_DEFAULTS = {
+  LAN_SANDBOX: { maxGarageSlots: 12, dailyMintLimit: 5 },
+  SUPPORTER: { maxGarageSlots: 60, dailyMintLimit: 25 },
+  WORKSHOP: { maxGarageSlots: 120, dailyMintLimit: 200 },
+  STUDIO: { maxGarageSlots: 9999, dailyMintLimit: 9999 }
+};
+
+const pool = DATABASE_URL ? new Pool({ connectionString: DATABASE_URL }) : null;
+
+// In-memory fallback store when DATABASE_URL is unset or offline
+const memStore = {
+  idempotency: new Map(),
+  events: [],
+  eventSeq: 0,
+  sseClients: new Set(),
+  receipts: new Map([
+    [
+      'QW-V6-MFGR-20261207-00551',
+      {
+        receipt_id: 'QW-V6-MFGR-20261207-00551',
+        vehicle_id: 'VEH-CAR-01',
+        prototype_track: 'QW-V6-RD13',
+        iron_upgrade_tier: 2,
+        added_iron_mass_kg: 140,
+        wear_amount: 0.06,
+        rust_mask_strength: 0.02,
+        energy_storage_kwh: 48,
+        is_consumed: false,
+        consumed_by_player_id: null,
+        consumed_at: null
+      }
+    ]
+  ]),
+  wallets: new Map([
+    ['PLAYER-BUYER', { player_id: 'PLAYER-BUYER', soft_currency: 50000 }],
+    ['PLAYER-SELLER', { player_id: 'PLAYER-SELLER', soft_currency: 10000 }]
+  ]),
+  vehicles: new Map([
+    [
+      'VEH-INST-196000',
+      {
+        instance_id: 'VEH-INST-196000',
+        player_id: 'PLAYER-SELLER',
+        vehicle_id: 'VEH-CAR-01',
+        mfgr_receipt_id: 'QW-V6-MFGR-SEED-196000',
+        active_track_code: 'QW-V6-RD13',
+        status: 'IN_MARKET',
+        iron_upgrade_tier: 1,
+        added_iron_mass_kg: 80,
+        wear_amount: 0.05,
+        rust_mask_strength: 0.01,
+        energy_storage_kwh: 40
+      }
+    ]
+  ]),
+  listings: new Map([
+    [
+      'LST-196000',
+      {
+        listing_id: 'LST-196000',
+        instance_id: 'VEH-INST-196000',
+        seller_id: 'PLAYER-SELLER',
+        listing_type: 'FIXED_PRICE',
+        buyout_price: 2500,
+        status: 'ACTIVE',
+        expires_at: new Date(Date.now() + 72 * 3600 * 1000).toISOString()
+      }
+    ]
+  ]),
+  entitlements: new Map([
+    [
+      'PLAYER-BUYER',
+      {
+        player_id: 'PLAYER-BUYER',
+        tier_code: 'WORKSHOP',
+        billing_mode: 'QBC_INTERNAL_DEMO_ZAR_SEPARATED',
+        max_garage_slots: 120,
+        daily_mint_limit: 200,
+        allowed_tracks: Array.from(ALLOWED_TRACKS),
+        expires_at: null
+      }
+    ],
+    [
+      'PLAYER-SELLER',
+      {
+        player_id: 'PLAYER-SELLER',
+        tier_code: 'LAN_SANDBOX',
+        billing_mode: 'QBC_INTERNAL_DEMO_ZAR_SEPARATED',
+        max_garage_slots: 12,
+        daily_mint_limit: 5,
+        allowed_tracks: Array.from(ALLOWED_TRACKS),
+        expires_at: null
+      }
+    ]
+  ]),
+  ledger: []
+};
+
+function getLanIpv4() {
+  const nets = os.networkInterfaces();
+  const ips = [];
+  for (const name of Object.keys(nets)) {
+    for (const net of nets[name] || []) {
+      if (net.family === 'IPv4' && !net.internal) ips.push(net.address);
+    }
+  }
+  return ips;
+}
+
+function broadcastSse(eventName, payload) {
+  memStore.eventSeq += 1;
+  const id = String(memStore.eventSeq);
+  const frameObj = {
+    id,
+    event: eventName,
+    payload,
+    accounting: {
+      unit: 'QBC_INTERNAL_DEMO',
+      settlement_disabled: true,
+      zar_commercial_separated: true
+    },
+    at: new Date().toISOString()
+  };
+  memStore.events.push(frameObj);
+  if (memStore.events.length > 500) memStore.events.shift();
+
+  const wire = `id: ${id}\nevent: ${eventName}\ndata: ${JSON.stringify(frameObj)}\n\n`;
+  for (const res of memStore.sseClients) {
+    try {
+      res.write(wire);
+    } catch {
+      memStore.sseClients.delete(res);
+    }
+  }
+  return frameObj;
+}
+
+function sendJson(res, statusCode, data) {
+  res.writeHead(statusCode, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Idempotency-Key, Last-Event-ID'
+  });
+  res.end(JSON.stringify(data));
+}
+
+async function readJsonBody(req) {
+  const chunks = [];
+  for await (const chunk of req) chunks.push(chunk);
+  const raw = Buffer.concat(chunks).toString('utf8').trim();
+  if (!raw) return {};
+  return JSON.parse(raw);
+}
+
+async function assertEntitlementAndQuotaPg(client, { playerId, prototypeTrack, isNewGarageSlot, enforceDailyMint = true }) {
+  await client.query(
+    `INSERT INTO account_entitlements (player_id)
+     VALUES ($1)
+     ON CONFLICT (player_id) DO NOTHING`,
+    [playerId]
+  );
+
+  const entRes = await client.query(
+    `SELECT player_id, tier_code, billing_mode, max_garage_slots,
+            daily_mint_limit, allowed_tracks, expires_at
+     FROM account_entitlements
+     WHERE player_id = $1
+     FOR UPDATE`,
+    [playerId]
+  );
+  const ent = entRes.rows[0];
+  if (ent.expires_at && new Date(ent.expires_at).getTime() <= Date.now()) {
+    throw new Error('ENTITLEMENT_EXPIRED');
+  }
+
+  const allowedTracks = Array.isArray(ent.allowed_tracks)
+    ? ent.allowed_tracks.map(String)
+    : Array.from(ALLOWED_TRACKS);
+
+  if (allowedTracks.length > 0 && !allowedTracks.includes(prototypeTrack)) {
+    throw new Error('PROTOTYPE_TRACK_NOT_ENTITLED');
+  }
+
+  const garageRes = await client.query(
+    `SELECT COUNT(*)::int AS used_count FROM owned_vehicles WHERE player_id = $1`,
+    [playerId]
+  );
+  const garageUsed = Number(garageRes.rows[0]?.used_count ?? 0);
+  const garageMax = Number(ent.max_garage_slots ?? 12);
+  if (isNewGarageSlot && garageUsed >= garageMax) {
+    throw new Error('GARAGE_SLOT_QUOTA_EXCEEDED');
+  }
+
+  const mintRes = await client.query(
+    `SELECT COUNT(*)::int AS mint_count
+     FROM manufacturing_receipts
+     WHERE consumed_by_player_id = $1
+       AND is_consumed = TRUE
+       AND consumed_at >= NOW() - INTERVAL '24 hours'`,
+    [playerId]
+  );
+  const mintsUsedToday = Number(mintRes.rows[0]?.mint_count ?? 0);
+  const dailyMintLimit = Number(ent.daily_mint_limit ?? 5);
+  if (enforceDailyMint && mintsUsedToday >= dailyMintLimit) {
+    throw new Error('DAILY_MFGR_MINT_QUOTA_EXCEEDED');
+  }
+
+  return {
+    tierCode: ent.tier_code,
+    billingMode: ent.billing_mode,
+    garageUsed,
+    garageMax,
+    mintsUsedToday,
+    dailyMintLimit,
+    allowedTracks
+  };
+}
+
+function assertEntitlementAndQuotaMemory({ playerId, prototypeTrack, isNewGarageSlot, enforceDailyMint = true }) {
+  let ent = memStore.entitlements.get(playerId);
+  if (!ent) {
+    ent = {
+      player_id: playerId,
+      tier_code: 'LAN_SANDBOX',
+      billing_mode: 'QBC_INTERNAL_DEMO_ZAR_SEPARATED',
+      max_garage_slots: TIER_DEFAULTS.LAN_SANDBOX.maxGarageSlots,
+      daily_mint_limit: TIER_DEFAULTS.LAN_SANDBOX.dailyMintLimit,
+      allowed_tracks: Array.from(ALLOWED_TRACKS),
+      expires_at: null
+    };
+    memStore.entitlements.set(playerId, ent);
+  }
+
+  if (ent.expires_at && new Date(ent.expires_at).getTime() <= Date.now()) {
+    throw new Error('ENTITLEMENT_EXPIRED');
+  }
+  if (Array.isArray(ent.allowed_tracks) && !ent.allowed_tracks.includes(prototypeTrack)) {
+    throw new Error('PROTOTYPE_TRACK_NOT_ENTITLED');
+  }
+
+  let garageUsed = 0;
+  for (const v of memStore.vehicles.values()) {
+    if (v.player_id === playerId) garageUsed += 1;
+  }
+  const garageMax = Number(ent.max_garage_slots ?? 12);
+  if (isNewGarageSlot && garageUsed >= garageMax) {
+    throw new Error('GARAGE_SLOT_QUOTA_EXCEEDED');
+  }
+
+  const cutoff = Date.now() - 24 * 3600 * 1000;
+  let mintsUsedToday = 0;
+  for (const r of memStore.receipts.values()) {
+    if (r.is_consumed && r.consumed_by_player_id === playerId && r.consumed_at && new Date(r.consumed_at).getTime() >= cutoff) {
+      mintsUsedToday += 1;
+    }
+  }
+  const dailyMintLimit = Number(ent.daily_mint_limit ?? 5);
+  if (enforceDailyMint && mintsUsedToday >= dailyMintLimit) {
+    throw new Error('DAILY_MFGR_MINT_QUOTA_EXCEEDED');
+  }
+
+  return {
+    tierCode: ent.tier_code,
+    billingMode: ent.billing_mode,
+    garageUsed,
+    garageMax,
+    mintsUsedToday,
+    dailyMintLimit,
+    allowedTracks: ent.allowed_tracks
+  };
+}
+
+async function handleMintReceipt({ playerId, receiptId, idempotencyKey }) {
+  if (!playerId || !receiptId) throw new Error('MISSING_PLAYER_OR_RECEIPT');
+  if (!idempotencyKey) throw new Error('MISSING_IDEMPOTENCY_KEY');
+
+  if (pool) {
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+
+      const idemRes = await client.query(
+        `SELECT response_json FROM idempotency_records WHERE idempotency_key = $1`,
+        [idempotencyKey]
+      );
+      if (idemRes.rowCount > 0) {
+        await client.query('COMMIT');
+        return { ...idemRes.rows[0].response_json, idempotentReplay: true, persistenceMode: 'POSTGRES_ACID' };
+      }
+
+      const recRes = await client.query(
+        `SELECT receipt_id, vehicle_id, prototype_track, iron_upgrade_tier,
+                added_iron_mass_kg, wear_amount, rust_mask_strength, energy_storage_kwh, is_consumed
+         FROM manufacturing_receipts WHERE receipt_id = $1 FOR UPDATE`,
+        [receiptId]
+      );
+      if (recRes.rowCount === 0) throw new Error('RECEIPT_NOT_FOUND');
+      const rec = recRes.rows[0];
+      if (rec.is_consumed) throw new Error('RECEIPT_ALREADY_CONSUMED');
+      if (!ALLOWED_TRACKS.has(rec.prototype_track)) throw new Error('INVALID_PROTOTYPE_TRACK');
+
+      const snap = await assertEntitlementAndQuotaPg(client, {
+        playerId,
+        prototypeTrack: rec.prototype_track,
+        isNewGarageSlot: true,
+        enforceDailyMint: true
+      });
+
+      const instanceId = `VEH-${randomUUID().slice(0, 8).toUpperCase()}`;
+      await client.query(
+        `INSERT INTO owned_vehicles (
+           instance_id, player_id, vehicle_id, mfgr_receipt_id, active_track_code,
+           status, iron_upgrade_tier, added_iron_mass_kg, wear_amount, rust_mask_strength, energy_storage_kwh
+         ) VALUES ($1, $2, $3, $4, $5, 'IN_GARAGE', $6, $7, $8, $9, $10)`,
+        [
+          instanceId,
+          playerId,
+          rec.vehicle_id,
+          rec.receipt_id,
+          rec.prototype_track,
+          rec.iron_upgrade_tier,
+          rec.added_iron_mass_kg,
+          rec.wear_amount,
+          rec.rust_mask_strength,
+          rec.energy_storage_kwh
+        ]
+      );
+
+      await client.query(
+        `UPDATE manufacturing_receipts
+         SET is_consumed = TRUE, consumed_by_player_id = $1, consumed_at = NOW()
+         WHERE receipt_id = $2`,
+        [playerId, rec.receipt_id]
+      );
+
+      await client.query(
+        `INSERT INTO currency_ledger (player_id, delta_soft, delta_premium, reason, reference_id, idempotency_key)
+         VALUES ($1, 0, 0, 'MFGR_RECEIPT_MINTED', $2, $3)`,
+        [playerId, `${rec.receipt_id}:${instanceId}`, idempotencyKey]
+      );
+
+      const responsePayload = {
+        ok: true,
+        persistenceMode: 'POSTGRES_ACID',
+        idempotentReplay: false,
+        receiptId: rec.receipt_id,
+        instanceId,
+        vehicleId: rec.vehicle_id,
+        prototypeTrack: rec.prototype_track,
+        entitlement: {
+          ...snap,
+          garageUsed: snap.garageUsed + 1,
+          mintsUsedToday: snap.mintsUsedToday + 1
+        },
+        accounting: {
+          unit: 'QBC_INTERNAL_DEMO',
+          settlement_disabled: true,
+          zar_commercial_separated: true
+        }
+      };
+
+      await client.query(
+        `INSERT INTO idempotency_records (idempotency_key, response_json) VALUES ($1, $2::jsonb)`,
+        [idempotencyKey, JSON.stringify(responsePayload)]
+      );
+
+      await client.query('COMMIT');
+      broadcastSse('VEHICLE_MINTED', responsePayload);
+      return responsePayload;
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    } finally {
+      client.release();
+    }
+  }
+
+  // In-memory LAN fallback
+  if (memStore.idempotency.has(idempotencyKey)) {
+    return { ...memStore.idempotency.get(idempotencyKey), idempotentReplay: true, persistenceMode: 'LAN_IN_MEMORY' };
+  }
+  const rec = memStore.receipts.get(receiptId);
+  if (!rec) throw new Error('RECEIPT_NOT_FOUND');
+  if (rec.is_consumed) throw new Error('RECEIPT_ALREADY_CONSUMED');
+  if (!ALLOWED_TRACKS.has(rec.prototype_track)) throw new Error('INVALID_PROTOTYPE_TRACK');
+
+  const snap = assertEntitlementAndQuotaMemory({
+    playerId,
+    prototypeTrack: rec.prototype_track,
+    isNewGarageSlot: true,
+    enforceDailyMint: true
+  });
+
+  const instanceId = `VEH-${randomUUID().slice(0, 8).toUpperCase()}`;
+  const vehRow = {
+    instance_id: instanceId,
+    player_id: playerId,
+    vehicle_id: rec.vehicle_id,
+    mfgr_receipt_id: rec.receipt_id,
+    active_track_code: rec.prototype_track,
+    status: 'IN_GARAGE',
+    iron_upgrade_tier: rec.iron_upgrade_tier,
+    added_iron_mass_kg: rec.added_iron_mass_kg,
+    wear_amount: rec.wear_amount,
+    rust_mask_strength: rec.rust_mask_strength,
+    energy_storage_kwh: rec.energy_storage_kwh
+  };
+  memStore.vehicles.set(instanceId, vehRow);
+  rec.is_consumed = true;
+  rec.consumed_by_player_id = playerId;
+  rec.consumed_at = new Date().toISOString();
+
+  const responsePayload = {
+    ok: true,
+    persistenceMode: 'LAN_IN_MEMORY',
+    idempotentReplay: false,
+    receiptId: rec.receipt_id,
+    instanceId,
+    vehicleId: rec.vehicle_id,
 
