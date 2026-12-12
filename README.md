@@ -3669,3 +3669,135 @@ export function createV6WorldCommsPrototype({
     }
   };
 }
+// Manual copy-paste ES module prototype for Quebec World V6 Energy Grid & Microgrid Simulation
+// Models district bus loads, battery reserve balancing (lithium/sodium simulation labels),
+// passive radiative cooling offsets & :8787 bridge telemetry under operating_demo.
+// Entity: K2026244798 | Founder & Virtual Landlord: Vumile Vincent Gabelana | Mode: operating_demo
+
+export const ENERGY_GRID_ZONES = Object.freeze({
+  jozi: Object.freeze(["Johannesburg CBD Bus", "Sandton Bus", "Glendale Bus", "Durban Bus", "Pretoria Bays Bus"]),
+  jupiter: Object.freeze(["Jupiter Core Bus", "RD11 Grid Bay", "RD19 Orbital Relay Bus"]),
+  islands_54: Object.freeze(["54 Island Microgrid", "RiverGuard Station Bus"]),
+  islands_10: Object.freeze(["10 Island Microgrid", "OceanSort Dock Bus"])
+});
+
+export function createV6EnergyGridPrototype({
+  entity = "K2026244798",
+  releaseMode = "operating_demo",
+  readOnlySandbox = false,
+  socket = null,
+  onTelemetry = null
+} = {}) {
+  let state = {
+    world: "jozi",
+    busId: "Johannesburg CBD Bus",
+    generationKw: 420,
+    loadKw: 310,
+    batterySocPct: 78,
+    batteryChemistryMode: "hybrid_li_na_sim",
+    passiveCoolingOffsetKw: 24,
+    gridStatus: "balanced_simulated",
+    simulatedOnly: true
+  };
+
+  const telemetryLog = [];
+
+  function recomputeGridStatus() {
+    const netAvailableKw = state.generationKw + state.passiveCoolingOffsetKw - state.loadKw;
+    if (netAvailableKw < -40 || state.batterySocPct < 15) {
+      state.gridStatus = "reserve_shed_simulated";
+    } else if (netAvailableKw >= 0) {
+      state.gridStatus = "balanced_simulated";
+    } else {
+      state.gridStatus = "battery_draw_simulated";
+    }
+    return netAvailableKw;
+  }
+
+  function emitSnapshot(reason = "update") {
+    const netKw = recomputeGridStatus();
+    const packet = {
+      id: `GRID-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 5).toUpperCase()}`,
+      entity,
+      releaseMode,
+      rdTrackRef: "QW-V6-RD11",
+      simulatedOnly: true,
+      reason,
+      netKw,
+      state: { ...state },
+      timestamp: new Date().toISOString()
+    };
+
+    telemetryLog.unshift(packet);
+    if (telemetryLog.length > 100) telemetryLog.pop();
+
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("quebec:energy-grid-telemetry", { detail: packet }));
+    }
+    if (typeof onTelemetry === "function") {
+      onTelemetry(packet);
+    }
+    if (!readOnlySandbox && socket && socket.readyState === 1) {
+      socket.send(JSON.stringify({
+        entity,
+        command: "energy_grid_telemetry",
+        payload: packet
+      }));
+    }
+
+    return packet;
+  }
+
+  recomputeGridStatus();
+
+  return {
+    getState: () => ({ ...state }),
+    getZones: () => ENERGY_GRID_ZONES,
+    getTelemetryLog: () => telemetryLog.slice(),
+
+    setBus({ world = state.world, busId = null } = {}) {
+      const validWorlds = Object.keys(ENERGY_GRID_ZONES);
+      const nextWorld = validWorlds.includes(world) ? world : state.world;
+      const buses = ENERGY_GRID_ZONES[nextWorld];
+      const nextBus = busId && buses.includes(busId) ? busId : buses[0];
+      state = { ...state, world: nextWorld, busId: nextBus };
+      return emitSnapshot("bus_switch");
+    },
+
+    adjustFlows({ generationKw, loadKw, batterySocPct, passiveCoolingOffsetKw, batteryChemistryMode } = {}) {
+      if (readOnlySandbox) {
+        return { ok: false, reason: "read_only_learner_sandbox_blocked", state: { ...state } };
+      }
+
+      state = {
+        ...state,
+        generationKw: typeof generationKw === "number" && Number.isFinite(generationKw)
+          ? Math.max(0, Math.min(5000, generationKw))
+          : state.generationKw,
+        loadKw: typeof loadKw === "number" && Number.isFinite(loadKw)
+          ? Math.max(0, Math.min(5000, loadKw))
+          : state.loadKw,
+        batterySocPct: typeof batterySocPct === "number" && Number.isFinite(batterySocPct)
+          ? Math.max(0, Math.min(100, batterySocPct))
+          : state.batterySocPct,
+        passiveCoolingOffsetKw: typeof passiveCoolingOffsetKw === "number" && Number.isFinite(passiveCoolingOffsetKw)
+          ? Math.max(0, Math.min(1000, passiveCoolingOffsetKw))
+          : state.passiveCoolingOffsetKw,
+        batteryChemistryMode: typeof batteryChemistryMode === "string" && batteryChemistryMode.trim()
+          ? batteryChemistryMode.trim()
+          : state.batteryChemistryMode
+      };
+
+      const packet = emitSnapshot("flow_adjustment");
+      return { ok: true, packet };
+    },
+
+    tickSimulation(deltaSeconds = 1) {
+      const dt = Math.max(0.1, Math.min(60, Number(deltaSeconds) || 1));
+      const netKw = state.generationKw + state.passiveCoolingOffsetKw - state.loadKw;
+      const socDelta = (netKw * (dt / 3600)) * 0.25;
+      state.batterySocPct = Math.max(0, Math.min(100, Number((state.batterySocPct + socDelta).toFixed(2))));
+      return emitSnapshot("sim_tick");
+    }
+  };
+}
