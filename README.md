@@ -57,4 +57,168 @@ Repository: vumilegabelana-droid/Quebec-World-V6 | Custody: Manual Copy-Paste On
 - [ ] Confirm `liveLaunchEnabled` remains `false` and `releaseMode` remains `"operating_demo"`.
 - [ ] Confirm zero personal/PII data is stored in `qr-distribution-registry.json` or committed scripts.
 - [ ] Manually inspect and paste/commit each file into `vumilegabelana-droid/Quebec-World-V6`.
-- [ ] 
+- export function createUserQrPassRegistration({
+  baseUrl = 'https://vumilegabelana-droid.github.io/Quebec-World-V6/',
+  registryTokens = [],
+  onPassIssued = null
+} = {}) {
+  const knownTokens = new Set(
+    Array.isArray(registryTokens) ? registryTokens.map((t) => t.token) : []
+  );
+
+  function generatePassId(prefix = 'QW-V6-PASS') {
+    let candidate = '';
+    do {
+      const rand = Math.random().toString(36).slice(2, 8).toUpperCase();
+      const seq = String(Math.floor(100 + Math.random() * 900));
+      candidate = `${prefix}-${seq}-${rand}`;
+    } while (knownTokens.has(candidate));
+    knownTokens.add(candidate);
+    return candidate;
+  }
+
+  function build3dLaunchUrl({ token, tier = 'demo_tester', world = 'Jozi CBD', page = 'overview', wsHint = '' }) {
+    const url = new URL(baseUrl);
+    url.searchParams.set('qrToken', token);
+    url.searchParams.set('tier', tier);
+    url.searchParams.set('world', world);
+    url.searchParams.set('page', page);
+    url.searchParams.set('mode', 'operating_demo');
+    if (wsHint) url.searchParams.set('wsHint', wsHint);
+    return url.toString();
+  }
+
+  function drawPassCardCanvas(canvas, passRecord) {
+    if (!canvas) return null;
+    const ctx = canvas.getContext('2d');
+    canvas.width = 360;
+    canvas.height = 190;
+
+    // High-contrast light card with dark text for reliable camera/screen clarity
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(8, 8, canvas.width - 16, canvas.height - 16);
+
+    ctx.fillStyle = '#0f172a';
+    ctx.font = 'bold 14px monospace';
+    ctx.fillText('QUEBEC WORLD V6 · 3D DEMO PASS', 20, 34);
+
+    ctx.font = '12px monospace';
+    ctx.fillText(`ENTITY: K2026244798 (operating_demo)`, 20, 56);
+    ctx.fillText(`PASS ID: ${passRecord.token}`, 20, 76);
+    ctx.fillText(`ALIAS: ${passRecord.alias} · TIER: ${passRecord.tier}`, 20, 96);
+    ctx.fillText(`WORLD: ${passRecord.world}`, 20, 116);
+
+    // Visual token stripe (for display/verification badge; pair with direct link or ISO QR encoder for camera scan)
+    const seed = passRecord.token.split('').reduce((acc, ch) => (acc * 31 + ch.charCodeAt(0)) % 1000000007, 7);
+    for (let i = 0; i < 64; i++) {
+      const bit = ((seed >> (i % 24)) ^ (i * 7)) & 1;
+      if (bit === 1) {
+        ctx.fillRect(20 + i * 5, 130, 3.5, 22);
+      }
+    }
+
+    ctx.font = '10px monospace';
+    ctx.fillText('NO THIRD-PARTY APP REQUIRED · DEMO MODE ONLY', 20, 170);
+    return canvas.toDataURL('image/png');
+  }
+
+  function mountRegistrationForm(container, options = {}) {
+    if (!container) return null;
+    container.innerHTML = `
+      <form id="qw-reg-form" style="display:grid;gap:10px;max-width:420px;padding:14px;border:1px solid #334155;border-radius:10px;background:#0f172a;color:#f8fafc;font-family:system-ui,sans-serif;">
+        <div style="font-weight:700;font-size:15px;">3D Demo Registration &amp; Pass Generator</div>
+        <label style="display:grid;gap:4px;font-size:12px;color:#cbd5e1;">
+          Player Alias (no personal info)
+          <input name="alias" type="text" maxlength="24" placeholder="Guest-01" required style="padding:8px;border-radius:6px;border:1px solid #475569;background:#020617;color:#fff;" />
+        </label>
+        <label style="display:grid;gap:4px;font-size:12px;color:#cbd5e1;">
+          Starting World
+          <select name="world" style="padding:8px;border-radius:6px;border:1px solid #475569;background:#020617;color:#fff;">
+            <option value="Jozi CBD">Jozi CBD</option>
+            <option value="Sandton">Sandton</option>
+            <option value="Glendale">Glendale</option>
+            <option value="Durban">Durban</option>
+            <option value="Pretoria Project Bay">Pretoria Project Bay</option>
+          </select>
+        </label>
+        <label style="display:grid;gap:4px;font-size:12px;color:#cbd5e1;">
+          Session Tier
+          <select name="tier" style="padding:8px;border-radius:6px;border:1px solid #475569;background:#020617;color:#fff;">
+            <option value="demo_tester">demo_tester</option>
+            <option value="learner_readonly">learner_readonly (Read-Only Sandbox)</option>
+          </select>
+        </label>
+        <button type="submit" style="padding:9px 12px;border:0;border-radius:6px;background:#38bdf8;color:#041019;font-weight:700;cursor:pointer;">
+          Register &amp; Generate 3D Pass
+        </button>
+        <div id="qw-reg-result" style="display:none;grid-gap:8px;margin-top:4px;">
+          <canvas id="qw-pass-canvas" style="width:100%;border-radius:6px;"></canvas>
+          <a id="qw-launch-3d" href="#" style="text-align:center;padding:8px 10px;border-radius:6px;background:#22c55e;color:#052e16;font-weight:700;text-decoration:none;">
+            Enter 3D Game Now
+          </a>
+          <a id="qw-download-pass" download="qw-v6-pass.png" style="text-align:center;font-size:12px;color:#7dd3fc;">
+            Download Pass PNG
+          </a>
+        </div>
+      </form>
+    `;
+
+    const form = container.querySelector('#qw-reg-form');
+    const resultBox = container.querySelector('#qw-reg-result');
+    const canvas = container.querySelector('#qw-pass-canvas');
+    const launchLink = container.querySelector('#qw-launch-3d');
+    const downloadLink = container.querySelector('#qw-download-pass');
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const fd = new FormData(form);
+      const rawAlias = String(fd.get('alias') || 'Demo-Player').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 20) || 'Demo-Player';
+      const world = String(fd.get('world') || 'Jozi CBD');
+      const tier = String(fd.get('tier') || 'demo_tester');
+      const token = generatePassId();
+      const launchUrl = build3dLaunchUrl({
+        token,
+        tier,
+        world,
+        wsHint: options.wsHint || ''
+      });
+
+      const passRecord = {
+        token,
+        alias: rawAlias,
+        world,
+        tier,
+        readonly: tier === 'learner_readonly',
+        entity: 'K2026244798',
+        releaseMode: 'operating_demo',
+        liveLaunchEnabled: false,
+        launchUrl,
+        createdAt: new Date().toISOString()
+      };
+
+      const pngDataUrl = drawPassCardCanvas(canvas, passRecord);
+      launchLink.href = launchUrl;
+      if (pngDataUrl) downloadLink.href = pngDataUrl;
+      downloadLink.download = `${token}.png`;
+      resultBox.style.display = 'grid';
+
+      if (typeof onPassIssued === 'function') {
+        onPassIssued(passRecord);
+      }
+    });
+
+    return { form };
+  }
+
+  return {
+    generatePassId,
+    build3dLaunchUrl,
+    drawPassCardCanvas,
+    mountRegistrationForm
+  };
+
+}
