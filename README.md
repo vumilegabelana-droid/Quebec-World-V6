@@ -7714,3 +7714,98 @@ road(28, -55, 100, 9);
 const port = new THREE.Group();
 world.add(port);
 for (let i = 0; i < 5
+     <!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#060b16" />
+<title>Quebec World V6 — Step 9 Smart TV & Multi-Transport Stereo (v6.44.0)</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+* {
+  box-sizing: border-box;
+  user-select: none;
+  -webkit-user-select: none;
+}
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background-color: #060b16;
+  color: #f8fafc;
+}
+#canvas-container {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+canvas:active {
+  cursor: grabbing;
+}
+.custom-scroll::-webkit-scrollbar { width: 6px; }
+.custom-scroll::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.55); border-radius: 9999px; }
+.custom-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 9999px; }
+input[type="range"] { accent-color: #38bdf8; }
+</style>
+</head>
+<body>
+<div id="canvas-container"></div>
+
+<video id="tv-video-el" class="hidden" playsinline crossorigin="anonymous" loop></video>
+<audio id="music-audio-el" class="hidden" crossorigin="anonymous"></audio>
+
+<!-- Top HUD Bar -->
+<div class="pointer-events-none fixed top-0 left-0 right-0 z-20 p-2.5 sm:p-4 flex flex-wrap items-start justify-between gap-2">
+  <div class="pointer-events-auto bg-slate-950/85 backdrop-blur-md border border-white/10 rounded-2xl px-3.5 py-2.5 shadow-xl max-w-full">
+    <div class="flex items-center gap-2 flex-wrap">
+      <span id="mode-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399]"></span>
+      <span id="mode-label" class="text-xs sm:text-sm font-bold tracking-wide uppercase text-white">Walking</span>
+      <span id="stereo-zone-pill" class="text-[11px] px-2 py-0.5 rounded-full bg-fuchsia-500/20 border border-fuchsia-400/35 text-fuchsia-200 font-mono">
+        Stereo: Apartment Speaker
+      </span>
+      <span id="cam-label" class="text-[11px] px-2 py-0.5 rounded-full bg-white/10 text-slate-300 font-medium">
+        Apt / TV Cam
+      </span>
+    </div>
+    <div id="telemetry-text" class="mt-1 text-[11px] sm:text-xs text-slate-300 font-mono flex flex-wrap gap-x-3 gap-y-0.5">
+      <span>SPD: 0.0 m/s</span>
+      <span>ALT: 2.3 m</span>
+      <span>TV: ON (CH 1)</span>
+    </div>
+    <div class="mt-2 pt-2 border-t border-white/10 flex flex-wrap items-center gap-1.5">
+      <button data-quick-mode="walk" type="button" class="quick-mode-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-sky-400 text-slate-950 shadow transition cursor-pointer">Walk</button>
+      <button data-quick-mode="car" type="button" class="quick-mode-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white/10 border border-white/10 text-slate-200 hover:bg-white/20 transition cursor-pointer">Car</button>
+      <button data-quick-mode="boat" type="button" class="quick-mode-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white/10 border border-white/10 text-slate-200 hover:bg-white/20 transition cursor-pointer">Boat</button>
+      <button data-quick-mode="plane" type="button" class="quick-mode-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white/10 border border-white/10 text-slate-200 hover:bg-white/20 transition cursor-pointer">Plane</button>
+    </div>
+  </div>
+
+  <!-- Camera Focus Presets & Media Deck Toggle -->
+  <div class="pointer-events-auto flex flex-wrap items-center gap-1.5 sm:gap-2">
+    <button data-cam-preset="tv" type="button" class="cam-preset-btn px-2.5 py-2 rounded-xl bg-slate-950/85 hover:bg-slate-900 border border-fuchsia-400/40 text-[11px] font-semibold text-fuchsia-200 shadow-lg transition cursor-pointer">Apt / TV</button>
+    <button data-cam-preset="overview" type="button" class="cam-preset-btn px-2.5 py-2 rounded-xl bg-slate-950/85 hover:bg-slate-900 border border-white/10 text-[11px] font-semibold text-slate-200 shadow-lg transition cursor-pointer">Overview</button>
+    <button data-cam-preset="car" type="button" class="cam-preset-btn px-2.5 py-2 rounded-xl bg-slate-950/85 hover:bg-slate-900 border border-white/10 text-[11px] font-semibold text-emerald-200 shadow-lg transition cursor-pointer">Car</button>
+    <button data-cam-preset="boat" type="button" class="cam-preset-btn px-2.5 py-2 rounded-xl bg-slate-950/85 hover:bg-slate-900 border border-white/10 text-[11px] font-semibold text-sky-200 shadow-lg transition cursor-pointer">Boat</button>
+    <button data-cam-preset="plane" type="button" class="cam-preset-btn px-2.5 py-2 rounded-xl bg-slate-950/85 hover:bg-slate-900 border border-white/10 text-[11px] font-semibold text-amber-200 shadow-lg transition cursor-pointer">Plane</button>
+    <button id="btn-reset-world" type="button" class="px-2.5 py-2 rounded-xl bg-slate-950/85 hover:bg-slate-900 border border-white/10 text-[11px] font-semibold text-slate-200 shadow-lg transition cursor-pointer">Reset</button>
+    <button id="btn-toggle-media" type="button" class="px-3 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 active:scale-95 text-xs font-bold text-slate-950 shadow-lg transition cursor-pointer">Smart TV & Stereo [M]</button>
+  </div>
+</div>
+
+<!-- Toast & Proximity Prompt -->
+<div class="pointer-events-none fixed bottom-24
