@@ -15142,3 +15142,664 @@ export class QuebecBankUnifiedConnector {
     </script>
 </body>
 </html>
+<!-- ... existing code ... -->
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quebec World V6 — Jupiter Music &amp; Video Studios + x5 Inventory (v6.0.0-demo1)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+<!-- ... existing code ... -->
+      <span class="px-2 py-0.5 rounded-md bg-amber-500/20 border border-amber-400/50 text-amber-200 font-bold mono">
+        SIMULATION / DEMO ONLY: v6.0.0-demo1
+      </span>
+      <span class="text-amber-100/95 font-medium">
+        Entity <span class="mono text-cyan-300 font-bold">K2026244798</span> (ZA) • <span class="mono text-amber-200">DEMO / PITCH SIMULATION</span>
+      </span>
+    </div>
+    <div class="flex flex-wrap items-center gap-1.5 text-[11px] mono">
+      <span id="headerSseBadge" class="px-2 py-0.5 rounded-md bg-cyan-500/15 border border-cyan-400/40 text-cyan-200">
+        :8787 SSE LIVE (#1)
+      </span>
+      <span class="px-2 py-0.5 rounded-md bg-rose-500/20 border border-rose-400/45 text-rose-200 font-semibold">
+        DISABLED_NON_SETTLEMENT
+      </span>
+      <span class="px-2 py-0.5 rounded-md bg-slate-900/90 border border-slate-600 text-emerald-300 font-semibold">
+        STATE: SETTLEMENT_REMOVED
+      </span>
+    </div>
+  </header>
+<!-- ... existing code ... -->
+        <!-- 3D Top-Left HUD -->
+        <div class="absolute top-3 left-3 flex flex-wrap items-center gap-1.5 z-10 max-w-[78%]">
+          <span class="px-2.5 py-1 rounded-lg bg-slate-950/85 border border-cyan-400/40 text-[11px] mono text-cyan-300 font-semibold">
+            JUPITER 3D • 47 NODES • 49 CREW • MUSIC/VIDEO STUDIOS • INV x5 • AI CARS • TECH-BP
+          </span>
+          <span id="mainCamBadge" class="px-2.5 py-1 rounded-lg bg-slate-950/85 border border-slate-700 text-[11px] mono text-slate-300">
+            CAM: OVERVIEW
+          </span>
+        </div>
+<!-- ... existing code ... -->
+          <div id="mainGridGuardPill" class="pointer-events-auto px-2.5 py-1 rounded-xl bg-emerald-950/90 border border-emerald-500/45 text-[10px] mono text-emerald-300 font-semibold">
+            GRID: BALANCED_AUTO • GATE &lt;=35% • 8 STUDIOS • ALL 47 BLDGS x5 INV
+          </div>
+        </div>
+      </div>
+
+      <!-- Camera Focus Presets, Blueprint Bay Controls & Facade Sync -->
+      <div class="glass-shell rounded-2xl p-3 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-cyan-300 mono">Jupiter 3D Camera Presets, Music/Video Studios &amp; x5 Inventory</span>
+          <span class="text-[11px] mono text-slate-400">Pretoria / ZA • Music &amp; Video Studios • x5 Per-Building Inventory • Full-Iron AI Cars &amp; Tech-BP</span>
+        </div>
+
+        <div id="cameraPresetStrip" class="flex flex-wrap gap-1.5 text-[11px]">
+          <button type="button" data-preset="overview" class="cam-btn px-2.5 py-1 rounded-lg bg-cyan-500/25 border border-cyan-400 text-cyan-200 font-semibold">Overview</button>
+          <button type="button" data-preset="music_studios" class="cam-btn px-2.5 py-1 rounded-lg bg-fuchsia-500/25 hover:bg-fuchsia-500/35 border border-fuchsia-400/60 text-fuchsia-200 font-semibold">MUSIC STUDIOS</button>
+          <button type="button" data-preset="video_studios" class="cam-btn px-2.5 py-1 rounded-lg bg-sky-500/25 hover:bg-sky-500/35 border border-sky-400/60 text-sky-200 font-semibold">VIDEO STUDIOS</button>
+          <button type="button" data-preset="iron_foundry" class="cam-btn px-2.5 py-1 rounded-lg bg-zinc-700/40 hover:bg-zinc-600/50 border border-zinc-400/60 text-zinc-100 font-semibold">IRON FOUNDRY</button>
+          <button type="button" data-preset="blueprint_bay" class="cam-btn px-2.5 py-1 rounded-lg bg-indigo-500/25 hover:bg-indigo-500/35 border border-indigo-400/60 text-indigo-200 font-semibold">BLUEPRINT BAY</button>
+          <button type="button" data-preset="tech_rack" class="cam-btn px-2.5 py-1 rounded-lg bg-violet-500/25 hover:bg-violet-500/35 border border-violet-400/60 text-violet-200 font-semibold">TECH-BP RACK</button>
+          <button type="button" data-preset="iron_fleet" class="cam-btn px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-cyan-400/45 text-cyan-200 font-semibold">AI &amp; IRON FLEET</button>
+          <button type="button" data-preset="tunnel" class="cam-btn px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-200">Glass Tunnel &amp; LEDs</button>
+          <button type="button" data-preset="resort" class="cam-btn px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-200">Resort Island &amp; Spa</button>
+          <button type="button" data-preset="campus" class="cam-btn px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-200">5 Universities &amp; Arena</button>
+          <button type="button" data-preset="airports" class="cam-btn px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-200">2 Airports (APT-01/02)</button>
+          <button type="button" data-preset="mines" class="cam-btn px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-200">5 Mines (MINE-01..05)</button>
+          <button type="button" data-preset="microgrid" class="cam-btn px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-200 font-semibold">4 Microgrid Hubs</button>
+          <button type="button" data-preset="interior" class="cam-btn px-2.5 py-1 rounded-lg bg-teal-500/20 hover:bg-teal-500/30 border border-teal-400/50 text-teal-200 font-semibold">Glass Interior &amp; TV</button>
+        </div>
+<!-- ... existing code ... -->
+            <button id="quickAllocAllTechBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-violet-500/25 hover:bg-violet-500/35 border border-violet-400/55 text-violet-100 font-bold mono">
+              ⚡ ALLOC TECH-BP +20%
+            </button>
+            <button id="quickVerifyInvX5Btn" type="button" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/25 hover:bg-emerald-500/35 border border-emerald-400/55 text-emerald-100 font-bold mono">
+              📦 LOCK ALL x5 INV
+            </button>
+          </div>
+          <div class="flex items-center gap-2 mono text-[11px] text-slate-300">
+<!-- ... existing code ... -->
+        <!-- Mobile OS Tab Bar (6 Tabs including STUDIOS & INV x5) -->
+        <nav id="mobileOsTabs" class="grid grid-cols-3 sm:grid-cols-6 gap-1 bg-slate-950/90 p-1 rounded-2xl border border-slate-800 text-[9.5px] mono font-bold">
+          <button type="button" data-os-tab="home" class="os-tab-btn py-2 px-1 rounded-xl bg-cyan-400 text-slate-950 text-center">HOME / EXEC</button>
+          <button type="button" data-os-tab="studios" class="os-tab-btn py-2 px-1 rounded-xl text-fuchsia-200 hover:bg-slate-800 text-center">STUDIOS &amp; INV x5</button>
+          <button type="button" data-os-tab="pip" class="os-tab-btn py-2 px-1 rounded-xl text-slate-300 hover:bg-slate-800 text-center">3D PIP</button>
+          <button type="button" data-os-tab="crew" class="os-tab-btn py-2 px-1 rounded-xl text-slate-300 hover:bg-slate-800 text-center">CREW VITALS</button>
+          <button type="button" data-os-tab="ops" class="os-tab-btn py-2 px-1 rounded-xl text-slate-300 hover:bg-slate-800 text-center">OPS &amp; GRID</button>
+          <button type="button" data-os-tab="leasing" class="os-tab-btn py-2 px-1 rounded-xl text-slate-300 hover:bg-slate-800 text-center">LEASING/AUDIT</button>
+        </nav>
+
+        <!-- Mobile OS Screen Body -->
+        <div class="bg-slate-950/85 border border-slate-800/90 rounded-2xl p-3 min-h-[470px] max-h-[560px] overflow-y-auto custom-scroll space-y-3">
+
+          <!-- TAB 1: HOME / EXEC -->
+          <div id="os-panel-home" class="os-panel space-y-3">
+            <div class="grid grid-cols-2 gap-2 text-[11px] mono">
+              <div class="os-card rounded-xl p-2.5">
+                <div class="text-[10px] text-slate-400">NODES / CREW</div>
+                <div class="text-sm font-extrabold text-cyan-300 mt-0.5">47 NODES • 49 CREW</div>
+                <div id="execGateCapLabel" class="text-[10px] text-emerald-300 mt-0.5">GATE CAP: ≤35.0%</div>
+              </div>
+              <div class="os-card rounded-xl p-2.5">
+                <div class="text-[10px] text-slate-400">MICROGRID &amp; BESS</div>
+                <div id="execGridMw" class="text-sm font-extrabold text-emerald-300 mt-0.5">148.0 MW</div>
+                <div id="execBessPct" class="text-[10px] text-cyan-300 mt-0.5">BESS: 82.4%</div>
+              </div>
+              <div class="os-card rounded-xl p-2.5">
+                <div class="text-[10px] text-slate-400">IRON FOUNDRY &amp; ORE</div>
+                <div id="execOreTons" class="text-sm font-extrabold text-amber-300 mt-0.5">58,290t ORE</div>
+                <div id="execIronStock" class="text-[10px] text-zinc-200 mt-0.5">IRON-MFG-01: 14,800t Fe</div>
+              </div>
+              <div class="os-card rounded-xl p-2.5">
+                <div class="text-[10px] text-slate-400">STUDIOS &amp; x5 INV</div>
+                <div id="execStudiosInvKpi" class="text-sm font-extrabold text-fuchsia-300 mt-0.5">8 STUDIOS • 47x5 INV</div>
+                <div id="execSpaTemp" class="text-[10px] text-pink-300 mt-0.5">38.5°C SPA • 9 FLIGHTS</div>
+              </div>
+            </div>
+
+            <!-- Music & Video Studios Summary + x5 Inventory Quick Matrix on HOME / EXEC -->
+            <div class="os-card rounded-xl p-2.5 space-y-2 border border-fuchsia-400/40">
+              <div class="flex items-center justify-between text-[10px] mono">
+                <span class="font-bold text-fuchsia-300">MUSIC &amp; VIDEO STUDIOS (MUS-01..04 / VID-01..04)</span>
+                <button id="homeOpenStudiosTabBtn" type="button" class="px-2 py-0.5 rounded bg-fuchsia-500/20 border border-fuchsia-400/45 text-fuchsia-200 font-bold">OPEN STUDIO SUITE</button>
+              </div>
+              <div class="grid grid-cols-3 gap-1.5 text-[10px] mono font-bold">
+                <button id="homeRecordMusicBtn" type="button" class="py-1.5 px-1.5 rounded-lg bg-fuchsia-500/20 hover:bg-fuchsia-500/30 border border-fuchsia-400/45 text-fuchsia-200">🎵 Music Take</button>
+                <button id="homeShootVideoBtn" type="button" class="py-1.5 px-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/45 text-sky-200">🎬 Video Shoot</button>
+                <button id="homeSyncAvBtn" type="button" class="py-1.5 px-1.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/45 text-cyan-200">🎛 A/V Sync</button>
+              </div>
+              <div id="homeStudiosCompactList" class="space-y-1 max-h-28 overflow-y-auto custom-scroll text-[10px] mono"></div>
+            </div>
+
+            <div class="os-card rounded-xl p-2.5 space-y-2 border border-emerald-400/40">
+              <div class="flex items-center justify-between text-[10px] mono">
+                <span class="font-bold text-emerald-300">PER-BUILDING INVENTORY ALLOCATION (x5 EACH)</span>
+                <span id="homeInvX5SummaryBadge" class="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-400/40 text-emerald-200 font-bold">47/47 AT x5</span>
+              </div>
+              <div id="homeInvX5Preview" class="text-[10px] mono text-slate-200 bg-slate-950/90 border border-slate-800 rounded-lg p-2 space-y-1"></div>
+              <div class="flex gap-1.5 text-[10px] mono font-bold">
+                <button id="homeDispatchInvX5Btn" type="button" class="flex-1 py-1.5 px-2 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/45 text-emerald-200">Dispatch x5 Crate to Node</button>
+                <button id="homeLockAllInvX5Btn" type="button" class="flex-1 py-1.5 px-2 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/45 text-cyan-200">Verify &amp; Lock All x5</button>
+              </div>
+            </div>
+<!-- ... existing code ... -->
+          <!-- NEW TAB: STUDIOS & INV x5 -->
+          <div id="os-panel-studios" class="os-panel hidden space-y-2.5">
+            <!-- Music Studios (MUS-STU-01 .. MUS-STU-04) -->
+            <div class="os-card rounded-xl p-2.5 space-y-2 border border-fuchsia-400/40">
+              <div class="flex items-center justify-between text-[11px] mono">
+                <span class="font-bold text-fuchsia-300">MUSIC PRODUCTION STUDIOS (MUS-STU-01..04)</span>
+                <button id="studioSnapMusicBtn" type="button" class="px-2 py-0.5 rounded bg-fuchsia-500/20 border border-fuchsia-400/45 text-fuchsia-200 font-bold text-[10px]">SNAP 3D</button>
+              </div>
+              <div class="grid grid-cols-3 gap-1.5 text-[10px] mono font-bold">
+                <button id="musRecordSessionBtn" type="button" class="py-1.5 px-1.5 rounded-lg bg-fuchsia-500/20 hover:bg-fuchsia-500/30 border border-fuchsia-400/45 text-fuchsia-200">🎵 Record Master</button>
+                <button id="musSynthChordBtn" type="button" class="py-1.5 px-1.5 rounded-lg bg-purple-500/20 hover:bg-purple-500/30 border border-purple-400/45 text-purple-200">🎹 Synth Cue</button>
+                <button id="musMixStemBtn" type="button" class="py-1.5 px-1.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/45 text-cyan-200">🎚 Stem Mix</button>
+              </div>
+              <div id="musicStudiosList" class="space-y-1.5 text-[10px] mono"></div>
+            </div>
+
+            <!-- Video & Cinema Studios (VID-STU-01 .. VID-STU-04) -->
+            <div class="os-card rounded-xl p-2.5 space-y-2 border border-sky-400/40">
+              <div class="flex items-center justify-between text-[11px] mono">
+                <span class="font-bold text-sky-300">VIDEO &amp; CINEMA STUDIOS (VID-STU-01..04)</span>
+                <button id="studioSnapVideoBtn" type="button" class="px-2 py-0.5 rounded bg-sky-500/20 border border-sky-400/45 text-sky-200 font-bold text-[10px]">SNAP 3D</button>
+              </div>
+              <div class="grid grid-cols-3 gap-1.5 text-[10px] mono font-bold">
+                <button id="vidShootReelBtn" type="button" class="py-1.5 px-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/45 text-sky-200">🎬 Shoot Reel</button>
+                <button id="vidColorGradeBtn" type="button" class="py-1.5 px-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/45 text-amber-200">🎨 HDR Grade</button>
+                <button id="vidSyncMasterBtn" type="button" class="py-1.5 px-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/45 text-emerald-200">📡 Sync A/V</button>
+              </div>
+              <div id="videoStudiosList" class="space-y-1.5 text-[10px] mono"></div>
+            </div>
+
+            <!-- Per-Building x5 Inventory Allocation Inspector (INV-X5-MATRIX) -->
+            <div class="os-card rounded-xl p-2.5 space-y-2 border border-emerald-400/45">
+              <div class="flex items-center justify-between text-[11px] mono">
+                <span class="font-bold text-emerald-300">INV-X5-MATRIX • x5 PER BUILDING</span>
+                <span id="invX5GlobalCountBadge" class="px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/45 text-emerald-200 font-bold text-[10px]">25u / BLDG</span>
+              </div>
+              <div class="flex items-center gap-1.5 text-[10px] mono">
+                <select id="invX5BuildingSelect" class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-cyan-200"></select>
+                <button id="invX5FocusBuildingBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/45 text-cyan-200 font-bold">FOCUS</button>
+              </div>
+              <div id="invX5BuildingDetailList" class="space-y-1 text-[10px] mono bg-slate-950/90 border border-slate-800 rounded-lg p-2"></div>
+              <div class="grid grid-cols-2 gap-1.5 text-[10px] mono font-bold">
+                <button id="invX5DispatchCrateBtn" type="button" class="py-1.5 px-2 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/45 text-emerald-200">Dispatch x5 to Building</button>
+                <button id="invX5VerifyAllBtn" type="button" class="py-1.5 px-2 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/45 text-amber-200">Verify &amp; Lock All (x5 Each)</button>
+              </div>
+              <div id="invX5RosterSummary" class="space-y-1 max-h-36 overflow-y-auto custom-scroll text-[10px] mono"></div>
+            </div>
+          </div>
+
+          <!-- TAB 2: 3D PIP -->
+<!-- ... existing code ... -->
+      const STORAGE_KEY = "quebec_world_v6_jupiter_music_video_studios_inv_x5_k2026244798_v1";
+
+      function fnv1a32Hex(str, seed = 0x811c9dc5) {
+// ... existing code ...
+      const IRON_FOUNDRY_POS = { x: -24, z: 8 };
+      const BLUEPRINT_BAY_POS = { x: -12, z: -8 };
+      const TECH_RACK_POS = { x: 14, z: -12 };
+
+      // 5 Standardized Inventory Slots Allocated at x5 Units Per Building
+      const BUILDING_INV_X5_CATEGORIES = [
+        { code: "INV-AVM", name: "Studio Monitors & A/V Rigs", qty: 5 },
+        { code: "INV-TVM", name: "Smart TV & Workstation Displays", qty: 5 },
+        { code: "INV-BPC", name: "Microgrid BESS & Power Cells", qty: 5 },
+        { code: "INV-IRP", name: "Full-Iron Drone & Utility Pods", qty: 5 },
+        { code: "INV-MDK", name: "Medical & Vitals Spa Kits", qty: 5 }
+      ];
+
+      function createInitialBuildingInventoryX5() {
+        const map = {};
+        JUPITER_NODES.forEach((n, idx) => {
+          map[n.id] = {
+            nodeId: n.id,
+            nodeName: n.name,
+            sector: n.sector,
+            verifiedX5: true,
+            dispatchesX5: 1 + (idx % 3),
+            items: BUILDING_INV_X5_CATEGORIES.map((cat) => ({
+              code: cat.code,
+              name: cat.name,
+              allocated: 5,
+              target: 5
+            }))
+          };
+        });
+        return map;
+      }
+
+      // 4 Music Production Studios (MUS-STU-01 .. MUS-STU-04)
+      function createInitialMusicStudios() {
+        return [
+          { id: "MUS-STU-01", name: "Jupiter Dolby Atmos Mastering Hall", x: 24, z: 18, bpm: 124, takes: 18, activeTrack: "Pretoria Dawn Atmos Master", status: "RECORDING_ATMOS" },
+          { id: "MUS-STU-02", name: "Amapiano & Synth Analog Lab", x: 30, z: 22, bpm: 115, takes: 24, activeTrack: "Subsea Pulse Rhodes Session", status: "LIVE_SYNTH" },
+          { id: "MUS-STU-03", name: "Orchestral Foley & Scoring Room", x: 22, z: 26, bpm: 96, takes: 12, activeTrack: "Grand Arena Anthem Score", status: "TRACKING_STRINGS" },
+          { id: "MUS-STU-04", name: "Vocal Booth & Spatial Stem Suite", x: 28, z: 14, bpm: 120, takes: 15, activeTrack: "K2026 Spatial Stem Pack", status: "MIXING_STEMS" }
+        ];
+      }
+
+      // 4 Video & Cinema Production Studios (VID-STU-01 .. VID-STU-04)
+      function createInitialVideoStudios() {
+        return [
+          { id: "VID-STU-01", name: "Jupiter LED Volume Soundstage", x: 38, z: 12, fps: 60, reels: 14, activeReel: "Jupiter AI Fleet Commercial", status: "LED_VOLUME_SHOOT" },
+          { id: "VID-STU-02", name: "Cinema Crane & Motion-Control Bay", x: 44, z: 16, fps: 120, reels: 9, activeReel: "Subsea Glass Tunnel Flythrough", status: "MOTION_RIG_ACTIVE" },
+          { id: "VID-STU-03", name: "8K HDR Color Grading & DI Suite", x: 36, z: 20, fps: 48, reels: 21, activeReel: "Resort Spa & Microgrid Pitch", status: "HDR_GRADING" },
+          { id: "VID-STU-04", name: "Live Broadcast & XR Virtual Stage", x: 42, z: 8, fps: 60, reels: 16, activeReel: "Founder OS Executive Keynote", status: "XR_BROADCAST_READY" }
+        ];
+      }
+
+      // Full-Iron Transport Blueprints (Planes, Boats, AI Cars -> Body, Parts, Engines)
+// ... existing code ...
+      const defaultOsState = {
+        schema: "quebec.world.v6.jupiter_music_video_studios_inv_x5",
+        version: "v6.0.0-demo1",
+        entityId: "K2026244798",
+        jurisdiction: "South Africa",
+        mode: "DEMO / PITCH SIMULATION",
+        policy: "DISABLED_NON_SETTLEMENT",
+        settlementRemoved: true,
+        activeOsTab: "home",
+        cameraPreset: "overview",
+        selectedNodeId: "SC-JUPITER-01",
+        selectedNpcId: "NPC-01",
+        selectedIronId: "IR-TRK-01",
+        selectedAiCarCode: "AICAR-01",
+        selectedTechBpId: "TECH-BP-TVMON",
+        selectedMusicStudioId: "MUS-STU-01",
+        selectedVideoStudioId: "VID-STU-01",
+        musicStudios: createInitialMusicStudios(),
+        videoStudios: createInitialVideoStudios(),
+        buildingInventoryX5: createInitialBuildingInventoryX5(),
+        voiceGender: "FEMALE",
+// ... existing code ...
+          if (!Array.isArray(osState.aiCars) || osState.aiCars.length !== 12) osState.aiCars = createInitialAiCars();
+          if (!Array.isArray(osState.techBlueprints) || osState.techBlueprints.length !== 7) osState.techBlueprints = createInitialTechBlueprints();
+          if (!Array.isArray(osState.musicStudios) || osState.musicStudios.length !== 4) osState.musicStudios = createInitialMusicStudios();
+          if (!Array.isArray(osState.videoStudios) || osState.videoStudios.length !== 4) osState.videoStudios = createInitialVideoStudios();
+          if (!osState.buildingInventoryX5 || Object.keys(osState.buildingInventoryX5).length !== 47) {
+            osState.buildingInventoryX5 = createInitialBuildingInventoryX5();
+          }
+          if (!Array.isArray(osState.ironFleet) || osState.ironFleet.length !== 4) osState.ironFleet = createInitialIronFleet();
+// ... existing code ...
+        ironFleetVisuals: [],
+        blueprintBayMeshes: [],
+        techRackMeshes: [],
+        musicStudioMeshes: [],
+        videoStudioMeshes: [],
+        forgeBeacon: null,
+// ... existing code ...
+        targetScene.add(rackGroup);
+      }
+
+      // Build 3D Music Production Studios (MUS-STU-01 .. MUS-STU-04) & Video Studios (VID-STU-01 .. VID-STU-04)
+      function buildMusicAndVideoStudios3D(targetScene, isMain) {
+        const musAcoustMat = new THREE.MeshStandardMaterial({ color: "#3b0764", metalness: 0.72, roughness: 0.32 });
+        const musWaveMat = new THREE.MeshBasicMaterial({ color: "#e879f9" });
+
+        osState.musicStudios.forEach((ms, idx) => {
+          const mg = new THREE.Group();
+          mg.position.set(ms.x, 0, ms.z);
+
+          const hall = new THREE.Mesh(new THREE.BoxGeometry(5.6, 3.8, 4.8), musAcoustMat);
+          hall.position.y = 1.9;
+          hall.userData = { musicStudioId: ms.id };
+          mg.add(hall);
+
+          const waveBar = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.32, 0.2), musWaveMat);
+          waveBar.position.set(0, 3.15, 2.46);
+          waveBar.userData = { musicStudioId: ms.id };
+          mg.add(waveBar);
+
+          const spire = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.18, 0.26, 2.2, 8),
+            new THREE.MeshBasicMaterial({ color: "#c084fc" })
+          );
+          spire.position.set(1.8, 4.8, -1.2);
+          spire.userData = { musicStudioId: ms.id };
+          mg.add(spire);
+
+          targetScene.add(mg);
+          if (isMain) threeCtx.musicStudioMeshes.push({ studioId: ms.id, mesh: mg, waveBar, idx });
+        });
+
+        const vidStageMat = new THREE.MeshStandardMaterial({ color: "#0c4a6e", metalness: 0.78, roughness: 0.28 });
+        const vidLedMat = new THREE.MeshBasicMaterial({ color: "#38bdf8" });
+
+        osState.videoStudios.forEach((vs, idx) => {
+          const vg = new THREE.Group();
+          vg.position.set(vs.x, 0, vs.z);
+
+          const stage = new THREE.Mesh(new THREE.BoxGeometry(6.2, 4.2, 5.2), vidStageMat);
+          stage.position.y = 2.1;
+          stage.userData = { videoStudioId: vs.id };
+          vg.add(stage);
+
+          const ledWall = new THREE.Mesh(new THREE.BoxGeometry(4.8, 1.5, 0.22), vidLedMat);
+          ledWall.position.set(0, 2.35, 2.66);
+          ledWall.userData = { videoStudioId: vs.id };
+          vg.add(ledWall);
+
+          const jibArm = new THREE.Mesh(
+            new THREE.BoxGeometry(0.24, 0.24, 3.6),
+            new THREE.MeshStandardMaterial({ color: "#e2e8f0", metalness: 0.85, roughness: 0.2 })
+          );
+          jibArm.position.set(0, 4.55, 0.4);
+          jibArm.userData = { videoStudioId: vs.id };
+          vg.add(jibArm);
+
+          targetScene.add(vg);
+          if (isMain) threeCtx.videoStudioMeshes.push({ studioId: vs.id, mesh: vg, ledWall, idx });
+        });
+      }
+
+      function buildJupiterWorld(targetScene, isMain) {
+// ... existing code ...
+        // 3D TECH-BP-MATRIX Hardware & Iron Enclosure Rack
+        buildTechBlueprintRack(targetScene, isMain);
+
+        // Dedicated 3D Music Studios & Video Production Studios
+        buildMusicAndVideoStudios3D(targetScene, isMain);
+
+        // 47 High-Rise Buildings with Glass Front Walls, Unlocked Doors, Smart TVs & Live Billboards
+// ... existing code ...
+        for (let i = 0; i < hits.length; i++) {
+          const ud = hits[i].object.userData || {};
+          if (ud.musicStudioId) {
+            const ms = osState.musicStudios.find((m) => m.id === ud.musicStudioId);
+            if (ms) {
+              osState.selectedMusicStudioId = ms.id;
+              synthAudio.playChime(523.25);
+              renderStudiosAndInventoryUI();
+              notifyOs(`${ms.id} (${ms.name}): ${ms.bpm} BPM • ${ms.takes} takes • ${ms.activeTrack}.`);
+              return;
+            }
+          }
+          if (ud.videoStudioId) {
+            const vs = osState.videoStudios.find((v) => v.id === ud.videoStudioId);
+            if (vs) {
+              osState.selectedVideoStudioId = vs.id;
+              synthAudio.playChime(659.25);
+              renderStudiosAndInventoryUI();
+              notifyOs(`${vs.id} (${vs.name}): ${vs.fps} FPS • ${vs.reels} reels • ${vs.activeReel}.`);
+              return;
+            }
+          }
+          if (ud.techBpId) {
+// ... existing code ...
+        const orb = threeCtx.mainOrbit;
+        if (preset === "overview") { orb.tx = 0; orb.tz = 0; orb.radius = 94; orb.pitch = 0.68; orb.yaw = 0.52; }
+        else if (preset === "music_studios") { orb.tx = 26; orb.tz = 20; orb.radius = 24; orb.pitch = 0.50; orb.yaw = 0.45; }
+        else if (preset === "video_studios") { orb.tx = 40; orb.tz = 14; orb.radius = 24; orb.pitch = 0.50; orb.yaw = 0.35; }
+        else if (preset === "iron_foundry") { orb.tx = IRON_FOUNDRY_POS.x; orb.tz = IRON_FOUNDRY_POS.z; orb.radius = 24; orb.pitch = 0.46; orb.yaw = 0.55; }
+// ... existing code ...
+      // Music Studios, Video Studios & x5 Per-Building Inventory Functions
+      function recordMusicSession() {
+        const ms = osState.musicStudios.find((m) => m.id === osState.selectedMusicStudioId) || osState.musicStudios[0];
+        ms.takes += 1;
+        ms.status = "MASTER_CAPTURED";
+        synthAudio.playChime(587.33);
+        setTimeout(() => synthAudio.playChime(880.0), 110);
+        renderStudiosAndInventoryUI();
+        saveOsState();
+        const msg = `${ms.id} (${ms.name}) captured Take #${ms.takes} at ${ms.bpm} BPM ("${ms.activeTrack}").`;
+        speakAnnouncement(`Recorded master take at ${ms.name}.`, osState.voiceGender);
+        pushAlert("MUSIC STUDIO", msg);
+        appendAudit("MUSIC_SESSION", msg);
+        notifyOs(msg);
+      }
+
+      function shootVideoReel() {
+        const vs = osState.videoStudios.find((v) => v.id === osState.selectedVideoStudioId) || osState.videoStudios[0];
+        vs.reels += 1;
+        vs.status = "REEL_CAPTURED";
+        synthAudio.playChime(659.25);
+        renderStudiosAndInventoryUI();
+        saveOsState();
+        const msg = `${vs.id} (${vs.name}) shot Reel #${vs.reels} at ${vs.fps} FPS ("${vs.activeReel}").`;
+        speakAnnouncement(`Shot cinema reel at ${vs.name}.`, osState.voiceGender);
+        pushAlert("VIDEO STUDIO", msg);
+        appendAudit("VIDEO_SHOOT", msg);
+        notifyOs(msg);
+      }
+
+      function syncAudioVideoMaster() {
+        const ms = osState.musicStudios.find((m) => m.id === osState.selectedMusicStudioId) || osState.musicStudios[0];
+        const vs = osState.videoStudios.find((v) => v.id === osState.selectedVideoStudioId) || osState.videoStudios[0];
+        ms.takes += 1;
+        vs.reels += 1;
+        synthAudio.playChime(783.99);
+        renderStudiosAndInventoryUI();
+        saveOsState();
+        const msg = `Synced A/V Master between ${ms.id} (${ms.activeTrack}) and ${vs.id} (${vs.activeReel}).`;
+        pushAlert("A/V SYNC", msg);
+        appendAudit("AV_MASTER_SYNC", msg);
+        notifyOs(msg);
+      }
+
+      function dispatchInventoryX5ToBuilding(nodeId = null) {
+        const targetId = nodeId || osState.selectedNodeId || "SC-JUPITER-01";
+        const rec = osState.buildingInventoryX5[targetId];
+        if (!rec) return;
+        rec.items.forEach((it) => { it.allocated = 5; it.target = 5; });
+        rec.verifiedX5 = true;
+        rec.dispatchesX5 += 1;
+        synthAudio.playChime(783.99);
+        renderStudiosAndInventoryUI();
+        saveOsState();
+        const msg = `Dispatched x5 inventory crate (5 units each across 5 categories = 25u) to ${targetId} (${rec.nodeName}).`;
+        pushAlert("INV x5", msg);
+        appendAudit("INV_X5_DISPATCH", msg);
+        notifyOs(msg);
+      }
+
+      function verifyAndLockAllBuildingsX5() {
+        let count = 0;
+        JUPITER_NODES.forEach((n) => {
+          const rec = osState.buildingInventoryX5[n.id] || {
+            nodeId: n.id,
+            nodeName: n.name,
+            sector: n.sector,
+            verifiedX5: true,
+            dispatchesX5: 1,
+            items: BUILDING_INV_X5_CATEGORIES.map((c) => ({ code: c.code, name: c.name, allocated: 5, target: 5 }))
+          };
+          rec.items.forEach((it) => { it.allocated = 5; it.target = 5; });
+          rec.verifiedX5 = true;
+          osState.buildingInventoryX5[n.id] = rec;
+          count += 1;
+        });
+        synthAudio.playForgePulse();
+        renderStudiosAndInventoryUI();
+        saveOsState();
+        const msg = `Verified & locked x5 per-category inventory (25 units/building) across all ${count} Jupiter buildings.`;
+        speakAnnouncement(`Verified x5 inventory allocation across all ${count} buildings.`, osState.voiceGender);
+        pushAlert("INV x5 LOCK", msg);
+        appendAudit("INV_X5_LOCK_ALL", msg);
+        notifyOs(msg);
+      }
+
+      function renderStudiosAndInventoryUI() {
+        const kpiEl = document.getElementById("execStudiosInvKpi");
+        if (kpiEl) kpiEl.textContent = "8 STUDIOS • 47x5 INV";
+
+        const homeStudiosEl = document.getElementById("homeStudiosCompactList");
+        if (homeStudiosEl) {
+          const activeMs = osState.musicStudios.find((m) => m.id === osState.selectedMusicStudioId) || osState.musicStudios[0];
+          const activeVs = osState.videoStudios.find((v) => v.id === osState.selectedVideoStudioId) || osState.videoStudios[0];
+          homeStudiosEl.innerHTML = `
+            <div class="flex items-center justify-between bg-slate-950/90 border border-slate-800 rounded-lg px-2 py-1">
+              <span class="truncate"><b class="text-fuchsia-300">🎵 ${activeMs.id}</b> ${activeMs.name}</span>
+              <span class="text-cyan-300 shrink-0">${activeMs.bpm}BPM • ${activeMs.takes}t</span>
+            </div>
+            <div class="flex items-center justify-between bg-slate-950/90 border border-slate-800 rounded-lg px-2 py-1">
+              <span class="truncate"><b class="text-sky-300">🎬 ${activeVs.id}</b> ${activeVs.name}</span>
+              <span class="text-emerald-300 shrink-0">${activeVs.fps}FPS • ${activeVs.reels}r</span>
+            </div>
+          `;
+        }
+
+        const selNodeId = osState.selectedNodeId || "SC-JUPITER-01";
+        const selRec = osState.buildingInventoryX5[selNodeId] || osState.buildingInventoryX5["SC-JUPITER-01"];
+        const homeInvPreview = document.getElementById("homeInvX5Preview");
+        if (homeInvPreview && selRec) {
+          homeInvPreview.innerHTML = `
+            <div class="flex items-center justify-between font-bold text-cyan-300">
+              <span>${selRec.nodeId} • ${selRec.nodeName}</span>
+              <span class="text-emerald-300">LOCKED x5 EACH (25u)</span>
+            </div>
+            <div class="text-[9.5px] text-slate-300">${selRec.items.map((it) => `${it.code}: x${it.allocated}`).join(" • ")}</div>
+          `;
+        }
+
+        const musList = document.getElementById("musicStudiosList");
+        if (musList) {
+          musList.innerHTML = osState.musicStudios.map((ms) => {
+            const active = ms.id === osState.selectedMusicStudioId;
+            return `
+              <div data-mus="${ms.id}" class="mus-studio-row cursor-pointer rounded-lg p-1.5 border ${active ? "bg-fuchsia-500/20 border-fuchsia-400 text-white" : "bg-slate-950/90 border-slate-800 text-slate-300 hover:bg-slate-900"}">
+                <div class="flex items-center justify-between">
+                  <span class="font-bold text-fuchsia-300">${ms.id} • ${ms.name}</span>
+                  <span class="text-cyan-300 font-bold shrink-0">${ms.bpm} BPM • ${ms.takes} takes</span>
+                </div>
+                <div class="text-[9px] text-slate-300 truncate">Session: ${ms.activeTrack} (${ms.status})</div>
+              </div>
+            `;
+          }).join("");
+          musList.querySelectorAll(".mus-studio-row").forEach((row) => {
+            row.addEventListener("click", () => {
+              osState.selectedMusicStudioId = row.getAttribute("data-mus");
+              renderStudiosAndInventoryUI();
+              saveOsState();
+            });
+          });
+        }
+
+        const vidList = document.getElementById("videoStudiosList");
+        if (vidList) {
+          vidList.innerHTML = osState.videoStudios.map((vs) => {
+            const active = vs.id === osState.selectedVideoStudioId;
+            return `
+              <div data-vid="${vs.id}" class="vid-studio-row cursor-pointer rounded-lg p-1.5 border ${active ? "bg-sky-500/20 border-sky-400 text-white" : "bg-slate-950/90 border-slate-800 text-slate-300 hover:bg-slate-900"}">
+                <div class="flex items-center justify-between">
+                  <span class="font-bold text-sky-300">${vs.id} • ${vs.name}</span>
+                  <span class="text-emerald-300 font-bold shrink-0">${vs.fps} FPS • ${vs.reels} reels</span>
+                </div>
+                <div class="text-[9px] text-slate-300 truncate">Reel: ${vs.activeReel} (${vs.status})</div>
+              </div>
+            `;
+          }).join("");
+          vidList.querySelectorAll(".vid-studio-row").forEach((row) => {
+            row.addEventListener("click", () => {
+              osState.selectedVideoStudioId = row.getAttribute("data-vid");
+              renderStudiosAndInventoryUI();
+              saveOsState();
+            });
+          });
+        }
+
+        const invSel = document.getElementById("invX5BuildingSelect");
+        if (invSel) {
+          if (invSel.options.length !== JUPITER_NODES.length) {
+            invSel.innerHTML = JUPITER_NODES.map((n) => `<option value="${n.id}">${n.id} • ${n.name} (x5)</option>`).join("");
+          }
+          invSel.value = selNodeId;
+        }
+
+        const invDetail = document.getElementById("invX5BuildingDetailList");
+        if (invDetail && selRec) {
+          invDetail.innerHTML = selRec.items.map((it) => `
+            <div class="flex items-center justify-between py-0.5 border-b border-slate-900 last:border-b-0">
+              <span class="text-slate-200 truncate"><b class="text-cyan-300">${it.code}</b> ${it.name}</span>
+              <span class="text-emerald-300 font-bold shrink-0">x${it.allocated} / ${it.target}</span>
+            </div>
+          `).join("");
+        }
+
+        const rosterEl = document.getElementById("invX5RosterSummary");
+        if (rosterEl) {
+          rosterEl.innerHTML = JUPITER_NODES.slice(0, 12).map((n) => {
+            const r = osState.buildingInventoryX5[n.id];
+            const totalU = r ? r.items.reduce((s, x) => s + x.allocated, 0) : 25;
+            return `
+              <div class="flex items-center justify-between bg-slate-950/90 border border-slate-800 rounded-lg px-2 py-1">
+                <span class="truncate"><b class="text-cyan-300">${n.id}</b> ${n.name}</span>
+                <span class="text-emerald-300 font-bold shrink-0">x5 ea (${totalU}u)</span>
+              </div>
+            `;
+          }).join("");
+        }
+      }
+
+      // High-R&D Full-Iron Manufacturing Suite Functions
+// ... existing code ...
+        document.getElementById("pause3dBtn").addEventListener("click", (e) => {
+          osState.paused3d = !osState.paused3d;
+          e.target.textContent = osState.paused3d ? "Resume 3D" : "Pause 3D";
+        });
+        document.getElementById("reset3dCamBtn").addEventListener("click", () => applyCameraPreset("overview"));
+
+        // Studios & x5 Inventory Buttons
+        document.getElementById("quickVerifyInvX5Btn").addEventListener("click", verifyAndLockAllBuildingsX5);
+        document.getElementById("homeOpenStudiosTabBtn").addEventListener("click", () => activateOsTab("studios"));
+        document.getElementById("homeRecordMusicBtn").addEventListener("click", recordMusicSession);
+        document.getElementById("homeShootVideoBtn").addEventListener("click", shootVideoReel);
+        document.getElementById("homeSyncAvBtn").addEventListener("click", syncAudioVideoMaster);
+        document.getElementById("homeDispatchInvX5Btn").addEventListener("click", () => dispatchInventoryX5ToBuilding(osState.selectedNodeId));
+        document.getElementById("homeLockAllInvX5Btn").addEventListener("click", verifyAndLockAllBuildingsX5);
+
+        document.getElementById("studioSnapMusicBtn").addEventListener("click", () => applyCameraPreset("music_studios"));
+        document.getElementById("studioSnapVideoBtn").addEventListener("click", () => applyCameraPreset("video_studios"));
+        document.getElementById("musRecordSessionBtn").addEventListener("click", recordMusicSession);
+        document.getElementById("musSynthChordBtn").addEventListener("click", () => {
+          synthAudio.playChime(523.25);
+          setTimeout(() => synthAudio.playChime(659.25), 90);
+          setTimeout(() => synthAudio.playChime(783.99), 180);
+          notifyOs("Played studio synth chord cue.");
+        });
+        document.getElementById("musMixStemBtn").addEventListener("click", recordMusicSession);
+        document.getElementById("vidShootReelBtn").addEventListener("click", shootVideoReel);
+        document.getElementById("vidColorGradeBtn").addEventListener("click", shootVideoReel);
+        document.getElementById("vidSyncMasterBtn").addEventListener("click", syncAudioVideoMaster);
+
+        const invSel = document.getElementById("invX5BuildingSelect");
+        invSel.addEventListener("change", (e) => {
+          selectNodeFocus(e.target.value, false);
+          renderStudiosAndInventoryUI();
+        });
+        document.getElementById("invX5FocusBuildingBtn").addEventListener("click", () => {
+          selectNodeFocus(invSel.value, true);
+        });
+        document.getElementById("invX5DispatchCrateBtn").addEventListener("click", () => {
+          dispatchInventoryX5ToBuilding(invSel.value);
+        });
+        document.getElementById("invX5VerifyAllBtn").addEventListener("click", verifyAndLockAllBuildingsX5);
+
+        // Transport Blueprint Allocation & Rollout Buttons
+// ... existing code ...
+          threeCtx.techRackMeshes.forEach((tr, idx) => {
+            if (tr.mesh) {
+              tr.mesh.position.y = tr.baseY + Math.sin(t * 2.1 + idx * 0.6) * 0.06;
+            }
+          });
+
+          threeCtx.musicStudioMeshes.forEach((mm) => {
+            if (mm.waveBar) {
+              mm.waveBar.scale.x = 0.85 + Math.abs(Math.sin(t * 4.2 + mm.idx)) * 0.25;
+            }
+          });
+
+          threeCtx.videoStudioMeshes.forEach((vm) => {
+            if (vm.ledWall && vm.ledWall.material) {
+              vm.ledWall.material.color.set((Math.floor(t * 3 + vm.idx) % 2 === 0) ? "#38bdf8" : "#22d3ee");
+            }
+          });
+
+          if (threeCtx.forgeBeacon) {
+// ... existing code ...
+        renderBlueprintsUI();
+        renderAiCarsUI();
+        renderTechBlueprintsUI();
+        renderStudiosAndInventoryUI();
+        renderIronFleetPanels();
+// ... existing code ...
