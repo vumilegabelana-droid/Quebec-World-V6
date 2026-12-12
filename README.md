@@ -6487,4 +6487,197 @@ export function createDriveMasterInboxConnector({
       return this.exportSnapshot({ format: "json" }).content;
     }
   };
+  
+}/**
+ * Live Keyboard & Touch Controls for Human Tool & Machine Operation
+ * Self-contained single-file module for Three.js / WebGL prototypes.
+ * Pairs with HumanCharacterRig & HumanToolInventory (or standalone fallback).
+ */
+
+class LiveHumanControls {
+  constructor(characterRig, options = {}) {
+    this.rig = characterRig;
+    this.toolCycle = options.toolCycle || ['jackhammer', 'weldTorch', 'blueprintPad', null];
+    this.machineCycle = options.machineCycle || ['excavator', 'crane', 'dumpTruck', 'bulldozer'];
+    this.toolIndex = 0;
+    this.machineIndex = 0;
+    this.autoUsePulse = false;
+    this.pulseAccumulator = 0;
+
+    this._buildTouchHUD();
+    this._bindKeyboard();
+    this._refreshHUD();
+  }
+
+  _buildTouchHUD() {
+    const existing = document.getElementById('qw-human-touch-controls');
+    if (existing) existing.remove();
+
+    this.hud = document.createElement('div');
+    this.hud.id = 'qw-human-touch-controls';
+    this.hud.style.cssText = `
+      position: fixed;
+      bottom: 14px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 10px;
+      padding: 10px 12px;
+      color: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 12px;
+      z-index: 200;
+      touch-action: manipulation;
+    `;
+
+    this.statusEl = document.createElement('div');
+    this.statusEl.style.cssText = 'font-weight: 600; color: #fbbf24; min-width: 190px;';
+
+    const btnGroup = document.createElement('div');
+    btnGroup.style.cssText = 'display: flex; flex-wrap: wrap; gap: 6px;';
+
+    const makeBtn = (label, bg, onPress) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = label;
+      btn.style.cssText = `
+        background: ${bg};
+        color: #ffffff;
+        border: none;
+        border-radius: 7px;
+        padding: 8px 11px;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        user-select: none;
+      `;
+      btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        onPress();
+        this._refreshHUD();
+      });
+      return btn;
+    };
+
+    this.switchToolBtn = makeBtn('Tool [Q]', '#2563eb', () => this.cycleHandTool());
+    this.useToolBtn = makeBtn('Use Tool [F]', '#16a34a', () => this.triggerUseTool(2.5));
+    this.boardBtn = makeBtn('Board/Exit [E]', '#d97706', () => this.toggleMachineBoard());
+    this.nextMachBtn = makeBtn('Machine [R]', '#7c3aed', () => this.cycleMachineType());
+
+    btnGroup.append(this.switchToolBtn, this.useToolBtn, this.boardBtn, this.nextMachBtn);
+    this.hud.append(this.statusEl, btnGroup);
+    document.body.appendChild(this.hud);
+  }
+
+  _bindKeyboard() {
+    this._onKeyDown = (event) => {
+      const key = event.key.toLowerCase();
+      if (key === 'q') {
+        this.cycleHandTool();
+        this._refreshHUD();
+      } else if (key === 'f') {
+        this.triggerUseTool(2.5);
+        this._refreshHUD();
+      } else if (key === 'e') {
+        this.toggleMachineBoard();
+        this._refreshHUD();
+      } else if (key === 'r') {
+        this.cycleMachineType();
+        this._refreshHUD();
+      }
+    };
+    window.addEventListener('keydown', this._onKeyDown);
+  }
+
+  cycleHandTool() {
+    if (!this.rig) return;
+    if (this.rig.operatingMachine) {
+      this.rig.exitMachine();
+    }
+    this.toolIndex = (this.toolIndex + 1) % this.toolCycle.length;
+    const nextTool = this.toolCycle[this.toolIndex];
+    if (nextTool) {
+      this.rig.equipHandTool(nextTool);
+    } else {
+      this.rig.unequipHandTool();
+    }
+  }
+
+  triggerUseTool(durationSec = 2.5) {
+    if (!this.rig) return;
+    if (!this.rig.equippedToolId) {
+      this.rig.equipHandTool('jackhammer');
+      const idx = this.toolCycle.indexOf('jackhammer');
+      if (idx !== -1) this.toolIndex = idx;
+    }
+    this.rig.useEquippedTool(durationSec);
+    this.autoUsePulse = true;
+    this.pulseAccumulator = durationSec;
+  }
+
+  cycleMachineType() {
+    this.machineIndex = (this.machineIndex + 1) % this.machineCycle.length;
+    if (this.rig && this.rig.operatingMachine) {
+      const nextType = this.machineCycle[this.machineIndex];
+      this.rig.boardMachine(nextType, { x: 2.0, z: 0 });
+    }
+  }
+
+  toggleMachineBoard() {
+    if (!this.rig) return;
+    if (this.rig.operatingMachine) {
+      this.rig.exitMachine();
+    } else {
+      const type = this.machineCycle[this.machineIndex];
+      this.rig.boardMachine(type, { x: 2.0, z: 0 });
+    }
+  }
+
+  _refreshHUD() {
+    if (!this.rig || !this.statusEl) return;
+    const machineType = this.rig.operatingMachine?.type;
+    const toolName = this.rig.equippedToolId || 'None';
+    const selectedMach = this.machineCycle[this.machineIndex];
+
+    if (machineType) {
+      this.statusEl.textContent = `🚜 Operating: ${machineType} | Speed x${this.rig.getActiveSpeedMultiplier().toFixed(1)}`;
+      this.boardBtn.textContent = 'Exit Machine [E]';
+    } else {
+      const activeFlag = this.rig.isUsingTool ? ' (ACTIVE)' : '';
+      this.statusEl.textContent = `🛠️ Tool: ${toolName}${activeFlag} | Next Mach: ${selectedMach}`;
+      this.boardBtn.textContent = `Board ${selectedMach} [E]`;
+    }
+  }
+
+  update(deltaTime) {
+    if (this.autoUsePulse) {
+      this.pulseAccumulator -= deltaTime;
+      if (this.pulseAccumulator <= 0) {
+        this.autoUsePulse = false;
+        this._refreshHUD();
+      }
+    }
+  }
+
+  destroy() {
+    window.removeEventListener('keydown', this._onKeyDown);
+    if (this.hud && this.hud.parentNode) {
+      this.hud.parentNode.removeChild(this.hud);
+    }
+  }
 }
+
+// --- USAGE EXAMPLE ---
+// const playerRig = new HumanCharacterRig(scene, { isPlayer: true, x: 0, y: 0, z: -2 });
+// const humanControls = new LiveHumanControls(playerRig);
+// // Inside animation loop:
+// // playerRig.update(deltaTime, moveSpeed);
+// // humanControls.update(deltaTime);
+
