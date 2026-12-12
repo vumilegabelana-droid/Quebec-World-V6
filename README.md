@@ -12273,3 +12273,80 @@ export function getPrototypeSummary(id) {
     }
   );
 }
+export const QUEBEC_PAY_CATEGORY_SCHEDULES = Object.freeze({
+  FOOD_MARKETPLACE_DELIVERY: {
+    label: "Food & Marketplace Delivery (Bolt / Uber Eats / Mr D)",
+    pctRate: 0.01,
+    fixedZar: 2.0,
+    smallOrderCapZar: 3.5,
+    maxFeeZar: null
+  },
+  FOOD_DIRECT_COURIER: {
+    label: "Direct Food Merchant + 3rd-Party Courier",
+    pctRate: 0.015,
+    fixedZar: 2.5,
+    smallOrderCapZar: null,
+    maxFeeZar: null
+  },
+  RETAIL_COMMERCE: {
+    label: "Retail, Fashion & Merchant Goods",
+    pctRate: 0.015,
+    fixedZar: 2.0,
+    smallOrderCapZar: null,
+    maxFeeZar: 35.0
+  },
+  B2B_INDUSTRIAL_GRID: {
+    label: "B2B, Commodity, Logistics & Microgrid Services",
+    pctRate: 0.0075,
+    fixedZar: 5.0,
+    smallOrderCapZar: null,
+    maxFeeZar: 250.0
+  },
+  RECURRING_SUBSCRIPTION: {
+    label: "Recurring Subscriptions & Memberships",
+    pctRate: 0.01,
+    fixedZar: 0.0,
+    smallOrderCapZar: null,
+    maxFeeZar: null
+  },
+  SANDBOX_DEMO_FREE: {
+    label: "Non-Settlement Demo / Schools Sandbox",
+    pctRate: 0.0,
+    fixedZar: 0.0,
+    smallOrderCapZar: null,
+    maxFeeZar: 0.0
+  }
+});
+
+function round2(n) {
+  return Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+}
+
+export function computeQuebecPayBusinessFee({
+  category = "FOOD_MARKETPLACE_DELIVERY",
+  amountZar = 175
+} = {}) {
+  const amt = Math.max(0, Number(amountZar) || 0);
+  const rule =
+    QUEBEC_PAY_CATEGORY_SCHEDULES[category] ||
+    QUEBEC_PAY_CATEGORY_SCHEDULES.FOOD_MARKETPLACE_DELIVERY;
+
+  let feeZar = round2(amt * rule.pctRate + rule.fixedZar);
+  if (amt < 120 && typeof rule.smallOrderCapZar === "number") {
+    feeZar = Math.min(feeZar, rule.smallOrderCapZar);
+  }
+  if (typeof rule.maxFeeZar === "number") {
+    feeZar = Math.min(feeZar, rule.maxFeeZar);
+  }
+
+  return {
+    category,
+    scheduleLabel: rule.label,
+    currency: "ZAR",
+    rail: "Standard Bank (ZAR)",
+    amountZar: round2(amt),
+    quebecPayFeeZar: feeZar,
+    DISABLED_NON_SETTLEMENT: true,
+    SETTLEMENT_REMOVED: true
+  };
+}
