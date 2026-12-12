@@ -12507,3 +12507,101 @@ Local Node.js Gateway (:8787) — "QUEBEC SUPERCOMPUTER GATEWAY"
         ├──► Chained FNV-1a (811c9dc5) Audit Ledger (verifiable event history)
         └──► WebSocket / SSE / JSON Feed ──► Quebec World V6 & Bank V6 Master Console
                                               (3D districts, microgrid, receipts, HUD)
+                                              import { fnv1a32 } from "./quebecBankUnifiedConnector.js";
+
+export class QuebecPayGateway {
+  constructor(connector, options = {}) {
+    this.connector = connector;
+    this.gatewayId = options.gatewayId || "QPAY-SBSA-GW-01";
+    this.gatewayName = "Quebec Pay";
+    this.licenseProvider = "Standard Bank";
+    this.caseReference = options.caseReference || "C-0030987139";
+    this.entityRef = options.entityRef || "K2026244798";
+    this.licensingDelegate = options.licensingDelegate || "junior.gcaba@gmail.com";
+
+    // Strict non-settlement guardrails inherited from Quebec Bank V6
+    this.disabledNonSettlement = true;
+    this.settlementRemoved = true;
+    this.liveSettlementEnabled = false;
+    this.licenseStatus = options.licenseStatus || "SANDBOX_GATEWAY_DESIGNATED";
+    this.routingLog = [];
+  }
+
+  _recordGatewayAudit(eventType, payload) {
+    if (this.connector && Array.isArray(this.connector.auditChain)) {
+      const prevHash =
+        this.connector.auditChain.length > 0
+          ? this.connector.auditChain[this.connector.auditChain.length - 1].hash
+          : "811c9dc5";
+      const seq = this.connector.auditChain.length + 1;
+      const digestInput = JSON.stringify({
+        seq,
+        entityRef: this.entityRef,
+        eventType,
+        prevHash,
+        payload
+      });
+      const hash = fnv1a32(digestInput, parseInt(prevHash, 16));
+      this.connector.auditChain.push({
+        seq,
+        entityRef: this.entityRef,
+        eventType,
+        prevHash,
+        hash,
+        payload
+      });
+    }
+  }
+
+  routeSimulatedPayment({
+    orderId,
+    buyerId,
+    merchantId,
+    amountQbc,
+    currency = "QBC",
+    channel = "IN_GAME_COMMERCE"
+  }) {
+    if (this.liveSettlementEnabled || !this.disabledNonSettlement || !this.settlementRemoved) {
+      throw new Error("Live settlement is prohibited in Quebec World V6 demo.");
+    }
+
+    const txRef = `QPAY-${String(this.routingLog.length + 1).padStart(4, "0")}`;
+    const record = {
+      txRef,
+      gatewayId: this.gatewayId,
+      gatewayName: this.gatewayName,
+      licenseProvider: this.licenseProvider,
+      caseReference: this.caseReference,
+      orderId: orderId || "SIM-ORDER",
+      buyerId,
+      merchantId,
+      amountQbc: Number(amountQbc || 0),
+      currency,
+      channel,
+      settlementState: "SIMULATED_ONLY_NO_SETTLEMENT",
+      disabledNonSettlement: this.disabledNonSettlement,
+      settlementRemoved: this.settlementRemoved,
+      timestamp: new Date().toISOString()
+    };
+
+    this.routingLog.push(record);
+    this._recordGatewayAudit("QUEBEC_PAY_GATEWAY_ROUTED", record);
+    return record;
+  }
+
+  getGatewayStatus() {
+    return {
+      gatewayName: this.gatewayName,
+      gatewayId: this.gatewayId,
+      licenseProvider: this.licenseProvider,
+      caseReference: this.caseReference,
+      entityRef: this.entityRef,
+      licensingDelegate: this.licensingDelegate,
+      licenseStatus: this.licenseStatus,
+      disabledNonSettlement: this.disabledNonSettlement,
+      settlementRemoved: this.settlementRemoved,
+      routedCount: this.routingLog.length,
+      lastRoute: this.routingLog[this.routingLog.length - 1] || null
+    };
+  }
+}
