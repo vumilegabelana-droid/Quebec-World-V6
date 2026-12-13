@@ -5027,6 +5027,86 @@ Inspect the repository `Quebec-World-V6` under manual-commit control (`MANUAL_ON
 
 3. **Report & Next Action Only:**
    - Output a concise pass/fail table listing every expected scene/file, its import status, and any broken reference—without auto-committing or altering `QBC_INTERNAL_DEMO` vs. `zar_commercial_separated` boundaries.
+
 );
+import fs from 'node:fs';
+import path from 'node:path';
+import { DEMO_GUARDRAILS } from '../src/demo-guardrails.mjs';
+import { FNV1A_GENESIS_HEX } from '../src/audit-chain.mjs';
+
+const EXPECTED_SCENES_AND_MODULES = [
+  { file: 'index.html', kind: 'portal-scene' },
+  { file: 'world-3d.html', kind: 'threejs-3d-scene' },
+  { file: 'founder-mobile.html', kind: 'telemetry-console-scene' },
+  { file: 'src/demo-guardrails.mjs', kind: 'guardrail-module' },
+  { file: 'src/audit-chain.mjs', kind: 'audit-module' },
+  { file: 'src/gateway-client.mjs', kind: 'client-module' },
+  { file: 'gateway/server.mjs', kind: 'gateway-service' }
+];
+
+const root = process.cwd();
+const results = [];
+let hasFailure = false;
+
+for (const entry of EXPECTED_SCENES_AND_MODULES) {
+  const fullPath = path.join(root, entry.file);
+  if (!fs.existsSync(fullPath)) {
+    hasFailure = true;
+    results.push({ file: entry.file, kind: entry.kind, status: 'MISSING', details: 'File not found on disk' });
+    continue;
+  }
+
+  const source = fs.readFileSync(fullPath, 'utf8');
+  const issues = [];
+
+  // Check relative import targets
+  const importRegex = /(?:import|from)\s+['"](\.[^'"]+)['"]/g;
+  let match;
+  while ((match = importRegex.exec(source)) !== null) {
+    const spec = match[1];
+    const resolved = path.resolve(path.dirname(fullPath), spec);
+    if (!fs.existsSync(resolved)) {
+      issues.push(`Broken import target: ${spec}`);
+    }
+  }
+
+  // Check Three.js pin in 3D scene if present
+  if (entry.file === 'world-3d.html' && source.includes('three') && !source.includes('three@0.170.0')) {
+    issues.push('Three.js import is not pinned to three@0.170.0');
+  }
+
+  if (issues.length > 0) {
+    hasFailure = true;
+    results.push({ file: entry.file, kind: entry.kind, status: 'FAIL', details: issues.join('; ') });
+  } else {
+    results.push({ file: entry.file, kind: entry.kind, status: 'PASS', details: 'Present & imports valid' });
+  }
+}
+
+const guardrailsOk =
+  DEMO_GUARDRAILS.operating_demo === true &&
+  DEMO_GUARDRAILS.live_release === false &&
+  DEMO_GUARDRAILS.DISABLED_NON_SETTLEMENT === true &&
+  DEMO_GUARDRAILS.SETTLEMENT_REMOVED === true &&
+  DEMO_GUARDRAILS.readOnlyVault === true &&
+  DEMO_GUARDRAILS.readOnlyBaseScene === true &&
+  FNV1A_GENESIS_HEX === '811c9dc5';
+
+if (!guardrailsOk) hasFailure = true;
+
+console.log(
+  JSON.stringify(
+    {
+      status: hasFailure ? 'FAIL' : 'PASS',
+      guardrailsOk,
+      genesis: FNV1A_GENESIS_HEX,
+      results
+    },
+    null,
+    2
+  )
+);
+
+if (hasFailure) process.exit(1);
 
 
