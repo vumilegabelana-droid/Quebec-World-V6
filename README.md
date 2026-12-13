@@ -10678,3 +10678,2122 @@ git commit -m "feat(v6): add multi-provider sign-in, progress sync & verificatio
   </script>
 </body>
 </html>
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quebec World V6 — Research Panel Viewer &amp; 3D Assembly Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            voidbg: '#060b16',
+            cardbg: '#0f172a',
+            cardalt: '#162036',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #060b16;
+      color: #f8fafc;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+    }
+    .font-mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+    .studio-grid {
+      background-image:
+        radial-gradient(circle at 15% 8%, rgba(56, 189, 248, 0.11), transparent 36%),
+        radial-gradient(circle at 86% 12%, rgba(16, 185, 129, 0.09), transparent 34%),
+        linear-gradient(to right, rgba(30, 41, 59, 0.25) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(30, 41, 59, 0.25) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+    }
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.75); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.3); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(56, 189, 248, 0.55); }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.42; transform: scale(0.84); }
+    }
+    .pulse-dot { animation: pulseDot 2s infinite ease-in-out; }
+    @media print {
+      body { background: #ffffff !important; color: #0f172a !important; }
+      .no-print { display: none !important; }
+      .print-sheet {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        border: 1px solid #cbd5e1 !important;
+        box-shadow: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="studio-grid min-h-screen text-slate-100 antialiased selection:bg-sky-400/30 selection:text-sky-200">
+  <div id="app" class="min-h-screen flex flex-col">
+
+    <!-- ===================================================================== -->
+    <!-- TOP COMMAND STATUS BAR                                                -->
+    <!-- ===================================================================== -->
+    <header class="no-print sticky top-0 z-30 border-b border-slate-800/90 bg-[#060b16]/92 backdrop-blur-xl">
+      <div class="max-w-[1680px] mx-auto px-3 sm:px-6 py-3 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-400/20 via-[#0f172a] to-emerald-400/20 border border-sky-400/40 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+              <polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2" />
+              <circle cx="12" cy="12" r="3" class="fill-emerald-400 text-emerald-400" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="text-sm sm:text-base font-extrabold tracking-wider text-white uppercase">
+                Quebec World V6 — Research Panel Viewer &amp; 3D Assembly Studio
+              </h1>
+              <span class="px-2 py-0.5 rounded-md text-[11px] font-mono font-bold bg-sky-400/15 text-sky-300 border border-sky-400/35">
+                ENTITY K2026244798
+              </span>
+              <span class="px-2 py-0.5 rounded-md text-[11px] font-mono font-bold bg-slate-800 text-slate-200 border border-slate-700">
+                v6.0.0-demo1
+              </span>
+            </div>
+            <p class="text-[11px] sm:text-xs text-slate-400 font-mono">
+              Quebec Institute &amp; Sky Tech Centre &bull; Learner &amp; Educator Kits &bull; 3D Megafactory, Farm &amp; 4-Vehicle Line &bull; BOM Receipts &bull; Learn From Scratch
+            </p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between sm:justify-end gap-2">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold bg-amber-500/10 text-amber-300 border border-amber-400/35">
+            <span class="w-2 h-2 rounded-full bg-amber-400 pulse-dot"></span>
+            DEMO MODE — NON-SETTLEMENT
+          </span>
+
+          <span class="px-2.5 py-1 rounded-xl text-[11px] font-mono bg-[#0f172a] text-sky-300 border border-slate-800">
+            GW 127.0.0.1:8787
+          </span>
+
+          <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#0f172a] border border-slate-800 font-mono text-xs">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 pulse-dot"></span>
+            <span id="live-clock" class="text-slate-100 font-semibold tabular-nums">--:--:-- SAST</span>
+          </div>
+
+          <button
+            id="reset-studio-btn"
+            type="button"
+            class="px-3 py-1.5 rounded-xl text-xs font-mono font-semibold bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 transition"
+          >
+            Reset Demo
+          </button>
+        </div>
+      </div>
+
+      <!-- Primary Workspace Navigation Bar -->
+      <div class="border-t border-slate-800/80 bg-[#080f1e]/90">
+        <div class="max-w-[1680px] mx-auto px-3 sm:px-6 py-2 flex items-center justify-between gap-3 overflow-x-auto">
+          <nav aria-label="Primary Studio Panels" class="flex items-center gap-1.5 shrink-0">
+            <button type="button" data-panel="overview" class="panel-nav-btn px-3 py-1.5 rounded-xl text-xs font-mono font-bold bg-sky-400 text-slate-950 transition">
+              All Panels (Unified)
+            </button>
+            <button type="button" data-panel="research" class="panel-nav-btn px-3 py-1.5 rounded-xl text-xs font-mono bg-[#0f172a] hover:bg-slate-800 text-slate-300 border border-slate-800 transition">
+              1. Research &amp; Modules
+            </button>
+            <button type="button" data-panel="materials" class="panel-nav-btn px-3 py-1.5 rounded-xl text-xs font-mono bg-[#0f172a] hover:bg-slate-800 text-slate-300 border border-slate-800 transition">
+              2. Learner &amp; Educator Material
+            </button>
+            <button type="button" data-panel="assembly3d" class="panel-nav-btn px-3 py-1.5 rounded-xl text-xs font-mono bg-[#0f172a] hover:bg-slate-800 text-slate-300 border border-slate-800 transition">
+              3. Live 3D Assembly
+            </button>
+            <button type="button" data-panel="receipts" class="panel-nav-btn px-3 py-1.5 rounded-xl text-xs font-mono bg-[#0f172a] hover:bg-slate-800 text-slate-300 border border-slate-800 transition">
+              4. Manufacturing Receipt
+            </button>
+            <button type="button" data-panel="scratch" class="panel-nav-btn px-3 py-1.5 rounded-xl text-xs font-mono bg-[#0f172a] hover:bg-slate-800 text-slate-300 border border-slate-800 transition">
+              5. Learn From Scratch
+            </button>
+          </nav>
+
+          <div id="studio-status-pill" class="hidden md:flex items-center gap-2 text-[11px] font-mono text-emerald-300 shrink-0">
+            <span>Ready &bull; Demo Non-Settlement</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Toast Notification Banner -->
+      <div id="toast-banner" class="hidden border-t border-sky-400/30 bg-sky-500/10 px-3 sm:px-6 py-2">
+        <div class="max-w-[1680px] mx-auto flex items-center justify-between gap-3 text-xs font-mono text-sky-200">
+          <span id="toast-banner-text"></span>
+          <button id="toast-close-btn" type="button" class="text-sky-300 hover:text-white px-1.5">&times;</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- MAIN WORKSPACE                                                        -->
+    <!-- ===================================================================== -->
+    <main class="flex-1 max-w-[1680px] w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-6">
+
+      <!-- TOP SUMMARY METRICS STRIP -->
+      <section aria-label="Studio Summary KPIs" class="no-print grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
+        <div class="rounded-2xl bg-[#0f172a]/95 border border-slate-800 p-4 shadow-lg">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <span class="text-[11px] font-mono uppercase tracking-wider text-slate-400">Research Grant Pool</span>
+            <span id="kpi-research-pct" class="px-2 py-0.5 rounded text-[10px] font-mono bg-sky-400/10 text-sky-300 border border-sky-400/25">100% ALLOC</span>
+          </div>
+          <p id="kpi-research-qbc" class="text-xl sm:text-2xl font-extrabold font-mono text-white tabular-nums">0 QbC</p>
+          <p id="kpi-research-zar" class="text-xs font-mono text-emerald-400 mt-0.5 tabular-nums">R 0 ZAR Demo Grant</p>
+        </div>
+
+        <div class="rounded-2xl bg-[#0f172a]/95 border border-slate-800 p-4 shadow-lg">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <span class="text-[11px] font-mono uppercase tracking-wider text-slate-400">Distribution Readiness</span>
+            <span class="px-2 py-0.5 rounded text-[10px] font-mono bg-emerald-400/10 text-emerald-300 border border-emerald-400/25">LEARNER + EDUCATOR</span>
+          </div>
+          <p id="kpi-checklist-progress" class="text-xl sm:text-2xl font-extrabold font-mono text-emerald-400 tabular-nums">0 / 0 Labs</p>
+          <p class="text-xs font-mono text-slate-400 mt-0.5">Printable packets &amp; rubrics synced</p>
+        </div>
+
+        <div class="rounded-2xl bg-[#0f172a]/95 border border-slate-800 p-4 shadow-lg">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <span class="text-[11px] font-mono uppercase tracking-wider text-slate-400">3D Assembly Line</span>
+            <span id="kpi-scene-badge" class="px-2 py-0.5 rounded text-[10px] font-mono bg-sky-400/10 text-sky-300 border border-sky-400/25">MEGAFACTORY</span>
+          </div>
+          <p id="kpi-avg-assembly" class="text-xl sm:text-2xl font-extrabold font-mono text-sky-300 tabular-nums">0% Complete</p>
+          <p id="kpi-4veh-status" class="text-xs font-mono text-slate-400 mt-0.5">4 Vehicles &bull; Megafactory &bull; Smart Farm</p>
+        </div>
+
+        <div class="rounded-2xl bg-[#0f172a]/95 border border-slate-800 p-4 shadow-lg">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <span class="text-[11px] font-mono uppercase tracking-wider text-slate-400">Receipts &amp; Scratch Path</span>
+            <span id="kpi-receipt-count" class="px-2 py-0.5 rounded text-[10px] font-mono bg-emerald-400/10 text-emerald-300 border border-emerald-400/25">0 RECEIPTS</span>
+          </div>
+          <p id="kpi-scratch-score" class="text-xl sm:text-2xl font-extrabold font-mono text-white tabular-nums">0 / 5 Steps</p>
+          <p id="kpi-latest-receipt" class="text-xs font-mono text-emerald-400 mt-0.5 truncate">Ready to issue BOM receipt</p>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- PANEL 1: RESEARCH ALLOCATION & MODULES                              -->
+      <!-- =================================================================== -->
+      <section id="section-research" aria-label="Research Allocation and Modules" class="studio-section no-print rounded-2xl bg-[#0f172a]/95 border border-slate-800 p-4 sm:p-5 space-y-4 shadow-xl">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 border-b border-slate-800 pb-3.5">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h2 class="text-sm sm:text-base font-extrabold uppercase tracking-wider text-white">
+                1. Research Allocation &amp; Modules
+              </h2>
+              <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-sky-400/10 text-sky-300 border border-sky-400/30">
+                QUEBEC INSTITUTE &amp; SKY TECH CENTRE
+              </span>
+            </div>
+            <p class="text-xs text-slate-400 mt-0.5">
+              Adjust research grant allocations across RD11–RD19, OceanSort AI-01, RiverGuard AI, Microgrid Battery 29, Smart TV Stereo &amp; Autonomous Assembly, or dispatch a Lv.10 research crew.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="research-dispatch-select" class="px-3 py-2 rounded-xl bg-[#060b16] border border-slate-700 text-xs font-mono text-white focus:outline-none focus:border-sky-400"></select>
+            <button
+              id="dispatch-research-crew-btn"
+              type="button"
+              class="px-4 py-2 rounded-xl text-xs font-mono font-extrabold bg-emerald-400 hover:bg-emerald-300 text-slate-950 transition shadow-[0_0_20px_rgba(16,185,129,0.28)]"
+            >
+              Dispatch Research Crew (Lv.10)
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+          <!-- Left 8 cols: Adjustable Research Modules -->
+          <div id="research-modules-grid" class="xl:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+
+          <!-- Right 4 cols: Allocation Summary & Research Dispatch Log -->
+          <div class="xl:col-span-4 rounded-xl bg-[#060b16]/95 border border-slate-800 p-4 flex flex-col justify-between gap-4">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+                <h3 class="text-xs font-mono font-bold uppercase tracking-wider text-sky-300">
+                  Grant Distribution Breakdown
+                </h3>
+                <span id="research-total-qbc-badge" class="text-xs font-mono font-bold text-emerald-400">0 QbC</span>
+              </div>
+              <div id="research-bars-list" class="space-y-2.5"></div>
+            </div>
+
+            <div class="space-y-2 border-t border-slate-800 pt-3">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-mono uppercase text-slate-400">Recent Research Crew Dispatches</span>
+                <span id="research-dispatch-count" class="text-[11px] font-mono text-sky-300">0 runs</span>
+              </div>
+              <div id="research-dispatch-log" class="max-h-44 overflow-y-auto space-y-1.5 pr-1"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- PANEL 2: LEARNER & EDUCATOR DISTRIBUTION MATERIAL                  -->
+      <!-- =================================================================== -->
+      <section id="section-materials" aria-label="Learner and Educator Distribution Material" class="studio-section no-print rounded-2xl bg-[#0f172a]/95 border border-slate-800 p-4 sm:p-5 space-y-4 shadow-xl">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 border-b border-slate-800 pb-3.5">
+          <div>
+            <h2 class="text-sm sm:text-base font-extrabold uppercase tracking-wider text-white">
+              2. Learner Distribution Material &amp; Educator Distribution Material
+            </h2>
+            <p class="text-xs text-slate-400 mt-0.5">
+              Structured study packets, interactive lab checklists, facilitator guides, rubrics, and printable/downloadable distribution kits.
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button
+              id="open-learner-kit-btn"
+              type="button"
+              class="px-3.5 py-2 rounded-xl text-xs font-mono font-bold bg-sky-400 hover:bg-sky-300 text-slate-950 transition"
+            >
+              Learner Kit Packet
+            </button>
+            <button
+              id="open-educator-kit-btn"
+              type="button"
+              class="px-3.5 py-2 rounded-xl text-xs font-mono font-bold bg-emerald-400 hover:bg-emerald-300 text-slate-950 transition"
+            >
+              Educator Kit Packet
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+          <!-- Left 6 cols: Learner Distribution Material -->
+          <div class="xl:col-span-6 rounded-xl bg-[#060b16]/90 border border-slate-800 p-4 space-y-3.5">
+            <div class="flex items-center justify-between">
+              <div>
+                <span class="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-sky-400/15 text-sky-300 border border-sky-400/30">
+                  LEARNER DISTRIBUTION MATERIAL
+                </span>
+                <h3 class="text-sm font-extrabold text-white mt-1.5">Field Packets &amp; Lab Worksheets</h3>
+              </div>
+              <span id="learner-done-badge" class="text-xs font-mono text-sky-300">0/4 checked</span>
+            </div>
+
+            <div id="learner-packets-list" class="space-y-2.5"></div>
+
+            <div class="border-t border-slate-800 pt-3 space-y-2">
+              <div class="text-[11px] font-mono uppercase tracking-wider text-slate-400">
+                Interactive Learner Study Checklist
+              </div>
+              <div id="learner-checklist" class="space-y-1.5"></div>
+            </div>
+          </div>
+
+          <!-- Right 6 cols: Educator Distribution Material -->
+          <div class="xl:col-span-6 rounded-xl bg-[#060b16]/90 border border-slate-800 p-4 space-y-3.5">
+            <div class="flex items-center justify-between">
+              <div>
+                <span class="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-400/15 text-emerald-300 border border-emerald-400/30">
+                  EDUCATOR DISTRIBUTION MATERIAL
+                </span>
+                <h3 class="text-sm font-extrabold text-white mt-1.5">Facilitator Guides, Rubrics &amp; Safety Briefs</h3>
+              </div>
+              <span class="text-[11px] font-mono text-emerald-400">COHORT READY</span>
+            </div>
+
+            <div id="educator-modules-list" class="space-y-2.5"></div>
+
+            <div class="border-t border-slate-800 pt-3 space-y-2">
+              <div class="text-[11px] font-mono uppercase tracking-wider text-slate-400">
+                Assessment Rubric &amp; Operating-Demo Guardrails
+              </div>
+              <div class="rounded-xl bg-[#0f172a] border border-slate-800 p-3 text-xs text-slate-300 space-y-1.5">
+                <div class="flex justify-between font-mono text-[11px]">
+                  <span class="text-sky-300">1. Assembly &amp; Telemetry Accuracy</span>
+                  <span class="text-emerald-400">35% Weight</span>
+                </div>
+                <div class="flex justify-between font-mono text-[11px]">
+                  <span class="text-sky-300">2. BOM &amp; Manufacturing Receipt Audit</span>
+                  <span class="text-emerald-400">35% Weight</span>
+                </div>
+                <div class="flex justify-between font-mono text-[11px]">
+                  <span class="text-sky-300">3. Non-Settlement Demo Governance</span>
+                  <span class="text-emerald-400">30% Weight</span>
+                </div>
+                <p class="text-[11px] text-amber-300/90 pt-1 font-mono">
+                  Facilitator Note: All QbC/ZAR figures in this studio run in DEMO MODE — NON-SETTLEMENT for educational &amp; simulation training.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- PANEL 3: CURRENT LIVE 3D ASSEMBLY VIEWPORT (MEGAFACTORY, FARM, 4 VEH) -->
+      <!-- =================================================================== -->
+      <section id="section-assembly3d" aria-label="Current Live 3D Assembly Viewport" class="studio-section no-print rounded-2xl bg-[#0f172a]/95 border border-slate-800 p-4 sm:p-5 space-y-4 shadow-xl">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 border-b border-slate-800 pb-3.5">
+          <div>
+            <h2 class="text-sm sm:text-base font-extrabold uppercase tracking-wider text-white">
+              3. Current Live 3D Assembly Viewport — Megafactory, Smart Farm &amp; 4-Vehicle Line
+            </h2>
+            <p class="text-xs text-slate-400 mt-0.5">
+              Drag to orbit camera, switch between live 3D scenes, adjust assembly speed, or inspect each of the 4 vehicles in production.
+            </p>
+          </div>
+
+          <!-- Scene Switcher & Motion Controls -->
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" data-scene="megafactory" class="scene-switch-btn px-3 py-1.5 rounded-xl text-xs font-mono font-bold bg-sky-400 text-slate-950 transition">
+              Megafactory Assembly
+            </button>
+            <button type="button" data-scene="farm" class="scene-switch-btn px-3 py-1.5 rounded-xl text-xs font-mono bg-[#060b16] hover:bg-slate-800 text-slate-300 border border-slate-800 transition">
+              Smart Farm Assembly
+            </button>
+            <button type="button" data-scene="vehicles4" class="scene-switch-btn px-3 py-1.5 rounded-xl text-xs font-mono bg-[#060b16] hover:bg-slate-800 text-slate-300 border border-slate-800 transition">
+              4-Vehicle Assembly Line
+            </button>
+
+            <button
+              id="toggle-3d-anim-btn"
+              type="button"
+              class="px-3 py-1.5 rounded-xl text-xs font-mono font-semibold bg-emerald-400/15 hover:bg-emerald-400/25 text-emerald-300 border border-emerald-400/35 transition"
+            >
+              Pause Motion
+            </button>
+
+            <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#060b16] border border-slate-800 text-xs font-mono">
+              <label for="assembly-speed-range" class="text-slate-400">Speed:</label>
+              <input id="assembly-speed-range" type="range" min="0.2" max="3" step="0.1" value="1.0" class="w-16 accent-sky-400 cursor-pointer" />
+              <span id="assembly-speed-val" class="text-sky-300 font-bold tabular-nums">1.0x</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+          <!-- Left 8 cols: Live 3D Canvas Container -->
+          <div class="xl:col-span-8 space-y-3">
+            <div class="relative h-[360px] sm:h-[430px] w-full rounded-2xl overflow-hidden border border-slate-800 bg-[#060b16]">
+              <div id="three-canvas-host" class="w-full h-full"></div>
+              <canvas id="fallback-2d-canvas" class="hidden w-full h-full"></canvas>
+
+              <!-- Top-left HUD overlay -->
+              <div class="pointer-events-none absolute top-3 left-3 flex flex-wrap items-center gap-2">
+                <span id="hud-scene-title" class="px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-[#060b16]/85 text-sky-300 border border-sky-400/35 backdrop-blur">
+                  SCENE: MEGAFACTORY ASSEMBLY
+                </span>
+                <span id="hud-renderer-mode" class="px-2.5 py-1 rounded-lg text-[11px] font-mono bg-[#060b16]/85 text-emerald-300 border border-slate-700 backdrop-blur">
+                  Three.js WebGL
+                </span>
+              </div>
+
+              <!-- Bottom-left HUD telemetry -->
+              <div class="pointer-events-none absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono bg-[#060b16]/85 border border-slate-800/90 rounded-xl px-3 py-2 backdrop-blur">
+                <span id="hud-station-readout" class="text-slate-200">Station 01–04 Active &bull; Drag canvas to orbit</span>
+                <span id="hud-cycle-readout" class="text-emerald-400 tabular-nums">Cycle Completion: 78%</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right 4 cols: Scene Telemetry & 4-Vehicle Bay Controls -->
+          <div class="xl:col-span-4 rounded-xl bg-[#060b16]/95 border border-slate-800 p-4 flex flex-col justify-between gap-3">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+                <h3 class="text-xs font-mono font-bold uppercase tracking-wider text-sky-300">
+                  4-Vehicle Line &amp; Bay Controls
+                </h3>
+                <span class="text-[10px] font-mono text-emerald-400">4 BAYS LIVE</span>
+              </div>
+
+              <div id="vehicles-4-list" class="space-y-2 max-h-[310px] overflow-y-auto pr-1"></div>
+            </div>
+
+            <button
+              id="issue-receipt-from-3d-btn"
+              type="button"
+              class="w-full py-2.5 px-4 rounded-xl text-xs font-mono font-extrabold bg-sky-400 hover:bg-sky-300 text-slate-950 transition"
+            >
+              Generate Manufacturing Receipt for Active Selection
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- PANEL 4: MANUFACTURING RECEIPT GENERATOR & LEDGER                   -->
+      <!-- =================================================================== -->
+      <section id="section-receipts" aria-label="Manufacturing Receipt Generator and Ledger" class="studio-section rounded-2xl bg-[#0f172a]/95 border border-slate-800 p-4 sm:p-5 space-y-4 shadow-xl">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 border-b border-slate-800 pb-3.5 no-print">
+          <div>
+            <h2 class="text-sm sm:text-base font-extrabold uppercase tracking-wider text-white">
+              4. Manufacturing Receipt Generator &amp; Ledger
+            </h2>
+            <p class="text-xs text-slate-400 mt-0.5">
+              Issue itemized BOM manufacturing receipts for Megafactory, Smart Farm, or any of the 4 Vehicles—logged under Entity K2026244798 (Demo Non-Settlement).
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="receipt-target-select" class="px-3 py-2 rounded-xl bg-[#060b16] border border-slate-700 text-xs font-mono text-white focus:outline-none focus:border-sky-400">
+              <option value="megafactory">Megafactory — Core Robotics &amp; Chassis Line</option>
+              <option value="farm">Smart Farm — Automated Hydroponic &amp; Harvest Bay</option>
+              <option value="veh-1">Vehicle 01 — Jozi EV Rover</option>
+              <option value="veh-2">Vehicle 02 — Sky Transport Shuttle</option>
+              <option value="veh-3">Vehicle 03 — Hydro-Agri Hauler</option>
+              <option value="veh-4">Vehicle 04 — Subterranean TBM Carrier</option>
+            </select>
+            <button
+              id="generate-receipt-btn"
+              type="button"
+              class="px-4 py-2 rounded-xl text-xs font-mono font-extrabold bg-emerald-400 hover:bg-emerald-300 text-slate-950 transition"
+            >
+              + Issue Receipt
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+          <!-- Left 7 cols: Active Printable Receipt Sheet -->
+          <div class="xl:col-span-7 print-sheet rounded-xl bg-[#060b16] border border-slate-800 p-4 sm:p-5 space-y-4">
+            <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-800 pb-3">
+              <div>
+                <div class="text-[10px] font-mono uppercase tracking-wider text-sky-400">
+                  QUEBEC WORLD V6 &bull; MANUFACTURING RECEIPT (DEMO — NON-SETTLEMENT)
+                </div>
+                <h3 id="rcpt-title" class="text-base sm:text-lg font-extrabold text-white mt-0.5">
+                  Jozi EV Rover Assembly Receipt
+                </h3>
+                <p id="rcpt-meta" class="text-[11px] font-mono text-slate-400 mt-0.5">
+                  ID: QWC-MFG-8001 &bull; Entity K2026244798 &bull; SAST
+                </p>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg text-[10px] font-mono font-bold bg-emerald-400/15 text-emerald-300 border border-emerald-400/30">
+                QBK-V6 ASSET LOGGED
+              </span>
+            </div>
+
+            <div class="overflow-x-auto rounded-lg border border-slate-800">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead class="bg-[#0f172a] text-[10px] font-mono uppercase text-slate-400 border-b border-slate-800">
+                  <tr>
+                    <th class="py-2 px-3">BOM Line Item</th>
+                    <th class="py-2 px-2 text-right">Qty</th>
+                    <th class="py-2 px-2 text-right">Unit QbC</th>
+                    <th class="py-2 px-3 text-right">Subtotal QbC</th>
+                  </tr>
+                </thead>
+                <tbody id="rcpt-bom-tbody" class="divide-y divide-slate-800/70 font-mono"></tbody>
+              </table>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs font-mono">
+              <div class="p-3 rounded-xl bg-[#0f172a] border border-slate-800">
+                <div class="text-[10px] text-slate-400">Robotics / Labor Hrs</div>
+                <div id="rcpt-labor-hrs" class="text-sm font-bold text-sky-300 mt-0.5">18.5 hrs</div>
+              </div>
+              <div class="p-3 rounded-xl bg-[#0f172a] border border-slate-800">
+                <div class="text-[10px] text-slate-400">Total QbC (Demo)</div>
+                <div id="rcpt-total-qbc" class="text-sm font-bold text-emerald-400 mt-0.5">0 QbC</div>
+              </div>
+              <div class="p-3 rounded-xl bg-[#0f172a] border border-slate-800">
+                <div class="text-[10px] text-slate-400">Ref ZAR (Non-Settlement)</div>
+                <div id="rcpt-total-zar" class="text-sm font-bold text-white mt-0.5">R 0</div>
+              </div>
+            </div>
+
+            <div class="no-print flex flex-wrap items-center justify-between gap-2 pt-1">
+              <span id="rcpt-action-feedback" class="text-xs font-mono text-sky-300"></span>
+              <div class="flex flex-wrap items-center gap-2">
+                <button id="copy-receipt-btn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-mono font-semibold bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 transition">
+                  Copy Receipt
+                </button>
+                <button id="download-receipt-btn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-mono font-semibold bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 transition">
+                  Download .TXT
+                </button>
+                <button id="print-receipt-btn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-mono font-bold bg-sky-400 hover:bg-sky-300 text-slate-950 transition">
+                  Print Receipt
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right 5 cols: Issued Manufacturing Receipts History -->
+          <div class="xl:col-span-5 no-print rounded-xl bg-[#060b16]/90 border border-slate-800 p-4 space-y-2.5">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+              <h3 class="text-xs font-mono font-bold uppercase tracking-wider text-sky-300">
+                Issued Receipts Ledger
+              </h3>
+              <span id="receipts-history-count" class="text-xs font-mono text-emerald-400">0 issued</span>
+            </div>
+            <div id="receipts-history-list" class="space-y-2 max-h-[390px] overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- PANEL 5: LEARN FROM SCRATCH INTERACTIVE VIEWER                      -->
+      <!-- =================================================================== -->
+      <section id="section-scratch" aria-label="Learn From Scratch Interactive Viewer" class="studio-section no-print rounded-2xl bg-[#0f172a]/95 border border-slate-800 p-4 sm:p-5 space-y-4 shadow-xl">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 border-b border-slate-800 pb-3.5">
+          <div>
+            <h2 class="text-sm sm:text-base font-extrabold uppercase tracking-wider text-white">
+              5. Learn From Scratch Interactive Viewer
+            </h2>
+            <p class="text-xs text-slate-400 mt-0.5">
+              Start from zero with five guided steps, mini knowledge checks, and instant jumps to the live 3D or receipt workspace.
+            </p>
+          </div>
+          <span id="scratch-completion-pill" class="px-3 py-1 rounded-full text-xs font-mono font-bold bg-sky-400/15 text-sky-300 border border-sky-400/35 self-start md:self-auto">
+            0 / 5 Steps Completed
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+          <!-- Left 4 cols: Step Selector -->
+          <div id="scratch-steps-nav" class="xl:col-span-4 space-y-2"></div>
+
+          <!-- Right 8 cols: Active Lesson & Mini Check -->
+          <div id="scratch-lesson-card" class="xl:col-span-8 rounded-xl bg-[#060b16] border border-slate-800 p-4 sm:p-5 space-y-4"></div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="no-print border-t border-slate-800/90 bg-[#060b16]/95 mt-6">
+      <div class="max-w-[1680px] mx-auto px-3 sm:px-6 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs font-mono text-slate-400">
+        <div>
+          QUEBEC WORLD V6 &bull; ENTITY <span class="text-slate-200">K2026244798</span> &bull; <span class="text-amber-300">DEMO MODE — NON-SETTLEMENT</span>
+        </div>
+        <div>
+          Build <span class="text-sky-400">v6.0.0-demo1</span> &bull; Gateway <span class="text-emerald-400">127.0.0.1:8787</span>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- DISTRIBUTION PACKET MODAL (LEARNER / EDUCATOR) -->
+  <div id="packet-modal" class="no-print fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="packet-modal-title">
+    <div class="w-full max-w-2xl rounded-2xl bg-[#0f172a] border border-slate-700 p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div>
+          <span id="packet-modal-tag" class="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-sky-400/15 text-sky-300 border border-sky-400/30">PACKET</span>
+          <h3 id="packet-modal-title" class="text-base font-extrabold text-white mt-1">Distribution Packet</h3>
+        </div>
+        <button id="close-packet-modal-btn" type="button" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">&times;</button>
+      </div>
+      <pre id="packet-modal-body" class="max-h-80 overflow-auto p-3.5 rounded-xl bg-[#060b16] border border-slate-800 text-xs font-mono text-slate-200 whitespace-pre-wrap leading-relaxed"></pre>
+      <div class="flex items-center justify-between gap-2">
+        <span id="packet-modal-status" class="text-xs font-mono text-emerald-400"></span>
+        <div class="flex items-center gap-2">
+          <button id="download-packet-btn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-mono font-bold bg-sky-400 hover:bg-sky-300 text-slate-950 transition">
+            Download Packet
+          </button>
+          <button id="close-packet-modal-done" type="button" class="px-3.5 py-2 rounded-xl text-xs font-mono bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'quebec_world_v6_research_3d_studio_v1';
+      const ZAR_RATE = 18.4;
+
+      // =====================================================================
+      // CATALOG DATA: RESEARCH MODULES, LEARNER/EDUCATOR KITS, 4 VEHICLES,
+      // BOM TEMPLATES & LEARN FROM SCRATCH STEPS
+      // =====================================================================
+      const INITIAL_RESEARCH_MODULES = [
+        {
+          id: 'rd11-19',
+          code: 'QW-V6-RD11..19',
+          name: 'Quebec Institute R&D (RD11–RD19)',
+          lead: 'Dr. T. Mokoena',
+          trl: 'TRL 7',
+          allocationQbc: 140000,
+          progress: 78,
+          milestone: 'Autonomous robotics & sky-tech flight telemetry validation',
+        },
+        {
+          id: 'oceansort',
+          code: 'OCN-AI-01',
+          name: 'OceanSort AI-01 Marine Array',
+          lead: 'C. Naidoo',
+          trl: 'TRL 7',
+          allocationQbc: 95000,
+          progress: 72,
+          milestone: 'Coastal & island debris sorting vision pipeline',
+        },
+        {
+          id: 'riverguard',
+          code: 'RVR-GRD-AI',
+          name: 'RiverGuard AI Basin Sentinel',
+          lead: 'L. Dlamini',
+          trl: 'TRL 6',
+          allocationQbc: 75000,
+          progress: 66,
+          milestone: 'Basin water-level & sediment anomaly alert nodes',
+        },
+        {
+          id: 'battery29',
+          code: 'MGRD-BAT-29',
+          name: 'Microgrid Battery 29 Storage',
+          lead: 'S. van der Merwe',
+          trl: 'TRL 8',
+          allocationQbc: 110000,
+          progress: 86,
+          milestone: 'High-cycle peak load shaving & island microgrid sync',
+        },
+        {
+          id: 'smart-tv-stereo',
+          code: 'STV-MTS-V6',
+          name: 'Smart TV & Multi-Transport Stereo',
+          lead: 'K. Pillay',
+          trl: 'TRL 7',
+          allocationQbc: 65000,
+          progress: 74,
+          milestone: 'Spatial audio & multi-transport display bridge',
+        },
+        {
+          id: 'auto-assembly',
+          code: 'SKY-AUTO-ASM',
+          name: 'Sky Tech Autonomous Assembly',
+          lead: 'R. Botha',
+          trl: 'TRL 7',
+          allocationQbc: 115000,
+          progress: 80,
+          milestone: 'Synchronized multi-arm chassis & 4-vehicle bay orchestration',
+        },
+      ];
+
+      const LEARNER_PACKETS = [
+        {
+          id: 'LP-01',
+          title: 'Packet L1: Reading 3D Assembly Bays & Telemetry',
+          level: 'Foundation',
+          summary: 'Learn how robotic stations, conveyors, and farm/vehicle bays map to live progress states.',
+        },
+        {
+          id: 'LP-02',
+          title: 'Packet L2: Bill of Materials (BOM) to Receipt Math',
+          level: 'Applied',
+          summary: 'Trace part quantities, QbC unit values, labor hours, and non-settlement ZAR reference totals.',
+        },
+        {
+          id: 'LP-03',
+          title: 'Packet L3: Research Grants & Module Milestones',
+          level: 'Systems',
+          summary: 'Inspect how grant allocations shift priority across RD11–RD19, OceanSort, RiverGuard, and Battery 29.',
+        },
+      ];
+
+      const LEARNER_CHECKLIST_ITEMS = [
+        { id: 'chk-1', text: 'Switch between Megafactory, Smart Farm, and 4-Vehicle Line in 3D view' },
+        { id: 'chk-2', text: 'Adjust a research module grant slider and dispatch a Lv.10 research crew' },
+        { id: 'chk-3', text: 'Update a vehicle assembly stage and observe completion percentage change' },
+        { id: 'chk-4', text: 'Generate and copy/download a BOM Manufacturing Receipt' },
+      ];
+
+      const EDUCATOR_MODULES = [
+        {
+          id: 'EM-01',
+          title: 'Facilitator Guide: 60-Min Studio Walkthrough',
+          duration: '60 mins',
+          focus: 'Guided lab sequence from Learn From Scratch through 3D inspection and receipt auditing.',
+        },
+        {
+          id: 'EM-02',
+          title: 'Lesson Plan: Applied Systems & Resource Trade-Offs',
+          duration: '90 mins',
+          focus: 'Comparing grant allocations, crew dispatches, and BOM cost drivers across 4 vehicle types.',
+        },
+        {
+          id: 'EM-03',
+          title: 'Safety & Demo Governance Brief (K2026244798)',
+          duration: '20 mins',
+          focus: 'Enforcing DEMO MODE — NON-SETTLEMENT rules and local gateway (127.0.0.1:8787) boundaries.',
+        },
+      ];
+
+      const INITIAL_VEHICLES = [
+        {
+          id: 'veh-1',
+          name: '1. Jozi EV Rover',
+          code: 'VEH-JZI-01',
+          stage: 'Drivetrain & Pack Integration',
+          progress: 82,
+          color: '#38bdf8',
+          laborHrs: 18.5,
+          bom: [
+            { item: 'Dual-Motor EV Drivetrain Module', qty: 1, unitQbc: 6400 },
+            { item: 'Solid-State Cell Pack (96 kWh)', qty: 2, unitQbc: 4200 },
+            { item: 'Urban LIDAR & Chassis Frame', qty: 1, unitQbc: 3800 },
+          ],
+        },
+        {
+          id: 'veh-2',
+          name: '2. Sky Transport Shuttle',
+          code: 'VEH-SKY-02',
+          stage: 'Avionics & Lift Rotor Calibration',
+          progress: 68,
+          color: '#10b981',
+          laborHrs: 26.0,
+          bom: [
+            { item: 'Tilt-Rotor Lift Pod Assembly', qty: 4, unitQbc: 5500 },
+            { item: 'Composite Airframe Shell', qty: 1, unitQbc: 9200 },
+            { item: 'Flight Telemetry & Stereo Bus', qty: 1, unitQbc: 4600 },
+          ],
+        },
+        {
+          id: 'veh-3',
+          name: '3. Hydro-Agri Hauler',
+          code: 'VEH-AGRI-03',
+          stage: 'Harvest Bed & Nutrient Tank Fit',
+          progress: 75,
+          color: '#f59e0b',
+          laborHrs: 16.0,
+          bom: [
+            { item: 'Modular Harvest Hopper Bay', qty: 1, unitQbc: 4900 },
+            { item: 'Precision Irrigation Pump Rig', qty: 2, unitQbc: 1850 },
+            { item: 'All-Terrain Suspension Bogie', qty: 2, unitQbc: 2700 },
+          ],
+        },
+        {
+          id: 'veh-4',
+          name: '4. Subterranean TBM Carrier',
+          code: 'VEH-TBM-04',
+          stage: 'Cutterhead & Conveyor Alignment',
+          progress: 61,
+          color: '#a78bfa',
+          laborHrs: 34.0,
+          bom: [
+            { item: 'Micro-Cutterhead Drive Ring', qty: 1, unitQbc: 12500 },
+            { item: 'Hydraulic Thrust Jack Array', qty: 6, unitQbc: 2400 },
+            { item: 'Muck Conveyor & Liner Seal Kit', qty: 1, unitQbc: 5800 },
+          ],
+        },
+      ];
+
+      const SCENE_BOM_TEMPLATES = {
+        megafactory: {
+          title: 'Megafactory Assembly Line Receipt',
+          stationCode: 'MEGA-ASM-LINE-01',
+          laborHrs: 28.0,
+          bom: [
+            { item: '6-Axis Robotic Welding & Assembly Arm', qty: 4, unitQbc: 7200 },
+            { item: 'High-Speed Conveyor & Optical Gate', qty: 2, unitQbc: 3600 },
+            { item: 'Microgrid Battery 29 Buffer Rack', qty: 1, unitQbc: 8500 },
+          ],
+        },
+        farm: {
+          title: 'Smart Farm Assembly & Hydroponic Bay Receipt',
+          stationCode: 'FARM-HYDRO-BAY-02',
+          laborHrs: 14.5,
+          bom: [
+            { item: 'Automated Vertical Hydroponic Pod', qty: 6, unitQbc: 2300 },
+            { item: 'Solar-Smart Irrigation Controller', qty: 3, unitQbc: 1650 },
+            { item: 'RiverGuard / Crop Sensor Node', qty: 4, unitQbc: 950 },
+          ],
+        },
+      };
+
+      const SCRATCH_STEPS = [
+        {
+          id: 1,
+          title: 'Step 1: Quebec World V6 & Demo Mode',
+          subtitle: 'Entity K2026244798, v6.0.0-demo1, local gateway 127.0.0.1:8787',
+          explanation:
+            'Quebec World V6 runs under Entity K2026244798 in DEMO MODE — NON-SETTLEMENT. Every credit (QbC) or Rand (ZAR) figure shown in this studio is a simulation figure for research, learning, and workflow testing—never real-world financial settlement.',
+          takeaway: 'Always verify the DEMO MODE — NON-SETTLEMENT badge and Entity K2026244798 when reviewing figures or exporting receipts.',
+          question: 'What does DEMO MODE — NON-SETTLEMENT mean for QbC and ZAR values in this studio?',
+          options: [
+            'They are simulated demo/training figures with no real-world financial settlement.',
+            'They automatically wire live bank funds over the internet.',
+            'They disable all 3D and research controls.',
+          ],
+          correctIndex: 0,
+          jumpPanel: 'research',
+          jumpLabel: 'Explore Research Modules',
+        },
+        {
+          id: 2,
+          title: 'Step 2: Reading 3D Scenes & Assembly Stages',
+          subtitle: 'Megafactory, Smart Farm & 4-Vehicle Line in live 3D',
+          explanation:
+            'In the Live 3D Assembly Viewport, you can switch between the Megafactory line, the Smart Farm assembly bay, and the 4-Vehicle Assembly Line (Jozi EV Rover, Sky Transport Shuttle, Hydro-Agri Hauler, Subterranean TBM Carrier). Dragging orbits the camera, while stage selectors and speed sliders update live progress.',
+          takeaway: 'Changing a vehicle stage or advancing assembly progress updates both the live viewport telemetry and the KPI strip.',
+          question: 'How many vehicles are tracked on the 4-Vehicle Assembly Line?',
+          options: ['Two vehicles', 'Four vehicles', 'Ten vehicles'],
+          correctIndex: 1,
+          jumpPanel: 'assembly3d',
+          jumpLabel: 'Open Live 3D Assembly',
+        },
+        {
+          id: 3,
+          title: 'Step 3: Bill of Materials (BOM) to Receipt',
+          subtitle: 'Turning parts, labor hours & QbC into an itemized receipt',
+          explanation:
+            'Each scene or vehicle has a Bill of Materials (BOM) listing parts, quantities, unit QbC costs, and robotics/labor hours. Issuing a Manufacturing Receipt creates a timestamped SAST record with QbC total, ZAR demo equivalent, copyable text, printable sheet, and .TXT download.',
+          takeaway: 'Every issued receipt is saved in the Issued Receipts Ledger so learners and auditors can compare builds.',
+          question: 'What information is included on a generated Manufacturing Receipt?',
+          options: [
+            'Only a single total number with no parts list',
+            'Receipt ID, SAST timestamp, BOM line items, labor hours, and QbC/ZAR totals',
+            'External social media login tokens',
+          ],
+          correctIndex: 1,
+          jumpPanel: 'receipts',
+          jumpLabel: 'Open Manufacturing Receipt',
+        },
+        {
+          id: 4,
+          title: 'Step 4: Research Grants & Crew Dispatches',
+          subtitle: 'Allocating resources across RD11–RD19, OceanSort, RiverGuard & Battery 29',
+          explanation:
+            'Research modules represent active tracks across the Quebec Institute and Sky Technology Centre. Adjusting grant allocations rebalances funding shares, and clicking "Dispatch Research Crew (Lv.10)" logs a crew run while advancing module readiness.',
+          takeaway: 'Balanced allocation and regular crew dispatches keep research milestones moving forward.',
+          question: 'What happens when you click "Dispatch Research Crew (Lv.10)"?',
+          options: [
+            'It deletes all research modules',
+            'It logs a Level 10 crew dispatch and advances module progress',
+            'It hides the top status bar',
+          ],
+          correctIndex: 1,
+          jumpPanel: 'research',
+          jumpLabel: 'Go to Research Panel',
+        },
+        {
+          id: 5,
+          title: 'Step 5: Learner & Educator Distribution Kits',
+          subtitle: 'Running workshops, checklists & rubrics smoothly',
+          explanation:
+            'Learners use structured study packets and an interactive lab checklist to master each step, while educators use facilitator guides, lesson durations, assessment rubrics, and printable/downloadable kits to run structured sessions.',
+          takeaway: 'Use Learner Kit Packet and Educator Kit Packet to export clean text kits for offline or printed study.',
+          question: 'Which tools help run a structured class or self-paced study session?',
+          options: [
+            'Learner Kit Packet, study checklist, Educator Kit Packet & rubric',
+            'Only raw unformatted console logs',
+            'Browser cache deletion only',
+          ],
+          correctIndex: 0,
+          jumpPanel: 'materials',
+          jumpLabel: 'Open Learner & Educator Material',
+        },
+      ];
+
+      // =====================================================================
+      // STATE MANAGEMENT
+      // =====================================================================
+      function createDefaultState() {
+        const firstReceipt = buildReceiptObject('veh-1', INITIAL_VEHICLES, 'QWC-MFG-8001', 'Initial Demo Build');
+        return {
+          activePanel: 'overview',
+          activeScene: 'megafactory',
+          animRunning: true,
+          animSpeed: 1.0,
+          selectedReceiptTarget: 'veh-1',
+          researchModules: INITIAL_RESEARCH_MODULES.map((m) => ({ ...m })),
+          researchDispatches: [
+            {
+              id: 'RDISP-101',
+              moduleCode: 'QW-V6-RD11..19',
+              moduleName: 'Quebec Institute R&D (RD11–RD19)',
+              crew: 48,
+              time: 'Genesis',
+              note: 'Initial Lv.10 research telemetry & bench alignment.',
+            },
+          ],
+          checkedLabs: ['chk-1'],
+          vehicles: INITIAL_VEHICLES.map((v) => ({ ...v, bom: v.bom.map((b) => ({ ...b })) })),
+          receipts: [firstReceipt],
+          activeReceipt: firstReceipt,
+          scratchStepIndex: 0,
+          completedScratchSteps: [],
+          scratchAnswers: {},
+        };
+      }
+
+      function formatSASTTime() {
+        try {
+          return (
+            new Date().toLocaleTimeString('en-ZA', {
+              timeZone: 'Africa/Johannesburg',
+              hour12: false,
+              hour: '2-digit',
+              minute: '2-digit',
+              second: '2-digit',
+            }) + ' SAST'
+          );
+        } catch (_e) {
+          return new Date().toTimeString().slice(0, 8) + ' SAST';
+        }
+      }
+
+      function buildReceiptObject(targetKey, vehiclesList, customId, customTime) {
+        const nowTime = customTime || formatSASTTime();
+        const id = customId || 'QWC-MFG-' + Math.floor(8010 + Math.random() * 1980);
+
+        if (targetKey && targetKey.startsWith('veh-')) {
+          const v = vehiclesList.find((x) => x.id === targetKey) || vehiclesList[0];
+          const subtotal = v.bom.reduce((s, row) => s + row.qty * row.unitQbc, 0);
+          const laborQbc = Math.round(v.laborHrs * 140);
+          const totalQbc = subtotal + laborQbc;
+          const totalZar = Math.round(totalQbc * ZAR_RATE);
+          return {
+            id,
+            targetKey: v.id,
+            title: `${v.name} Manufacturing Receipt`,
+            stationCode: v.code,
+            stage: v.stage,
+            progress: v.progress,
+            timestamp: nowTime,
+            laborHrs: v.laborHrs,
+            bom: [...v.bom, { item: 'Assembly Bay Robotics & QC Labor', qty: 1, unitQbc: laborQbc }],
+            totalQbc,
+            totalZar,
+          };
+        }
+
+        const tpl = SCENE_BOM_TEMPLATES[targetKey] || SCENE_BOM_TEMPLATES.megafactory;
+        const subtotal = tpl.bom.reduce((s, row) => s + row.qty * row.unitQbc, 0);
+        const laborQbc = Math.round(tpl.laborHrs * 140);
+        const totalQbc = subtotal + laborQbc;
+        const totalZar = Math.round(totalQbc * ZAR_RATE);
+        return {
+          id,
+          targetKey: targetKey || 'megafactory',
+          title: tpl.title,
+          stationCode: tpl.stationCode,
+          stage: targetKey === 'farm' ? 'Automated Hydroponic & Harvest Cycle' : 'Multi-Arm Chassis Line Active',
+          progress: 78,
+          timestamp: nowTime,
+          laborHrs: tpl.laborHrs,
+          bom: [...tpl.bom, { item: 'Autonomous Line Operations & QC', qty: 1, unitQbc: laborQbc }],
+          totalQbc,
+          totalZar,
+        };
+      }
+
+      let state = loadState();
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return createDefaultState();
+          const parsed = JSON.parse(raw);
+          const def = createDefaultState();
+          return {
+            ...def,
+            ...parsed,
+            researchModules: Array.isArray(parsed.researchModules) ? parsed.researchModules : def.researchModules,
+            researchDispatches: Array.isArray(parsed.researchDispatches) ? parsed.researchDispatches : def.researchDispatches,
+            checkedLabs: Array.isArray(parsed.checkedLabs) ? parsed.checkedLabs : def.checkedLabs,
+            vehicles: Array.isArray(parsed.vehicles) ? parsed.vehicles : def.vehicles,
+            receipts: Array.isArray(parsed.receipts) && parsed.receipts.length > 0 ? parsed.receipts : def.receipts,
+            activeReceipt: parsed.activeReceipt || def.activeReceipt,
+            completedScratchSteps: Array.isArray(parsed.completedScratchSteps) ? parsed.completedScratchSteps : [],
+            scratchAnswers: parsed.scratchAnswers && typeof parsed.scratchAnswers === 'object' ? parsed.scratchAnswers : {},
+          };
+        } catch (_e) {
+          return createDefaultState();
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (_e) {
+          // Ignore storage errors
+        }
+      }
+
+      function escapeHtml(s) {
+        return String(s)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function showToast(msg) {
+        const banner = document.getElementById('toast-banner');
+        const textEl = document.getElementById('toast-banner-text');
+        if (!banner || !textEl) return;
+        textEl.textContent = msg;
+        banner.classList.remove('hidden');
+      }
+
+      // =====================================================================
+      // PANEL NAVIGATION & RENDER ORCHESTRATION
+      // =====================================================================
+      function setActivePanel(panelKey) {
+        state.activePanel = panelKey;
+        document.querySelectorAll('.panel-nav-btn').forEach((btn) => {
+          const isMatch = btn.getAttribute('data-panel') === panelKey;
+          btn.className = isMatch
+            ? 'panel-nav-btn px-3 py-1.5 rounded-xl text-xs font-mono font-bold bg-sky-400 text-slate-950 transition'
+            : 'panel-nav-btn px-3 py-1.5 rounded-xl text-xs font-mono bg-[#0f172a] hover:bg-slate-800 text-slate-300 border border-slate-800 transition';
+        });
+
+        document.querySelectorAll('.studio-section').forEach((sec) => {
+          if (panelKey === 'overview') {
+            sec.classList.remove('hidden');
+          } else {
+            const matchId = 'section-' + panelKey;
+            if (sec.id === matchId) sec.classList.remove('hidden');
+            else sec.classList.add('hidden');
+          }
+        });
+
+        if (panelKey === 'overview' || panelKey === 'assembly3d') {
+          resize3DViewport();
+        }
+        saveState();
+      }
+
+      function renderAll() {
+        renderKPIs();
+        renderResearchPanel();
+        renderMaterialsPanel();
+        renderVehicles4Panel();
+        renderReceiptPanel();
+        renderScratchPanel();
+        update3DHudText();
+        saveState();
+      }
+
+      function renderKPIs() {
+        const totalQbc = state.researchModules.reduce((s, m) => s + Number(m.allocationQbc || 0), 0);
+        const totalZar = Math.round(totalQbc * ZAR_RATE);
+        document.getElementById('kpi-research-qbc').textContent = `${totalQbc.toLocaleString()} QbC`;
+        document.getElementById('kpi-research-zar').textContent = `R ${totalZar.toLocaleString()} ZAR Demo Grant`;
+
+        document.getElementById('kpi-checklist-progress').textContent = `${state.checkedLabs.length} / ${LEARNER_CHECKLIST_ITEMS.length} Labs`;
+
+        const avgVeh = Math.round(
+          state.vehicles.reduce((s, v) => s + Number(v.progress || 0), 0) / Math.max(1, state.vehicles.length)
+        );
+        const sceneLabels = {
+          megafactory: 'MEGAFACTORY',
+          farm: 'SMART FARM',
+          vehicles4: '4-VEHICLE LINE',
+        };
+        document.getElementById('kpi-scene-badge').textContent = sceneLabels[state.activeScene] || 'MEGAFACTORY';
+        document.getElementById('kpi-avg-assembly').textContent = `${avgVeh}% Avg Fleet`;
+
+        document.getElementById('kpi-receipt-count').textContent = `${state.receipts.length} RECEIPTS`;
+        document.getElementById('kpi-scratch-score').textContent = `${state.completedScratchSteps.length} / ${SCRATCH_STEPS.length} Steps`;
+        const latest = state.activeReceipt || state.receipts[0];
+        if (latest) {
+          document.getElementById('kpi-latest-receipt').textContent = `${latest.id} • ${latest.totalQbc.toLocaleString()} QbC`;
+        }
+      }
+
+      // =====================================================================
+      // 1. RESEARCH ALLOCATION & MODULES
+      // =====================================================================
+      function renderResearchPanel() {
+        const gridEl = document.getElementById('research-modules-grid');
+        const barsEl = document.getElementById('research-bars-list');
+        const selectEl = document.getElementById('research-dispatch-select');
+        const logEl = document.getElementById('research-dispatch-log');
+        const totalBadge = document.getElementById('research-total-qbc-badge');
+        const countBadge = document.getElementById('research-dispatch-count');
+
+        const totalGrant = Math.max(1, state.researchModules.reduce((s, m) => s + Number(m.allocationQbc || 0), 0));
+        if (totalBadge) totalBadge.textContent = `${totalGrant.toLocaleString()} QbC`;
+        if (countBadge) countBadge.textContent = `${state.researchDispatches.length} runs`;
+
+        if (selectEl) {
+          const prev = selectEl.value;
+          selectEl.innerHTML = state.researchModules
+            .map((m) => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.code)} — ${escapeHtml(m.name)}</option>`)
+            .join('');
+          if (prev && state.researchModules.some((m) => m.id === prev)) selectEl.value = prev;
+        }
+
+        if (gridEl) {
+          gridEl.innerHTML = state.researchModules
+            .map((m, idx) => {
+              const sharePct = ((m.allocationQbc / totalGrant) * 100).toFixed(1);
+              return `
+                <div class="rounded-xl bg-[#060b16]/95 border border-slate-800 hover:border-sky-400/40 p-3.5 flex flex-col justify-between gap-2.5 transition">
+                  <div class="flex items-start justify-between gap-2">
+                    <div>
+                      <div class="text-[10px] font-mono text-sky-400">${escapeHtml(m.code)} &bull; ${escapeHtml(m.trl)} &bull; Lead: ${escapeHtml(m.lead)}</div>
+                      <div class="text-xs sm:text-sm font-bold text-white mt-0.5">${escapeHtml(m.name)}</div>
+                    </div>
+                    <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-400/10 text-emerald-300 border border-emerald-400/25 shrink-0">
+                      ${sharePct}%
+                    </span>
+                  </div>
+
+                  <p class="text-[11px] text-slate-400 leading-snug">${escapeHtml(m.milestone)}</p>
+
+                  <div class="space-y-1">
+                    <div class="flex items-center justify-between text-[11px] font-mono">
+                      <span class="text-slate-400">Grant: <strong class="text-sky-300">${Number(m.allocationQbc).toLocaleString()} QbC</strong></span>
+                      <span class="text-emerald-400">Readiness: ${m.progress}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min="20000"
+                      max="250000"
+                      step="5000"
+                      value="${m.allocationQbc}"
+                      data-alloc-idx="${idx}"
+                      aria-label="Grant allocation for ${escapeHtml(m.name)}"
+                      class="alloc-slider w-full accent-sky-400 cursor-pointer"
+                    />
+                    <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                      <div class="h-full rounded-full bg-emerald-400" style="width: ${Math.min(100, m.progress)}%"></div>
+                    </div>
+                  </div>
+                </div>
+              `;
+            })
+            .join('');
+
+          gridEl.querySelectorAll('.alloc-slider').forEach((slider) => {
+            slider.addEventListener('input', (e) => {
+              const idx = Number(e.target.getAttribute('data-alloc-idx'));
+              if (state.researchModules[idx]) {
+                state.researchModules[idx].allocationQbc = Number(e.target.value);
+                renderAll();
+              }
+            });
+          });
+        }
+
+        if (barsEl) {
+          barsEl.innerHTML = state.researchModules
+            .map((m) => {
+              const pct = Math.round((m.allocationQbc / totalGrant) * 100);
+              return `
+                <div class="space-y-1">
+                  <div class="flex justify-between text-[11px] font-mono">
+                    <span class="text-slate-200 truncate pr-2">${escapeHtml(m.code)}</span>
+                    <span class="text-sky-300 shrink-0">${Number(m.allocationQbc).toLocaleString()} QbC (${pct}%)</span>
+                  </div>
+                  <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                    <div class="h-full rounded-full bg-sky-400" style="width: ${pct}%"></div>
+                  </div>
+                </div>
+              `;
+            })
+            .join('');
+        }
+
+        if (logEl) {
+          logEl.innerHTML = state.researchDispatches
+            .map(
+              (d) => `
+              <div class="p-2 rounded-lg bg-[#0f172a] border border-slate-800 text-[11px] font-mono space-y-0.5">
+                <div class="flex justify-between text-emerald-400 font-bold">
+                  <span>${escapeHtml(d.id)} &bull; ${escapeHtml(d.moduleCode)}</span>
+                  <span class="text-slate-400">${escapeHtml(d.time)}</span>
+                </div>
+                <div class="text-slate-200">+${escapeHtml(String(d.crew))} Lv.10 Crew &mdash; ${escapeHtml(d.note)}</div>
+              </div>
+            `
+            )
+            .join('');
+        }
+      }
+
+      document.getElementById('dispatch-research-crew-btn')?.addEventListener('click', () => {
+        const modId = document.getElementById('research-dispatch-select')?.value;
+        const mod = state.researchModules.find((m) => m.id === modId) || state.researchModules[0];
+        if (!mod) return;
+
+        const crew = Math.floor(35 + Math.random() * 45);
+        mod.progress = Math.min(100, mod.progress + 5);
+        const nowStr = formatSASTTime();
+        const runId = 'RDISP-' + Math.floor(105 + Math.random() * 890);
+
+        state.researchDispatches.unshift({
+          id: runId,
+          moduleCode: mod.code,
+          moduleName: mod.name,
+          crew,
+          time: nowStr,
+          note: `${mod.name} readiness now ${mod.progress}%.`,
+        });
+        if (state.researchDispatches.length > 15) state.researchDispatches.pop();
+
+        showToast(`Dispatched ${crew} Lv.10 researchers to ${mod.code} (${mod.progress}% readiness).`);
+        renderAll();
+      });
+
+      // =====================================================================
+      // 2. LEARNER & EDUCATOR DISTRIBUTION MATERIAL
+      // =====================================================================
+      function renderMaterialsPanel() {
+        const lpList = document.getElementById('learner-packets-list');
+        const chkList = document.getElementById('learner-checklist');
+        const doneBadge = document.getElementById('learner-done-badge');
+        const emList = document.getElementById('educator-modules-list');
+
+        if (doneBadge) doneBadge.textContent = `${state.checkedLabs.length}/${LEARNER_CHECKLIST_ITEMS.length} checked`;
+
+        if (lpList) {
+          lpList.innerHTML = LEARNER_PACKETS.map(
+            (p) => `
+            <div class="p-3 rounded-xl bg-[#0f172a] border border-slate-800 space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-white">${escapeHtml(p.title)}</span>
+                <span class="px-2 py-0.5 rounded text-[10px] font-mono bg-sky-400/10 text-sky-300 border border-sky-400/25">${escapeHtml(p.level)}</span>
+              </div>
+              <p class="text-[11px] text-slate-400 leading-snug">${escapeHtml(p.summary)}</p>
+            </div>
+          `
+          ).join('');
+        }
+
+        if (chkList) {
+          chkList.innerHTML = LEARNER_CHECKLIST_ITEMS.map((item) => {
+            const checked = state.checkedLabs.includes(item.id);
+            return `
+              <label class="flex items-center gap-2.5 p-2 rounded-lg bg-[#0f172a]/80 border border-slate-800/90 text-xs text-slate-200 cursor-pointer hover:border-sky-400/40 transition">
+                <input type="checkbox" data-chk-id="${escapeHtml(item.id)}" ${checked ? 'checked' : ''} class="lab-chk w-4 h-4 accent-sky-400 rounded cursor-pointer" />
+                <span class="${checked ? 'line-through text-slate-400' : ''}">${escapeHtml(item.text)}</span>
+              </label>
+            `;
+          }).join('');
+
+          chkList.querySelectorAll('.lab-chk').forEach((cb) => {
+            cb.addEventListener('change', () => {
+              const id = cb.getAttribute('data-chk-id');
+              if (!id) return;
+              if (cb.checked) {
+                if (!state.checkedLabs.includes(id)) state.checkedLabs.push(id);
+              } else {
+                state.checkedLabs = state.checkedLabs.filter((x) => x !== id);
+              }
+              renderAll();
+            });
+          });
+        }
+
+        if (emList) {
+          emList.innerHTML = EDUCATOR_MODULES.map(
+            (m) => `
+            <div class="p-3 rounded-xl bg-[#0f172a] border border-slate-800 space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-white">${escapeHtml(m.title)}</span>
+                <span class="px-2 py-0.5 rounded text-[10px] font-mono bg-emerald-400/10 text-emerald-300 border border-emerald-400/25">${escapeHtml(m.duration)}</span>
+              </div>
+              <p class="text-[11px] text-slate-400 leading-snug">${escapeHtml(m.focus)}</p>
+            </div>
+          `
+          ).join('');
+        }
+      }
+
+      // Distribution Kit Modal
+      const packetModal = document.getElementById('packet-modal');
+      const packetTag = document.getElementById('packet-modal-tag');
+      const packetTitle = document.getElementById('packet-modal-title');
+      const packetBody = document.getElementById('packet-modal-body');
+      const packetStatus = document.getElementById('packet-modal-status');
+      let activePacketFilename = 'quebec-world-v6-kit.txt';
+
+      function openDistributionKit(kind) {
+        if (kind === 'learner') {
+          activePacketFilename = 'quebec-world-v6-learner-kit.txt';
+          packetTag.textContent = 'LEARNER DISTRIBUTION PACKET';
+          packetTitle.textContent = 'Quebec World V6 — Learner Study & Lab Packet';
+          const lines = [
+            'ENTITY: K2026244798 | BUILD: v6.0.0-demo1 | MODE: DEMO MODE — NON-SETTLEMENT',
+            'GATEWAY: 127.0.0.1:8787',
+            '',
+            '--- LEARNER PACKETS ---',
+            ...LEARNER_PACKETS.map((p) => `[${p.id}] ${p.title} (${p.level})\n  ${p.summary}`),
+            '',
+            '--- LAB CHECKLIST STATUS ---',
+            ...LEARNER_CHECKLIST_ITEMS.map((c) => {
+              const done = state.checkedLabs.includes(c.id) ? '[X]' : '[ ]';
+              return `${done} ${c.text}`;
+            }),
+          ];
+          packetBody.textContent = lines.join('\n');
+        } else {
+          activePacketFilename = 'quebec-world-v6-educator-kit.txt';
+          packetTag.textContent = 'EDUCATOR DISTRIBUTION PACKET';
+          packetTitle.textContent = 'Quebec World V6 — Educator Facilitator & Rubric Kit';
+          const lines = [
+            'ENTITY: K2026244798 | BUILD: v6.0.0-demo1 | MODE: DEMO MODE — NON-SETTLEMENT',
+            'GATEWAY: 127.0.0.1:8787',
+            '',
+            '--- EDUCATOR MODULES ---',
+            ...EDUCATOR_MODULES.map((m) => `[${m.id}] ${m.title} (${m.duration})\n  ${m.focus}`),
+            '',
+            '--- ASSESSMENT RUBRIC ---',
+            '- Assembly & Telemetry Accuracy: 35%',
+            '- BOM & Manufacturing Receipt Audit: 35%',
+            '- Non-Settlement Demo Governance: 30%',
+          ];
+          packetBody.textContent = lines.join('\n');
+        }
+        packetStatus.textContent = '';
+        packetModal.classList.remove('hidden');
+      }
+
+      document.getElementById('open-learner-kit-btn')?.addEventListener('click', () => openDistributionKit('learner'));
+      document.getElementById('open-educator-kit-btn')?.addEventListener('click', () => openDistributionKit('educator'));
+
+      function closePacketModal() {
+        packetModal.classList.add('hidden');
+      }
+      document.getElementById('close-packet-modal-btn')?.addEventListener('click', closePacketModal);
+      document.getElementById('close-packet-modal-done')?.addEventListener('click', closePacketModal);
+
+      function triggerTextDownload(filename, textContent) {
+        const blob = new Blob([textContent], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      document.getElementById('download-packet-btn')?.addEventListener('click', () => {
+        triggerTextDownload(activePacketFilename, packetBody.textContent || '');
+        packetStatus.textContent = `Downloaded ${activePacketFilename}`;
+      });
+
+      // =====================================================================
+      // 3. LIVE 3D ASSEMBLY VIEWPORT (THREE.JS + 2D FALLBACK + 4 VEHICLES)
+      // =====================================================================
+      const VEHICLE_STAGES = [
+        'Chassis & Frame Prep',
+        'Drivetrain & Pack Integration',
+        'Avionics & Lift Rotor Calibration',
+        'Harvest Bed & Nutrient Tank Fit',
+        'Cutterhead & Conveyor Alignment',
+        'Final QA & Rollout',
+      ];
+
+      function renderVehicles4Panel() {
+        const listEl = document.getElementById('vehicles-4-list');
+        if (!listEl) return;
+
+        listEl.innerHTML = state.vehicles
+          .map((v, idx) => {
+            const stageOptions = VEHICLE_STAGES.map(
+              (st) => `<option value="${escapeHtml(st)}" ${v.stage === st ? 'selected' : ''}>${escapeHtml(st)}</option>`
+            ).join('');
+
+            return `
+              <div class="p-3 rounded-xl bg-[#0f172a] border border-slate-800 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${escapeHtml(v.color)}"></span>
+                    <span class="text-xs font-bold text-white">${escapeHtml(v.name)}</span>
+                  </div>
+                  <span class="text-xs font-mono font-bold text-sky-300 tabular-nums">${v.progress}%</span>
+                </div>
+
+                <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                  <div class="h-full rounded-full bg-emerald-400" style="width:${Math.min(100, v.progress)}%"></div>
+                </div>
+
+                <div class="flex items-center gap-2">
+                  <select data-veh-stage-idx="${idx}" aria-label="Assembly stage for ${escapeHtml(v.name)}" class="veh-stage-select flex-1 px-2 py-1 rounded-lg bg-[#060b16] border border-slate-700 text-[11px] font-mono text-slate-200 focus:outline-none focus:border-sky-400">
+                    ${stageOptions}
+                  </select>
+                  <button type="button" data-veh-step-idx="${idx}" class="veh-step-btn px-2 py-1 rounded-lg text-[11px] font-mono font-bold bg-sky-400/15 hover:bg-sky-400/25 text-sky-300 border border-sky-400/30 transition">
+                    +8%
+                  </button>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+
+        listEl.querySelectorAll('.veh-stage-select').forEach((sel) => {
+          sel.addEventListener('change', () => {
+            const idx = Number(sel.getAttribute('data-veh-stage-idx'));
+            if (state.vehicles[idx]) {
+              state.vehicles[idx].stage = sel.value;
+              showToast(`${state.vehicles[idx].name} stage -> ${sel.value}`);
+              renderAll();
+            }
+          });
+        });
+
+        listEl.querySelectorAll('.veh-step-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.getAttribute('data-veh-step-idx'));
+            const v = state.vehicles[idx];
+            if (!v) return;
+            v.progress = v.progress >= 100 ? 40 : Math.min(100, v.progress + 8);
+            showToast(`${v.name} assembly progress: ${v.progress}%`);
+            renderAll();
+          });
+        });
+      }
+
+      function setActiveScene(sceneKey) {
+        state.activeScene = sceneKey;
+        document.querySelectorAll('.scene-switch-btn').forEach((btn) => {
+          const match = btn.getAttribute('data-scene') === sceneKey;
+          btn.className = match
+            ? 'scene-switch-btn px-3 py-1.5 rounded-xl text-xs font-mono font-bold bg-sky-400 text-slate-950 transition'
+            : 'scene-switch-btn px-3 py-1.5 rounded-xl text-xs font-mono bg-[#060b16] hover:bg-slate-800 text-slate-300 border border-slate-800 transition';
+        });
+        rebuild3DSceneContent();
+        update3DHudText();
+        renderKPIs();
+        saveState();
+      }
+
+      function update3DHudText() {
+        const titleEl = document.getElementById('hud-scene-title');
+        const stationEl = document.getElementById('hud-station-readout');
+        const cycleEl = document.getElementById('hud-cycle-readout');
+
+        if (state.activeScene === 'megafactory') {
+          if (titleEl) titleEl.textContent = 'SCENE: MEGAFACTORY ASSEMBLY';
+          if (stationEl) stationEl.textContent = '4 Robotic Arms + Conveyor + Battery 29 Rack • Drag to orbit';
+          if (cycleEl) cycleEl.textContent = `Line Speed ${state.animSpeed.toFixed(1)}x • Cycle 78%`;
+        } else if (state.activeScene === 'farm') {
+          if (titleEl) titleEl.textContent = 'SCENE: SMART FARM ASSEMBLY & HYDRO BAYS';
+          if (stationEl) stationEl.textContent = '6 Hydroponic Pods + Solar Irrigation + RiverGuard Array';
+          if (cycleEl) cycleEl.textContent = `Growth & Harvest Loop ${state.animSpeed.toFixed(1)}x • Yield 92%`;
+        } else {
+          const avg = Math.round(
+            state.vehicles.reduce((s, v) => s + Number(v.progress || 0), 0) / Math.max(1, state.vehicles.length)
+          );
+          if (titleEl) titleEl.textContent = 'SCENE: 4-VEHICLE ASSEMBLY LINE';
+          if (stationEl) stationEl.textContent = 'Bay 1 EV Rover • Bay 2 Sky Shuttle • Bay 3 Agri Hauler • Bay 4 TBM';
+          if (cycleEl) cycleEl.textContent = `Fleet Avg: ${avg}% • Speed ${state.animSpeed.toFixed(1)}x`;
+        }
+      }
+
+      // Three.js Viewport Controller with Safe 2D Canvas Fallback
+      let threeScene = null;
+      let threeCamera = null;
+      let threeRenderer = null;
+      let sceneGroup = null;
+      let animatedParts = [];
+      let use2DFallback = false;
+      let yawAngle = 0.65;
+      let pitchAngle = 0.42;
+      let isDragging3D = false;
+      let lastPointerX = 0;
+      let lastPointerY = 0;
+
+      function init3DViewport() {
+        const host = document.getElementById('three-canvas-host');
+        const fallbackCanvas = document.getElementById('fallback-2d-canvas');
+        const modeBadge = document.getElementById('hud-renderer-mode');
+
+        try {
+          if (typeof THREE === 'undefined' || !host) {
+            throw new Error('Three.js unavailable');
+          }
+          const testCanvas = document.createElement('canvas');
+          const gl = testCanvas.getContext('webgl') || testCanvas.getContext('experimental-webgl');
+          if (!gl) throw new Error('WebGL context blocked');
+
+          threeScene = new THREE.Scene();
+          threeScene.background = new THREE.Color('#060b16');
+          threeScene.fog = new THREE.FogExp2('#060b16', 0.032);
+
+          const w = Math.max(300, host.clientWidth || 640);
+          const h = Math.max(240, host.clientHeight || 400);
+          threeCamera = new THREE.PerspectiveCamera(48, w / h, 0.1, 120);
+
+          threeRenderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'default' });
+          threeRenderer.setSize(w, h);
+          threeRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          host.innerHTML = '';
+          host.appendChild(threeRenderer.domElement);
+
+          const ambient = new THREE.AmbientLight(0xdbeafe, 0.85);
+          threeScene.add(ambient);
+
+          const dirLight = new THREE.DirectionalLight(0xffffff, 1.15);
+          dirLight.position.set(10, 16, 12);
+          threeScene.add(dirLight);
+
+          const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.7);
+          rimLight.position.set(-10, 8, -10);
+          threeScene.add(rimLight);
+
+          const grid = new THREE.GridHelper(22, 22, 0x1e3a5f, 0x111c33);
+          grid.position.y = -1.2;
+          threeScene.add(grid);
+
+          sceneGroup = new THREE.Group();
+          threeScene.add(sceneGroup);
+
+          rebuild3DSceneContent();
+          if (modeBadge) modeBadge.textContent = 'Three.js Live 3D';
+          use2DFallback = false;
+        } catch (_err) {
+          use2DFallback = true;
+          if (host) host.classList.add('hidden');
+          if (fallbackCanvas) fallbackCanvas.classList.remove('hidden');
+          if (modeBadge) modeBadge.textContent = '2D Assembly Radar Fallback';
+          resize2DFallback();
+        }
+
+        // Pointer drag orbit for both Three.js and 2D fallback
+        const pointerTarget = use2DFallback ? fallbackCanvas : host;
+        if (pointerTarget) {
+          pointerTarget.addEventListener('pointerdown', (e) => {
+            isDragging3D = true;
+            lastPointerX = e.clientX;
+            lastPointerY = e.clientY;
+          });
+          window.addEventListener('pointerup', () => {
+            isDragging3D = false;
+          });
+          window.addEventListener('pointermove', (e) => {
+            if (!isDragging3D) return;
+            const dx = e.clientX - lastPointerX;
+            const dy = e.clientY - lastPointerY;
+            lastPointerX = e.clientX;
+            lastPointerY = e.clientY;
+            yawAngle += dx * 0.008;
+            pitchAngle = Math.max(0.12, Math.min(1.25, pitchAngle + dy * 0.006));
+          });
+        }
+
+        window.addEventListener('resize', resize3DViewport);
+      }
+
+      function rebuild3DSceneContent() {
+        animatedParts = [];
+        if (!sceneGroup || typeof THREE === 'undefined') return;
+
+        while (sceneGroup.children.length > 0) {
+          sceneGroup.remove(sceneGroup.children[0]);
+        }
+
+        if (state.activeScene === 'megafactory') {
+          // Conveyor rail
+          const railGeo = new THREE.BoxGeometry(12, 0.35, 1.8);
+          const railMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6, roughness: 0.35 });
+          const rail = new THREE.Mesh(railGeo, railMat);
+          rail.position.set(0, -0.8, 0);
+          sceneGroup.add(rail);
+
+          // Moving chassis blocks along conveyor
+          for (let i = 0; i < 3; i++) {
+            const boxGeo = new THREE.BoxGeometry(1.6, 0.9, 1.2);
+            const boxMat = new THREE.MeshStandardMaterial({
+              color: i === 1 ? 0x10b981 : 0x38bdf8,
+              metalness: 0.4,
+              roughness: 0.3,
+            });
+            const box = new THREE.Mesh(boxGeo, boxMat);
+            box.position.set(-4 + i * 4, -0.15, 0);
+            sceneGroup.add(box);
+            animatedParts.push({ mesh: box, kind: 'conveyor', baseX: box.position.x });
+          }
+
+          // Robotic assembly arms
+          [-2.5, 2.5].forEach((xPos, idx) => {
+            const base = new THREE.Mesh(
+              new THREE.CylinderGeometry(0.55, 0.7, 0.6, 16),
+              new THREE.MeshStandardMaterial({ color: 0x334155 })
+            );
+            base.position.set(xPos, -0.9, 2.2);
+            sceneGroup.add(base);
+
+            const armPivot = new THREE.Group();
+            armPivot.position.set(xPos, -0.5, 2.2);
+            const arm = new THREE.Mesh(
+              new THREE.BoxGeometry(0.32, 2.4, 0.32),
+              new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.5, roughness: 0.25 })
+            );
+            arm.position.set(0, 1.1, -0.4);
+            armPivot.add(arm);
+            sceneGroup.add(armPivot);
+            animatedParts.push({ mesh: armPivot, kind: 'arm', phase: idx * 1.4 });
+          });
+        } else if (state.activeScene === 'farm') {
+          // 6 Hydroponic / Smart Farm pods
+          for (let r = 0; r < 2; r++) {
+            for (let c = 0; c < 3; c++) {
+              const pod = new THREE.Mesh(
+                new THREE.BoxGeometry(2.1, 0.7, 1.6),
+                new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45 })
+              );
+              pod.position.set(-3.4 + c * 3.4, -0.8, -1.7 + r * 3.4);
+              sceneGroup.add(pod);
+
+              const canopy = new THREE.Mesh(
+                new THREE.BoxGeometry(1.6, 0.45, 1.1),
+                new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x064e3b, roughness: 0.4 })
+              );
+              canopy.position.set(pod.position.x, -0.2, pod.position.z);
+              sceneGroup.add(canopy);
+              animatedParts.push({ mesh: canopy, kind: 'crop', baseY: canopy.position.y, phase: c + r });
+            }
+          }
+        } else {
+          // 4-Vehicle Assembly Line side-by-side in 4 bays
+          const bayPositions = [-5.4, -1.8, 1.8, 5.4];
+          state.vehicles.forEach((v, idx) => {
+            const x = bayPositions[idx] || 0;
+            const pad = new THREE.Mesh(
+              new THREE.BoxGeometry(2.5, 0.2, 4.4),
+              new THREE.MeshStandardMaterial({ color: 0x1e293b })
+            );
+            pad.position.set(x, -1.05, 0);
+            sceneGroup.add(pad);
+
+            const bodyColor = new THREE.Color(v.color || '#38bdf8');
+            const hull = new THREE.Mesh(
+              new THREE.BoxGeometry(1.5, 0.9, 2.8),
+              new THREE.MeshStandardMaterial({ color: bodyColor, metalness: 0.45, roughness: 0.3 })
+            );
+            hull.position.set(x, -0.45, 0);
+            sceneGroup.add(hull);
+            animatedParts.push({ mesh: hull, kind: 'vehicle', baseY: hull.position.y, phase: idx * 0.9 });
+          });
+        }
+      }
+
+      function resize2DFallback() {
+        const canvas = document.getElementById('fallback-2d-canvas');
+        if (!canvas || !canvas.parentElement) return;
+        const rect = canvas.parentElement.getBoundingClientRect();
+        canvas.width = Math.max(300, Math.floor(rect.width));
+        canvas.height = Math.max(220, Math.floor(rect.height));
+      }
+
+      function resize3DViewport() {
+        const host = document.getElementById('three-canvas-host');
+        if (use2DFallback) {
+          resize2DFallback();
+          return;
+        }
+        if (threeRenderer && threeCamera && host) {
+          const w = Math.max(300, host.clientWidth || 640);
+          const h = Math.max(240, host.clientHeight || 400);
+          threeCamera.aspect = w / h;
+          threeCamera.updateProjectionMatrix();
+          threeRenderer.setSize(w, h);
+        }
+      }
+
+      let elapsedClock = 0;
+
+      function animateLoop() {
+        requestAnimationFrame(animateLoop);
+
+        const stepDt = state.animRunning ? 0.016 * Number(state.animSpeed || 1) : 0;
+        elapsedClock += stepDt;
+
+        if (!use2DFallback && threeRenderer && threeScene && threeCamera) {
+          const radius = 11.5;
+          threeCamera.position.x = radius * Math.sin(yawAngle) * Math.cos(pitchAngle);
+          threeCamera.position.y = Math.max(1.8, radius * Math.sin(pitchAngle));
+          threeCamera.position.z = radius * Math.cos(yawAngle) * Math.cos(pitchAngle);
+          threeCamera.lookAt(0, -0.3, 0);
+
+          animatedParts.forEach((p) => {
+            if (p.kind === 'conveyor') {
+              const span = 12;
+              const raw = ((p.baseX + 6 + elapsedClock * 1.4) % span) - 6;
+              p.mesh.position.x = raw;
+            } else if (p.kind === 'arm') {
+              p.mesh.rotation.z = Math.sin(elapsedClock * 2.2 + p.phase) * 0.35;
+            } else if (p.kind === 'crop') {
+              p.mesh.position.y = p.baseY + Math.sin(elapsedClock * 1.8 + p.phase) * 0.08;
+            } else if (p.kind === 'vehicle') {
+              p.mesh.position.y = p.baseY + Math.abs(Math.sin(elapsedClock * 1.6 + p.phase)) * 0.14;
+            }
+          });
+
+          threeRenderer.render(threeScene, threeCamera);
+        } else if (use2DFallback) {
+          const canvas = document.getElementById('fallback-2d-canvas');
+          const ctx = canvas ? canvas.getContext('2d') : null;
+          if (canvas && ctx) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#060b16';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            const cx = canvas.width / 2;
+            const cy = canvas.height / 2 + 10;
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+            ctx.lineWidth = 1.5;
+
+            for (let i = 1; i <= 3; i++) {
+              ctx.beginPath();
+              ctx.arc(cx, cy, i * 48, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+
+            const pulseX = cx + Math.cos(elapsedClock * 1.5 + yawAngle) * 75;
+            const pulseY = cy + Math.sin(elapsedClock * 1.5 + pitchAngle) * 45;
+            ctx.fillStyle = '#10b981';
+            ctx.beginPath();
+            ctx.arc(pulseX, pulseY, 8, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#e2e8f0';
+            ctx.font = '12px JetBrains Mono, monospace';
+            ctx.fillText(`Active 3D Bay: ${state.activeScene.toUpperCase()}`, 16, canvas.height - 20);
+          }
+        }
+      }
+
+      document.getElementById('toggle-3d-anim-btn')?.addEventListener('click', (e) => {
+        state.animRunning = !state.animRunning;
+        e.target.textContent = state.animRunning ? 'Pause Motion' : 'Resume Motion';
+        saveState();
+      });
+
+      document.getElementById('assembly-speed-range')?.addEventListener('input', (e) => {
+        state.animSpeed = Number(e.target.value || 1);
+        document.getElementById('assembly-speed-val').textContent = `${state.animSpeed.toFixed(1)}x`;
+        update3DHudText();
+        saveState();
+      });
+
+      document.querySelectorAll('.scene-switch-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const sc = btn.getAttribute('data-scene');
+          if (sc) setActiveScene(sc);
+        });
+      });
+
+      document.getElementById('issue-receipt-from-3d-btn')?.addEventListener('click', () => {
+        const target = state.activeScene === 'vehicles4' ? state.vehicles[0].id : state.activeScene;
+        state.selectedReceiptTarget = target;
+        const sel = document.getElementById('receipt-target-select');
+        if (sel) sel.value = target;
+        issueNewReceipt(target);
+      });
+
+      // =====================================================================
+      // 4. MANUFACTURING RECEIPT GENERATOR & LEDGER
+      // =====================================================================
+      function issueNewReceipt(targetKey) {
+        const rcpt = buildReceiptObject(targetKey, state.vehicles);
+        state.receipts.unshift(rcpt);
+        if (state.receipts.length > 25) state.receipts.pop();
+        state.activeReceipt = rcpt;
+        showToast(`Issued Manufacturing Receipt ${rcpt.id} (${rcpt.totalQbc.toLocaleString()} QbC).`);
+        renderAll();
+      }
+
+      function formatReceiptPlainText(rcpt) {
+        const lines = [
+          '====================================================',
+          'QUEBEC WORLD V6 — MANUFACTURING RECEIPT',
+          'ENTITY: K2026244798 | BUILD: v6.0.0-demo1',
+          'MODE: DEMO MODE — NON-SETTLEMENT',
+          '====================================================',
+          `Receipt ID : ${rcpt.id}`,
+          `Timestamp  : ${rcpt.timestamp}`,
+          `Item / Bay : ${rcpt.title} (${rcpt.stationCode})`,
+          `Stage      : ${rcpt.stage} (${rcpt.progress}%)`,
+          `Labor Hrs  : ${rcpt.laborHrs} hrs`,
+          '----------------------------------------------------',
+          'BILL OF MATERIALS (BOM):',
+          ...rcpt.bom.map(
+            (row) => `  - ${row.item} | Qty: ${row.qty} | Unit: ${row.unitQbc} QbC | Sub: ${row.qty * row.unitQbc} QbC`
+          ),
+          '----------------------------------------------------',
+          `TOTAL (DEMO) : ${rcpt.totalQbc.toLocaleString()} QbC  |  R ${rcpt.totalZar.toLocaleString()} ZAR`,
+          '====================================================',
+        ];
+        return lines.join('\n');
+      }
+
+      function renderReceiptPanel() {
+        const rcpt = state.activeReceipt || state.receipts[0];
+        if (!rcpt) return;
+
+        const sel = document.getElementById('receipt-target-select');
+        if (sel && state.selectedReceiptTarget) sel.value = state.selectedReceiptTarget;
+
+        document.getElementById('rcpt-title').textContent = rcpt.title;
+        document.getElementById('rcpt-meta').textContent =
+          `ID: ${rcpt.id} • ${rcpt.stationCode} • Entity K2026244798 • ${rcpt.timestamp}`;
+        document.getElementById('rcpt-labor-hrs').textContent = `${rcpt.laborHrs} hrs`;
+        document.getElementById('rcpt-total-qbc').textContent = `${rcpt.totalQbc.toLocaleString()} QbC`;
+        document.getElementById('rcpt-total-zar').textContent = `R ${rcpt.totalZar.toLocaleString()}`;
+
+        const tbody = document.getElementById('rcpt-bom-tbody');
+        if (tbody) {
+          tbody.innerHTML = rcpt.bom
+            .map((row) => {
+              const sub = row.qty * row.unitQbc;
+              return `
+                <tr>
+                  <td class="py-2 px-3 font-sans text-slate-200">${escapeHtml(row.item)}</td>
+                  <td class="py-2 px-2 text-right text-slate-300">${row.qty}</td>
+                  <td class="py-2 px-2 text-right text-sky-300">${Number(row.unitQbc).toLocaleString()}</td>
+                  <td class="py-2 px-3 text-right text-emerald-400 font-semibold">${Number(sub).toLocaleString()}</td>
+                </tr>
+              `;
+            })
+            .join('');
+        }
+
+        const histCount = document.getElementById('receipts-history-count');
+        const histList = document.getElementById('receipts-history-list');
+        if (histCount) histCount.textContent = `${state.receipts.length} issued`;
+
+        if (histList) {
+          histList.innerHTML = state.receipts
+            .map(
+              (r, idx) => `
+              <button
+                type="button"
+                data-rcpt-idx="${idx}"
+                class="rcpt-select-btn w-full text-left p-3 rounded-xl ${r.id === rcpt.id ? 'bg-[#13223c] border-sky-400/50' : 'bg-[#0f172a] border-slate-800 hover:border-slate-700'} border transition space-y-1"
+              >
+                <div class="flex items-center justify-between text-xs font-mono">
+                  <span class="font-bold text-emerald-400">${escapeHtml(r.id)}</span>
+                  <span class="text-slate-400 text-[10px]">${escapeHtml(r.timestamp)}</span>
+                </div>
+                <div class="text-xs font-bold text-white truncate">${escapeHtml(r.title)}</div>
+                <div class="text-[11px] font-mono text-sky-300">${Number(r.totalQbc).toLocaleString()} QbC &bull; R ${Number(r.totalZar).toLocaleString()}</div>
+              </button>
+            `
+            )
+            .join('');
+
+          histList.querySelectorAll('.rcpt-select-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const idx = Number(btn.getAttribute('data-rcpt-idx'));
+              if (state.receipts[idx]) {
+                state.activeReceipt = state.receipts[idx];
+                renderAll();
+              }
+            });
+          });
+        }
+      }
+
+      document.getElementById('receipt-target-select')?.addEventListener('change', (e) => {
+        state.selectedReceiptTarget = e.target.value;
+        saveState();
+      });
+
+      document.getElementById('generate-receipt-btn')?.addEventListener('click', () => {
+        const target = document.getElementById('receipt-target-select')?.value || 'veh-1';
+        state.selectedReceiptTarget = target;
+        issueNewReceipt(target);
+      });
+
+      document.getElementById('copy-receipt-btn')?.addEventListener('click', () => {
+        const rcpt = state.activeReceipt || state.receipts[0];
+        if (!rcpt) return;
+        const plain = formatReceiptPlainText(rcpt);
+        const ta = document.createElement('textarea');
+        ta.value = plain;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        let ok = false;
+        try {
+          ok = document.execCommand('copy');
+        } catch (_e) {
+          ok = false;
+        }
+        document.body.removeChild(ta);
+        document.getElementById('rcpt-action-feedback').textContent = ok
+          ? `Copied ${rcpt.id} to clipboard.`
+          : 'Select receipt text to copy.';
+      });
+
+      document.getElementById('download-receipt-btn')?.addEventListener('click', () => {
+        const rcpt = state.activeReceipt || state.receipts[0];
+        if (!rcpt) return;
+        triggerTextDownload(`${rcpt.id.toLowerCase()}.txt`, formatReceiptPlainText(rcpt));
+        document.getElementById('rcpt-action-feedback').textContent = `Downloaded ${rcpt.id.toLowerCase()}.txt`;
+      });
+
+      document.getElementById('print-receipt-btn')?.addEventListener('click', () => {
+        window.print();
+      });
+
+      // =====================================================================
+      // 5. LEARN FROM SCRATCH INTERACTIVE VIEWER
+      // =====================================================================
+      function renderScratchPanel() {
+        const navEl = document.getElementById('scratch-steps-nav');
+        const cardEl = document.getElementById('scratch-lesson-card');
+        const pillEl = document.getElementById('scratch-completion-pill');
+
+        const idx = Math.max(0, Math.min(SCRATCH_STEPS.length - 1, Number(state.scratchStepIndex || 0)));
+        const step = SCRATCH_STEPS[idx];
+
+        if (pillEl) {
+          pillEl.textContent = `${state.completedScratchSteps.length} / ${SCRATCH_STEPS.length} Steps Completed`;
+        }
+
+        if (navEl) {
+          navEl.innerHTML = SCRATCH_STEPS.map((s, i) => {
+            const active = i === idx;
+            const done = state.completedScratchSteps.includes(s.id);
+            return `
+              <button
+                type="button"
+                data-scratch-idx="${i}"
+                class="scratch-step-btn w-full text-left p-3 rounded-xl ${active ? 'bg-[#13223c] border-sky-400/50' : 'bg-[#060b16] border-slate-800 hover:border-slate-700'} border transition flex items-center justify-between gap-2"
+              >
+                <div>
+                  <div class="text-xs font-bold text-white">${escapeHtml(s.title)}</div>
+                  <div class="text-[11px] text-slate-400 truncate">${escapeHtml(s.subtitle)}</div>
+                </div>
+                <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold shrink-0 ${done ? 'bg-emerald-400/15 text-emerald-300 border border-emerald-400/30' : 'bg-slate-800 text-slate-400'}">
+                  ${done ? 'DONE' : 'STEP ' + (i + 1)}
+                </span>
+              </button>
+            `;
+          }).join('');
+
+          navEl.querySelectorAll('.scratch-step-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              state.scratchStepIndex = Number(btn.getAttribute('data-scratch-idx'));
+              renderAll();
+            });
+          });
+        }
+
+        if (cardEl && step) {
+          const chosen = state.scratchAnswers[step.id];
+          const isCorrect = chosen === step.correctIndex;
+
+          cardEl.innerHTML = `
+            <div class="space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
+                <div>
+                  <span class="text-[10px] font-mono uppercase text-sky-400">GUIDED WALKTHROUGH &bull; STEP ${idx + 1} OF ${SCRATCH_STEPS.length}</span>
+                  <h3 class="text-base font-extrabold text-white mt-0.5">${escapeHtml(step.title)}</h3>
+                </div>
+                <button type="button" id="scratch-jump-btn" class="px-3 py-1.5 rounded-xl text-xs font-mono font-bold bg-sky-400/15 hover:bg-sky-400/25 text-sky-300 border border-sky-400/35 transition">
+                  ${escapeHtml(step.jumpLabel)} &rarr;
+                </button>
+              </div>
+
+              <p class="text-xs sm:text-sm text-slate-200 leading-relaxed">${escapeHtml(step.explanation)}</p>
+
+              <div class="p-3 rounded-xl bg-[#0f172a] border border-emerald-400/25 text-xs text-emerald-300 font-mono">
+                Key Takeaway: ${escapeHtml(step.takeaway)}
+              </div>
+
+              <div class="space-y-2 pt-1">
+                <div class="text-xs font-mono font-bold text-white">Mini Check: ${escapeHtml(step.question)}</div>
+                <div class="space-y-1.5">
+                  ${step.options
+                    .map((opt, optIdx) => {
+                      const picked = chosen === optIdx;
+                      const style = picked
+                        ? optIdx === step.correctIndex
+                          ? 'bg-emerald-500/15 border-emerald-400 text-emerald-200'
+                          : 'bg-rose-500/15 border-rose-400 text-rose-200'
+                        : 'bg-[#0f172a] border-slate-800 hover:border-slate-700 text-slate-200';
+                      return `
+                        <button type="button" data-opt-idx="${optIdx}" class="scratch-opt-btn w-full text-left px-3 py-2 rounded-xl border text-xs transition ${style}">
+                          ${escapeHtml(opt)}
+                        </button>
+                      `;
+                    })
+                    .join('')}
+                </div>
+                ${
+                  chosen !== undefined
+                    ? `<div class="text-xs font-mono pt-1 ${isCorrect ? 'text-emerald-400' : 'text-amber-300'}">${
+                        isCorrect
+                          ? 'Correct — Step marked complete!'
+                          : 'Not quite — try another option to complete this step.'
+                      }</div>`
+                    : ''
+                }
+              </div>
+            </div>
+          `;
+
+          cardEl.querySelectorAll('.scratch-opt-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const optIdx = Number(btn.getAttribute('data-opt-idx'));
+              state.scratchAnswers[step.id] = optIdx;
+              if (optIdx === step.correctIndex && !state.completedScratchSteps.includes(step.id)) {
+                state.completedScratchSteps.push(step.id);
+              }
+              renderAll();
+            });
+          });
+
+          document.getElementById('scratch-jump-btn')?.addEventListener('click', () => {
+            setActivePanel(step.jumpPanel);
+          });
+        }
+      }
+
+      // =====================================================================
+      // GLOBAL CONTROLS & CLOCK
+      // =====================================================================
+      document.querySelectorAll('.panel-nav-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const p = btn.getAttribute('data-panel');
+          if (p) setActivePanel(p);
+        });
+      });
+
+      document.getElementById('toast-close-btn')?.addEventListener('click', () => {
+        document.getElementById('toast-banner')?.classList.add('hidden');
+      });
+
+      document.getElementById('reset-studio-btn')?.addEventListener('click', () => {
+        localStorage.removeItem(STORAGE_KEY);
+        state = createDefaultState();
+        setActivePanel('overview');
+        rebuild3DSceneContent();
+        showToast('Reset Quebec World V6 Studio to default demo state.');
+        renderAll();
+      });
+
+      const clockEl = document.getElementById('live-clock');
+      function updateClock() {
+        if (clockEl) clockEl.textContent = formatSASTTime();
+      }
+
+      window.onload = function () {
+        updateClock();
+        setInterval(updateClock, 1000);
+        init3DViewport();
+        setActivePanel(state.activePanel || 'overview');
+        renderAll();
+        animateLoop();
+      };
+    })();
+  </script>
+</body>
+</html>
