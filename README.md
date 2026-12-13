@@ -37026,3 +37026,5899 @@ run().catch((err) => {
   </script>
 </body>
 </html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quebec World V6 Demo v2 — v6.0.0-demo1 (MP4 Comms, Construction Ops, Fleet, Interiors, Audit, Release, Gateway, Contracts, Cameras, NPC, World Telemetry, Minimap, Sponsorship, Appliances &amp; Mobile)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    if (typeof tailwind !== 'undefined') {
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: { sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'] }
+          }
+        }
+      };
+    }
+  </script>
+  <style>
+    :root {
+      --bg-void: #05080f;
+      --bg-panel: rgba(11, 17, 30, 0.88);
+      --bg-card: rgba(20, 31, 52, 0.78);
+      --border-subtle: rgba(148, 163, 184, 0.18);
+      --accent-gold: #f5b942;
+      --accent-cyan: #22d3ee;
+      --accent-emerald: #34d399;
+      --accent-rose: #fb7185;
+      --accent-violet: #a78bfa;
+      --text-primary: #f1f5f9;
+      --text-muted: #94a3b8;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-void);
+      color: var(--text-primary);
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      user-select: none;
+    }
+    #app-shell {
+      display: grid;
+      grid-template-columns: 1fr minmax(380px, 475px);
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+    @media (max-width: 960px) {
+      #app-shell {
+        grid-template-columns: 1fr;
+        grid-template-rows: 53vh 47vh;
+      }
+    }
+    #viewport-pane {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 35%, #111d34 0%, #070c17 65%, #04060c 100%);
+    }
+    #gl-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      touch-action: none;
+    }
+    #gl-canvas:active { cursor: grabbing; }
+    .glass-pill {
+      background: rgba(9, 15, 28, 0.82);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+    .glass-card {
+      background: var(--bg-card);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+    }
+    #control-drawer {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      background: var(--bg-panel);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-left: 1px solid var(--border-subtle);
+      overflow: hidden;
+    }
+    @media (max-width: 960px) {
+      #control-drawer {
+        border-left: none;
+        border-top: 1px solid var(--border-subtle);
+      }
+    }
+    .tab-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      padding: 8px;
+      border-bottom: 1px solid var(--border-subtle);
+      background: rgba(6, 10, 18, 0.72);
+    }
+    .tab-btn {
+      padding: 5px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      background: rgba(15, 23, 42, 0.6);
+      cursor: pointer;
+      transition: all 0.14s ease;
+      line-height: 1.2;
+    }
+    .tab-btn:hover {
+      color: var(--text-primary);
+      border-color: rgba(34, 211, 238, 0.35);
+    }
+    .tab-btn.active {
+      color: #05080f;
+      background: linear-gradient(135deg, var(--accent-cyan), #38bdf8);
+      border-color: transparent;
+      box-shadow: 0 0 12px rgba(34, 211, 238, 0.35);
+    }
+    .tab-btn.tab-ctr.active {
+      color: #05080f;
+      background: linear-gradient(135deg, var(--accent-gold), #fb923c);
+      box-shadow: 0 0 12px rgba(245, 185, 66, 0.4);
+    }
+    .tab-btn.tab-npc.active {
+      color: #05080f;
+      background: linear-gradient(135deg, var(--accent-emerald), #2dd4bf);
+      box-shadow: 0 0 12px rgba(52, 211, 153, 0.4);
+    }
+    .tab-btn.tab-tel.active {
+      color: #05080f;
+      background: linear-gradient(135deg, var(--accent-violet), #38bdf8);
+      box-shadow: 0 0 12px rgba(167, 139, 250, 0.42);
+    }
+    .tab-btn.tab-map.active {
+      color: #05080f;
+      background: linear-gradient(135deg, #34d399, #22d3ee);
+      box-shadow: 0 0 12px rgba(34, 211, 238, 0.42);
+    }
+    .tab-btn.tab-sps.active {
+      color: #05080f;
+      background: linear-gradient(135deg, #fbbf24, #34d399);
+      box-shadow: 0 0 12px rgba(251, 191, 36, 0.45);
+    }
+    .tab-btn.tab-app.active {
+      color: #05080f;
+      background: linear-gradient(135deg, #38bdf8, #a78bfa);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.45);
+    }
+    .tab-btn.tab-mob.active {
+      color: #05080f;
+      background: linear-gradient(135deg, #2dd4bf, #a78bfa);
+      box-shadow: 0 0 12px rgba(45, 212, 191, 0.45);
+    }
+    #tab-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    #tab-content::-webkit-scrollbar, .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    #tab-content::-webkit-scrollbar-thumb, .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.25);
+      border-radius: 999px;
+    }
+    #minimap-canvas {
+      width: 152px;
+      height: 152px;
+      border-radius: 12px;
+      border: 1px solid rgba(34, 211, 238, 0.38);
+      background: #060b14;
+      cursor: crosshair;
+      display: block;
+    }
+    @media (max-width: 640px) {
+      #minimap-canvas {
+        width: 108px;
+        height: 108px;
+      }
+    }
+    #spatial-studio-canvas {
+      width: 100%;
+      height: 248px;
+      border-radius: 12px;
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      background: #060b14;
+      display: block;
+      touch-action: none;
+    }
+    .btn-action {
+      padding: 5px 8px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 600;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(30, 41, 59, 0.82);
+      color: #f8fafc;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .btn-action:hover:not(:disabled) {
+      border-color: var(--accent-cyan);
+      background: rgba(34, 211, 238, 0.16);
+    }
+    .btn-action:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .btn-gold {
+      border-color: rgba(245, 185, 66, 0.5);
+      background: rgba(245, 185, 66, 0.18);
+      color: #fde68a;
+    }
+    .btn-gold:hover:not(:disabled) {
+      background: rgba(245, 185, 66, 0.3);
+      border-color: var(--accent-gold);
+    }
+    .btn-emerald {
+      border-color: rgba(52, 211, 153, 0.45);
+      background: rgba(52, 211, 153, 0.16);
+      color: #a7f3d0;
+    }
+    .btn-emerald:hover:not(:disabled) {
+      background: rgba(52, 211, 153, 0.28);
+      border-color: var(--accent-emerald);
+    }
+    .btn-violet {
+      border-color: rgba(167, 139, 250, 0.45);
+      background: rgba(167, 139, 250, 0.16);
+      color: #ddd6fe;
+    }
+    .btn-violet:hover:not(:disabled) {
+      background: rgba(167, 139, 250, 0.28);
+      border-color: var(--accent-violet);
+    }
+    .btn-rose {
+      border-color: rgba(251, 113, 133, 0.45);
+      background: rgba(251, 113, 133, 0.15);
+      color: #fecdd3;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+    }
+    .dpad-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      background: rgba(15, 23, 42, 0.85);
+      color: #e2e8f0;
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .dpad-btn:active {
+      background: rgba(34, 211, 238, 0.3);
+      border-color: #22d3ee;
+    }
+    .code-box {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 10px;
+      line-height: 1.45;
+      background: #04070e;
+      color: #a5f3fc;
+      border: 1px solid rgba(34, 211, 238, 0.25);
+      border-radius: 10px;
+      padding: 8px;
+      max-height: 190px;
+      overflow: auto;
+      white-space: pre;
+      user-select: text;
+    }
+  </style>
+</head>
+<body>
+  <div id="app-shell">
+    <!-- Left / Main 3D Viewport & HUD -->
+    <section id="viewport-pane" aria-label="Quebec World 3D Viewport">
+      <canvas id="gl-canvas"></canvas>
+
+      <!-- Top-Left Brand & Demo Mode Strip -->
+      <div class="glass-pill absolute top-3 left-3 z-20 px-3 py-2 flex flex-wrap items-center gap-2 max-w-[74%]">
+        <span class="inline-block w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+        <span class="text-xs font-extrabold tracking-wide text-amber-300">QUEBEC WORLD V6</span>
+        <span class="badge bg-cyan-500/20 text-cyan-300 border border-cyan-400/40">v6.0.0-demo1</span>
+        <span id="hud-phase-badge" class="badge bg-slate-800 text-slate-200 border border-slate-600/50">Golden Hour</span>
+        <span id="hud-renderer-badge" class="badge bg-emerald-500/15 text-emerald-300 border border-emerald-400/35">WebGL / Fallback</span>
+        <span id="hud-budget-badge" class="badge bg-emerald-500/20 text-emerald-200 border border-emerald-400/40">NOMINAL</span>
+      </div>
+
+      <!-- Top-Right Live Telemetry & Recording Status -->
+      <div class="glass-pill absolute top-3 right-3 z-20 px-3 py-2 flex flex-wrap items-center gap-2.5 text-[11px]">
+        <div><span class="text-slate-400">FPS</span> <strong id="hud-fps" class="text-cyan-300">60</strong></div>
+        <div><span class="text-slate-400">FT</span> <strong id="hud-frametime" class="text-violet-300">16.6ms</strong></div>
+        <div><span class="text-slate-400">DC</span> <strong id="hud-draws" class="text-sky-300">0</strong></div>
+        <div><span class="text-slate-400">TRI</span> <strong id="hud-tris" class="text-indigo-300">0</strong></div>
+        <div><span class="text-slate-400">STM</span> <strong id="hud-stamina" class="text-emerald-300">100%</strong></div>
+        <div><span class="text-slate-400">CRD</span> <strong id="hud-credits" class="text-amber-300">14,500</strong></div>
+        <div><span class="text-slate-400">RLC</span> <strong id="hud-relics" class="text-fuchsia-300">2/6</strong></div>
+        <span id="hud-rec-pill" class="hidden badge bg-rose-500/25 text-rose-200 border border-rose-400/60">● REC</span>
+      </div>
+
+      <!-- Bottom-Left Touch D-Pad + Live Camera / Fleet / Interior Readout -->
+      <div class="absolute bottom-3 left-3 z-20 flex items-end gap-2 max-w-[70%]">
+        <div class="glass-pill p-1.5 flex flex-col items-center gap-1" aria-label="Touch Navigation D-Pad">
+          <button type="button" class="dpad-btn" data-dpad="up" title="Move Forward / North">▲</button>
+          <div class="flex items-center gap-1">
+            <button type="button" class="dpad-btn" data-dpad="left" title="Move Left / West">◀</button>
+            <button type="button" class="dpad-btn text-[9px] text-amber-300" data-dpad="center" title="Reset Orbit Lock">●</button>
+            <button type="button" class="dpad-btn" data-dpad="right" title="Move Right / East">▶</button>
+          </div>
+          <button type="button" class="dpad-btn" data-dpad="down" title="Move Back / South">▼</button>
+        </div>
+
+        <div class="glass-pill px-3 py-2 text-[11px] space-y-0.5 min-w-0">
+          <div class="flex items-center gap-2 truncate">
+            <span id="hud-cam-label" class="font-bold text-cyan-300 truncate">CAM-01 · Sandton Skybridge</span>
+            <span id="hud-follow-tag" class="text-[10px] text-amber-300 shrink-0"></span>
+          </div>
+          <div id="hud-coords" class="text-slate-300 font-mono text-[10px] truncate">X: 0.0 · Y: 44.0 · Z: 118.0 · District: Sandton</div>
+          <div id="hud-toast" class="text-emerald-300 text-[10px] truncate">Demo v6.0.0-demo1 ready · Shift/Touch Sprint · Space PTT · Gamepad supported</div>
+        </div>
+      </div>
+
+      <!-- Bottom-Right Interactive Offscreen-Cached 3D Minimap & Command HUD -->
+      <div class="glass-pill absolute bottom-3 right-3 z-20 p-2 flex flex-col items-end gap-1.5">
+        <div class="flex items-center justify-between w-full gap-1.5 px-0.5">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-cyan-300">Radar</span>
+          <select id="minimap-district-filter" class="bg-slate-900/90 text-[10px] text-slate-200 border border-slate-700 rounded px-1 py-0.5 outline-none">
+            <option value="ALL">All</option>
+            <option value="Sandton">Sandton</option>
+            <option value="Johannesburg CBD">CBD</option>
+            <option value="Glendale">Glendale</option>
+            <option value="Jozi">Jozi</option>
+            <option value="Durban Corridor">Durban</option>
+          </select>
+        </div>
+        <canvas id="minimap-canvas" width="152" height="152" title="Click radar to warp camera"></canvas>
+        <div id="hud-radar-hover" class="w-full text-[9px] font-mono text-slate-300 truncate px-0.5">Hover radar: X 0 · Z 0 · Sandton</div>
+        <div class="flex items-center justify-between w-full gap-1">
+          <button type="button" id="hud-radar-pin" class="btn-action btn-emerald py-0.5 px-1.5 text-[9px] flex-1" title="Drop spatial pin at current camera">＋ Pin</button>
+          <button type="button" id="hud-radar-open-map" class="btn-action btn-gold py-0.5 px-1.5 text-[9px] flex-1" title="Open Spatial Navigation Studio">Map Tab</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Control Drawer -->
+    <aside id="control-drawer" aria-label="Quebec World Control Panel">
+      <div class="px-3 py-2 border-b border-slate-800/90 flex items-center justify-between bg-slate-950/60">
+        <div>
+          <div class="text-xs font-bold tracking-wide text-slate-100">V6 Command &amp; Telemetry Deck</div>
+          <div class="text-[10px] text-slate-400">Dual Storage · Frame Budget &amp; Mobile Studio · v6.0.0-demo1</div>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button id="btn-quick-sprint" class="btn-action btn-emerald" title="Toggle Sprint Boost (Shift)">Sprint</button>
+          <button id="btn-quick-ptt" class="btn-action btn-gold" title="Push-To-Talk (Space)">PTT</button>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs including Map, Sps, App, Mob, Tel, NPC, Cam, Ctr, Gtw, Rel, Audit, Fleet, Interiors, Build, Comms & MP4/Rec -->
+      <nav id="tab-strip" class="tab-strip" role="tablist">
+        <button class="tab-btn tab-map active" data-tab="map">Map</button>
+        <button class="tab-btn tab-sps" data-tab="sps">Sps</button>
+        <button class="tab-btn tab-app" data-tab="app">App</button>
+        <button class="tab-btn tab-mob" data-tab="mob">Mob</button>
+        <button class="tab-btn tab-tel" data-tab="tel">Tel</button>
+        <button class="tab-btn tab-npc" data-tab="npc">NPC</button>
+        <button class="tab-btn" data-tab="cam">Cams</button>
+        <button class="tab-btn" data-tab="fleet">Fleet</button>
+        <button class="tab-btn" data-tab="int">Interiors</button>
+        <button class="tab-btn" data-tab="build">Build</button>
+        <button class="tab-btn" data-tab="world">World</button>
+        <button class="tab-btn" data-tab="rec">MP4/Rec</button>
+        <button class="tab-btn" data-tab="comms">Comms</button>
+        <button class="tab-btn" data-tab="audit">Ops Audit</button>
+        <button class="tab-btn" data-tab="rel">Rel</button>
+        <button class="tab-btn" data-tab="gtw">Gtw</button>
+        <button class="tab-btn tab-ctr" data-tab="ctr">Ctr</button>
+      </nav>
+
+      <!-- Active Tab Body -->
+      <div id="tab-content" class="custom-scroll"></div>
+    </aside>
+  </div>
+
+  <!-- Three.js + OrbitControls loader with ./vendor/ -> CDN -> offline procedural fallback -->
+  <script>
+    (function loadThreeStack() {
+      window.__QW_LIB_STATUS__ = {
+        threeLoaded: false,
+        orbitLoaded: false,
+        fallbackMode: false,
+        source: 'initializing'
+      };
+
+      function injectScript(urls, onDone) {
+        let idx = 0;
+        function tryNext() {
+          if (idx >= urls.length) {
+            onDone(false);
+            return;
+          }
+          const url = urls[idx++];
+          const s = document.createElement('script');
+          s.src = url;
+          s.async = false;
+          s.onload = () => onDone(true, url);
+          s.onerror = () => tryNext();
+          document.head.appendChild(s);
+        }
+        tryNext();
+      }
+
+      injectScript(
+        [
+          './vendor/three.min.js',
+          'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
+          'https://unpkg.com/three@0.128.0/build/three.min.js'
+        ],
+        function (okThree, threeSrc) {
+          window.__QW_LIB_STATUS__.threeLoaded = Boolean(okThree && window.THREE);
+          if (!window.__QW_LIB_STATUS__.threeLoaded) {
+            window.__QW_LIB_STATUS__.fallbackMode = true;
+            window.__QW_LIB_STATUS__.source = 'procedural-canvas-fallback';
+            window.dispatchEvent(new Event('qw-libs-ready'));
+            return;
+          }
+          injectScript(
+            [
+              './vendor/OrbitControls.js',
+              'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js',
+              'https://unpkg.com/three@0.128.0/examples/js/controls/OrbitControls.js'
+            ],
+            function (okOrbit, orbitSrc) {
+              window.__QW_LIB_STATUS__.orbitLoaded = Boolean(okOrbit && window.THREE && window.THREE.OrbitControls);
+              window.__QW_LIB_STATUS__.source = threeSrc || 'three.js';
+              window.dispatchEvent(new Event('qw-libs-ready'));
+            }
+          );
+        }
+      );
+    })();
+  </script>
+
+  <script>
+  (function () {
+    'use strict';
+
+    // =========================================================================
+    // 0. CONSTANTS & STORAGE KEYS
+    // =========================================================================
+    const DEMO_RELEASE_TAG = 'v6.0.0-demo1';
+    const STORAGE_KEY_FOUNDATION = 'qbc_v6_city_foundation_005';
+    const STORAGE_KEY_INTERIOR = 'qbc_build096_interior';
+    const GATEWAY_BASE_URL = 'http://127.0.0.1:8787';
+    const GATEWAY_EVENTS_URL = 'http://127.0.0.1:8787/api/v1/world/events';
+
+    const DISTRICTS = [
+      { id: 'Sandton', x: 0, z: 0, color: '#22d3ee', hex: 0x22d3ee, desc: 'Financial skyline & 7 signature towers' },
+      { id: 'Johannesburg CBD', x: -165, z: -90, color: '#f5b942', hex: 0xf5b942, desc: 'Historic metro core & civic transit hub' },
+      { id: 'Glendale', x: 165, z: -115, color: '#34d399', hex: 0x34d399, desc: 'Green ridge plots & solar microgrid sector' },
+      { id: 'Jozi', x: -155, z: 145, color: '#a78bfa', hex: 0xa78bfa, desc: 'Cultural district, arts loop & freight spur' },
+      { id: 'Durban Corridor', x: 175, z: 145, color: '#fb923c', hex: 0xfb923c, desc: 'Coastal expressway, port basin & air lane' }
+    ];
+
+    const SANDTON_TOWERS = [
+      { id: 'amahle', name: 'Amahle Tower', floors: 48, x: -26, z: -18, accent: '#22d3ee', tvChannel: 'QW-News HD · Sandton Market Live', temp: 21.5, lights: 88, liftFloor: 24 },
+      { id: 'luvuyo', name: 'Luvuyo Sovereign', floors: 54, x: 24, z: -22, accent: '#f5b942', tvChannel: 'Corridor Logistics Telemetry', temp: 21.0, lights: 92, liftFloor: 36 },
+      { id: 'sky_exchange', name: 'Sky Exchange Spire', floors: 62, x: 0, z: 0, accent: '#38bdf8', tvChannel: 'Exchange Index & Grid Load', temp: 20.5, lights: 96, liftFloor: 51 },
+      { id: 'wandile', name: 'Wandile Atrium', floors: 40, x: -34, z: 24, accent: '#34d399', tvChannel: 'Glendale Solar & Eco Feed', temp: 22.0, lights: 80, liftFloor: 18 },
+      { id: 'yandiswa', name: 'Yandiswa Crest', floors: 45, x: 32, z: 22, accent: '#c084fc', tvChannel: 'Jozi Arts & Culture Broadcast', temp: 21.8, lights: 84, liftFloor: 29 },
+      { id: 'nqobi', name: 'Nqobi Nexus', floors: 50, x: -6, z: -42, accent: '#fb923c', tvChannel: 'Durban Port & Air Corridor Radar', temp: 21.2, lights: 86, liftFloor: 40 },
+      { id: 'sbonga', name: 'Sbonga Horizon', floors: 42, x: 8, z: 42, accent: '#f472b6', tvChannel: 'Demo Release v6.0.0-demo1 Briefing', temp: 21.6, lights: 82, liftFloor: 14 }
+    ];
+
+    const DAY_PHASES = [
+      { id: 'dawn', label: 'Dawn', sunY: 28, sunX: -140, skyTop: '#1e293b', skyBot: '#7c2d12', ambient: 0.65, dirColor: 0xffb380 },
+      { id: 'midday', label: 'Midday', sunY: 165, sunX: 25, skyTop: '#0c4a6e', skyBot: '#38bdf8', ambient: 1.05, dirColor: 0xfffbeb },
+      { id: 'golden', label: 'Golden Hour', sunY: 44, sunX: 155, skyTop: '#172554', skyBot: '#d97706', ambient: 0.82, dirColor: 0xfbbf24 },
+      { id: 'night', label: 'Night', sunY: -35, sunX: -90, skyTop: '#030712', skyBot: '#0f172a', ambient: 0.36, dirColor: 0x60a5fa }
+    ];
+
+    // =========================================================================
+    // 1. AUDIO SYNTHESIZER (WEB AUDIO API - NO EXTERNAL AUDIO FILES)
+    // =========================================================================
+    const SoundSynth = {
+      ctx: null,
+      muted: false,
+      ambientGain: null,
+      ensure() {
+        if (this.muted) return null;
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          this.ctx = new AC();
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+        return this.ctx;
+      },
+      tone(freq = 520, duration = 0.11, type = 'sine', gainVal = 0.08, slideTo = null) {
+        const ctx = this.ensure();
+        if (!ctx) return;
+        try {
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(40, slideTo), now + duration);
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.linearRampToValueAtTime(gainVal, now + 0.015);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+          osc.connect(g);
+          g.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        } catch (_e) {}
+      },
+      sfx(kind) {
+        if (kind === 'click') this.tone(680, 0.06, 'triangle', 0.06, 860);
+        else if (kind === 'warp') this.tone(240, 0.28, 'sawtooth', 0.07, 920);
+        else if (kind === 'relic') {
+          this.tone(587.33, 0.12, 'triangle', 0.09);
+          setTimeout(() => this.tone(880, 0.22, 'sine', 0.09), 90);
+        } else if (kind === 'contract') {
+          this.tone(440, 0.1, 'triangle', 0.08);
+          setTimeout(() => this.tone(554.37, 0.1, 'triangle', 0.08), 80);
+          setTimeout(() => this.tone(659.25, 0.2, 'sine', 0.09), 160);
+        } else if (kind === 'surge') this.tone(190, 0.24, 'sawtooth', 0.09, 760);
+        else if (kind === 'ptt_on') this.tone(980, 0.08, 'sine', 0.07, 1180);
+        else if (kind === 'ptt_off') this.tone(740, 0.08, 'sine', 0.06, 520);
+      },
+      dtmf(digit) {
+        const map = {
+          '1': [697, 1209], '2': [697, 1336], '3': [697, 1477],
+          '4': [770, 1209], '5': [770, 1336], '6': [770, 1477],
+          '7': [852, 1209], '8': [852, 1336], '9': [852, 1477],
+          '*': [941, 1209], '0': [941, 1336], '#': [941, 1477]
+        };
+        const pair = map[String(digit)] || [770, 1336];
+        const ctx = this.ensure();
+        if (!ctx) return;
+        try {
+          const now = ctx.currentTime;
+          [pair[0], pair[1]].forEach((f) => {
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(f, now);
+            g.gain.setValueAtTime(0.05, now);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+            osc.connect(g);
+            g.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.15);
+          });
+        } catch (_e) {}
+      },
+      toggleSoundscape() {
+        const ctx = this.ensure();
+        if (!ctx) return false;
+        if (this.ambientGain) {
+          try { this.ambientGain.disconnect(); } catch (_e) {}
+          this.ambientGain = null;
+          return false;
+        }
+        try {
+          const g = ctx.createGain();
+          g.gain.value = 0.03;
+          [110, 164.81, 220].forEach((freq) => {
+            const o = ctx.createOscillator();
+            o.type = 'sine';
+            o.frequency.value = freq;
+            o.connect(g);
+            o.start();
+          });
+          g.connect(ctx.destination);
+          this.ambientGain = g;
+          return true;
+        } catch (_e) {
+          return false;
+        }
+      }
+    };
+
+    // =========================================================================
+    // 2. INITIAL STATE FACTORIES, DUAL LOCALSTORAGE & NON-BLOCKING EVENT SYNC
+    // =========================================================================
+    function computeYawPitchFromTarget(pos, target) {
+      const dx = target[0] - pos[0];
+      const dy = target[1] - pos[1];
+      const dz = target[2] - pos[2];
+      const horiz = Math.max(0.001, Math.hypot(dx, dz));
+      const yaw = (Math.atan2(dx, dz) * 180) / Math.PI;
+      const pitch = (Math.atan2(dy, horiz) * 180) / Math.PI;
+      return { yaw: Number(yaw.toFixed(1)), pitch: Number(pitch.toFixed(1)) };
+    }
+
+    function applyYawPitchToTarget(cam) {
+      const yawRad = ((cam.yaw || 0) * Math.PI) / 180;
+      const pitchRad = ((cam.pitch || 0) * Math.PI) / 180;
+      const dist = Math.max(24, Math.hypot(
+        cam.target.x - cam.pos.x,
+        cam.target.y - cam.pos.y,
+        cam.target.z - cam.pos.z
+      ));
+      const horiz = Math.cos(pitchRad) * dist;
+      cam.target.x = Number((cam.pos.x + Math.sin(yawRad) * horiz).toFixed(1));
+      cam.target.y = Number((cam.pos.y + Math.sin(pitchRad) * dist).toFixed(1));
+      cam.target.z = Number((cam.pos.z + Math.cos(yawRad) * horiz).toFixed(1));
+    }
+
+    function createInitialCams() {
+      const specs = [
+        ['CAM-01', 'Sandton Skybridge', 'Sandton', [0, 44, 118], [0, 18, 0], 48],
+        ['CAM-02', 'Amahle Crest Overlook', 'Sandton', [-78, 62, -68], [-26, 20, -18], 46],
+        ['CAM-03', 'Sky Exchange Apex', 'Sandton', [68, 78, 62], [0, 24, 0], 45],
+        ['CAM-04', 'Luvuyo & Sbonga Promenade', 'Sandton', [85, 36, 12], [16, 12, 10], 50],
+        ['CAM-05', 'Wandile Solar Plaza', 'Sandton', [-95, 34, 65], [-34, 10, 24], 50],
+        ['CAM-06', 'Jhb CBD Civic Axis', 'Johannesburg CBD', [-110, 46, -30], [-165, 14, -90], 48],
+        ['CAM-07', 'Jhb Metro Rail Viaduct', 'Johannesburg CBD', [-215, 38, -145], [-165, 10, -90], 52],
+        ['CAM-08', 'Glendale Ridge Panorama', 'Glendale', [115, 52, -55], [165, 14, -115], 47],
+        ['CAM-09', 'Glendale Microgrid Array', 'Glendale', [225, 42, -165], [165, 8, -115], 50],
+        ['CAM-10', 'Jozi Cultural Loop', 'Jozi', [-95, 40, 95], [-155, 12, 145], 49],
+        ['CAM-11', 'Jozi Freight Spur', 'Jozi', [-210, 34, 195], [-155, 8, 145], 52],
+        ['CAM-12', 'Durban Corridor Gateway', 'Durban Corridor', [115, 44, 95], [175, 12, 145], 48],
+        ['CAM-13', 'Durban Marine Basin', 'Durban Corridor', [235, 32, 205], [175, 4, 145], 50],
+        ['CAM-14', 'Air Corridor High Hover', 'Sandton', [0, 118, 15], [0, 0, 0], 55],
+        ['CAM-15', 'North Ridge Relay', 'Glendale', [45, 74, -175], [0, 12, -40], 46],
+        ['CAM-16', 'South Basin Relay', 'Durban Corridor', [55, 68, 185], [40, 10, 60], 46],
+        ['CAM-17', 'West Transit Relay', 'Johannesburg CBD', [-230, 56, 25], [-120, 12, 15], 47],
+        ['CAM-18', 'East Coastline Relay', 'Durban Corridor', [240, 52, -15], [140, 10, -30], 47],
+        ['CAM-19', 'Central Junction Low', 'Sandton', [42, 16, 48], [0, 8, 0], 54],
+        ['CAM-20', 'Orbital Demo Overview', 'Sandton', [0, 195, 240], [0, 0, 0], 58]
+      ];
+      return specs.map(([id, name, district, pos, target, fov], i) => {
+        const yp = computeYawPitchFromTarget(pos, target);
+        return {
+          id,
+          name,
+          district,
+          pos: { x: pos[0], y: pos[1], z: pos[2] },
+          target: { x: target[0], y: target[1], z: target[2] },
+          yaw: yp.yaw,
+          pitch: yp.pitch,
+          fov,
+          dwellSec: 3.0,
+          custom: false,
+          active: i === 0
+        };
+      });
+    }
+
+    function createInitialFleet() {
+      const vehicles = [];
+      const districts = DISTRICTS.map((d) => d.id);
+      const missions = ['Patrol', 'Supply', 'Construction Link Support'];
+
+      for (let i = 1; i <= 18; i++) {
+        const d = districts[(i - 1) % districts.length];
+        const base = DISTRICTS.find((x) => x.id === d);
+        vehicles.push({
+          id: `LND-${String(i).padStart(2, '0')}`,
+          name: `Metro Cruiser ${i}`,
+          domain: 'Land',
+          district: d,
+          status: i % 5 === 0 ? 'Standby' : 'Active',
+          mission: missions[(i - 1) % missions.length],
+          speed: 14 + (i % 7) * 2.2,
+          x: base.x + ((i * 19) % 54) - 27,
+          y: 1.6,
+          z: base.z + ((i * 23) % 54) - 27,
+          angle: i * 0.7,
+          trail: []
+        });
+      }
+
+      for (let i = 1; i <= 10; i++) {
+        const d = i <= 5 ? 'Durban Corridor' : districts[(i + 1) % districts.length];
+        const base = DISTRICTS.find((x) => x.id === d);
+        vehicles.push({
+          id: `MAR-${String(i).padStart(2, '0')}`,
+          name: `Harbor Cutter ${i}`,
+          domain: 'Marine',
+          district: d,
+          status: i % 4 === 0 ? 'Standby' : 'Active',
+          mission: missions[i % missions.length],
+          speed: 10 + (i % 5) * 1.8,
+          x: base.x + 35 + Math.cos(i) * 28,
+          y: 0.5,
+          z: base.z + 35 + Math.sin(i) * 28,
+          angle: i * 1.1,
+          trail: []
+        });
+      }
+
+      for (let i = 1; i <= 6; i++) {
+        const d = districts[(i * 2) % districts.length];
+        const base = DISTRICTS.find((x) => x.id === d);
+        vehicles.push({
+          id: `AIR-${String(i).padStart(2, '0')}`,
+          name: `Sky Shuttle ${i}`,
+          domain: 'Air',
+          district: d,
+          status: 'Active',
+          mission: missions[(i + 1) % missions.length],
+          speed: 24 + (i % 4) * 3.5,
+          x: base.x + Math.cos(i * 1.4) * 40,
+          y: 48 + (i % 4) * 9,
+          z: base.z + Math.sin(i * 1.4) * 40,
+          angle: i * 0.9,
+          trail: []
+        });
+      }
+
+      return vehicles;
+    }
+
+    function createInitialNpcs() {
+      const specs = [
+        ['Thabo M.', 'Structural Retrofit Lead', 'Sandton', 'Shift A'],
+        ['Zanele K.', 'Grid Relay Specialist', 'Johannesburg CBD', 'Shift A'],
+        ['Sipho N.', 'Optical Fiber Engineer', 'Sandton', 'Shift A'],
+        ['Naledi D.', 'HVAC & Telemetry Tech', 'Glendale', 'Shift A'],
+        ['Kagiso P.', 'Lift & Core Inspector', 'Sandton', 'Shift B'],
+        ['Lerato V.', 'Substation Integrator', 'Johannesburg CBD', 'Shift B'],
+        ['Bongani T.', 'Facade Sensor Lead', 'Jozi', 'Shift B'],
+        ['Ayanda M.', 'Comms Loop Specialist', 'Durban Corridor', 'Shift B'],
+        ['Mpho S.', 'Civic Node Architect', 'Sandton', 'Shift C'],
+        ['Refilwe L.', 'Microgrid Auditor', 'Glendale', 'Shift C'],
+        ['Tshepo R.', 'Greenfield Surveyor', 'Glendale', 'Shift A'],
+        ['Precious H.', 'Corridor Earthworks Lead', 'Durban Corridor', 'Shift A'],
+        ['Katlego B.', 'Solar Array Planner', 'Glendale', 'Shift B'],
+        ['Sibusiso W.', 'Spur Grading Specialist', 'Jozi', 'Shift B'],
+        ['Nomvula C.', 'Perimeter Beacon Tech', 'Johannesburg CBD', 'Shift C'],
+        ['Andile G.', 'Parcel Link Coordinator', 'Durban Corridor', 'Shift C']
+      ];
+      return specs.map(([name, role, district, shift], idx) => {
+        const pool = idx < 10 ? 'existing_building' : 'new_land';
+        const cap = pool === 'existing_building' ? 'P10' : 'P5';
+        const distObj = DISTRICTS.find((d) => d.id === district) || DISTRICTS[0];
+        return {
+          id: `NPC-${String(idx + 1).padStart(2, '0')}`,
+          name,
+          role,
+          district,
+          shift,
+          stamina: 82 + ((idx * 5) % 19),
+          pool,
+          capacityTier: cap,
+          status: 'Standby',
+          assignedPlotId: null,
+          assignedLinkId: null,
+          progress: 0,
+          beacon: {
+            x: distObj.x + ((idx * 13) % 34) - 17,
+            y: 6,
+            z: distObj.z + ((idx * 17) % 34) - 17
+          }
+        };
+      });
+    }
+
+    function createInitialPlots() {
+      const districts = ['Sandton', 'Johannesburg CBD', 'Glendale', 'Jozi', 'Durban Corridor'];
+      const plots = [];
+      for (let i = 1; i <= 15; i++) {
+        const d = districts[(i - 1) % districts.length];
+        const base = DISTRICTS.find((x) => x.id === d);
+        const isExisting = i <= 9;
+        plots.push({
+          id: `PLT-${String(i).padStart(2, '0')}`,
+          label: isExisting ? `Retrofit Node ${i} (${d.split(' ')[0]})` : `Greenfield Parcel ${i} (${d.split(' ')[0]})`,
+          district: d,
+          zoneType: isExisting ? 'existing_building' : 'new_land',
+          status: 'Empty',
+          progress: 0,
+          x: base.x + (((i * 31) % 80) - 40),
+          z: base.z + (((i * 37) % 80) - 40),
+          size: isExisting ? 14 : 18
+        });
+      }
+      return plots;
+    }
+
+    function createInitialContracts() {
+      return [
+        { id: 'CTR-101', title: 'Sandton Skybridge Optical Sync', district: 'Sandton', reward: 3200, progress: 65, status: 'Active', beacon: { x: 14, y: 18, z: -12 }, objective: 'Calibrate relay node & verify optical telemetry' },
+        { id: 'CTR-102', title: 'Jhb CBD Transit Substation Audit', district: 'Johannesburg CBD', reward: 2800, progress: 40, status: 'Active', beacon: { x: -165, y: 14, z: -90 }, objective: 'Inspect rail feeder busbars & dispatch patrol' },
+        { id: 'CTR-103', title: 'Glendale Solar Microgrid Balance', district: 'Glendale', reward: 3600, progress: 50, status: 'Active', beacon: { x: 165, y: 16, z: -115 }, objective: 'Stabilize inverter bank & boost surge corridor' },
+        { id: 'CTR-104', title: 'Jozi Cultural Freight Spur Link', district: 'Jozi', reward: 2500, progress: 25, status: 'Active', beacon: { x: -155, y: 14, z: 145 }, objective: 'Confirm spur clearance & log convoy manifest' },
+        { id: 'CTR-105', title: 'Durban Corridor Air-Sea Beacon', district: 'Durban Corridor', reward: 4100, progress: 80, status: 'Active', beacon: { x: 175, y: 20, z: 145 }, objective: 'Finalize coastal approach beacon & harbour sweep' }
+      ];
+    }
+
+    function createInitialRelics() {
+      return [
+        { id: 'RLC-01', name: 'Sandton Quartz Prism', district: 'Sandton', x: -18, y: 4, z: 28, collected: true },
+        { id: 'RLC-02', name: 'Gauteng Gold Astrolabe', district: 'Johannesburg CBD', x: -150, y: 4, z: -76, collected: true },
+        { id: 'RLC-03', name: 'Glendale Sun Core', district: 'Glendale', x: 152, y: 4, z: -98, collected: false },
+        { id: 'RLC-04', name: 'Jozi Vinyl Resonator', district: 'Jozi', x: -142, y: 4, z: 132, collected: false },
+        { id: 'RLC-05', name: 'Indian Ocean Compass', district: 'Durban Corridor', x: 162, y: 4, z: 130, collected: false },
+        { id: 'RLC-06', name: 'Quebec V6 Chrono Key', district: 'Sandton', x: 26, y: 4, z: -28, collected: false }
+      ];
+    }
+
+    function createInitialSurgePads() {
+      return [
+        { id: 'SRG-01', name: 'Sandton North Boost', district: 'Sandton', x: 0, z: -56, boostMult: 1.8, triggers: 2 },
+        { id: 'SRG-02', name: 'CBD West Launchpad', district: 'Johannesburg CBD', x: -135, z: -65, boostMult: 1.75, triggers: 1 },
+        { id: 'SRG-03', name: 'Glendale Ridge Surge', district: 'Glendale', x: 135, z: -85, boostMult: 1.9, triggers: 3 },
+        { id: 'SRG-04', name: 'Durban East Slipstream', district: 'Durban Corridor', x: 145, z: 115, boostMult: 1.85, triggers: 1 }
+      ];
+    }
+
+    function createInitialCheckpoints() {
+      return [
+        { id: 'CHK-01', name: 'Sector 1 · Sandton Gate', district: 'Sandton', x: 0, z: 72, cleared: true },
+        { id: 'CHK-02', name: 'Sector 2 · Glendale Turn', district: 'Glendale', x: 185, z: -135, cleared: true },
+        { id: 'CHK-03', name: 'Sector 3 · Durban Loop', district: 'Durban Corridor', x: 195, z: 165, cleared: false },
+        { id: 'CHK-04', name: 'Sector 4 · Jozi Return', district: 'Jozi', x: -175, z: 165, cleared: false }
+      ];
+    }
+
+    function createDefaultTelemetryConfig() {
+      return {
+        targetFps: 60,
+        maxPixelRatio: 2.0,
+        simTimeScale: 1.0,
+        trailCap: 64,
+        snapshots: [
+          {
+            id: 'SNP-BASELINE',
+            name: 'v6.0.0-demo1 Baseline',
+            ts: '08:00:00',
+            fps: 60,
+            frameMs: 16.6,
+            draws: 52,
+            tris: 1240,
+            budgetState: 'NOMINAL'
+          }
+        ]
+      };
+    }
+
+    function createDefaultSpatialConfig() {
+      return {
+        zoom: 1.0,
+        panX: 0,
+        panZ: 0,
+        interactionMode: 'warp',
+        selectedEntity: null,
+        overlays: {
+          gridDistricts: true,
+          towersPlots: true,
+          fleetTrails: true,
+          npcsLinks: true,
+          contractsRelics: true,
+          cameraFrustum: true
+        },
+        pins: [
+          { id: 'PIN-01', label: 'Sandton Spire Apex', district: 'Sandton', x: 0, z: 0 },
+          { id: 'PIN-02', label: 'Glendale Ridge Relay', district: 'Glendale', x: 165, z: -115 },
+          { id: 'PIN-03', label: 'Durban Harbour Basin', district: 'Durban Corridor', x: 175, z: 145 }
+        ]
+      };
+    }
+
+    function createInitialSponsorships() {
+      return [
+        {
+          id: 'SPS-T1-01',
+          tier: 'Tier 1',
+          tierName: 'District Naming & Tower Atrium Anchor',
+          partner: 'Highveld Sovereign Cloud (Demo)',
+          assetLabel: 'Sky Exchange Spire & Sandton Skybridge',
+          district: 'Sandton',
+          leaseTerm: '90-Day Demo Anchor',
+          demoCreditsPerMonth: 18500,
+          status: 'Active',
+          beacon: { x: 0, y: 24, z: 0 },
+          notes: 'Atrium digital totems + golden hour skybridge marquee (DEMO ONLY).'
+        },
+        {
+          id: 'SPS-T2-01',
+          tier: 'Tier 2',
+          tierName: 'Fleet & Corridor Mobility Partner',
+          partner: 'Luvuyo Corridor Transit (Demo)',
+          assetLabel: 'Sandton–Durban Express & Harbor Loop',
+          district: 'Durban Corridor',
+          leaseTerm: '60-Day Corridor Pilot',
+          demoCreditsPerMonth: 12000,
+          status: 'Active',
+          beacon: { x: 175, y: 18, z: 145 },
+          notes: 'Co-branded aerial/marine telemetry beacons & surge lane markers.'
+        },
+        {
+          id: 'SPS-T3-01',
+          tier: 'Tier 3',
+          tierName: 'Smart Interior & Media Lounge Sponsor',
+          partner: 'Amahle Civic Broadcast (Demo)',
+          assetLabel: 'Amahle Tower Lobby & Smart TV Suite',
+          district: 'Sandton',
+          leaseTerm: '30-Day Media Slot',
+          demoCreditsPerMonth: 7400,
+          status: 'Reserved',
+          beacon: { x: -26, y: 16, z: -18 },
+          notes: 'Lobby display channel & executive briefing lounge branding.'
+        },
+        {
+          id: 'SPS-T4-01',
+          tier: 'Tier 4',
+          tierName: 'Plot & Utility Node Concession',
+          partner: 'Glendale Solar Microgrid Co. (Demo)',
+          assetLabel: 'Glendale Ridge Parcel & Feeder Relay',
+          district: 'Glendale',
+          leaseTerm: '45-Day Node Concession',
+          demoCreditsPerMonth: 4800,
+          status: 'Draft',
+          beacon: { x: 165, y: 14, z: -115 },
+          notes: 'Greenfield P5 utility link & microgrid inverter telemetry badge.'
+        }
+      ];
+    }
+
+    function createDefaultSponsorshipConfig() {
+      return {
+        selectedSlotId: 'SPS-T1-01',
+        show3dSponsorBeacon: true,
+        settlementRegion: 'South Africa (ZA · ZAR Demo Settlement)',
+        payoutProvider: 'Lemon Squeezy Demo Routing (International → ZA Bank Preview)',
+        demoOnlyDisclaimer: 'STRICT DEMO MODE (v6.0.0-demo1): All sponsorship allocations, credits, and payout previews are simulated demo data — NOT LIVE commercial billing.',
+        slots: createInitialSponsorships()
+      };
+    }
+
+    function createInitialApartmentsAppliances() {
+      return [
+        {
+          id: 'APT-SKY-01',
+          towerId: 'sky_exchange',
+          label: 'Sky Exchange Penthouse Suite 42A',
+          zone: 'Sandton Skybridge Penthouse',
+          tv: {
+            power: true,
+            channel: 'CH-01 · Sandton Live Panorama',
+            mediaScene: 'Golden Hour Harbor & Corridor Loop',
+            volume: 42,
+            emissiveHex: '#22d3ee'
+          },
+          climate: { mode: 'Auto Eco', targetC: 21.5, humidityPct: 48 },
+          lighting: { scene: 'Amber Lounge', brightnessPct: 78, autoMotion: true },
+          security: { armState: 'Perimeter Guard', entryLog: 'Verified keycard · Sandton Atrium' }
+        },
+        {
+          id: 'APT-AMH-02',
+          towerId: 'amahle',
+          label: 'Amahle Executive Loft 18B',
+          zone: 'Amahle Civic Wing',
+          tv: {
+            power: true,
+            channel: 'CH-02 · Amahle Civic Broadcast',
+            mediaScene: 'Fleet Telemetry & Dispatch Feed',
+            volume: 35,
+            emissiveHex: '#34d399'
+          },
+          climate: { mode: 'Cool Breeze', targetC: 20.5, humidityPct: 45 },
+          lighting: { scene: 'Studio Daylight', brightnessPct: 86, autoMotion: true },
+          security: { armState: 'Disarmed Guest', entryLog: 'Lobby concierge check-in active' }
+        },
+        {
+          id: 'APT-GLD-03',
+          towerId: 'wandile',
+          label: 'Glendale Solar Residence 09C',
+          zone: 'Glendale Ridge Terraces',
+          tv: {
+            power: false,
+            channel: 'CH-03 · Glendale Microgrid Reel',
+            mediaScene: 'Solar Feeder & Ridge Sunset Loop',
+            volume: 28,
+            emissiveHex: '#fbbf24'
+          },
+          climate: { mode: 'Solar Heat', targetC: 22.5, humidityPct: 50 },
+          lighting: { scene: 'Warm Dusk', brightnessPct: 64, autoMotion: false },
+          security: { armState: 'Away Lock', entryLog: 'Auto-lock armed · Ridge gate synced' }
+        }
+      ];
+    }
+
+    function createInitialVehicleStereos() {
+      return [
+        {
+          id: 'STEREO-LND-01',
+          vehicleId: 'LND-01',
+          vehicleLabel: 'Metro Cruiser 1 · Sandton Patrol',
+          corridor: 'Sandton Central Loop',
+          power: true,
+          track: 'Highveld Pulse · Synth Corridor Mix',
+          frequencyMhz: '94.7 FM · Demo Stream',
+          eqMode: 'Bass Boost',
+          volume: 64,
+          cabinDucking: true
+        },
+        {
+          id: 'STEREO-LND-04',
+          vehicleId: 'LND-04',
+          vehicleLabel: 'Metro Cruiser 4 · Durban Express',
+          corridor: 'Sandton–Durban Highway',
+          power: true,
+          track: 'Coastal Freighter · Ambient Dub',
+          frequencyMhz: '101.3 FM · Demo Stream',
+          eqMode: 'Clear Vocal',
+          volume: 52,
+          cabinDucking: false
+        },
+        {
+          id: 'STEREO-MAR-01',
+          vehicleId: 'MAR-01',
+          vehicleLabel: 'Harbor Cutter 1 · South Basin',
+          corridor: 'South Harbor Approach',
+          power: true,
+          track: 'Harbor Tide · Low-End Pulse',
+          frequencyMhz: '88.9 FM · Demo Stream',
+          eqMode: 'Studio Flat',
+          volume: 48,
+          cabinDucking: true
+        }
+      ];
+    }
+
+    function createDefaultAppliancesConfig() {
+      return {
+        selectedApartmentId: 'APT-SKY-01',
+        selectedStereoId: 'STEREO-LND-01',
+        apartments: createInitialApartmentsAppliances(),
+        stereos: createInitialVehicleStereos()
+      };
+    }
+
+    function createDefaultMobileConfig() {
+      return {
+        activeTarget: 'iOS',
+        ios: {
+          bundleId: 'za.quebecworld.v6.demo1',
+          displayName: 'Quebec World V6 Demo',
+          versionName: '6.0.0-demo1',
+          buildNumber: '601',
+          minOsVersion: '16.0',
+          metalApi: 'Metal 3 (Mandatory)',
+          orientation: 'Landscape + Portrait Adaptive',
+          signingTeam: 'Quebec Spatial Labs ZA (Demo Team)',
+          provisioningProfile: 'XC Wildcard / TestFlight Demo Provisioning',
+          testFlightReady: true,
+          checklist: {
+            metalEnabled: true,
+            bundleIdUnique: true,
+            signingConfigured: true,
+            privacyInfoPlist: true,
+            testFlightArchived: false
+          }
+        },
+        android: {
+          packageName: 'za.quebecworld.v6.demo1',
+          appName: 'Quebec World V6 Demo',
+          versionCode: 60001,
+          versionName: '6.0.0-demo1',
+          minSdk: 28,
+          targetSdk: 35,
+          graphicsApi: 'Vulkan 1.3 + GLES3 Fallback',
+          abiFilter: 'arm64-v8a',
+          aabReady: true
+        },
+        viewportPreset: 'auto'
+      };
+    }
+
+    function createDefaultState() {
+      return {
+        demoMode: true,
+        releaseTag: DEMO_RELEASE_TAG,
+        activeTab: 'map',
+        dayPhase: 'golden',
+        stamina: 100,
+        sprinting: false,
+        credits: 14500,
+        lapCount: 1,
+        selectedCamId: 'CAM-01',
+        inspectedCamId: 'CAM-01',
+        showFrustumRays: true,
+        tourSequence: ['CAM-01', 'CAM-02', 'CAM-03', 'CAM-06', 'CAM-08', 'CAM-10', 'CAM-12', 'CAM-14', 'CAM-20'],
+        freeOrbit: false,
+        followTarget: null,
+        cams: createInitialCams(),
+        fleet: createInitialFleet(),
+        npcs: createInitialNpcs(),
+        plots: createInitialPlots(),
+        connections: [],
+        contracts: createInitialContracts(),
+        relics: createInitialRelics(),
+        surgePads: createInitialSurgePads(),
+        checkpoints: createInitialCheckpoints(),
+        telemetry: createDefaultTelemetryConfig(),
+        spatial: createDefaultSpatialConfig(),
+        sponsorship: createDefaultSponsorshipConfig(),
+        appliances: createDefaultAppliancesConfig(),
+        mobile: createDefaultMobileConfig(),
+        comms: {
+          channel: 'OPS-MAIN',
+          pttActive: false,
+          callState: 'IDLE',
+          callPeer: 'Dispatch Lead · Sandton',
+          mediaPreview: false,
+          messages: [
+            { id: 'm1', sender: 'SYS', ch: 'OPS-MAIN', text: 'Quebec World V6 booted in demo mode (v6.0.0-demo1).', ts: '08:00' },
+            { id: 'm2', sender: 'FLEET-01', ch: 'OPS-MAIN', text: '34-unit fleet patrolling Sandton, CBD, Glendale, Jozi & Durban Corridor.', ts: '08:02' },
+            { id: 'm3', sender: 'ENG-P10', ch: 'BUILD-NET', text: '16 NPCs standing by: 10 existing_building (P10) & 6 new_land (P5).', ts: '08:04' }
+          ]
+        },
+        gateway: {
+          url: GATEWAY_BASE_URL,
+          eventsUrl: GATEWAY_EVENTS_URL,
+          version: 'v034.1',
+          status: 'SIMULATED_LOCAL',
+          autoReconnect: true,
+          retryCount: 0,
+          syncLog: [],
+          queuedEvents: []
+        },
+        checklist: {
+          demoLocked: true,
+          storageVerified: true,
+          fleetTested: true,
+          interiorsVerified: true,
+          contractsReady: true,
+          camerasStudioReady: true,
+          npcCommandReady: true,
+          telemetryStudioReady: true,
+          minimapStudioReady: true,
+          sponsorshipStudioReady: true,
+          appliancesStudioReady: true,
+          mobileStudioReady: true,
+          driveBundleStaged: false
+        }
+      };
+    }
+
+    function createDefaultInteriorState() {
+      const towerMap = {};
+      SANDTON_TOWERS.forEach((t) => {
+        towerMap[t.id] = {
+          tvOn: true,
+          tvChannel: t.tvChannel,
+          receptionActive: true,
+          lightsPct: t.lights,
+          climateC: t.temp,
+          liftFloor: t.liftFloor,
+          preset: 'Executive Atrium'
+        };
+      });
+      return {
+        selectedTowerId: 'sky_exchange',
+        insideLobbyCam: false,
+        towers: towerMap
+      };
+    }
+
+    function loadPersistedState() {
+      const base = createDefaultState();
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_FOUNDATION);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          Object.assign(base, {
+            activeTab: parsed.activeTab || base.activeTab,
+            dayPhase: parsed.dayPhase || base.dayPhase,
+            stamina: typeof parsed.stamina === 'number' ? parsed.stamina : base.stamina,
+            credits: typeof parsed.credits === 'number' ? parsed.credits : base.credits,
+            lapCount: typeof parsed.lapCount === 'number' ? parsed.lapCount : base.lapCount,
+            selectedCamId: parsed.selectedCamId || base.selectedCamId,
+            inspectedCamId: parsed.inspectedCamId || parsed.selectedCamId || base.inspectedCamId,
+            showFrustumRays: typeof parsed.showFrustumRays === 'boolean' ? parsed.showFrustumRays : base.showFrustumRays,
+            tourSequence: Array.isArray(parsed.tourSequence) && parsed.tourSequence.length ? parsed.tourSequence : base.tourSequence,
+            cams: Array.isArray(parsed.cams) && parsed.cams.length >= 20 ? parsed.cams : base.cams,
+            fleet: Array.isArray(parsed.fleet) && parsed.fleet.length === 34 ? parsed.fleet : base.fleet,
+            npcs: Array.isArray(parsed.npcs) && parsed.npcs.length === 16 ? parsed.npcs : base.npcs,
+            plots: Array.isArray(parsed.plots) && parsed.plots.length === 15 ? parsed.plots : base.plots,
+            connections: Array.isArray(parsed.connections) ? parsed.connections : base.connections,
+            contracts: Array.isArray(parsed.contracts) && parsed.contracts.length ? parsed.contracts : base.contracts,
+            relics: Array.isArray(parsed.relics) && parsed.relics.length === 6 ? parsed.relics : base.relics,
+            surgePads: Array.isArray(parsed.surgePads) && parsed.surgePads.length === 4 ? parsed.surgePads : base.surgePads,
+            checkpoints: Array.isArray(parsed.checkpoints) && parsed.checkpoints.length === 4 ? parsed.checkpoints : base.checkpoints,
+            telemetry: parsed.telemetry ? { ...base.telemetry, ...parsed.telemetry } : base.telemetry,
+            spatial: parsed.spatial
+              ? {
+                  ...base.spatial,
+                  ...parsed.spatial,
+                  overlays: { ...base.spatial.overlays, ...(parsed.spatial.overlays || {}) },
+                  pins: Array.isArray(parsed.spatial.pins) ? parsed.spatial.pins : base.spatial.pins
+                }
+              : base.spatial,
+            sponsorship: parsed.sponsorship
+              ? {
+                  ...base.sponsorship,
+                  ...parsed.sponsorship,
+                  slots: Array.isArray(parsed.sponsorship.slots) && parsed.sponsorship.slots.length
+                    ? parsed.sponsorship.slots
+                    : base.sponsorship.slots
+                }
+              : base.sponsorship,
+            appliances: parsed.appliances
+              ? {
+                  ...base.appliances,
+                  ...parsed.appliances,
+                  apartments: Array.isArray(parsed.appliances.apartments) && parsed.appliances.apartments.length
+                    ? parsed.appliances.apartments
+                    : base.appliances.apartments,
+                  stereos: Array.isArray(parsed.appliances.stereos) && parsed.appliances.stereos.length
+                    ? parsed.appliances.stereos
+                    : base.appliances.stereos
+                }
+              : base.appliances,
+            mobile: parsed.mobile
+              ? {
+                  ...base.mobile,
+                  ...parsed.mobile,
+                  ios: {
+                    ...base.mobile.ios,
+                    ...(parsed.mobile.ios || {}),
+                    checklist: {
+                      ...base.mobile.ios.checklist,
+                      ...((parsed.mobile.ios && parsed.mobile.ios.checklist) || {})
+                    }
+                  },
+                  android: {
+                    ...base.mobile.android,
+                    ...(parsed.mobile.android || {})
+                  }
+                }
+              : base.mobile,
+            comms: parsed.comms ? { ...base.comms, ...parsed.comms } : base.comms,
+            gateway: parsed.gateway ? { ...base.gateway, ...parsed.gateway } : base.gateway,
+            checklist: parsed.checklist ? { ...base.checklist, ...parsed.checklist } : base.checklist
+          });
+        }
+      } catch (_e) {}
+      base.demoMode = true;
+      base.releaseTag = DEMO_RELEASE_TAG;
+      return base;
+    }
+
+    function loadInteriorState() {
+      const def = createDefaultInteriorState();
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_INTERIOR);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            selectedTowerId: parsed.selectedTowerId || def.selectedTowerId,
+            insideLobbyCam: Boolean(parsed.insideLobbyCam),
+            towers: { ...def.towers, ...(parsed.towers || {}) }
+          };
+        }
+      } catch (_e) {}
+      return def;
+    }
+
+    let state = loadPersistedState();
+    let interiorState = loadInteriorState();
+
+    // =========================================================================
+    // 2B. TELEMETRY METRICS & SUBSYSTEM EVENT THROUGHPUT ENGINE
+    // =========================================================================
+    const TelemetryEngine = {
+      frameMsHistory: [],
+      fpsHistory: [],
+      subsystemCounts: {
+        camera3d: 12,
+        fleetCorridor: 34,
+        constructionNpc: 16,
+        commsAudio: 3,
+        recordingMp4: 0,
+        gatewaySync: 0,
+        spatialMap: 4,
+        sponsorshipLeasing: 4,
+        smartAppliances: 3,
+        mobileDeployment: 2
+      },
+      recordSubsystemEvent(bucket) {
+        if (Object.prototype.hasOwnProperty.call(this.subsystemCounts, bucket)) {
+          this.subsystemCounts[bucket] += 1;
+        }
+      },
+      recordFrameSample(dtSec) {
+        const ms = Number((dtSec * 1000).toFixed(2));
+        const fps = dtSec > 0 ? Math.min(240, 1 / dtSec) : 60;
+        this.frameMsHistory.push(ms);
+        this.fpsHistory.push(fps);
+        if (this.frameMsHistory.length > 90) this.frameMsHistory.shift();
+        if (this.fpsHistory.length > 90) this.fpsHistory.shift();
+      },
+      getStats(currentFps, last3dStats) {
+        const avgMs = this.frameMsHistory.length
+          ? this.frameMsHistory.reduce((a, b) => a + b, 0) / this.frameMsHistory.length
+          : 16.67;
+        const sortedMs = [...this.frameMsHistory].sort((a, b) => b - a);
+        const p1LowMs = sortedMs.length
+          ? sortedMs[Math.max(0, Math.floor(sortedMs.length * 0.01))]
+          : avgMs;
+        const p1LowFps = p1LowMs > 0 ? Math.round(1000 / p1LowMs) : Math.round(currentFps);
+
+        const activeVehicles = state.fleet.filter((v) => v.status === 'Active').length;
+        const totalEntities = state.fleet.length + state.npcs.length + state.plots.length + SANDTON_TOWERS.length;
+        const frustumCulled = Math.max(0, Math.round(totalEntities * 0.22));
+        const activeEntities = totalEntities - frustumCulled;
+
+        let budgetStatus = 'NOMINAL';
+        if (currentFps < 28 || avgMs > 34) budgetStatus = 'THROTTLED';
+        else if (currentFps < 48 || avgMs > 21) budgetStatus = 'ELEVATED';
+
+        return {
+          fps: Math.round(currentFps),
+          avgMs: Number(avgMs.toFixed(1)),
+          p1LowFps,
+          p1LowMs: Number(p1LowMs.toFixed(1)),
+          calls: last3dStats.calls,
+          triangles: last3dStats.triangles,
+          geometries: last3dStats.geometries,
+          textures: last3dStats.textures,
+          activeVehicles,
+          activeEntities,
+          frustumCulled,
+          budgetStatus
+        };
+      }
+    };
+
+    function syncWorldEventNonBlocking(eventType, payload = {}) {
+      TelemetryEngine.recordSubsystemEvent('gatewaySync');
+      const envelope = {
+        event: eventType,
+        releaseTag: DEMO_RELEASE_TAG,
+        demoMode: true,
+        timestamp: new Date().toISOString(),
+        payload
+      };
+
+      state.gateway.queuedEvents.push(envelope);
+      if (state.gateway.queuedEvents.length > 50) {
+        state.gateway.queuedEvents.shift();
+      }
+
+      if (typeof fetch !== 'function') return;
+      try {
+        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timer = controller ? setTimeout(() => controller.abort(), 900) : null;
+        fetch(GATEWAY_EVENTS_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(envelope),
+          signal: controller ? controller.signal : undefined
+        })
+          .then((res) => {
+            if (timer) clearTimeout(timer);
+            state.gateway.status = res && res.ok ? 'GATEWAY_SYNCED' : 'SIMULATED_LOCAL';
+            state.gateway.syncLog.unshift({
+              ts: new Date().toTimeString().slice(0, 8),
+              event: eventType,
+              mode: state.gateway.status
+            });
+            if (state.gateway.syncLog.length > 14) state.gateway.syncLog.pop();
+          })
+          .catch(() => {
+            if (timer) clearTimeout(timer);
+            state.gateway.status = 'SIMULATED_LOCAL';
+            state.gateway.syncLog.unshift({
+              ts: new Date().toTimeString().slice(0, 8),
+              event: eventType,
+              mode: 'SIMULATED_LOCAL'
+            });
+            if (state.gateway.syncLog.length > 14) state.gateway.syncLog.pop();
+          });
+      } catch (_err) {
+        state.gateway.status = 'SIMULATED_LOCAL';
+      }
+    }
+
+    function persistState(toastMsg = null, syncEventName = null, syncPayload = {}) {
+      try {
+        state.demoMode = true;
+        state.releaseTag = DEMO_RELEASE_TAG;
+        localStorage.setItem(STORAGE_KEY_FOUNDATION, JSON.stringify(state));
+        localStorage.setItem(STORAGE_KEY_INTERIOR, JSON.stringify(interiorState));
+      } catch (_e) {}
+      if (syncEventName) {
+        syncWorldEventNonBlocking(syncEventName, syncPayload);
+      }
+      if (toastMsg) showToast(toastMsg);
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('hud-toast');
+      if (el) el.textContent = msg;
+    }
+
+    function findNearestDistrictAndLandmark(wx, wz) {
+      let nearestDist = DISTRICTS[0];
+      let bestDist = Infinity;
+      DISTRICTS.forEach((d) => {
+        const dist = Math.hypot(wx - d.x, wz - d.z);
+        if (dist < bestDist) {
+          bestDist = dist;
+          nearestDist = d;
+        }
+      });
+
+      let landmark = `${nearestDist.id} Sector`;
+      let bestLm = 36;
+      SANDTON_TOWERS.forEach((t) => {
+        const dist = Math.hypot(wx - t.x, wz - t.z);
+        if (dist < bestLm) {
+          bestLm = dist;
+          landmark = t.name;
+        }
+      });
+      state.relics.forEach((r) => {
+        const dist = Math.hypot(wx - r.x, wz - r.z);
+        if (dist < bestLm) {
+          bestLm = dist;
+          landmark = r.name;
+        }
+      });
+
+      return { district: nearestDist.id, landmark };
+    }
+
+    // =========================================================================
+    // 3. 3D ENGINE (THREE.JS + FRUSTUM + SPONSOR BEACON + SUITE TV + FALLBACK)
+    // =========================================================================
+    const Engine3D = {
+      scene: null,
+      camera: null,
+      renderer: null,
+      controls: null,
+      dirLight: null,
+      ambLight: null,
+      vehicleMeshes: new Map(),
+      trailLines: new Map(),
+      plotBoxes: new Map(),
+      linkLines: new Map(),
+      npcBeacons: new Map(),
+      relicMeshes: new Map(),
+      surgeMeshes: new Map(),
+      checkpointMeshes: new Map(),
+      interiorGroup: null,
+      interiorTvScreenMesh: null,
+      beaconGroup: null,
+      sponsorBeaconGroup: null,
+      sponsorRingMesh: null,
+      frustumGroup: null,
+      frustumCone: null,
+      frustumRaysLine: null,
+      pulseWave: 0,
+      usingThree: false,
+      camPos: { x: 0, y: 44, z: 118 },
+      camTarget: { x: 0, y: 18, z: 0 },
+      camFov: 48,
+      isDragging: false,
+      lastPointer: { x: 0, y: 0 },
+      lastStats: { calls: 0, triangles: 0, geometries: 0, textures: 0 },
+
+      init() {
+        const canvas = document.getElementById('gl-canvas');
+        const pane = document.getElementById('viewport-pane');
+        const w = Math.max(300, pane.clientWidth);
+        const h = Math.max(240, pane.clientHeight);
+
+        const lib = window.__QW_LIB_STATUS__ || {};
+        if (lib.threeLoaded && window.THREE) {
+          try {
+            const THREE = window.THREE;
+            this.scene = new THREE.Scene();
+            this.scene.fog = new THREE.FogExp2(0x091120, 0.0018);
+
+            this.camera = new THREE.PerspectiveCamera(this.camFov, w / h, 0.5, 1600);
+            this.camera.position.set(this.camPos.x, this.camPos.y, this.camPos.z);
+
+            this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+            this.renderer.setSize(w, h, false);
+            const cap = Number(state.telemetry && state.telemetry.maxPixelRatio) || 2.0;
+            this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, cap));
+
+            if (THREE.OrbitControls) {
+              this.controls = new THREE.OrbitControls(this.camera, canvas);
+              this.controls.enableDamping = true;
+              this.controls.dampingFactor = 0.07;
+              this.controls.target.set(this.camTarget.x, this.camTarget.y, this.camTarget.z);
+              this.controls.enabled = state.freeOrbit;
+            }
+
+            this.buildThreeWorld(THREE);
+            this.usingThree = true;
+          } catch (_err) {
+            this.usingThree = false;
+          }
+        }
+
+        if (!this.usingThree) {
+          this.setupFallbackPointer(canvas);
+        }
+
+        const badge = document.getElementById('hud-renderer-badge');
+        if (badge) {
+          badge.textContent = this.usingThree
+            ? (this.controls ? 'Three.js + Orbit' : 'Three.js WebGL')
+            : 'Procedural 3D Canvas';
+        }
+        this.applyDayPhaseToScene();
+        this.resize();
+      },
+
+      applyPixelRatioCap() {
+        if (!this.usingThree || !this.renderer) return;
+        const cap = Number(state.telemetry && state.telemetry.maxPixelRatio) || 2.0;
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, cap));
+        this.resize();
+      },
+
+      setupFallbackPointer(canvas) {
+        canvas.addEventListener('pointerdown', (e) => {
+          this.isDragging = true;
+          this.lastPointer = { x: e.clientX, y: e.clientY };
+        });
+        window.addEventListener('pointermove', (e) => {
+          if (!this.isDragging) return;
+          const dx = e.clientX - this.lastPointer.x;
+          const dy = e.clientY - this.lastPointer.y;
+          this.lastPointer = { x: e.clientX, y: e.clientY };
+          state.freeOrbit = true;
+          this.camPos.x -= dx * 0.45;
+          this.camPos.y = Math.max(8, Math.min(240, this.camPos.y + dy * 0.45));
+        });
+        window.addEventListener('pointerup', () => {
+          this.isDragging = false;
+        });
+        canvas.addEventListener('wheel', (e) => {
+          e.preventDefault();
+          state.freeOrbit = true;
+          const factor = e.deltaY > 0 ? 1.08 : 0.92;
+          this.camPos.z *= factor;
+          this.camPos.x *= factor;
+        }, { passive: false });
+      },
+
+      buildThreeWorld(THREE) {
+        this.ambLight = new THREE.AmbientLight(0x94a3b8, 0.8);
+        this.scene.add(this.ambLight);
+
+        this.dirLight = new THREE.DirectionalLight(0xfbbf24, 1.35);
+        this.dirLight.position.set(140, 120, 90);
+        this.scene.add(this.dirLight);
+
+        const ground = new THREE.Mesh(
+          new THREE.PlaneGeometry(900, 900),
+          new THREE.MeshStandardMaterial({ color: 0x0b1324, roughness: 0.9, metalness: 0.1 })
+        );
+        ground.rotation.x = -Math.PI / 2;
+        this.scene.add(ground);
+
+        const grid = new THREE.GridHelper(700, 70, 0x1e3a5f, 0x111f36);
+        grid.position.y = 0.05;
+        this.scene.add(grid);
+
+        DISTRICTS.forEach((d) => {
+          const ring = new THREE.Mesh(
+            new THREE.RingGeometry(64, 67, 48),
+            new THREE.MeshBasicMaterial({ color: d.hex, side: THREE.DoubleSide, transparent: true, opacity: 0.35 })
+          );
+          ring.rotation.x = -Math.PI / 2;
+          ring.position.set(d.x, 0.12, d.z);
+          this.scene.add(ring);
+        });
+
+        SANDTON_TOWERS.forEach((t) => {
+          const h = t.floors * 1.1;
+          const mesh = new THREE.Mesh(
+            new THREE.BoxGeometry(14, h, 14),
+            new THREE.MeshStandardMaterial({
+              color: new THREE.Color(t.accent),
+              roughness: 0.35,
+              metalness: 0.65,
+              transparent: true,
+              opacity: 0.86
+            })
+          );
+          mesh.position.set(t.x, h / 2, t.z);
+          this.scene.add(mesh);
+        });
+
+        // Interior Suite with Smart TV emissive screen
+        const room = new THREE.Group();
+        const tvFrame = new THREE.Mesh(
+          new THREE.BoxGeometry(3.6, 2.05, 0.18),
+          new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.3, metalness: 0.6 })
+        );
+        tvFrame.position.set(0.8, 2.25, -4.12);
+        this.interiorTvScreenMesh = new THREE.Mesh(
+          new THREE.PlaneGeometry(3.26, 1.75),
+          new THREE.MeshStandardMaterial({
+            color: 0x0f172a,
+            emissive: 0x22d3ee,
+            emissiveIntensity: 1.25,
+            roughness: 0.15
+          })
+        );
+        this.interiorTvScreenMesh.position.set(0.8, 2.25, -4.01);
+        room.add(tvFrame, this.interiorTvScreenMesh);
+        room.position.set(0, 120, 0);
+        room.visible = false;
+        this.scene.add(room);
+        this.interiorGroup = room;
+
+        state.npcs.forEach((npc) => {
+          const beacon = new THREE.Mesh(
+            new THREE.CylinderGeometry(1.1, 1.8, 12, 10),
+            new THREE.MeshBasicMaterial({ color: npc.pool === 'existing_building' ? 0x22d3ee : 0x34d399 })
+          );
+          beacon.position.set(npc.beacon.x, npc.beacon.y, npc.beacon.z);
+          this.scene.add(beacon);
+          this.npcBeacons.set(npc.id, beacon);
+        });
+
+        this.frustumGroup = new THREE.Group();
+        const coneGeo = new THREE.ConeGeometry(12, 26, 4, 1, true);
+        coneGeo.rotateX(Math.PI / 2);
+        this.frustumCone = new THREE.Mesh(
+          coneGeo,
+          new THREE.MeshBasicMaterial({ color: 0x22d3ee, wireframe: true, transparent: true, opacity: 0.65 })
+        );
+        this.frustumGroup.add(this.frustumCone);
+
+        const rayPts = [
+          new THREE.Vector3(0, 0, 0), new THREE.Vector3(-12, 9, -26),
+          new THREE.Vector3(0, 0, 0), new THREE.Vector3(12, 9, -26),
+          new THREE.Vector3(0, 0, 0), new THREE.Vector3(-12, -9, -26),
+          new THREE.Vector3(0, 0, 0), new THREE.Vector3(12, -9, -26)
+        ];
+        this.frustumRaysLine = new THREE.LineSegments(
+          new THREE.BufferGeometry().setFromPoints(rayPts),
+          new THREE.LineBasicMaterial({ color: 0xf5b942, transparent: true, opacity: 0.8 })
+        );
+        this.frustumGroup.add(this.frustumRaysLine);
+        this.scene.add(this.frustumGroup);
+
+        this.beaconGroup = new THREE.Group();
+        const pillar = new THREE.Mesh(
+          new THREE.CylinderGeometry(1.2, 1.2, 42, 16, 1, true),
+          new THREE.MeshBasicMaterial({ color: 0xf5b942, transparent: true, opacity: 0.35, side: THREE.DoubleSide })
+        );
+        pillar.position.y = 21;
+        const orb = new THREE.Mesh(
+          new THREE.OctahedronGeometry(3.2, 0),
+          new THREE.MeshBasicMaterial({ color: 0xfde047 })
+        );
+        orb.position.y = 44;
+        this.beaconGroup.add(pillar, orb);
+        this.scene.add(this.beaconGroup);
+
+        this.sponsorBeaconGroup = new THREE.Group();
+        const spPillar = new THREE.Mesh(
+          new THREE.CylinderGeometry(1.6, 2.4, 34, 16, 1, true),
+          new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.28, side: THREE.DoubleSide })
+        );
+        spPillar.position.y = 17;
+        this.sponsorRingMesh = new THREE.Mesh(
+          new THREE.RingGeometry(10, 12.2, 36),
+          new THREE.MeshBasicMaterial({ color: 0x34d399, side: THREE.DoubleSide, transparent: true, opacity: 0.72 })
+        );
+        this.sponsorRingMesh.rotation.x = -Math.PI / 2;
+        this.sponsorRingMesh.position.y = 0.22;
+        this.sponsorBeaconGroup.add(spPillar, this.sponsorRingMesh);
+        this.scene.add(this.sponsorBeaconGroup);
+
+        state.plots.forEach((p) => {
+          const line = new THREE.LineSegments(
+            new THREE.EdgesGeometry(new THREE.BoxGeometry(p.size, 8, p.size)),
+            new THREE.LineBasicMaterial({ color: 0x38bdf8 })
+          );
+          line.position.set(p.x, 4, p.z);
+          this.scene.add(line);
+          this.plotBoxes.set(p.id, line);
+        });
+
+        state.relics.forEach((r) => {
+          const m = new THREE.Mesh(
+            new THREE.OctahedronGeometry(2.2, 1),
+            new THREE.MeshBasicMaterial({ color: r.collected ? 0x34d399 : 0xe879f9 })
+          );
+          m.position.set(r.x, r.y + 2, r.z);
+          this.scene.add(m);
+          this.relicMeshes.set(r.id, m);
+        });
+
+        state.surgePads.forEach((s) => {
+          const m = new THREE.Mesh(
+            new THREE.CylinderGeometry(5.5, 6.2, 0.8, 18),
+            new THREE.MeshBasicMaterial({ color: 0x22d3ee })
+          );
+          m.position.set(s.x, 0.4, s.z);
+          this.scene.add(m);
+          this.surgeMeshes.set(s.id, m);
+        });
+
+        state.checkpoints.forEach((c) => {
+          const m = new THREE.Mesh(
+            new THREE.TorusGeometry(6.5, 0.65, 10, 24),
+            new THREE.MeshBasicMaterial({ color: c.cleared ? 0x34d399 : 0xfb923c })
+          );
+          m.position.set(c.x, 6.5, c.z);
+          this.scene.add(m);
+          this.checkpointMeshes.set(c.id, m);
+        });
+
+        state.fleet.forEach((v) => {
+          const color = v.domain === 'Air' ? 0xfbbf24 : (v.domain === 'Marine' ? 0x22d3ee : 0x34d399);
+          const mesh = new THREE.Mesh(
+            new THREE.BoxGeometry(v.domain === 'Air' ? 4.5 : 3.2, 1.8, v.domain === 'Marine' ? 6.5 : 4.2),
+            new THREE.MeshBasicMaterial({ color })
+          );
+          mesh.position.set(v.x, v.y, v.z);
+          this.scene.add(mesh);
+          this.vehicleMeshes.set(v.id, mesh);
+
+          const trailLine = new THREE.Line(
+            new THREE.BufferGeometry(),
+            new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.65 })
+          );
+          this.scene.add(trailLine);
+          this.trailLines.set(v.id, trailLine);
+        });
+      },
+
+      syncDynamicScene() {
+        if (!this.usingThree || !window.THREE) return;
+        const THREE = window.THREE;
+
+        const activeCtr = state.contracts.find((c) => c.status !== 'Completed') || state.contracts[0];
+        if (activeCtr && this.beaconGroup) {
+          this.beaconGroup.position.set(activeCtr.beacon.x, 0, activeCtr.beacon.z);
+          this.beaconGroup.rotation.y += 0.03;
+        }
+
+        if (this.sponsorBeaconGroup && state.sponsorship) {
+          const spCfg = state.sponsorship;
+          const activeSlot = spCfg.slots.find((s) => s.id === spCfg.selectedSlotId) || spCfg.slots[0];
+          this.sponsorBeaconGroup.visible = Boolean(spCfg.show3dSponsorBeacon && activeSlot);
+          if (activeSlot) {
+            this.sponsorBeaconGroup.position.set(activeSlot.beacon.x, 0, activeSlot.beacon.z);
+            this.sponsorBeaconGroup.rotation.y -= 0.02;
+            const pulse = 1 + Math.sin(this.pulseWave * 3.5) * 0.08;
+            if (this.sponsorRingMesh) this.sponsorRingMesh.scale.setScalar(pulse);
+          }
+        }
+
+        if (this.interiorGroup) {
+          this.interiorGroup.visible = Boolean(interiorState.insideLobbyCam);
+          if (interiorState.insideLobbyCam && this.interiorTvScreenMesh && state.appliances) {
+            const apt = state.appliances.apartments.find((a) => a.id === state.appliances.selectedApartmentId) || state.appliances.apartments[0];
+            if (apt && apt.tv) {
+              const mat = this.interiorTvScreenMesh.material;
+              if (apt.tv.power) {
+                mat.color.set('#0f172a');
+                mat.emissive.set(apt.tv.emissiveHex || '#22d3ee');
+                mat.emissiveIntensity = Math.max(0.25, (Number(apt.tv.volume) || 40) / 35);
+              } else {
+                mat.color.set('#05070c');
+                mat.emissive.set('#000000');
+                mat.emissiveIntensity = 0;
+              }
+            }
+          }
+        }
+
+        state.npcs.forEach((npc) => {
+          const b = this.npcBeacons.get(npc.id);
+          if (b) {
+            const isLocked = state.followTarget && state.followTarget.type === 'npc' && state.followTarget.id === npc.id;
+            b.material.color.setHex(
+              isLocked ? 0xf5b942 : (npc.pool === 'existing_building' ? 0x22d3ee : 0x34d399)
+            );
+            b.scale.setScalar(isLocked ? 1.55 + Math.sin(this.pulseWave * 5) * 0.2 : (npc.status === 'Assigned' ? 1.2 : 0.85));
+          }
+        });
+
+        state.relics.forEach((r) => {
+          const m = this.relicMeshes.get(r.id);
+          if (m) {
+            m.rotation.y += 0.04;
+            m.material.color.setHex(r.collected ? 0x34d399 : 0xe879f9);
+            m.scale.setScalar(r.collected ? 0.65 : 1.0 + Math.sin(this.pulseWave * 3) * 0.12);
+          }
+        });
+
+        state.checkpoints.forEach((c) => {
+          const m = this.checkpointMeshes.get(c.id);
+          if (m) m.material.color.setHex(c.cleared ? 0x34d399 : 0xfb923c);
+        });
+
+        state.plots.forEach((p) => {
+          const box = this.plotBoxes.get(p.id);
+          if (box) {
+            const hex = p.status === 'Connected' ? 0x34d399 : (p.status === 'In Progress' ? 0xf5b942 : 0x38bdf8);
+            box.material.color.setHex(hex);
+          }
+        });
+
+        const activeIds = new Set(state.connections.map((c) => c.id));
+        for (const [id, line] of this.linkLines.entries()) {
+          if (!activeIds.has(id)) {
+            this.scene.remove(line);
+            this.linkLines.delete(id);
+          }
+        }
+        state.connections.forEach((conn) => {
+          const plot = state.plots.find((p) => p.id === conn.plotId);
+          if (!plot) return;
+          let line = this.linkLines.get(conn.id);
+          if (!line) {
+            line = new THREE.Line(
+              new THREE.BufferGeometry().setFromPoints([
+                new THREE.Vector3(0, 26, 0),
+                new THREE.Vector3(plot.x, 4, plot.z)
+              ]),
+              new THREE.LineBasicMaterial({ color: conn.progress >= 100 ? 0x34d399 : 0xf5b942 })
+            );
+            this.scene.add(line);
+            this.linkLines.set(conn.id, line);
+          } else {
+            line.material.color.setHex(conn.progress >= 100 ? 0x34d399 : 0xf5b942);
+          }
+        });
+
+        state.fleet.forEach((v) => {
+          const m = this.vehicleMeshes.get(v.id);
+          if (m) {
+            m.position.set(v.x, v.y, v.z);
+            m.rotation.y = -v.angle;
+          }
+          const tl = this.trailLines.get(v.id);
+          if (tl && v.trail.length > 1) {
+            const pts = v.trail.map((pt) => new THREE.Vector3(pt.x, pt.y + 0.3, pt.z));
+            tl.geometry.dispose();
+            tl.geometry = new THREE.BufferGeometry().setFromPoints(pts);
+          }
+        });
+
+        const rigCam = state.cams.find((c) => c.id === (state.inspectedCamId || state.selectedCamId)) || state.cams[0];
+        if (this.frustumGroup && rigCam) {
+          this.frustumGroup.position.set(rigCam.pos.x, rigCam.pos.y, rigCam.pos.z);
+          this.frustumGroup.lookAt(rigCam.target.x, rigCam.target.y, rigCam.target.z);
+          const fovScale = Math.max(0.55, (rigCam.fov || 48) / 48);
+          if (this.frustumCone) this.frustumCone.scale.set(fovScale, fovScale, 1);
+          if (this.frustumRaysLine) this.frustumRaysLine.visible = Boolean(state.showFrustumRays);
+        }
+      },
+
+      applyDayPhaseToScene() {
+        const phase = DAY_PHASES.find((p) => p.id === state.dayPhase) || DAY_PHASES[2];
+        const badge = document.getElementById('hud-phase-badge');
+        if (badge) badge.textContent = phase.label;
+        const pane = document.getElementById('viewport-pane');
+        if (pane && !this.usingThree) {
+          pane.style.background = `linear-gradient(180deg, ${phase.skyTop} 0%, ${phase.skyBot} 100%)`;
+        }
+        if (this.usingThree && window.THREE) {
+          if (this.ambLight) this.ambLight.intensity = phase.ambient;
+          if (this.dirLight) {
+            this.dirLight.color.setHex(phase.dirColor);
+            this.dirLight.position.set(phase.sunX, Math.max(12, phase.sunY), 80);
+          }
+          if (this.scene && this.scene.fog) {
+            this.scene.fog.color.set(phase.skyTop);
+          }
+        }
+      },
+
+      updateCamera(dt) {
+        this.pulseWave += dt;
+        const selCam = state.cams.find((c) => c.id === state.selectedCamId) || state.cams[0];
+
+        if (interiorState.insideLobbyCam) {
+          this.camPos = { x: 0.8, y: 2.6, z: 1.5 };
+          this.camTarget = { x: 0.8, y: 2.25, z: -4.01 };
+        } else if (state.followTarget && state.followTarget.type === 'vehicle') {
+          const v = state.fleet.find((item) => item.id === state.followTarget.id);
+          if (v) {
+            this.camPos = { x: v.x - Math.cos(v.angle) * 24, y: v.y + 13, z: v.z - Math.sin(v.angle) * 24 };
+            this.camTarget = { x: v.x, y: v.y + 2, z: v.z };
+          }
+        } else if (state.followTarget && state.followTarget.type === 'npc') {
+          const npc = state.npcs.find((item) => item.id === state.followTarget.id);
+          if (npc) {
+            this.camPos = { x: npc.beacon.x + 18, y: npc.beacon.y + 14, z: npc.beacon.z + 18 };
+            this.camTarget = { x: npc.beacon.x, y: npc.beacon.y, z: npc.beacon.z };
+          }
+        } else if (state.followTarget && state.followTarget.type === 'beacon') {
+          const c = state.contracts.find((item) => item.id === state.followTarget.id);
+          if (c) {
+            this.camPos = { x: c.beacon.x + 28, y: c.beacon.y + 24, z: c.beacon.z + 28 };
+            this.camTarget = { x: c.beacon.x, y: c.beacon.y, z: c.beacon.z };
+          }
+        } else if (state.followTarget && state.followTarget.type === 'sponsor') {
+          const sp = state.sponsorship && state.sponsorship.slots.find((item) => item.id === state.followTarget.id);
+          if (sp) {
+            this.camPos = { x: sp.beacon.x + 30, y: sp.beacon.y + 22, z: sp.beacon.z + 30 };
+            this.camTarget = { x: sp.beacon.x, y: sp.beacon.y, z: sp.beacon.z };
+          }
+        } else if (!state.freeOrbit && selCam) {
+          this.camPos.x += (selCam.pos.x - this.camPos.x) * Math.min(1, dt * 6);
+          this.camPos.y += (selCam.pos.y - this.camPos.y) * Math.min(1, dt * 6);
+          this.camPos.z += (selCam.pos.z - this.camPos.z) * Math.min(1, dt * 6);
+          this.camTarget.x += (selCam.target.x - this.camTarget.x) * Math.min(1, dt * 6);
+          this.camTarget.y += (selCam.target.y - this.camTarget.y) * Math.min(1, dt * 6);
+          this.camTarget.z += (selCam.target.z - this.camTarget.z) * Math.min(1, dt * 6);
+          this.camFov = selCam.fov || 48;
+        }
+
+        if (this.usingThree && this.camera) {
+          if (this.controls) {
+            this.controls.enabled = Boolean(state.freeOrbit && !state.followTarget && !interiorState.insideLobbyCam);
+            if (this.controls.enabled) {
+              this.controls.update();
+              this.camPos = { x: this.camera.position.x, y: this.camera.position.y, z: this.camera.position.z };
+              this.camTarget = { x: this.controls.target.x, y: this.controls.target.y, z: this.controls.target.z };
+            } else {
+              this.camera.position.set(this.camPos.x, this.camPos.y, this.camPos.z);
+              this.camera.lookAt(this.camTarget.x, this.camTarget.y, this.camTarget.z);
+            }
+          } else {
+            this.camera.position.set(this.camPos.x, this.camPos.y, this.camPos.z);
+            this.camera.lookAt(this.camTarget.x, this.camTarget.y, this.camTarget.z);
+          }
+          if (Math.abs(this.camera.fov - this.camFov) > 0.2) {
+            this.camera.fov = this.camFov;
+            this.camera.updateProjectionMatrix();
+          }
+        }
+      },
+
+      render(dt) {
+        this.updateCamera(dt);
+        this.syncDynamicScene();
+
+        if (this.usingThree && this.renderer && this.scene && this.camera) {
+          this.renderer.render(this.scene, this.camera);
+          const info = this.renderer.info;
+          this.lastStats = {
+            calls: info.render ? info.render.calls : 0,
+            triangles: info.render ? info.render.triangles : 0,
+            geometries: info.memory ? info.memory.geometries : 0,
+            textures: info.memory ? info.memory.textures : 0
+          };
+        } else {
+          this.renderFallback2D();
+          this.lastStats = {
+            calls: 18 + state.fleet.length,
+            triangles: 420 + state.fleet.length * 12,
+            geometries: 12,
+            textures: 0
+          };
+        }
+      },
+
+      projectPoint(wx, wy, wz, w, h) {
+        const dx = wx - this.camPos.x;
+        const dy = wy - this.camPos.y;
+        const dz = wz - this.camPos.z;
+        const yaw = Math.atan2(this.camTarget.x - this.camPos.x, this.camTarget.z - this.camPos.z);
+        const rx = dx * Math.cos(-yaw) - dz * Math.sin(-yaw);
+        const rz = dx * Math.sin(-yaw) + dz * Math.cos(-yaw);
+        const depth = Math.max(8, rz + 160);
+        const scale = (Math.min(w, h) * 0.72) / depth;
+        return {
+          x: w * 0.5 + rx * scale,
+          y: h * 0.56 - (dy - 14) * scale,
+          scale
+        };
+      },
+
+      renderFallback2D() {
+        const canvas = document.getElementById('gl-canvas');
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        const w = canvas.width;
+        const h = canvas.height;
+        const phase = DAY_PHASES.find((p) => p.id === state.dayPhase) || DAY_PHASES[2];
+
+        const grad = ctx.createLinearGradient(0, 0, 0, h);
+        grad.addColorStop(0, phase.skyTop);
+        grad.addColorStop(1, phase.skyBot);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.16)';
+        ctx.lineWidth = 1;
+        for (let g = -260; g <= 260; g += 40) {
+          const p1 = this.projectPoint(g, 0, -260, w, h);
+          const p2 = this.projectPoint(g, 0, 260, w, h);
+          ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+
+          const p3 = this.projectPoint(-260, 0, g, w, h);
+          const p4 = this.projectPoint(260, 0, g, w, h);
+          ctx.beginPath(); ctx.moveTo(p3.x, p3.y); ctx.lineTo(p4.x, p4.y); ctx.stroke();
+        }
+
+        DISTRICTS.forEach((d) => {
+          const pt = this.projectPoint(d.x, 2, d.z, w, h);
+          ctx.fillStyle = d.color;
+          ctx.font = 'bold 11px Inter, sans-serif';
+          ctx.fillText(d.id, pt.x - 24, pt.y - 8);
+        });
+
+        SANDTON_TOWERS.forEach((t) => {
+          const base = this.projectPoint(t.x, 0, t.z, w, h);
+          const top = this.projectPoint(t.x, t.floors * 0.9, t.z, w, h);
+          const bw = Math.max(5, 11 * base.scale);
+          ctx.fillStyle = t.accent;
+          ctx.globalAlpha = 0.72;
+          ctx.fillRect(base.x - bw / 2, top.y, bw, Math.max(4, base.y - top.y));
+          ctx.globalAlpha = 1;
+        });
+
+        state.npcs.forEach((npc) => {
+          const np = this.projectPoint(npc.beacon.x, npc.beacon.y, npc.beacon.z, w, h);
+          ctx.fillStyle = npc.pool === 'existing_building' ? '#22d3ee' : '#34d399';
+          ctx.fillRect(np.x - 2, np.y - 5, 4, 5);
+        });
+
+        state.fleet.forEach((v) => {
+          if (v.trail.length > 1) {
+            ctx.strokeStyle = v.domain === 'Air' ? 'rgba(251,191,36,0.5)' : (v.domain === 'Marine' ? 'rgba(34,211,238,0.5)' : 'rgba(52,211,153,0.5)');
+            ctx.beginPath();
+            v.trail.forEach((tp, idx) => {
+              const p = this.projectPoint(tp.x, tp.y, tp.z, w, h);
+              if (idx === 0) ctx.moveTo(p.x, p.y);
+              else ctx.lineTo(p.x, p.y);
+            });
+            ctx.stroke();
+          }
+          const vp = this.projectPoint(v.x, v.y, v.z, w, h);
+          ctx.fillStyle = v.domain === 'Air' ? '#fbbf24' : (v.domain === 'Marine' ? '#22d3ee' : '#34d399');
+          ctx.beginPath();
+          ctx.arc(vp.x, vp.y, Math.max(2.5, 4.5 * vp.scale), 0, Math.PI * 2);
+          ctx.fill();
+        });
+      },
+
+      nudgeCamera(dx, dz) {
+        const step = state.sprinting ? 14 : 7;
+        state.freeOrbit = true;
+        state.followTarget = null;
+        interiorState.insideLobbyCam = false;
+        this.camPos.x += dx * step;
+        this.camPos.z += dz * step;
+        this.camTarget.x += dx * step;
+        this.camTarget.z += dz * step;
+        TelemetryEngine.recordSubsystemEvent('camera3d');
+      },
+
+      warpTo(x, y, z, label = null) {
+        state.freeOrbit = false;
+        state.followTarget = null;
+        interiorState.insideLobbyCam = false;
+        this.camPos = { x: x + 28, y: Math.max(14, y + 22), z: z + 28 };
+        this.camTarget = { x, y, z };
+        if (this.usingThree && this.camera) {
+          this.camera.position.set(this.camPos.x, this.camPos.y, this.camPos.z);
+          this.camera.lookAt(this.camTarget.x, this.camTarget.y, this.camTarget.z);
+        }
+        TelemetryEngine.recordSubsystemEvent('camera3d');
+        SoundSynth.sfx('warp');
+        showToast(label || `Warped to (${x.toFixed(0)}, ${y.toFixed(0)}, ${z.toFixed(0)})`);
+      },
+
+      resize() {
+        const canvas = document.getElementById('gl-canvas');
+        const pane = document.getElementById('viewport-pane');
+        if (!canvas || !pane) return;
+        const w = Math.max(280, pane.clientWidth);
+        const h = Math.max(200, pane.clientHeight);
+        canvas.width = w;
+        canvas.height = h;
+        if (this.usingThree && this.renderer && this.camera) {
+          this.camera.aspect = w / h;
+          this.camera.updateProjectionMatrix();
+          this.renderer.setSize(w, h, false);
+        }
+      }
+    };
+
+    // =========================================================================
+    // 4. OFFSCREEN-CACHED RADAR HUD & FULL SPATIAL NAVIGATION STUDIO
+    // =========================================================================
+    const Minimap = {
+      bgCache: null,
+      cachedFilter: null,
+
+      buildBackground(filterDistrict) {
+        const off = document.createElement('canvas');
+        off.width = 152;
+        off.height = 152;
+        const ctx = off.getContext('2d');
+        ctx.fillStyle = '#060c17';
+        ctx.fillRect(0, 0, 152, 152);
+
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.14)';
+        ctx.lineWidth = 1;
+        for (let i = 19; i < 152; i += 28) {
+          ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 152); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(152, i); ctx.stroke();
+        }
+
+        DISTRICTS.forEach((d) => {
+          const active = filterDistrict === 'ALL' || filterDistrict === d.id;
+          const mx = 76 + (d.x / 260) * 63;
+          const my = 76 + (d.z / 260) * 63;
+          ctx.globalAlpha = active ? 0.9 : 0.25;
+          ctx.strokeStyle = d.color;
+          ctx.beginPath();
+          ctx.arc(mx, my, 14, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.fillStyle = d.color;
+          ctx.font = 'bold 8px Inter, sans-serif';
+          ctx.fillText(d.id.split(' ')[0].slice(0, 7), mx - 14, my + 21);
+        });
+        ctx.globalAlpha = 1;
+        this.bgCache = off;
+        this.cachedFilter = filterDistrict;
+      },
+
+      draw() {
+        const canvas = document.getElementById('minimap-canvas');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const filterEl = document.getElementById('minimap-district-filter');
+        const filterDistrict = filterEl ? filterEl.value : 'ALL';
+
+        if (!this.bgCache || this.cachedFilter !== filterDistrict) {
+          this.buildBackground(filterDistrict);
+        }
+        ctx.clearRect(0, 0, 152, 152);
+        ctx.drawImage(this.bgCache, 0, 0);
+
+        const toMap = (wx, wz) => ({
+          x: 76 + (wx / 260) * 63,
+          y: 76 + (wz / 260) * 63
+        });
+
+        state.connections.forEach((c) => {
+          const plot = state.plots.find((p) => p.id === c.plotId);
+          if (!plot) return;
+          const p1 = toMap(0, 0);
+          const p2 = toMap(plot.x, plot.z);
+          ctx.strokeStyle = 'rgba(245, 185, 66, 0.55)';
+          ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+        });
+
+        if (state.sponsorship && state.sponsorship.show3dSponsorBeacon) {
+          const spSlot = state.sponsorship.slots.find((s) => s.id === state.sponsorship.selectedSlotId) || state.sponsorship.slots[0];
+          if (spSlot) {
+            const spPt = toMap(spSlot.beacon.x, spSlot.beacon.z);
+            ctx.strokeStyle = '#fbbf24';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath(); ctx.arc(spPt.x, spPt.y, 5, 0, Math.PI * 2); ctx.stroke();
+          }
+        }
+
+        (state.spatial.pins || []).forEach((pin) => {
+          const pp = toMap(pin.x, pin.z);
+          ctx.fillStyle = '#fb7185';
+          ctx.beginPath(); ctx.arc(pp.x, pp.y, 2.5, 0, Math.PI * 2); ctx.fill();
+        });
+
+        state.fleet.forEach((v) => {
+          if (filterDistrict !== 'ALL' && v.district !== filterDistrict) return;
+          const p = toMap(v.x, v.z);
+          ctx.fillStyle = v.domain === 'Air' ? '#fbbf24' : (v.domain === 'Marine' ? '#22d3ee' : '#34d399');
+          ctx.fillRect(p.x - 1.5, p.y - 1.5, 3, 3);
+        });
+
+        const cp = toMap(Engine3D.camPos.x, Engine3D.camPos.z);
+        const tp = toMap(Engine3D.camTarget.x, Engine3D.camTarget.z);
+        const lookAngle = Math.atan2(tp.y - cp.y, tp.x - cp.x);
+        ctx.save();
+        ctx.fillStyle = 'rgba(34, 211, 238, 0.22)';
+        ctx.beginPath();
+        ctx.moveTo(cp.x, cp.y);
+        ctx.arc(cp.x, cp.y, 18, lookAngle - 0.42, lookAngle + 0.42);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(cp.x - 4, cp.y); ctx.lineTo(cp.x + 4, cp.y);
+        ctx.moveTo(cp.x, cp.y - 4); ctx.lineTo(cp.x, cp.y + 4);
+        ctx.stroke();
+      },
+
+      bindClick() {
+        const canvas = document.getElementById('minimap-canvas');
+        const hoverEl = document.getElementById('hud-radar-hover');
+        if (!canvas) return;
+
+        canvas.addEventListener('mousemove', (e) => {
+          const rect = canvas.getBoundingClientRect();
+          const mx = ((e.clientX - rect.left) / rect.width) * 152;
+          const my = ((e.clientY - rect.top) / rect.height) * 152;
+          const wx = ((mx - 76) / 63) * 260;
+          const wz = ((my - 76) / 63) * 260;
+          const info = findNearestDistrictAndLandmark(wx, wz);
+          if (hoverEl) {
+            hoverEl.textContent = `X ${wx.toFixed(0)} · Z ${wz.toFixed(0)} · ${info.landmark}`;
+          }
+        });
+
+        canvas.addEventListener('click', (e) => {
+          const rect = canvas.getBoundingClientRect();
+          const mx = ((e.clientX - rect.left) / rect.width) * 152;
+          const my = ((e.clientY - rect.top) / rect.height) * 152;
+          const wx = Number((((mx - 76) / 63) * 260).toFixed(1));
+          const wz = Number((((my - 76) / 63) * 260).toFixed(1));
+          TelemetryEngine.recordSubsystemEvent('spatialMap');
+          Engine3D.warpTo(wx, 12, wz, `Radar warp (${wx.toFixed(0)}, ${wz.toFixed(0)})`);
+          persistState(null, 'minimap_warp', { source: 'radar_hud', x: wx, z: wz });
+          if (state.activeTab === 'map') renderActiveTab();
+        });
+
+        document.getElementById('hud-radar-pin')?.addEventListener('click', () => {
+          addSpatialPinAt(Engine3D.camPos.x, Engine3D.camPos.z, `Cam Pin @ (${Engine3D.camPos.x.toFixed(0)}, ${Engine3D.camPos.z.toFixed(0)})`);
+        });
+
+        document.getElementById('hud-radar-open-map')?.addEventListener('click', () => {
+          state.activeTab = 'map';
+          SoundSynth.sfx('click');
+          persistState();
+          renderActiveTab();
+        });
+      }
+    };
+
+    // =========================================================================
+    // 4B. FULL SPATIAL NAVIGATION STUDIO CANVAS & WAYPOINT HELPERS
+    // =========================================================================
+    const SpatialStudio = {
+      isPanning: false,
+      lastPt: { x: 0, y: 0 },
+
+      worldToCanvas(wx, wz, w, h) {
+        const sp = state.spatial;
+        const baseScale = (Math.min(w, h) * 0.44) / 260;
+        const scale = baseScale * (sp.zoom || 1);
+        return {
+          x: w * 0.5 + (wx - (sp.panX || 0)) * scale,
+          y: h * 0.5 + (wz - (sp.panZ || 0)) * scale,
+          scale
+        };
+      },
+
+      canvasToWorld(cx, cy, w, h) {
+        const sp = state.spatial;
+        const baseScale = (Math.min(w, h) * 0.44) / 260;
+        const scale = baseScale * (sp.zoom || 1);
+        return {
+          x: (cx - w * 0.5) / scale + (sp.panX || 0),
+          y: (cy - h * 0.5) / scale + (sp.panZ || 0)
+        };
+      },
+
+      draw() {
+        const canvas = document.getElementById('spatial-studio-canvas');
+        if (!canvas) return;
+        const rect = canvas.getBoundingClientRect();
+        const w = Math.max(260, Math.floor(rect.width));
+        const h = Math.max(180, Math.floor(rect.height));
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+        }
+        const ctx = canvas.getContext('2d');
+        const ov = state.spatial.overlays;
+
+        ctx.fillStyle = '#060c17';
+        ctx.fillRect(0, 0, w, h);
+
+        if (ov.gridDistricts) {
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.14)';
+          ctx.lineWidth = 1;
+          for (let g = -240; g <= 240; g += 60) {
+            const pA = this.worldToCanvas(g, -240, w, h);
+            const pB = this.worldToCanvas(g, 240, w, h);
+            ctx.beginPath(); ctx.moveTo(pA.x, pA.y); ctx.lineTo(pB.x, pB.y); ctx.stroke();
+
+            const pC = this.worldToCanvas(-240, g, w, h);
+            const pD = this.worldToCanvas(240, g, w, h);
+            ctx.beginPath(); ctx.moveTo(pC.x, pC.y); ctx.lineTo(pD.x, pD.y); ctx.stroke();
+          }
+
+          DISTRICTS.forEach((d) => {
+            const pt = this.worldToCanvas(d.x, d.z, w, h);
+            const r = Math.max(10, 56 * pt.scale);
+            ctx.strokeStyle = d.color;
+            ctx.globalAlpha = 0.45;
+            ctx.beginPath(); ctx.arc(pt.x, pt.y, r, 0, Math.PI * 2); ctx.stroke();
+            ctx.globalAlpha = 0.95;
+            ctx.fillStyle = d.color;
+            ctx.font = 'bold 10px Inter, sans-serif';
+            ctx.fillText(d.id.split(' ')[0], pt.x - 18, pt.y + r + 11);
+          });
+          ctx.globalAlpha = 1;
+        }
+
+        if (ov.towersPlots) {
+          SANDTON_TOWERS.forEach((t) => {
+            const pt = this.worldToCanvas(t.x, t.z, w, h);
+            const sz = Math.max(4, 9 * pt.scale);
+            ctx.fillStyle = t.accent;
+            ctx.fillRect(pt.x - sz / 2, pt.y - sz / 2, sz, sz);
+          });
+          state.plots.forEach((p) => {
+            const pt = this.worldToCanvas(p.x, p.z, w, h);
+            ctx.strokeStyle = p.status === 'In Progress' ? '#f5b942' : (p.status === 'Connected' ? '#34d399' : 'rgba(148,163,184,0.5)');
+            ctx.lineWidth = 1;
+            ctx.strokeRect(pt.x - 3, pt.y - 3, 6, 6);
+          });
+        }
+
+        if (ov.npcsLinks) {
+          state.connections.forEach((conn) => {
+            const plot = state.plots.find((p) => p.id === conn.plotId);
+            if (!plot) return;
+            const p0 = this.worldToCanvas(0, 0, w, h);
+            const p1 = this.worldToCanvas(plot.x, plot.z, w, h);
+            ctx.strokeStyle = '#f5b942';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
+          });
+          state.npcs.forEach((npc) => {
+            const pt = this.worldToCanvas(npc.beacon.x, npc.beacon.z, w, h);
+            const isSel = state.spatial.selectedEntity && state.spatial.selectedEntity.id === npc.id;
+            ctx.fillStyle = npc.pool === 'existing_building' ? '#22d3ee' : '#34d399';
+            ctx.beginPath(); ctx.arc(pt.x, pt.y, isSel ? 5 : 3, 0, Math.PI * 2); ctx.fill();
+          });
+        }
+
+        if (ov.contractsRelics) {
+          state.contracts.forEach((c) => {
+            const pt = this.worldToCanvas(c.beacon.x, c.beacon.z, w, h);
+            ctx.strokeStyle = '#f5b942';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.arc(pt.x, pt.y, 5.5, 0, Math.PI * 2); ctx.stroke();
+          });
+          state.relics.forEach((r) => {
+            const pt = this.worldToCanvas(r.x, r.z, w, h);
+            ctx.fillStyle = r.collected ? '#34d399' : '#e879f9';
+            ctx.fillRect(pt.x - 3, pt.y - 3, 6, 6);
+          });
+          state.surgePads.forEach((s) => {
+            const pt = this.worldToCanvas(s.x, s.z, w, h);
+            ctx.strokeStyle = '#38bdf8';
+            ctx.strokeRect(pt.x - 4, pt.y - 4, 8, 8);
+          });
+          state.checkpoints.forEach((chk) => {
+            const pt = this.worldToCanvas(chk.x, chk.z, w, h);
+            ctx.fillStyle = chk.cleared ? '#34d399' : '#fb923c';
+            ctx.beginPath(); ctx.arc(pt.x, pt.y, 3, 0, Math.PI * 2); ctx.fill();
+          });
+        }
+
+        if (state.sponsorship && state.sponsorship.show3dSponsorBeacon) {
+          state.sponsorship.slots.forEach((s) => {
+            const pt = this.worldToCanvas(s.beacon.x, s.beacon.z, w, h);
+            const isSel = s.id === state.sponsorship.selectedSlotId;
+            ctx.strokeStyle = isSel ? '#fbbf24' : 'rgba(251, 191, 36, 0.45)';
+            ctx.lineWidth = isSel ? 2 : 1;
+            ctx.beginPath(); ctx.arc(pt.x, pt.y, isSel ? 7.5 : 4.5, 0, Math.PI * 2); ctx.stroke();
+          });
+        }
+
+        if (ov.fleetTrails) {
+          state.fleet.forEach((v) => {
+            if (v.trail && v.trail.length > 1) {
+              ctx.strokeStyle = v.domain === 'Air'
+                ? 'rgba(251,191,36,0.45)'
+                : (v.domain === 'Marine' ? 'rgba(34,211,238,0.45)' : 'rgba(52,211,153,0.45)');
+              ctx.lineWidth = 1;
+              ctx.beginPath();
+              v.trail.forEach((tp, idx) => {
+                const p = this.worldToCanvas(tp.x, tp.z, w, h);
+                if (idx === 0) ctx.moveTo(p.x, p.y);
+                else ctx.lineTo(p.x, p.y);
+              });
+              ctx.stroke();
+            }
+            const pt = this.worldToCanvas(v.x, v.z, w, h);
+            const isSel = state.spatial.selectedEntity && state.spatial.selectedEntity.id === v.id;
+            ctx.fillStyle = v.domain === 'Air' ? '#fbbf24' : (v.domain === 'Marine' ? '#22d3ee' : '#34d399');
+            ctx.beginPath(); ctx.arc(pt.x, pt.y, isSel ? 5.5 : 3.2, 0, Math.PI * 2); ctx.fill();
+            if (isSel) {
+              ctx.strokeStyle = '#ffffff';
+              ctx.lineWidth = 1.5;
+              ctx.stroke();
+            }
+          });
+        }
+
+        (state.spatial.pins || []).forEach((pin) => {
+          const pt = this.worldToCanvas(pin.x, pin.z, w, h);
+          ctx.fillStyle = '#fb7185';
+          ctx.beginPath();
+          ctx.moveTo(pt.x, pt.y - 6);
+          ctx.lineTo(pt.x + 4, pt.y + 3);
+          ctx.lineTo(pt.x - 4, pt.y + 3);
+          ctx.closePath();
+          ctx.fill();
+        });
+
+        if (ov.cameraFrustum) {
+          const cp = this.worldToCanvas(Engine3D.camPos.x, Engine3D.camPos.z, w, h);
+          const tp = this.worldToCanvas(Engine3D.camTarget.x, Engine3D.camTarget.z, w, h);
+          const angle = Math.atan2(tp.y - cp.y, tp.x - cp.x);
+          const rig = state.cams.find((c) => c.id === state.selectedCamId) || state.cams[0];
+          const halfFov = (((rig && rig.fov) || 48) * 0.5 * Math.PI) / 180;
+          const coneLen = 28 * Math.sqrt(state.spatial.zoom || 1);
+
+          ctx.fillStyle = 'rgba(34, 211, 238, 0.2)';
+          ctx.beginPath();
+          ctx.moveTo(cp.x, cp.y);
+          ctx.arc(cp.x, cp.y, coneLen, angle - halfFov, angle + halfFov);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.strokeStyle = '#f5b942';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.moveTo(cp.x, cp.y); ctx.lineTo(tp.x, tp.y); ctx.stroke();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath(); ctx.arc(cp.x, cp.y, 4, 0, Math.PI * 2); ctx.fill();
+        }
+      },
+
+      bindEvents() {
+        const canvas = document.getElementById('spatial-studio-canvas');
+        const hoverLbl = document.getElementById('spatial-hover-readout');
+        if (!canvas) return;
+
+        canvas.addEventListener('pointermove', (e) => {
+          const rect = canvas.getBoundingClientRect();
+          const cx = e.clientX - rect.left;
+          const cy = e.clientY - rect.top;
+          if (this.isPanning) {
+            const scale = ((Math.min(canvas.width, canvas.height) * 0.44) / 260) * (state.spatial.zoom || 1);
+            state.spatial.panX = Number(((state.spatial.panX || 0) - (cx - this.lastPt.x) / scale).toFixed(1));
+            state.spatial.panZ = Number(((state.spatial.panZ || 0) - (cy - this.lastPt.y) / scale).toFixed(1));
+            this.lastPt = { x: cx, y: cy };
+            this.draw();
+            return;
+          }
+          const wPt = this.canvasToWorld(cx, cy, canvas.width, canvas.height);
+          const info = findNearestDistrictAndLandmark(wPt.x, wPt.y);
+          if (hoverLbl) {
+            hoverLbl.textContent = `X: ${wPt.x.toFixed(0)}m · Z: ${wPt.y.toFixed(0)}m · ${info.district} (${info.landmark})`;
+          }
+        });
+
+        canvas.addEventListener('pointerdown', (e) => {
+          const rect = canvas.getBoundingClientRect();
+          const cx = e.clientX - rect.left;
+          const cy = e.clientY - rect.top;
+          if (e.shiftKey || e.button === 1) {
+            this.isPanning = true;
+            this.lastPt = { x: cx, y: cy };
+            return;
+          }
+          const wPt = this.canvasToWorld(cx, cy, canvas.width, canvas.height);
+          const wx = Number(wPt.x.toFixed(1));
+          const wz = Number(wPt.y.toFixed(1));
+          const mode = state.spatial.interactionMode || 'warp';
+
+          if (mode === 'pin') {
+            addSpatialPinAt(wx, wz);
+          } else if (mode === 'select') {
+            selectNearestSpatialEntity(wx, wz);
+          } else {
+            TelemetryEngine.recordSubsystemEvent('spatialMap');
+            Engine3D.warpTo(wx, 14, wz, `Spatial map warp (${wx.toFixed(0)}, ${wz.toFixed(0)})`);
+            persistState(null, 'minimap_warp', { source: 'spatial_studio', x: wx, z: wz });
+          }
+          renderActiveTab();
+        });
+
+        window.addEventListener('pointerup', () => {
+          this.isPanning = false;
+        });
+
+        canvas.addEventListener('wheel', (e) => {
+          e.preventDefault();
+          const nextZoom = e.deltaY < 0
+            ? Math.min(4.0, Number(((state.spatial.zoom || 1) + 0.25).toFixed(2)))
+            : Math.max(1.0, Number(((state.spatial.zoom || 1) - 0.25).toFixed(2)));
+          state.spatial.zoom = nextZoom;
+          this.draw();
+        }, { passive: false });
+      }
+    };
+
+    function selectNearestSpatialEntity(wx, wz) {
+      let best = null;
+      let bestDist = 28;
+
+      state.fleet.forEach((v) => {
+        const d = Math.hypot(v.x - wx, v.z - wz);
+        if (d < bestDist) {
+          bestDist = d;
+          best = { kind: 'vehicle', id: v.id, label: `${v.id} · ${v.name} (${v.domain})`, x: v.x, z: v.z };
+        }
+      });
+
+      state.npcs.forEach((n) => {
+        const d = Math.hypot(n.beacon.x - wx, n.beacon.z - wz);
+        if (d < bestDist) {
+          bestDist = d;
+          best = { kind: 'npc', id: n.id, label: `${n.id} · ${n.name} (${n.capacityTier})`, x: n.beacon.x, z: n.beacon.z };
+        }
+      });
+
+      SANDTON_TOWERS.forEach((t) => {
+        const d = Math.hypot(t.x - wx, t.z - wz);
+        if (d < bestDist) {
+          bestDist = d;
+          best = { kind: 'tower', id: t.id, label: `${t.name} (${t.floors}F)`, x: t.x, z: t.z };
+        }
+      });
+
+      state.relics.forEach((r) => {
+        const d = Math.hypot(r.x - wx, r.z - wz);
+        if (d < bestDist) {
+          bestDist = d;
+          best = { kind: 'relic', id: r.id, label: `${r.id} · ${r.name}`, x: r.x, z: r.z };
+        }
+      });
+
+      TelemetryEngine.recordSubsystemEvent('spatialMap');
+      if (best) {
+        state.spatial.selectedEntity = best;
+        if (best.kind === 'vehicle') {
+          state.followTarget = { type: 'vehicle', id: best.id };
+          state.freeOrbit = false;
+        } else if (best.kind === 'npc') {
+          state.followTarget = { type: 'npc', id: best.id };
+          state.freeOrbit = false;
+        } else if (best.kind === 'tower') {
+          interiorState.selectedTowerId = best.id;
+        }
+        SoundSynth.sfx('click');
+        persistState(`Selected ${best.label}`);
+      } else {
+        showToast(`No entity within 28m of (${wx.toFixed(0)}, ${wz.toFixed(0)})`);
+      }
+    }
+
+    function addSpatialPinAt(wx, wz, customLabel = '') {
+      const info = findNearestDistrictAndLandmark(wx, wz);
+      const id = `PIN-${String((state.spatial.pins.length || 0) + 1).padStart(2, '0')}-${Date.now().toString().slice(-2)}`;
+      const pin = {
+        id,
+        label: (customLabel || `${info.landmark} Pin (${wx.toFixed(0)}, ${wz.toFixed(0)})`).trim(),
+        district: info.district,
+        x: Number(wx.toFixed(1)),
+        z: Number(wz.toFixed(1))
+      };
+      state.spatial.pins.unshift(pin);
+      if (state.spatial.pins.length > 24) state.spatial.pins.pop();
+      TelemetryEngine.recordSubsystemEvent('spatialMap');
+      SoundSynth.sfx('contract');
+      persistState(`Added pin: ${pin.label}`, 'spatial_pin_added', { id: pin.id, x: pin.x, z: pin.z });
+      if (state.activeTab === 'map') renderActiveTab();
+    }
+
+    function jumpToSpatialPin(pinId) {
+      const pin = (state.spatial.pins || []).find((p) => p.id === pinId);
+      if (!pin) return;
+      TelemetryEngine.recordSubsystemEvent('spatialMap');
+      Engine3D.warpTo(pin.x, 16, pin.z, `Jumped to pin ${pin.label}`);
+      persistState(null, 'minimap_warp', { source: 'spatial_pin', pinId: pin.id, x: pin.x, z: pin.z });
+      if (state.activeTab === 'map') renderActiveTab();
+    }
+
+    function removeSpatialPin(pinId) {
+      state.spatial.pins = (state.spatial.pins || []).filter((p) => p.id !== pinId);
+      TelemetryEngine.recordSubsystemEvent('spatialMap');
+      SoundSynth.sfx('click');
+      persistState(`Removed pin ${pinId}`);
+      if (state.activeTab === 'map') renderActiveTab();
+    }
+
+    function buildSpatialSnapshotPayload() {
+      const sp = state.spatial;
+      return {
+        schema: 'quebec_world_v6_spatial_navigation_snapshot',
+        releaseTag: DEMO_RELEASE_TAG,
+        exportedAt: new Date().toISOString(),
+        zoom: sp.zoom,
+        pan: { x: sp.panX, z: sp.panZ },
+        camera: { pos: Engine3D.camPos, target: Engine3D.camTarget, activeRig: state.selectedCamId },
+        selectedEntity: sp.selectedEntity,
+        overlays: sp.overlays,
+        pins: sp.pins,
+        summaryLine: `Spatial Snapshot (${DEMO_RELEASE_TAG}): Zoom ${sp.zoom}x | Pins ${sp.pins.length} | Cam ${state.selectedCamId} @ (${Engine3D.camPos.x.toFixed(0)}, ${Engine3D.camPos.z.toFixed(0)})`
+      };
+    }
+
+    function exportSpatialSnapshotJson() {
+      const snap = buildSpatialSnapshotPayload();
+      TelemetryEngine.recordSubsystemEvent('spatialMap');
+      const blob = new Blob([JSON.stringify(snap, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `qbc_v6_spatial_snapshot_${DEMO_RELEASE_TAG}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      syncWorldEventNonBlocking('spatial_snapshot_exported', { pins: snap.pins.length, zoom: snap.zoom });
+      showToast('Exported Spatial Navigation Snapshot (.json).');
+    }
+
+    function copySpatialSummary() {
+      const snap = buildSpatialSnapshotPayload();
+      TelemetryEngine.recordSubsystemEvent('spatialMap');
+      const text = `${snap.summaryLine}\nPins: ${snap.pins.map((p) => `${p.label} [${p.x}, ${p.z}]`).join(' · ') || 'None'}`;
+      copyTextToClipboard(text, 'Copied spatial navigation summary.');
+      syncWorldEventNonBlocking('spatial_snapshot_exported', { format: 'summary_text', pins: snap.pins.length });
+    }
+
+    // =========================================================================
+    // 5. MP4 / WEBM RECORDER WITH HUD BURN-IN & SEQUENCED TOUR ENGINE
+    // =========================================================================
+    const Recorder = {
+      mediaRecorder: null,
+      chunks: [],
+      clips: [],
+      burnCanvas: null,
+      burnCtx: null,
+      burnTimer: null,
+      tourTimeout: null,
+      tourStepIdx: 0,
+      tourRunning: false,
+
+      start() {
+        if (this.mediaRecorder && this.mediaRecorder.state === 'recording') return;
+        const srcCanvas = document.getElementById('gl-canvas');
+        if (!srcCanvas || typeof MediaRecorder === 'undefined') {
+          showToast('MediaRecorder unavailable in this browser context.');
+          return;
+        }
+        try {
+          TelemetryEngine.recordSubsystemEvent('recordingMp4');
+          this.burnCanvas = document.createElement('canvas');
+          this.burnCanvas.width = Math.max(640, srcCanvas.width);
+          this.burnCanvas.height = Math.max(360, srcCanvas.height);
+          this.burnCtx = this.burnCanvas.getContext('2d');
+
+          const compositeFrame = () => {
+            if (!this.burnCtx) return;
+            const bw = this.burnCanvas.width;
+            const bh = this.burnCanvas.height;
+            this.burnCtx.drawImage(srcCanvas, 0, 0, bw, bh);
+            this.burnCtx.fillStyle = 'rgba(5, 8, 15, 0.72)';
+            this.burnCtx.fillRect(14, 14, Math.min(bw - 28, 520), 54);
+            this.burnCtx.fillStyle = '#f5b942';
+            this.burnCtx.font = 'bold 14px Inter, sans-serif';
+            this.burnCtx.fillText(`QUEBEC WORLD V6 · ${DEMO_RELEASE_TAG} · DEMO MODE`, 24, 35);
+            this.burnCtx.fillStyle = '#22d3ee';
+            this.burnCtx.font = '12px Inter, sans-serif';
+            this.burnCtx.fillText(
+              `CAM: ${state.selectedCamId} | CRD: ${state.credits.toLocaleString()} | RLC: ${state.relics.filter((r) => r.collected).length}/6`,
+              24,
+              55
+            );
+          };
+
+          compositeFrame();
+          this.burnTimer = setInterval(compositeFrame, 33);
+
+          const stream = this.burnCanvas.captureStream ? this.burnCanvas.captureStream(30) : srcCanvas.captureStream(30);
+          const mimeCandidates = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
+          const chosenMime = mimeCandidates.find((m) => MediaRecorder.isTypeSupported(m)) || '';
+          this.chunks = [];
+          this.mediaRecorder = chosenMime ? new MediaRecorder(stream, { mimeType: chosenMime }) : new MediaRecorder(stream);
+          this.mediaRecorder.ondataavailable = (ev) => {
+            if (ev.data && ev.data.size > 0) this.chunks.push(ev.data);
+          };
+          this.mediaRecorder.onstop = () => {
+            if (this.burnTimer) {
+              clearInterval(this.burnTimer);
+              this.burnTimer = null;
+            }
+            const type = this.mediaRecorder.mimeType || 'video/webm';
+            const ext = type.includes('mp4') ? 'mp4' : 'webm';
+            const blob = new Blob(this.chunks, { type });
+            const url = URL.createObjectURL(blob);
+            this.clips.unshift({
+              id: `CLP-${Date.now().toString().slice(-4)}`,
+              name: `qw_v6_demo1_${new Date().toISOString().slice(11, 19).replace(/:/g, '')}.${ext}`,
+              url,
+              sizeKb: Math.max(1, Math.round(blob.size / 1024)),
+              type
+            });
+            document.getElementById('hud-rec-pill')?.classList.add('hidden');
+            showToast(`Saved capture clip (${ext.toUpperCase()}) with HUD burn-in.`);
+            renderActiveTab();
+          };
+          this.mediaRecorder.start(250);
+          document.getElementById('hud-rec-pill')?.classList.remove('hidden');
+          showToast('Recording started (HUD burn-in active).');
+        } catch (err) {
+          showToast(`Recorder error: ${err.message || 'unsupported stream'}`);
+        }
+      },
+
+      stop() {
+        if (this.mediaRecorder && this.mediaRecorder.state === 'recording') {
+          TelemetryEngine.recordSubsystemEvent('recordingMp4');
+          this.mediaRecorder.stop();
+        }
+      },
+
+      stopTour() {
+        if (this.tourTimeout) {
+          clearTimeout(this.tourTimeout);
+          this.tourTimeout = null;
+        }
+        this.tourRunning = false;
+      },
+
+      toggleTour(customSequence = null) {
+        if (this.tourRunning) {
+          this.stopTour();
+          showToast('Camera tour sequence stopped.');
+          return;
+        }
+        const seq = (Array.isArray(customSequence) && customSequence.length)
+          ? customSequence
+          : state.tourSequence;
+        this.tourRunning = true;
+        this.tourStepIdx = 0;
+        TelemetryEngine.recordSubsystemEvent('camera3d');
+        showToast(`Camera tour sequence started (${seq.length} rigs)`);
+
+        const scheduleNext = () => {
+          if (!this.tourRunning) return;
+          const camId = seq[this.tourStepIdx % seq.length];
+          const camObj = state.cams.find((c) => c.id === camId) || state.cams[0];
+          const dwellMs = Math.max(1200, Math.min(12000, (camObj.dwellSec || 3) * 1000));
+          selectCameraRig(camObj.id, false);
+          this.tourStepIdx++;
+          this.tourTimeout = setTimeout(scheduleNext, dwellMs);
+        };
+        scheduleNext();
+      }
+    };
+
+    // =========================================================================
+    // 6. SIMULATION TICK & DOMAIN ACTIONS
+    // =========================================================================
+    function pollGamepad() {
+      if (typeof navigator === 'undefined' || typeof navigator.getGamepads !== 'function') return;
+      try {
+        const pads = navigator.getGamepads();
+        if (!pads) return;
+        for (let i = 0; i < pads.length; i++) {
+          const gp = pads[i];
+          if (!gp) continue;
+          const axX = gp.axes[0] || 0;
+          const axY = gp.axes[1] || 0;
+          if (Math.abs(axX) > 0.25 || Math.abs(axY) > 0.25) {
+            Engine3D.nudgeCamera(axX * 0.35, axY * 0.35);
+          }
+          if (gp.buttons[0] && gp.buttons[0].pressed) {
+            state.sprinting = true;
+          }
+          break;
+        }
+      } catch (_e) {}
+    }
+
+    function stepSimulation(rawDt) {
+      pollGamepad();
+      const timeScale = Number(state.telemetry && state.telemetry.simTimeScale) || 1.0;
+      const dt = rawDt * timeScale;
+      const trailCap = Number(state.telemetry && state.telemetry.trailCap) || 64;
+
+      if (state.sprinting && state.stamina > 0) {
+        state.stamina = Math.max(0, state.stamina - dt * 16);
+        if (state.stamina <= 0) state.sprinting = false;
+      } else {
+        state.stamina = Math.min(100, state.stamina + dt * 9);
+      }
+
+      state.npcs.forEach((npc) => {
+        if (npc.status === 'Assigned') {
+          npc.stamina = Math.max(15, npc.stamina - dt * 2.2);
+          npc.progress = Math.min(100, npc.progress + dt * 6.5);
+        } else {
+          npc.stamina = Math.min(100, npc.stamina + dt * 4.5);
+        }
+      });
+
+      const speedMult = (state.sprinting ? 1.85 : 1.0) * (state.dayPhase === 'night' ? 0.92 : 1.0);
+
+      state.fleet.forEach((v) => {
+        if (v.status !== 'Active') return;
+        const base = DISTRICTS.find((d) => d.id === v.district) || DISTRICTS[0];
+        v.angle += dt * (v.domain === 'Air' ? 0.35 : 0.22) * speedMult;
+        const radius = v.domain === 'Marine' ? 42 : 52;
+        v.x = base.x + Math.cos(v.angle) * radius;
+        v.z = base.z + Math.sin(v.angle) * radius;
+        if (v.domain === 'Air') {
+          v.y = 46 + Math.sin(v.angle * 2) * 6;
+        }
+        v.trail.push({ x: v.x, y: v.y, z: v.z });
+        while (v.trail.length > trailCap) v.trail.shift();
+      });
+
+      let linksChanged = false;
+      state.connections.forEach((conn) => {
+        if (conn.progress < 100) {
+          conn.progress = Math.min(100, conn.progress + dt * 7.5);
+          const plot = state.plots.find((p) => p.id === conn.plotId);
+          if (plot) {
+            plot.progress = Math.round(conn.progress);
+            plot.status = conn.progress >= 100 ? 'Connected' : 'In Progress';
+          }
+          if (conn.progress >= 100) {
+            conn.status = 'Verified';
+            linksChanged = true;
+          }
+        }
+      });
+      if (linksChanged) persistState();
+    }
+
+    function captureTelemetrySnapshot(customLabel = '') {
+      const fpsText = Number(document.getElementById('hud-fps')?.textContent || 60);
+      const stats = TelemetryEngine.getStats(fpsText, Engine3D.lastStats);
+      const snap = {
+        id: `SNP-${Date.now().toString().slice(-4)}`,
+        name: (customLabel || `Capture @ ${state.selectedCamId}`).trim(),
+        ts: new Date().toTimeString().slice(0, 8),
+        fps: stats.fps,
+        frameMs: stats.avgMs,
+        p1LowFps: stats.p1LowFps,
+        draws: stats.calls,
+        tris: stats.triangles,
+        budgetState: stats.budgetStatus
+      };
+      state.telemetry.snapshots.unshift(snap);
+      if (state.telemetry.snapshots.length > 12) state.telemetry.snapshots.pop();
+      SoundSynth.sfx('contract');
+      persistState(`Captured telemetry snapshot ${snap.id} (${snap.fps} FPS / ${snap.budgetState})`, 'telemetry.snapshot', { id: snap.id });
+      renderActiveTab();
+    }
+
+    function formatTelemetryMarkdownReport() {
+      const fpsText = Number(document.getElementById('hud-fps')?.textContent || 60);
+      const st = TelemetryEngine.getStats(fpsText, Engine3D.lastStats);
+      const cfg = state.telemetry;
+      return [
+        `# Quebec World V6 Telemetry Report (${DEMO_RELEASE_TAG})`,
+        `- Timestamp: ${new Date().toISOString()}`,
+        `- Budget Status: **${st.budgetStatus}** | FPS: **${st.fps}** (1% Low: ${st.p1LowFps} FPS) | Frame Time: **${st.avgMs} ms**`,
+        `- Render Stats: Draw Calls = ${st.calls} | Triangles = ${st.triangles} | Geometries = ${st.geometries} | Active/Culled Entities = ${st.activeEntities}/${st.frustumCulled}`,
+        `- Frame Pacing Config: Target FPS = ${cfg.targetFps === 0 ? 'Uncapped' : cfg.targetFps} | Pixel Ratio Cap = ${cfg.maxPixelRatio}x | Sim Speed = ${cfg.simTimeScale}x | Trail Cap = ${cfg.trailCap}`,
+        `- Subsystem Event Counters: 3D/Cam=${TelemetryEngine.subsystemCounts.camera3d}, Fleet=${TelemetryEngine.subsystemCounts.fleetCorridor}, Build/NPC=${TelemetryEngine.subsystemCounts.constructionNpc}, Comms=${TelemetryEngine.subsystemCounts.commsAudio}, Rec=${TelemetryEngine.subsystemCounts.recordingMp4}, Gateway=${TelemetryEngine.subsystemCounts.gatewaySync}, Map=${TelemetryEngine.subsystemCounts.spatialMap}, Sponsor=${TelemetryEngine.subsystemCounts.sponsorshipLeasing}, Appliances=${TelemetryEngine.subsystemCounts.smartAppliances}, Mobile=${TelemetryEngine.subsystemCounts.mobileDeployment}`
+      ].join('\n');
+    }
+
+    function copyTextToClipboard(text, successMsg) {
+      try {
+        if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText(text).then(() => showToast(successMsg)).catch(() => {
+            fallbackCopy(text, successMsg);
+          });
+        } else {
+          fallbackCopy(text, successMsg);
+        }
+      } catch (_e) {
+        fallbackCopy(text, successMsg);
+      }
+    }
+
+    function fallbackCopy(text, successMsg) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast(successMsg);
+      } catch (_e) {
+        showToast('Clipboard copy unavailable.');
+      }
+    }
+
+    function exportTelemetryBundleJson() {
+      const fpsText = Number(document.getElementById('hud-fps')?.textContent || 60);
+      const stats = TelemetryEngine.getStats(fpsText, Engine3D.lastStats);
+      const payload = {
+        schema: 'quebec_world_v6_telemetry_bundle',
+        releaseTag: DEMO_RELEASE_TAG,
+        exportedAt: new Date().toISOString(),
+        liveStats: stats,
+        subsystemEvents: TelemetryEngine.subsystemCounts,
+        config: state.telemetry,
+        markdownSummary: formatTelemetryMarkdownReport()
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `qbc_v6_telemetry_${DEMO_RELEASE_TAG}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Exported qbc_v6_telemetry JSON bundle.');
+    }
+
+    function exportTelemetryBundleMd() {
+      const md = formatTelemetryMarkdownReport();
+      const blob = new Blob([md], { type: 'text/markdown' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `qbc_v6_telemetry_${DEMO_RELEASE_TAG}.md`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Exported qbc_v6_telemetry Markdown report.');
+    }
+
+    // =========================================================================
+    // 6B. SPONSORSHIP & COMMERCIAL LEASING STUDIO ACTIONS (v6.0.0-demo1)
+    // =========================================================================
+    function focusSponsorBeacon(slotId) {
+      const spCfg = state.sponsorship;
+      const slot = spCfg && spCfg.slots.find((s) => s.id === slotId);
+      if (!slot) return;
+      spCfg.selectedSlotId = slot.id;
+      spCfg.show3dSponsorBeacon = true;
+      state.followTarget = { type: 'sponsor', id: slot.id };
+      state.freeOrbit = false;
+      interiorState.insideLobbyCam = false;
+      TelemetryEngine.recordSubsystemEvent('sponsorshipLeasing');
+      SoundSynth.sfx('click');
+      persistState(
+        `3D Sponsor Beacon locked: ${slot.id} · ${slot.partner} (${slot.district})`,
+        'sponsorship_beacon_focused',
+        { slotId: slot.id, tier: slot.tier, district: slot.district }
+      );
+      if (state.activeTab === 'sps') renderActiveTab();
+    }
+
+    function warpToSponsorSlot(slotId) {
+      const spCfg = state.sponsorship;
+      const slot = spCfg && spCfg.slots.find((s) => s.id === slotId);
+      if (!slot) return;
+      spCfg.selectedSlotId = slot.id;
+      spCfg.show3dSponsorBeacon = true;
+      TelemetryEngine.recordSubsystemEvent('sponsorshipLeasing');
+      Engine3D.warpTo(slot.beacon.x, slot.beacon.y, slot.beacon.z, `Warped to ${slot.id} · ${slot.assetLabel}`);
+      persistState(null, 'sponsorship_beacon_focused', { slotId: slot.id, mode: 'warp', district: slot.district });
+      if (state.activeTab === 'sps') renderActiveTab();
+    }
+
+    function updateSponsorSlotField(slotId, patch) {
+      const spCfg = state.sponsorship;
+      const slot = spCfg && spCfg.slots.find((s) => s.id === slotId);
+      if (!slot) return;
+      Object.assign(slot, patch);
+      if (patch.district) {
+        const dObj = DISTRICTS.find((d) => d.id === patch.district) || DISTRICTS[0];
+        slot.beacon = { x: dObj.x, y: 18, z: dObj.z };
+      }
+      TelemetryEngine.recordSubsystemEvent('sponsorshipLeasing');
+      SoundSynth.sfx('click');
+      persistState(
+        `Updated ${slot.id} (${slot.tier} · ${slot.status})`,
+        'sponsorship_slot_updated',
+        { slotId: slot.id, tier: slot.tier, status: slot.status, district: slot.district }
+      );
+      if (state.activeTab === 'sps') renderActiveTab();
+    }
+
+    function addDemoSponsorshipSlot(tier, partner, district, leaseTerm, demoCreditsPerMonth) {
+      const spCfg = state.sponsorship;
+      const tierMap = {
+        'Tier 1': 'District Naming & Tower Atrium Anchor',
+        'Tier 2': 'Fleet & Corridor Mobility Partner',
+        'Tier 3': 'Smart Interior & Media Lounge Sponsor',
+        'Tier 4': 'Plot & Utility Node Concession'
+      };
+      const chosenTier = tierMap[tier] ? tier : 'Tier 2';
+      const dObj = DISTRICTS.find((d) => d.id === district) || DISTRICTS[0];
+      const idx = spCfg.slots.length + 1;
+      const id = `${chosenTier.replace('Tier ', 'SPS-T')}-${String(idx).padStart(2, '0')}`;
+      const slot = {
+        id,
+        tier: chosenTier,
+        tierName: tierMap[chosenTier],
+        partner: (partner || `Demo Partner ${idx}`).trim(),
+        assetLabel: `${dObj.id} Commercial Showcase Slot`,
+        district: dObj.id,
+        leaseTerm: (leaseTerm || '30-Day Demo Package').trim(),
+        demoCreditsPerMonth: Math.max(1000, Number(demoCreditsPerMonth) || 6500),
+        status: 'Reserved',
+        beacon: { x: dObj.x + 12, y: 18, z: dObj.z - 12 },
+        notes: 'Simulated v6.0.0-demo1 commercial leasing slot (DEMO ONLY).'
+      };
+      spCfg.slots.unshift(slot);
+      spCfg.selectedSlotId = slot.id;
+      spCfg.show3dSponsorBeacon = true;
+      TelemetryEngine.recordSubsystemEvent('sponsorshipLeasing');
+      SoundSynth.sfx('contract');
+      persistState(
+        `Created demo sponsorship slot ${slot.id} (${slot.tier})`,
+        'sponsorship_slot_updated',
+        { slotId: slot.id, tier: slot.tier, action: 'created' }
+      );
+      renderActiveTab();
+    }
+
+    function buildSponsorshipMarkdownReport() {
+      const spCfg = state.sponsorship;
+      const totalDemoCrd = spCfg.slots.reduce((acc, s) => acc + (Number(s.demoCreditsPerMonth) || 0), 0);
+      const activeCount = spCfg.slots.filter((s) => s.status === 'Active').length;
+      const lines = [
+        `# Quebec World V6 Sponsorship & Commercial Leasing Schedule (${DEMO_RELEASE_TAG})`,
+        `- Status: **DEMO ONLY — NOT LIVE** | Release Tag: \`${DEMO_RELEASE_TAG}\``,
+        `- Settlement & Payout Preview: ${spCfg.settlementRegion} | ${spCfg.payoutProvider}`,
+        `- Slots: ${spCfg.slots.length} total (${activeCount} Active) | Simulated Monthly Demo Allocation: ${totalDemoCrd.toLocaleString()} CRD`,
+        ''
+      ];
+      spCfg.slots.forEach((s) => {
+        lines.push(`- **${s.id} [${s.tier} · ${s.status}]** — ${s.partner} (${s.tierName}) @ *${s.district}* (${s.assetLabel}) | Term: ${s.leaseTerm} | Demo Alloc: ${Number(s.demoCreditsPerMonth).toLocaleString()} CRD/mo`);
+      });
+      return lines.join('\n');
+    }
+
+    function exportSponsorshipJson() {
+      const spCfg = state.sponsorship;
+      TelemetryEngine.recordSubsystemEvent('sponsorshipLeasing');
+      const payload = {
+        schema: 'quebec_world_v6_sponsorship_schedule',
+        releaseTag: DEMO_RELEASE_TAG,
+        demoMode: true,
+        liveCommercialBilling: false,
+        exportedAt: new Date().toISOString(),
+        settlementRegion: spCfg.settlementRegion,
+        payoutProvider: spCfg.payoutProvider,
+        disclaimer: spCfg.demoOnlyDisclaimer,
+        slots: spCfg.slots
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `quebec_v6_demo1_sponsorship_schedule.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      syncWorldEventNonBlocking('sponsorship_exported', { format: 'json', slotCount: spCfg.slots.length });
+      showToast('Exported Sponsorship & Leasing JSON schedule.');
+    }
+
+    function exportSponsorshipMarkdown() {
+      const spCfg = state.sponsorship;
+      TelemetryEngine.recordSubsystemEvent('sponsorshipLeasing');
+      const md = buildSponsorshipMarkdownReport();
+      const blob = new Blob([md], { type: 'text/markdown' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `quebec_v6_demo1_sponsorship_schedule.md`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      syncWorldEventNonBlocking('sponsorship_exported', { format: 'markdown', slotCount: spCfg.slots.length });
+      showToast('Exported Sponsorship & Leasing Markdown schedule.');
+    }
+
+    // =========================================================================
+    // 6C. SMART APPLIANCES & IN-WORLD MEDIA STUDIO ACTIONS (v6.0.0-demo1)
+    // =========================================================================
+    function getSelectedApartmentAppliance() {
+      const appCfg = state.appliances;
+      return appCfg.apartments.find((a) => a.id === appCfg.selectedApartmentId) || appCfg.apartments[0];
+    }
+
+    function getSelectedVehicleStereo() {
+      const appCfg = state.appliances;
+      return appCfg.stereos.find((s) => s.id === appCfg.selectedStereoId) || appCfg.stereos[0];
+    }
+
+    function updateApartmentTv(aptId, tvPatch, reasonLabel, eventName) {
+      const appCfg = state.appliances;
+      const apt = appCfg.apartments.find((a) => a.id === aptId);
+      if (!apt) return;
+      appCfg.selectedApartmentId = apt.id;
+      const sceneColorMap = {
+        'Golden Hour Harbor & Corridor Loop': '#22d3ee',
+        'Fleet Telemetry & Dispatch Feed': '#34d399',
+        'Solar Feeder & Ridge Sunset Loop': '#fbbf24',
+        'Sandton Skyline Ambient Showcase': '#a78bfa'
+      };
+      Object.assign(apt.tv, tvPatch);
+      if (tvPatch.mediaScene && !tvPatch.emissiveHex) {
+        apt.tv.emissiveHex = sceneColorMap[tvPatch.mediaScene] || '#22d3ee';
+      }
+      TelemetryEngine.recordSubsystemEvent('smartAppliances');
+      SoundSynth.sfx('click');
+      persistState(
+        reasonLabel || `Updated ${apt.id} Smart TV (${apt.tv.power ? apt.tv.channel : 'OFF'})`,
+        eventName || 'appliance_state_updated',
+        { apartmentId: apt.id, power: apt.tv.power, channel: apt.tv.channel, mediaScene: apt.tv.mediaScene, volume: apt.tv.volume }
+      );
+      if (state.activeTab === 'app') renderActiveTab();
+    }
+
+    function updateApartmentPanel(aptId, panelKey, patch, label) {
+      const appCfg = state.appliances;
+      const apt = appCfg.apartments.find((a) => a.id === aptId);
+      if (!apt || !apt[panelKey]) return;
+      appCfg.selectedApartmentId = apt.id;
+      Object.assign(apt[panelKey], patch);
+      TelemetryEngine.recordSubsystemEvent('smartAppliances');
+      SoundSynth.sfx('click');
+      persistState(
+        label || `Updated ${apt.id} ${panelKey} settings`,
+        'appliance_state_updated',
+        { apartmentId: apt.id, panel: panelKey }
+      );
+      if (state.activeTab === 'app') renderActiveTab();
+    }
+
+    function updateVehicleStereo(stereoId, patch, label) {
+      const appCfg = state.appliances;
+      const st = appCfg.stereos.find((s) => s.id === stereoId);
+      if (!st) return;
+      appCfg.selectedStereoId = st.id;
+      Object.assign(st, patch);
+      TelemetryEngine.recordSubsystemEvent('smartAppliances');
+      SoundSynth.sfx('click');
+      persistState(
+        label || `Updated ${st.vehicleId} stereo (${st.power ? st.track : 'Muted'})`,
+        'appliance_state_updated',
+        { stereoId: st.id, vehicleId: st.vehicleId, power: st.power, track: st.track, eqMode: st.eqMode, volume: st.volume }
+      );
+      if (state.activeTab === 'app') renderActiveTab();
+    }
+
+    function buildAppliancesMarkdownReport() {
+      const appCfg = state.appliances;
+      const lines = [
+        `# Quebec World V6 Smart Appliances & In-World Media Schedule (${DEMO_RELEASE_TAG})`,
+        `- Status: **DEMO ONLY — v6.0.0-demo1** | Apartments: ${appCfg.apartments.length} | Vehicle Stereos: ${appCfg.stereos.length}`,
+        ''
+      ];
+      appCfg.apartments.forEach((a) => {
+        lines.push(`- **${a.id} (${a.label})** — TV: ${a.tv.power ? 'ON' : 'OFF'} · ${a.tv.channel} · Scene: *${a.tv.mediaScene}* · Vol ${a.tv.volume}% | Climate: ${a.climate.mode} (${a.climate.targetC}°C) | Light: ${a.lighting.scene} (${a.lighting.brightnessPct}%) | Security: ${a.security.armState}`);
+      });
+      appCfg.stereos.forEach((s) => {
+        lines.push(`- **${s.id} [${s.vehicleId} · ${s.vehicleLabel}]** — Stereo: ${s.power ? 'ON' : 'OFF'} · Track: *${s.track}* (${s.frequencyMhz}) · EQ: ${s.eqMode} · Vol ${s.volume}% · Ducking: ${s.cabinDucking ? 'ON' : 'OFF'}`);
+      });
+      return lines.join('\n');
+    }
+
+    function exportAppliancesJson() {
+      const appCfg = state.appliances;
+      TelemetryEngine.recordSubsystemEvent('smartAppliances');
+      const payload = {
+        schema: 'quebec_world_v6_smart_appliances_media',
+        releaseTag: DEMO_RELEASE_TAG,
+        demoMode: true,
+        exportedAt: new Date().toISOString(),
+        appliances: appCfg
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `quebec_v6_demo1_smart_appliances.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      syncWorldEventNonBlocking('appliance_state_updated', { exportFormat: 'json', apartments: appCfg.apartments.length, stereos: appCfg.stereos.length });
+      showToast('Exported Smart Appliances & Media JSON.');
+    }
+
+    function exportAppliancesMarkdown() {
+      const appCfg = state.appliances;
+      TelemetryEngine.recordSubsystemEvent('smartAppliances');
+      const md = buildAppliancesMarkdownReport();
+      const blob = new Blob([md], { type: 'text/markdown' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `quebec_v6_demo1_smart_appliances.md`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      syncWorldEventNonBlocking('appliance_state_updated', { exportFormat: 'markdown', apartments: appCfg.apartments.length, stereos: appCfg.stereos.length });
+      showToast('Exported Smart Appliances & Media Markdown.');
+    }
+
+    // =========================================================================
+    // 6D. MOBILE & CROSS-PLATFORM DEPLOYMENT STUDIO ACTIONS (v6.0.0-demo1)
+    // =========================================================================
+    function generateFounderMobileSwiftSource() {
+      const m = state.mobile;
+      const ios = m.ios;
+      const and = m.android;
+      return `import SwiftUI
+import WebKit
+
+// Quebec World V6 — FounderMobileApp (${DEMO_RELEASE_TAG})
+// Bundle ID: ${ios.bundleId} | Build: ${ios.buildNumber} (${ios.versionName})
+// Metal API: ${ios.metalApi} | Min iOS: ${ios.minOsVersion}
+// Android Companion: ${and.packageName} (minSdk ${and.minSdk}, targetSdk ${and.targetSdk}, ${and.graphicsApi})
+
+@main
+struct FounderMobileApp: App {
+    @State private var activeDistrict: String = "Sandton"
+    @State private var demoCredits: Int = ${state.credits}
+    @State private var releaseTag: String = "${DEMO_RELEASE_TAG}"
+
+    var body: some Scene {
+        WindowGroup {
+            ContentView(
+                activeDistrict: $activeDistrict,
+                demoCredits: $demoCredits,
+                releaseTag: releaseTag
+            )
+        }
+    }
+}
+
+struct ContentView: View {
+    @Binding var activeDistrict: String
+    @Binding var demoCredits: Int
+    let releaseTag: String
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            QuebecWebViewportView(district: activeDistrict)
+                .ignoresSafeArea()
+
+            VStack(alignment: .leading, spacing: 6) {
+                Text("QUEBEC WORLD V6 · \\(releaseTag)")
+                    .font(.caption.bold())
+                    .foregroundStyle(.yellow)
+                Text("District: \\(activeDistrict) · Demo CRD: \\(demoCredits)")
+                    .font(.caption2)
+                    .foregroundStyle(.cyan)
+            }
+            .padding(10)
+            .background(.ultraThinMaterial)
+            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .padding()
+        }
+    }
+}
+
+struct QuebecWebViewportView: UIViewRepresentable {
+    let district: String
+
+    func makeUIView(context: Context) -> WKWebView {
+        let cfg = WKWebViewConfiguration()
+        cfg.allowsInlineMediaPlayback = true
+        let webView = WKWebView(frame: .zero, configuration: cfg)
+        webView.scrollView.bounces = false
+        return webView
+    }
+
+    func updateUIView(_ uiView: WKWebView, context: Context) {
+        let js = "window.__QW_MOBILE_DISTRICT__ = '\\(district)';"
+        uiView.evaluateJavaScript(js, completionHandler: nil)
+    }
+}`;
+    }
+
+    function updateMobileProfile(patch, reason = 'Updated mobile deployment profile') {
+      const m = state.mobile;
+      if (patch.activeTarget) m.activeTarget = patch.activeTarget;
+      if (patch.viewportPreset) m.viewportPreset = patch.viewportPreset;
+      if (patch.ios) Object.assign(m.ios, patch.ios);
+      if (patch.iosChecklist) Object.assign(m.ios.checklist, patch.iosChecklist);
+      if (patch.android) Object.assign(m.android, patch.android);
+      TelemetryEngine.recordSubsystemEvent('mobileDeployment');
+      SoundSynth.sfx('click');
+      persistState(reason, 'mobile_profile_updated', {
+        target: m.activeTarget,
+        iosBundleId: m.ios.bundleId,
+        androidPackage: m.android.packageName,
+        viewportPreset: m.viewportPreset
+      });
+      if (state.activeTab === 'mob') renderActiveTab();
+    }
+
+    function downloadFounderMobileSwift() {
+      const swiftSrc = generateFounderMobileSwiftSource();
+      TelemetryEngine.recordSubsystemEvent('mobileDeployment');
+      const blob = new Blob([swiftSrc], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'FounderMobileApp.swift';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      syncWorldEventNonBlocking('mobile_bundle_exported', { artifact: 'FounderMobileApp.swift', target: state.mobile.activeTarget });
+      showToast('Downloaded FounderMobileApp.swift starter.');
+    }
+
+    function buildMobileMarkdownReport() {
+      const m = state.mobile;
+      const ios = m.ios;
+      const and = m.android;
+      const doneChecks = Object.values(ios.checklist).filter(Boolean).length;
+      const totalChecks = Object.keys(ios.checklist).length;
+      return [
+        `# Quebec World V6 Mobile & Cross-Platform Deployment Report (${DEMO_RELEASE_TAG})`,
+        `- Active Target: **${m.activeTarget}** | Viewport Preset: **${m.viewportPreset}**`,
+        `## Unity iOS & Xcode / TestFlight Profile`,
+        `- Bundle ID: \`${ios.bundleId}\` · Display Name: *${ios.displayName}* · Version: ${ios.versionName} (${ios.buildNumber})`,
+        `- Min iOS: ${ios.minOsVersion} · Graphics API: ${ios.metalApi} · Orientation: ${ios.orientation}`,
+        `- Signing Team: ${ios.signingTeam} · Profile: ${ios.provisioningProfile}`,
+        `- Readiness Checklist: ${doneChecks}/${totalChecks} items verified · TestFlight Ready: ${ios.testFlightReady ? 'YES' : 'IN PROGRESS'}`,
+        `## Android Build Profile`,
+        `- Package Name: \`${and.packageName}\` · Version: ${and.versionName} (code ${and.versionCode})`,
+        `- SDK Range: minSdk ${and.minSdk} / targetSdk ${and.targetSdk} · Graphics: ${and.graphicsApi} · ABI: ${and.abiFilter} · AAB Ready: ${and.aabReady ? 'YES' : 'PENDING'}`
+      ].join('\n');
+    }
+
+    function exportMobileReportJson() {
+      const m = state.mobile;
+      TelemetryEngine.recordSubsystemEvent('mobileDeployment');
+      const payload = {
+        schema: 'quebec_world_v6_mobile_deployment_report',
+        releaseTag: DEMO_RELEASE_TAG,
+        demoMode: true,
+        exportedAt: new Date().toISOString(),
+        mobile: m,
+        founderMobileAppSwift: generateFounderMobileSwiftSource()
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `quebec_v6_demo1_mobile_deployment.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      syncWorldEventNonBlocking('mobile_bundle_exported', { format: 'json', target: m.activeTarget });
+      showToast('Exported Mobile & Cross-Platform JSON report.');
+    }
+
+    function exportMobileReportMarkdown() {
+      const m = state.mobile;
+      TelemetryEngine.recordSubsystemEvent('mobileDeployment');
+      const md = buildMobileMarkdownReport();
+      const blob = new Blob([md], { type: 'text/markdown' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `quebec_v6_demo1_mobile_deployment.md`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      syncWorldEventNonBlocking('mobile_bundle_exported', { format: 'markdown', target: m.activeTarget });
+      showToast('Exported Mobile & Cross-Platform Markdown report.');
+    }
+
+    // =========================================================================
+    // 7. CONTROL PANEL TAB RENDERERS
+    // =========================================================================
+    function renderActiveTab() {
+      const container = document.getElementById('tab-content');
+      if (!container) return;
+      const tab = state.activeTab;
+
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.tab === tab);
+      });
+
+      if (tab === 'map') renderSpatialMapTab(container);
+      else if (tab === 'sps') renderSponsorshipTab(container);
+      else if (tab === 'app') renderAppliancesTab(container);
+      else if (tab === 'mob') renderMobileTab(container);
+      else if (tab === 'tel') renderTelemetryTab(container);
+      else if (tab === 'npc') renderNpcCommandTab(container);
+      else if (tab === 'cam') renderCamStudioTab(container);
+      else if (tab === 'fleet') renderFleetTab(container);
+      else if (tab === 'int') renderInteriorsTab(container);
+      else if (tab === 'build') renderBuildTab(container);
+      else if (tab === 'world') renderWorldTab(container);
+      else if (tab === 'rec') renderRecorderTab(container);
+      else if (tab === 'comms') renderCommsTab(container);
+      else if (tab === 'audit') renderOpsAuditTab(container);
+      else if (tab === 'rel') renderReleaseTab(container);
+      else if (tab === 'gtw') renderGatewayTab(container);
+      else if (tab === 'ctr') renderContractsRelicsTab(container);
+      else renderSpatialMapTab(container);
+    }
+
+    function renderMobileTab(el) {
+      const m = state.mobile;
+      const ios = m.ios;
+      const and = m.android;
+      const isIosTab = m.activeTarget === 'iOS';
+      const touchSupported = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+      const gamepadConnected = typeof navigator.getGamepads === 'function'
+        ? Array.from(navigator.getGamepads() || []).some(Boolean)
+        : false;
+      const dprVal = Number((window.devicePixelRatio || 1).toFixed(2));
+      const winW = window.innerWidth;
+      const winH = window.innerHeight;
+      const swiftCode = generateFounderMobileSwiftSource();
+
+      const checklistRows = [
+        ['metalEnabled', 'Metal 3 graphics API forced (no OpenGL fallback)'],
+        ['bundleIdUnique', `Bundle ID verified (${ios.bundleId})`],
+        ['signingConfigured', `Signing team & profile staged (${ios.signingTeam})`],
+        ['privacyInfoPlist', 'PrivacyInfo.xcprivacy & localStorage/audio declarations'],
+        ['testFlightArchived', 'Xcode Cloud / TestFlight internal archive uploaded']
+      ];
+
+      el.innerHTML = `
+        <div class="glass-card p-3 space-y-2 text-[11px]">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-teal-300">Mobile &amp; Cross-Platform Deployment Studio</span>
+            <span class="badge bg-teal-500/20 text-teal-200 border border-teal-400/40">${m.activeTarget} · ${DEMO_RELEASE_TAG}</span>
+          </div>
+          <div class="flex gap-1.5">
+            <button id="btn-mob-target-ios" class="btn-action flex-1 ${isIosTab ? 'btn-emerald' : ''}">Unity iOS &amp; Xcode</button>
+            <button id="btn-mob-target-and" class="btn-action flex-1 ${!isIosTab ? 'btn-violet' : ''}">Android Build</button>
+          </div>
+        </div>
+
+        ${isIosTab ? `
+          <div class="glass-card p-3 space-y-2 text-[11px]">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-cyan-300">Unity iOS Player &amp; Xcode Signing Simulator</span>
+              <button id="btn-mob-tf-toggle" class="btn-action py-0.5 px-2 text-[10px] ${ios.testFlightReady ? 'btn-emerald' : 'btn-gold'}">
+                ${ios.testFlightReady ? 'TestFlight Ready ✓' : 'Mark Ready'}
+              </button>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <label class="text-[10px] text-slate-400">Bundle Identifier
+                <input id="mob-ios-bundle" type="text" value="${ios.bundleId}" class="mt-0.5 w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-slate-100" />
+              </label>
+              <label class="text-[10px] text-slate-400">Build Number
+                <input id="mob-ios-build" type="text" value="${ios.buildNumber}" class="mt-0.5 w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-slate-100" />
+              </label>
+              <label class="text-[10px] text-slate-400">Min iOS Target
+                <select id="mob-ios-min" class="mt-0.5 w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-slate-100">
+                  <option value="15.0" ${ios.minOsVersion === '15.0' ? 'selected' : ''}>iOS 15.0</option>
+                  <option value="16.0" ${ios.minOsVersion === '16.0' ? 'selected' : ''}>iOS 16.0</option>
+                  <option value="17.0" ${ios.minOsVersion === '17.0' ? 'selected' : ''}>iOS 17.0+</option>
+                </select>
+              </label>
+              <label class="text-[10px] text-slate-400">Orientation Policy
+                <select id="mob-ios-orient" class="mt-0.5 w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-slate-100">
+                  <option value="Landscape + Portrait Adaptive" ${ios.orientation === 'Landscape + Portrait Adaptive' ? 'selected' : ''}>Landscape + Portrait Adaptive</option>
+                  <option value="Landscape Left/Right" ${ios.orientation === 'Landscape Left/Right' ? 'selected' : ''}>Landscape Left/Right</option>
+                  <option value="Portrait Locked" ${ios.orientation === 'Portrait Locked' ? 'selected' : ''}>Portrait Locked</option>
+                </select>
+              </label>
+              <label class="col-span-2 text-[10px] text-slate-400">Provisioning &amp; Signing Profile
+                <input id="mob-ios-prov" type="text" value="${ios.provisioningProfile}" class="mt-0.5 w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-slate-100" />
+              </label>
+            </div>
+            <button id="btn-mob-save-ios" class="btn-action btn-emerald text-[10px]">Save iOS Player Settings</button>
+
+            <div class="text-[10px] font-bold text-amber-300 pt-1">Xcode &amp; TestFlight Readiness Checklist</div>
+            <div class="space-y-1">
+              ${checklistRows.map(([key, lbl]) => `
+                <label class="flex items-center gap-2 p-1.5 rounded bg-slate-900/75 border border-slate-800 cursor-pointer text-[10px]">
+                  <input type="checkbox" ${ios.checklist[key] ? 'checked' : ''} data-mob-chk="${key}" class="accent-teal-400" />
+                  <span>${lbl}</span>
+                </label>
+              `).join('')}
+            </div>
+          </div>
+        ` : `
+          <div class="glass-card p-3 space-y-2 text-[11px]">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-violet-300">Android Build Profile Configurator</span>
+              <button id="btn-mob-aab-toggle" class="btn-action py-0.5 px-2 text-[10px] ${and.aabReady ? 'btn-emerald' : 'btn-gold'}">
+                ${and.aabReady ? 'AAB Ready ✓' : 'Stage AAB'}
+              </button>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <label class="text-[10px] text-slate-400">Package Name
+                <input id="mob-and-pkg" type="text" value="${and.packageName}" class="mt-0.5 w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-slate-100" />
+              </label>
+              <label class="text-[10px] text-slate-400">Version Code
+                <input id="mob-and-code" type="number" value="${and.versionCode}" class="mt-0.5 w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-slate-100" />
+              </label>
+              <label class="text-[10px] text-slate-400">Min / Target SDK
+                <select id="mob-and-sdk" class="mt-0.5 w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-slate-100">
+                  <option value="28|35" ${and.minSdk === 28 ? 'selected' : ''}>minSdk 28 · targetSdk 35</option>
+                  <option value="26|34" ${and.minSdk === 26 ? 'selected' : ''}>minSdk 26 · targetSdk 34</option>
+                </select>
+              </label>
+              <label class="text-[10px] text-slate-400">Graphics &amp; ABI
+                <select id="mob-and-gfx" class="mt-0.5 w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-slate-100">
+                  <option value="Vulkan 1.3 + GLES3 Fallback" ${and.graphicsApi.startsWith('Vulkan') ? 'selected' : ''}>Vulkan 1.3 + GLES3 (arm64-v8a)</option>
+                  <option value="OpenGLES3 Only" ${and.graphicsApi.startsWith('OpenGLES3') ? 'selected' : ''}>OpenGLES3 Only (arm64-v8a)</option>
+                </select>
+              </label>
+            </div>
+            <button id="btn-mob-save-and" class="btn-action btn-violet text-[10px]">Save Android Build Profile</button>
+          </div>
+        `}
+
+        <div class="glass-card p-3 space-y-2 text-[11px]">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-amber-300">FounderMobileApp.swift Starter</span>
+            <div class="flex gap-1">
+              <button id="btn-mob-copy-swift" class="btn-action btn-gold py-0.5 px-1.5 text-[10px]">Copy .swift</button>
+              <button id="btn-mob-dl-swift" class="btn-action btn-emerald py-0.5 px-1.5 text-[10px]">Download .swift</button>
+            </div>
+          </div>
+          <div id="mob-swift-code" class="code-box">${swiftCode}</div>
+        </div>
+
+        <div class="glass-card p-3 space-y-2 text-[11px]">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-emerald-300">Responsive Viewport &amp; Input Capability Tester</span>
+            <span class="font-mono text-[10px] text-cyan-300">${winW}×${winH} @ ${dprVal}x</span>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 text-center text-[10px]">
+            <div class="p-1.5 rounded bg-slate-900/80 border border-slate-800">
+              <div class="text-slate-400">Touch Input</div>
+              <strong class="${touchSupported ? 'text-emerald-300' : 'text-amber-300'}">${touchSupported ? 'Touch Ready' : 'Mouse/Track'}</strong>
+            </div>
+            <div class="p-1.5 rounded bg-slate-900/80 border border-slate-800">
+              <div class="text-slate-400">Gamepad API</div>
+              <strong class="${gamepadConnected ? 'text-emerald-300' : 'text-cyan-300'}">${gamepadConnected ? 'Connected' : 'Polled/Ready'}</strong>
+            </div>
+            <div class="p-1.5 rounded bg-slate-900/80 border border-slate-800">
+              <div class="text-slate-400">Layout Mode</div>
+              <strong class="text-violet-300">${winW < 960 ? 'Stacked Mobile' : 'Split Desktop'}</strong>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-1">
+            ${[
+              ['auto', 'Auto Responsive'],
+              ['mobile_portrait', '390×844 Phone'],
+              ['tablet_landscape', '1024×768 Tablet'],
+              ['desktop_hd', '1440×900 Desktop']
+            ].map(([presetId, lbl]) => `
+              <button class="btn-action text-[10px] ${m.viewportPreset === presetId ? 'btn-emerald' : ''}" data-mob-vp="${presetId}">${lbl}</button>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="glass-card p-3 space-y-2 text-[11px]">
+          <div class="text-xs font-bold text-violet-300">Export Mobile Deployment Report</div>
+          <div class="flex flex-wrap gap-1.5">
+            <button id="btn-mob-exp-json" class="btn-action btn-emerald text-[10px]">Export JSON</button>
+            <button id="btn-mob-exp-md" class="btn-action btn-gold text-[10px]">Export Markdown</button>
+            <button id="btn-mob-copy-md" class="btn-action text-[10px]">Copy Report</button>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('btn-mob-target-ios')?.addEventListener('click', () => {
+        updateMobileProfile({ activeTarget: 'iOS' }, 'Switched mobile target to Unity iOS & Xcode');
+      });
+      document.getElementById('btn-mob-target-and')?.addEventListener('click', () => {
+        updateMobileProfile({ activeTarget: 'Android' }, 'Switched mobile target to Android Build');
+      });
+
+      document.getElementById('btn-mob-tf-toggle')?.addEventListener('click', () => {
+        updateMobileProfile({ ios: { testFlightReady: !ios.testFlightReady } }, `iOS TestFlight readiness: ${!ios.testFlightReady ? 'READY' : 'DRAFT'}`);
+      });
+      document.getElementById('btn-mob-save-ios')?.addEventListener('click', () => {
+        updateMobileProfile({
+          ios: {
+            bundleId: (document.getElementById('mob-ios-bundle')?.value || ios.bundleId).trim(),
+            buildNumber: (document.getElementById('mob-ios-build')?.value || ios.buildNumber).trim(),
+            minOsVersion: document.getElementById('mob-ios-min')?.value || ios.minOsVersion,
+            orientation: document.getElementById('mob-ios-orient')?.value || ios.orientation,
+            provisioningProfile: (document.getElementById('mob-ios-prov')?.value || ios.provisioningProfile).trim()
+          }
+        }, 'Saved Unity iOS & Xcode profile');
+      });
+      el.querySelectorAll('[data-mob-chk]').forEach((cb) => {
+        cb.addEventListener('change', (e) => {
+          const k = e.target.dataset.mobChk;
+          updateMobileProfile({ iosChecklist: { [k]: e.target.checked } }, `Updated iOS checklist: ${k}`);
+        });
+      });
+
+      document.getElementById('btn-mob-aab-toggle')?.addEventListener('click', () => {
+        updateMobileProfile({ android: { aabReady: !and.aabReady } }, `Android AAB readiness: ${!and.aabReady ? 'READY' : 'PENDING'}`);
+      });
+      document.getElementById('btn-mob-save-and')?.addEventListener('click', () => {
+        const sdkPair = (document.getElementById('mob-and-sdk')?.value || '28|35').split('|');
+        const gfxVal = document.getElementById('mob-and-gfx')?.value || and.graphicsApi;
+        updateMobileProfile({
+          android: {
+            packageName: (document.getElementById('mob-and-pkg')?.value || and.packageName).trim(),
+            versionCode: Math.max(1, Number(document.getElementById('mob-and-code')?.value) || and.versionCode),
+            minSdk: Number(sdkPair[0]) || 28,
+            targetSdk: Number(sdkPair[1]) || 35,
+            graphicsApi: gfxVal,
+            abiFilter: 'arm64-v8a'
+          }
+        }, 'Saved Android build profile');
+      });
+
+      document.getElementById('btn-mob-copy-swift')?.addEventListener('click', () => {
+        TelemetryEngine.recordSubsystemEvent('mobileDeployment');
+        copyTextToClipboard(swiftCode, 'Copied FounderMobileApp.swift to clipboard.');
+        syncWorldEventNonBlocking('mobile_bundle_exported', { format: 'swift_clipboard' });
+      });
+      document.getElementById('btn-mob-dl-swift')?.addEventListener('click', downloadFounderMobileSwift);
+
+      el.querySelectorAll('[data-mob-vp]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const preset = btn.dataset.mobVp;
+          const shell = document.getElementById('app-shell');
+          if (shell) {
+            if (preset === 'mobile_portrait') {
+              shell.style.maxWidth = '420px';
+              shell.style.margin = '0 auto';
+            } else if (preset === 'tablet_landscape') {
+              shell.style.maxWidth = '1024px';
+              shell.style.margin = '0 auto';
+            } else {
+              shell.style.maxWidth = '100vw';
+              shell.style.margin = '0';
+            }
+            Engine3D.resize();
+          }
+          updateMobileProfile({ viewportPreset: preset }, `Viewport tester set to ${preset}`);
+        });
+      });
+
+      document.getElementById('btn-mob-exp-json')?.addEventListener('click', exportMobileReportJson);
+      document.getElementById('btn-mob-exp-md')?.addEventListener('click', exportMobileReportMarkdown);
+      document.getElementById('btn-mob-copy-md')?.addEventListener('click', () => {
+        TelemetryEngine.recordSubsystemEvent('mobileDeployment');
+        copyTextToClipboard(buildMobileMarkdownReport(), 'Copied Mobile Deployment report.');
+      });
+    }
+
+    function renderSponsorshipTab(el) {
+      const spCfg = state.sponsorship;
+      const tierFilter = el.dataset.spsTier || 'ALL';
+      const filtered = spCfg.slots.filter((s) => tierFilter === 'ALL' || s.tier === tierFilter);
+      const totalCrd = spCfg.slots.reduce((sum, s) => sum + (Number(s.demoCreditsPerMonth) || 0), 0);
+      const activeCount = spCfg.slots.filter((s) => s.status === 'Active').length;
+      const selSlot = spCfg.slots.find((s) => s.id === spCfg.selectedSlotId) || spCfg.slots[0];
+
+      el.innerHTML = `
+        <div class="glass-card p-3 space-y-2 text-[11px]">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-amber-300">Sponsorship &amp; Commercial Leasing Studio</span>
+            <span class="badge bg-amber-500/20 text-amber-200 border border-amber-400/40">DEMO ONLY · NOT LIVE</span>
+          </div>
+
+          <div class="p-2 rounded-lg bg-amber-950/35 border border-amber-400/35 text-[10px] text-amber-100 leading-snug">
+            ${spCfg.demoOnlyDisclaimer}
+          </div>
+
+          <div class="grid grid-cols-3 gap-1.5 text-center text-[10px]">
+            <div class="p-1.5 rounded bg-slate-900/80 border border-slate-800">
+              <div class="text-slate-400">Packages</div>
+              <strong class="text-cyan-300 text-xs">${spCfg.slots.length} (T1–T4)</strong>
+            </div>
+            <div class="p-1.5 rounded bg-slate-900/80 border border-slate-800">
+              <div class="text-slate-400">Active Slots</div>
+              <strong class="text-emerald-300 text-xs">${activeCount} Live-Demo</strong>
+            </div>
+            <div class="p-1.5 rounded bg-slate-900/80 border border-slate-800">
+              <div class="text-slate-400">Demo Alloc/Mo</div>
+              <strong class="text-amber-300 text-xs">${totalCrd.toLocaleString()} CRD</strong>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-1.5 pt-0.5">
+            <select id="sps-tier-filter" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-[10px] text-slate-200">
+              <option value="ALL" ${tierFilter === 'ALL' ? 'selected' : ''}>All Tiers (Tier 1–4)</option>
+              <option value="Tier 1" ${tierFilter === 'Tier 1' ? 'selected' : ''}>Tier 1 · District/Atrium</option>
+              <option value="Tier 2" ${tierFilter === 'Tier 2' ? 'selected' : ''}>Tier 2 · Fleet/Corridor</option>
+              <option value="Tier 3" ${tierFilter === 'Tier 3' ? 'selected' : ''}>Tier 3 · Smart Interior</option>
+              <option value="Tier 4" ${tierFilter === 'Tier 4' ? 'selected' : ''}>Tier 4 · Plot/Utility</option>
+            </select>
+            <button id="btn-sps-3d-toggle" class="btn-action text-[10px] ${spCfg.show3dSponsorBeacon ? 'btn-emerald' : ''}">
+              3D Beacon: ${spCfg.show3dSponsorBeacon ? 'ON' : 'OFF'}
+            </button>
+          </div>
+        </div>
+
+        <div class="space-y-1.5 max-h-[225px] overflow-y-auto custom-scroll pr-1">
+          ${filtered.map((s) => {
+            const isSelected = selSlot && selSlot.id === s.id;
+            const isLocked = state.followTarget && state.followTarget.type === 'sponsor' && state.followTarget.id === s.id;
+            return `
+              <div class="p-2.5 rounded-xl bg-slate-900/80 border ${isSelected ? 'border-amber-400' : 'border-slate-800'} space-y-1.5 text-[11px]">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="truncate">
+                    <strong class="text-amber-300">${s.id}</strong> · <span class="text-slate-100 font-bold">${s.partner}</span>
+                  </div>
+                  <span class="badge ${s.status === 'Active'
+                    ? 'bg-emerald-500/20 text-emerald-300'
+                    : (s.status === 'Reserved' ? 'bg-cyan-500/20 text-cyan-300' : 'bg-slate-800 text-slate-300')}">${s.status}</span>
+                </div>
+                <div class="text-[10px] text-slate-300">${s.tier} · ${s.tierName}</div>
+                <div class="flex flex-wrap items-center justify-between text-[10px] text-slate-400">
+                  <span>${s.district} · ${s.leaseTerm}</span>
+                  <strong class="text-emerald-300 font-mono">${Number(s.demoCreditsPerMonth).toLocaleString()} CRD/mo</strong>
+                </div>
+                <div class="flex flex-wrap gap-1 pt-0.5">
+                  <button class="btn-action py-0.5 px-1.5 text-[10px]" data-sps-warp="${s.id}">Warp</button>
+                  <button class="btn-action py-0.5 px-1.5 text-[10px] ${isLocked ? 'btn-gold' : ''}" data-sps-beacon="${s.id}">${isLocked ? 'Beacon Locked' : '3D Beacon'}</button>
+                  <button class="btn-action py-0.5 px-1.5 text-[10px] ${s.status === 'Active' ? 'btn-emerald' : ''}" data-sps-status="${s.id}" data-next-status="Active">Active</button>
+                  <button class="btn-action py-0.5 px-1.5 text-[10px] ${s.status === 'Reserved' ? 'btn-gold' : ''}" data-sps-status="${s.id}" data-next-status="Reserved">Reserved</button>
+                  <button class="btn-action py-0.5 px-1.5 text-[10px] ${s.status === 'Draft' ? 'btn-violet' : ''}" data-sps-status="${s.id}" data-next-status="Draft">Draft</button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        ${selSlot ? `
+          <div class="glass-card p-3 space-y-2 text-[11px]">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-cyan-300">Edit Lease Terms: ${selSlot.id}</span>
+              <span class="text-[10px] text-slate-400">${selSlot.tier}</span>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <label class="text-[10px] text-slate-400">District
+                <select id="sps-edit-district" class="mt-0.5 w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-slate-100">
+                  ${DISTRICTS.map((d) => `<option value="${d.id}" ${selSlot.district === d.id ? 'selected' : ''}>${d.id}</option>`).join('')}
+                </select>
+              </label>
+              <label class="text-[10px] text-slate-400">Demo Alloc (CRD/mo)
+                <input id="sps-edit-crd" type="number" step="500" min="500" value="${selSlot.demoCreditsPerMonth}" class="mt-0.5 w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-slate-100" />
+              </label>
+              <label class="col-span-2 text-[10px] text-slate-400">Demo Lease Term
+                <input id="sps-edit-term" type="text" value="${selSlot.leaseTerm}" class="mt-0.5 w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-slate-100" />
+              </label>
+            </div>
+            <button id="btn-sps-save-edit" class="btn-action btn-emerald text-[10px]">Save Slot Terms</button>
+          </div>
+        ` : ''}
+
+        <div class="glass-card p-3 space-y-2 text-[11px]">
+          <div class="text-xs font-bold text-emerald-300">Add Demo Sponsorship Slot (Tier 1–4)</div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <select id="sps-new-tier" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-slate-100">
+              <option value="Tier 1">Tier 1 · District &amp; Atrium</option>
+              <option value="Tier 2" selected>Tier 2 · Fleet &amp; Corridor</option>
+              <option value="Tier 3">Tier 3 · Smart Interior</option>
+              <option value="Tier 4">Tier 4 · Plot &amp; Utility</option>
+            </select>
+            <select id="sps-new-district" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-slate-100">
+              ${DISTRICTS.map((d) => `<option value="${d.id}">${d.id}</option>`).join('')}
+            </select>
+            <input id="sps-new-partner" type="text" placeholder="Demo sponsor name..." class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-slate-100 outline-none" />
+            <input id="sps-new-crd" type="number" step="500" value="8500" placeholder="Demo CRD/mo" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-slate-100 outline-none" />
+          </div>
+          <button id="btn-sps-add-slot" class="btn-action btn-gold text-[10px]">+ Add Demo Sponsorship Slot</button>
+        </div>
+
+        <div class="glass-card p-3 space-y-2 text-[11px]">
+          <div class="text-xs font-bold text-violet-300">South Africa Demo Payout Routing &amp; Schedule Export</div>
+          <div class="p-2 rounded bg-slate-900/80 border border-slate-800 space-y-1 text-[10px] text-slate-300">
+            <div><strong class="text-cyan-300">Region:</strong> ${spCfg.settlementRegion}</div>
+            <div><strong class="text-amber-300">Routing Preview:</strong> ${spCfg.payoutProvider}</div>
+            <div class="text-slate-400">Simulated merchant/payout preview for ZA demo planning (Lemon Squeezy international checkout → ZAR bank settlement simulation; zero live charges).</div>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button id="btn-sps-exp-json" class="btn-action btn-emerald text-[10px]">Export JSON</button>
+            <button id="btn-sps-exp-md" class="btn-action btn-gold text-[10px]">Export Markdown</button>
+            <button id="btn-sps-copy-md" class="btn-action text-[10px]">Copy Schedule</button>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('sps-tier-filter')?.addEventListener('change', (e) => {
+        el.dataset.spsTier = e.target.value;
+        renderSponsorshipTab(el);
+      });
+      document.getElementById('btn-sps-3d-toggle')?.addEventListener('click', () => {
+        spCfg.show3dSponsorBeacon = !spCfg.show3dSponsorBeacon;
+        TelemetryEngine.recordSubsystemEvent('sponsorshipLeasing');
+        persistState(`3D Sponsor Beacon ${spCfg.show3dSponsorBeacon ? 'enabled' : 'hidden'}`);
+        renderSponsorshipTab(el);
+      });
+      el.querySelectorAll('[data-sps-warp]').forEach((b) => {
+        b.addEventListener('click', () => warpToSponsorSlot(b.dataset.spsWarp));
+      });
+      el.querySelectorAll('[data-sps-beacon]').forEach((b) => {
+        b.addEventListener('click', () => focusSponsorBeacon(b.dataset.spsBeacon));
+      });
+      el.querySelectorAll('[data-sps-status]').forEach((b) => {
+        b.addEventListener('click', () => {
+          updateSponsorSlotField(b.dataset.spsStatus, { status: b.dataset.nextStatus });
+        });
+      });
+      document.getElementById('btn-sps-save-edit')?.addEventListener('click', () => {
+        if (!selSlot) return;
+        updateSponsorSlotField(selSlot.id, {
+          district: document.getElementById('sps-edit-district')?.value || selSlot.district,
+          demoCreditsPerMonth: Math.max(500, Number(document.getElementById('sps-edit-crd')?.value) || selSlot.demoCreditsPerMonth),
+          leaseTerm: (document.getElementById('sps-edit-term')?.value || selSlot.leaseTerm).trim()
+        });
+      });
+      document.getElementById('btn-sps-add-slot')?.addEventListener('click', () => {
+        addDemoSponsorshipSlot(
+          document.getElementById('sps-new-tier')?.value || 'Tier 2',
+          document.getElementById('sps-new-partner')?.value || '',
+          document.getElementById('sps-new-district')?.value || 'Sandton',
+          '30-Day Demo Pilot',
+          document.getElementById('sps-new-crd')?.value || 8500
+        );
+      });
+      document.getElementById('btn-sps-exp-json')?.addEventListener('click', exportSponsorshipJson);
+      document.getElementById('btn-sps-exp-md')?.addEventListener('click', exportSponsorshipMarkdown);
+      document.getElementById('btn-sps-copy-md')?.addEventListener('click', () => {
+        TelemetryEngine.recordSubsystemEvent('sponsorshipLeasing');
+        copyTextToClipboard(buildSponsorshipMarkdownReport(), 'Copied Sponsorship & Leasing schedule.');
+      });
+    }
+
+    function renderAppliancesTab(el) {
+      const appCfg = state.appliances;
+      const apt = getSelectedApartmentAppliance();
+      const stereo = getSelectedVehicleStereo();
+      const activeTvCount = appCfg.apartments.filter((a) => a.tv && a.tv.power).length;
+      const activeStereoCount = appCfg.stereos.filter((s) => s.power).length;
+
+      el.innerHTML = `
+        <div class="glass-card p-3 space-y-2 text-[11px]">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-sky-300">Smart Appliances &amp; In-World Media Studio</span>
+            <span class="badge bg-sky-500/20 text-sky-200 border border-sky-400/40">DEMO · ${DEMO_RELEASE_TAG}</span>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 text-center text-[10px]">
+            <div class="p-1.5 rounded bg-slate-900/80 border border-slate-800">
+              <div class="text-slate-400">Smart TVs</div>
+              <strong class="text-cyan-300 text-xs">${activeTvCount}/${appCfg.apartments.length} ON</strong>
+            </div>
+            <div class="p-1.5 rounded bg-slate-900/80 border border-slate-800">
+              <div class="text-slate-400">Vehicle Stereos</div>
+              <strong class="text-emerald-300 text-xs">${activeStereoCount}/${appCfg.stereos.length} Active</strong>
+            </div>
+            <div class="p-1.5 rounded bg-slate-900/80 border border-slate-800">
+              <div class="text-slate-400">3D Interior TV</div>
+              <strong class="text-violet-300 text-xs">${interiorState.insideLobbyCam ? 'Live Emissive' : 'Enter Suite'}</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass-card p-3 space-y-2 text-[11px]">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-cyan-300">Apartment Smart TV &amp; Media Scene</span>
+            <button id="btn-app-enter-suite" class="btn-action py-0.5 px-2 text-[10px] btn-violet">Enter 3D Suite</button>
+          </div>
+
+          <select id="app-apt-select" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-slate-100">
+            ${appCfg.apartments.map((a) => `<option value="${a.id}" ${a.id === apt.id ? 'selected' : ''}>${a.id} · ${a.label}</option>`).join('')}
+          </select>
+
+          <div class="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800 space-y-2">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="font-bold text-slate-100">${apt.tv.channel}</div>
+                <div class="text-[10px] text-slate-400">Scene: <span class="text-cyan-300">${apt.tv.mediaScene}</span> · Zone: ${apt.zone}</div>
+              </div>
+              <button id="btn-app-tv-power" class="btn-action py-0.5 px-2 text-[10px] ${apt.tv.power ? 'btn-emerald' : ''}">${apt.tv.power ? 'TV ON' : 'TV OFF'}</button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-1.5">
+              <label class="text-[10px] text-slate-400">Channel Preset
+                <select id="app-tv-channel" class="mt-0.5 w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-[10px] text-slate-100">
+                  <option value="CH-01 · Sandton Live Panorama" ${apt.tv.channel.startsWith('CH-01') ? 'selected' : ''}>CH-01 · Sandton Live Panorama</option>
+                  <option value="CH-02 · Amahle Civic Broadcast" ${apt.tv.channel.startsWith('CH-02') ? 'selected' : ''}>CH-02 · Amahle Civic Broadcast</option>
+                  <option value="CH-03 · Glendale Microgrid Reel" ${apt.tv.channel.startsWith('CH-03') ? 'selected' : ''}>CH-03 · Glendale Microgrid Reel</option>
+                  <option value="CH-04 · Harbor & Corridor Ops" ${apt.tv.channel.startsWith('CH-04') ? 'selected' : ''}>CH-04 · Harbor &amp; Corridor Ops</option>
+                </select>
+              </label>
+              <label class="text-[10px] text-slate-400">Media Scene Loop
+                <select id="app-tv-scene" class="mt-0.5 w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-[10px] text-slate-100">
+                  <option value="Golden Hour Harbor & Corridor Loop" ${apt.tv.mediaScene === 'Golden Hour Harbor & Corridor Loop' ? 'selected' : ''}>Golden Hour Harbor &amp; Corridor Loop</option>
+                  <option value="Fleet Telemetry & Dispatch Feed" ${apt.tv.mediaScene === 'Fleet Telemetry & Dispatch Feed' ? 'selected' : ''}>Fleet Telemetry &amp; Dispatch Feed</option>
+                  <option value="Solar Feeder & Ridge Sunset Loop" ${apt.tv.mediaScene === 'Solar Feeder & Ridge Sunset Loop' ? 'selected' : ''}>Solar Feeder &amp; Ridge Sunset Loop</option>
+                  <option value="Sandton Skyline Ambient Showcase" ${apt.tv.mediaScene === 'Sandton Skyline Ambient Showcase' ? 'selected' : ''}>Sandton Skyline Ambient Showcase</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex justify-between text-[10px] text-slate-400">
+                <span>TV Volume &amp; Screen Glow</span>
+                <span class="text-cyan-300 font-mono">${apt.tv.volume}%</span>
+              </div>
+              <input id="app-tv-vol" type="range" min="0" max="100" value="${apt.tv.volume}" class="w-full accent-cyan-400" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-1.5 text-[10px]">
+            <div class="p-2 rounded-lg bg-slate-900/80 border border-slate-800 space-y-1">
+              <div class="font-bold text-amber-300">Climate</div>
+              <div class="text-slate-200">${apt.climate.targetC}°C · ${apt.climate.mode}</div>
+              <div class="flex gap-1">
+                <button id="btn-app-temp-dn" class="btn-action py-0.5 px-1.5 text-[10px]">-</button>
+                <button id="btn-app-temp-up" class="btn-action py-0.5 px-1.5 text-[10px]">+</button>
+              </div>
+            </div>
+            <div class="p-2 rounded-lg bg-slate-900/80 border border-slate-800 space-y-1">
+              <div class="font-bold text-emerald-300">Lighting</div>
+              <div class="text-slate-200">${apt.lighting.brightnessPct}% · ${apt.lighting.scene}</div>
+              <button id="btn-app-light-cycle" class="btn-action py-0.5 px-1.5 text-[10px]">Cycle Scene</button>
+            </div>
+            <div class="p-2 rounded-lg bg-slate-900/80 border border-slate-800 space-y-1">
+              <div class="font-bold text-violet-300">Security</div>
+              <div class="text-slate-200 truncate">${apt.security.armState}</div>
+              <button id="btn-app-sec-toggle" class="btn-action py-0.5 px-1.5 text-[10px]">Toggle Arm</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass-card p-3 space-y-2 text-[11px]">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-emerald-300">Vehicle Stereo &amp; Infotainment</span>
+            <button id="btn-app-follow-veh" class="btn-action py-0.5 px-2 text-[10px] btn-gold">Follow ${stereo.vehicleId}</button>
+          </div>
+
+          <select id="app-stereo-select" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-slate-100">
+            ${appCfg.stereos.map((s) => `<option value="${s.id}" ${s.id === stereo.id ? 'selected' : ''}>${s.vehicleId} · ${s.vehicleLabel}</option>`).join('')}
+          </select>
+
+          <div class="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800 space-y-2">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="font-bold text-slate-100">${stereo.track}</div>
+                <div class="text-[10px] text-slate-400">${stereo.frequencyMhz} · ${stereo.corridor}</div>
+              </div>
+              <button id="btn-app-stereo-power" class="btn-action py-0.5 px-2 text-[10px] ${stereo.power ? 'btn-emerald' : ''}">${stereo.power ? 'ON' : 'MUTED'}</button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-1.5">
+              <label class="text-[10px] text-slate-400">Track / Stream
+                <select id="app-stereo-track" class="mt-0.5 w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-[10px] text-slate-100">
+                  <option value="Highveld Pulse · Synth Corridor Mix" ${stereo.track === 'Highveld Pulse · Synth Corridor Mix' ? 'selected' : ''}>Highveld Pulse · Synth Corridor Mix</option>
+                  <option value="Coastal Freighter · Ambient Dub" ${stereo.track === 'Coastal Freighter · Ambient Dub' ? 'selected' : ''}>Coastal Freighter · Ambient Dub</option>
+                  <option value="Harbor Tide · Low-End Pulse" ${stereo.track === 'Harbor Tide · Low-End Pulse' ? 'selected' : ''}>Harbor Tide · Low-End Pulse</option>
+                  <option value="Sandton Dispatch · Night Radio" ${stereo.track === 'Sandton Dispatch · Night Radio' ? 'selected' : ''}>Sandton Dispatch · Night Radio</option>
+                </select>
+              </label>
+              <label class="text-[10px] text-slate-400">EQ Preset
+                <select id="app-stereo-eq" class="mt-0.5 w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-[10px] text-slate-100">
+                  <option value="Bass Boost" ${stereo.eqMode === 'Bass Boost' ? 'selected' : ''}>Bass Boost</option>
+                  <option value="Clear Vocal" ${stereo.eqMode === 'Clear Vocal' ? 'selected' : ''}>Clear Vocal</option>
+                  <option value="Studio Flat" ${stereo.eqMode === 'Studio Flat' ? 'selected' : ''}>Studio Flat</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex justify-between text-[10px] text-slate-400">
+                <span>Cabin Volume</span>
+                <span class="text-emerald-300 font-mono">${stereo.volume}%</span>
+              </div>
+              <input id="app-stereo-vol" type="range" min="0" max="100" value="${stereo.volume}" class="w-full accent-emerald-400" />
+            </div>
+
+            <div class="flex items-center justify-between pt-0.5">
+              <span class="text-[10px] text-slate-400">Comms / Dispatch Ducking</span>
+              <button id="btn-app-stereo-duck" class="btn-action py-0.5 px-2 text-[10px] ${stereo.cabinDucking ? 'btn-emerald' : ''}">${stereo.cabinDucking ? 'Ducking ON' : 'Ducking OFF'}</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass-card p-3 space-y-2 text-[11px]">
+          <div class="text-xs font-bold text-violet-300">Export Appliances &amp; Media Schedule</div>
+          <div class="flex flex-wrap gap-1.5">
+            <button id="btn-app-exp-json" class="btn-action btn-emerald text-[10px]">Export JSON</button>
+            <button id="btn-app-exp-md" class="btn-action btn-gold text-[10px]">Export Markdown</button>
+            <button id="btn-app-copy-md" class="btn-action text-[10px]">Copy Schedule</button>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('app-apt-select')?.addEventListener('change', (e) => {
+        appCfg.selectedApartmentId = e.target.value;
+        TelemetryEngine.recordSubsystemEvent('smartAppliances');
+        renderAppliancesTab(el);
+      });
+      document.getElementById('btn-app-enter-suite')?.addEventListener('click', () => {
+        interiorState.selectedTowerId = apt.towerId;
+        interiorState.insideLobbyCam = true;
+        state.freeOrbit = false;
+        state.followTarget = null;
+        TelemetryEngine.recordSubsystemEvent('camera3d');
+        persistState(`Entered ${apt.label} 3D suite`);
+        renderActiveTab();
+      });
+      document.getElementById('btn-app-tv-power')?.addEventListener('click', () => {
+        updateApartmentTv(apt.id, { power: !apt.tv.power }, `${apt.id} Smart TV ${!apt.tv.power ? 'powered ON' : 'powered OFF'}`);
+      });
+      document.getElementById('app-tv-channel')?.addEventListener('change', (e) => {
+        updateApartmentTv(apt.id, { channel: e.target.value }, `${apt.id} TV channel → ${e.target.value}`);
+      });
+      document.getElementById('app-tv-scene')?.addEventListener('change', (e) => {
+        updateApartmentTv(
+          apt.id,
+          { mediaScene: e.target.value },
+          `${apt.id} media scene → ${e.target.value}`,
+          'media_scene_switched'
+        );
+      });
+      document.getElementById('app-tv-vol')?.addEventListener('input', (e) => {
+        updateApartmentTv(apt.id, { volume: Number(e.target.value) }, `${apt.id} TV volume ${e.target.value}%`);
+      });
+
+      document.getElementById('btn-app-temp-dn')?.addEventListener('click', () => {
+        updateApartmentPanel(apt.id, 'climate', { targetC: +(apt.climate.targetC - 0.5).toFixed(1) }, `${apt.id} climate ${(apt.climate.targetC - 0.5).toFixed(1)}°C`);
+      });
+      document.getElementById('btn-app-temp-up')?.addEventListener('click', () => {
+        updateApartmentPanel(apt.id, 'climate', { targetC: +(apt.climate.targetC + 0.5).toFixed(1) }, `${apt.id} climate ${(apt.climate.targetC + 0.5).toFixed(1)}°C`);
+      });
+      document.getElementById('btn-app-light-cycle')?.addEventListener('click', () => {
+        const scenes = ['Amber Lounge', 'Studio Daylight', 'Warm Dusk', 'Night Cinema'];
+        const nextScene = scenes[(scenes.indexOf(apt.lighting.scene) + 1) % scenes.length];
+        updateApartmentPanel(apt.id, 'lighting', { scene: nextScene }, `${apt.id} lighting → ${nextScene}`);
+      });
+      document.getElementById('btn-app-sec-toggle')?.addEventListener('click', () => {
+        const states = ['Perimeter Guard', 'Away Lock', 'Disarmed Guest'];
+        const nextArm = states[(states.indexOf(apt.security.armState) + 1) % states.length];
+        updateApartmentPanel(apt.id, 'security', { armState: nextArm }, `${apt.id} security → ${nextArm}`);
+      });
+
+      document.getElementById('app-stereo-select')?.addEventListener('change', (e) => {
+        appCfg.selectedStereoId = e.target.value;
+        TelemetryEngine.recordSubsystemEvent('smartAppliances');
+        renderAppliancesTab(el);
+      });
+      document.getElementById('btn-app-follow-veh')?.addEventListener('click', () => {
+        const veh = state.fleet.find((v) => v.id === stereo.vehicleId);
+        if (veh) {
+          state.followTarget = { type: 'vehicle', id: veh.id };
+          state.freeOrbit = false;
+          interiorState.insideLobbyCam = false;
+          persistState(`Following ${veh.id} stereo & telemetry`);
+        }
+      });
+      document.getElementById('btn-app-stereo-power')?.addEventListener('click', () => {
+        updateVehicleStereo(stereo.id, { power: !stereo.power });
+      });
+      document.getElementById('app-stereo-track')?.addEventListener('change', (e) => {
+        updateVehicleStereo(stereo.id, { track: e.target.value });
+      });
+      document.getElementById('app-stereo-eq')?.addEventListener('change', (e) => {
+        updateVehicleStereo(stereo.id, { eqMode: e.target.value });
+      });
+      document.getElementById('app-stereo-vol')?.addEventListener('input', (e) => {
+        updateVehicleStereo(stereo.id, { volume: Number(e.target.value) });
+      });
+      document.getElementById('btn-app-stereo-duck')?.addEventListener('click', () => {
+        updateVehicleStereo(stereo.id, { cabinDucking: !stereo.cabinDucking });
+      });
+
+      document.getElementById('btn-app-exp-json')?.addEventListener('click', exportAppliancesJson);
+      document.getElementById('btn-app-exp-md')?.addEventListener('click', exportAppliancesMarkdown);
+      document.getElementById('btn-app-copy-md')?.addEventListener('click', () => {
+        TelemetryEngine.recordSubsystemEvent('smartAppliances');
+        copyTextToClipboard(buildAppliancesMarkdownReport(), 'Copied Smart Appliances & Media schedule.');
+      });
+    }
+
+    function renderSpatialMapTab(el) {
+      const sp = state.spatial;
+      const ov = sp.overlays;
+      const mode = sp.interactionMode || 'warp';
+      const selEnt = sp.selectedEntity;
+
+      const overlayDefs = [
+        ['gridDistricts', 'Grid & Districts'],
+        ['towersPlots', 'Towers & Plots'],
+        ['fleetTrails', 'Fleet & Trails'],
+        ['npcsLinks', 'NPCs & Links'],
+        ['contractsRelics', 'Contracts & Relics'],
+        ['cameraFrustum', 'Cam Frustum & Ray']
+      ];
+
+      el.innerHTML = `
+        <div class="glass-card p-3 space-y-2 text-[11px]">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-cyan-300">Minimap &amp; Spatial Navigation Studio</span>
+            <span class="badge bg-emerald-500/20 text-emerald-200 border border-emerald-400/40">${(sp.zoom || 1).toFixed(1)}x</span>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-1">
+            <div class="flex gap-1">
+              <button id="btn-mode-warp" class="btn-action text-[10px] ${mode === 'warp' ? 'btn-emerald' : ''}">Click Warp</button>
+              <button id="btn-mode-select" class="btn-action text-[10px] ${mode === 'select' ? 'btn-gold' : ''}">Select/Follow</button>
+              <button id="btn-mode-pin" class="btn-action text-[10px] ${mode === 'pin' ? 'btn-violet' : ''}">Drop Pin</button>
+            </div>
+            <div class="flex gap-1">
+              <button id="btn-map-zoom-in" class="btn-action py-0.5 px-2 text-[10px]" title="Zoom In">＋</button>
+              <button id="btn-map-zoom-out" class="btn-action py-0.5 px-2 text-[10px]" title="Zoom Out">－</button>
+              <button id="btn-map-reset" class="btn-action py-0.5 px-1.5 text-[10px]" title="Reset Pan &amp; Zoom">1x</button>
+            </div>
+          </div>
+
+          <canvas id="spatial-studio-canvas"></canvas>
+
+          <div class="flex items-center justify-between text-[10px] font-mono text-slate-300 bg-slate-950/70 px-2 py-1 rounded border border-slate-800">
+            <span id="spatial-hover-readout" class="truncate">Move pointer across spatial map · Shift+Drag to pan</span>
+            <span class="text-cyan-300 shrink-0">Cam (${Engine3D.camPos.x.toFixed(0)}, ${Engine3D.camPos.z.toFixed(0)})</span>
+          </div>
+
+          <div class="flex flex-wrap gap-1">
+            <button id="btn-center-cam" class="btn-action text-[10px]">Center on Cam</button>
+            <button id="btn-center-sel" class="btn-action text-[10px]" ${selEnt ? '' : 'disabled'}>Center Selected</button>
+            <button id="btn-add-pin-cam" class="btn-action btn-emerald text-[10px]">＋ Pin at Cam</button>
+          </div>
+        </div>
+
+        <div class="glass-card p-3 space-y-2 text-[11px]">
+          <div class="text-xs font-bold text-emerald-300">Spatial Overlays</div>
+          <div class="grid grid-cols-2 gap-1">
+            ${overlayDefs.map(([key, label]) => `
+              <button class="btn-action text-left text-[10px] flex items-center justify-between ${ov[key] ? 'btn-emerald' : 'opacity-65'}" data-ov-key="${key}">
+                <span>${label}</span>
+                <strong>${ov[key] ? 'ON' : 'OFF'}</strong>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="glass-card p-3 space-y-2 text-[11px]">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-amber-300">Bookmarkable Spatial Pins (${(sp.pins || []).length})</span>
+            <div class="flex gap-1">
+              <button id="btn-exp-spatial-json" class="btn-action btn-gold text-[10px]">Export .json</button>
+              <button id="btn-copy-spatial-sum" class="btn-action text-[10px]">Copy Summary</button>
+            </div>
+          </div>
+          <div class="flex gap-1.5">
+            <input id="spatial-pin-label" type="text" placeholder="Custom pin name (optional)..." class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-slate-100 outline-none" />
+            <button id="btn-save-custom-pin" class="btn-action btn-emerald">+ Add Pin</button>
+          </div>
+          <div class="space-y-1 max-h-[125px] overflow-y-auto custom-scroll pr-1">
+            ${(sp.pins || []).map((pin) => `
+              <div class="p-1.5 rounded bg-slate-900/80 border border-slate-800 flex items-center justify-between gap-1.5 text-[10px]">
+                <div class="truncate">
+                  <strong class="text-rose-300">${pin.id}</strong> · <span class="text-slate-100">${pin.label}</span>
+                  <span class="text-slate-400 font-mono">(${pin.x}, ${pin.z})</span>
+                </div>
+                <div class="flex gap-1 shrink-0">
+                  <button class="btn-action py-0.5 px-1.5 text-[9px] btn-emerald" data-pin-jump="${pin.id}">Jump</button>
+                  <button class="btn-action py-0.5 px-1.5 text-[9px] btn-rose" data-pin-del="${pin.id}">✕</button>
+                </div>
+              </div>
+            `).join('') || '<div class="text-[10px] text-slate-500">No spatial pins saved yet.</div>'}
+          </div>
+        </div>
+      `;
+
+      SpatialStudio.bindEvents();
+      SpatialStudio.draw();
+
+      document.getElementById('btn-mode-warp')?.addEventListener('click', () => {
+        sp.interactionMode = 'warp';
+        persistState('Map mode: Click-to-Warp');
+        renderActiveTab();
+      });
+      document.getElementById('btn-mode-select')?.addEventListener('click', () => {
+        sp.interactionMode = 'select';
+        persistState('Map mode: Click-to-Select / Follow');
+        renderActiveTab();
+      });
+      document.getElementById('btn-mode-pin')?.addEventListener('click', () => {
+        sp.interactionMode = 'pin';
+        persistState('Map mode: Click-to-Drop Pin');
+        renderActiveTab();
+      });
+
+      document.getElementById('btn-map-zoom-in')?.addEventListener('click', () => {
+        sp.zoom = Math.min(4.0, Number(((sp.zoom || 1) + 0.5).toFixed(2)));
+        TelemetryEngine.recordSubsystemEvent('spatialMap');
+        SpatialStudio.draw();
+        renderActiveTab();
+      });
+      document.getElementById('btn-map-zoom-out')?.addEventListener('click', () => {
+        sp.zoom = Math.max(1.0, Number(((sp.zoom || 1) - 0.5).toFixed(2)));
+        TelemetryEngine.recordSubsystemEvent('spatialMap');
+        SpatialStudio.draw();
+        renderActiveTab();
+      });
+      document.getElementById('btn-map-reset')?.addEventListener('click', () => {
+        sp.zoom = 1.0;
+        sp.panX = 0;
+        sp.panZ = 0;
+        TelemetryEngine.recordSubsystemEvent('spatialMap');
+        renderActiveTab();
+      });
+
+      document.getElementById('btn-center-cam')?.addEventListener('click', () => {
+        sp.panX = Number(Engine3D.camPos.x.toFixed(1));
+        sp.panZ = Number(Engine3D.camPos.z.toFixed(1));
+        TelemetryEngine.recordSubsystemEvent('spatialMap');
+        SpatialStudio.draw();
+        showToast('Centered spatial map on active camera.');
+      });
+
+      document.getElementById('btn-center-sel')?.addEventListener('click', () => {
+        if (!sp.selectedEntity) return;
+        sp.panX = Number(sp.selectedEntity.x.toFixed(1));
+        sp.panZ = Number(sp.selectedEntity.z.toFixed(1));
+        TelemetryEngine.recordSubsystemEvent('spatialMap');
+        SpatialStudio.draw();
+        showToast(`Centered spatial map on ${sp.selectedEntity.label}`);
+      });
+
+      document.getElementById('btn-add-pin-cam')?.addEventListener('click', () => {
+        addSpatialPinAt(Engine3D.camPos.x, Engine3D.camPos.z, `Cam Pin @ (${Engine3D.camPos.x.toFixed(0)}, ${Engine3D.camPos.z.toFixed(0)})`);
+      });
+
+      document.getElementById('btn-save-custom-pin')?.addEventListener('click', () => {
+        const lbl = document.getElementById('spatial-pin-label')?.value || '';
+        addSpatialPinAt(Engine3D.camPos.x, Engine3D.camPos.z, lbl);
+      });
+
+      el.querySelectorAll('[data-ov-key]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const k = btn.dataset.ovKey;
+          ov[k] = !ov[k];
+          TelemetryEngine.recordSubsystemEvent('spatialMap');
+          SoundSynth.sfx('click');
+          persistState(`Overlay ${k}: ${ov[k] ? 'ON' : 'OFF'}`, 'minimap_overlay_toggled', { overlay: k, enabled: ov[k] });
+          renderActiveTab();
+        });
+      });
+
+      el.querySelectorAll('[data-pin-jump]').forEach((btn) => {
+        btn.addEventListener('click', () => jumpToSpatialPin(btn.dataset.pinJump));
+      });
+      el.querySelectorAll('[data-pin-del]').forEach((btn) => {
+        btn.addEventListener('click', () => removeSpatialPin(btn.dataset.pinDel));
+      });
+
+      document.getElementById('btn-exp-spatial-json')?.addEventListener('click', exportSpatialSnapshotJson);
+      document.getElementById('btn-copy-spatial-sum')?.addEventListener('click', copySpatialSummary);
+    }
+
+    function renderTelemetryTab(el) {
+      const fpsText = Number(document.getElementById('hud-fps')?.textContent || 60);
+      const st = TelemetryEngine.getStats(fpsText, Engine3D.lastStats);
+      const cfg = state.telemetry;
+      const sub = TelemetryEngine.subsystemCounts;
+      const maxSub = Math.max(1, ...Object.values(sub));
+      const baseSnap = cfg.snapshots[cfg.snapshots.length - 1] || { fps: 60, draws: 52 };
+      const deltaFps = st.fps - baseSnap.fps;
+      const deltaDraws = st.calls - baseSnap.draws;
+
+      const statusClass = st.budgetStatus === 'NOMINAL'
+        ? 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40'
+        : (st.budgetStatus === 'ELEVATED'
+          ? 'bg-amber-500/20 text-amber-200 border-amber-400/40'
+          : 'bg-rose-500/20 text-rose-200 border-rose-400/40');
+
+      const bars = TelemetryEngine.fpsHistory.slice(-28).map((val) => {
+        const pct = Math.max(10, Math.min(100, Math.round((val / 120) * 100)));
+        const col = val >= 50 ? 'bg-cyan-400' : (val >= 30 ? 'bg-amber-400' : 'bg-rose-400');
+        return `<div class="flex-1 flex items-end h-8 bg-slate-950/70 rounded-sm overflow-hidden"><div class="w-full ${col}" style="height:${pct}%"></div></div>`;
+      }).join('');
+
+      el.innerHTML = `
+        <div class="glass-card p-3 space-y-2.5 text-[11px]">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-violet-300">World Telemetry &amp; Frame Budget Studio</span>
+            <span id="tel-live-status" class="badge border ${statusClass}">${st.budgetStatus}</span>
+          </div>
+
+          <div class="grid grid-cols-4 gap-1.5 text-center font-mono text-[10px]">
+            <div class="p-1.5 rounded bg-slate-900/80 border border-slate-800">
+              <div class="text-slate-400">FPS / 1%</div>
+              <strong id="tel-m-fps" class="text-cyan-300 text-xs">${st.fps} / ${st.p1LowFps}</strong>
+            </div>
+            <div class="p-1.5 rounded bg-slate-900/80 border border-slate-800">
+              <div class="text-slate-400">Frame ms</div>
+              <strong id="tel-m-ms" class="text-violet-300 text-xs">${st.avgMs}ms</strong>
+            </div>
+            <div class="p-1.5 rounded bg-slate-900/80 border border-slate-800">
+              <div class="text-slate-400">Draw / Tri</div>
+              <strong id="tel-m-dt" class="text-amber-300 text-xs">${st.calls}/${st.triangles}</strong>
+            </div>
+            <div class="p-1.5 rounded bg-slate-900/80 border border-slate-800">
+              <div class="text-slate-400">Act / Culled</div>
+              <strong id="tel-m-ent" class="text-emerald-300 text-xs">${st.activeEntities}/${st.frustumCulled}</strong>
+            </div>
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex justify-between text-[10px] text-slate-400">
+              <span>Rolling FPS Window (last 28 frames)</span>
+              <span>Geos: ${st.geometries} · ΔFPS vs Base: <strong class="${deltaFps >= 0 ? 'text-emerald-300' : 'text-amber-300'}">${deltaFps >= 0 ? '+' : ''}${deltaFps}</strong> · ΔDC: ${deltaDraws >= 0 ? '+' : ''}${deltaDraws}</span>
+            </div>
+            <div id="tel-spark-bars" class="flex items-end gap-0.5 pt-0.5">${bars}</div>
+          </div>
+        </div>
+
+        <div class="glass-card p-3 space-y-2 text-[11px]">
+          <div class="text-xs font-bold text-cyan-300">Frame Pacing &amp; Render Budget Controls</div>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="text-[10px] text-slate-400">Target FPS Cap
+              <select id="tel-fps-cap" class="mt-0.5 w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-slate-100">
+                <option value="30" ${cfg.targetFps === 30 ? 'selected' : ''}>30 FPS (Eco)</option>
+                <option value="60" ${cfg.targetFps === 60 ? 'selected' : ''}>60 FPS (Standard)</option>
+                <option value="120" ${cfg.targetFps === 120 ? 'selected' : ''}>120 FPS (High)</option>
+                <option value="0" ${cfg.targetFps === 0 ? 'selected' : ''}>Uncapped</option>
+              </select>
+            </label>
+            <label class="text-[10px] text-slate-400">Max Pixel Ratio
+              <select id="tel-dpr-cap" class="mt-0.5 w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-slate-100">
+                <option value="1" ${cfg.maxPixelRatio === 1 ? 'selected' : ''}>1.0x (Sharp/Fast)</option>
+                <option value="1.5" ${cfg.maxPixelRatio === 1.5 ? 'selected' : ''}>1.5x (Balanced)</option>
+                <option value="2" ${cfg.maxPixelRatio === 2 ? 'selected' : ''}>2.0x (HiDPI Cap)</option>
+              </select>
+            </label>
+            <label class="text-[10px] text-slate-400">Sim Tick Rate
+              <select id="tel-sim-scale" class="mt-0.5 w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-slate-100">
+                <option value="0.5" ${cfg.simTimeScale === 0.5 ? 'selected' : ''}>0.5x Slow-Mo</option>
+                <option value="1" ${cfg.simTimeScale === 1 ? 'selected' : ''}>1.0x Real-Time</option>
+                <option value="2" ${cfg.simTimeScale === 2 ? 'selected' : ''}>2.0x Fast-Forward</option>
+              </select>
+            </label>
+            <label class="text-[10px] text-slate-400">Fleet Trail Cap
+              <select id="tel-trail-cap" class="mt-0.5 w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-slate-100">
+                <option value="24" ${cfg.trailCap === 24 ? 'selected' : ''}>24 pts (Light)</option>
+                <option value="64" ${cfg.trailCap === 64 ? 'selected' : ''}>64 pts (Default)</option>
+                <option value="128" ${cfg.trailCap === 128 ? 'selected' : ''}>128 pts (Long)</option>
+              </select>
+            </label>
+          </div>
+          <div class="flex flex-wrap gap-1.5 pt-1">
+            <button id="btn-tel-preset-eco" class="btn-action btn-emerald text-[10px]">Preset: Mobile Eco</button>
+            <button id="btn-tel-preset-std" class="btn-action text-[10px]">Preset: 60Hz Standard</button>
+            <button id="btn-tel-preset-pro" class="btn-action btn-gold text-[10px]">Preset: High Fidelity</button>
+          </div>
+        </div>
+
+        <div class="glass-card p-3 space-y-1.5 text-[11px]">
+          <div class="text-xs font-bold text-emerald-300">Subsystem Event Activity</div>
+          ${[
+            ['Spatial / Map', sub.spatialMap, 'bg-teal-400'],
+            ['Sponsorship', sub.sponsorshipLeasing, 'bg-amber-400'],
+            ['Appliances', sub.smartAppliances, 'bg-sky-400'],
+            ['Mobile Studio', sub.mobileDeployment, 'bg-emerald-300'],
+            ['3D & Cameras', sub.camera3d, 'bg-cyan-400'],
+            ['Fleet Corridor', sub.fleetCorridor, 'bg-emerald-400'],
+            ['Build & NPC', sub.constructionNpc, 'bg-amber-300'],
+            ['Comms & Audio', sub.commsAudio, 'bg-violet-400'],
+            ['MP4 Recorder', sub.recordingMp4, 'bg-rose-400'],
+            ['Gateway Sync', sub.gatewaySync, 'bg-indigo-400']
+          ].map(([label, cnt, barCol]) => {
+            const pct = Math.max(6, Math.min(100, Math.round((cnt / maxSub) * 100)));
+            return `
+              <div class="space-y-0.5 text-[10px]">
+                <div class="flex justify-between">
+                  <span class="text-slate-300">${label}</span>
+                  <span class="font-mono text-cyan-300">${cnt}</span>
+                </div>
+                <div class="h-1.5 w-full bg-slate-900 rounded-full overflow-hidden">
+                  <div class="${barCol} h-full" style="width:${pct}%"></div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        <div class="glass-card p-3 space-y-2 text-[11px]">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-amber-300">Telemetry Snapshots &amp; Export</span>
+            <span class="text-[10px] text-slate-400">${cfg.snapshots.length} saved</span>
+          </div>
+          <div class="flex gap-1.5">
+            <input id="tel-snap-label" type="text" placeholder="Snapshot label..." class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-slate-100 outline-none" />
+            <button id="btn-tel-snap" class="btn-action btn-gold">+ Snapshot</button>
+          </div>
+          <div class="space-y-1 max-h-[115px] overflow-y-auto custom-scroll pr-1">
+            ${cfg.snapshots.map((s) => `
+              <div class="p-1.5 rounded bg-slate-900/80 border border-slate-800 flex items-center justify-between text-[10px]">
+                <div class="truncate">
+                  <strong class="text-cyan-300">${s.id}</strong> · <span class="text-slate-200">${s.name}</span>
+                  <span class="text-slate-400">(${s.ts})</span>
+                </div>
+                <div class="font-mono text-emerald-300 shrink-0">${s.fps}fps · ${s.frameMs}ms</div>
+              </div>
+            `).join('')}
+          </div>
+          <div class="flex flex-wrap gap-1.5 pt-1">
+            <button id="btn-tel-exp-json" class="btn-action btn-emerald text-[10px]">Export JSON</button>
+            <button id="btn-tel-exp-md" class="btn-action btn-gold text-[10px]">Export Markdown</button>
+            <button id="btn-tel-copy-md" class="btn-action text-[10px]">Copy Report</button>
+          </div>
+        </div>
+      `;
+
+      const applyCfg = (patch) => {
+        Object.assign(cfg, patch);
+        Engine3D.applyPixelRatioCap();
+        SoundSynth.sfx('click');
+        persistState('Updated frame pacing & telemetry budget', 'telemetry.config', patch);
+        renderActiveTab();
+      };
+
+      document.getElementById('tel-fps-cap')?.addEventListener('change', (e) => applyCfg({ targetFps: Number(e.target.value) }));
+      document.getElementById('tel-dpr-cap')?.addEventListener('change', (e) => applyCfg({ maxPixelRatio: Number(e.target.value) }));
+      document.getElementById('tel-sim-scale')?.addEventListener('change', (e) => applyCfg({ simTimeScale: Number(e.target.value) }));
+      document.getElementById('tel-trail-cap')?.addEventListener('change', (e) => applyCfg({ trailCap: Number(e.target.value) }));
+
+      document.getElementById('btn-tel-preset-eco')?.addEventListener('click', () => applyCfg({ targetFps: 30, maxPixelRatio: 1.0, simTimeScale: 1.0, trailCap: 24 }));
+      document.getElementById('btn-tel-preset-std')?.addEventListener('click', () => applyCfg({ targetFps: 60, maxPixelRatio: 1.5, simTimeScale: 1.0, trailCap: 64 }));
+      document.getElementById('btn-tel-preset-pro')?.addEventListener('click', () => applyCfg({ targetFps: 120, maxPixelRatio: 2.0, simTimeScale: 1.0, trailCap: 128 }));
+
+      document.getElementById('btn-tel-snap')?.addEventListener('click', () => {
+        const lbl = document.getElementById('tel-snap-label')?.value || '';
+        captureTelemetrySnapshot(lbl);
+      });
+      document.getElementById('btn-tel-exp-json')?.addEventListener('click', exportTelemetryBundleJson);
+      document.getElementById('btn-tel-exp-md')?.addEventListener('click', exportTelemetryBundleMd);
+      document.getElementById('btn-tel-copy-md')?.addEventListener('click', () => {
+        copyTextToClipboard(formatTelemetryMarkdownReport(), 'Copied telemetry summary report.');
+      });
+    }
+
+    function renderNpcCommandTab(el) {
+      const filterPool = el.dataset.npcFilter || 'ALL';
+      const filtered = state.npcs.filter((n) => filterPool === 'ALL' || n.pool === filterPool);
+      const p10Count = state.npcs.filter((n) => n.capacityTier === 'P10').length;
+      const p5Count = state.npcs.filter((n) => n.capacityTier === 'P5').length;
+      const assignedCount = state.npcs.filter((n) => n.status === 'Assigned').length;
+
+      el.innerHTML = `
+        <div class="glass-card p-3 space-y-2 text-[11px]">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-emerald-300">16-NPC Dual-Pool Command (P10 / P5)</span>
+            <span class="badge bg-emerald-500/20 text-emerald-200 border border-emerald-400/40">${assignedCount}/16 Active</span>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 text-center text-[10px]">
+            <div class="p-1.5 rounded bg-slate-900/80 border border-slate-800">
+              <div class="text-slate-400">Existing Bldg</div>
+              <strong class="text-cyan-300 text-xs">${p10Count} (P10)</strong>
+            </div>
+            <div class="p-1.5 rounded bg-slate-900/80 border border-slate-800">
+              <div class="text-slate-400">New Land</div>
+              <strong class="text-emerald-300 text-xs">${p5Count} (P5)</strong>
+            </div>
+            <div class="p-1.5 rounded bg-slate-900/80 border border-slate-800">
+              <div class="text-slate-400">Total Crew</div>
+              <strong class="text-amber-300 text-xs">${state.npcs.length} NPCs</strong>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-1 pt-0.5">
+            <button class="btn-action text-[10px] ${filterPool === 'ALL' ? 'btn-emerald' : ''}" data-npc-pool="ALL">All (16)</button>
+            <button class="btn-action text-[10px] ${filterPool === 'existing_building' ? 'btn-emerald' : ''}" data-npc-pool="existing_building">Existing (P10)</button>
+            <button class="btn-action text-[10px] ${filterPool === 'new_land' ? 'btn-emerald' : ''}" data-npc-pool="new_land">New Land (P5)</button>
+            <button id="btn-npc-auto-assign" class="btn-action btn-gold text-[10px] ml-auto">Auto-Assign Crew</button>
+            <button id="btn-npc-recall-all" class="btn-action btn-violet text-[10px]">Recall All</button>
+          </div>
+        </div>
+
+        <div class="space-y-1.5 max-h-[380px] overflow-y-auto custom-scroll pr-1">
+          ${filtered.map((npc) => {
+            const isLocked = state.followTarget && state.followTarget.type === 'npc' && state.followTarget.id === npc.id;
+            return `
+              <div class="p-2.5 rounded-xl bg-slate-900/80 border ${isLocked ? 'border-amber-400' : 'border-slate-800'} space-y-1.5 text-[11px]">
+                <div class="flex items-center justify-between gap-2">
+                  <div>
+                    <strong class="text-cyan-300">${npc.id}</strong> · <span class="font-bold text-slate-100">${npc.name}</span>
+                    <span class="badge ${npc.capacityTier === 'P10' ? 'bg-cyan-500/20 text-cyan-300' : 'bg-emerald-500/20 text-emerald-300'}">${npc.capacityTier}</span>
+                  </div>
+                  <span class="badge ${npc.status === 'Assigned' ? 'bg-amber-500/20 text-amber-300' : 'bg-slate-800 text-slate-300'}">${npc.status}</span>
+                </div>
+                <div class="text-[10px] text-slate-400">${npc.role} · ${npc.district} (${npc.shift}) · Stamina ${Math.round(npc.stamina)}%</div>
+                <div class="flex flex-wrap gap-1 pt-0.5">
+                  <button class="btn-action py-0.5 px-1.5 text-[10px]" data-npc-warp="${npc.id}">Warp</button>
+                  <button class="btn-action py-0.5 px-1.5 text-[10px] ${isLocked ? 'btn-gold' : ''}" data-npc-follow="${npc.id}">${isLocked ? 'Locked' : 'Follow'}</button>
+                  <button class="btn-action py-0.5 px-1.5 text-[10px] btn-emerald" data-npc-assign="${npc.id}">${npc.status === 'Assigned' ? 'Re-Task' : 'Assign'}</button>
+                  <button class="btn-action py-0.5 px-1.5 text-[10px] btn-violet" data-npc-swap="${npc.id}">Pool P10/P5</button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+
+      el.querySelectorAll('[data-npc-pool]').forEach((b) => {
+        b.addEventListener('click', () => {
+          el.dataset.npcFilter = b.dataset.npcPool;
+          renderNpcCommandTab(el);
+        });
+      });
+
+      el.querySelectorAll('[data-npc-warp]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const npc = state.npcs.find((n) => n.id === b.dataset.npcWarp);
+          if (!npc) return;
+          TelemetryEngine.recordSubsystemEvent('constructionNpc');
+          Engine3D.warpTo(npc.beacon.x, npc.beacon.y, npc.beacon.z, `Warped to ${npc.name} (${npc.district})`);
+        });
+      });
+
+      el.querySelectorAll('[data-npc-follow]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const npc = state.npcs.find((n) => n.id === b.dataset.npcFollow);
+          if (!npc) return;
+          const already = state.followTarget && state.followTarget.type === 'npc' && state.followTarget.id === npc.id;
+          state.followTarget = already ? null : { type: 'npc', id: npc.id };
+          state.freeOrbit = false;
+          interiorState.insideLobbyCam = false;
+          TelemetryEngine.recordSubsystemEvent('constructionNpc');
+          SoundSynth.sfx('click');
+          persistState(already ? `Unlocked ${npc.name}` : `Camera locked to ${npc.name}`);
+          renderNpcCommandTab(el);
+        });
+      });
+
+      el.querySelectorAll('[data-npc-assign]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const npc = state.npcs.find((n) => n.id === b.dataset.npcAssign);
+          if (!npc) return;
+          const targetPlot = state.plots.find((p) => p.zoneType === npc.pool && p.district === npc.district)
+            || state.plots.find((p) => p.zoneType === npc.pool)
+            || state.plots[0];
+          npc.status = 'Assigned';
+          npc.assignedPlotId = targetPlot ? targetPlot.id : 'PLT-01';
+          npc.progress = 15;
+          if (targetPlot) {
+            targetPlot.status = 'In Progress';
+            targetPlot.progress = Math.max(targetPlot.progress, 20);
+          }
+          TelemetryEngine.recordSubsystemEvent('constructionNpc');
+          SoundSynth.sfx('contract');
+          persistState(`Assigned ${npc.name} (${npc.capacityTier}) to ${npc.assignedPlotId}`, 'npc.assigned', { npcId: npc.id, plotId: npc.assignedPlotId });
+          renderNpcCommandTab(el);
+        });
+      });
+
+      el.querySelectorAll('[data-npc-swap]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const npc = state.npcs.find((n) => n.id === b.dataset.npcSwap);
+          if (!npc) return;
+          const toExisting = npc.pool === 'new_land';
+          npc.pool = toExisting ? 'existing_building' : 'new_land';
+          npc.capacityTier = toExisting ? 'P10' : 'P5';
+          TelemetryEngine.recordSubsystemEvent('constructionNpc');
+          SoundSynth.sfx('click');
+          persistState(`${npc.name} moved to ${npc.capacityTier} (${npc.pool})`, 'npc.pool_swapped', { npcId: npc.id, tier: npc.capacityTier });
+          renderNpcCommandTab(el);
+        });
+      });
+
+      document.getElementById('btn-npc-auto-assign')?.addEventListener('click', () => {
+        state.npcs.forEach((npc, idx) => {
+          const plot = state.plots[idx % state.plots.length];
+          npc.status = 'Assigned';
+          npc.assignedPlotId = plot.id;
+          npc.progress = Math.max(npc.progress, 25);
+          if (plot.status === 'Empty') plot.status = 'In Progress';
+        });
+        TelemetryEngine.recordSubsystemEvent('constructionNpc');
+        SoundSynth.sfx('contract');
+        persistState('Auto-assigned all 16 NPCs across active plots', 'npc.auto_assign');
+        renderNpcCommandTab(el);
+      });
+
+      document.getElementById('btn-npc-recall-all')?.addEventListener('click', () => {
+        state.npcs.forEach((npc) => {
+          npc.status = 'Standby';
+          npc.assignedPlotId = null;
+        });
+        if (state.followTarget && state.followTarget.type === 'npc') state.followTarget = null;
+        TelemetryEngine.recordSubsystemEvent('constructionNpc');
+        SoundSynth.sfx('click');
+        persistState('Recalled all 16 NPCs to Standby', 'npc.recall_all');
+        renderNpcCommandTab(el);
+      });
+    }
+
+    function selectCameraRig(camId, showMsg = true) {
+      const cam = state.cams.find((c) => c.id === camId);
+      if (!cam) return;
+      state.selectedCamId = cam.id;
+      state.inspectedCamId = cam.id;
+      state.freeOrbit = false;
+      state.followTarget = null;
+      interiorState.insideLobbyCam = false;
+      Engine3D.camPos = { ...cam.pos };
+      Engine3D.camTarget = { ...cam.target };
+      Engine3D.camFov = cam.fov || 48;
+      if (Engine3D.usingThree && Engine3D.camera) {
+        Engine3D.camera.position.set(cam.pos.x, cam.pos.y, cam.pos.z);
+        Engine3D.camera.fov = cam.fov || 48;
+        Engine3D.camera.updateProjectionMatrix();
+        Engine3D.camera.lookAt(cam.target.x, cam.target.y, cam.target.z);
+      }
+      TelemetryEngine.recordSubsystemEvent('camera3d');
+      SoundSynth.sfx('click');
+      persistState(showMsg ? `Switched to ${cam.id} · ${cam.name}` : null, 'camera.select', { camId: cam.id });
+      updateHudReadouts(0);
+    }
+
+    function renderCamStudioTab(el) {
+      const selCam = state.cams.find((c) => c.id === state.selectedCamId) || state.cams[0];
+      const inspCam = state.cams.find((c) => c.id === (state.inspectedCamId || state.selectedCamId)) || selCam;
+      const filterDist = el.dataset.camDist || 'ALL';
+      const filteredCams = state.cams.filter((c) => filterDist === 'ALL' || c.district === filterDist);
+
+      el.innerHTML = `
+        <div class="glass-card p-3 space-y-2 text-[11px]">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-cyan-300">20-Rig Camera Studio &amp; 3D Frustum</span>
+            <span class="badge bg-cyan-500/20 text-cyan-200 border border-cyan-400/40">${state.cams.length} Rigs</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <select id="cam-district-filter" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-[10px] text-slate-200">
+              <option value="ALL" ${filterDist === 'ALL' ? 'selected' : ''}>All Districts (20)</option>
+              ${DISTRICTS.map((d) => `<option value="${d.id}" ${filterDist === d.id ? 'selected' : ''}>${d.id}</option>`).join('')}
+            </select>
+            <button id="btn-cam-tour" class="btn-action ${Recorder.tourRunning ? 'btn-gold' : 'btn-emerald'} text-[10px]">
+              ${Recorder.tourRunning ? 'Stop Tour' : 'Play Tour'}
+            </button>
+            <button id="btn-cam-frustum" class="btn-action ${state.showFrustumRays ? 'btn-gold' : ''} text-[10px]">
+              Frustum: ${state.showFrustumRays ? 'ON' : 'OFF'}
+            </button>
+            <button id="btn-cam-orbit" class="btn-action ${state.freeOrbit ? 'btn-violet' : ''} text-[10px]">
+              Free Orbit: ${state.freeOrbit ? 'ON' : 'OFF'}
+            </button>
+          </div>
+          <div class="grid grid-cols-2 gap-1 max-h-[145px] overflow-y-auto custom-scroll pr-1">
+            ${filteredCams.map((c) => `
+              <button class="btn-action text-left truncate text-[10px] ${c.id === selCam.id ? 'btn-emerald' : ''}" data-cam-pick="${c.id}">
+                <strong>${c.id}</strong> · ${c.name}
+              </button>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="glass-card p-3 space-y-2 text-[11px]">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-amber-300">Rig Inspector: ${inspCam.id} (${inspCam.name})</span>
+            <span class="text-[10px] text-slate-400">${inspCam.district}</span>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <label class="text-[10px] text-slate-400">Yaw (°)
+              <input id="cam-insp-yaw" type="number" step="5" value="${inspCam.yaw || 0}" class="mt-0.5 w-full bg-slate-900 border border-slate-700 rounded px-1.5 py-1 text-[11px] text-slate-100" />
+            </label>
+            <label class="text-[10px] text-slate-400">Pitch (°)
+              <input id="cam-insp-pitch" type="number" step="5" value="${inspCam.pitch || 0}" class="mt-0.5 w-full bg-slate-900 border border-slate-700 rounded px-1.5 py-1 text-[11px] text-slate-100" />
+            </label>
+            <label class="text-[10px] text-slate-400">FOV (°)
+              <input id="cam-insp-fov" type="number" min="25" max="95" step="1" value="${inspCam.fov || 48}" class="mt-0.5 w-full bg-slate-900 border border-slate-700 rounded px-1.5 py-1 text-[11px] text-slate-100" />
+            </label>
+            <label class="text-[10px] text-slate-400">Dwell (s)
+              <input id="cam-insp-dwell" type="number" min="1" max="15" step="0.5" value="${inspCam.dwellSec || 3}" class="mt-0.5 w-full bg-slate-900 border border-slate-700 rounded px-1.5 py-1 text-[11px] text-slate-100" />
+            </label>
+            <label class="col-span-2 text-[10px] text-slate-400">Rig Label
+              <input id="cam-insp-name" type="text" value="${inspCam.name}" class="mt-0.5 w-full bg-slate-900 border border-slate-700 rounded px-1.5 py-1 text-[11px] text-slate-100" />
+            </label>
+          </div>
+          <div class="flex flex-wrap gap-1.5 pt-0.5">
+            <button id="btn-cam-apply-insp" class="btn-action btn-emerald text-[10px]">Apply &amp; Activate Rig</button>
+            <button id="btn-cam-snap-current" class="btn-action btn-gold text-[10px]">Snap From Viewport</button>
+            <button id="btn-cam-clone-rig" class="btn-action btn-violet text-[10px]">+ Save Custom Rig</button>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('cam-district-filter')?.addEventListener('change', (e) => {
+        el.dataset.camDist = e.target.value;
+        renderCamStudioTab(el);
+      });
+      document.getElementById('btn-cam-tour')?.addEventListener('click', () => {
+        Recorder.toggleTour();
+        renderCamStudioTab(el);
+      });
+      document.getElementById('btn-cam-frustum')?.addEventListener('click', () => {
+        state.showFrustumRays = !state.showFrustumRays;
+        TelemetryEngine.recordSubsystemEvent('camera3d');
+        persistState(`Frustum rays ${state.showFrustumRays ? 'ON' : 'OFF'}`);
+        renderCamStudioTab(el);
+      });
+      document.getElementById('btn-cam-orbit')?.addEventListener('click', () => {
+        state.freeOrbit = !state.freeOrbit;
+        if (state.freeOrbit) state.followTarget = null;
+        TelemetryEngine.recordSubsystemEvent('camera3d');
+        persistState(`Free orbit ${state.freeOrbit ? 'enabled' : 'disabled'}`);
+        renderCamStudioTab(el);
+      });
+
+      el.querySelectorAll('[data-cam-pick]').forEach((b) => {
+        b.addEventListener('click', () => {
+          selectCameraRig(b.dataset.camPick, true);
+          renderCamStudioTab(el);
+        });
+      });
+
+      document.getElementById('btn-cam-apply-insp')?.addEventListener('click', () => {
+        inspCam.yaw = Number(document.getElementById('cam-insp-yaw')?.value) || 0;
+        inspCam.pitch = Number(document.getElementById('cam-insp-pitch')?.value) || 0;
+        inspCam.fov = Math.max(25, Math.min(95, Number(document.getElementById('cam-insp-fov')?.value) || 48));
+        inspCam.dwellSec = Math.max(1, Math.min(15, Number(document.getElementById('cam-insp-dwell')?.value) || 3));
+        inspCam.name = (document.getElementById('cam-insp-name')?.value || inspCam.name).trim();
+        applyYawPitchToTarget(inspCam);
+        state.selectedCamId = inspCam.id;
+        selectCameraRig(inspCam.id, false);
+        persistState(`Updated ${inspCam.id} (${inspCam.name})`, 'camera.updated', { camId: inspCam.id });
+        renderCamStudioTab(el);
+      });
+
+      document.getElementById('btn-cam-snap-current')?.addEventListener('click', () => {
+        inspCam.pos = {
+          x: Number(Engine3D.camPos.x.toFixed(1)),
+          y: Number(Engine3D.camPos.y.toFixed(1)),
+          z: Number(Engine3D.camPos.z.toFixed(1))
+        };
+        inspCam.target = {
+          x: Number(Engine3D.camTarget.x.toFixed(1)),
+          y: Number(Engine3D.camTarget.y.toFixed(1)),
+          z: Number(Engine3D.camTarget.z.toFixed(1))
+        };
+        const yp = computeYawPitchFromTarget([inspCam.pos.x, inspCam.pos.y, inspCam.pos.z], [inspCam.target.x, inspCam.target.y, inspCam.target.z]);
+        inspCam.yaw = yp.yaw;
+        inspCam.pitch = yp.pitch;
+        TelemetryEngine.recordSubsystemEvent('camera3d');
+        persistState(`Snapped ${inspCam.id} to current camera pose`);
+        renderCamStudioTab(el);
+      });
+
+      document.getElementById('btn-cam-clone-rig')?.addEventListener('click', () => {
+        const idx = state.cams.length + 1;
+        const newId = `CAM-${String(idx).padStart(2, '0')}`;
+        const posArr = [Number(Engine3D.camPos.x.toFixed(1)), Number(Engine3D.camPos.y.toFixed(1)), Number(Engine3D.camPos.z.toFixed(1))];
+        const tgtArr = [Number(Engine3D.camTarget.x.toFixed(1)), Number(Engine3D.camTarget.y.toFixed(1)), Number(Engine3D.camTarget.z.toFixed(1))];
+        const yp = computeYawPitchFromTarget(posArr, tgtArr);
+        const info = findNearestDistrictAndLandmark(posArr[0], posArr[2]);
+        const newRig = {
+          id: newId,
+          name: (document.getElementById('cam-insp-name')?.value || `${info.landmark} Custom`).trim(),
+          district: info.district,
+          pos: { x: posArr[0], y: posArr[1], z: posArr[2] },
+          target: { x: tgtArr[0], y: tgtArr[1], z: tgtArr[2] },
+          yaw: yp.yaw,
+          pitch: yp.pitch,
+          fov: Engine3D.camFov || 48,
+          dwellSec: 3.5,
+          custom: true,
+          active: false
+        };
+        state.cams.push(newRig);
+        state.selectedCamId = newRig.id;
+        state.inspectedCamId = newRig.id;
+        state.tourSequence.push(newRig.id);
+        TelemetryEngine.recordSubsystemEvent('camera3d');
+        SoundSynth.sfx('contract');
+        persistState(`Saved custom camera rig ${newRig.id}`, 'camera.created', { camId: newRig.id });
+        renderCamStudioTab(el);
+      });
+    }
+
+    function renderFleetTab(el) {
+      const domainFilter = el.dataset.fleetDomain || 'ALL';
+      const filtered = state.fleet.filter((v) => domainFilter === 'ALL' || v.domain === domainFilter);
+      const landCount = state.fleet.filter((v) => v.domain === 'Land').length;
+      const marineCount = state.fleet.filter((v) => v.domain === 'Marine').length;
+      const airCount = state.fleet.filter((v) => v.domain === 'Air').length;
+
+      el.innerHTML = `
+        <div class="glass-card p-3 space-y-2 text-[11px]">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-cyan-300">34-Unit Fleet &amp; Corridor Command</span>
+            <span class="badge bg-emerald-500/20 text-emerald-300">${state.fleet.length} Units</span>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 text-center text-[10px]">
+            <div class="p-1.5 rounded bg-slate-900/80 border border-slate-800">Land: <strong class="text-emerald-300">${landCount}</strong></div>
+            <div class="p-1.5 rounded bg-slate-900/80 border border-slate-800">Marine: <strong class="text-cyan-300">${marineCount}</strong></div>
+            <div class="p-1.5 rounded bg-slate-900/80 border border-slate-800">Air: <strong class="text-amber-300">${airCount}</strong></div>
+          </div>
+          <div class="flex flex-wrap gap-1 pt-0.5">
+            ${['ALL', 'Land', 'Marine', 'Air'].map((dom) => `
+              <button class="btn-action text-[10px] ${domainFilter === dom ? 'btn-emerald' : ''}" data-f-dom="${dom}">${dom}</button>
+            `).join('')}
+            <button id="btn-fleet-unlock" class="btn-action btn-gold text-[10px] ml-auto">Clear Follow</button>
+          </div>
+        </div>
+
+        <div class="space-y-1.5 max-h-[385px] overflow-y-auto custom-scroll pr-1">
+          ${filtered.map((v) => {
+            const isFollowing = state.followTarget && state.followTarget.type === 'vehicle' && state.followTarget.id === v.id;
+            return `
+              <div class="p-2.5 rounded-xl bg-slate-900/80 border ${isFollowing ? 'border-amber-400' : 'border-slate-800'} space-y-1.5 text-[11px]">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <strong class="text-cyan-300">${v.id}</strong> · <span class="font-bold text-slate-100">${v.name}</span>
+                    <span class="badge bg-slate-800 text-slate-300">${v.domain}</span>
+                  </div>
+                  <span class="badge ${v.status === 'Active' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}">${v.status}</span>
+                </div>
+                <div class="text-[10px] text-slate-400">${v.district} · Mission: <span class="text-amber-200">${v.mission}</span> · ${v.speed.toFixed(1)} m/s</div>
+                <div class="flex flex-wrap gap-1 pt-0.5">
+                  <button class="btn-action py-0.5 px-1.5 text-[10px] ${isFollowing ? 'btn-gold' : 'btn-emerald'}" data-f-follow="${v.id}">${isFollowing ? 'Following' : 'Follow'}</button>
+                  <button class="btn-action py-0.5 px-1.5 text-[10px]" data-f-mission="${v.id}" data-m="Patrol">Patrol</button>
+                  <button class="btn-action py-0.5 px-1.5 text-[10px]" data-f-mission="${v.id}" data-m="Supply">Supply</button>
+                  <button class="btn-action py-0.5 px-1.5 text-[10px] btn-violet" data-f-mission="${v.id}" data-m="Construction Link Support">Link Support</button>
+                  <button class="btn-action py-0.5 px-1.5 text-[10px] btn-rose" data-f-despatch="${v.id}">Despatch</button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+
+      el.querySelectorAll('[data-f-dom]').forEach((b) => {
+        b.addEventListener('click', () => {
+          el.dataset.fleetDomain = b.dataset.fDom;
+          renderFleetTab(el);
+        });
+      });
+
+      document.getElementById('btn-fleet-unlock')?.addEventListener('click', () => {
+        state.followTarget = null;
+        TelemetryEngine.recordSubsystemEvent('fleetCorridor');
+        persistState('Cleared vehicle follow lock');
+        renderFleetTab(el);
+      });
+
+      el.querySelectorAll('[data-f-follow]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const vid = b.dataset.fFollow;
+          const already = state.followTarget && state.followTarget.type === 'vehicle' && state.followTarget.id === vid;
+          state.followTarget = already ? null : { type: 'vehicle', id: vid };
+          state.freeOrbit = false;
+          interiorState.insideLobbyCam = false;
+          TelemetryEngine.recordSubsystemEvent('fleetCorridor');
+          SoundSynth.sfx('click');
+          persistState(already ? `Stopped following ${vid}` : `Following ${vid}`);
+          renderFleetTab(el);
+        });
+      });
+
+      el.querySelectorAll('[data-f-mission]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const v = state.fleet.find((item) => item.id === b.dataset.fMission);
+          if (!v) return;
+          v.mission = b.dataset.m;
+          v.status = 'Active';
+          TelemetryEngine.recordSubsystemEvent('fleetCorridor');
+          SoundSynth.sfx('contract');
+          persistState(`${v.id} dispatched to ${v.mission}`, 'fleet.mission', { id: v.id, mission: v.mission });
+          renderFleetTab(el);
+        });
+      });
+
+      el.querySelectorAll('[data-f-despatch]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const v = state.fleet.find((item) => item.id === b.dataset.fDespatch);
+          if (!v) return;
+          v.status = 'Standby';
+          v.mission = 'Standby / Despatched';
+          if (state.followTarget && state.followTarget.type === 'vehicle' && state.followTarget.id === v.id) {
+            state.followTarget = null;
+          }
+          TelemetryEngine.recordSubsystemEvent('fleetCorridor');
+          SoundSynth.sfx('click');
+          persistState(`${v.id} despatched to Standby`, 'fleet.despatch', { id: v.id });
+          renderFleetTab(el);
+        });
+      });
+    }
+
+    function renderInteriorsTab(el) {
+      const tId = interiorState.selectedTowerId || 'sky_exchange';
+      const towerMeta = SANDTON_TOWERS.find((t) => t.id === tId) || SANDTON_TOWERS[2];
+      const tState = interiorState.towers[towerMeta.id] || {
+        tvOn: true,
+        tvChannel: towerMeta.tvChannel,
+        receptionActive: true,
+        lightsPct: towerMeta.lights,
+        climateC: towerMeta.temp,
+        liftFloor: towerMeta.liftFloor,
+        preset: 'Executive Atrium'
+      };
+
+      el.innerHTML = `
+        <div class="glass-card p-3 space-y-2 text-[11px]">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-violet-300">Sandton 7-Tower Interiors (qbc_build096_interior)</span>
+            <span class="badge bg-violet-500/20 text-violet-200">${towerMeta.floors}F</span>
+          </div>
+          <select id="int-tower-select" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-[11px] text-slate-100">
+            ${SANDTON_TOWERS.map((t) => `<option value="${t.id}" ${t.id === towerMeta.id ? 'selected' : ''}>${t.name} (${t.floors} Floors)</option>`).join('')}
+          </select>
+          <div class="flex flex-wrap gap-1.5 pt-1">
+            <button id="btn-int-enter-lobby" class="btn-action btn-emerald">${interiorState.insideLobbyCam ? 'Exit Lobby Cam' : 'Enter Lobby Cam'}</button>
+            <button id="btn-int-warp-tower" class="btn-action btn-gold">Warp to Tower</button>
+            <button id="btn-int-tv-toggle" class="btn-action">${tState.tvOn ? 'Lobby TV: ON' : 'Lobby TV: OFF'}</button>
+            <button id="btn-int-rec-toggle" class="btn-action">${tState.receptionActive ? 'Reception: ACTIVE' : 'Reception: STANDBY'}</button>
+          </div>
+        </div>
+
+        <div class="glass-card p-3 space-y-2.5 text-[11px]">
+          <div class="text-xs font-bold text-cyan-300">${towerMeta.name} — Smart Suite Controls</div>
+          <div class="flex items-center justify-between">
+            <span class="text-slate-300">Lobby TV Feed</span>
+            <span class="text-cyan-300 font-medium">${tState.tvChannel}</span>
+          </div>
+          <div class="space-y-1">
+            <div class="flex justify-between text-[10px] text-slate-400">
+              <span>Ambient Lighting</span>
+              <span class="text-amber-300">${tState.lightsPct}%</span>
+            </div>
+            <input id="int-lights-slider" type="range" min="10" max="100" value="${tState.lightsPct}" class="w-full accent-amber-400" />
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-slate-300">Climate Target: <strong class="text-emerald-300">${tState.climateC.toFixed(1)}°C</strong></span>
+            <div class="flex gap-1">
+              <button id="btn-int-temp-down" class="btn-action py-0.5 px-2">-0.5°C</button>
+              <button id="btn-int-temp-up" class="btn-action py-0.5 px-2">+0.5°C</button>
+            </div>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-slate-300">Express Lift Floor: <strong class="text-cyan-300">F${tState.liftFloor}</strong></span>
+            <div class="flex gap-1">
+              <button id="btn-int-lift-1" class="btn-action py-0.5 px-2">F01</button>
+              <button id="btn-int-lift-mid" class="btn-action py-0.5 px-2">F${Math.max(2, Math.floor(towerMeta.floors / 2))}</button>
+              <button id="btn-int-lift-top" class="btn-action py-0.5 px-2">F${towerMeta.floors}</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('int-tower-select')?.addEventListener('change', (e) => {
+        interiorState.selectedTowerId = e.target.value;
+        TelemetryEngine.recordSubsystemEvent('camera3d');
+        persistState(`Selected ${e.target.value} interior`);
+        renderInteriorsTab(el);
+      });
+
+      document.getElementById('btn-int-enter-lobby')?.addEventListener('click', () => {
+        interiorState.insideLobbyCam = !interiorState.insideLobbyCam;
+        state.freeOrbit = false;
+        state.followTarget = null;
+        TelemetryEngine.recordSubsystemEvent('camera3d');
+        SoundSynth.sfx('warp');
+        persistState(interiorState.insideLobbyCam ? `Entered ${towerMeta.name} lobby interior view` : 'Exited lobby interior view');
+        renderInteriorsTab(el);
+      });
+
+      document.getElementById('btn-int-warp-tower')?.addEventListener('click', () => {
+        interiorState.insideLobbyCam = false;
+        Engine3D.warpTo(towerMeta.x, 22, towerMeta.z, `Warped to ${towerMeta.name}`);
+        renderInteriorsTab(el);
+      });
+
+      document.getElementById('btn-int-tv-toggle')?.addEventListener('click', () => {
+        tState.tvOn = !tState.tvOn;
+        TelemetryEngine.recordSubsystemEvent('smartAppliances');
+        SoundSynth.sfx('click');
+        persistState(`${towerMeta.name} Lobby TV ${tState.tvOn ? 'ON' : 'OFF'}`);
+        renderInteriorsTab(el);
+      });
+
+      document.getElementById('btn-int-rec-toggle')?.addEventListener('click', () => {
+        tState.receptionActive = !tState.receptionActive;
+        SoundSynth.sfx('click');
+        persistState(`${towerMeta.name} Reception ${tState.receptionActive ? 'ACTIVE' : 'STANDBY'}`);
+        renderInteriorsTab(el);
+      });
+
+      document.getElementById('int-lights-slider')?.addEventListener('input', (e) => {
+        tState.lightsPct = Number(e.target.value);
+        persistState();
+        renderInteriorsTab(el);
+      });
+
+      document.getElementById('btn-int-temp-down')?.addEventListener('click', () => {
+        tState.climateC = Math.max(16, Number((tState.climateC - 0.5).toFixed(1)));
+        persistState(`${towerMeta.name} climate set to ${tState.climateC.toFixed(1)}°C`);
+        renderInteriorsTab(el);
+      });
+
+      document.getElementById('btn-int-temp-up')?.addEventListener('click', () => {
+        tState.climateC = Math.min(28, Number((tState.climateC + 0.5).toFixed(1)));
+        persistState(`${towerMeta.name} climate set to ${tState.climateC.toFixed(1)}°C`);
+        renderInteriorsTab(el);
+      });
+
+      const setLift = (fl) => {
+        tState.liftFloor = fl;
+        SoundSynth.sfx('click');
+        persistState(`${towerMeta.name} lift dispatched to Floor ${fl}`);
+        renderInteriorsTab(el);
+      };
+      document.getElementById('btn-int-lift-1')?.addEventListener('click', () => setLift(1));
+      document.getElementById('btn-int-lift-mid')?.addEventListener('click', () => setLift(Math.max(2, Math.floor(towerMeta.floors / 2))));
+      document.getElementById('btn-int-lift-top')?.addEventListener('click', () => setLift(towerMeta.floors));
+    }
+
+    function renderBuildTab(el) {
+      const emptyPlots = state.plots.filter((p) => p.status === 'Empty');
+      el.innerHTML = `
+        <div class="glass-card p-3 space-y-2 text-[11px]">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-amber-300">Construction Ops &amp; Empty Land Search</span>
+            <span class="badge bg-cyan-500/20 text-cyan-300">${emptyPlots.length} Empty Plots</span>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button id="btn-find-empty" class="btn-action btn-emerald">Find Empty Land (${emptyPlots.length})</button>
+            <button id="btn-connect-nearest" class="btn-action btn-gold">Connect Plot to Spire</button>
+          </div>
+          <div class="space-y-1.5 max-h-[210px] overflow-y-auto custom-scroll pr-1 pt-1">
+            ${state.plots.map((p) => `
+              <div class="p-2 rounded-lg bg-slate-900/80 border border-slate-800 flex items-center justify-between gap-2 text-[10px]">
+                <div>
+                  <strong class="text-cyan-300">${p.id}</strong> · <span class="text-slate-200">${p.label}</span>
+                  <div class="text-slate-400">${p.district} · ${p.zoneType === 'existing_building' ? 'P10 Retrofit' : 'P5 Greenfield'} · ${p.progress}%</div>
+                </div>
+                <div class="flex gap-1">
+                  <button class="btn-action py-0.5 px-1.5" data-plot-inspect="${p.id}">Inspect</button>
+                  <button class="btn-action py-0.5 px-1.5 btn-emerald" data-plot-link="${p.id}">Link</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="glass-card p-3 space-y-1.5 text-[11px]">
+          <div class="text-xs font-bold text-emerald-300">Active Spire-to-Plot Links (${state.connections.length})</div>
+          ${state.connections.length === 0
+            ? '<div class="text-slate-400 text-[10px]">No active links yet. Click "Link" on any plot above.</div>'
+            : state.connections.map((c) => `
+              <div class="p-2 rounded bg-slate-900/80 border border-slate-800 flex justify-between text-[10px]">
+                <span><strong class="text-amber-300">${c.id}</strong> → ${c.plotId} (${c.status})</span>
+                <span class="text-emerald-300 font-bold">${Math.round(c.progress)}%</span>
+              </div>
+            `).join('')}
+        </div>
+      `;
+
+      document.getElementById('btn-find-empty')?.addEventListener('click', () => {
+        const nextEmpty = state.plots.find((p) => p.status === 'Empty') || state.plots[0];
+        if (nextEmpty) {
+          TelemetryEngine.recordSubsystemEvent('constructionNpc');
+          Engine3D.warpTo(nextEmpty.x, 16, nextEmpty.z, `Found empty land ${nextEmpty.id} (${nextEmpty.district})`);
+        }
+      });
+
+      const linkPlot = (plotId) => {
+        const plot = state.plots.find((p) => p.id === plotId) || state.plots[0];
+        if (!plot) return;
+        const existing = state.connections.find((c) => c.plotId === plot.id);
+        if (!existing) {
+          state.connections.unshift({
+            id: `LNK-${String(state.connections.length + 1).padStart(2, '0')}`,
+            plotId: plot.id,
+            status: 'Linking',
+            progress: 25
+          });
+        } else {
+          existing.progress = Math.min(100, existing.progress + 35);
+          if (existing.progress >= 100) existing.status = 'Verified';
+        }
+        plot.status = plot.progress >= 100 ? 'Connected' : 'In Progress';
+        plot.progress = Math.min(100, Math.max(plot.progress, 25));
+        TelemetryEngine.recordSubsystemEvent('constructionNpc');
+        SoundSynth.sfx('contract');
+        persistState(`Linked ${plot.id} to Spire (${plot.progress}%)`, 'build.link', { plotId: plot.id });
+        renderBuildTab(el);
+      };
+
+      document.getElementById('btn-connect-nearest')?.addEventListener('click', () => {
+        const target = state.plots.find((p) => p.status === 'Empty') || state.plots[0];
+        if (target) linkPlot(target.id);
+      });
+
+      el.querySelectorAll('[data-plot-inspect]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const p = state.plots.find((item) => item.id === b.dataset.plotInspect);
+          if (p) {
+            TelemetryEngine.recordSubsystemEvent('constructionNpc');
+            Engine3D.warpTo(p.x, 18, p.z, `Inspecting ${p.id} · ${p.label}`);
+          }
+        });
+      });
+
+      el.querySelectorAll('[data-plot-link]').forEach((b) => {
+        b.addEventListener('click', () => linkPlot(b.dataset.plotLink));
+      });
+    }
+
+    function renderWorldTab(el) {
+      el.innerHTML = `
+        <div class="glass-card p-3 space-y-2.5 text-[11px]">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-cyan-300">World Environment &amp; Stamina</span>
+            <span class="badge bg-amber-500/20 text-amber-300">${state.releaseTag}</span>
+          </div>
+          <div class="grid grid-cols-4 gap-1">
+            ${DAY_PHASES.map((ph) => `
+              <button class="btn-action text-[10px] ${state.dayPhase === ph.id ? 'btn-gold' : ''}" data-phase="${ph.id}">${ph.label}</button>
+            `).join('')}
+          </div>
+          <div class="flex flex-wrap gap-1.5 pt-1">
+            <button id="btn-w-sprint" class="btn-action ${state.sprinting ? 'btn-emerald' : ''}">Sprint Boost (${Math.round(state.stamina)}%)</button>
+            <button id="btn-w-surge" class="btn-action btn-gold">Trigger Surge Pad</button>
+            <button id="btn-w-ambient" class="btn-action btn-violet">Ambient Synth</button>
+          </div>
+        </div>
+
+        <div class="glass-card p-3 space-y-2 text-[11px]">
+          <div class="text-xs font-bold text-emerald-300">District Quick-Warp (5 Sectors)</div>
+          <div class="space-y-1">
+            ${DISTRICTS.map((d) => `
+              <button class="w-full btn-action text-left flex items-center justify-between" data-warp-dist="${d.id}">
+                <span><strong style="color:${d.color}">${d.id}</strong> · <span class="text-slate-400 text-[10px]">${d.desc}</span></span>
+                <span class="text-[10px] text-cyan-300">Warp</span>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+
+      el.querySelectorAll('[data-phase]').forEach((b) => {
+        b.addEventListener('click', () => {
+          state.dayPhase = b.dataset.phase;
+          Engine3D.applyDayPhaseToScene();
+          SoundSynth.sfx('click');
+          persistState(`Day phase: ${state.dayPhase}`, 'world.phase', { phase: state.dayPhase });
+          renderWorldTab(el);
+        });
+      });
+
+      document.getElementById('btn-w-sprint')?.addEventListener('click', () => {
+        state.sprinting = !state.sprinting;
+        SoundSynth.sfx('click');
+        persistState(state.sprinting ? 'Sprint boost engaged' : 'Sprint boost released');
+        renderWorldTab(el);
+      });
+
+      document.getElementById('btn-w-surge')?.addEventListener('click', () => {
+        const pad = state.surgePads[0];
+        if (pad) {
+          pad.triggers += 1;
+          state.sprinting = true;
+          state.stamina = 100;
+          state.credits += 250;
+          TelemetryEngine.recordSubsystemEvent('fleetCorridor');
+          SoundSynth.sfx('surge');
+          Engine3D.warpTo(pad.x, 14, pad.z, `Surge Pad ${pad.name} triggered (+250 CRD)`);
+          persistState(null, 'world.surge', { padId: pad.id });
+        }
+      });
+
+      document.getElementById('btn-w-ambient')?.addEventListener('click', () => {
+        const on = SoundSynth.toggleSoundscape();
+        TelemetryEngine.recordSubsystemEvent('commsAudio');
+        showToast(on ? 'Ambient Web Audio synth drone ON' : 'Ambient Web Audio synth OFF');
+      });
+
+      el.querySelectorAll('[data-warp-dist]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const d = DISTRICTS.find((item) => item.id === b.dataset.warpDist);
+          if (d) Engine3D.warpTo(d.x, 26, d.z, `Warped to ${d.id}`);
+        });
+      });
+    }
+
+    function renderRecorderTab(el) {
+      const isRec = Recorder.mediaRecorder && Recorder.mediaRecorder.state === 'recording';
+      el.innerHTML = `
+        <div class="glass-card p-3 space-y-2.5 text-[11px]">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-rose-300">MP4 / WebM Capture &amp; HUD Burn-In</span>
+            <span class="badge ${isRec ? 'bg-rose-500/25 text-rose-200' : 'bg-slate-800 text-slate-300'}">${isRec ? 'RECORDING' : 'READY'}</span>
+          </div>
+          <p class="text-[10px] text-slate-400">Burns v6.0.0-demo1 badge, active camera rig, credits, and relic count directly into captured frames.</p>
+          <div class="flex flex-wrap gap-1.5">
+            <button id="btn-rec-start" class="btn-action btn-emerald" ${isRec ? 'disabled' : ''}>● Start Recording</button>
+            <button id="btn-rec-stop" class="btn-action btn-rose" ${!isRec ? 'disabled' : ''}>■ Stop &amp; Save Clip</button>
+            <button id="btn-rec-tour" class="btn-action btn-gold">${Recorder.tourRunning ? 'Stop Tour' : 'Run Camera Tour'}</button>
+          </div>
+        </div>
+
+        <div class="glass-card p-3 space-y-2 text-[11px]">
+          <div class="text-xs font-bold text-cyan-300">Captured Clips (${Recorder.clips.length})</div>
+          ${Recorder.clips.length === 0
+            ? '<div class="text-[10px] text-slate-400">No clips recorded yet in this session.</div>'
+            : Recorder.clips.map((c) => `
+              <div class="p-2 rounded bg-slate-900/80 border border-slate-800 flex items-center justify-between text-[10px]">
+                <div>
+                  <strong class="text-emerald-300">${c.name}</strong>
+                  <span class="text-slate-400">(${c.sizeKb} KB)</span>
+                </div>
+                <a href="${c.url}" download="${c.name}" class="btn-action btn-gold py-0.5 px-2">Download</a>
+              </div>
+            `).join('')}
+        </div>
+      `;
+
+      document.getElementById('btn-rec-start')?.addEventListener('click', () => {
+        Recorder.start();
+        renderRecorderTab(el);
+      });
+      document.getElementById('btn-rec-stop')?.addEventListener('click', () => {
+        Recorder.stop();
+        renderRecorderTab(el);
+      });
+      document.getElementById('btn-rec-tour')?.addEventListener('click', () => {
+        Recorder.toggleTour();
+        renderRecorderTab(el);
+      });
+    }
+
+    function renderCommsTab(el) {
+      const c = state.comms;
+      const chMsgs = c.messages.filter((m) => m.ch === c.channel);
+
+      el.innerHTML = `
+        <div class="glass-card p-3 space-y-2 text-[11px]">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-cyan-300">Comms · DTMF · Call State · PTT</span>
+            <span class="badge bg-cyan-500/20 text-cyan-200">${c.callState}</span>
+          </div>
+          <div class="flex gap-1">
+            ${['OPS-MAIN', 'BUILD-NET', 'FLEET-TAC'].map((ch) => `
+              <button class="btn-action text-[10px] ${c.channel === ch ? 'btn-emerald' : ''}" data-ch="${ch}">${ch}</button>
+            `).join('')}
+          </div>
+          <div class="flex flex-wrap gap-1.5 pt-0.5">
+            <button id="btn-call-toggle" class="btn-action btn-gold text-[10px]">${c.callState === 'IDLE' ? 'Dial Dispatch' : 'Hang Up'}</button>
+            <button id="btn-ptt-hold" class="btn-action ${c.pttActive ? 'btn-emerald' : ''} text-[10px]">${c.pttActive ? 'PTT TX (Space)' : 'PTT (Hold Space)'}</button>
+            <button id="btn-media-toggle" class="btn-action btn-violet text-[10px]">${c.mediaPreview ? 'Hide Cam Feed' : 'Show Cam Feed'}</button>
+          </div>
+          ${c.mediaPreview ? `
+            <div class="p-2 rounded-lg bg-slate-950 border border-cyan-500/30 text-[10px] text-cyan-300">
+              Live Viewport Relay Active · Rig: <strong>${state.selectedCamId}</strong> · Call Peer: <strong>${c.callPeer}</strong>
+            </div>
+          ` : ''}
+          <div class="grid grid-cols-3 gap-1 pt-1">
+            ${['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'].map((d) => `
+              <button class="btn-action py-1 text-[10px] font-mono" data-dtmf="${d}">${d}</button>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="glass-card p-3 space-y-2 text-[11px]">
+          <div class="text-xs font-bold text-emerald-300">Channel Log (${c.channel})</div>
+          <div class="space-y-1 max-h-[140px] overflow-y-auto custom-scroll pr-1">
+            ${chMsgs.map((m) => `
+              <div class="p-1.5 rounded bg-slate-900/80 border border-slate-800 text-[10px]">
+                <strong class="text-amber-300">[${m.ts}] ${m.sender}:</strong> <span class="text-slate-200">${m.text}</span>
+              </div>
+            `).join('')}
+          </div>
+          <div class="flex gap-1.5">
+            <input id="comms-input" type="text" placeholder="Transmit dispatch message..." class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-slate-100 outline-none" />
+            <button id="btn-comms-send" class="btn-action btn-emerald">Send</button>
+          </div>
+        </div>
+      `;
+
+      el.querySelectorAll('[data-ch]').forEach((b) => {
+        b.addEventListener('click', () => {
+          c.channel = b.dataset.ch;
+          TelemetryEngine.recordSubsystemEvent('commsAudio');
+          persistState(`Switched comms channel to ${c.channel}`);
+          renderCommsTab(el);
+        });
+      });
+
+      document.getElementById('btn-call-toggle')?.addEventListener('click', () => {
+        c.callState = c.callState === 'IDLE' ? 'CONNECTED' : 'IDLE';
+        TelemetryEngine.recordSubsystemEvent('commsAudio');
+        SoundSynth.sfx(c.callState === 'CONNECTED' ? 'contract' : 'click');
+        persistState(`Call state: ${c.callState}`, 'comms.call', { state: c.callState });
+        renderCommsTab(el);
+      });
+
+      document.getElementById('btn-ptt-hold')?.addEventListener('click', () => {
+        setPttState(!c.pttActive);
+        renderCommsTab(el);
+      });
+
+      document.getElementById('btn-media-toggle')?.addEventListener('click', () => {
+        c.mediaPreview = !c.mediaPreview;
+        TelemetryEngine.recordSubsystemEvent('commsAudio');
+        renderCommsTab(el);
+      });
+
+      el.querySelectorAll('[data-dtmf]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const digit = b.dataset.dtmf;
+          TelemetryEngine.recordSubsystemEvent('commsAudio');
+          SoundSynth.dtmf(digit);
+          showToast(`DTMF tone [${digit}]`);
+        });
+      });
+
+      const sendMsg = () => {
+        const inp = document.getElementById('comms-input');
+        if (!inp) return;
+        const txt = inp.value.trim();
+        if (!txt) return;
+        c.messages.push({
+          id: `m-${Date.now()}`,
+          sender: 'FOUNDER',
+          ch: c.channel,
+          text: txt,
+          ts: new Date().toTimeString().slice(0, 5)
+        });
+        inp.value = '';
+        TelemetryEngine.recordSubsystemEvent('commsAudio');
+        SoundSynth.sfx('click');
+        persistState('Dispatched comms message', 'comms.message', { channel: c.channel, text: txt });
+        renderCommsTab(el);
+      };
+
+      document.getElementById('btn-comms-send')?.addEventListener('click', sendMsg);
+      document.getElementById('comms-input')?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') sendMsg();
+      });
+    }
+
+    function renderOpsAuditTab(el) {
+      const lib = window.__QW_LIB_STATUS__ || {};
+      const chk = state.checklist;
+      const items = [
+        ['demoLocked', 'Demo release tag locked to v6.0.0-demo1'],
+        ['storageVerified', 'Dual localStorage keys verified'],
+        ['fleetTested', '34-vehicle Land/Marine/Air fleet active'],
+        ['interiorsVerified', '7 Sandton tower interiors & smart suites ready'],
+        ['contractsReady', 'Contracts, Relics, Surge Pads & Checkpoints live'],
+        ['camerasStudioReady', '20-rig Camera Studio & 3D frustum visualizer active'],
+        ['npcCommandReady', '16-NPC dual-pool allocator (P10 / P5) ready'],
+        ['telemetryStudioReady', 'World Telemetry & Frame Budget Studio active'],
+        ['minimapStudioReady', 'Minimap & Spatial Navigation Studio verified'],
+        ['sponsorshipStudioReady', 'Sponsorship & Commercial Leasing Studio (T1–T4) verified'],
+        ['appliancesStudioReady', 'Smart Appliances & In-World Media Studio verified'],
+        ['mobileStudioReady', 'Mobile & Cross-Platform Deployment Studio (iOS/Android/Swift) verified'],
+        ['driveBundleStaged', 'Repository / Drive handoff bundle staged']
+      ];
+
+      el.innerHTML = `
+        <div class="glass-card p-3 space-y-2 text-[11px]">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-emerald-300">Ops Diagnostics &amp; Self-Check</span>
+            <span class="badge bg-cyan-500/20 text-cyan-300">${Engine3D.usingThree ? 'WebGL OK' : '2D Fallback'}</span>
+          </div>
+          <div class="text-[10px] text-slate-300 space-y-0.5">
+            <div>Three.js Loaded: <strong class="text-cyan-300">${String(lib.threeLoaded)}</strong> · OrbitControls: <strong class="text-cyan-300">${String(lib.orbitLoaded)}</strong></div>
+            <div>Source: <span class="text-slate-400">${lib.source || 'n/a'}</span></div>
+            <div>Renderer Info: <span class="text-amber-300">Calls ${Engine3D.lastStats.calls} · Tris ${Engine3D.lastStats.triangles} · Geos ${Engine3D.lastStats.geometries}</span></div>
+          </div>
+        </div>
+
+        <div class="glass-card p-3 space-y-1.5 text-[11px]">
+          <div class="text-xs font-bold text-amber-300">Release Verification Checklist</div>
+          ${items.map(([k, label]) => `
+            <label class="flex items-center gap-2 p-1.5 rounded bg-slate-900/70 border border-slate-800/80 cursor-pointer text-[10px]">
+              <input type="checkbox" ${chk[k] ? 'checked' : ''} data-chk="${k}" class="accent-emerald-400" />
+              <span>${label}</span>
+            </label>
+          `).join('')}
+        </div>
+      `;
+
+      el.querySelectorAll('[data-chk]').forEach((box) => {
+        box.addEventListener('change', (e) => {
+          const key = e.target.dataset.chk;
+          chk[key] = e.target.checked;
+          persistState(`Checklist updated: ${key}`);
+        });
+      });
+    }
+
+    function renderReleaseTab(el) {
+      const doneCount = Object.values(state.checklist).filter(Boolean).length;
+      const totalCount = Object.keys(state.checklist).length;
+
+      el.innerHTML = `
+        <div class="glass-card p-3 space-y-2 text-[11px]">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-amber-300">Release &amp; Drive Handoff (${DEMO_RELEASE_TAG})</span>
+            <span class="badge bg-emerald-500/20 text-emerald-300">${doneCount}/${totalCount} Ready</span>
+          </div>
+          <p class="text-[10px] text-slate-400">Generates a single self-contained release manifest &amp; handoff bundle for Google Drive / repository archiving.</p>
+          <div class="flex flex-wrap gap-1.5">
+            <button id="btn-rel-stage" class="btn-action btn-emerald">Stage Drive Bundle</button>
+            <button id="btn-rel-download" class="btn-action btn-gold">Download Manifest JSON</button>
+            <button id="btn-rel-reset" class="btn-action btn-rose">Reset Demo State</button>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('btn-rel-stage')?.addEventListener('click', () => {
+        state.checklist.driveBundleStaged = true;
+        SoundSynth.sfx('contract');
+        persistState('Staged v6.0.0-demo1 handoff bundle', 'release.stage', { tag: DEMO_RELEASE_TAG });
+        renderReleaseTab(el);
+      });
+
+      document.getElementById('btn-rel-download')?.addEventListener('click', () => {
+        const bundle = {
+          releaseTag: DEMO_RELEASE_TAG,
+          demoMode: true,
+          exportedAt: new Date().toISOString(),
+          storageKeys: [STORAGE_KEY_FOUNDATION, STORAGE_KEY_INTERIOR],
+          checklist: state.checklist,
+          telemetry: TelemetryEngine.subsystemCounts,
+          sponsorship: state.sponsorship,
+          appliances: state.appliances,
+          mobile: state.mobile,
+          state,
+          interiorState
+        };
+        const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `quebec_world_${DEMO_RELEASE_TAG}_handoff.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast(`Downloaded ${DEMO_RELEASE_TAG} handoff JSON.`);
+      });
+
+      document.getElementById('btn-rel-reset')?.addEventListener('click', () => {
+        try {
+          localStorage.removeItem(STORAGE_KEY_FOUNDATION);
+          localStorage.removeItem(STORAGE_KEY_INTERIOR);
+        } catch (_e) {}
+        Recorder.stopTour();
+        state = createDefaultState();
+        interiorState = createDefaultInteriorState();
+        Engine3D.applyDayPhaseToScene();
+        persistState('Reset to clean v6.0.0-demo1 defaults');
+        renderActiveTab();
+      });
+    }
+
+    function renderGatewayTab(el) {
+      const g = state.gateway;
+      el.innerHTML = `
+        <div class="glass-card p-3 space-y-2 text-[11px]">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-cyan-300">Gateway Bridge (${g.version})</span>
+            <span class="badge bg-amber-500/20 text-amber-300">${g.status}</span>
+          </div>
+          <div class="text-[10px] text-slate-400 font-mono break-all">${g.url}</div>
+          <div class="text-[10px] text-slate-300">Queued Events: <strong class="text-emerald-300">${g.queuedEvents.length}</strong> · Retries: <strong>${g.retryCount}</strong></div>
+          <div class="flex flex-wrap gap-1.5 pt-1">
+            <button id="btn-gtw-probe" class="btn-action btn-emerald">Probe 127.0.0.1:8787</button>
+            <button id="btn-gtw-replay" class="btn-action btn-gold">Replay Queue (${g.queuedEvents.length})</button>
+          </div>
+        </div>
+
+        <div class="glass-card p-3 space-y-1.5 text-[11px]">
+          <div class="text-xs font-bold text-emerald-300">Non-Blocking Sync Log</div>
+          <div class="space-y-1 max-h-[200px] overflow-y-auto custom-scroll pr-1">
+            ${g.syncLog.length === 0
+              ? '<div class="text-[10px] text-slate-400">No gateway events logged yet.</div>'
+              : g.syncLog.map((entry) => `
+                <div class="p-1.5 rounded bg-slate-900/80 border border-slate-800 flex justify-between text-[10px]">
+                  <span><strong class="text-cyan-300">[${entry.ts}]</strong> ${entry.event}</span>
+                  <span class="text-amber-300">${entry.mode}</span>
+                </div>
+              `).join('')}
+          </div>
+        </div>
+      `;
+
+      document.getElementById('btn-gtw-probe')?.addEventListener('click', () => {
+        g.retryCount += 1;
+        syncWorldEventNonBlocking('gateway.probe', { version: g.version, retry: g.retryCount });
+        showToast('Gateway probe sent (non-blocking local fallback ready).');
+        renderGatewayTab(el);
+      });
+
+      document.getElementById('btn-gtw-replay')?.addEventListener('click', () => {
+        const count = g.queuedEvents.length;
+        g.queuedEvents.slice(-5).forEach((ev) => syncWorldEventNonBlocking('gateway.replay', { originalEvent: ev.event }));
+        SoundSynth.sfx('click');
+        showToast(`Replayed ${Math.min(5, count)} queued event(s).`);
+        renderGatewayTab(el);
+      });
+    }
+
+    function renderContractsRelicsTab(el) {
+      const collectedCount = state.relics.filter((r) => r.collected).length;
+      el.innerHTML = `
+        <div class="glass-card p-3 space-y-2 text-[11px]">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-amber-300">Contracts, Relics &amp; Surge Pads</span>
+            <span class="badge bg-amber-500/20 text-amber-200">${state.credits.toLocaleString()} CRD</span>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button id="btn-ctr-claim" class="btn-action btn-gold">Advance &amp; Claim Contract</button>
+            <button id="btn-ctr-relic" class="btn-action btn-emerald">Collect Next Relic (${collectedCount}/6)</button>
+            <button id="btn-ctr-lap" class="btn-action btn-violet">Complete Lap (${state.lapCount})</button>
+          </div>
+        </div>
+
+        <div class="glass-card p-3 space-y-1.5 text-[11px]">
+          <div class="text-xs font-bold text-cyan-300">Active Contracts (${state.contracts.length})</div>
+          ${state.contracts.map((c) => `
+            <div class="p-2 rounded bg-slate-900/80 border border-slate-800 space-y-1 text-[10px]">
+              <div class="flex justify-between">
+                <strong class="text-amber-300">${c.id} · ${c.title}</strong>
+                <span class="text-emerald-300 font-bold">+${c.reward} CRD</span>
+              </div>
+              <div class="text-slate-400">${c.district} · ${c.objective} · <strong>${Math.round(c.progress)}%</strong></div>
+              <button class="btn-action py-0.5 px-1.5 text-[10px]" data-ctr-beacon="${c.id}">Focus 3D Beacon</button>
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="glass-card p-3 space-y-1.5 text-[11px]">
+          <div class="text-xs font-bold text-fuchsia-300">Relics (${collectedCount}/6 Collected)</div>
+          <div class="grid grid-cols-2 gap-1">
+            ${state.relics.map((r) => `
+              <button class="btn-action text-left truncate text-[10px] ${r.collected ? 'btn-emerald' : ''}" data-relic-id="${r.id}">
+                ${r.collected ? '✓' : '◇'} ${r.name}
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+
+      document.getElementById('btn-ctr-claim')?.addEventListener('click', () => {
+        const ctr = state.contracts.find((c) => c.status !== 'Completed') || state.contracts[0];
+        if (!ctr) return;
+        ctr.progress = Math.min(100, ctr.progress + 35);
+        state.credits += 600;
+        if (ctr.progress >= 100) {
+          state.credits += ctr.reward;
+          ctr.status = 'Completed';
+        }
+        SoundSynth.sfx('contract');
+        persistState(`Contract ${ctr.id} progressed (${Math.round(ctr.progress)}%) · +600 CRD`, 'contracts.claim', { id: ctr.id, credits: state.credits });
+        renderContractsRelicsTab(el);
+      });
+
+      document.getElementById('btn-ctr-relic')?.addEventListener('click', () => {
+        const next = state.relics.find((r) => !r.collected);
+        if (!next) {
+          showToast('All 6 relics already collected!');
+          return;
+        }
+        next.collected = true;
+        state.credits += 1000;
+        Engine3D.warpTo(next.x, next.y + 8, next.z, `Collected ${next.name} (+1,000 CRD)`);
+        SoundSynth.sfx('relic');
+        persistState(null, 'relic.collected', { id: next.id, credits: state.credits });
+        renderContractsRelicsTab(el);
+      });
+
+      document.getElementById('btn-ctr-lap')?.addEventListener('click', () => {
+        state.lapCount += 1;
+        state.credits += 1200;
+        state.checkpoints.forEach((chk, idx) => { chk.cleared = idx < (state.lapCount % 5); });
+        SoundSynth.sfx('contract');
+        persistState(`Lap ${state.lapCount} logged (+1,200 CRD)`, 'race.lap', { lap: state.lapCount });
+        renderContractsRelicsTab(el);
+      });
+
+      el.querySelectorAll('[data-ctr-beacon]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const c = state.contracts.find((item) => item.id === b.dataset.ctrBeacon);
+          if (!c) return;
+          state.followTarget = { type: 'beacon', id: c.id };
+          state.freeOrbit = false;
+          Engine3D.warpTo(c.beacon.x, c.beacon.y, c.beacon.z, `Focused beacon for ${c.title}`);
+        });
+      });
+
+      el.querySelectorAll('[data-relic-id]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const r = state.relics.find((item) => item.id === b.dataset.relicId);
+          if (!r) return;
+          if (!r.collected) {
+            r.collected = true;
+            state.credits += 1000;
+            SoundSynth.sfx('relic');
+          } else {
+            SoundSynth.sfx('click');
+          }
+          Engine3D.warpTo(r.x, r.y + 8, r.z, `${r.name} (${r.district})`);
+          persistState(null, 'relic.inspect', { id: r.id });
+          renderContractsRelicsTab(el);
+        });
+      });
+    }
+
+    // =========================================================================
+    // 8. HUD READOUTS, KEYBOARD SHORTCUTS & MAIN LOOP
+    // =========================================================================
+    function setPttState(active) {
+      const next = Boolean(active);
+      if (state.comms.pttActive === next) return;
+      state.comms.pttActive = next;
+      TelemetryEngine.recordSubsystemEvent('commsAudio');
+      SoundSynth.sfx(next ? 'ptt_on' : 'ptt_off');
+      const btn = document.getElementById('btn-quick-ptt');
+      if (btn) {
+        btn.classList.toggle('btn-emerald', next);
+        btn.classList.toggle('btn-gold', !next);
+        btn.textContent = next ? 'TX...' : 'PTT';
+      }
+      showToast(next ? `PTT TRANSMITTING on ${state.comms.channel} (Spacebar)` : 'PTT released');
+    }
+
+    function updateHudReadouts(fps) {
+      const st = TelemetryEngine.getStats(fps || 60, Engine3D.lastStats);
+      const fpsEl = document.getElementById('hud-fps');
+      const ftEl = document.getElementById('hud-frametime');
+      const dcEl = document.getElementById('hud-draws');
+      const triEl = document.getElementById('hud-tris');
+      const budEl = document.getElementById('hud-budget-badge');
+      const stmEl = document.getElementById('hud-stamina');
+      const crdEl = document.getElementById('hud-credits');
+      const rlcEl = document.getElementById('hud-relics');
+      const camLbl = document.getElementById('hud-cam-label');
+      const folTag = document.getElementById('hud-follow-tag');
+      const coordsEl = document.getElementById('hud-coords');
+
+      if (fpsEl) fpsEl.textContent = String(st.fps);
+      if (ftEl) ftEl.textContent = `${st.avgMs}ms`;
+      if (dcEl) dcEl.textContent = String(st.calls);
+      if (triEl) triEl.textContent = String(st.triangles);
+      if (budEl) {
+        budEl.textContent = st.budgetStatus;
+        budEl.className = `badge border ${st.budgetStatus === 'NOMINAL'
+          ? 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40'
+          : (st.budgetStatus === 'ELEVATED'
+            ? 'bg-amber-500/20 text-amber-200 border-amber-400/40'
+            : 'bg-rose-500/20 text-rose-200 border-rose-400/40')}`;
+      }
+      if (stmEl) stmEl.textContent = `${Math.round(state.stamina)}%`;
+      if (crdEl) crdEl.textContent = state.credits.toLocaleString();
+      if (rlcEl) rlcEl.textContent = `${state.relics.filter((r) => r.collected).length}/6`;
+
+      const selCam = state.cams.find((c) => c.id === state.selectedCamId) || state.cams[0];
+      if (camLbl) {
+        camLbl.textContent = interiorState.insideLobbyCam
+          ? `INTERIOR · ${interiorState.selectedTowerId.toUpperCase()}`
+          : `${selCam.id} · ${selCam.name}`;
+      }
+      if (folTag) {
+        if (state.followTarget) {
+          folTag.textContent = `[Follow ${state.followTarget.type.toUpperCase()}:${state.followTarget.id}]`;
+        } else if (state.freeOrbit) {
+          folTag.textContent = '[Free Orbit]';
+        } else {
+          folTag.textContent = '';
+        }
+      }
+      const locInfo = findNearestDistrictAndLandmark(Engine3D.camPos.x, Engine3D.camPos.z);
+      if (coordsEl) {
+        coordsEl.textContent = `X: ${Engine3D.camPos.x.toFixed(1)} · Y: ${Engine3D.camPos.y.toFixed(1)} · Z: ${Engine3D.camPos.z.toFixed(1)} · ${locInfo.district}`;
+      }
+
+      if (state.activeTab === 'tel') {
+        const mFps = document.getElementById('tel-m-fps');
+        const mMs = document.getElementById('tel-m-ms');
+        const mDt = document.getElementById('tel-m-dt');
+        const mEnt = document.getElementById('tel-m-ent');
+        const tSt = document.getElementById('tel-live-status');
+        if (mFps) mFps.textContent = `${st.fps} / ${st.p1LowFps}`;
+        if (mMs) mMs.textContent = `${st.avgMs}ms`;
+        if (mDt) mDt.textContent = `${st.calls}/${st.triangles}`;
+        if (mEnt) mEnt.textContent = `${st.activeEntities}/${st.frustumCulled}`;
+        if (tSt) tSt.textContent = st.budgetStatus;
+      } else if (state.activeTab === 'map') {
+        SpatialStudio.draw();
+      }
+    }
+
+    function bindGlobalEvents() {
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.activeTab = btn.dataset.tab;
+          SoundSynth.sfx('click');
+          persistState();
+          renderActiveTab();
+        });
+      });
+
+      document.querySelectorAll('[data-dpad]').forEach((btn) => {
+        const dir = btn.dataset.dpad;
+        btn.addEventListener('click', () => {
+          if (dir === 'up') Engine3D.nudgeCamera(0, -1);
+          else if (dir === 'down') Engine3D.nudgeCamera(0, 1);
+          else if (dir === 'left') Engine3D.nudgeCamera(-1, 0);
+          else if (dir === 'right') Engine3D.nudgeCamera(1, 0);
+          else if (dir === 'center') {
+            state.freeOrbit = false;
+            state.followTarget = null;
+            interiorState.insideLobbyCam = false;
+            showToast('Returned to active camera rig lock.');
+          }
+          SoundSynth.sfx('click');
+          updateHudReadouts(0);
+        });
+      });
+
+      document.getElementById('btn-quick-sprint')?.addEventListener('click', () => {
+        state.sprinting = !state.sprinting;
+        const b = document.getElementById('btn-quick-sprint');
+        if (b) b.classList.toggle('btn-emerald', state.sprinting);
+        SoundSynth.sfx('click');
+        showToast(state.sprinting ? 'Sprint boost ON' : 'Sprint boost OFF');
+      });
+
+      const pttBtn = document.getElementById('btn-quick-ptt');
+      if (pttBtn) {
+        pttBtn.addEventListener('pointerdown', () => setPttState(true));
+        pttBtn.addEventListener('pointerup', () => setPttState(false));
+        pttBtn.addEventListener('pointerleave', () => {
+          if (state.comms.pttActive) setPttState(false);
+        });
+      }
+
+      window.addEventListener('keydown', (e) => {
+        const tag = (e.target && e.target.tagName) || '';
+        const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+        if (e.code === 'Space' && !isTyping) {
+          e.preventDefault();
+          setPttState(true);
+          return;
+        }
+        if (e.key === 'Shift') {
+          state.sprinting = true;
+        }
+        if (isTyping) return;
+        if (e.key === 'w' || e.key === 'W' || e.key === 'ArrowUp') Engine3D.nudgeCamera(0, -1);
+        else if (e.key === 's' || e.key === 'S' || e.key === 'ArrowDown') Engine3D.nudgeCamera(0, 1);
+        else if (e.key === 'a' || e.key === 'A' || e.key === 'ArrowLeft') Engine3D.nudgeCamera(-1, 0);
+        else if (e.key === 'd' || e.key === 'D' || e.key === 'ArrowRight') Engine3D.nudgeCamera(1, 0);
+      });
+
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'Space') setPttState(false);
+        if (e.key === 'Shift') state.sprinting = false;
+      });
+
+      window.addEventListener('resize', () => {
+        Engine3D.resize();
+        if (state.activeTab === 'map') SpatialStudio.draw();
+        if (state.activeTab === 'mob') renderActiveTab();
+      });
+    }
+
+    function startMainLoop() {
+      let lastTime = performance.now();
+      let fpsFrames = 0;
+      let fpsAccum = 0;
+      let currentFps = 60;
+      let lastRenderedAt = 0;
+
+      function tick(now) {
+        const capFps = Number(state.telemetry && state.telemetry.targetFps) || 0;
+        if (capFps > 0 && lastRenderedAt > 0) {
+          const minInterval = 1000 / capFps;
+          if (now - lastRenderedAt < minInterval - 0.5) {
+            requestAnimationFrame(tick);
+            return;
+          }
+        }
+        lastRenderedAt = now;
+
+        const dt = Math.min(0.1, Math.max(0.001, (now - lastTime) / 1000));
+        lastTime = now;
+
+        TelemetryEngine.recordFrameSample(dt);
+        fpsFrames += 1;
+        fpsAccum += dt;
+        if (fpsAccum >= 0.4) {
+          currentFps = Math.min(144, Math.max(1, fpsFrames / fpsAccum));
+          fpsFrames = 0;
+          fpsAccum = 0;
+        }
+
+        stepSimulation(dt);
+        Engine3D.render(dt);
+        Minimap.draw();
+        updateHudReadouts(currentFps);
+
+        requestAnimationFrame(tick);
+      }
+
+      requestAnimationFrame(tick);
+    }
+
+    function boot() {
+      Engine3D.init();
+      Minimap.bindClick();
+      bindGlobalEvents();
+      renderActiveTab();
+      updateHudReadouts(60);
+      syncWorldEventNonBlocking('demo_boot', { releaseTag: DEMO_RELEASE_TAG, demoMode: true });
+      startMainLoop();
+    }
+
+    if (window.__QW_LIB_STATUS__ && (window.__QW_LIB_STATUS__.threeLoaded || window.__QW_LIB_STATUS__.fallbackMode)) {
+      boot();
+    } else {
+      window.addEventListener('qw-libs-ready', boot, { once: true });
+      setTimeout(() => {
+        if (!Engine3D.usingThree && !document.getElementById('hud-fps').dataset.booted) {
+          document.getElementById('hud-fps').dataset.booted = '1';
+          boot();
+        }
+      }, 2400);
+    }
+  })();
+  </script>
+</body>
+</html>
