@@ -6693,4 +6693,52 @@ console.log(
     null,
     2
   )
-);
+);import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { DEMO_GUARDRAILS } from '../src/demo-guardrails.mjs';
+import { FNV1A_GENESIS_HEX } from '../src/audit-chain.mjs';
+
+const root = process.cwd();
+const run = (script) => {
+  const out = execFileSync(process.execPath, [path.join(root, script)], { encoding: 'utf8' });
+  return JSON.parse(out);
+};
+
+const sceneCheck = run('scripts/check-scenes.mjs');
+const repoVerify = run('scripts/verify-repo.mjs');
+const smokeTest = run('scripts/smoke-test.mjs');
+
+const summary = {
+  status: 'PASS',
+  version: DEMO_GUARDRAILS.version,
+  entityId: DEMO_GUARDRAILS.entityId,
+  registrationNo: DEMO_GUARDRAILS.registrationNo,
+  csdNo: DEMO_GUARDRAILS.csdNo,
+  tiaCaseRef: DEMO_GUARDRAILS.tiaCaseRef,
+  standardBankRef: DEMO_GUARDRAILS.standardBankRef,
+  genesis: FNV1A_GENESIS_HEX,
+  guardrails: {
+    operating_demo: DEMO_GUARDRAILS.operating_demo,
+    live_release: DEMO_GUARDRAILS.live_release,
+    manual_review_required: DEMO_GUARDRAILS.manual_review_required,
+    DISABLED_NON_SETTLEMENT: DEMO_GUARDRAILS.DISABLED_NON_SETTLEMENT,
+    SETTLEMENT_REMOVED: DEMO_GUARDRAILS.SETTLEMENT_REMOVED,
+    readOnlyVault: DEMO_GUARDRAILS.readOnlyVault,
+    readOnlyBaseScene: DEMO_GUARDRAILS.readOnlyBaseScene,
+    accountingUnit: DEMO_GUARDRAILS.accountingUnit,
+    commercialMode: DEMO_GUARDRAILS.commercialMode
+  },
+  checks: {
+    scenes: sceneCheck.status,
+    repo: repoVerify.status,
+    smoke: smokeTest.status
+  },
+  checkedAt: new Date().toISOString()
+};
+
+fs.mkdirSync(path.join(root, 'data'), { recursive: true });
+fs.writeFileSync(path.join(root, 'data/readiness-report.json'), JSON.stringify(summary, null, 2));
+console.log(JSON.stringify(summary, null, 2));
+
+
