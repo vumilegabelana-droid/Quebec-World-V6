@@ -5110,5 +5110,7 @@ console.log(
 if (hasFailure) process.exit(1);
 git add scripts/check-scenes.mjs scripts/verify-repo.mjs
 git commit -m "chore(v6.0.0-demo1): add scene import and pre-pack verification scripts"
+node scripts/check-scenes.mjs
+node scripts/verify-repo.mjs
 
 
