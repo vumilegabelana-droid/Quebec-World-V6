@@ -1,4 +1,54 @@
-<!DOCTYPE html><!DOCTYPE html># Quebec World V6
+name: Quebec World V6 Main Verification
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  verify-v6-structure:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+
+      - name: Verify required routes and docs exist
+        run: |
+          for file in \
+            README.md \
+            index.html \
+            founder-mobile.html \
+            junior-bizdev-division.html \
+            smart-tv-multi-transport-stereo.html \
+            world-3d.html \
+            master-qr.html \
+            signin.html \
+            LAUNCH_COMMUNICATION_PLAN.md \
+            TIA_TVET_PILOT_BRIEF.md \
+            GOVERNANCE_AND_DISCLOSURE_REGISTER.md; do
+            if [ ! -f "$file" ]; then
+              echo "MISSING: $file"
+              exit 1
+            fi
+            echo "OK: $file"
+          done
+
+      - name: Ensure README.md contains no raw HTML tags
+        run: |
+          if grep -nE "<(html|head|body|script|style)" README.md; then
+            echo "FAIL: Raw HTML detected in README.md"
+            exit 1
+          fi
+          echo "PASS: README.md is clean Markdown"
+
+      - name: Verify demo guardrails and entity markers
+        run: |
+          for html in index.html founder-mobile.html junior-bizdev-division.html smart-tv-multi-transport-stereo.html world-3d.html master-qr.html signin.html; do
+            grep -q "K2026244798" "$html" || { echo "Missing entity in $html"; exit 1; }
+            grep -q "operating_demo: true" "$html" || { echo "Missing operating_demo in $html"; exit 1; }
+            grep -q "DISABLED_NON_SETTLEMENT: true" "$html" || { echo "Missing DISABLED_NON_SETTLEMENT in $html"; exit 1; }
+          done
+          echo "PASS: All HTML views enforce Entity K2026244798 and non-settlement demo guardrails"<!DOCTYPE html><!DOCTYPE html># Quebec World V6
 
 **Entity:** K2026244798 | **Release:** `v6.0.0-demo1` | **Mode:** `operating_demo: true` (`DISABLED_NON_SETTLEMENT: true`)
 
