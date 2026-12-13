@@ -14229,4 +14229,429 @@ Browser-based 3D open-world, research, assembly, and economic simulation hub for
 ## Governance & Demo Scope
 - This release operates in non-settlement simulation demo mode (`v6.0.0-demo1`).
 - Executive architecture and 3D development sit with the CEO; commercial work, licensing, and tax compliance are delegated to `junior.gcaba@gmail.com`, with shareholder disclosures routed to `junior.gcaba@gmail.com` and `skyndaba1212@gmail.com`.
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quebec World V6 — Master Hub (#home | #founder | #qr)</title>
+  <style>
+    :root {
+      --bg: #070c16;
+      --panel: #0e1729;
+      --panel-2: #132038;
+      --border: #243656;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #34d399;
+      --warn: #fbbf24;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(7, 12, 22, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+    }
+    .topbar {
+      max-width: 1160px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand-title { font-weight: 700; font-size: 1.05rem; }
+    .meta-line { font-size: 0.8rem; color: var(--muted); }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--accent);
+      margin-right: 6px;
+    }
+    .badge.warn { color: var(--warn); }
+    nav { display: flex; flex-wrap: wrap; gap: 8px; }
+    .nav-btn {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 7px 13px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+    .nav-btn.active {
+      background: var(--accent);
+      color: #04101d;
+      border-color: var(--accent);
+    }
+    main {
+      max-width: 1160px;
+      margin: 20px auto 48px;
+      padding: 0 16px;
+    }
+    .view { display: none; }
+    .view.active { display: block; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    h1, h2, h3 { margin: 0 0 8px; }
+    p { margin: 0 0 10px; color: var(--muted); }
+    .btn {
+      display: inline-block;
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      border-radius: 8px;
+      text-decoration: none;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-right: 8px;
+      margin-top: 4px;
+    }
+    .btn.primary {
+      background: var(--accent);
+      color: #04101d;
+      border-color: var(--accent);
+    }
+    .commodity-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .comm-item {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.82rem;
+    }
+    .comm-item strong { display: block; color: var(--text); }
+    .comm-item span { color: var(--accent-2); }
+    .qr-box {
+      background: #ffffff;
+      color: #070c16;
+      padding: 14px;
+      border-radius: 12px;
+      display: inline-block;
+      margin: 10px 0;
+    }
+    pre {
+      background: #050911;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 0.78rem;
+      overflow-x: auto;
+      color: #cbd5e1;
+      margin: 8px 0 0;
+    }
+    select, input {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 0.86rem;
+      margin-right: 6px;
+      margin-top: 4px;
+    }
+    @media print {
+      header, .no-print { display: none !important; }
+      body { background: #fff; color: #000; }
+      .card { border-color: #ccc; background: #fff; color: #000; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="topbar">
+      <div>
+        <div class="brand-title">Quebec World V6</div>
+        <div class="meta-line">
+          <span class="badge">Entity K2026244798</span>
+          <span class="badge">v6.0.0-demo1</span>
+          <span class="badge warn">operating_demo: true | DISABLED_NON_SETTLEMENT: true</span>
+          <span id="sastClock">SAST: --:--:--</span>
+        </div>
+      </div>
+      <nav class="no-print" aria-label="Primary Views">
+        <button class="nav-btn active" data-route="home" onclick="setRoute('home')">#home (Visitor)</button>
+        <button class="nav-btn" data-route="founder" onclick="setRoute('founder')">#founder (Command)</button>
+        <button class="nav-btn" data-route="qr" onclick="setRoute('qr')">#qr (Master QR)</button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- #home -->
+    <section id="view-home" class="view active">
+      <div class="card">
+        <h1>Public &amp; Player World Entry (#home)</h1>
+        <p>Non-settlement simulation entry for visitors, learners, and educators exploring Quebec World V6 across desktop, mobile, and Smart TV routes.</p>
+        <a class="btn primary" href="./world-3d.html">Open 3D World</a>
+        <a class="btn" href="./smart-tv-multi-transport-stereo.html">Smart TV &amp; Stereo</a>
+        <a class="btn" href="./signin.html">Sign In / Identity</a>
+        <button class="btn" onclick="setRoute('qr')">Open #qr Gate</button>
+      </div>
+
+      <div class="grid">
+        <div class="card">
+          <h3>Track Mode</h3>
+          <p>Switch between Learner and Educator study framing in non-settlement demo mode.</p>
+          <button class="btn" id="trackLearnerBtn" onclick="setTrack('Learner')">Learner Track</button>
+          <button class="btn" id="trackEducatorBtn" onclick="setTrack('Educator')">Educator Track</button>
+          <p id="trackStatus" style="margin-top:10px;color:var(--accent);">Active Track: Learner</p>
+        </div>
+
+        <div class="card">
+          <h3>10-Commodity Demo Index</h3>
+          <p>Simulated economic performance overview (non-settlement demo figures).</p>
+          <div id="commodityGrid" class="commodity-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- #founder -->
+    <section id="view-founder" class="view">
+      <div class="card">
+        <h2>Founder Command Portal (#founder)</h2>
+        <p>Scoped to architecture, 3D world development, local telemetry (`127.0.0.1:8787`), and manual `main` repository control.</p>
+        <span class="badge">CEO Scope: Architecture &amp; 3D</span>
+        <span class="badge">Commercial / Licensing / Tax: junior.gcaba@gmail.com</span>
+        <span class="badge">Disclosures: junior.gcaba@gmail.com, skyndaba1212@gmail.com</span>
+      </div>
+
+      <div class="grid">
+        <div class="card">
+          <h3>Assembly &amp; Telemetry Snapshot</h3>
+          <p>Megafactory, Smart Farm, and 4-Vehicle Assembly status with Quebec Bank asset &amp; bond note notes.</p>
+          <p><strong>Gateway:</strong> <code>127.0.0.1:8787</code> (local)</p>
+          <p><strong>Genesis Log Prefix:</strong> <code>811c9dc5</code> (PII-scrubbed)</p>
+          <button class="btn primary" onclick="appendAudit('founder_telemetry_checked')">Record Audit Event</button>
+        </div>
+
+        <div class="card">
+          <h3>Audit &amp; Delegation Log</h3>
+          <p>Local browser state synced via <code>localStorage</code> and <code>BroadcastChannel</code>.</p>
+          <pre id="auditBox"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- #qr -->
+    <section id="view-qr" class="view">
+      <div class="card">
+        <h2>V6 Master QR Code Gate (#qr)</h2>
+        <p>Deterministic QR matrix generated locally with zero third-party app dependencies for session &amp; device routing.</p>
+        <div>
+          <label>Device:
+            <select id="qrDevice" onchange="renderQr()">
+              <option value="Mobile">Mobile</option>
+              <option value="Tablet">Tablet</option>
+              <option value="Laptop">Laptop</option>
+              <option value="SmartTV">Smart TV</option>
+              <option value="Console">Console</option>
+            </select>
+          </label>
+          <label>Transport:
+            <select id="qrTransport" onchange="renderQr()">
+              <option value="Local Wi-Fi">Local Wi-Fi</option>
+              <option value="Mobile Data">Mobile Data</option>
+            </select>
+          </label>
+          <button class="btn primary no-print" onclick="window.print()">Print Counter Card</button>
+        </div>
+
+        <div class="qr-box">
+          <canvas id="qrCanvas" width="180" height="180" aria-label="V6 Master QR Code"></canvas>
+        </div>
+        <div id="qrPayload" class="meta-line"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const ROUTES = ["home", "founder", "qr"];
+    const COMMODITIES = [
+      ["Gold", "+2.4%"], ["Platinum", "+1.8%"], ["Lithium", "+4.1%"],
+      ["Cobalt", "+1.2%"], ["Rare Earths", "+3.0%"], ["Green Hydrogen", "+2.9%"],
+      ["Copper", "+1.5%"], ["Titanium", "+0.9%"], ["Uranium", "+2.1%"],
+      ["Carbon Credits", "+3.4%"]
+    ];
+    const STORAGE_KEY = "qw_v6_hub_state";
+    const channel = ("BroadcastChannel" in window) ? new BroadcastChannel("qw_v6_channel") : null;
+
+    const defaultState = {
+      track: "Learner",
+      audit: ["[811c9dc5-0000] genesis initialized (operating_demo=true, PII-scrubbed)"]
+    };
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? { ...defaultState, ...JSON.parse(raw) } : { ...defaultState };
+      } catch {
+        return { ...defaultState };
+      }
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+      if (channel) channel.postMessage(state);
+    }
+
+    if (channel) {
+      channel.onmessage = (e) => {
+        if (e.data) {
+          state = { ...defaultState, ...e.data };
+          renderAll();
+        }
+      };
+    }
+
+    function getInitialRoute() {
+      const params = new URLSearchParams(window.location.search);
+      const qView = (params.get("view") || "").toLowerCase();
+      const hash = (window.location.hash || "").replace(/^#/, "").toLowerCase();
+      if (ROUTES.includes(hash)) return hash;
+      if (ROUTES.includes(qView)) return qView;
+      return "home";
+    }
+
+    function setRoute(route) {
+      const target = ROUTES.includes(route) ? route : "home";
+      ROUTES.forEach((r) => {
+        document.getElementById("view-" + r).classList.toggle("active", r === target);
+        document.querySelectorAll(`.nav-btn[data-route="${r}"]`).forEach((b) => {
+          b.classList.toggle("active", r === target);
+        });
+      });
+      if (window.location.hash !== "#" + target) {
+        history.replaceState(null, "", "#" + target);
+      }
+    }
+
+    function setTrack(trackName) {
+      state.track = trackName;
+      appendAudit("track_selected:" + trackName.toLowerCase());
+      saveState();
+      renderAll();
+    }
+
+    function appendAudit(tag) {
+      const cleanTag = String(tag).replace(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g, "[redacted]");
+      const idx = String(state.audit.length).padStart(4, "0");
+      state.audit.unshift(`[811c9dc5-${idx}] ${cleanTag}`);
+      state.audit = state.audit.slice(0, 12);
+      saveState();
+      renderAudit();
+    }
+
+    function renderCommodities() {
+      const el = document.getElementById("commodityGrid");
+      el.innerHTML = COMMODITIES.map(([name, perf]) =>
+        `<div class="comm-item"><strong>${name}</strong><span>${perf}</span></div>`
+      ).join("");
+    }
+
+    function renderAudit() {
+      document.getElementById("auditBox").textContent = state.audit.join("\n");
+    }
+
+    function renderQr() {
+      const device = document.getElementById("qrDevice").value;
+      const transport = document.getElementById("qrTransport").value;
+      const payload = `QWV6|K2026244798|v6.0.0-demo1|DEMO|${device}|${transport}`;
+      document.getElementById("qrPayload").textContent = "Session Token: " + payload;
+
+      const canvas = document.getElementById("qrCanvas");
+      const ctx = canvas.getContext("2d");
+      const size = 21;
+      const cell = Math.floor(canvas.width / size);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      let hash = 2166136261 >>> 0;
+      for (let i = 0; i < payload.length; i++) {
+        hash ^= payload.charCodeAt(i);
+        hash = Math.imul(hash, 16777619) >>> 0;
+      }
+
+      const isFinder = (r, c) =>
+        (r < 7 && c < 7) || (r < 7 && c >= size - 7) || (r >= size - 7 && c < 7);
+
+      ctx.fillStyle = "#070c16";
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          let dark = false;
+          if (isFinder(r, c)) {
+            const br = r < 7 ? r : r - (size - 7);
+            const bc = c < 7 ? c : c - (size - 7);
+            dark = br === 0 || br === 6 || bc === 0 || bc === 6 || (br >= 2 && br <= 4 && bc >= 2 && bc <= 4);
+          } else {
+            const bit = ((hash >>> ((r * size + c) % 24)) ^ (r * 13 + c * 7 + payload.length)) & 1;
+            dark = bit === 1;
+          }
+          if (dark) ctx.fillRect(c * cell, r * cell, cell, cell);
+        }
+      }
+    }
+
+    function renderAll() {
+      document.getElementById("trackStatus").textContent = "Active Track: " + state.track;
+      renderCommodities();
+      renderAudit();
+      renderQr();
+    }
+
+    function updateClock() {
+      const now = new Date();
+      const sast = now.toLocaleTimeString("en-ZA", {
+        timeZone: "Africa/Johannesburg",
+        hour12: false
+      });
+      document.getElementById("sastClock").textContent = "SAST: " + sast;
+    }
+
+    window.addEventListener("hashchange", () => setRoute(getInitialRoute()));
+    setRoute(getInitialRoute());
+    renderAll();
+    updateClock();
+    setInterval(updateClock, 1000);
+  </script>
+</body>
+</html>
 
