@@ -178,6 +178,7 @@
           <button data-stereo-zone="car" type="button" class="stereo-zone-btn py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-white/5 border border-white/10 text-slate-300 hover:bg-white/10 cursor-pointer">
             Car Cabin Stereo
           </button>
+          
           <button data-stereo-zone="boat" type="button" class="stereo-zone-btn py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-white/5 border border-white/10 text-slate-300 hover:bg-white/10 cursor-pointer">
             Boat Helm Stereo
           </button>
@@ -2431,6 +2432,248 @@
         lastTime = performance.now();
         requestAnimationFrame(animate);
       };
+    })();
+  </script>
+</body>
+</html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#07111d">
+  <meta name="description" content="QUEBEC WORLD V6 — Operating Demo Portal (v6.0.0-demo1) & Founder Command Hub.">
+  <title>QUEBEC WORLD V6 | Home Hub</title>
+  <style>
+    :root {
+      --bg: #07111d;
+      --panel: #0d1d2c;
+      --panel2: #11263a;
+      --line: #23425a;
+      --gold: #e9bd69;
+      --cyan: #5bd5e8;
+      --text: #edf5fa;
+      --muted: #9db1c1;
+      --green: #62c69a;
+      --amber: #e6b75d;
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: radial-gradient(ellipse at 75% -10%, #18334b 0%, transparent 45%), var(--bg);
+      color: var(--text);
+      font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    a { color: inherit; text-decoration: none; }
+    .shell { max-width: 1200px; margin: auto; padding: 0 20px 48px; }
+    .topbar {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(7, 17, 29, 0.92);
+      border-bottom: 1px solid var(--line);
+      backdrop-filter: blur(12px);
+    }
+    .topinner {
+      max-width: 1200px; margin: auto; padding: 14px 20px;
+      display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .mark {
+      width: 40px; height: 40px; border: 1px solid #b98e4b; border-radius: 12px;
+      display: grid; place-items: center; color: var(--gold); font-weight: 900; font-size: 19px;
+      background: linear-gradient(145deg, #1c3347, #091521);
+    }
+    .brand b { display: block; letter-spacing: 0.09em; font-size: 14px; }
+    .brand small { display: block; color: var(--muted); font-size: 10px; letter-spacing: 0.16em; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      border: 1px solid var(--line); border-radius: 999px;
+      padding: 6px 12px; font-size: 11px; color: var(--muted); background: #0a1726;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); }
+    .dot.green { background: var(--green); box-shadow: 0 0 8px rgba(98, 198, 154, 0.6); }
+
+    .hero {
+      padding: 40px 0 28px;
+      display: grid; grid-template-columns: 1.25fr 0.75fr; gap: 24px; align-items: center;
+    }
+    .eyebrow { color: var(--cyan); font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; font-weight: 700; }
+    .hero h1 { font-size: clamp(30px, 5vw, 52px); line-height: 1.05; letter-spacing: -0.03em; margin: 12px 0; }
+    .hero h1 span { color: var(--gold); }
+    .lead { color: #b8c9d6; max-width: 620px; margin: 0 0 22px; }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      border-radius: 11px; padding: 11px 16px; font-weight: 700; font-size: 13px;
+      border: 1px solid var(--line); background: var(--panel2); color: var(--text);
+    }
+    .btn.primary {
+      background: linear-gradient(135deg, #e9bd69, #bd8c43);
+      color: #0e1720; border-color: var(--gold);
+    }
+    .btn:hover { filter: brightness(1.08); }
+
+    .status-card {
+      background: linear-gradient(155deg, #102338, #0b1927);
+      border: 1px solid var(--line); border-radius: var(--radius); padding: 20px;
+    }
+    .status-card h2 { font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold); margin: 0 0 12px; }
+    .stat-row {
+      display: flex; justify-content: space-between; padding: 8px 0;
+      border-bottom: 1px solid rgba(35, 66, 90, 0.6); font-size: 12px;
+    }
+    .stat-row:last-child { border-bottom: 0; }
+    .stat-row span { color: var(--muted); }
+
+    .section-title {
+      margin: 28px 0 14px; font-size: 11px; letter-spacing: 0.18em;
+      text-transform: uppercase; color: var(--muted);
+    }
+    .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .card {
+      background: linear-gradient(160deg, #102338, #0b1927);
+      border: 1px solid var(--line); border-radius: var(--radius); padding: 19px;
+      display: flex; flex-direction: column; gap: 10px; transition: transform 0.16s ease, border-color 0.16s ease;
+    }
+    .card:hover { transform: translateY(-2px); border-color: #487394; }
+    .card .meta { font-size: 10px; color: var(--cyan); letter-spacing: 0.14em; text-transform: uppercase; font-weight: 700; }
+    .card h3 { margin: 0; font-size: 16px; }
+    .card p { margin: 0; color: var(--muted); font-size: 13px; }
+    .card .link { margin-top: auto; padding-top: 8px; color: var(--gold); font-size: 12px; font-weight: 700; }
+
+    .guardrail {
+      margin-top: 26px; border-left: 4px solid var(--gold);
+      background: rgba(16, 35, 56, 0.8); border-radius: 8px;
+      padding: 13px 16px; font-size: 12px; color: #d8e5f0;
+    }
+    footer {
+      margin-top: 36px; padding-top: 18px; border-top: 1px solid var(--line);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+      font-size: 11px; color: var(--muted);
+    }
+    @media (max-width: 860px) {
+      .hero { grid-template-columns: 1fr; }
+      .grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topinner">
+      <a class="brand" href="./index.html">
+        <div class="mark">Q</div>
+        <div>
+          <b>QUEBEC WORLD V6</b>
+          <small>ENTITY K2026244798 • OPERATING DEMO HUB</small>
+        </div>
+      </a>
+      <div class="pill">
+        <span class="dot" id="gwDot"></span>
+        <span id="gwText">Standalone GitHub Pages Mode</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="hero">
+      <div>
+        <div class="eyebrow">RELEASE BUILD • v6.0.0-demo1</div>
+        <h1>Build. Explore.<br><span>Command V6.</span></h1>
+        <p class="lead">
+          Central browser entry point for Quebec World V6 — Three.js 3D districts, autonomous NPC operations,
+          and the Founder Mobile OS command console.
+        </p>
+        <div class="actions">
+          <a class="btn primary" href="./world-3d.html">Launch 3D World</a>
+          <a class="btn" href="./founder-mobile.html">Founder Mobile OS</a>
+          <a class="btn" href="./unified-world.html">Unified Prototype</a>
+        </div>
+      </div>
+
+      <aside class="status-card">
+        <h2>System Telemetry &amp; Scope</h2>
+        <div class="stat-row"><span>Release Track</span><b>v6.0.0-demo1</b></div>
+        <div class="stat-row"><span>Settlement Mode</span><b>NON-SETTLEMENT DEMO</b></div>
+        <div class="stat-row"><span>NPC Crew Allocation</span><b>40 Active / 20 Depts</b></div>
+        <div class="stat-row"><span>Local Gateway</span><b id="gwPort">127.0.0.1:8787 (Optional)</b></div>
+      </aside>
+    </section>
+
+    <div class="section-title">Core Platform Modules</div>
+    <section class="grid">
+      <a class="card" href="./world-3d.html">
+        <span class="meta">01 / 3D ENVIRONMENT</span>
+        <h3>Jozi &amp; Archipelago 3D World</h3>
+        <p>Interactive Three.js WebGL world with Jozi districts, cutaway building interiors, vehicles, and mobile joystick controls.</p>
+        <span class="link">Open world-3d.html →</span>
+      </a>
+
+      <a class="card" href="./founder-mobile.html">
+        <span class="meta">02 / EXECUTIVE CONSOLE</span>
+        <h3>Founder Mobile OS</h3>
+        <p>Mobile-first oversight console for 4-bay 3D radar, 40-NPC crew reallocation, governance registers, and audit logs.</p>
+        <span class="link">Open founder-mobile.html →</span>
+      </a>
+
+      <a class="card" href="./quebec-world-v6-founder-mobile-all-pages.html">
+        <span class="meta">03 / MULTI-PAGE SUITE</span>
+        <h3>Founder All-Pages Console</h3>
+        <p>Complete multi-view command center uniting world telemetry, Quebec Bank V6 demo ledgers, and R&amp;D tracks.</p>
+        <span class="link">Open all-pages console →</span>
+      </a>
+
+      <a class="card" href="./unified-world.html">
+        <span class="meta">04 / UNIFIED BUILD</span>
+        <h3>Unified World Sandbox</h3>
+        <p>Consolidated terrain, 64x40 sector grid, maritime zones, and multi-transport fleet simulation.</p>
+        <span class="link">Open unified-world.html →</span>
+      </a>
+
+      <a class="card" href="./quebec-supercomputer-despatch-dashboard.html">
+        <span class="meta">05 / TELEMETRY WALL</span>
+        <h3>Supercomputer Despatch</h3>
+        <p>12-camera monitoring grid and live Server-Sent Events stream linked to local gateway port 8787.</p>
+        <span class="link">Open despatch dashboard →</span>
+      </a>
+
+      <a class="card" href="./LAUNCH_COMMUNICATION_PLAN.md">
+        <span class="meta">06 / GOVERNANCE</span>
+        <h3>Operating Demo Scope</h3>
+        <p>Release gate documentation confirming demo boundaries, manual commit workflow, and Entity K2026244798 separation.</p>
+        <span class="link">View release scope →</span>
+      </a>
+    </section>
+
+    <div class="guardrail">
+      <strong>DEMO GUARDRAIL ACTIVE:</strong> <code>DISABLED_NON_SETTLEMENT: true</code> • <code>SETTLEMENT_REMOVED: true</code>.
+      Internal QbC units and telemetry inside this portal are strictly for sandboxed simulation and operating-demo testing.
+    </div>
+
+    <footer>
+      <span>QUEBEC WORLD V6 • v6.0.0-demo1</span>
+      <span>Manual Repository Control • Entity K2026244798</span>
+    </footer>
+  </main>
+
+  <script>
+    (async function probeGateway() {
+      const dot = document.getElementById('gwDot');
+      const text = document.getElementById('gwText');
+      const port = document.getElementById('gwPort');
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 1200);
+        const res = await fetch('http://127.0.0.1:8787/api/v1/world/health', { signal: controller.signal });
+        clearTimeout(timer);
+        if (res.ok) {
+          dot.classList.add('green');
+          text.textContent = 'Gateway Online (127.0.0.1:8787)';
+          port.textContent = 'Connected (v034.1)';
+        }
+      } catch (_) {
+        // Offline / GitHub Pages static fallback remains active
+      }
     })();
   </script>
 </body>
