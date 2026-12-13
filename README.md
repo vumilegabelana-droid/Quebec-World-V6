@@ -7497,4 +7497,248 @@ console.log(JSON.stringify(summary, null, 2));
   </script>
 </body>
 </html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>QUEBEC WORLD V6 | Multi-Provider Sign-In &amp; Progress Sync (v6.0.0-demo1)</title>
+  <style>
+    :root {
+      --bg: #07111d;
+      --panel: #0d1d2c;
+      --line: #23425a;
+      --gold: #e9bd69;
+      --cyan: #5bd5e8;
+      --green: #62c69a;
+      --amber: #f5b956;
+      --text: #edf5fa;
+      --muted: #9db1c1;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(ellipse at 80% -10%, #17334b 0%, transparent 48%), var(--bg);
+      color: var(--text);
+      font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding: 18px;
+    }
+    .wrap { max-width: 980px; margin: auto; }
+    .panel {
+      background: linear-gradient(160deg, #102338, #0b1927);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+    .top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    h1 { margin: 0; font-size: 18px; color: var(--gold); }
+    p { margin: 6px 0 12px; color: var(--muted); }
+    .pill {
+      font-family: ui-monospace, monospace;
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: #081421;
+      color: var(--green);
+    }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 12px; }
+    .box {
+      background: #081421;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .box h2 { margin: 0 0 6px; font-size: 14px; color: var(--cyan); }
+    label { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-top: 8px; }
+    input, select {
+      width: 100%;
+      margin-top: 4px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--line);
+      background: #050c14;
+      color: var(--text);
+      font-family: ui-monospace, monospace;
+      font-size: 12px;
+    }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    button, a.btn {
+      text-decoration: none;
+      padding: 8px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: #11263a;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    button.primary { background: var(--gold); border-color: var(--gold); color: #07111d; }
+    button.cyan { background: rgba(91, 213, 232, 0.16); border-color: var(--cyan); color: #d6f7fd; }
+    .meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-top: 12px; }
+    .kv { background: #081421; border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+    .kv small { display: block; font-size: 10px; text-transform: uppercase; color: var(--muted); }
+    .kv strong { display: block; margin-top: 2px; font-family: ui-monospace, monospace; font-size: 12px; color: var(--gold); word-break: break-all; }
+    pre {
+      background: #050c14;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 12px;
+      color: var(--green);
+      overflow-x: auto;
+      margin: 10px 0 0;
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <section class="panel">
+      <div class="top">
+        <h1>Quebec World V6 • Multi-Provider Sign-In &amp; Progress Keying</h1>
+        <span class="pill" id="guardPill">operating_demo: true · NON-SETTLEMENT</span>
+      </div>
+      <p>Map Guest/QR sessions, Passkeys, OIDC providers (Facebook, Google, Apple), Email, and TV/Console Device Codes to one canonical <code>playerId</code> with offline fallback and automatic guest progress merge.</p>
+
+      <div class="meta">
+        <div class="kv"><small>Active Canonical ID</small><strong id="idVal">guest:default</strong></div>
+        <div class="kv"><small>Active Provider</small><strong id="provVal">guest</strong></div>
+        <div class="kv"><small>Linked Providers</small><strong id="linksVal">guest</strong></div>
+        <div class="kv"><small>Audit Head (FNV-1a)</small><strong id="auditVal">811c9dc5</strong></div>
+      </div>
+
+      <div class="actions">
+        <a class="btn" href="./index.html">Portal</a>
+        <a class="btn" href="./world-3d.html">3D Scene</a>
+        <a class="btn" href="./master-qr.html">Master QR</a>
+        <a class="btn" href="./founder-mobile.html">Telemetry Console</a>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="grid">
+        <div class="box">
+          <h2>1. OIDC Social Sign-In (Facebook / Google / Apple)</h2>
+          <label for="oidcIssuer">Provider</label>
+          <select id="oidcIssuer">
+            <option value="facebook">Facebook (OIDC)</option>
+            <option value="google">Google (OIDC)</option>
+            <option value="apple">Apple (OIDC)</option>
+          </select>
+          <label for="oidcSub">Provider Subject / Account ID</label>
+          <input id="oidcSub" type="text" value="fb_demo_subject_01" />
+          <div class="actions">
+            <button class="primary" id="oidcBtn" type="button">Sign In &amp; Merge Guest</button>
+          </div>
+        </div>
+
+        <div class="box">
+          <h2>2. Email Registration / Lookup</h2>
+          <label for="emailInput">Email Address (Normalized &amp; Digested)</label>
+          <input id="emailInput" type="email" placeholder="player@example.org" value="player@example.org" />
+          <div class="actions">
+            <button class="cyan" id="emailBtn" type="button">Continue with Email</button>
+          </div>
+        </div>
+
+        <div class="box">
+          <h2>3. Passkey (WebAuthn) &amp; TV/Console Pairing</h2>
+          <label for="passkeyInput">Passkey Credential ID</label>
+          <input id="passkeyInput" type="text" value="pk_webauthn_demo_01" />
+          <label for="pairInput">Smart TV / Console Pairing Code</label>
+          <input id="pairInput" type="text" value="TV-JOZI-88" />
+          <div class="actions">
+            <button id="passkeyBtn" type="button">Sign In Passkey</button>
+            <button id="pairBtn" type="button">Pair TV / Console</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="primary" id="saveSampleBtn" type="button">Save Sample Scene Checkpoint</button>
+        <button id="reloadEnvBtn" type="button">Load Active Progress Envelope</button>
+      </div>
+
+      <pre id="outBox">Ready.</pre>
+    </section>
+  </main>
+
+  <script type="module">
+    import { createGatewayClient } from './src/gateway-client.mjs';
+
+    const client = createGatewayClient();
+    const idVal = document.getElementById('idVal');
+    const provVal = document.getElementById('provVal');
+    const linksVal = document.getElementById('linksVal');
+    const auditVal = document.getElementById('auditVal');
+    const outBox = document.getElementById('outBox');
+
+    function refreshHeader() {
+      const id = client.getIdentity();
+      idVal.textContent = id.canonicalId;
+      provVal.textContent = id.provider;
+      linksVal.textContent = (id.linkedProviders || [id.provider]).join(', ');
+      auditVal.textContent = client.getAuditHead();
+    }
+
+    function show(label, payload) {
+      refreshHeader();
+      outBox.textContent = JSON.stringify({ event: label, auditHead: client.getAuditHead(), payload }, null, 2);
+    }
+
+    document.getElementById('oidcBtn').addEventListener('click', async () => {
+      const res = await client.signInWithProvider({
+        oidcIssuer: document.getElementById('oidcIssuer').value,
+        oidcSubject: document.getElementById('oidcSub').value
+      });
+      show('OIDC_SIGN_IN', res);
+    });
+
+    document.getElementById('emailBtn').addEventListener('click', async () => {
+      const res = await client.signInWithProvider({
+        email: document.getElementById('emailInput').value
+      });
+      show('EMAIL_SIGN_IN', res);
+    });
+
+    document.getElementById('passkeyBtn').addEventListener('click', async () => {
+      const res = await client.signInWithProvider({
+        passkeyCredentialId: document.getElementById('passkeyInput').value
+      });
+      show('PASSKEY_SIGN_IN', res);
+    });
+
+    document.getElementById('pairBtn').addEventListener('click', async () => {
+      const res = await client.signInWithProvider({
+        devicePairCode: document.getElementById('pairInput').value,
+        device: 'tv'
+      });
+      show('DEVICE_PAIR_SIGN_IN', res);
+    });
+
+    document.getElementById('saveSampleBtn').addEventListener('click', async () => {
+      const current = client.loadProgress();
+      const prevSteps = Number(current.sceneState?.steps || 0);
+      const prevCredits = Number(current.sceneState?.demoCredits || 0);
+      const res = await client.saveProgress({
+        x: Number((Number(current.sceneState?.x || 0) + 1.5).toFixed(1)),
+        z: Number((Number(current.sceneState?.z || 0) - 0.5).toFixed(1)),
+        steps: prevSteps + 12,
+        demoCredits: prevCredits + 50
+      });
+      show('PROGRESS_SAVED', res);
+    });
+
+    document.getElementById('reloadEnvBtn').addEventListener('click', () => {
+      const env = client.loadProgress();
+      show('PROGRESS_LOADED', env);
+    });
+
+    refreshHeader();
+    show('ACTIVE_SESSION_INIT', { identity: client.getIdentity(), progress: client.loadProgress() });
+  </script>
+</body>
+</html>
 
