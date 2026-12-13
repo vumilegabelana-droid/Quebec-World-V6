@@ -14654,4 +14654,329 @@ Browser-based 3D open-world, research, assembly, and economic simulation hub for
   </script>
 </body>
 </html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Smart TV &amp; Multi-Transport Stereo — Quebec World V6</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background-color: #060b16;
+      color: #f8fafc;
+    }
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+    canvas:active { cursor: grabbing; }
+    .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.55);
+      border-radius: 9999px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 9999px;
+    }
+    input[type="range"] { accent-color: #38bdf8; }
+  </style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <!-- Top HUD -->
+  <div class="pointer-events-none fixed inset-x-0 top-0 z-20 flex flex-wrap items-center justify-between gap-2 p-3">
+    <div class="pointer-events-auto flex flex-wrap items-center gap-2 rounded-xl border border-slate-700/80 bg-slate-950/85 px-3.5 py-2 backdrop-blur-md">
+      <a href="./index.html" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-semibold text-sky-300 hover:bg-slate-800">
+        ← #home
+      </a>
+      <div>
+        <div class="text-sm font-bold tracking-tight text-white">3D Smart TV &amp; Multi-Transport Stereo</div>
+        <div class="text-[11px] text-slate-400">
+          Entity K2026244798 • v6.0.0-demo1 • operating_demo: true • DISABLED_NON_SETTLEMENT: true
+        </div>
+      </div>
+    </div>
+
+    <div class="pointer-events-auto flex items-center gap-2 rounded-xl border border-slate-700/80 bg-slate-950/85 px-3.5 py-2 text-xs backdrop-blur-md">
+      <span class="inline-block h-2 w-2 rounded-full bg-emerald-400"></span>
+      <span id="statusText" class="font-medium text-slate-200">Active Zone: Smart TV Lounge</span>
+      <span id="sastClock" class="ml-2 font-mono text-slate-400">SAST --:--:--</span>
+    </div>
+  </div>
+
+  <!-- Bottom / Side Control Dock -->
+  <div class="fixed bottom-3 left-3 right-3 z-20 mx-auto max-w-5xl rounded-2xl border border-slate-700/80 bg-slate-950/90 p-3.5 shadow-2xl backdrop-blur-md">
+    <div class="grid grid-cols-1 gap-3 md:grid-cols-3">
+      <!-- Zone & Stereo Mode -->
+      <div>
+        <div class="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Zone &amp; Stereo Hub</div>
+        <div class="flex flex-wrap gap-1.5" id="zoneButtons">
+          <button data-zone="Apartment Smart TV" class="zone-btn rounded-lg bg-sky-500 px-2.5 py-1.5 text-xs font-semibold text-slate-950">Smart TV Lounge</button>
+          <button data-zone="Transport Cabin" class="zone-btn rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-800">Transport Cabin</button>
+          <button data-zone="Walking Stereo" class="zone-btn rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-800">Walking Stereo</button>
+        </div>
+      </div>
+
+      <!-- Source & Volume -->
+      <div>
+        <div class="mb-1.5 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+          <span>Media Source</span>
+          <span id="volLabel" class="font-mono text-sky-300">Vol 68%</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <select id="sourceSelect" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-100">
+            <option value="Spatial Synth Stream (Demo)">Spatial Synth Stream (Demo)</option>
+            <option value="Jozi Night Pulse (Demo)">Jozi Night Pulse (Demo)</option>
+            <option value="Cabin Ambient Bus (Demo)">Cabin Ambient Bus (Demo)</option>
+            <option value="Smart TV Broadcast Feed (Demo)">Smart TV Broadcast Feed (Demo)</option>
+          </select>
+          <input id="volSlider" type="range" min="0" max="100" value="68" class="w-28" />
+        </div>
+      </div>
+
+      <!-- Transport & Camera -->
+      <div class="flex flex-wrap items-end justify-start gap-2 md:justify-end">
+        <button id="togglePlayBtn" class="rounded-lg bg-emerald-400 px-3 py-1.5 text-xs font-bold text-slate-950 hover:bg-emerald-300">
+          Pause Pulse
+        </button>
+        <button id="resetCamBtn" class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-800">
+          Reset View
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const container = document.getElementById("canvas-container");
+      const statusText = document.getElementById("statusText");
+      const sourceSelect = document.getElementById("sourceSelect");
+      const volSlider = document.getElementById("volSlider");
+      const volLabel = document.getElementById("volLabel");
+      const togglePlayBtn = document.getElementById("togglePlayBtn");
+      const resetCamBtn = document.getElementById("resetCamBtn");
+      const sastClock = document.getElementById("sastClock");
+
+      let activeZone = "Apartment Smart TV";
+      let playing = true;
+      let volume = 0.68;
+
+      function tickClock() {
+        const now = new Date();
+        sastClock.textContent = "SAST " + now.toLocaleTimeString("en-ZA", {
+          timeZone: "Africa/Johannesburg",
+          hour12: false
+        });
+      }
+      tickClock();
+      setInterval(tickClock, 1000);
+
+      // Three.js scene with 2D canvas fallback
+      let useWebGL = Boolean(window.THREE);
+      let scene, camera, renderer, tvScreenMat, bars = [], cabinGroup;
+      let yaw = 0.45, pitch = 0.35, radius = 9.5, dragging = false, lastX = 0, lastY = 0;
+
+      if (useWebGL) {
+        try {
+          scene = new THREE.Scene();
+          scene.background = new THREE.Color(0x060b16);
+
+          camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 100);
+          renderer = new THREE.WebGLRenderer({ antialias: true });
+          renderer.setSize(window.innerWidth, window.innerHeight);
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          container.appendChild(renderer.domElement);
+
+          const ambient = new THREE.AmbientLight(0x94a3b8, 0.9);
+          scene.add(ambient);
+
+          const keyLight = new THREE.DirectionalLight(0x38bdf8, 1.4);
+          keyLight.position.set(5, 8, 6);
+          scene.add(keyLight);
+
+          const floor = new THREE.Mesh(
+            new THREE.BoxGeometry(14, 0.25, 10),
+            new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.7 })
+          );
+          floor.position.y = -1.5;
+          scene.add(floor);
+
+          // Smart TV frame & emissive screen
+          const tvFrame = new THREE.Mesh(
+            new THREE.BoxGeometry(5.2, 2.9, 0.22),
+            new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.5, roughness: 0.3 })
+          );
+          tvFrame.position.set(0, 0.9, -2.6);
+          scene.add(tvFrame);
+
+          tvScreenMat = new THREE.MeshStandardMaterial({
+            color: 0x0ea5e9,
+            emissive: 0x0284c7,
+            emissiveIntensity: 0.55
+          });
+          const tvScreen = new THREE.Mesh(new THREE.PlaneGeometry(4.85, 2.55), tvScreenMat);
+          tvScreen.position.set(0, 0.9, -2.47);
+          scene.add(tvScreen);
+
+          // Multi-transport stereo cabin / speaker array
+          cabinGroup = new THREE.Group();
+          cabinGroup.position.set(0, -0.4, 1.4);
+          const cabinChassis = new THREE.Mesh(
+            new THREE.BoxGeometry(3.2, 1.2, 2.2),
+            new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45 })
+          );
+          cabinGroup.add(cabinChassis);
+
+          for (let i = 0; i < 12; i++) {
+            const bar = new THREE.Mesh(
+              new THREE.BoxGeometry(0.18, 1, 0.18),
+              new THREE.MeshStandardMaterial({
+                color: i % 2 === 0 ? 0x38bdf8 : 0x34d399,
+                emissive: i % 2 === 0 ? 0x0369a1 : 0x059669,
+                emissiveIntensity: 0.4
+              })
+            );
+            bar.position.set(-1.1 + i * 0.2, 0.85, 0);
+            cabinGroup.add(bar);
+            bars.push(bar);
+          }
+          scene.add(cabinGroup);
+
+          const el = renderer.domElement;
+          el.addEventListener("pointerdown", (e) => {
+            dragging = true;
+            lastX = e.clientX;
+            lastY = e.clientY;
+          });
+          window.addEventListener("pointermove", (e) => {
+            if (!dragging) return;
+            yaw -= (e.clientX - lastX) * 0.006;
+            pitch = Math.max(0.1, Math.min(1.2, pitch + (e.clientY - lastY) * 0.006));
+            lastX = e.clientX;
+            lastY = e.clientY;
+          });
+          window.addEventListener("pointerup", () => { dragging = false; });
+          window.addEventListener("resize", () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+          });
+        } catch {
+          useWebGL = false;
+        }
+      }
+
+      let fallbackCanvas, fallbackCtx;
+      if (!useWebGL) {
+        container.innerHTML = "";
+        fallbackCanvas = document.createElement("canvas");
+        fallbackCanvas.width = window.innerWidth;
+        fallbackCanvas.height = window.innerHeight;
+        container.appendChild(fallbackCanvas);
+        fallbackCtx = fallbackCanvas.getContext("2d");
+        window.addEventListener("resize", () => {
+          fallbackCanvas.width = window.innerWidth;
+          fallbackCanvas.height = window.innerHeight;
+        });
+      }
+
+      function updateStatus() {
+        statusText.textContent =
+          `${activeZone} • ${sourceSelect.value} • ${playing ? "Playing" : "Paused"}`;
+      }
+
+      document.querySelectorAll(".zone-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeZone = btn.dataset.zone;
+          document.querySelectorAll(".zone-btn").forEach((b) => {
+            b.className = "zone-btn rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-800";
+          });
+          btn.className = "zone-btn rounded-lg bg-sky-500 px-2.5 py-1.5 text-xs font-semibold text-slate-950";
+          if (activeZone === "Transport Cabin") { yaw = 0.85; pitch = 0.45; radius = 7.2; }
+          else if (activeZone === "Walking Stereo") { yaw = -0.55; pitch = 0.32; radius = 8.0; }
+          else { yaw = 0.45; pitch = 0.35; radius = 9.5; }
+          updateStatus();
+        });
+      });
+
+      sourceSelect.addEventListener("change", updateStatus);
+      volSlider.addEventListener("input", () => {
+        volume = Number(volSlider.value) / 100;
+        volLabel.textContent = `Vol ${volSlider.value}%`;
+      });
+      togglePlayBtn.addEventListener("click", () => {
+        playing = !playing;
+        togglePlayBtn.textContent = playing ? "Pause Pulse" : "Resume Pulse";
+        updateStatus();
+      });
+      resetCamBtn.addEventListener("click", () => {
+        yaw = 0.45; pitch = 0.35; radius = 9.5;
+      });
+
+      updateStatus();
+
+      let t = 0;
+      function animate() {
+        requestAnimationFrame(animate);
+        if (playing) t += 0.04 + volume * 0.03;
+
+        if (useWebGL && renderer && scene && camera) {
+          camera.position.set(
+            radius * Math.sin(yaw) * Math.cos(pitch),
+            radius * Math.sin(pitch) + 1.0,
+            radius * Math.cos(yaw) * Math.cos(pitch)
+          );
+          camera.lookAt(0, 0.4, -0.5);
+
+          if (tvScreenMat) {
+            tvScreenMat.emissiveIntensity = playing ? (0.35 + Math.abs(Math.sin(t)) * volume * 0.9) : 0.2;
+          }
+          bars.forEach((bar, idx) => {
+            const amp = playing ? (0.25 + Math.abs(Math.sin(t + idx * 0.45)) * volume * 1.4) : 0.15;
+            bar.scale.y = amp;
+            bar.position.y = -0.35 + amp * 0.5;
+          });
+          renderer.render(scene, camera);
+        } else if (fallbackCtx) {
+          const w = fallbackCanvas.width;
+          const h = fallbackCanvas.height;
+          fallbackCtx.fillStyle = "#060b16";
+          fallbackCtx.fillRect(0, 0, w, h);
+          fallbackCtx.fillStyle = "#38bdf8";
+          fallbackCtx.font = "600 16px sans-serif";
+          fallbackCtx.fillText(`${activeZone} — ${sourceSelect.value}`, 24, 96);
+
+          const count = 16;
+          for (let i = 0; i < count; i++) {
+            const val = playing ? (0.2 + Math.abs(Math.sin(t + i * 0.4)) * volume) : 0.15;
+            const bh = Math.max(12, val * 140);
+            fallbackCtx.fillStyle = i % 2 === 0 ? "#38bdf8" : "#34d399";
+            fallbackCtx.fillRect(24 + i * 24, h * 0.55 - bh / 2, 14, bh);
+          }
+        }
+      }
+      animate();
+    })();
+  </script>
+</body>
+</html>
 
