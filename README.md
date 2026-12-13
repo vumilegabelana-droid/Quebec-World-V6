@@ -20146,3 +20146,947 @@ Please note that Quebec World V6 release v6.0.0-demo1 is now verified and tagged
         <p class="mt-1 text-xs text-slate-400">Floating river containment boom &amp; hydraulic flow telemetry node preventing inland debris drift.</p>
         <div class="mt-3 rounded-lg border border-slate-800 bg-slate-900/75 p-2.5 font-mono text-xs text-slate-200">
           Flow Velocity: <span id="riverFlow" class="text-emerald-300">1.85 m/
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D District Viewport — Quebec World V6 (Entity K2026244798)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+  <style>
+    /* Custom styling & responsive viewport rules for the 3D district simulator */
+    * {
+      box-sizing: border-box;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #050a14;
+      color: #f8fafc;
+      overflow-x: hidden;
+    }
+    #viewportHost {
+      position: relative;
+      width: 100%;
+      height: 460px;
+      min-height: 360px;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid #1e3358;
+      background: radial-gradient(circle at 50% 25%, #102342 0%, #060d1c 75%);
+      touch-action: none;
+    }
+    @media (min-width: 768px) {
+      #viewportHost {
+        height: 540px;
+      }
+    }
+    #viewportHost canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .sim-banner {
+      background: linear-gradient(90deg, rgba(245, 158, 11, 0.16), rgba(56, 189, 248, 0.14));
+      border: 1px solid rgba(251, 191, 36, 0.45);
+    }
+    .active-pill {
+      background-color: #38bdf8 !important;
+      color: #04101d !important;
+      border-color: #38bdf8 !important;
+      font-weight: 700 !important;
+    }
+    .preset-active {
+      background-color: #34d399 !important;
+      color: #03170f !important;
+      border-color: #34d399 !important;
+      font-weight: 700 !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-[#050a14] text-slate-100 antialiased">
+  <div class="mx-auto max-w-7xl px-3 py-3 sm:px-5 sm:py-5 space-y-4">
+
+    <!-- Top Non-Settlement Simulation Guardrail Banner -->
+    <div class="sim-banner rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div class="flex flex-wrap items-center gap-2 font-mono">
+        <span class="inline-block h-2 w-2 rounded-full bg-emerald-400"></span>
+        <span class="font-bold text-amber-300">operating_demo: true</span>
+        <span class="text-slate-400">|</span>
+        <span class="font-bold text-amber-300">DISABLED_NON_SETTLEMENT: true</span>
+        <span class="text-slate-400">|</span>
+        <span class="text-sky-300">Release v6.0.0-demo1</span>
+      </div>
+      <div class="text-slate-300">
+        Non-settlement 3D simulation only — QbC / ZAR / USD figures are simulated demo previews.
+      </div>
+    </div>
+
+    <!-- Header, Governance & Route Navigation -->
+    <header class="rounded-2xl border border-slate-800 bg-slate-950/90 p-4 shadow-lg space-y-3">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <div class="flex flex-wrap items-center gap-2 mb-1">
+            <span class="rounded-full border border-sky-500/40 bg-sky-500/15 px-2.5 py-0.5 font-mono text-xs font-semibold text-sky-300">
+              Entity K2026244798
+            </span>
+            <span class="rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 font-mono text-xs font-semibold text-emerald-300">
+              Three.js r0.170.0
+            </span>
+            <span class="rounded-full border border-slate-700 bg-slate-900 px-2.5 py-0.5 font-mono text-xs text-slate-300">
+              Audit Chain: 811c9dc5
+            </span>
+          </div>
+          <h1 class="text-lg sm:text-2xl font-extrabold tracking-tight text-white">
+            Quebec World V6 — 3D District Viewport
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-400 mt-0.5">
+            Interactive 3D architectural, corridor, harbor, and island-grid simulator for learners, educators, and stakeholders.
+          </p>
+        </div>
+
+        <!-- SAST Clock & Gateway Heartbeat Status -->
+        <div class="rounded-xl border border-slate-800 bg-slate-900/90 px-3.5 py-2.5 text-right min-w-[215px]">
+          <div id="sastClock" class="font-mono text-xs sm:text-sm font-bold text-emerald-300">SAST --:--:--</div>
+          <div id="gatewayBadge" class="mt-1 font-mono text-[11px] text-amber-300">
+            Gateway (127.0.0.1:8787): Checking...
+          </div>
+          <button
+            id="checkGatewayBtn"
+            type="button"
+            class="mt-1.5 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] font-semibold text-sky-300 hover:bg-slate-700 cursor-pointer"
+          >
+            Ping Gateway Now
+          </button>
+        </div>
+      </div>
+
+      <!-- Required Navigation Links -->
+      <nav aria-label="Quebec World V6 Routes" class="flex flex-wrap gap-2 pt-2 border-t border-slate-800/80">
+        <a href="./index.html#home" class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-200 hover:border-sky-400 hover:text-sky-300">
+          ./index.html#home
+        </a>
+        <a href="./index.html#founder" class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-200 hover:border-sky-400 hover:text-sky-300">
+          ./index.html#founder
+        </a>
+        <a href="./districts-atlas.html" class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-200 hover:border-sky-400 hover:text-sky-300">
+          ./districts-atlas.html
+        </a>
+        <a href="./vehicle-test-bed.html" class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-200 hover:border-sky-400 hover:text-sky-300">
+          ./vehicle-test-bed.html
+        </a>
+        <a href="./quebec-bank-demo.html" class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-200 hover:border-sky-400 hover:text-sky-300">
+          ./quebec-bank-demo.html
+        </a>
+      </nav>
+
+      <!-- Clear Governance & Role Delegation Notice -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5 rounded-xl border border-sky-900/60 bg-slate-900/70 p-3 text-xs">
+        <div>
+          <span class="font-bold text-sky-300">CEO Scope:</span>
+          <span class="text-slate-300"> System architecture &amp; 3D world/viewport development only.</span>
+        </div>
+        <div>
+          <span class="font-bold text-emerald-300">Commercial, Licensing &amp; Tax:</span>
+          <span class="text-slate-300"> Delegated to <span class="font-mono text-white">junior.gcaba@gmail.com</span>.</span>
+        </div>
+        <div>
+          <span class="font-bold text-amber-300">Shareholder Disclosures:</span>
+          <span class="text-slate-300"> Routed to <span class="font-mono text-white">junior.gcaba@gmail.com</span> &amp; <span class="font-mono text-white">skyndaba1212@gmail.com</span>.</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- District Selector & Camera Presets Bar -->
+    <section class="rounded-2xl border border-slate-800 bg-slate-950/90 p-4 space-y-3">
+      <div>
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">
+            Select Active 3D District / Sector
+          </h2>
+          <span id="activeDistrictMeta" class="font-mono text-xs text-sky-300"></span>
+        </div>
+        <div id="districtButtons" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-800/80">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-400 mr-1">Camera Preset:</span>
+          <button type="button" data-preset="overview" class="cam-preset-btn preset-active rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-200 hover:border-emerald-400 cursor-pointer">
+            Overview
+          </button>
+          <button type="button" data-preset="corridor" class="cam-preset-btn rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-200 hover:border-emerald-400 cursor-pointer">
+            Street Corridor
+          </button>
+          <button type="button" data-preset="harbor" class="cam-preset-btn rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-200 hover:border-emerald-400 cursor-pointer">
+            Harbor/Skyline
+          </button>
+          <button type="button" data-preset="orbit" class="cam-preset-btn rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-200 hover:border-emerald-400 cursor-pointer">
+            Orbit
+          </button>
+        </div>
+
+        <div class="text-[11px] text-slate-400">
+          Tip: Click or tap any 3D structure/node in the scene to inspect non-settlement demo metrics. Drag or swipe to rotate.
+        </div>
+      </div>
+    </section>
+
+    <!-- Main 3D Viewport + Inspector & Audit Workspace -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+      <!-- 3D Three.js Canvas Container -->
+      <section class="lg:col-span-8 rounded-2xl border border-slate-800 bg-slate-950/90 p-3 sm:p-4 space-y-3">
+        <div id="viewportHost" aria-label="Three.js 3D District Viewport"></div>
+        <div id="webglFallback" class="hidden rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-xs text-amber-200">
+          WebGL could not initialize in this browser context. District selection, inspector cards, and audit logging remain active below.
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+          <span id="districtSummaryText"></span>
+          <span class="font-mono text-[11px] text-emerald-300">NON-SETTLEMENT DEMO MODE</span>
+        </div>
+      </section>
+
+      <!-- Right Column: Selected Building/Node Inspector + 811c9dc5 Audit Log -->
+      <aside class="lg:col-span-4 space-y-4">
+
+        <!-- Selected Building / Node Inspector -->
+        <section class="rounded-2xl border border-slate-800 bg-slate-950/90 p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-sm font-bold text-white">Selected Building / Node Inspector</h2>
+            <span class="rounded-md border border-amber-400/40 bg-amber-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-300">
+              DEMO PREVIEW
+            </span>
+          </div>
+
+          <div id="nodeInspectorCard" class="rounded-xl border border-slate-800 bg-slate-900/85 p-3 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div id="inspNodeCode" class="font-mono text-xs font-bold text-sky-300">NODE-01</div>
+                <h3 id="inspNodeName" class="text-base font-bold text-white">Loading Node...</h3>
+              </div>
+              <span id="inspNodeRole" class="rounded-md bg-slate-800 px-2 py-1 text-[11px] font-semibold text-emerald-300">
+                Sector Hub
+              </span>
+            </div>
+            <p id="inspNodeDesc" class="text-xs text-slate-300"></p>
+
+            <!-- Simulated Non-Settlement QbC / ZAR / USD Tags -->
+            <div class="grid grid-cols-3 gap-2 pt-1 font-mono">
+              <div class="rounded-lg border border-slate-800 bg-slate-950/80 p-2">
+                <div class="text-[10px] text-slate-400">DEMO QbC</div>
+                <div id="inspQbc" class="text-xs font-bold text-sky-300">0 QbC</div>
+              </div>
+              <div class="rounded-lg border border-slate-800 bg-slate-950/80 p-2">
+                <div class="text-[10px] text-slate-400">DEMO ZAR</div>
+                <div id="inspZar" class="text-xs font-bold text-emerald-300">R 0</div>
+              </div>
+              <div class="rounded-lg border border-slate-800 bg-slate-950/80 p-2">
+                <div class="text-[10px] text-slate-400">DEMO USD</div>
+                <div id="inspUsd" class="text-xs font-bold text-amber-300">$0</div>
+              </div>
+            </div>
+
+            <div class="rounded-lg border border-amber-500/25 bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-200">
+              Simulated non-settlement preview tag (DISABLED_NON_SETTLEMENT: true). Not a financial balance or live settlement.
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <button
+              id="focusSelectedBtn"
+              type="button"
+              class="flex-1 rounded-lg bg-sky-500 px-3 py-2 text-xs font-bold text-slate-950 hover:bg-sky-400 cursor-pointer"
+            >
+              Focus &amp; Log Node
+            </button>
+            <button
+              id="cycleNodeBtn"
+              type="button"
+              class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-800 cursor-pointer"
+            >
+              Next Node
+            </button>
+          </div>
+          <div id="actionStatusMsg" class="font-mono text-[11px] text-emerald-300 min-h-[16px]"></div>
+        </section>
+
+        <!-- PII-Scrubbed 811c9dc5 Audit Log -->
+        <section class="rounded-2xl border border-slate-800 bg-slate-950/90 p-4 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-white">Audit Log (<span class="font-mono text-sky-300">811c9dc5</span>)</h2>
+              <p class="text-[11px] text-slate-400">PII-scrubbed &bull; Synced via localStorage &amp; BroadcastChannel</p>
+            </div>
+            <button
+              id="clearLocalAuditBtn"
+              type="button"
+              class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-slate-300 hover:bg-slate-800 cursor-pointer"
+            >
+              Reset Log
+            </button>
+          </div>
+
+          <div id="auditLogList" class="max-h-60 overflow-y-auto space-y-1.5 pr-1 font-mono text-[11px]"></div>
+        </section>
+      </aside>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+    const STORAGE_KEY = "qw_v6_3d_viewport_state_v1";
+    const CHANNEL_NAME = "qw_v6_viewport_sync";
+    const GATEWAY_URL = "http://127.0.0.1:8787/health";
+    const AUDIT_PREFIX = "811c9dc5";
+
+    const DISTRICTS = [
+      {
+        id: "jhb-cbd",
+        label: "Johannesburg CBD",
+        zoneType: "urban",
+        summary: "High-density civic & transit simulation corridor with tower cores, rail avenues, and microgrid substations.",
+        themeColor: 0x38bdf8,
+        groundColor: 0x101c30,
+        nodes: [
+          { code: "JHB-T01", name: "Civic Spire & Transit Tower", role: "Civic Core", x: -6, z: -4, w: 3.2, h: 7.5, d: 3.2, color: 0x38bdf8, qbc: 4200, zar: 60900, usd: 3276, desc: "Simulated municipal telemetry tower & rail interchange hub." },
+          { code: "JHB-T02", name: "Metro Rail Arcade Block", role: "Transit Node", x: 5, z: -3, w: 3.8, h: 5.2, d: 3.0, color: 0x34d399, qbc: 2950, zar: 42775, usd: 2301, desc: "Simulated urban rail concourse & passenger flow testbed." },
+          { code: "JHB-T03", name: "Battery 29 Substation", role: "Microgrid Node", x: -4, z: 5, w: 3.0, h: 3.4, d: 3.0, color: 0xfbbf24, qbc: 3600, zar: 52200, usd: 2808, desc: "Simulated local grid stabilization & storage bank (QW-V6-RD15)." },
+          { code: "JHB-T04", name: "TVET Simulation Atrium", role: "Learner Lab", x: 6, z: 5, w: 3.4, h: 4.4, d: 3.2, color: 0xa78bfa, qbc: 1850, zar: 26825, usd: 1443, desc: "Simulated academic & engineering study module (QW-V6-RD19)." }
+        ]
+      },
+      {
+        id: "sandton-hub",
+        label: "Sandton Commercial Hub",
+        zoneType: "urban",
+        summary: "Commercial innovation district with glass-toned towers, expressway loop, and sandbox partner pavilions.",
+        themeColor: 0x60a5fa,
+        groundColor: 0x0f1e36,
+        nodes: [
+          { code: "SND-C01", name: "Sandton Nexus Plaza", role: "Commercial Sim", x: -5, z: -5, w: 3.6, h: 8.8, d: 3.6, color: 0x38bdf8, qbc: 6400, zar: 92800, usd: 4992, desc: "Simulated commercial & partner sandbox tower (non-settlement)." },
+          { code: "SND-C02", name: "Expressway Skybridge", role: "Corridor Link", x: 5, z: -4, w: 4.2, h: 4.8, d: 2.8, color: 0x34d399, qbc: 3900, zar: 56550, usd: 3042, desc: "Simulated high-speed commuter & freight artery model." },
+          { code: "SND-C03", name: "Licensing & Policy Pavilion", role: "BizDev Sim", x: -4, z: 5, w: 3.2, h: 4.0, d: 3.2, color: 0xfbbf24, qbc: 2750, zar: 39875, usd: 2145, desc: "Simulated commercial licensing workspace (junior.gcaba@gmail.com)." },
+          { code: "SND-C04", name: "Orbital Relay Dish Deck", role: "Comms Node", x: 6, z: 4, w: 3.0, h: 6.2, d: 3.0, color: 0x818cf8, qbc: 4500, zar: 65250, usd: 3510, desc: "Simulated low-latency telemetry & relay tower (QW-V6-RD18)." }
+        ]
+      },
+      {
+        id: "glendale-ind",
+        label: "Glendale Industrial & Logistics",
+        zoneType: "industrial",
+        summary: "Megafactory assembly bays, Smart Farm greenhouses, and 4-vehicle test tracks in non-settlement demo mode.",
+        themeColor: 0xf59e0b,
+        groundColor: 0x161b29,
+        nodes: [
+          { code: "GLN-M01", name: "Megafactory Assembly Hall A", role: "Assembly Bay", x: -6, z: -4, w: 4.8, h: 4.6, d: 4.0, color: 0xfbbf24, qbc: 7800, zar: 113100, usd: 6084, desc: "Simulated modular industrial assembly bay (QW-V6-RD16)." },
+          { code: "GLN-M02", name: "4-Vehicle Test Track Bay", role: "Vehicle Bench", x: 5, z: -4, w: 4.4, h: 3.2, d: 3.8, color: 0x38bdf8, qbc: 5400, zar: 78300, usd: 4212, desc: "Simulated EV, hybrid, LCV & transit pod dynamics bench." },
+          { code: "GLN-M03", name: "Smart Farm Hydroponic Dome", role: "Agri-Tech Sim", x: -5, z: 5, w: 3.8, h: 3.6, d: 3.6, color: 0x34d399, qbc: 3200, zar: 46400, usd: 2496, desc: "Simulated closed-loop water & nutrient telemetry bay." },
+          { code: "GLN-M04", name: "Freight Rail Spur Terminal", role: "Logistics Hub", x: 5, z: 5, w: 4.0, h: 3.8, d: 3.2, color: 0xfb7185, qbc: 4650, zar: 67425, usd: 3627, desc: "Simulated intermodal freight staging & container yard." }
+        ]
+      },
+      {
+        id: "durban-port",
+        label: "Durban Coastal & Port Corridor",
+        zoneType: "marine",
+        summary: "Harbor channel, OceanSort AI-01 marine sorting berth, RiverGuard AI boom gate, and coastal rail/port links.",
+        themeColor: 0x2dd4bf,
+        groundColor: 0x091c2b,
+        nodes: [
+          { code: "DBN-P01", name: "OceanSort AI-01 Berth", role: "Marine Robotics", x: -5, z: -4, w: 3.8, h: 4.2, d: 3.6, color: 0x2dd4bf, qbc: 5900, zar: 85550, usd: 4596, desc: "Simulated marine waste sorting vessel & conveyor berth (QW-V6-RD11)." },
+          { code: "DBN-P02", name: "RiverGuard AI Estuary Gate", role: "River Containment", x: 5, z: -4, w: 3.4, h: 3.5, d: 3.4, color: 0x38bdf8, qbc: 4100, zar: 59450, usd: 3198, desc: "Simulated estuary boom & hydraulic debris capture node (QW-V6-RD12)." },
+          { code: "DBN-P03", name: "Deepwater Container Crane Row", role: "Port Corridor", x: -5, z: 5, w: 4.2, h: 6.4, d: 3.0, color: 0xfbbf24, qbc: 6700, zar: 97150, usd: 5226, desc: "Simulated port gantry & coastal freight transfer node." },
+          { code: "DBN-P04", name: "Coastal Microgrid Buoy Array", role: "Offshore Power", x: 5, z: 5, w: 3.2, h: 3.2, d: 3.2, color: 0x34d399, qbc: 3450, zar: 50025, usd: 2691, desc: "Simulated wave/coastal microgrid telemetry station." }
+        ]
+      },
+      {
+        id: "islands-54",
+        label: "54-Island Archipelago Sector",
+        zoneType: "archipelago",
+        summary: "Distributed island & atoll simulation grid across 6 sectors with ferry lanes, beacons, and microgrid hubs.",
+        themeColor: 0x34d399,
+        groundColor: 0x071929,
+        nodes: [
+          { code: "ISL-01", name: "Aethel Isle Relay Beacon", role: "Southern Basin", x: -6, z: -5, w: 3.2, h: 5.4, d: 3.2, color: 0x34d399, qbc: 3800, zar: 55100, usd: 2964, desc: "Simulated island telemetry beacon & ferry landing." },
+          { code: "ISL-14", name: "Maris Atoll Microgrid Hub", role: "Central Atolls", x: 5, z: -5, w: 3.4, h: 4.6, d: 3.4, color: 0x38bdf8, qbc: 4400, zar: 63800, usd: 3432, desc: "Simulated island microgrid storage & weather station." },
+          { code: "ISL-29", name: "Battery 29 Atoll Reserve", role: "Eastern Rim", x: -5, z: 5, w: 3.6, h: 4.2, d: 3.6, color: 0xfbbf24, qbc: 5100, zar: 73950, usd: 3978, desc: "Simulated off-grid island energy storage test node." },
+          { code: "ISL-54", name: "Zephyr Reach Observatory", role: "Orbital/Estuary", x: 6, z: 5, w: 3.2, h: 6.6, d: 3.2, color: 0xa78bfa, qbc: 4950, zar: 71775, usd: 3861, desc: "Simulated outer-archipelago environmental & tracking node." }
+        ]
+      }
+    ];
+
+    const CAMERA_PRESETS = {
+      overview: { pos: [0, 15.5, 19], target: [0, 1.2, 0] },
+      corridor: { pos: [-11.5, 4.2, 11.5], target: [2.5, 2.0, -1.5] },
+      harbor: { pos: [12.5, 7.5, -13.5], target: [-1.0, 2.2, 1.0] },
+      orbit: { pos: [0, 11.0, 16.5], target: [0, 1.5, 0] }
+    };
+
+    function scrubPII(text) {
+      return String(text || "")
+        .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "[SCRUBBED_EMAIL]")
+        .replace(/\b\+?\d[\d\s\-()]{6,}\b/g, "[SCRUBBED_PHONE]")
+        .replace(/\b\d{6,}\b/g, "[SCRUBBED_ID]")
+        .trim();
+    }
+
+    function formatSASTTime() {
+      try {
+        return new Date().toLocaleTimeString("en-ZA", {
+          timeZone: "Africa/Johannesburg",
+          hour12: false,
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit"
+        }) + " SAST";
+      } catch (_err) {
+        return new Date().toTimeString().slice(0, 8) + " SAST";
+      }
+    }
+
+    function makeAuditEntry(action, detail) {
+      const cleanAction = scrubPII(action);
+      const cleanDetail = scrubPII(detail);
+      const stamp = formatSASTTime();
+      const randHex = Math.floor(Math.random() * 0xffff).toString(16).padStart(4, "0");
+      return {
+        id: `${AUDIT_PREFIX}-${randHex}`,
+        time: stamp,
+        action: cleanAction,
+        detail: cleanDetail
+      };
+    }
+
+    function createDefaultState() {
+      return {
+        districtId: DISTRICTS[0].id,
+        selectedCode: DISTRICTS[0].nodes[0].code,
+        preset: "overview",
+        audit: [
+          makeAuditEntry("VIEWPORT_INIT", "Loaded 3D District Viewport (operating_demo=true, DISABLED_NON_SETTLEMENT=true)")
+        ]
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createDefaultState();
+        const parsed = JSON.parse(raw);
+        const validDistrict = DISTRICTS.some((d) => d.id === parsed.districtId) ? parsed.districtId : DISTRICTS[0].id;
+        return {
+          districtId: validDistrict,
+          selectedCode: typeof parsed.selectedCode === "string" ? parsed.selectedCode : "",
+          preset: CAMERA_PRESETS[parsed.preset] ? parsed.preset : "overview",
+          audit: Array.isArray(parsed.audit) && parsed.audit.length ? parsed.audit : createDefaultState().audit
+        };
+      } catch (_err) {
+        return createDefaultState();
+      }
+    }
+
+    let state = loadState();
+    let syncChannel = null;
+
+    try {
+      if ("BroadcastChannel" in window) {
+        syncChannel = new BroadcastChannel(CHANNEL_NAME);
+        syncChannel.onmessage = (event) => {
+          if (event && event.data && event.data.type === "STATE_UPDATE" && event.data.payload) {
+            state = {
+              ...state,
+              ...event.data.payload,
+              audit: Array.isArray(event.data.payload.audit) ? event.data.payload.audit : state.audit
+            };
+            syncUIAndScene(false);
+          }
+        };
+      }
+    } catch (_err) {
+      syncChannel = null;
+    }
+
+    function persistState(broadcast = true) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (_err) {
+        // Ignore storage errors in restricted contexts
+      }
+      if (broadcast && syncChannel) {
+        try {
+          syncChannel.postMessage({ type: "STATE_UPDATE", payload: state });
+        } catch (_err) {
+          // Ignore channel errors
+        }
+      }
+    }
+
+    function appendAudit(action, detail, broadcast = true) {
+      state.audit = [makeAuditEntry(action, detail), ...state.audit].slice(0, 40);
+      renderAuditLog();
+      persistState(broadcast);
+    }
+
+    function getActiveDistrict() {
+      return DISTRICTS.find((d) => d.id === state.districtId) || DISTRICTS[0];
+    }
+
+    function getSelectedNode(district) {
+      const found = district.nodes.find((n) => n.code === state.selectedCode);
+      return found || district.nodes[0];
+    }
+
+    // Three.js scene state
+    let renderer = null;
+    let scene = null;
+    let camera = null;
+    let controls = null;
+    let worldGroup = null;
+    let selectableMeshes = [];
+    let highlightRing = null;
+    let webglAvailable = true;
+    let autoOrbitPreset = false;
+
+    const raycaster = new THREE.Raycaster();
+    const pointerNdc = new THREE.Vector2();
+    let pointerDownPos = { x: 0, y: 0 };
+
+    function initThreeScene() {
+      const host = document.getElementById("viewportHost");
+      const fallback = document.getElementById("webglFallback");
+
+      try {
+        renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "default" });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        host.innerHTML = "";
+        host.appendChild(renderer.domElement);
+      } catch (_err) {
+        webglAvailable = false;
+        host.classList.add("hidden");
+        fallback.classList.remove("hidden");
+        return;
+      }
+
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x060e1f);
+      scene.fog = new THREE.FogExp2(0x060e1f, 0.018);
+
+      const width = Math.max(host.clientWidth || 640, 240);
+      const height = Math.max(host.clientHeight || 360, 200);
+
+      camera = new THREE.PerspectiveCamera(48, width / height, 0.1, 180);
+      const p = CAMERA_PRESETS[state.preset] || CAMERA_PRESETS.overview;
+      camera.position.set(...p.pos);
+
+      controls = new OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.07;
+      controls.maxPolarAngle = Math.PI * 0.475;
+      controls.minDistance = 5;
+      controls.maxDistance = 42;
+      controls.target.set(...p.target);
+      controls.update();
+
+      const hemiLight = new THREE.HemisphereLight(0x93c5fd, 0x0f172a, 1.05);
+      scene.add(hemiLight);
+
+      const dirLight = new THREE.DirectionalLight(0xffffff, 1.45);
+      dirLight.position.set(14, 22, 12);
+      dirLight.castShadow = true;
+      dirLight.shadow.mapSize.width = 1024;
+      dirLight.shadow.mapSize.height = 1024;
+      scene.add(dirLight);
+
+      const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.55);
+      rimLight.position.set(-14, 10, -12);
+      scene.add(rimLight);
+
+      worldGroup = new THREE.Group();
+      scene.add(worldGroup);
+
+      const ringGeo = new THREE.RingGeometry(2.2, 2.65, 36);
+      ringGeo.rotateX(-Math.PI / 2);
+      const ringMat = new THREE.MeshBasicMaterial({
+        color: 0x34d399,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.9
+      });
+      highlightRing = new THREE.Mesh(ringGeo, ringMat);
+      highlightRing.position.y = 0.08;
+      scene.add(highlightRing);
+
+      resizeThreeViewport();
+      window.addEventListener("resize", resizeThreeViewport);
+
+      renderer.domElement.addEventListener("pointerdown", (e) => {
+        pointerDownPos = { x: e.clientX, y: e.clientY };
+      });
+
+      renderer.domElement.addEventListener("pointerup", (e) => {
+        const moved = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+        if (moved > 8) return; // Ignore drag/swipe gestures
+        handleScenePick(e.clientX, e.clientY);
+      });
+
+      animateScene();
+    }
+
+    function resizeThreeViewport() {
+      if (!webglAvailable || !renderer || !camera) return;
+      const host = document.getElementById("viewportHost");
+      const width = Math.max(host.clientWidth || 640, 240);
+      const height = Math.max(host.clientHeight || 360, 200);
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+      renderer.setSize(width, height, false);
+    }
+
+    function clearWorldGroup() {
+      if (!worldGroup) return;
+      while (worldGroup.children.length > 0) {
+        const child = worldGroup.children[0];
+        worldGroup.remove(child);
+      }
+      selectableMeshes = [];
+    }
+
+    function rebuildDistrictScene(district) {
+      if (!webglAvailable || !scene || !worldGroup) return;
+      clearWorldGroup();
+
+      scene.background = new THREE.Color(district.groundColor);
+      scene.fog = new THREE.FogExp2(district.groundColor, 0.016);
+
+      // Base terrain / water deck
+      const isWaterZone = district.zoneType === "marine" || district.zoneType === "archipelago";
+      const baseGeo = new THREE.CylinderGeometry(16.5, 17.5, 0.8, 48);
+      const baseMat = new THREE.MeshStandardMaterial({
+        color: isWaterZone ? 0x0c4a6e : 0x16243b,
+        roughness: isWaterZone ? 0.25 : 0.85,
+        metalness: isWaterZone ? 0.35 : 0.1
+      });
+      const baseMesh = new THREE.Mesh(baseGeo, baseMat);
+      baseMesh.position.y = -0.4;
+      baseMesh.receiveShadow = true;
+      worldGroup.add(baseMesh);
+
+      // Grid overlay for spatial orientation
+      const grid = new THREE.GridHelper(28, 14, district.themeColor, 0x243b5e);
+      grid.position.y = 0.02;
+      worldGroup.add(grid);
+
+      // Corridor / lane markers along X and Z axes
+      const laneMat = new THREE.MeshStandardMaterial({
+        color: 0x334155,
+        roughness: 0.7
+      });
+      const laneX = new THREE.Mesh(new THREE.BoxGeometry(24, 0.06, 1.3), laneMat);
+      laneX.position.y = 0.03;
+      worldGroup.add(laneX);
+
+      const laneZ = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.06, 24), laneMat);
+      laneZ.position.y = 0.03;
+      worldGroup.add(laneZ);
+
+      // District structures / nodes
+      district.nodes.forEach((node, idx) => {
+        const group = new THREE.Group();
+        group.position.set(node.x, 0, node.z);
+
+        // Plinth
+        const plinth = new THREE.Mesh(
+          new THREE.BoxGeometry(node.w + 0.7, 0.35, node.d + 0.7),
+          new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 })
+        );
+        plinth.position.y = 0.175;
+        plinth.receiveShadow = true;
+        group.add(plinth);
+
+        // Main volume (box or cylinder depending on index)
+        const geo = idx % 2 === 0
+          ? new THREE.BoxGeometry(node.w, node.h, node.d)
+          : new THREE.CylinderGeometry(node.w * 0.54, node.w * 0.62, node.h, 20);
+
+        const mat = new THREE.MeshStandardMaterial({
+          color: node.color,
+          roughness: 0.35,
+          metalness: 0.25
+        });
+
+        const bodyMesh = new THREE.Mesh(geo, mat);
+        bodyMesh.position.y = 0.35 + node.h / 2;
+        bodyMesh.castShadow = true;
+        bodyMesh.receiveShadow = true;
+        bodyMesh.userData = { nodeCode: node.code, nodeName: node.name, x: node.x, y: node.h + 0.6, z: node.z };
+        group.add(bodyMesh);
+        selectableMeshes.push(bodyMesh);
+
+        // Beacon cap on top of each node
+        const capMesh = new THREE.Mesh(
+          new THREE.SphereGeometry(0.32, 16, 16),
+          new THREE.MeshBasicMaterial({ color: 0xffffff })
+        );
+        capMesh.position.y = 0.35 + node.h + 0.45;
+        group.add(capMesh);
+
+        worldGroup.add(group);
+      });
+
+      updateHighlightRing(district);
+    }
+
+    function updateHighlightRing(district) {
+      if (!webglAvailable || !highlightRing) return;
+      const sel = getSelectedNode(district);
+      highlightRing.position.set(sel.x, 0.08, sel.z);
+    }
+
+    function applyCameraPreset(presetName) {
+      const cfg = CAMERA_PRESETS[presetName] || CAMERA_PRESETS.overview;
+      state.preset = presetName;
+      autoOrbitPreset = presetName === "orbit";
+
+      document.querySelectorAll(".cam-preset-btn").forEach((btn) => {
+        btn.classList.toggle("preset-active", btn.dataset.preset === presetName);
+      });
+
+      if (webglAvailable && camera && controls) {
+        camera.position.set(...cfg.pos);
+        controls.target.set(...cfg.target);
+        controls.update();
+      }
+    }
+
+    function handleScenePick(clientX, clientY) {
+      if (!webglAvailable || !renderer || !camera || selectableMeshes.length === 0) return;
+      const rect = renderer.domElement.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+
+      pointerNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+
+      raycaster.setFromCamera(pointerNdc, camera);
+      const hits = raycaster.intersectObjects(selectableMeshes, false);
+      if (hits.length > 0) {
+        const pickedCode = hits[0].object.userData && hits[0].object.userData.nodeCode;
+        if (pickedCode) {
+          state.selectedCode = pickedCode;
+          const dist = getActiveDistrict();
+          const node = getSelectedNode(dist);
+          renderInspector(node);
+          updateHighlightRing(dist);
+          appendAudit("3D_NODE_SELECTED", `${dist.label} -> ${node.code} (${node.name})`);
+          setStatusMessage(`Selected ${node.code} (${node.name}) in 3D scene.`);
+        }
+      }
+    }
+
+    function animateScene() {
+      if (!webglAvailable || !renderer || !scene || !camera || !controls) return;
+      requestAnimationFrame(animateScene);
+
+      if (autoOrbitPreset) {
+        controls.autoRotate = true;
+        controls.autoRotateSpeed = 1.4;
+      } else {
+        controls.autoRotate = false;
+      }
+
+      if (highlightRing) {
+        const pulse = 1 + Math.sin(performance.now() * 0.005) * 0.08;
+        highlightRing.scale.set(pulse, 1, pulse);
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    function setStatusMessage(msg) {
+      const el = document.getElementById("actionStatusMsg");
+      if (el) el.textContent = msg;
+    }
+
+    function renderDistrictButtons() {
+      const container = document.getElementById("districtButtons");
+      container.innerHTML = "";
+
+      DISTRICTS.forEach((d) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = d.label;
+        const isActive = d.id === state.districtId;
+        btn.className = `rounded-xl border px-3.5 py-2 text-xs font-semibold transition cursor-pointer ${
+          isActive
+            ? "active-pill border-sky-400 bg-sky-500 text-slate-950"
+            : "border-slate-700 bg-slate-900 text-slate-200 hover:border-sky-400"
+        }`;
+        btn.addEventListener("click", () => {
+          state.districtId = d.id;
+          state.selectedCode = d.nodes[0].code;
+          syncUIAndScene(true);
+          appendAudit("DISTRICT_SWITCHED", `Active 3D district set to ${d.label}`);
+          setStatusMessage(`Switched 3D viewport to ${d.label}.`);
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    function renderInspector(node) {
+      document.getElementById("inspNodeCode").textContent = node.code;
+      document.getElementById("inspNodeName").textContent = node.name;
+      document.getElementById("inspNodeRole").textContent = node.role;
+      document.getElementById("inspNodeDesc").textContent = node.desc;
+      document.getElementById("inspQbc").textContent = `${Number(node.qbc).toLocaleString()} QbC`;
+      document.getElementById("inspZar").textContent = `R ${Number(node.zar).toLocaleString()}`;
+      document.getElementById("inspUsd").textContent = `$${Number(node.usd).toLocaleString()}`;
+    }
+
+    function renderAuditLog() {
+      const list = document.getElementById("auditLogList");
+      if (!state.audit.length) {
+        list.innerHTML = `<div class="rounded-lg border border-slate-800 bg-slate-900 p-2.5 text-slate-400">No entries logged yet.</div>`;
+        return;
+      }
+
+      list.innerHTML = state.audit
+        .map(
+          (entry) => `
+          <div class="rounded-lg border border-slate-800/90 bg-slate-900/80 p-2">
+            <div class="flex items-center justify-between gap-2 text-[10px] text-sky-300">
+              <span class="font-bold">[${entry.id}] ${entry.action}</span>
+              <span class="text-slate-400">${entry.time}</span>
+            </div>
+            <div class="mt-0.5 text-slate-200 break-words">${entry.detail}</div>
+          </div>
+        `
+        )
+        .join("");
+    }
+
+    function syncUIAndScene(shouldPersist = true) {
+      const district = getActiveDistrict();
+      const selected = getSelectedNode(district);
+      state.selectedCode = selected.code;
+
+      renderDistrictButtons();
+      document.getElementById("activeDistrictMeta").textContent =
+        `${district.nodes.length} Interactive 3D Nodes • ${district.zoneType.toUpperCase()}`;
+      document.getElementById("districtSummaryText").textContent = district.summary;
+      renderInspector(selected);
+      renderAuditLog();
+      rebuildDistrictScene(district);
+      applyCameraPreset(state.preset);
+
+      if (shouldPersist) {
+        persistState(true);
+      }
+    }
+
+    async function checkLocalGatewayHeartbeat() {
+      const badge = document.getElementById("gatewayBadge");
+      badge.textContent = "Gateway (127.0.0.1:8787): Probing...";
+      badge.className = "mt-1 font-mono text-[11px] text-amber-300";
+
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 1400);
+
+      try {
+        const res = await fetch(GATEWAY_URL, {
+          method: "GET",
+          signal: controller.signal,
+          cache: "no-store"
+        });
+        clearTimeout(timeoutId);
+        if (res.ok) {
+          badge.textContent = "Gateway (127.0.0.1:8787): Online";
+          badge.className = "mt-1 font-mono text-[11px] text-emerald-300";
+          appendAudit("GATEWAY_HEARTBEAT_OK", "Local gateway 127.0.0.1:8787 responded OK");
+        } else {
+          throw new Error(`HTTP ${res.status}`);
+        }
+      } catch (_err) {
+        clearTimeout(timeoutId);
+        badge.textContent = "Gateway (127.0.0.1:8787): Offline (Demo Fallback)";
+        badge.className = "mt-1 font-mono text-[11px] text-slate-400";
+        appendAudit("GATEWAY_OFFLINE_FALLBACK", "Local gateway 127.0.0.1:8787 unreachable; running offline demo mode");
+      }
+    }
+
+    // Wire UI events
+    document.querySelectorAll(".cam-preset-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const preset = btn.dataset.preset;
+        if (!preset || !CAMERA_PRESETS[preset]) return;
+        applyCameraPreset(preset);
+        persistState(true);
+        appendAudit("CAMERA_PRESET_APPLIED", `Camera set to ${preset.toUpperCase()}`);
+        setStatusMessage(`Camera preset switched to ${preset.toUpperCase()}.`);
+      });
+    });
+
+    document.getElementById("focusSelectedBtn").addEventListener("click", () => {
+      const district = getActiveDistrict();
+      const node = getSelectedNode(district);
+      if (webglAvailable && camera && controls) {
+        controls.target.set(node.x, Math.min(node.h * 0.5, 3.5), node.z);
+        camera.position.set(node.x + 5.5, Math.max(node.h + 3.0, 6.5), node.z + 7.5);
+        controls.update();
+      }
+      appendAudit("NODE_FOCUSED", `Focused ${node.code} (${node.name}) in ${district.label}`);
+      setStatusMessage(`Focused camera on ${node.code} — ${node.name}.`);
+    });
+
+    document.getElementById("cycleNodeBtn").addEventListener("click", () => {
+      const district = getActiveDistrict();
+      const currentIdx = district.nodes.findIndex((n) => n.code === state.selectedCode);
+      const nextNode = district.nodes[(currentIdx + 1) % district.nodes.length];
+      state.selectedCode = nextNode.code;
+      renderInspector(nextNode);
+      updateHighlightRing(district);
+      persistState(true);
+      appendAudit("NODE_CYCLED", `Inspected next node ${nextNode.code} (${nextNode.name})`);
+      setStatusMessage(`Inspecting ${nextNode.code} (${nextNode.name}).`);
+    });
+
+    document.getElementById("checkGatewayBtn").addEventListener("click", () => {
+      checkLocalGatewayHeartbeat();
+    });
+
+    document.getElementById("clearLocalAuditBtn").addEventListener("click", () => {
+      state.audit = [
+        makeAuditEntry("AUDIT_RESET", "Cleared local viewport log; non-settlement demo active")
+      ];
+      renderAuditLog();
+      persistState(true);
+      setStatusMessage("Reset local 811c9dc5 audit log.");
+    });
+
+    function updateClock() {
+      const clockEl = document.getElementById("sastClock");
+      if (clockEl) {
+        clockEl.textContent = `SAST ${formatSASTTime()}`;
+      }
+    }
+
+    // Initialize application
+    updateClock();
+    setInterval(updateClock, 1000);
+    initThreeScene();
+    syncUIAndScene(false);
+    checkLocalGatewayHeartbeat();
+  </script>
+</body>
+</html>
