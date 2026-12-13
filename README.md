@@ -18158,3 +18158,76 @@ Please note that Quebec World V6 release v6.0.0-demo1 is now verified and tagged
    - Founder & CEO: System architecture, 3D development, and main branch release gates.
    - Junior Business Development (junior.gcaba@gmail.com): Commercial outreach, licensing packages, and tax/compliance readiness checklists.
    - Supporting Documentation on main: README.md, LAUNCH_COMMUNICATION_PLAN.md, TIA_TVET_PILOT_BRIEF.md, and GOVERNANCE_AND_DISCLOSURE_REGISTER.md.
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>R&amp;D Tracks QW-V6-RD11–RD19 — Quebec World V6</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background-color: #060b16;
+      color: #f8fafc;
+    }
+  </style>
+</head>
+<body class="p-4 md:p-6">
+  <div class="mx-auto max-w-6xl space-y-5">
+    <!-- Top Bar -->
+    <header class="rounded-2xl border border-slate-800 bg-slate-950/90 p-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <a href="./index.html#home" class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-sky-300 hover:bg-slate-800">
+            ← #home
+          </a>
+          <a href="./index.html#founder" class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-800">
+            #founder
+          </a>
+          <a href="./world-3d.html" class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-800">
+            3D World
+          </a>
+          <div>
+            <h1 class="text-lg font-bold text-white">Sky Technology Centre &amp; Quebec Institute — R&amp;D Telemetry</h1>
+            <p class="text-xs text-slate-400">
+              Entity K2026244798 • TIA Ref <span class="font-mono text-sky-300">1-44436</span> • Release <span class="font-mono text-sky-300">v6.0.0-demo1</span> •
+              <span class="font-semibold text-amber-300">operating_demo: true | DISABLED_NON_SETTLEMENT: true</span>
+            </p>
+          </div>
+        </div>
+        <div class="text-right">
+          <div id="sastClock" class="font-mono text-xs text-emerald-300">SAST --:--:--</div>
+          <div class="text-[11px] text-slate-400">CEO Scope: System Architecture &amp; 3D Simulation</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Active Prototype Highlight Cards -->
+    <section class="grid grid-cols-1 gap-4 md:grid-cols-3">
+      <div class="rounded-2xl border border-slate-800 bg-slate-950/90 p-4">
+        <div class="flex items-center justify-between">
+          <span class="rounded bg-sky-500/20 px-2 py-0.5 font-mono text-xs font-bold text-sky-300">QW-V6-RD11</span>
+          <span class="text-xs font-semibold text-emerald-300">SIMULATION ACTIVE</span>
+        </div>
+        <h2 class="mt-2 text-base font-bold text-white">OceanSort AI-01</h2>
+        <p class="mt-1 text-xs text-slate-400">Marine waste sorting vessel &amp; optical conveyor telemetry rig for coastal estuary recovery testing.</p>
+        <div class="mt-3 rounded-lg border border-slate-800 bg-slate-900/75 p-2.5 font-mono text-xs text-slate-200">
+          Throughput: <span id="oceanRate" class="text-emerald-300">1,420 kg/hr (sim)</span><br />
+          Sort Purity: <span class="text-sky-300">94.8% polymer/metal</span>
+        </div>
+      </div>
+
+      <div class="rounded-2xl border border-slate-800 bg-slate-950/90 p-4">
+        <div class="flex items-center justify-between">
+          <span class="rounded bg-sky-500/20 px-2 py-0.5 font-mono text-xs font-bold text-sky-300">QW-V6-RD12</span>
+          <span class="text-xs font-semibold text-emerald-300">SIMULATION ACTIVE</span>
+        </div>
+        <h2 class="mt-2 text-base font-bold text-white">RiverGuard AI</h2>
+        <p class="mt-1 text-xs text-slate-400">Floating river containment boom &amp; hydraulic flow telemetry node preventing inland debris drift.</p>
+        <div class="mt-3 rounded-lg border border-slate-800 bg-slate-900/75 p-2.5 font-mono text-xs text-slate-200">
+          Flow Velocity: <span id="riverFlow" class="text-emerald-300">1.85 m/
