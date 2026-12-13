@@ -48,7 +48,46 @@ jobs:
             grep -q "operating_demo: true" "$html" || { echo "Missing operating_demo in $html"; exit 1; }
             grep -q "DISABLED_NON_SETTLEMENT: true" "$html" || { echo "Missing DISABLED_NON_SETTLEMENT in $html"; exit 1; }
           done
-          echo "PASS: All HTML views enforce Entity K2026244798 and non-settlement demo guardrails"<!DOCTYPE html><!DOCTYPE html># Quebec World V6
+          echo "PASS: All HTML views enforce Entity K2026244798 and non-settlement demo guardrails"<!DOCTYPE html><!DOCTYPE html># Quebec World V6const CACHE_NAME = "quebec-world-v6-demo1-cache";
+const CORE_ASSETS = [
+  "./",
+  "./index.html",
+  "./founder-mobile.html",
+  "./junior-bizdev-division.html",
+  "./smart-tv-multi-transport-stereo.html",
+  "./world-3d.html",
+  "./master-qr.html",
+  "./signin.html"
+];
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS))
+  );
+  self.skipWaiting();
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+    )
+  );
+  self.clients.claim();
+});
+
+self.addEventListener("fetch", (event) => {
+  if (event.request.method !== "GET") return;
+  event.respondWith(
+    fetch(event.request)
+      .then((res) => {
+        const copy = res.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        return res;
+      })
+      .catch(() => caches.match(event.request))
+  );
+});
 
 **Entity:** K2026244798 | **Release:** `v6.0.0-demo1` | **Mode:** `operating_demo: true` (`DISABLED_NON_SETTLEMENT: true`)
 
