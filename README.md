@@ -16948,3 +16948,492 @@ git push origin main
 1. Apply manual file edits and commit directly to `main`.
 2. Verify **Settings -> Pages** and **Actions** complete on `main`.
 3. Hard-refresh the live GitHub Pages URLs and confirm `#home`, `#founder`, and `#qr` render with zero console errors.
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Junior Business Development Division — Quebec World V6</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background-color: #060b16;
+      color: #f8fafc;
+    }
+    .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.55);
+      border-radius: 9999px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="p-4 md:p-6">
+  <div class="mx-auto max-w-6xl space-y-5">
+    <!-- Top Header & Governance Banner -->
+    <header class="rounded-2xl border border-slate-800 bg-slate-950/90 p-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <a href="./index.html#home" class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-sky-300 hover:bg-slate-800">
+            ← #home
+          </a>
+          <a href="./index.html#founder" class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-800">
+            #founder
+          </a>
+          <a href="./index.html#qr" class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-800">
+            #qr
+          </a>
+          <div>
+            <h1 class="text-lg font-bold text-white">Junior Business Development Division</h1>
+            <p class="text-xs text-slate-400">
+              Entity K2026244798 • Release <span class="font-mono text-sky-300">v6.0.0-demo1</span> •
+              <span class="font-semibold text-amber-300">operating_demo: true | DISABLED_NON_SETTLEMENT: true</span>
+            </p>
+          </div>
+        </div>
+
+        <div class="text-right">
+          <div id="sastClock" class="font-mono text-xs text-emerald-300">SAST --:--:--</div>
+          <div id="syncBadge" class="text-[11px] text-slate-400">Sync: localStorage + BroadcastChannel</div>
+        </div>
+      </div>
+
+      <div class="mt-3 grid grid-cols-1 gap-2 rounded-xl border border-slate-800/90 bg-slate-900/60 p-3 text-xs md:grid-cols-3">
+        <div>
+          <span class="font-semibold text-sky-300">CEO Scope:</span> System architecture &amp; 3D development only.
+        </div>
+        <div>
+          <span class="font-semibold text-emerald-300">Delegated Scope:</span> Commercial, licensing &amp; tax checklist (<span class="font-mono">junior.gcaba@gmail.com</span>).
+        </div>
+        <div>
+          <span class="font-semibold text-amber-300">Shareholder Disclosures:</span> <span class="font-mono">junior.gcaba@gmail.com</span>, <span class="font-mono">skyndaba1212@gmail.com</span>.
+        </div>
+      </div>
+    </header>
+
+    <!-- Main 2-Column Grid -->
+    <div class="grid grid-cols-1 gap-5 lg:grid-cols-3">
+      <!-- Left 2 Columns: Pipeline & New Lead -->
+      <div class="space-y-5 lg:col-span-2">
+        <!-- Pipeline Board -->
+        <section class="rounded-2xl border border-slate-800 bg-slate-950/90 p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-white">Commercial &amp; Partnership Pipeline</h2>
+              <p class="text-xs text-slate-400">Track commercial leads, licensing packages, pilot sandboxes, and tax/compliance checks.</p>
+            </div>
+            <div class="flex flex-wrap gap-1.5" id="filterBar">
+              <button data-filter="ALL" class="filter-btn rounded-lg bg-sky-500 px-2.5 py-1 text-xs font-bold text-slate-950">All</button>
+              <button data-filter="Commercial" class="filter-btn rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-semibold text-slate-200 hover:bg-slate-800">Commercial</button>
+              <button data-filter="Licensing" class="filter-btn rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-semibold text-slate-200 hover:bg-slate-800">Licensing</button>
+              <button data-filter="Tax & Compliance" class="filter-btn rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-semibold text-slate-200 hover:bg-slate-800">Tax &amp; Compliance</button>
+              <button data-filter="Institutional/TIA/University" class="filter-btn rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-semibold text-slate-200 hover:bg-slate-800">TIA / University</button>
+            </div>
+          </div>
+
+          <div id="pipelineList" class="mt-3 space-y-2.5"></div>
+        </section>
+
+        <!-- Add Lead Form -->
+        <section class="rounded-2xl border border-slate-800 bg-slate-950/90 p-4">
+          <h3 class="text-sm font-bold text-white">Add Commercial / Partnership Opportunity</h3>
+          <form id="leadForm" class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label for="leadName" class="block text-xs text-slate-400">Partner / Account Name</label>
+              <input id="leadName" type="text" required placeholder="e.g. Jozi Agri-Tech Pilot" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white" />
+            </div>
+            <div>
+              <label for="leadCategory" class="block text-xs text-slate-400">Track Category</label>
+              <select id="leadCategory" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white">
+                <option value="Commercial">Commercial</option>
+                <option value="Licensing">Licensing</option>
+                <option value="Tax & Compliance">Tax &amp; Compliance</option>
+                <option value="Institutional/TIA/University">Institutional/TIA/University</option>
+              </select>
+            </div>
+            <div>
+              <label for="leadStage" class="block text-xs text-slate-400">Initial Stage</label>
+              <select id="leadStage" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white">
+                <option value="Discovery / Outreach">Discovery / Outreach</option>
+                <option value="Licensing & Commercial Review">Licensing &amp; Commercial Review</option>
+                <option value="Demo & Pilot Sandbox">Demo &amp; Pilot Sandbox</option>
+                <option value="Tax & Compliance Check">Tax &amp; Compliance Check</option>
+                <option value="Ready for Sign-Off">Ready for Sign-Off</option>
+              </select>
+            </div>
+            <div>
+              <label for="leadValueZar" class="block text-xs text-slate-400">Demo Allocation (ZAR)</label>
+              <input id="leadValueZar" type="number" min="0" step="1000" value="45000" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white" />
+            </div>
+            <div class="sm:col-span-2 flex items-center justify-end gap-2">
+              <button type="submit" class="rounded-lg bg-emerald-400 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-emerald-300">
+                Add to Pipeline
+              </button>
+            </div>
+          </form>
+        </section>
+      </div>
+
+      <!-- Right Column: Licensing Estimator, Checklist & Packet -->
+      <div class="space-y-5">
+        <!-- Licensing & Tax Simulator -->
+        <section class="rounded-2xl border border-slate-800 bg-slate-950/90 p-4">
+          <h2 class="text-sm font-bold text-white">Licensing &amp; Tax Readiness (Demo)</h2>
+          <p class="mt-0.5 text-[11px] text-amber-300">Non-settlement simulation only — no live billing or tax filing.</p>
+
+          <div class="mt-3 space-y-2.5 text-xs">
+            <div>
+              <label for="tierSelect" class="block text-slate-400">Package Tier</label>
+              <select id="tierSelect" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 text-white">
+                <option value="Campus/TVET Pilot" data-zar="24000">Campus/TVET Pilot (24,000 ZAR demo)</option>
+                <option value="Regional Commercial Partner" data-zar="85000">Regional Commercial Partner (85,000 ZAR demo)</option>
+                <option value="Enterprise Simulation License" data-zar="190000">Enterprise Simulation License (190,000 ZAR demo)</option>
+              </select>
+            </div>
+            <div>
+              <label for="seatsInput" class="block text-slate-400">Demo Seat / Lab Nodes</label>
+              <input id="seatsInput" type="number" min="1" max="500" value="15" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 text-white" />
+            </div>
+          </div>
+
+          <div id="calcBox" class="mt-3 rounded-xl border border-slate-800 bg-slate-900/80 p-3 font-mono text-xs text-slate-200"></div>
+
+          <div class="mt-3 space-y-1.5 text-xs">
+            <label class="flex items-center gap-2 text-slate-300">
+              <input type="checkbox" class="tax-chk rounded" checked /> Non-settlement demo scope confirmed
+            </label>
+            <label class="flex items-center gap-2 text-slate-300">
+              <input type="checkbox" class="tax-chk rounded" checked /> Licensing terms scoped for Junior BizDev
+            </label>
+            <label class="flex items-center gap-2 text-slate-300">
+              <input type="checkbox" class="tax-chk rounded" /> Simulated VAT / compliance notes reviewed
+            </label>
+          </div>
+        </section>
+
+        <!-- Outreach & Disclosure Packet -->
+        <section class="rounded-2xl border border-slate-800 bg-slate-950/90 p-4">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-sm font-bold text-white">Outreach &amp; Disclosure Packet</h2>
+            <button id="copyPacketBtn" type="button" class="rounded-lg bg-sky-500 px-2.5 py-1 text-xs font-bold text-slate-950 hover:bg-sky-400">
+              Copy Text
+            </button>
+          </div>
+          <pre id="packetBox" class="custom-scrollbar mt-2.5 max-h-48 overflow-auto rounded-xl border border-slate-800 bg-slate-950 p-3 font-mono text-[11px] text-emerald-300"></pre>
+        </section>
+
+        <!-- PII-Scrubbed Audit Log -->
+        <section class="rounded-2xl border border-slate-800 bg-slate-950/90 p-4">
+          <h2 class="text-sm font-bold text-white">Audit Trail (811c9dc5)</h2>
+          <pre id="auditBox" class="custom-scrollbar mt-2 max-h-36 overflow-auto rounded-xl border border-slate-800 bg-slate-950 p-2.5 font-mono text-[11px] text-slate-300"></pre>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script> 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Founder Mobile Command — Quebec World V6</title>
+  <style>
+    :root {
+      --bg: #060b16;
+      --panel: #0d1628;
+      --panel-2: #13213b;
+      --border: #223557;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --sky: #38bdf8;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 14px;
+      padding-bottom: 76px;
+    }
+    .wrap { max-width: 720px; margin: 0 auto; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    h1, h2, h3, p { margin: 0 0 8px; }
+    h1 { font-size: 1.1rem; }
+    h2 { font-size: 0.98rem; }
+    p { font-size: 0.84rem; color: var(--muted); }
+    .pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .pill {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--sky);
+    }
+    .pill.warn { color: var(--amber); }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .btn, a.btn {
+      display: inline-block;
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 11px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .btn.primary {
+      background: var(--sky);
+      color: #04101d;
+      border-color: var(--sky);
+    }
+    .btn.ok {
+      background: var(--emerald);
+      color: #041911;
+      border-color: var(--emerald);
+    }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+    .kv {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .kv-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 10px;
+      font-size: 0.78rem;
+    }
+    .kv-box strong { display: block; color: var(--text); font-size: 0.85rem; }
+    pre {
+      background: #040811;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 0.74rem;
+      color: #cbd5e1;
+      overflow-x: auto;
+      margin: 8px 0 0;
+    }
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(6, 11, 22, 0.96);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      padding: 8px 10px;
+      z-index: 30;
+    }
+    .nav-item {
+      background: var(--panel);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 7px 4px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .nav-item.active {
+      background: var(--sky);
+      color: #04101d;
+      border-color: var(--sky);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <div class="pills">
+        <span class="pill">Entity K2026244798</span>
+        <span class="pill">v6.0.0-demo1</span>
+        <span class="pill warn">operating_demo: true | DISABLED_NON_SETTLEMENT: true</span>
+      </div>
+      <div class="row">
+        <div>
+          <h1>Founder Mobile Command</h1>
+          <p id="sastClock">SAST --:--:-- • Gateway: 127.0.0.1:8787 (local)</p>
+        </div>
+        <a class="btn" href="./index.html#home">Hub #home</a>
+      </div>
+    </div>
+
+    <!-- Tab 1: Overview & 3D -->
+    <section id="pane-overview" class="tab-pane active">
+      <div class="card">
+        <h2>CEO Scope: Architecture &amp; 3D</h2>
+        <p>Mobile command view for 3D scenes, assembly telemetry, and non-settlement simulation state.</p>
+        <div class="kv">
+          <div class="kv-box"><span>3D World</span><strong>Jozi / Islands / Mars</strong></div>
+          <div class="kv-box"><span>Assembly</span><strong>Megafactory &amp; 4-Veh</strong></div>
+          <div class="kv-box"><span>Mode</span><strong>Non-Settlement Demo</strong></div>
+          <div class="kv-box"><span>Audit Prefix</span><strong>811c9dc5</strong></div>
+        </div>
+        <div class="row" style="margin-top:10px;">
+          <a class="btn primary" href="./world-3d.html">Open 3D World</a>
+          <a class="btn" href="./smart-tv-multi-transport-stereo.html">Smart TV Stereo</a>
+          <button class="btn ok" onclick="logEvent('mobile_despatch_lv10')">Despatch Lv.10</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 2: Economy & Assets -->
+    <section id="pane-economy" class="tab-pane">
+      <div class="card">
+        <h2>Bank Assets, Bond Notes &amp; 10 Commodities</h2>
+        <p>Simulated demo ledger entries — zero live settlement.</p>
+        <div class="kv">
+          <div class="kv-box"><span>Registered Builds</span><strong id="assetCount">2 Demo Assets</strong></div>
+          <div class="kv-box"><span>Active Bond Notes</span><strong id="bondCount">1 Demo Note</strong></div>
+          <div class="kv-box"><span>Commodities</span><strong>10 Tracked</strong></div>
+          <div class="kv-box"><span>Settlement</span><strong>DISABLED</strong></div>
+        </div>
+        <div class="row" style="margin-top:10px;">
+          <button class="btn primary" onclick="addDemoAsset()">+ Demo Build &amp; Bond Note</button>
+          <a class="btn" href="./index.html#qr">Open #qr Gate</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 3: Delegation & Governance -->
+    <section id="pane-gov" class="tab-pane">
+      <div class="card">
+        <h2>Role &amp; Disclosure Routing</h2>
+        <p><strong>CEO:</strong> Architecture &amp; 3D development.</p>
+        <p><strong>Commercial, Licensing &amp; Tax:</strong> Delegated to <code>junior.gcaba@gmail.com</code>.</p>
+        <p><strong>Shareholder Disclosures:</strong> <code>junior.gcaba@gmail.com</code> &amp; <code>skyndaba1212@gmail.com</code>.</p>
+        <div class="row" style="margin-top:10px;">
+          <a class="btn primary" href="./junior-bizdev-division.html">Junior BizDev View</a>
+          <a class="btn" href="./index.html#founder">Full #founder</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 4: Audit Log -->
+    <section id="pane-audit" class="tab-pane">
+      <div class="card">
+        <h2>PII-Scrubbed Audit Log (811c9dc5)</h2>
+        <p>Synced locally via <code>localStorage</code> and <code>BroadcastChannel</code>.</p>
+        <pre id="auditLog"></pre>
+      </div>
+    </section>
+  </div>
+
+  <nav class="bottom-nav" aria-label="Founder Mobile Sections">
+    <button class="nav-item active" data-tab="overview" onclick="switchTab('overview')">3D &amp; Scope</button>
+    <button class="nav-item" data-tab="economy" onclick="switchTab('economy')">Assets &amp; Econ</button>
+    <button class="nav-item" data-tab="gov" onclick="switchTab('gov')">Delegation</button>
+    <button class="nav-item" data-tab="audit" onclick="switchTab('audit')">Audit Log</button>
+  </nav>
+
+  <script>
+    const KEY = "qw_v6_founder_mobile_v1";
+    const chan = ("BroadcastChannel" in window) ? new BroadcastChannel("qw_v6_mobile_channel") : null;
+    const defaults = {
+      assets: 2,
+      bonds: 1,
+      logs: ["[811c9dc5-0000] founder-mobile ready (operating_demo=true, PII-scrubbed)"]
+    };
+    let st = load();
+
+    function load() {
+      try {
+        const r = localStorage.getItem(KEY);
+        return r ? { ...defaults, ...JSON.parse(r) } : { ...defaults };
+      } catch {
+        return { ...defaults };
+      }
+    }
+
+    function save() {
+      try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {}
+      if (chan) chan.postMessage(st);
+    }
+
+    if (chan) {
+      chan.onmessage = (e) => {
+        if (e.data) { st = { ...defaults, ...e.data }; render(); }
+      };
+    }
+
+    function scrub(t) {
+      return String(t || "")
+        .replace(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g, "[redacted]")
+        .replace(/\b\d{6,}\b/g, "[redacted]");
+    }
+
+    function logEvent(tag) {
+      const n = String(st.logs.length).padStart(4, "0");
+      st.logs.unshift(`[811c9dc5-${n}] ${scrub(tag)}`);
+      st.logs = st.logs.slice(0, 15);
+      save();
+      render();
+    }
+
+    function addDemoAsset() {
+      st.assets += 1;
+      st.bonds += 1;
+      logEvent(`demo_build_registered_and_bond_issued:#${st.assets}`);
+    }
+
+    function switchTab(tab) {
+      ["overview", "economy", "gov", "audit"].forEach((id) => {
+        document.getElementById("pane-" + id).classList.toggle("active", id === tab);
+      });
+      document.querySelectorAll(".nav-item").forEach((b) => {
+        b.classList.toggle("active", b.dataset.tab === tab);
+      });
+    }
+
+    function render() {
+      document.getElementById("assetCount").textContent = `${st.assets} Demo Assets`;
+      document.getElementById("bondCount").textContent = `${st.bonds} Demo Notes`;
+      document.getElementById("auditLog").textContent = st.logs.join("\n");
+    }
+
+    function tick() {
+      const s = new Date().toLocaleTimeString("en-ZA", { timeZone: "Africa/Johannesburg", hour12: false });
+      document.getElementById("sastClock").textContent = `SAST ${s} • Gateway: 127.0.0.1:8787 (local)`;
+    }
+
+    render();
+    tick();
+    setInterval(tick, 1000);
+  </script>
+</body>
+</html>
+    (
