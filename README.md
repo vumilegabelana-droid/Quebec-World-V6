@@ -4759,7 +4759,176 @@ export function createGatewayClient({
       padding: 14px;
     }
     .tile:hover { border-color: var(--cyan); }
-    .tile strong { display: block; color: var(--cyan); margin-bottom: 4px; }
+    .tile strong { display: block; color: var(--cyan); 
+                margin-bottom: 4px; }
     .tile span { font-size: 12px; color: var(--muted); }
     .actions { display
+    
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>QUEBEC WORLD V6 | 3D Scene (v6.0.0-demo1)</title>
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #07111d; color: #edf5fa; font: 13px/1.4 -apple-system, sans-serif; }
+    .hud {
+      position: fixed; top: 12px; left: 12px; z-index: 10;
+      background: rgba(11, 25, 39, 0.9); border: 1px solid #23425a;
+      border-radius: 12px; padding: 10px 14px; max-width: 360px;
+    }
+    .hud b { color: #e9bd69; display: block; margin-bottom: 4px; }
+    .hud small { color: #9db1c1; display: block; font-family: ui-monospace, monospace; font-size: 11px; }
+    .hud-actions { margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; }
+    .hud-actions button, .hud-actions a {
+      text-decoration: none;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 9px;
+      border-radius: 8px;
+      border: 1px solid #23425a;
+      background: #11263a;
+      color: #edf5fa;
+      cursor: pointer;
+    }
+    .hud-actions button.gold { background: #e9bd69; border-color: #e9bd69; color: #07111d; }
+    .joy {
+      position: fixed; bottom: 20px; left: 20px; width: 108px; height: 108px;
+      border-radius: 50%; border: 1px solid rgba(91, 213, 232, 0.45);
+      background: rgba(11, 25, 39, 0.65); touch-action: none; z-index: 10;
+    }
+    .knob {
+      position: absolute; top: 34px; left: 34px; width: 40px; height: 40px;
+      border-radius: 50%; background: rgba(233, 189, 105, 0.85);
+    }
+  </style>
+</head>
+<body>
+  <div class="hud">
+    <b>QUEBEC WORLD V6 • 3D SCENE</b>
+    <small id="guardLine">operating_demo: true · readOnlyBaseScene: true</small>
+    <small id="gwLine">Gateway: probing :8787 · Audit: 811c9dc5</small>
+    <small id="posLabel">Pos: (0.0, 0.0) · Reserve Floor: 450 m³</small>
+    <div class="hud-actions">
+      <button class="gold" id="hb3dBtn" type="button">Sync JOZI_3D Heartbeat</button>
+      <a href="./index.html">Portal</a>
+      <a href="./founder-mobile.html">Telemetry</a>
+    </div>
+  </div>
+  <div class="joy" id="joy"><div class="knob" id="knob"></div></div>
+
+  <script type="module">
+    import * as THREE from 'https://unpkg.com/three@0.170.0/build/three.module.js';
+    import { DEMO_GUARDRAILS } from './src/demo-guardrails.mjs';
+    import { createGatewayClient } from './src/gateway-client.mjs';
+
+    const client = createGatewayClient();
+    const guardLine = document.getElementById('guardLine');
+    const gwLine = document.getElementById('gwLine');
+
+    guardLine.textContent = `operating_demo: ${DEMO_GUARDRAILS.operating_demo} · readOnlyBaseScene: ${DEMO_GUARDRAILS.readOnlyBaseScene}`;
+
+    function updateGwText(online) {
+      gwLine.textContent = `Gateway: ${online ? 'ONLINE :8787' : 'OFFLINE-SAFE'} · Audit: ${client.getAuditHead()}`;
+    }
+
+    client.subscribe(({ online }) => updateGwText(online));
+    client.connectStream();
+    client.checkHealth().then((r) => updateGwText(Boolean(r.online)));
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x07111d);
+
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 250);
+    camera.position.set(0, 9, 16);
+    camera.lookAt(0, 0, 0);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    document.body.appendChild(renderer.domElement);
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.8));
+    const dir = new THREE.DirectionalLight(0xfff0cc, 1.1);
+    dir.position.set(10, 18, 12);
+    scene.add(dir);
+
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(80, 80),
+      new THREE.MeshStandardMaterial({ color: 0x102338, roughness: 0.9 })
+    );
+    ground.rotation.x = -Math.PI / 2;
+    scene.add(ground);
+
+    const grid = new THREE.GridHelper(80, 32, 0x23425a, 0x152c40);
+    grid.position.y = 0.02;
+    scene.add(grid);
+
+    const rig = new THREE.Mesh(
+      new THREE.BoxGeometry(2.2, 2.2, 2.2),
+      new THREE.MeshStandardMaterial({ color: 0xe9bd69 })
+    );
+    rig.position.y = 1.1;
+    scene.add(rig);
+
+    const joy = document.getElementById('joy');
+    const knob = document.getElementById('knob');
+    const posLabel = document.getElementById('posLabel');
+    let joyVec = { x: 0, z: 0 };
+    let activeId = null;
+
+    function resetKnob() {
+      joyVec = { x: 0, z: 0 };
+      knob.style.transform = 'translate(0px, 0px)';
+    }
+
+    joy.addEventListener('pointerdown', (e) => {
+      activeId = e.pointerId;
+      joy.setPointerCapture(activeId);
+    });
+    joy.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== activeId) return;
+      const rect = joy.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const maxR = 32;
+      let dx = e.clientX - cx;
+      let dy = e.clientY - cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxR) {
+        dx = (dx / dist) * maxR;
+        dy = (dy / dist) * maxR;
+      }
+      knob.style.transform = `translate(${dx}px, ${dy}px)`;
+      joyVec = { x: dx / maxR, z: dy / maxR };
+    });
+    joy.addEventListener('pointerup', resetKnob);
+    joy.addEventListener('pointercancel', resetKnob);
+
+    document.getElementById('hb3dBtn').addEventListener('click', async () => {
+      const pos = `(${rig.position.x.toFixed(1)}, ${rig.position.z.toFixed(1)})`;
+      const res = await client.sendHeartbeat('JOZI_3D', `Scene position ${pos}`);
+      updateGwText(Boolean(res.online));
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    function tick() {
+      requestAnimationFrame(tick);
+      rig.position.x = Math.max(-36, Math.min(36, rig.position.x + joyVec.x * 0.18));
+      rig.position.z = Math.max(-36, Math.min(36, rig.position.z + joyVec.z * 0.18));
+      camera.position.x = rig.position.x;
+      camera.position.z = rig.position.z + 16;
+      camera.lookAt(rig.position.x, 1, rig.position.z);
+      posLabel.textContent = `Pos: (${rig.position.x.toFixed(1)}, ${rig.position.z.toFixed(1)}) · Reserve Floor: ${DEMO_GUARDRAILS.reserveFloorM3} m³`;
+      renderer.render(scene, camera);
+    }
+    tick();
+  </script>
+</body>
+</html>
+
 
