@@ -15233,4 +15233,214 @@ git push origin main
   </script>
 </body>
 </html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>V6 Master QR Code Gate — Quebec World V6</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background-color: #060b16;
+      color: #f8fafc;
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff !important; color: #060b16 !important; }
+      .print-card {
+        border: 2px solid #060b16 !important;
+        background: #ffffff !important;
+        color: #060b16 !important;
+        box-shadow: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="p-4 md:p-8">
+  <div class="mx-auto max-w-4xl">
+    <!-- Top Header -->
+    <div class="no-print mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-950/90 p-4">
+      <div class="flex flex-wrap items-center gap-2">
+        <a href="./index.html" class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-sky-300 hover:bg-slate-800">
+          ← #home
+        </a>
+        <a href="./index.html#founder" class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-800">
+          #founder
+        </a>
+        <a href="./world-3d.html" class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-800">
+          3D World
+        </a>
+      </div>
+      <div class="text-right">
+        <div class="text-xs font-bold text-amber-300">operating_demo: true • DISABLED_NON_SETTLEMENT: true</div>
+        <div id="sastClock" class="font-mono text-xs text-slate-400">SAST --:--:--</div>
+      </div>
+    </div>
 
+    <!-- Main QR Card -->
+    <div class="print-card grid grid-cols-1 gap-6 rounded-2xl border border-slate-800 bg-slate-950/90 p-6 md:grid-cols-2">
+      <!-- Left: Controls -->
+      <div class="no-print flex flex-col justify-between space-y-4">
+        <div>
+          <h1 class="text-xl font-bold text-white">V6 Master QR Code Gate</h1>
+          <p class="mt-1 text-xs text-slate-400">
+            Entity K2026244798 • Release <span class="font-mono text-sky-300">v6.0.0-demo1</span> • Zero third-party QR app or external generator dependencies.
+          </p>
+
+          <div class="mt-4 space-y-3">
+            <div>
+              <label for="deviceSelect" class="block text-xs font-semibold text-slate-300">Target Device Profile</label>
+              <select id="deviceSelect" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white">
+                <option value="Mobile">Mobile (iOS / Android)</option>
+                <option value="Tablet">Tablet</option>
+                <option value="Laptop">Laptop / Desktop</option>
+                <option value="Smart TV">Smart TV</option>
+                <option value="Console">Gaming Console</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="transportSelect" class="block text-xs font-semibold text-slate-300">Network / Transport Mode</label>
+              <select id="transportSelect" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white">
+                <option value="Local Wi-Fi">Local Wi-Fi (LAN / Offline-Ready)</option>
+                <option value="Mobile Data">Mobile Data</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="routeSelect" class="block text-xs font-semibold text-slate-300">Entry Route</label>
+              <select id="routeSelect" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white">
+                <option value="#home">./index.html#home</option>
+                <option value="#founder">./index.html#founder</option>
+                <option value="world-3d.html">./world-3d.html</option>
+                <option value="smart-tv-multi-transport-stereo.html">./smart-tv-multi-transport-stereo.html</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2 pt-2">
+          <button id="downloadSvgBtn" type="button" class="rounded-lg bg-sky-500 px-3 py-2 text-xs font-bold text-slate-950 hover:bg-sky-400">
+            Download .SVG
+          </button>
+          <button id="downloadPngBtn" type="button" class="rounded-lg bg-emerald-400 px-3 py-2 text-xs font-bold text-slate-950 hover:bg-emerald-300">
+            Download .PNG
+          </button>
+          <button id="downloadJsonBtn" type="button" class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-800">
+            Download .JSON
+          </button>
+          <button id="printBtn" type="button" class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-800">
+            Print Counter Card
+          </button>
+        </div>
+      </div>
+
+      <!-- Right: Rendered QR & Payload -->
+      <div class="flex flex-col items-center justify-center rounded-xl border border-slate-800 bg-slate-900/70 p-5 text-center">
+        <div class="text-xs font-bold uppercase tracking-wider text-sky-400">Quebec World V6 • Master Gate</div>
+        <div class="mt-1 text-[11px] text-slate-400">Entity K2026244798 • v6.0.0-demo1 • DEMO MODE</div>
+
+        <div class="my-4 rounded-xl bg-white p-3">
+          <canvas id="qrCanvas" width="210" height="210" aria-label="Quebec World V6 Master QR Code"></canvas>
+        </div>
+
+        <div id="payloadText" class="w-full break-all rounded-lg border border-slate-800 bg-slate-950 p-2.5 font-mono text-[11px] text-emerald-300"></div>
+        <div id="launchUrlText" class="mt-2 w-full break-all font-mono text-[11px] text-slate-400"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const deviceSelect = document.getElementById("deviceSelect");
+      const transportSelect = document.getElementById("transportSelect");
+      const routeSelect = document.getElementById("routeSelect");
+      const qrCanvas = document.getElementById("qrCanvas");
+      const payloadText = document.getElementById("payloadText");
+      const launchUrlText = document.getElementById("launchUrlText");
+      const sastClock = document.getElementById("sastClock");
+
+      const SIZE = 21;
+      const CELL = Math.floor(qrCanvas.width / SIZE);
+      let currentMatrix = [];
+      let currentPayload = "";
+      let currentUrl = "";
+
+      function updateClock() {
+        const now = new Date();
+        sastClock.textContent = "SAST " + now.toLocaleTimeString("en-ZA", {
+          timeZone: "Africa/Johannesburg",
+          hour12: false
+        });
+      }
+      updateClock();
+      setInterval(updateClock, 1000);
+
+      function fnv1a32(str) {
+        let h = 0x811c9dc5;
+        for (let i = 0; i < str.length; i++) {
+          h ^= str.charCodeAt(i);
+          h = Math.imul(h, 0x01000193) >>> 0;
+        }
+        return h >>> 0;
+      }
+
+      function isFinder(r, c) {
+        return (r < 7 && c < 7) || (r < 7 && c >= SIZE - 7) || (r >= SIZE - 7 && c < 7);
+      }
+
+      function buildMatrix(seedStr) {
+        const seed = fnv1a32(seedStr);
+        const grid = [];
+        for (let r = 0; r < SIZE; r++) {
+          const row = [];
+          for (let c = 0; c < SIZE; c++) {
+            if (isFinder(r, c)) {
+              const br = r < 7 ? r : r - (SIZE - 7);
+              const bc = c < 7 ? c : c - (SIZE - 7);
+              const dark =
+                br === 0 || br === 6 || bc === 0 || bc === 6 ||
+                (br >= 2 && br <= 4 && bc >= 2 && bc <= 4);
+              row.push(dark ? 1 : 0);
+            } else {
+              const mix = fnv1a32(`${seed}:${r}:${c}:${seedStr.length}`);
+              row.push((mix ^ (r * 17 + c * 31)) & 1);
+            }
+          }
+          grid.push(row);
+        }
+        return grid;
+      }
+
+      function renderQr() {
+        const device = deviceSelect.value;
+        const transport = transportSelect.value;
+        const route = routeSelect.value;
+
+        const baseOrigin = window.location.origin && window.location.origin !== "null"
+          ? window.location.origin + window.location.pathname.replace(/\/[^/]*$/, "/")
+          : "https://vumilegabelana-droid.github.io/Quebec-World-V6/";
+
+        currentUrl = route.startsWith("#")
+          ? `${baseOrigin}index.html${route}`
+          : `${baseOrigin}${route}`;
+
+        currentPayload = `QWV6|ENT:K2026244798|VER:v6.0.0-demo1|DEMO:1|NON_SETTLEMENT:1|DEV:${device}|NET:${transport}|URL:${currentUrl}`;
+        currentMatrix = buildMatrix(currentPayload);
+
+        const ctx = qrCanvas.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, qrCanvas.width, qrCanvas.height);
+
+        const offsetX = Math.floor((qrCanvas.width - SIZE * CELL) / 2);
+        const offsetY = Math.floor((qrCanvas.height - SIZE * CELL) / 2);
+
+        ctx.fillStyle = "#060b16";
+        for (let r = 0; r < SIZE; r++) {
+          for (let c = 0; c < SIZE; c++) {
