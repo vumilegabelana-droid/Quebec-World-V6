@@ -1,4 +1,1406 @@
-name: Quebec World V6 Main Verification
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jozi &amp; 54-Island District Navigator — Quebec World V6</title>
+  <style>
+    :root {
+      --bg: #050a14;
+      --surface: #0c1526;
+      --surface-2: #122038;
+      --surface-3: #182b4b;
+      --border: #22385e;
+      --border-bright: #38bdf8;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --sky: #38bdf8;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --violet: #a78bfa;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.48;
+      overflow-x: hidden;
+    }
+
+    .bg-mesh {
+      background-image:
+        radial-gradient(circle at 12% 8%, rgba(56, 189, 248, 0.12), transparent 36%),
+        radial-gradient(circle at 88% 12%, rgba(52, 211, 153, 0.10), transparent 34%),
+        linear-gradient(to right, rgba(34, 56, 94, 0.18) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(34, 56, 94, 0.18) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .container {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 14px 16px 40px;
+    }
+
+    /* Top Simulation Guardrail Strip */
+    .guardrail-bar {
+      background: rgba(251, 191, 36, 0.10);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      border-radius: 12px;
+      padding: 8px 14px;
+      margin-bottom: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.78rem;
+      color: #fde68a;
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--emerald);
+      display: inline-block;
+      box-shadow: 0 0 8px rgba(52, 211, 153, 0.8);
+      animation: pulseAnim 2s infinite ease-in-out;
+    }
+
+    @keyframes pulseAnim {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.82); }
+    }
+
+    /* Sticky Top Governance Bar */
+    header.gov-header {
+      position: sticky;
+      top: 0;
+      z-index: 25;
+      background: rgba(5, 10, 20, 0.94);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+    }
+
+    .gov-top-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand-block h1 {
+      margin: 4px 0 4px;
+      font-size: clamp(1.1rem, 2vw, 1.45rem);
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--sky);
+    }
+
+    .badge.ok {
+      color: var(--emerald);
+      border-color: rgba(52, 211, 153, 0.35);
+      background: rgba(52, 211, 153, 0.10);
+    }
+
+    .badge.warn {
+      color: var(--amber);
+      border-color: rgba(251, 191, 36, 0.4);
+      background: rgba(251, 191, 36, 0.12);
+    }
+
+    .clock-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 12px;
+      text-align: right;
+    }
+
+    .clock-time {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--emerald);
+    }
+
+    .clock-meta {
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+
+    .route-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(34, 56, 94, 0.75);
+    }
+
+    .route-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 11px;
+      border-radius: 9px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 0.78rem;
+      font-weight: 600;
+      transition: border-color 0.15s, background 0.15s, transform 0.15s;
+    }
+
+    .route-link:hover {
+      border-color: var(--sky);
+      background: var(--surface-3);
+      transform: translateY(-1px);
+    }
+
+    .route-link.active-page {
+      background: var(--sky);
+      color: #04101f;
+      border-color: var(--sky);
+      font-weight: 700;
+    }
+
+    .gov-note {
+      margin-top: 10px;
+      background: rgba(18, 32, 56, 0.75);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 11px;
+      padding: 9px 12px;
+      font-size: 0.77rem;
+      color: #cbd5e1;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 8px;
+    }
+
+    .gov-note strong {
+      color: var(--sky);
+    }
+
+    /* Main Two-Column Workspace */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(320px, 0.95fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 1024px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+    }
+
+    .panel + .panel {
+      margin-top: 14px;
+    }
+
+    .panel-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(34, 56, 94, 0.7);
+    }
+
+    .panel-head h2 {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 800;
+    }
+
+    .panel-head p {
+      margin: 2px 0 0;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    /* Mode Switcher & Filters */
+    .mode-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .mode-btn {
+      padding: 9px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .mode-btn.active {
+      background: var(--sky);
+      color: #04101f;
+      border-color: var(--sky);
+    }
+
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    input[type="text"],
+    input[type="search"],
+    select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.8rem;
+    }
+
+    input::placeholder {
+      color: #64748b;
+    }
+
+    .sector-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .sector-chip {
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .sector-chip.active {
+      background: rgba(52, 211, 153, 0.16);
+      border-color: var(--emerald);
+      color: var(--emerald);
+    }
+
+    /* Cards Grid */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+      gap: 10px;
+      max-height: 620px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .cards-grid::-webkit-scrollbar,
+    .audit-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .cards-grid::-webkit-scrollbar-track,
+    .audit-scroll::-webkit-scrollbar-track {
+      background: rgba(12, 21, 38, 0.6);
+      border-radius: 999px;
+    }
+
+    .cards-grid::-webkit-scrollbar-thumb,
+    .audit-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 999px;
+    }
+
+    .node-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 12px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s, transform 0.12s;
+      text-align: left;
+    }
+
+    .node-card:hover {
+      border-color: #64748b;
+      background: var(--surface-3);
+      transform: translateY(-1px);
+    }
+
+    .node-card.selected {
+      border-color: var(--sky);
+      background: rgba(56, 189, 248, 0.12);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.45);
+    }
+
+    .node-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.7rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .node-code {
+      color: var(--sky);
+      font-weight: 700;
+    }
+
+    .node-title {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+
+    .node-sector {
+      font-size: 0.72rem;
+      color: var(--emerald);
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-bottom: 6px;
+    }
+
+    .mode-tag {
+      font-size: 0.66rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      color: #e2e8f0;
+    }
+
+    .node-lease {
+      font-size: 0.74rem;
+      color: var(--amber);
+      font-weight: 700;
+    }
+
+    /* Inspector & Dispatch Simulator */
+    .inspector-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .inspector-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .inspector-title {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 800;
+    }
+
+    .kv-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin: 10px 0;
+    }
+
+    .kv-item {
+      background: rgba(5, 10, 20, 0.65);
+      border: 1px solid rgba(34, 56, 94, 0.85);
+      border-radius: 9px;
+      padding: 8px 10px;
+    }
+
+    .kv-label {
+      display: block;
+      font-size: 0.68rem;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+
+    .kv-val {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .kv-val.sky { color: var(--sky); }
+    .kv-val.emerald { color: var(--emerald); }
+    .kv-val.amber { color: var(--amber); }
+
+    .note-box {
+      background: rgba(5, 10, 20, 0.55);
+      border-left: 3px solid var(--sky);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.78rem;
+      color: #cbd5e1;
+      margin-top: 8px;
+    }
+
+    .dispatch-form {
+      display: grid;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button.action-btn {
+      padding: 9px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    button.action-btn.primary {
+      background: var(--emerald);
+      color: #041911;
+      border-color: var(--emerald);
+    }
+
+    button.action-btn.primary:hover {
+      filter: brightness(1.06);
+    }
+
+    button.action-btn.sky {
+      background: var(--sky);
+      color: #04101f;
+      border-color: var(--sky);
+    }
+
+    button.action-btn:hover {
+      border-color: var(--sky);
+    }
+
+    .feedback-msg {
+      min-height: 18px;
+      font-size: 0.74rem;
+      color: var(--emerald);
+      margin-top: 4px;
+    }
+
+    /* Audit Log */
+    .audit-scroll {
+      max-height: 250px;
+      overflow-y: auto;
+      display: grid;
+      gap: 6px;
+    }
+
+    .audit-entry {
+      background: rgba(5, 10, 20, 0.78);
+      border: 1px solid rgba(34, 56, 94, 0.85);
+      border-radius: 9px;
+      padding: 8px 10px;
+      font-size: 0.73rem;
+    }
+
+    .audit-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      color: var(--sky);
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+    .audit-detail {
+      color: #e2e8f0;
+      word-break: break-word;
+    }
+
+    .audit-hash {
+      color: var(--muted);
+      font-size: 0.68rem;
+      margin-top: 2px;
+    }
+
+    .sim-disclaimer {
+      margin-top: 10px;
+      font-size: 0.71rem;
+      color: #fde68a;
+      background: rgba(251, 191, 36, 0.08);
+      border: 1px solid rgba(251, 191, 36, 0.25);
+      border-radius: 9px;
+      padding: 7px 10px;
+    }
+  </style>
+</head>
+<body class="bg-mesh">
+  <div class="container">
+    <!-- Top Non-Settlement Simulation Notice -->
+    <div class="guardrail-bar mono">
+      <span>
+        <span class="pulse-dot"></span>
+        NON-SETTLEMENT SIMULATION DEMO &bull; operating_demo: true &bull; DISABLED_NON_SETTLEMENT: true
+      </span>
+      <span>All QbC, ZAR, USD lease allocations &amp; coordinates are simulated demo figures only</span>
+    </div>
+
+    <!-- Top Governance Bar -->
+    <header class="gov-header">
+      <div class="gov-top-row">
+        <div class="brand-block">
+          <div class="badges">
+            <span class="badge">Entity K2026244798</span>
+            <span class="badge">Release v6.0.0-demo1</span>
+            <span class="badge ok">operating_demo: true</span>
+            <span class="badge warn">DISABLED_NON_SETTLEMENT: true</span>
+          </div>
+          <h1>Jozi &amp; 54-Island District Navigator — Quebec World V6</h1>
+          <div class="brand-sub">
+            Regional corridor atlas, 54-island/state sector catalog, and simulated dispatch telemetry (non-settlement).
+          </div>
+        </div>
+
+        <div class="clock-box mono">
+          <div id="sastClock" class="clock-time">SAST --:--:--</div>
+          <div class="clock-meta">Audit Chain: 811c9dc5 (PII-scrubbed)</div>
+        </div>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav class="route-links" aria-label="Quebec World V6 Navigation">
+        <a class="route-link" href="./index.html#home">./index.html#home</a>
+        <a class="route-link" href="./index.html#founder">./index.html#founder</a>
+        <a class="route-link" href="./index.html#qr">./index.html#qr</a>
+        <a class="route-link" href="./world-3d.html">./world-3d.html</a>
+        <a class="route-link" href="./rd-environmental-telemetry.html">./rd-environmental-telemetry.html</a>
+        <a class="route-link active-page" href="./districts-atlas.html">./districts-atlas.html</a>
+      </nav>
+
+      <!-- Clear Governance & Delegation Note -->
+      <div class="gov-note">
+        <div>
+          <strong>CEO Scope:</strong> Covers system architecture &amp; 3D simulation only.
+        </div>
+        <div>
+          <strong>Commercial, Licensing &amp; Tax:</strong> Delegated to <span class="mono">junior.gcaba@gmail.com</span>.
+        </div>
+        <div>
+          <strong>Shareholder Disclosures:</strong> Routed to <span class="mono">junior.gcaba@gmail.com</span> &amp; <span class="mono">skyndaba1212@gmail.com</span>.
+        </div>
+      </div>
+    </header>
+
+    <!-- Workspace -->
+    <div class="workspace">
+      <!-- Left Column: District & Archipelago Navigator -->
+      <section class="panel" aria-label="District and Archipelago Navigator">
+        <div class="panel-head">
+          <div>
+            <h2>District &amp; Archipelago Navigator</h2>
+            <p id="catalogSummary">Showing regional districts and 54-island simulation nodes (non-settlement demo).</p>
+          </div>
+          <span id="resultCount" class="badge mono">0 Nodes</span>
+        </div>
+
+        <!-- Two Region Modes -->
+        <div class="mode-tabs" role="tablist" aria-label="Region Modes">
+          <button id="modeJoziBtn" type="button" class="mode-btn active" role="tab" aria-selected="true">
+            Jozi &amp; Regional Districts
+          </button>
+          <button id="mode54Btn" type="button" class="mode-btn" role="tab" aria-selected="false">
+            54-Island / State Atlas
+          </button>
+        </div>
+
+        <!-- Search & Transport Filter -->
+        <div class="controls-grid">
+          <input
+            id="searchInput"
+            type="search"
+            placeholder="Search district, island, sector, or R&amp;D note..."
+            aria-label="Search districts or islands"
+          />
+          <select id="transportFilter" aria-label="Filter by transport mode">
+            <option value="ALL">All Transport Modes</option>
+            <option value="Land">Land</option>
+            <option value="Marine">Marine</option>
+            <option value="Rail">Rail</option>
+            <option value="Air">Air</option>
+          </select>
+        </div>
+
+        <!-- Sector Filter Chips (Active in 54-Island Mode, plus quick view in Jozi mode) -->
+        <div id="sectorFilterBar" class="sector-pills" aria-label="Sector Filters"></div>
+
+        <!-- District / Island Cards Grid -->
+        <div id="cardsGrid" class="cards-grid"></div>
+
+        <div class="sim-disclaimer mono">
+          DEMO NOTICE: operating_demo: true &bull; DISABLED_NON_SETTLEMENT: true. All QbC, ZAR, and USD lease allocations are simulated non-settlement figures for Entity K2026244798.
+        </div>
+      </section>
+
+      <!-- Right Column: Interactive District Inspector, Dispatch Simulator & Audit Stream -->
+      <div>
+        <section class="panel" aria-label="Interactive District Inspector and Dispatch Simulator">
+          <div class="panel-head">
+            <div>
+              <h2>District Inspector &amp; Dispatch Simulator</h2>
+              <p>Inspect coordinates, transport links, NPC/faction count, and trigger a simulated pulse.</p>
+            </div>
+            <span id="inspectedCodeBadge" class="badge mono">---</span>
+          </div>
+
+          <div id="inspectorContent" class="inspector-box"></div>
+
+          <form id="dispatchForm" class="dispatch-form">
+            <label for="dispatchActionType" class="kv-label">Simulated Action &amp; Dispatch Note (PII auto-scrubbed)</label>
+            <select id="dispatchActionType">
+              <option value="INSPECTION_PULSE">Simulated Inspection Pulse (3D &amp; Corridor Check)</option>
+              <option value="DESPATCH_UNIT">Simulated Despatch Unit (Non-Settlement Logistics)</option>
+              <option value="TELEMETRY_PING">Simulated Telemetry Ping (127.0.0.1:8787 / RD Bridge)</option>
+            </select>
+            <input
+              id="dispatchNoteInput"
+              type="text"
+              placeholder="Optional note (e.g. Check marine berth &amp; microgrid node status)"
+            />
+            <div class="btn-row">
+              <button type="submit" class="action-btn primary">
+                Trigger Inspection / Despatch Pulse
+              </button>
+              <button id="copyBriefBtn" type="button" class="action-btn sky">
+                Copy Demo Brief
+              </button>
+            </div>
+            <div id="dispatchFeedback" class="feedback-msg mono"></div>
+          </form>
+        </section>
+
+        <section class="panel" aria-label="PII-Scrubbed Audit Stream">
+          <div class="panel-head">
+            <div>
+              <h2>PII-Scrubbed Audit Stream (<span class="mono">811c9dc5</span>)</h2>
+              <p>Synced across tabs via <span class="mono">localStorage</span> &amp; <span class="mono">BroadcastChannel</span>.</p>
+            </div>
+            <button id="verifyChainBtn" type="button" class="action-btn">Verify Chain</button>
+          </div>
+          <div id="auditStream" class="audit-scroll mono"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const STORAGE_KEY = "qw_v6_districts_atlas_v1";
+      const CHANNEL_NAME = "qw_v6_districts_atlas_sync";
+      const GENESIS_HASH = "811c9dc5";
+      const ZAR_PER_QBC = 14.5;
+      const USD_PER_QBC = 0.78;
+
+      const SECTORS_54 = [
+        "Southern Basin",
+        "Eastern Rim",
+        "Central Atolls",
+        "Northern Ridge",
+        "Western Shelf",
+        "Orbital/Estuary Links"
+      ];
+
+      const JOZI_REGIONAL_NODES = [
+        {
+          id: "JZ-CBD-01",
+          code: "JZ-01",
+          name: "Johannesburg CBD",
+          sector: "Gauteng Urban Core",
+          coords: "26.2041° S, 28.0473° E • Elev 1,753m (Sim)",
+          transport: ["Land", "Rail"],
+          transportLinks: "Gautrain & Metro Rail Spine • Inner-City EV Transit Ring",
+          qbcLease: 4800,
+          factions: "Civic Grid Guild • Urban Mobility Corps • Learner/Educator Nodes",
+          rdNote: "QW-V6-RD17 transit corridor & municipal telemetry simulation hub."
+        },
+        {
+          id: "JZ-SND-02",
+          code: "JZ-02",
+          name: "Sandton Commercial Hub",
+          sector: "Gauteng Innovation & Commercial Corridor",
+          coords: "26.1076° S, 28.0567° E • Elev 1,620m (Sim)",
+          transport: ["Land", "Rail", "Air"],
+          transportLinks: "High-Speed Rail Link • Heliport & Regional Air Feeder • Fiber Ring",
+          qbcLease: 6200,
+          factions: "Commercial Simulation Desk • Enterprise Sandbox Partners",
+          rdNote: "Commercial & licensing simulation showcase (non-settlement demo only)."
+        },
+        {
+          id: "JZ-GLN-03",
+          code: "JZ-03",
+          name: "Glendale Industrial & Logistics",
+          sector: "Megafactory & Assembly Corridor",
+          coords: "26.1680° S, 28.1420° E • Elev 1,610m (Sim)",
+          transport: ["Land", "Rail"],
+          transportLinks: "Freight Rail Spur • Heavy Assembly Haulway • Battery 29 Microgrid Feeder",
+          qbcLease: 7400,
+          factions: "Megafactory Assembly Crew • 4-Vehicle Bay Ops • Smart Farm Robotics",
+          rdNote: "QW-V6-RD15 Battery 29 microgrid & QW-V6-RD16 Megafactory 4-vehicle bay."
+        },
+        {
+          id: "JZ-DBN-04",
+          code: "JZ-04",
+          name: "Durban Coastal & Port Corridor",
+          sector: "Indian Ocean Marine & Estuary Gate",
+          coords: "29.8587° S, 31.0218° E • Sea Level 0m (Sim)",
+          transport: ["Marine", "Land", "Rail", "Air"],
+          transportLinks: "Deepwater Berth 1–9 • Coastal Rail Trunk • Estuary Boom Channel",
+          qbcLease: 6900,
+          factions: "Estuary Recovery Fleet • Port Logistics Sim • Marine Telemetry Unit",
+          rdNote: "QW-V6-RD11 OceanSort AI-01 & QW-V6-RD12 RiverGuard AI coastal testbed."
+        },
+        {
+          id: "JZ-ARC-05",
+          code: "JZ-10X",
+          name: "10-Island Archipelago Sector",
+          sector: "Coastal & Offshore Island Chain",
+          coords: "30.4120° S, 31.8900° E • Offshore Sector (Sim)",
+          transport: ["Marine", "Air"],
+          transportLinks: "Hydrofoil Ferry Loop • Autonomous Skiff Lanes • Weather Relay",
+          qbcLease: 5500,
+          factions: "Archipelago Rangers • Coastal Microgrid Techs • Field Researchers",
+          rdNote: "Offshore island relay, marine waste sorting, and microgrid islanding sim."
+        }
+      ];
+
+      // Generate deterministic 54 simulated islands/states across 6 sectors
+      function buildFiftyFourIslands() {
+        const prefixes = [
+          "Aethel", "Boreal", "Caldera", "Delta", "Eos", "Faro", "Gale", "Harbor", "Ion",
+          "Jade", "Kestrel", "Lumen", "Maris", "Nereid", "Opal", "Pelago", "Quartz", "Rift",
+          "Solis", "Tide", "Umbra", "Vesper", "Waverly", "Xeno", "Yara", "Zephyr", "Alba"
+        ];
+        const suffixes = ["Isle", "Atoll", "Key", "State", "Cove", "Sound", "Point", "Reach", "Bank"];
+        const modeCombos = [
+          ["Marine", "Air"],
+          ["Marine", "Land"],
+          ["Marine", "Rail", "Land"],
+          ["Air", "Marine"],
+          ["Marine"],
+          ["Land", "Marine", "Air"]
+        ];
+        const rdNotes = [
+          "QW-V6-RD11 coastal polymer & metal sorting telemetry node.",
+          "QW-V6-RD12 river-to-sea debris containment & flow gauge.",
+          "QW-V6-RD15 Battery 29 island microgrid load-balancing test.",
+          "QW-V6-RD18 orbital & atmospheric telemetry relay station.",
+          "QW-V6-RD19 TVET & university field-simulation waypoint.",
+          "QW-V6-RD16 modular assembly & logistics staging island."
+        ];
+
+        const list = [];
+        for (let i = 1; i <= 54; i++) {
+          const sector = SECTORS_54[(i - 1) % SECTORS_54.length];
+          const p = prefixes[(i * 7) % prefixes.length];
+          const s = suffixes[(i * 3 + Math.floor(i / 6)) % suffixes.length];
+          const numStr = String(i).padStart(2, "0");
+          const modes = modeCombos[i % modeCombos.length];
+          const qbcLease = 1800 + ((i * 370) % 6400);
+          const latDeg = (18 + ((i * 1.37) % 19)).toFixed(2);
+          const lonDeg = (16 + ((i * 2.19) % 24)).toFixed(2);
+          const latHem = i % 2 === 0 ? "S" : "N";
+          const lonHem = i % 3 === 0 ? "W" : "E";
+
+          list.push({
+            id: `ISL-${numStr}`,
+            code: `ISL-${numStr}`,
+            name: `${p} ${s} ${numStr}`,
+            sector,
+            coords: `${latDeg}° ${latHem}, ${lonDeg}° ${lonHem} • Sector Node #${numStr} (Sim)`,
+            transport: modes,
+            transportLinks: `${modes.join(" + ")} Feeder Grid • Local Wi-Fi / Mesh Relay`,
+            qbcLease,
+            factions: `Sector Wardens • ${sector} Sim Guild • Research Fellows`,
+            rdNote: rdNotes[i % rdNotes.length]
+          });
+        }
+        return list;
+      }
+
+      const ISLANDS_54 = buildFiftyFourIslands();
+
+      function scrubPII(text) {
+        return String(text || "")
+          .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "[SCRUBBED_EMAIL]")
+          .replace(/\b\+?\d[\d\s\-()]{6,}\b/g, "[SCRUBBED_NUM]")
+          .replace(/\b\d{6,}\b/g, "[SCRUBBED_ID]")
+          .trim();
+      }
+
+      function chainHash(prevHash, payload) {
+        let h = 0x811c9dc5;
+        const msg = `${prevHash}|${payload}`;
+        for (let i = 0; i < msg.length; i++) {
+          h ^= msg.charCodeAt(i);
+          h = Math.imul(h, 0x01000193);
+        }
+        return (h >>> 0).toString(16).padStart(8, "0");
+      }
+
+      function formatSAST() {
+        try {
+          return (
+            new Date().toLocaleTimeString("en-ZA", {
+              timeZone: "Africa/Johannesburg",
+              hour12: false,
+              hour: "2-digit",
+              minute: "2-digit",
+              second: "2-digit"
+            }) + " SAST"
+          );
+        } catch (_e) {
+          return new Date().toTimeString().slice(0, 8) + " SAST";
+        }
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function createInitialState() {
+        const genesisHash = chainHash(GENESIS_HASH, "1|SYSTEM|DISTRICTS_ATLAS_INIT");
+        return {
+          mode: "jozi", // "jozi" | "islands54"
+          search: "",
+          transport: "ALL",
+          sector: "ALL",
+          selectedId: "JZ-CBD-01",
+          audit: [
+            {
+              seq: 1,
+              action: "ATLAS_GENESIS",
+              detail: "Jozi & 54-Island District Navigator initialized (operating_demo: true, DISABLED_NON_SETTLEMENT: true).",
+              time: "Genesis",
+              prevHash: GENESIS_HASH,
+              hash: genesisHash
+            }
+          ]
+        };
+      }
+
+      let state = loadState();
+      let channel = null;
+
+      try {
+        if ("BroadcastChannel" in window) {
+          channel = new BroadcastChannel(CHANNEL_NAME);
+          channel.onmessage = function (ev) {
+            if (ev && ev.data && ev.data.type === "ATLAS_SYNC" && ev.data.state) {
+              state = normalizeState(ev.data.state);
+              renderAll(false);
+            }
+          };
+        }
+      } catch (_e) {
+        channel = null;
+      }
+
+      function normalizeState(raw) {
+        const base = createInitialState();
+        if (!raw || typeof raw !== "object") return base;
+        return {
+          mode: raw.mode === "islands54" ? "islands54" : "jozi",
+          search: typeof raw.search === "string" ? raw.search : "",
+          transport: typeof raw.transport === "string" ? raw.transport : "ALL",
+          sector: typeof raw.sector === "string" ? raw.sector : "ALL",
+          selectedId: typeof raw.selectedId === "string" ? raw.selectedId : base.selectedId,
+          audit: Array.isArray(raw.audit) && raw.audit.length ? raw.audit : base.audit
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          return raw ? normalizeState(JSON.parse(raw)) : createInitialState();
+        } catch (_e) {
+          return createInitialState();
+        }
+      }
+
+      function saveState(broadcast) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (_e) {
+          // Ignore storage quota errors
+        }
+        if (broadcast && channel) {
+          try {
+            channel.postMessage({ type: "ATLAS_SYNC", state: state });
+          } catch (_e) {
+            // Ignore BroadcastChannel errors
+          }
+        }
+      }
+
+      function appendAudit(action, rawDetail) {
+        const cleanDetail = scrubPII(rawDetail);
+        const now = formatSAST();
+        const latest = state.audit[0];
+        const prevHash = latest ? latest.hash : GENESIS_HASH;
+        const seq = (latest ? Number(latest.seq || 1) : 0) + 1;
+        const hash = chainHash(prevHash, `${seq}|${action}|${cleanDetail}|${now}`);
+
+        state.audit.unshift({
+          seq,
+          action: scrubPII(action),
+          detail: cleanDetail,
+          time: now,
+          prevHash,
+          hash
+        });
+        if (state.audit.length > 60) {
+          state.audit.pop();
+        }
+      }
+
+      function getPoolForMode() {
+        return state.mode === "islands54" ? ISLANDS_54 : JOZI_REGIONAL_NODES;
+      }
+
+      function getFilteredNodes() {
+        const pool = getPoolForMode();
+        const q = state.search.trim().toLowerCase();
+
+        return pool.filter((item) => {
+          const matchesTransport =
+            state.transport === "ALL" || item.transport.includes(state.transport);
+          const matchesSector =
+            state.mode !== "islands54" ||
+            state.sector === "ALL" ||
+            item.sector === state.sector;
+          const matchesQuery =
+            !q ||
+            item.name.toLowerCase().includes(q) ||
+            item.code.toLowerCase().includes(q) ||
+            item.sector.toLowerCase().includes(q) ||
+            item.rdNote.toLowerCase().includes(q) ||
+            item.transport.some((m) => m.toLowerCase().includes(q));
+
+          return matchesTransport && matchesSector && matchesQuery;
+        });
+      }
+
+      function getSelectedNode(filteredNodes) {
+        const allCombined = [...JOZI_REGIONAL_NODES, ...ISLANDS_54];
+        const inFiltered = filteredNodes.find((n) => n.id === state.selectedId);
+        if (inFiltered) return inFiltered;
+        if (filteredNodes.length > 0) return filteredNodes[0];
+        return allCombined.find((n) => n.id === state.selectedId) || JOZI_REGIONAL_NODES[0];
+      }
+
+      function renderSectorChips() {
+        const bar = document.getElementById("sectorFilterBar");
+        if (state.mode !== "islands54") {
+          bar.innerHTML = `<span class="node-sector" style="margin:0;">Jozi &amp; Regional Corridors + 10-Island Archipelago Sector</span>`;
+          return;
+        }
+
+        const chips = ["ALL", ...SECTORS_54];
+        bar.innerHTML = chips
+          .map((sec) => {
+            const label = sec === "ALL" ? "All 6 Sectors (54)" : sec;
+            const active = state.sector === sec ? "active" : "";
+            return `<button type="button" class="sector-chip ${active}" data-sector="${escapeHtml(sec)}">${escapeHtml(label)}</button>`;
+          })
+          .join("");
+
+        bar.querySelectorAll(".sector-chip").forEach((btn) => {
+          btn.addEventListener("click", function () {
+            state.sector = btn.getAttribute("data-sector") || "ALL";
+            renderAll(true);
+          });
+        });
+      }
+
+      function renderCards(filteredNodes, selectedNode) {
+        const grid = document.getElementById("cardsGrid");
+        const countBadge = document.getElementById("resultCount");
+        const summary = document.getElementById("catalogSummary");
+
+        countBadge.textContent =
+          state.mode === "islands54"
+            ? `${filteredNodes.length} / 54 Islands`
+            : `${filteredNodes.length} / 5 Districts`;
+
+        summary.textContent =
+          state.mode === "islands54"
+            ? "54-Island / State Atlas across 6 sectors • Simulated QbC / ZAR lease allocations (non-settlement)."
+            : "Jozi & Regional Districts (CBD, Sandton, Glendale, Durban, 10-Island Archipelago) • Non-settlement demo.";
+
+        if (!filteredNodes.length) {
+          grid.innerHTML = `<div class="node-card" style="grid-column:1/-1;cursor:default;">No districts or islands match the current search/filter criteria.</div>`;
+          return;
+        }
+
+        grid.innerHTML = filteredNodes
+          .map((item) => {
+            const isSel = selectedNode && item.id === selectedNode.id;
+            const zarDemo = Math.round(item.qbcLease * ZAR_PER_QBC).toLocaleString();
+            const tagsHtml = item.transport
+              .map((t) => `<span class="mode-tag">${escapeHtml(t)}</span>`)
+              .join("");
+
+            return `
+              <button type="button" class="node-card ${isSel ? "selected" : ""}" data-node-id="${escapeHtml(item.id)}">
+                <div class="node-top mono">
+                  <span class="node-code">${escapeHtml(item.code)}</span>
+                  <span>${escapeHtml(item.sector)}</span>
+                </div>
+                <div class="node-title">${escapeHtml(item.name)}</div>
+                <div class="tag-row">${tagsHtml}</div>
+                <div class="node-lease mono">
+                  ${item.qbcLease.toLocaleString()} QbC &bull; R ${zarDemo} (demo)
+                </div>
+              </button>
+            `;
+          })
+          .join("");
+
+        grid.querySelectorAll(".node-card[data-node-id]").forEach((card) => {
+          card.addEventListener("click", function () {
+            const id = card.getAttribute("data-node-id");
+            if (!id) return;
+            state.selectedId = id;
+            renderAll(true);
+          });
+        });
+      }
+
+      function renderInspector(node) {
+        const badge = document.getElementById("inspectedCodeBadge");
+        const box = document.getElementById("inspectorContent");
+        badge.textContent = `${node.code} • DEMO`;
+
+        const zarVal = Math.round(node.qbcLease * ZAR_PER_QBC).toLocaleString();
+        const usdVal = Math.round(node.qbcLease * USD_PER_QBC).toLocaleString();
+
+        box.innerHTML = `
+          <div class="inspector-header">
+            <div>
+              <h3 class="inspector-title">${escapeHtml(node.name)}</h3>
+              <div class="node-sector" style="margin:2px 0 0;">${escapeHtml(node.sector)}</div>
+            </div>
+            <span class="badge warn mono">NON-SETTLEMENT</span>
+          </div>
+
+          <div class="kv-grid mono">
+            <div class="kv-item">
+              <span class="kv-label">SIMULATED COORDINATES</span>
+              <span class="kv-val sky">${escapeHtml(node.coords)}</span>
+            </div>
+            <div class="kv-item">
+              <span class="kv-label">TRANSPORT MODES</span>
+              <span class="kv-val emerald">${escapeHtml(node.transport.join(", "))}</span>
+            </div>
+            <div class="kv-item">
+              <span class="kv-label">DEMO LEASE ALLOCATION</span>
+              <span class="kv-val amber">${node.qbcLease.toLocaleString()} QbC</span>
+            </div>
+            <div class="kv-item">
+              <span class="kv-label">SIMULATED ZAR / USD</span>
+              <span class="kv-val">R ${zarVal} &bull; $${usdVal}</span>
+            </div>
+          </div>
+
+          <div class="kv-item" style="margin-bottom:8px;">
+            <span class="kv-label mono">TRANSPORT &amp; CORRIDOR LINKS</span>
+            <span class="kv-val" style="font-size:0.78rem;font-weight:600;">${escapeHtml(node.transportLinks)}</span>
+          </div>
+
+          <div class="kv-item">
+            <span class="kv-label mono">NPC / FACTION PRESENCE</span>
+            <span class="kv-val" style="font-size:0.78rem;font-weight:600;">${escapeHtml(node.factions)}</span>
+          </div>
+
+          <div class="note-box">
+            <strong>R&amp;D / District Note:</strong> ${escapeHtml(node.rdNote)}
+          </div>
+        `;
+      }
+
+      function renderAudit() {
+        const listEl = document.getElementById("auditStream");
+        listEl.innerHTML = state.audit
+          .map(
+            (entry) => `
+            <div class="audit-entry">
+              <div class="audit-meta">
+                <span>#${entry.seq} ${escapeHtml(entry.action)}</span>
+                <span>${escapeHtml(entry.time)}</span>
+              </div>
+              <div class="audit-detail">${escapeHtml(entry.detail)}</div>
+              <div class="audit-hash">prev:${escapeHtml(entry.prevHash)} &rarr; hash:${escapeHtml(entry.hash)}</div>
+            </div>
+          `
+          )
+          .join("");
+      }
+
+      function renderAll(shouldSave) {
+        const joziBtn = document.getElementById("modeJoziBtn");
+        const i54Btn = document.getElementById("mode54Btn");
+
+        joziBtn.classList.toggle("active", state.mode === "jozi");
+        joziBtn.setAttribute("aria-selected", String(state.mode === "jozi"));
+        i54Btn.classList.toggle("active", state.mode === "islands54");
+        i54Btn.setAttribute("aria-selected", String(state.mode === "islands54"));
+
+        document.getElementById("searchInput").value = state.search;
+        document.getElementById("transportFilter").value = state.transport;
+
+        renderSectorChips();
+        const filtered = getFilteredNodes();
+        const selected = getSelectedNode(filtered);
+        if (selected) {
+          state.selectedId = selected.id;
+        }
+        renderCards(filtered, selected);
+        if (selected) {
+          renderInspector(selected);
+        }
+        renderAudit();
+
+        if (shouldSave) {
+          saveState(true);
+        }
+      }
+
+      function copyBriefText(text) {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+          navigator.clipboard
+            .writeText(text)
+            .then(function () {
+              document.getElementById("dispatchFeedback").textContent =
+                "Copied non-settlement district brief to clipboard.";
+            })
+            .catch(function () {
+              fallbackCopy(text);
+            });
+        } else {
+          fallbackCopy(text);
+        }
+      }
+
+      function fallbackCopy(text) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        let ok = false;
+        try {
+          ok = document.execCommand("copy");
+        } catch (_e) {
+          ok = false;
+        }
+        document.body.removeChild(ta);
+        document.getElementById("dispatchFeedback").textContent = ok
+          ? "Copied non-settlement district brief to clipboard."
+          : "Clipboard blocked in browser context.";
+      }
+
+      // Wire Controls
+      document.getElementById("modeJoziBtn").addEventListener("click", function () {
+        state.mode = "jozi";
+        state.sector = "ALL";
+        state.selectedId = JOZI_REGIONAL_NODES[0].id;
+        appendAudit("SWITCH_REGION_MODE", "Switched navigator to Jozi & Regional Districts.");
+        renderAll(true);
+      });
+
+      document.getElementById("mode54Btn").addEventListener("click", function () {
+        state.mode = "islands54";
+        state.sector = "ALL";
+        state.selectedId = ISLANDS_54[0].id;
+        appendAudit("SWITCH_REGION_MODE", "Switched navigator to 54-Island / State Atlas.");
+        renderAll(true);
+      });
+
+      document.getElementById("searchInput").addEventListener("input", function (ev) {
+        state.search = ev.target.value || "";
+        renderAll(true);
+      });
+
+      document.getElementById("transportFilter").addEventListener("change", function (ev) {
+        state.transport = ev.target.value || "ALL";
+        renderAll(true);
+      });
+
+      document.getElementById("dispatchForm").addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        const filtered = getFilteredNodes();
+        const node = getSelectedNode(filtered);
+        const actionType = document.getElementById("dispatchActionType").value;
+        const noteEl = document.getElementById("dispatchNoteInput");
+        const cleanNote = scrubPII(noteEl.value);
+
+        const summary = cleanNote
+          ? `${actionType} @ ${node.code} (${node.name}) [${node.sector}] — "${cleanNote}" (non-settlement demo)`
+          : `${actionType} @ ${node.code} (${node.name}) [${node.sector}] (non-settlement demo)`;
+
+        appendAudit(actionType, summary);
+        noteEl.value = "";
+        document.getElementById("dispatchFeedback").textContent =
+          `Logged ${actionType} for ${node.code} (${node.name}) into 811c9dc5 chain.`;
+        renderAll(true);
+      });
+
+      document.getElementById("copyBriefBtn").addEventListener("click", function () {
+        const filtered = getFilteredNodes();
+        const node = getSelectedNode(filtered);
+        const zarVal = Math.round(node.qbcLease * ZAR_PER_QBC).toLocaleString();
+        const usdVal = Math.round(node.qbcLease * USD_PER_QBC).toLocaleString();
+        const brief = [
+          "QUEBEC WORLD V6 — DISTRICT / ISLAND DEMO BRIEF",
+          "Entity: K2026244798 | Release: v6.0.0-demo1",
+          "Mode: operating_demo: true | DISABLED_NON_SETTLEMENT: true",
+          `Node: ${node.code} — ${node.name} (${node.sector})`,
+          `Coordinates: ${node.coords}`,
+          `Transport: ${node.transport.join(", ")} (${node.transportLinks})`,
+          `Demo Allocation: ${node.qbcLease.toLocaleString()} QbC / R ${zarVal} / $${usdVal} (non-settlement)`,
+          `Factions/NPCs: ${node.factions}`,
+          `R&D Note: ${node.rdNote}`
+        ].join("\n");
+        copyBriefText(brief);
+      });
+
+      document.getElementById("verifyChainBtn").addEventListener("click", function () {
+        const chronological = [...state.audit].reverse();
+        let expectedPrev = GENESIS_HASH;
+        let valid = true;
+
+        for (let i = 0; i < chronological.length; i++) {
+          const item = chronological[i];
+          if (item.prevHash !== expectedPrev) {
+            valid = false;
+            break;
+          }
+          const recomputed = chainHash(item.prevHash, `${item.seq}|${item.action}|${item.detail}|${item.time}`);
+          if (item.hash !== recomputed) {
+            valid = false;
+            break;
+          }
+          expectedPrev = item.hash;
+        }
+
+        appendAudit(
+          "VERIFY_CHAIN",
+          valid
+            ? `Verified ${state.audit.length} audit entries anchored to ${GENESIS_HASH} (PII-scrubbed).`
+            : "Chain integrity check flagged a mismatch."
+        );
+        document.getElementById("dispatchFeedback").textContent = valid
+          ? `811c9dc5 audit chain verified (${state.audit.length} entries).`
+          : "Chain mismatch detected.";
+        renderAll(true);
+      });
+
+      function tickClock() {
+        const clockEl = document.getElementById("sastClock");
+        if (clockEl) {
+          clockEl.textContent = "SAST " + formatSAST();
+        }
+      }
+
+      tickClock();
+      setInterval(tickClock, 1000);
+      renderAll(false);
+    })();
+  </script>
+</body>
+</html>name: Quebec World V6 Main Verification
 
 on:
   push:
