@@ -15630,3 +15630,28 @@ git push origin main
         ctx.fillStyle = "#060b16";
         for (let r = 0; r < SIZE; r++) {
           for (let c = 0; c < SIZE; c++) {
+          git checkout main && git status && git add README.md index.html smart-tv-multi-transport-stereo.html world-3d.html master-qr.html signin.html && git commit -m "chore(v6): publish clean README, home/founder/qr hub, 3D views, QR gate, and demo session pages" && git pus
+          h origin main
+          # Quebec World V6 — Operating Demo Launch & Communication Plan
+
+- **Entity:** K2026244798
+- **Release Tag:** `v6.0.0-demo1`
+- **Demo Status:** `operating_demo: true` | `DISABLED_NON_SETTLEMENT: true`
+- **Repository:** `vumilegabelana-droid/Quebec-World-V6` (`main` branch)
+- **Live Hub URL:** `https://vumilegabelana-droid.github.io/Quebec-World-V6/`
+
+## 1. Release Scope
+- **Non-Settlement Simulation Only:** All `QbC`, `ZAR`, and `USD` figures, Quebec Bank V6 asset registrations, player lease bond notes, and 10-commodity indicators in `v6.0.0-demo1` operate strictly as non-settlement simulation models.
+- **Public & Visitor Entry (`#home`):** Provides access to `./world-3d.html`, `./smart-tv-multi-transport-stereo.html`, `./signin.html`, Learner/Educator track selection, and a 10-commodity overview.
+- **Founder Command Portal (`#founder`):** Scoped to 3D world and system architecture, local telemetry (`127.0.0.1:8787`), assembly/project tracking, and PII-scrubbed `811c9dc5` audit logs synced via `localStorage` and `BroadcastChannel`.
+- **Master QR Gate (`#qr` / `./master-qr.html`):** Generates deterministic local QR matrices with zero third-party app/service dependencies across Mobile, Tablet, Laptop, Smart TV, and Console profiles over Local Wi-Fi or Mobile Data.
+
+## 2. Role & Delegation Boundaries
+- **CEO Scope:** System architecture and 3D development.
+- **Commercial, Licensing & Tax Compliance:** Delegated to `junior.gcaba@gmail.com`.
+- **Shareholder Disclosures:** Routed to `junior.gcaba@gmail.com` and `skyndaba1212@gmail.com`.
+
+## 3. Rollout & Verification Steps
+1. Apply manual file edits and commit directly to `main`.
+2. Verify **Settings -> Pages** and **Actions** complete on `main`.
+3. Hard-refresh the live GitHub Pages URLs and confirm `#home`, `#founder`, and `#qr` render with zero console errors.
