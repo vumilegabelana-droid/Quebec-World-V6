@@ -4679,4 +4679,87 @@ export function createGatewayClient({
   </script>
 </body>
 </html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#07111d" />
+  <title>QUEBEC WORLD V6 | Portal &amp; Gateway Status (v6.0.0-demo1)</title>
+  <style>
+    :root {
+      --bg: #07111d;
+      --panel: #0d1d2c;
+      --line: #23425a;
+      --gold: #e9bd69;
+      --cyan: #5bd5e8;
+      --green: #62c69a;
+      --amber: #f5b956;
+      --text: #edf5fa;
+      --muted: #9db1c1;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(ellipse at 80% -10%, #17334b 0%, transparent 48%), var(--bg);
+      color: var(--text);
+      font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .wrap { max-width: 980px; margin: auto; padding: 28px 18px 64px; }
+    .card {
+      background: linear-gradient(160deg, #102338, #0b1927);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    .pills { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pill {
+      font-family: ui-monospace, monospace;
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: #081421;
+      color: var(--muted);
+    }
+    .pill.ok {
+      border-color: rgba(98, 198, 154, 0.4);
+      color: var(--green);
+      background: rgba(98, 198, 154, 0.08);
+    }
+    .pill.warn {
+      border-color: rgba(245, 185, 86, 0.4);
+      color: var(--amber);
+    }
+    h1 { margin: 14px 0 6px; font-size: 21px; color: var(--gold); }
+    p { margin: 0 0 12px; color: var(--muted); }
+    .meta-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 10px;
+      margin: 14px 0;
+    }
+    .meta-box {
+      background: #081421;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .meta-box small { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+    .meta-box strong { display: block; margin-top: 2px; font-family: ui-monospace, monospace; font-size: 13px; color: var(--cyan); }
+    .links { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-top: 14px; }
+    .tile {
+      display: block;
+      text-decoration: none;
+      color: var(--text);
+      background: #081421;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .tile:hover { border-color: var(--cyan); }
+    .tile strong { display: block; color: var(--cyan); margin-bottom: 4px; }
+    .tile span { font-size: 12px; color: var(--muted); }
+    .actions { display
 
