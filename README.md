@@ -18016,3 +18016,33 @@ done
 # 4. Optional: test local gateway health & event logging (when node gateway-local.mjs is running)
 curl -s http://127.0.0.1:8787/health && echo ""
 curl -s -X POST http://127.0.0.1:8787/events -H "Content-Type: application/json" -d '{"tag":"e2e_main_verified"}' && echo ""
+# Quebec World V6
+
+**Entity:** K2026244798 | **Release:** `v6.0.0-demo1` | **Mode:** `operating_demo: true` (`DISABLED_NON_SETTLEMENT: true`)
+
+Browser-based 3D open-world, research, assembly, and economic simulation hub for **Quebec World V6**, structured for manual repository updates on `main` and GitHub Pages hosting.
+
+## Key Routes & Files
+- **Master GitHub Home (`#home`, `#founder`, `#qr`):** [`./index.html`](./index.html)
+- **Founder Mobile Command:** [`./founder-mobile.html`](./founder-mobile.html)
+- **Junior Business Development Division:** [`./junior-bizdev-division.html`](./junior-bizdev-division.html)
+- **3D Smart TV & Multi-Transport Stereo:** [`./smart-tv-multi-transport-stereo.html`](./smart-tv-multi-transport-stereo.html)
+- **3D World View:** [`./world-3d.html`](./world-3d.html)
+- **Sign In / Identity:** [`./signin.html`](./signin.html)
+- **Master QR Gate:** [`./master-qr.html`](./master-qr.html)
+- **Operating Demo Launch Plan:** [`./LAUNCH_COMMUNICATION_PLAN.md`](./LAUNCH_COMMUNICATION_PLAN.md)
+- **TIA & TVET Simulation Pilot Brief:** [`./TIA_TVET_PILOT_BRIEF.md`](./TIA_TVET_PILOT_BRIEF.md)
+- **Governance & Disclosure Register:** [`./GOVERNANCE_AND_DISCLOSURE_REGISTER.md`](./GOVERNANCE_AND_DISCLOSURE_REGISTER.md)
+
+## Live GitHub Pages URLs
+- `https://vumilegabelana-droid.github.io/Quebec-World-V6/`
+- `https://vumilegabelana-droid.github.io/Quebec-World-V6/founder-mobile.html`
+- `https://vumilegabelana-droid.github.io/Quebec-World-V6/junior-bizdev-division.html`
+- `https://vumilegabelana-droid.github.io/Quebec-World-V6/smart-tv-multi-transport-stereo.html`
+- `https://vumilegabelana-droid.github.io/Quebec-World-V6/world-3d.html`
+- `https://vumilegabelana-droid.github.io/Quebec-World-V6/master-qr.html`
+- `https://vumilegabelana-droid.github.io/Quebec-World-V6/signin.html`
+
+## Governance & Demo Scope
+- This release operates strictly in non-settlement simulation demo mode (`v6.0.0-demo1`).
+- Executive architecture and 3D development sit with the CEO; commercial work, licensing, and tax compliance are delegated to `junior.gcaba@gmail.com`, with shareholder disclosures routed to `junior.gcaba@gmail.com` and `skyndaba1212@gmail.com`.
