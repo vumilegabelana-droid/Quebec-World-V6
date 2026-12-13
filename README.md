@@ -5208,6 +5208,187 @@ export function createAuditChain(initialHash = FNV1A_GENESIS_HEX) {
       return item;
     }
   };
+  // Canonical Player Identity, Multi-Provider Keying & PII-Safe Envelope Builder
+// Supports Guest/QR sessions, Passkeys (WebAuthn), OIDC (Facebook/Google/Apple),
+// Email (normalized digest), and Device Pairing codes while keeping FNV-1a audit chains PII-free.
+
+import { fnv1a32Hex } from './audit-chain.mjs';
+import { DEMO_GUARDRAILS, enforceDemoState } from './demo-guardrails.mjs';
+
+export function normalizeEmailKey(email = '') {
+  return String(email).trim().toLowerCase();
+}
+
+export function digestIdentifier(rawValue = '') {
+  const normalized = String(rawValue).trim().toLowerCase();
+  if (!normalized) return '';
+  const h1 = fnv1a32Hex(`qw_v6_id_v1|${normalized}`);
+  const h2 = fnv1a32Hex(`${h1}|${normalized.length}|${normalized}`);
+  return `${h1}${h2}`;
+}
+
+export function resolvePlayerKey({
+  existingPlayerId = null,
+  guestId = null,
+  passkeyCredentialId = null,
+  oidcIssuer = null,
+  oidcSubject = null,
+  email = null,
+  emailDigest = null,
+  devicePairCode = null
+} = {}) {
+  if (existingPlayerId && String(existingPlayerId).trim()) {
+    const canonicalId = String(existingPlayerId).trim();
+    return {
+      canonicalId,
+      provider: 'account',
+      linkKey: null,
+      piiScrubbed: true
+    };
+  }
+
+  if (passkeyCredentialId && String(passkeyCredentialId).trim()) {
+    const digest = digestIdentifier(`passkey:${String(passkeyCredentialId).trim()}`);
+    return {
+      canonicalId: `ply_pk_${digest.slice(0, 16)}`,
+      provider: 'passkey',
+      linkKey: `qw_v6_auth:passkey:${digest}`,
+      piiScrubbed: true
+    };
+  }
+
+  if (oidcSubject && String(oidcSubject).trim()) {
+    const issuer = String(oidcIssuer || 'oidc').trim().toLowerCase();
+    const digest = digestIdentifier(`oidc:${issuer}:${String(oidcSubject).trim()}`);
+    return {
+      canonicalId: `ply_oidc_${digest.slice(0, 16)}`,
+      provider: 'oidc',
+      linkKey: `qw_v6_auth:oidc:${issuer}:${digest}`,
+      piiScrubbed: true
+    };
+  }
+
+  const effectiveEmailDigest =
+    emailDigest && String(emailDigest).trim()
+      ? String(emailDigest).trim().toLowerCase()
+      : email && normalizeEmailKey(email)
+        ? digestIdentifier(`email:${normalizeEmailKey(email)}`)
+        : '';
+
+  if (effectiveEmailDigest) {
+    return {
+      canonicalId: `ply_em_${effectiveEmailDigest.slice(0, 16)}`,
+      provider: 'email',
+      linkKey: `qw_v6_auth:email:${effectiveEmailDigest}`,
+      piiScrubbed: true
+    };
+  }
+
+  if (devicePairCode && String(devicePairCode).trim()) {
+    const digest = digestIdentifier(`device:${String(devicePairCode).trim().toUpperCase()}`);
+    return {
+      canonicalId: `ply_dev_${digest.slice(0, 16)}`,
+      provider: 'device-code',
+      linkKey: `qw_v6_auth:device:${digest}`,
+      piiScrubbed: true
+    };
+  }
+
+  const safeGuest = String(guestId || 'default').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40) || 'default';
+  return {
+    canonicalId: `guest:${safeGuest}`,
+    provider: 'guest',
+    linkKey: null,
+    piiScrubbed: true
+  };
+}
+
+export function buildStorageKeys({ canonicalId, linkKey = null }) {
+  const safeId = String(canonicalId || 'guest:default').trim();
+  return {
+    canonicalId: safeId,
+    progressKey: `qw_v6_progress:${safeId}`,
+    linksKey: `qw_v6_links:${safeId}`,
+    linkKey: linkKey || null
+  };
+}
+
+export function createProgressEnvelope({
+  canonicalId,
+  provider = 'guest',
+  zone = 'JOZI-HUB',
+  device = 'mobile',
+  linkedProviders = [],
+  sceneState = {}
+}) {
+  const guards = enforceDemoState(DEMO_GUARDRAILS);
+  return {
+    playerId: String(canonicalId || 'guest:default'),
+    provider,
+    linkedProviders: Array.from(new Set(linkedProviders)),
+    zone,
+    device,
+    operating_demo: guards.operating_demo,
+    live_release: guards.live_release,
+    DISABLED_NON_SETTLEMENT: guards.DISABLED_NON_SETTLEMENT,
+    SETTLEMENT_REMOVED: guards.SETTLEMENT_REMOVED,
+    readOnlyVault: guards.readOnlyVault,
+    readOnlyBaseScene: guards.readOnlyBaseScene,
+    accountingUnit: DEMO_GUARDRAILS.accountingUnit,
+    commercialMode: DEMO_GUARDRAILS.commercialMode,
+    updatedAt: new Date().toISOString(),
+    sceneState
+  };
+}
+
+export function mergeProgressEnvelopes(accountEnvelope, guestEnvelope) {
+  const base = createProgressEnvelope({
+    canonicalId: accountEnvelope?.playerId || 'guest:default',
+    provider: accountEnvelope?.provider || 'account',
+    zone: accountEnvelope?.zone || guestEnvelope?.zone || 'JOZI-HUB',
+    device: accountEnvelope?.device || guestEnvelope?.device || 'mobile',
+    linkedProviders: [
+      ...(accountEnvelope?.linkedProviders || []),
+      ...(accountEnvelope?.provider ? [accountEnvelope.provider] : []),
+      ...(guestEnvelope?.provider && guestEnvelope.provider !== 'guest' ? [guestEnvelope.provider] : [])
+    ],
+    sceneState: { ...(accountEnvelope?.sceneState || {}) }
+  });
+
+  if (!guestEnvelope || !guestEnvelope.sceneState) {
+    return base;
+  }
+
+  const gState = guestEnvelope.sceneState;
+  const aState = base.sceneState;
+
+  const accSteps = Number(aState.steps || 0);
+  const guestSteps = Number(gState.steps || 0);
+  const accDemoCredits = Number(aState.demoCredits || 0);
+  const guestDemoCredits = Number(gState.demoCredits || 0);
+
+  base.sceneState = {
+    ...aState,
+    x: guestSteps > accSteps && typeof gState.x === 'number' ? gState.x : (aState.x ?? 0),
+    z: guestSteps > accSteps && typeof gState.z === 'number' ? gState.z : (aState.z ?? 0),
+    steps: Math.max(accSteps, guestSteps),
+    demoCredits: Math.max(accDemoCredits, guestDemoCredits),
+    lastMergedFrom: guestEnvelope.playerId || 'guest:default',
+    lastMergedAt: new Date().toISOString()
+  };
+
+  return base;
+}
+
+export function scrubAuditPayload(payload = {}) {
+  const blockedKeys = new Set(['email', 'password', 'token', 'accessToken', 'refreshToken', 'rawId', 'secret']);
+  const out = {};
+  for (const [k, v] of Object.entries(payload || {})) {
+    if (blockedKeys.has(k)) continue;
+    out[k] = v;
+  }
+  return out;
+}
 }
   
 }
