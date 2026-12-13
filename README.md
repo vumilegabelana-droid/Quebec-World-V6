@@ -4930,5 +4930,89 @@ export function createGatewayClient({
   </script>
 </body>
 </html>
+import fs from 'node:fs';
+import path from 'node:path';
+import { createAuditChain, FNV1A_GENESIS_HEX } from '../src/audit-chain.mjs';
+import { DEMO_GUARDRAILS } from '../src/demo-guardrails.mjs';
+
+const REQUIRED_FILES = [
+  'index.html',
+  'world-3d.html',
+  'founder-mobile.html',
+  'src/demo-guardrails.mjs',
+  'src/audit-chain.mjs',
+  'src/gateway-client.mjs',
+  'gateway/server.mjs',
+  'README.md'
+];
+
+const FORBIDDEN_PATTERNS = [
+  /-----BEGIN (RSA|EC|OPENSSH|PGP) PRIVATE KEY-----/,
+  /\b(sk_live_|pk_live_|ghp_|AKIA[0-9A-Z]{16})\b/,
+  /settlement_disabled:\s*false/i,
+  /live_release:\s*true/i,
+  /DISABLED_NON_SETTLEMENT:\s*false/i
+];
+
+function walkFiles(dir, out = []) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name === '.git' || entry.name === 'node_modules' || entry.name === 'data') continue;
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) walkFiles(full, out);
+    else out.push(full);
+  }
+  return out;
+}
+
+const root = process.cwd();
+const missing = REQUIRED_FILES.filter((f) => !fs.existsSync(path.join(root, f)));
+if (missing.length) {
+  console.error('MISSING_REQUIRED_FILES:', missing);
+  process.exit(1);
+}
+
+if (
+  DEMO_GUARDRAILS.operating_demo !== true ||
+  DEMO_GUARDRAILS.live_release !== false ||
+  DEMO_GUARDRAILS.DISABLED_NON_SETTLEMENT !== true ||
+  DEMO_GUARDRAILS.SETTLEMENT_REMOVED !== true
+) {
+  console.error('GUARDRAIL_ASSERTION_FAILED:', DEMO_GUARDRAILS);
+  process.exit(1);
+}
+
+const chain = createAuditChain(FNV1A_GENESIS_HEX);
+chain.append('PRE_PACK_CHECK', { caseRef: DEMO_GUARDRAILS.tiaCaseRef, entity: DEMO_GUARDRAILS.entityId });
+
+const violations = [];
+for (const file of walkFiles(root)) {
+  const rel = path.relative(root, file);
+  const content = fs.readFileSync(file, 'utf8');
+  for (const pattern of FORBIDDEN_PATTERNS) {
+    if (pattern.test(content)) {
+      violations.push({ file: rel, pattern: String(pattern) });
+    }
+  }
+}
+
+if (violations.length) {
+  console.error('HYGIENE_VIOLATIONS_FOUND:', violations);
+  process.exit(1);
+}
+
+console.log(
+  JSON.stringify(
+    {
+      status: 'PASS',
+      version: DEMO_GUARDRAILS.version,
+      tiaCaseRef: DEMO_GUARDRAILS.tiaCaseRef,
+      checkedFiles: REQUIRED_FILES.length,
+      auditGenesis: FNV1A_GENESIS_HEX,
+      auditHead: chain.getHead()
+    },
+    null,
+    2
+  )
+);
 
 
