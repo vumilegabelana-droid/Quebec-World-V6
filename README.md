@@ -3233,3 +3233,650 @@
   </script>
 </body>
 </html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#07111d" />
+  <title>QUEBEC WORLD V6 | Complete Operating Demo &amp; Jupiter Farm Bench (v6.0.0-demo1)</title>
+  <style>
+    :root {
+      --bg: #07111d;
+      --panel: #0d1d2c;
+      --panel2: #11263a;
+      --line: #23425a;
+      --gold: #e9bd69;
+      --cyan: #5bd5e8;
+      --green: #62c69a;
+      --amber: #f5b956;
+      --red: #f06e6e;
+      --text: #edf5fa;
+      --muted: #9db1c1;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(ellipse at 80% -10%, #17334b 0%, transparent 48%), var(--bg);
+      color: var(--text);
+      font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .topbar {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(7, 17, 29, 0.94);
+      border-bottom: 1px solid var(--line);
+      backdrop-filter: blur(10px);
+    }
+    .topinner {
+      max-width: 1260px; margin: auto; padding: 12px 18px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .mark {
+      width: 38px; height: 38px; border-radius: 11px; border: 1px solid #b98e4b;
+      display: grid; place-items: center; color: var(--gold); font-weight: 900; font-size: 18px;
+      background: linear-gradient(145deg, #1c3347, #091521);
+    }
+    .brand b { display: block; font-size: 13px; letter-spacing: 0.08em; }
+    .brand small { display: block; font-size: 10px; color: var(--muted); letter-spacing: 0.13em; }
+    .pill-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 5px 11px; border-radius: 999px; border: 1px solid var(--line);
+      background: #0a1726; font-size: 11px; color: var(--muted); font-family: ui-monospace, monospace;
+    }
+    .pill.ok { color: var(--green); border-color: rgba(98, 198, 154, 0.38); }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--gold); }
+    .dot.online { background: var(--green); box-shadow: 0 0 8px rgba(98, 198, 154, 0.65); }
+
+    .wrap { max-width: 1260px; margin: auto; padding: 20px 18px 56px; }
+    .hub-strip {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px;
+    }
+    .hub-tile {
+      background: linear-gradient(155deg, #102338, #0b1927);
+      border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px;
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .hub-tile small { font-size: 10px; color: var(--cyan); letter-spacing: 0.14em; text-transform: uppercase; font-weight: 700; }
+    .hub-tile strong { font-size: 14px; color: var(--text); }
+    .hub-tile span { font-size: 12px; color: var(--muted); }
+
+    .inv-strip {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px;
+      background: rgba(13, 29, 44, 0.85); border: 1px solid var(--line);
+      border-radius: 12px; padding: 10px 14px; font-size: 11px; color: var(--muted);
+    }
+    .inv-strip span {
+      background: #081421; border: 1px solid rgba(35, 66, 90, 0.85);
+      padding: 4px 9px; border-radius: 8px; font-family: ui-monospace, monospace; color: #cfe2f2;
+    }
+
+    .grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 16px; }
+    .panel {
+      background: linear-gradient(160deg, #102338, #0b1927);
+      border: 1px solid var(--line); border-radius: var(--radius); padding: 18px;
+      margin-bottom: 16px;
+    }
+    .panel h2 {
+      margin: 0 0 12px; font-size: 12px; letter-spacing: 0.15em;
+      text-transform: uppercase; color: var(--gold);
+    }
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field.full { grid-column: 1 / -1; }
+    label { font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+    label b { color: var(--cyan); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    select, input[type="text"] {
+      width: 100%; padding: 9px 11px; border-radius: 10px;
+      border: 1px solid var(--line); background: #081421; color: var(--text); font-size: 13px;
+    }
+    input[type="range"] { width: 100%; accent-color: var(--gold); }
+
+    .metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 14px 0; }
+    .metric { background: #081421; border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+    .metric small { display: block; font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+    .metric strong { display: block; font-size: 15px; color: var(--cyan); margin-top: 3px; font-family: ui-monospace, monospace; }
+    .metric strong.ok { color: var(--green); }
+    .metric strong.warn { color: var(--amber); }
+    .metric strong.danger { color: var(--red); }
+
+    .reserve-bar-wrap {
+      background: #081421; border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px; margin-top: 10px;
+    }
+    .reserve-meta { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 11px; font-family: ui-monospace, monospace; margin-bottom: 6px; }
+    .track { height: 10px; border-radius: 999px; background: #050c14; overflow: hidden; border: 1px solid #1d364b; }
+    .fill { height: 100%; background: linear-gradient(90deg, var(--cyan), var(--green)); transition: width 0.25s ease; }
+    .fill.hold { background: linear-gradient(90deg, var(--red), var(--amber)); }
+
+    .stages4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; margin: 10px 0; }
+    .st4 {
+      border: 1px solid var(--line); background: #081421; border-radius: 9px;
+      padding: 8px; font-size: 11px; font-family: ui-monospace, monospace; color: var(--muted);
+    }
+    .st4.active {
+      border-color: var(--gold); background: rgba(233, 189, 105, 0.14);
+      color: var(--gold); font-weight: 700;
+    }
+
+    .actions { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 12px; }
+    .btn {
+      padding: 9px 14px; border-radius: 10px; border: 1px solid var(--line);
+      background: var(--panel2); color: var(--text); font-weight: 700; font-size: 12px; cursor: pointer;
+    }
+    .btn.primary { background: linear-gradient(135deg, #e9bd69, #bd8c43); color: #0c1620; border-color: var(--gold); }
+    .btn.cyan { background: rgba(91, 213, 232, 0.16); border-color: var(--cyan); color: #d6f7fd; }
+    .btn:hover { filter: brightness(1.08); }
+
+    .receipt-sheet {
+      background: #08131f; border: 1px dashed #476c8a; border-radius: 12px; padding: 15px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px;
+    }
+    .receipt-head {
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;
+      border-bottom: 1px solid var(--line); padding-bottom: 10px; margin-bottom: 10px;
+    }
+    .receipt-head h3 { margin: 0; font-size: 14px; color: var(--gold); }
+    .badge {
+      padding: 3px 8px; border-radius: 6px; font-size: 10px; font-weight: 700;
+      background: rgba(98, 198, 154, 0.14); color: var(--green); border: 1px solid rgba(98, 198, 154, 0.4);
+    }
+    .badge.hold { background: rgba(240, 110, 110, 0.16); color: var(--red); border-color: rgba(240, 110, 110, 0.45); }
+    .r-row {
+      display: flex; justify-content: space-between; gap: 12px;
+      padding: 5px 0; border-bottom: 1px solid rgba(35, 66, 90, 0.45);
+    }
+    .r-row span { color: var(--muted); }
+    .r-row b { text-align: right; color: var(--text); }
+    .hash-box {
+      margin-top: 10px; padding: 8px 10px; border-radius: 8px;
+      background: #050d16; border: 1px solid var(--line); font-size: 11px; color: var(--cyan); word-break: break-all;
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); }
+    th { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; }
+    td code { color: var(--gold); }
+
+    .guardrail {
+      margin-top: 14px; border-left: 4px solid var(--gold);
+      background: rgba(16, 35, 56, 0.85); border-radius: 8px;
+      padding: 11px 14px; font-size: 12px; color: #d5e3ef;
+    }
+    @media (max-width: 960px) {
+      .hub-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 600px) {
+      .hub-strip, .form-grid, .metrics, .stages4 { grid-template-columns: 1fr; }
+    }
+    @media print {
+      body { background: #fff; color: #000; }
+      .topbar, .no-print { display: none !important; }
+      .panel, .receipt-sheet { border: 1px solid #000; background: #fff; color: #000; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topinner">
+      <div class="brand">
+        <div class="mark">Q</div>
+        <div>
+          <b>QUEBEC WORLD V6 • COMPLETE PROTOTYPE</b>
+          <small>ENTITY K2026244798 • VUMILE GABELANA TRUST FOUNDATION • v6.0.0-demo1</small>
+        </div>
+      </div>
+      <div class="pill-row">
+        <span class="pill ok">operating_demo: true</span>
+        <span class="pill">DISABLED_NON_SETTLEMENT: true</span>
+        <span class="pill"><span class="dot" id="gwDot"></span><span id="gwStatus">Offline-Safe Local Ledger (127.0.0.1:8787)</span></span>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hub-strip">
+      <div class="hub-tile">
+        <small>01 / Governance</small>
+        <strong>K2026244798 · v6.0.0-demo1</strong>
+        <span>Non-settlement demo · QBC_INTERNAL_DEMO isolated from ZAR/USD</span>
+      </div>
+      <div class="hub-tile">
+        <small>02 / Spatial &amp; Telemetry</small>
+        <strong>Jozi · Jupiter · Gateway :8787</strong>
+        <span>Three.js districts, Learner-01 read-only sandbox &amp; FNV-1a chain</span>
+      </div>
+      <div class="hub-tile">
+        <small>03 / Farm &amp; Agrivoltaics</small>
+        <strong>1,400 ppm TDS · SCI Bench</strong>
+        <span>Drip-pulse leaching, Shadow Coverage Index &amp; 450 m³ floor guard</span>
+      </div>
+      <div class="hub-tile">
+        <small>04 / TIA Readiness</small>
+        <strong>Case Ref 1-44436 · TRL 4–6</strong>
+        <span>9-week TVET/university validation &amp; QW-V6-MFGR receipts</span>
+      </div>
+    </section>
+
+    <div class="inv-strip">
+      <span>46 Drip Kits</span>
+      <span>32 Operator Kits</span>
+      <span>9 CEB Presses</span>
+      <span>23 Sensors</span>
+      <span>96 Stabilizers</span>
+      <span>132 GPS Tags</span>
+      <span>6L Seed Coating</span>
+      <span>18L Bio-Fertilizer</span>
+      <span>1,400 ppm TDS Ref</span>
+      <span>Genesis Hash: 811c9dc5</span>
+    </div>
+
+    <div class="grid">
+      <div>
+        <section class="panel no-print">
+          <h2>1. Jupiter Farm Drip-Salinity, Agrivoltaic SCI &amp; Reserve Guard</h2>
+          <div class="form-grid">
+            <div class="field">
+              <label for="cropStage">Crop &amp; Phenology Stage</label>
+              <select id="cropStage">
+                <option value="Sorghum — Emergence (Kc 0.45)">Grain Sorghum — Emergence (Kc 0.45)</option>
+                <option value="Sorghum — Vegetative (Kc 0.85)" selected>Grain Sorghum — Vegetative (Kc 0.85)</option>
+                <option value="Sorghum — Grain Fill (Kc 1.10)">Grain Sorghum — Grain Fill (Kc 1.10)</option>
+                <option value="CEB Soil Cure &amp; Solar Frame Trial">CEB Soil Cure &amp; Solar Frame Trial</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="hwTier">Field Hardware &amp; Batch Tier</label>
+              <select id="hwTier">
+                <option value="Tier A | Portable Micro-Node Terminal">Tier A — Portable Micro-Node (.json/.md)</option>
+                <option value="Tier B | Soil/Water/Solar Sensor Kit" selected>Tier B — Soil, Water &amp; Solar Sensor Kit</option>
+                <option value="Tier C | CEB Press, Moulds &amp; Frame Rig">Tier C — CEB Press, Moulds &amp; Solar Brackets</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label>Shadow Coverage Index (SCI) <b id="sciVal">0.40</b></label>
+              <input id="sciRange" type="range" min="0" max="1" step="0.05" value="0.40" />
+            </div>
+
+            <div class="field">
+              <label>Aquifer Feed Salinity (TDS) <b id="tdsVal">1,400 ppm</b></label>
+              <input id="tdsRange" type="range" min="400" max="3200" step="50" value="1400" />
+            </div>
+
+            <div class="field">
+              <label>Active Drip Pulse Rate <b id="pulseVal">18.0 m³/day</b></label>
+              <input id="pulseRange" type="range" min="4" max="45" step="1" value="18" />
+            </div>
+
+            <div class="field">
+              <label>CEB Stabilizer Ratio (%) <b id="cebVal">7.0%</b></label>
+              <input id="cebRange" type="range" min="0" max="12" step="0.5" value="7.0" />
+            </div>
+          </div>
+
+          <div class="metrics">
+            <div class="metric">
+              <small>Leaching Fraction &amp; Root EC</small>
+              <strong id="salinityOut">LF 14.2% • 2.19 dS/m</strong>
+            </div>
+            <div class="metric">
+              <small>Agrivoltaic Balance (PV vs ET)</small>
+              <strong id="sciOut" class="ok">42 kWh • -22% ET</strong>
+            </div>
+            <div class="metric">
+              <small>Reserve Floor Guard</small>
+              <strong id="guardOut" class="ok">SAFE • +290 m³</strong>
+            </div>
+          </div>
+
+          <div class="reserve-bar-wrap">
+            <div class="reserve-meta">
+              <span id="resLabel">Current Aquifer Reserve: 740 m³</span>
+              <span>Floor: 450 m³ (minReserveM3 300 + buffer 150)</span>
+            </div>
+            <div class="track">
+              <div class="fill" id="resFill" style="width: 62%"></div>
+            </div>
+          </div>
+
+          <div class="actions">
+            <button class="btn cyan" id="runPulseBtn" type="button">Execute 24h Drip-Pulse Cycle</button>
+            <button class="btn" id="refillBtn" type="button">Simulate Recharge (+120 m³)</button>
+            <button class="btn primary" id="issueReceiptBtn" type="button">Issue QW-V6-MFGR Receipt</button>
+            <button class="btn" id="exportJsonBtn" type="button">Export JSON</button>
+          </div>
+        </section>
+
+        <section class="panel no-print">
+          <h2>2. Learner-01 Read-Only 4-Stage Research Loop</h2>
+          <div class="stages4" id="stageGrid">
+            <div class="st4 active">1. input_hypothesis</div>
+            <div class="st4">2. process_simulation</div>
+            <div class="st4">3. measured_output</div>
+            <div class="st4">4. real_world_takeaway</div>
+          </div>
+          <p id="stageDesc" style="margin: 8px 0 10px; font-size: 12px; color: var(--muted);">
+            Stage 1 (input_hypothesis): Configure SCI shading, aquifer TDS salinity, and CEB stabilizer ratio inside the read-only sandbox.
+          </p>
+          <div class="actions">
+            <button class="btn" id="nextStageBtn" type="button">Advance Research Stage</button>
+            <button class="btn" id="printBtn" type="button">Print / Save PDF</button>
+          </div>
+        </section>
+      </div>
+
+      <div>
+        <section class="panel">
+          <h2>3. QW-V6-MFGR Batch &amp; Telemetry Receipt</h2>
+          <div class="receipt-sheet">
+            <div class="receipt-head">
+              <div>
+                <h3 id="rId">QW-V6-MFGR-FARM-0001</h3>
+                <small style="color: var(--muted)">JUPITER FARM · V6 FORBES / QUEBEC FORGE · TIA 1-44436</small>
+              </div>
+              <span class="badge" id="rBadge">FARM_TELEMETRY_VERIFIED</span>
+            </div>
+
+            <div class="r-row"><span>Record Pipeline</span><b id="rPipe">QIU-V6-01 → RES-V6-01 → FIN-RES-V6</b></div>
+            <div class="r-row"><span>Crop / Trial Focus</span><b id="rCrop">Sorghum — Vegetative (Kc 0.85)</b></div>
+            <div class="r-row"><span>Hardware Tier</span><b id="rTier">Tier B | Soil/Water/Solar Sensor Kit</b></div>
+            <div class="r-row"><span>Agrivoltaic SCI</span><b id="rSci">SCI 0.40 (42 kWh | -22% ET)</b></div>
+            <div class="r-row"><span>Aquifer TDS &amp; EC</span><b id="rTds">1,400 ppm (LF 14.2% | 2.19 dS/m)</b></div>
+            <div class="r-row"><span>Net Draw &amp; Reserve</span><b id="rWater">16.0 m³/day (Reserve 740 m³ / Floor 450 m³)</b></div>
+            <div class="r-row"><span>CEB Stabilizer Target</span><b id="rCeb">7.0% Stabilizer (~6.8 MPa Target)</b></div>
+            <div class="r-row"><span>Readiness &amp; Mode</span><b>TRL 4–6 · operating_demo: true</b></div>
+            <div class="r-row"><span>Accounting &amp; Vault</span><b>QBC_INTERNAL_DEMO · FIN-RES-V6 READ_ONLY</b></div>
+            <div class="r-row"><span>Issued Timestamp</span><b id="rTime">--</b></div>
+
+            <div class="hash-box" id="rHash">FNV-1a Chain Hash: 811c9dc5 → awaiting receipt commit</div>
+          </div>
+
+          <div class="guardrail">
+            <strong>GOVERNANCE &amp; DEMO GUARDRAIL:</strong>
+            <code>operating_demo: true</code> · <code>live_release: false</code> · <code>manual_review_required: true</code> ·
+            <code>DISABLED_NON_SETTLEMENT: true</code> · <code>SETTLEMENT_REMOVED: true</code>.
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <section class="panel">
+      <h2>4. Issued Receipts &amp; Audit Chain Ledger</h2>
+      <div style="overflow-x: auto">
+        <table>
+          <thead>
+            <tr>
+              <th>Receipt ID</th>
+              <th>Trial / Stage</th>
+              <th>SCI</th>
+              <th>TDS / Root EC</th>
+              <th>Reserve</th>
+              <th>Sync</th>
+              <th>FNV-1a Hash</th>
+            </tr>
+          </thead>
+          <tbody id="ledgerBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'qw_v6_complete_prototype_ledger_v1';
+      const MIN_RESERVE_M3 = 300;
+      const FOUNDATION_BUFFER_M3 = 150;
+      const FLOOR_M3 = MIN_RESERVE_M3 + FOUNDATION_BUFFER_M3; // 450 m3
+
+      let reserveM3 = 740;
+      let stageIdx = 0;
+      let chainSeed = 0x811c9dc5;
+
+      const STAGES = [
+        { key: 'input_hypothesis', text: 'Stage 1 (input_hypothesis): Configure SCI shading, aquifer TDS salinity, and CEB stabilizer ratio inside the read-only sandbox.' },
+        { key: 'process_simulation', text: 'Stage 2 (process_simulation): Execute 24h drip-pulse cycles while enforcing the 450 m³ reserve floor and leaching fraction.' },
+        { key: 'measured_output', text: 'Stage 3 (measured_output): Capture root-zone EC, evapotranspiration savings, and PV output for QW-V6-MFGR.' },
+        { key: 'real_world_takeaway', text: 'Stage 4 (real_world_takeaway): Export batch receipt for TVET / university bench verification under TIA Case Ref 1-44436.' }
+      ];
+
+      function fnv1aChain(str) {
+        let h = chainSeed >>> 0;
+        for (let i = 0; i < str.length; i++) {
+          h ^= str.charCodeAt(i);
+          h = Math.imul(h, 0x01000193);
+        }
+        chainSeed = h >>> 0;
+        return chainSeed.toString(16).padStart(8, '0');
+      }
+
+      const els = {
+        cropStage: document.getElementById('cropStage'),
+        hwTier: document.getElementById('hwTier'),
+        sciRange: document.getElementById('sciRange'),
+        tdsRange: document.getElementById('tdsRange'),
+        pulseRange: document.getElementById('pulseRange'),
+        cebRange: document.getElementById('cebRange'),
+        sciVal: document.getElementById('sciVal'),
+        tdsVal: document.getElementById('tdsVal'),
+        pulseVal: document.getElementById('pulseVal'),
+        cebVal: document.getElementById('cebVal'),
+        salinityOut: document.getElementById('salinityOut'),
+        sciOut: document.getElementById('sciOut'),
+        guardOut: document.getElementById('guardOut'),
+        resLabel: document.getElementById('resLabel'),
+        resFill: document.getElementById('resFill'),
+        ledgerBody: document.getElementById('ledgerBody'),
+        gwDot: document.getElementById('gwDot'),
+        gwStatus: document.getElementById('gwStatus')
+      };
+
+      function computeTelemetry() {
+        const sci = Number(els.sciRange.value);
+        const tds = Number(els.tdsRange.value);
+        const rawPulse = Number(els.pulseRange.value);
+        const ceb = Number(els.cebRange.value);
+
+        const ecW = tds / 640;
+        const ecMax = 6.0;
+        const lf = Math.min(0.45, Math.max(0.05, ecW / (5 * ecMax - ecW)));
+        const rootEc = ecW / (2 * lf);
+
+        const etReductionPct = Math.round(sci * 45);
+        const pvKwh = Math.round(12 + sci * 76);
+        const effectiveDrawM3 = Number((rawPulse * (1 - sci * 0.32) * (1 + lf * 0.35)).toFixed(1));
+        const headroomM3 = Math.round(reserveM3 - FLOOR_M3);
+        const floorHold = reserveM3 <= FLOOR_M3;
+        const cebMpa = (2.4 + ceb * 0.62).toFixed(1);
+
+        return {
+          cropStage: els.cropStage.value,
+          hwTier: els.hwTier.value,
+          sci, tds,
+          lfPct: (lf * 100).toFixed(1),
+          rootEc: rootEc.toFixed(2),
+          etReductionPct, pvKwh, effectiveDrawM3,
+          ceb, cebMpa, reserveM3, headroomM3, floorHold,
+          researchStage: STAGES[stageIdx].key
+        };
+      }
+
+      function updateUI() {
+        const t = computeTelemetry();
+        els.sciVal.textContent = t.sci.toFixed(2);
+        els.tdsVal.textContent = `${t.tds.toLocaleString('en-US')} ppm`;
+        els.pulseVal.textContent = `${Number(els.pulseRange.value).toFixed(1)} m³/day`;
+        els.cebVal.textContent = `${t.ceb.toFixed(1)}%`;
+
+        els.salinityOut.textContent = `LF ${t.lfPct}% • ${t.rootEc} dS/m`;
+        els.salinityOut.className = Number(t.rootEc) > 4.2 ? 'warn' : '';
+
+        els.sciOut.textContent = `${t.pvKwh} kWh • -${t.etReductionPct}% ET`;
+        els.sciOut.className = t.sci >= 0.25 && t.sci <= 0.65 ? 'ok' : 'warn';
+
+        if (t.floorHold) {
+          els.guardOut.textContent = 'FLOOR HOLD • THROTTLED';
+          els.guardOut.className = 'danger';
+          els.resFill.classList.add('hold');
+        } else {
+          els.guardOut.textContent = `SAFE • +${t.headroomM3} m³`;
+          els.guardOut.className = t.headroomM3 < 100 ? 'warn' : 'ok';
+          els.resFill.classList.remove('hold');
+        }
+
+        els.resLabel.textContent = `Current Aquifer Reserve: ${t.reserveM3} m³ (Net Draw: ${t.effectiveDrawM3} m³/day)`;
+        els.resFill.style.width = `${Math.min(100, Math.max(6, Math.round((t.reserveM3 / 1200) * 100)))}%`;
+
+        document.querySelectorAll('#stageGrid .st4').forEach((el, idx) => {
+          el.classList.toggle('active', idx === stageIdx);
+        });
+        document.getElementById('stageDesc').textContent = STAGES[stageIdx].text;
+      }
+
+      function renderReceipt(rec) {
+        document.getElementById('rId').textContent = rec.receiptId;
+        const badge = document.getElementById('rBadge');
+        badge.textContent = rec.floorHold ? 'RESERVE_FLOOR_THROTTLED' : 'FARM_TELEMETRY_VERIFIED';
+        badge.className = rec.floorHold ? 'badge hold' : 'badge';
+
+        document.getElementById('rPipe').textContent = `${rec.pipelineId} → FIN-RES-V6`;
+        document.getElementById('rCrop').textContent = rec.cropStage;
+        document.getElementById('rTier').textContent = rec.hwTier;
+        document.getElementById('rSci').textContent = `SCI ${rec.sci.toFixed(2)} (${rec.pvKwh} kWh | -${rec.etReductionPct}% ET)`;
+        document.getElementById('rTds').textContent = `${rec.tds} ppm (LF ${rec.lfPct}% | ${rec.rootEc} dS/m)`;
+        document.getElementById('rWater').textContent = `${rec.effectiveDrawM3} m³/day (Reserve ${rec.reserveM3} m³ / Floor ${FLOOR_M3} m³)`;
+        document.getElementById('rCeb').textContent = `${rec.ceb.toFixed(1)}% Stabilizer (~${rec.cebMpa} MPa Target)`;
+        document.getElementById('rTime').textContent = rec.issuedAt;
+        document.getElementById('rHash').textContent = `FNV-1a Chain Hash: ${rec.hash} (prev: ${rec.prevHash})`;
+      }
+
+      function loadLedger() {
+        try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch { return []; }
+      }
+
+      function renderLedger() {
+        const items = loadLedger();
+        if (items.length > 0) {
+          chainSeed = parseInt(items[0].hash, 16) || 0x811c9dc5;
+          renderReceipt(items[0]);
+        }
+        els.ledgerBody.innerHTML = items.map(item => `
+          <tr>
+            <td><code>${item.receiptId}</code></td>
+            <td>${item.cropStage}</td>
+            <td>${item.sci.toFixed(2)}</td>
+            <td>${item.tds} ppm / ${item.rootEc} dS/m</td>
+            <td>${item.reserveM3} m³</td>
+            <td>${item.syncMode}</td>
+            <td><code>${item.hash}</code></td>
+          </tr>
+        `).join('');
+      }
+
+      async function issueBatchReceipt() {
+        const t = computeTelemetry();
+        const items = loadLedger();
+        const seq = String(items.length + 1).padStart(4, '0');
+        const dateStamp = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+        const receiptId = `QW-V6-MFGR-FARM-${dateStamp}-${seq}`;
+        const pipelineId = `QIU-V6-${seq} → RES-V6-${seq}`;
+        const issuedAt = new Date().toISOString();
+        const prevHash = chainSeed.toString(16).padStart(8, '0');
+        const hash = fnv1aChain(JSON.stringify({ receiptId, ...t, issuedAt }));
+
+        let syncMode = 'LOCAL_LEDGER_SAVED';
+        try {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 1200);
+          const res = await fetch('http://127.0.0.1:8787/api/v1/recipes/export-mfgr', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Idempotency-Key': `IDEM-${receiptId}` },
+            body: JSON.stringify({ receiptId, domain: 'JUPITER_FARM_PROTOTYPE', track: 'QW-V6-RD11-RD14', ...t }),
+            signal: controller.signal
+          });
+          clearTimeout(timer);
+          if (res.ok) syncMode = 'GATEWAY_8787_SYNCED';
+        } catch (_) {}
+
+        const record = { receiptId, pipelineId, ...t, issuedAt, prevHash, hash, syncMode };
+        items.unshift(record);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(items.slice(0, 50)));
+        renderReceipt(record);
+        renderLedger();
+      }
+
+      document.getElementById('runPulseBtn').addEventListener('click', () => {
+        const t = computeTelemetry();
+        if (reserveM3 > FLOOR_M3) reserveM3 = Math.max(FLOOR_M3, Math.round(reserveM3 - t.effectiveDrawM3));
+        stageIdx = 1;
+        updateUI();
+      });
+
+      document.getElementById('refillBtn').addEventListener('click', () => {
+        reserveM3 = Math.min(1200, reserveM3 + 120);
+        updateUI();
+      });
+
+      document.getElementById('nextStageBtn').addEventListener('click', () => {
+        stageIdx = (stageIdx + 1) % STAGES.length;
+        updateUI();
+      });
+
+      document.getElementById('issueReceiptBtn').addEventListener('click', () => {
+        stageIdx = 2;
+        updateUI();
+        issueBatchReceipt();
+      });
+
+      document.getElementById('exportJsonBtn').addEventListener('click', () => {
+        const payload = {
+          version: 'v6.0.0-demo1',
+          entityId: 'K2026244798',
+          tiaCaseRef: '1-44436',
+          guardrails: {
+            operating_demo: true,
+            live_release: false,
+            manual_review_required: true,
+            DISABLED_NON_SETTLEMENT: true,
+            SETTLEMENT_REMOVED: true,
+            accountingUnit: 'QBC_INTERNAL_DEMO'
+          },
+          currentTelemetry: computeTelemetry(),
+          ledger: loadLedger()
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'quebec-world-v6-complete-prototype-export.json';
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      document.getElementById('printBtn').addEventListener('click', () => window.print());
+
+      ['cropStage', 'hwTier', 'sciRange', 'tdsRange', 'pulseRange', 'cebRange']
+        .forEach(k => els[k].addEventListener('input', updateUI));
+
+      (async function probeGateway() {
+        try {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 1100);
+          const res = await fetch('http://127.0.0.1:8787/api/v1/world/health', { signal: controller.signal });
+          clearTimeout(timer);
+          if (res.ok) {
+            els.gwDot.classList.add('online');
+            els.gwStatus.textContent = 'Gateway Online (127.0.0.1:8787 ACID Ready)';
+          }
+        } catch (_) {}
+      })();
+
+      updateUI();
+      renderLedger();
+    })();
+  </script>
+</body>
+</html>
