@@ -7746,3 +7746,1374 @@ git status
 git add .
 git commit -m "feat(v6): add multi-provider sign-in, progress sync & verification suite (v6.0.0-demo1)"
 
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quebec World V6 — Master Home Hub (Entity K2026244798)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" onerror="window.__THREE_LOAD_FAILED__ = true;"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            space: '#060b16',
+            panel: '#0f172a',
+            panelAlt: '#1e293b',
+            skyAccent: '#38bdf8',
+            emeraldAccent: '#10b981',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #060b16;
+      color: #f8fafc;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+    }
+    .font-mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+    /* Custom subtle dark scrollbars */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.65);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.28);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(56, 189, 248, 0.5);
+    }
+    /* Subtle grid background & radar pulse */
+    .hub-grid-bg {
+      background-image:
+        radial-gradient(circle at 18% 12%, rgba(56, 189, 248, 0.11), transparent 36%),
+        radial-gradient(circle at 82% 16%, rgba(16, 185, 129, 0.09), transparent 34%),
+        linear-gradient(to right, rgba(30, 41, 59, 0.34) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(30, 41, 59, 0.34) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
+    }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+    .pulse-dot {
+      animation: pulseDot 2s infinite ease-in-out;
+    }
+    #scene-canvas-host {
+      width: 100%;
+      height: 100%;
+      position: relative;
+    }
+    #scene-canvas-host canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+</head>
+<body class="hub-grid-bg min-h-screen text-slate-100 antialiased selection:bg-sky-400/30 selection:text-sky-200">
+  <!-- App Shell -->
+  <div id="app" class="min-h-screen flex flex-col">
+
+    <!-- 1. TOP STATUS HEADER -->
+    <header class="sticky top-0 z-30 border-b border-slate-800/90 bg-[#060b16]/90 backdrop-blur-xl">
+      <div class="max-w-[1600px] mx-auto px-3 sm:px-6 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <!-- Brand & Mode Badge -->
+        <div class="flex flex-wrap items-center justify-between sm:justify-start gap-2.5 sm:gap-3">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-400/20 via-[#0f172a] to-emerald-400/20 border border-sky-400/40 flex items-center justify-center shadow-[0_0_20px_rgba(56,189,248,0.18)]">
+              <svg class="w-5 h-5 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(-18 12 12)" />
+                <circle cx="12" cy="12" r="2.2" class="fill-emerald-400 text-emerald-400" />
+              </svg>
+            </div>
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h1 class="text-sm sm:text-base font-extrabold tracking-wider text-white uppercase">
+                  QUEBEC WORLD V6 — MASTER HOME HUB
+                </h1>
+                <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-mono bg-slate-800/90 text-slate-300 border border-slate-700">
+                  ENTITY K2026244798
+                </span>
+              </div>
+              <p class="text-[11px] sm:text-xs text-slate-400 font-mono">
+                Command Console &bull; Branch: <span class="text-sky-400">main</span> &bull; Release <span class="text-emerald-400">v6.0.0-demo1</span>
+              </p>
+            </div>
+          </div>
+
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold bg-amber-500/10 text-amber-300 border border-amber-400/35">
+            <span class="w-2 h-2 rounded-full bg-amber-400 pulse-dot"></span>
+            DEMO MODE — NON-SETTLEMENT
+          </span>
+        </div>
+
+        <!-- Search Filter & Live Clock -->
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3">
+          <div class="relative flex-1 sm:w-72 md:w-80">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <input
+              id="module-search"
+              type="search"
+              placeholder="Filter modules, districts, QbC, RD11-RD19..."
+              aria-label="Filter modules across Quebec World V6"
+              class="w-full pl-9 pr-8 py-2 rounded-xl bg-[#0f172a] border border-slate-700/80 text-xs sm:text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-sky-400 focus:ring-2 focus:ring-sky-400/20 transition"
+            />
+            <button
+              id="clear-search-btn"
+              type="button"
+              title="Clear search"
+              class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs px-1"
+            >
+              &times;
+            </button>
+          </div>
+
+          <div class="flex items-center justify-between sm:justify-end gap-2 px-3 py-2 rounded-xl bg-[#0f172a] border border-slate-800 font-mono text-xs shrink-0">
+            <span class="inline-flex items-center gap-1.5 text-emerald-400">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 pulse-dot"></span>
+              SYS ONLINE
+            </span>
+            <span class="text-slate-600">|</span>
+            <span id="live-clock" class="text-slate-200 font-semibold tabular-nums">--:--:-- SAST</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- MAIN WORKSPACE -->
+    <main class="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5 sm:space-y-6">
+
+      <!-- 2. SUMMARY TELEMETRY STRIP -->
+      <section aria-label="System Telemetry Summary" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
+        <!-- Card 1: Active 3D Worlds & Districts -->
+        <div class="rounded-2xl bg-[#0f172a]/90 border border-slate-800 hover:border-sky-400/40 p-4 transition shadow-lg">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <span class="text-[11px] font-mono uppercase tracking-wider text-slate-400">3D Worlds &amp; Districts</span>
+            <span class="px-2 py-0.5 rounded-md text-[11px] font-mono bg-sky-400/10 text-sky-300 border border-sky-400/25">7 SECTORS</span>
+          </div>
+          <div class="flex items-baseline justify-between gap-2">
+            <p class="text-xl sm:text-2xl font-extrabold text-white font-mono">Jozi &bull; 10/54 Isl &bull; Mars</p>
+            <span class="text-xs font-mono text-emerald-400">+Milky Way</span>
+          </div>
+          <p class="mt-1.5 text-xs text-slate-400 leading-relaxed">
+            JHB CBD, Sandton, Glendale, Durban, 10/54-island archipelagos, Mars outpost &amp; Milky Way orbital lanes.
+          </p>
+        </div>
+
+        <!-- Card 2: Active NPC Crews & Transport Fleet -->
+        <div class="rounded-2xl bg-[#0f172a]/90 border border-slate-800 hover:border-emerald-400/40 p-4 transition shadow-lg">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <span class="text-[11px] font-mono uppercase tracking-wider text-slate-400">NPC Crews &amp; Fleet</span>
+            <span class="px-2 py-0.5 rounded-md text-[11px] font-mono bg-emerald-400/10 text-emerald-300 border border-emerald-400/25">MULTI-TRANSPORT</span>
+          </div>
+          <div class="flex items-baseline justify-between gap-2">
+            <p id="telemetry-npc" class="text-xl sm:text-2xl font-extrabold text-white font-mono tabular-nums">1,428 NPCs</p>
+            <span id="telemetry-fleet" class="text-xs font-mono text-sky-400 tabular-nums">86 Fleet Units</span>
+          </div>
+          <p class="mt-1.5 text-xs text-slate-400 leading-relaxed">
+            Land vehicles, boats, planes, rockets, tunnel-boring machines (TBMs) &amp; Smart TV stereo nodes.
+          </p>
+        </div>
+
+        <!-- Card 3: Quebec Bank V6 Ledger -->
+        <div class="rounded-2xl bg-[#0f172a]/90 border border-slate-800 hover:border-sky-400/40 p-4 transition shadow-lg">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <span class="text-[11px] font-mono uppercase tracking-wider text-slate-400">Quebec Bank V6 (Demo)</span>
+            <span class="px-2 py-0.5 rounded-md text-[11px] font-mono bg-emerald-400/10 text-emerald-300 border border-emerald-400/25">10 COMMODITIES</span>
+          </div>
+          <div class="flex items-baseline justify-between gap-2">
+            <p id="telemetry-qbc" class="text-xl sm:text-2xl font-extrabold text-emerald-400 font-mono tabular-nums">84,250.00 QbC</p>
+            <span id="telemetry-fx" class="text-xs font-mono text-slate-300 tabular-nums">R 18.40 / $1.00</span>
+          </div>
+          <p class="mt-1.5 text-xs text-slate-400 leading-relaxed">
+            Virtual credits + <span class="text-slate-200 font-mono">ZAR</span>/<span class="text-slate-200 font-mono">USD</span> non-settlement ledger, mining nodes, tax &amp; FX sim.
+          </p>
+        </div>
+
+        <!-- Card 4: Gateway & Release Status -->
+        <div class="rounded-2xl bg-[#0f172a]/90 border border-slate-800 hover:border-sky-400/40 p-4 transition shadow-lg">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <span class="text-[11px] font-mono uppercase tracking-wider text-slate-400">Gateway &amp; Build</span>
+            <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-mono bg-sky-400/10 text-sky-300 border border-sky-400/25">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+              v6.0.0-demo1
+            </span>
+          </div>
+          <div class="flex items-baseline justify-between gap-2">
+            <p class="text-lg sm:text-xl font-extrabold text-sky-400 font-mono truncate">127.0.0.1:8787</p>
+            <span id="telemetry-ping" class="text-xs font-mono text-emerald-400 tabular-nums">14 ms</span>
+          </div>
+          <p class="mt-1.5 text-xs text-slate-400 leading-relaxed">
+            Local command gateway + GitHub Pages (<span class="font-mono text-slate-300">main</span>) &bull; Entity K2026244798.
+          </p>
+        </div>
+      </section>
+
+      <!-- 3. INTERACTIVE 3D PREVIEW CANVAS + QUICK COMMAND BAR -->
+      <section aria-label="Interactive 3D Command Skyline Preview" class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+        <!-- 3D Viewport (8 cols on xl) -->
+        <div class="xl:col-span-8 rounded-2xl bg-[#0f172a] border border-slate-800 overflow-hidden flex flex-col shadow-xl">
+          <div class="px-4 py-3 border-b border-slate-800/90 bg-[#0f172a] flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>
+              <h2 class="text-xs sm:text-sm font-bold uppercase tracking-wider text-white">
+                3D Command Skyline &amp; Orbital Grid
+              </h2>
+              <span id="renderer-badge" class="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-800 text-sky-300 border border-slate-700">
+                Three.js r128
+              </span>
+            </div>
+
+            <!-- Camera Angle Presets & Playback Controls -->
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" data-cam="overview" class="cam-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-sky-400/20 text-sky-300 border border-sky-400/40 transition">
+                Orbit
+              </button>
+              <button type="button" data-cam="skyline" class="cam-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-mono bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+                Skyline
+              </button>
+              <button type="button" data-cam="orbital" class="cam-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-mono bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+                Orbital Top
+              </button>
+              <button id="toggle-3d-btn" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-400/35 transition">
+                Pause
+              </button>
+              <button id="reset-3d-btn" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-mono bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+                Reset
+              </button>
+            </div>
+          </div>
+
+          <!-- Canvas Container -->
+          <div class="relative h-[300px] sm:h-[360px] lg:h-[390px] w-full bg-[#060b16]">
+            <div id="scene-canvas-host" title="Drag to orbit view"></div>
+
+            <!-- Top-left HUD Overlay -->
+            <div class="pointer-events-none absolute top-3 left-3 flex flex-col gap-1.5">
+              <div class="px-2.5 py-1 rounded-lg bg-[#060b16]/80 backdrop-blur border border-slate-800/90 text-[11px] font-mono text-slate-300">
+                SECTOR: <span id="hud-sector" class="text-sky-400 font-semibold">JOZI-PRIME / ORBITAL RING</span>
+              </div>
+              <div class="px-2.5 py-1 rounded-lg bg-[#060b16]/80 backdrop-blur border border-slate-800/90 text-[11px] font-mono text-slate-400">
+                Drag canvas to pan/orbit &bull; Presets snap camera
+              </div>
+            </div>
+
+            <!-- Bottom-right HUD Overlay -->
+            <div class="pointer-events-none absolute bottom-3 right-3 px-2.5 py-1 rounded-lg bg-[#060b16]/80 backdrop-blur border border-slate-800/90 text-[11px] font-mono text-emerald-400">
+              GRID: 64x64km &bull; BEACONS: 24 ACTIVE
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Sector & Deployment Command Panel (4 cols on xl) -->
+        <div class="xl:col-span-4 rounded-2xl bg-[#0f172a] border border-slate-800 p-4 flex flex-col justify-between gap-4 shadow-xl">
+          <div class="space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div>
+                <h2 class="text-xs sm:text-sm font-bold uppercase tracking-wider text-white">
+                  Command &amp; Release Dispatch
+                </h2>
+                <p class="text-xs text-slate-400 mt-0.5">Quick jump into flagship modules or Git <span class="font-mono text-sky-400">main</span> workflow.</p>
+              </div>
+              <span class="px-2 py-1 rounded-md text-[10px] font-mono uppercase bg-sky-400/10 text-sky-300 border border-sky-400/30">
+                HUB v6
+              </span>
+            </div>
+
+            <!-- Flagship Direct Launchers -->
+            <div class="space-y-2">
+              <div class="text-[11px] font-mono uppercase tracking-wider text-slate-400">Priority Modules</div>
+
+              <button
+                type="button"
+                data-open-module="multi-transport-tv"
+                class="quick-launch-btn w-full text-left p-3 rounded-xl bg-[#1e293b]/70 hover:bg-[#1e293b] border border-slate-700/80 hover:border-sky-400/50 transition group"
+              >
+                <div class="flex items-center justify-between">
+                  <span class="text-xs sm:text-sm font-bold text-white group-hover:text-sky-300 transition">
+                    Multi-Transport Fleet &amp; Smart TV Hub
+                  </span>
+                  <span class="text-xs font-mono text-sky-400">&rarr;</span>
+                </div>
+                <p class="text-[11px] font-mono text-slate-400 mt-1 truncate">
+                  ./smart-tv-multi-transport-stereo.html
+                </p>
+              </button>
+
+              <button
+                type="button"
+                data-open-module="quebec-bank-v6"
+                class="quick-launch-btn w-full text-left p-3 rounded-xl bg-[#1e293b]/70 hover:bg-[#1e293b] border border-slate-700/80 hover:border-emerald-400/50 transition group"
+              >
+                <div class="flex items-center justify-between">
+                  <span class="text-xs sm:text-sm font-bold text-white group-hover:text-emerald-300 transition">
+                    Quebec Bank V6 &amp; Quebec Pay
+                  </span>
+                  <span class="text-xs font-mono text-emerald-400">&rarr;</span>
+                </div>
+                <p class="text-[11px] font-mono text-slate-400 mt-1">
+                  QbC Credits &bull; ZAR/USD Demo &bull; 10 Commodities
+                </p>
+              </button>
+
+              <button
+                type="button"
+                data-open-module="master-qr-governance"
+                class="quick-launch-btn w-full text-left p-3 rounded-xl bg-[#1e293b]/70 hover:bg-[#1e293b] border border-slate-700/80 hover:border-sky-400/50 transition group"
+              >
+                <div class="flex items-center justify-between">
+                  <span class="text-xs sm:text-sm font-bold text-white group-hover:text-sky-300 transition">
+                    V6 Master QR Access &amp; Governance
+                  </span>
+                  <span class="text-xs font-mono text-sky-400">&rarr;</span>
+                </div>
+                <p class="text-[11px] font-mono text-slate-400 mt-1">
+                  Entity K2026244798 &bull; Zero-App QR &bull; Compliance
+                </p>
+              </button>
+            </div>
+
+            <!-- Live Demo Telemetry Switch -->
+            <div class="p-3 rounded-xl bg-[#060b16]/80 border border-slate-800 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-slate-200">Live Telemetry Pulse</span>
+                <button
+                  id="telemetry-pulse-toggle"
+                  type="button"
+                  class="px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-400/35 hover:bg-emerald-500/25 transition"
+                >
+                  ACTIVE
+                </button>
+              </div>
+              <p class="text-[11px] text-slate-400">
+                Simulates NPC movements, QbC demo ledger updates, and gateway latency (`127.0.0.1:8787`) without real settlement.
+              </p>
+            </div>
+          </div>
+
+          <!-- Bottom Gateway / Branch Bar -->
+          <div class="pt-2 border-t border-slate-800 flex items-center justify-between text-[11px] font-mono text-slate-400">
+            <span>REPO: <strong class="text-slate-200">Quebec-World-V6</strong></span>
+            <button id="open-git-helper-btn" type="button" class="text-sky-400 hover:text-sky-300 underline underline-offset-2">
+              main push guide
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. CATEGORY FILTER TABS & MODULE LAUNCHER GRID -->
+      <section aria-label="Quebec World V6 Ecosystem Modules" class="space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold tracking-tight text-white">
+              Ecosystem Command Modules
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-400">
+              Select any module card to inspect route paths, copy launch/Git snippets, or adjust demo telemetry states.
+            </p>
+          </div>
+
+          <!-- Category Filter Pills -->
+          <div id="category-tabs" class="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0">
+            <button type="button" data-category="all" class="cat-tab px-3 py-1.5 rounded-xl text-xs font-mono font-semibold bg-sky-400 text-slate-950 shrink-0 transition">
+              All Modules (<span id="count-all">7</span>)
+            </button>
+            <button type="button" data-category="worlds" class="cat-tab px-3 py-1.5 rounded-xl text-xs font-mono bg-[#0f172a] hover:bg-[#1e293b] text-slate-300 border border-slate-800 shrink-0 transition">
+              3D Worlds
+            </button>
+            <button type="button" data-category="transport" class="cat-tab px-3 py-1.5 rounded-xl text-xs font-mono bg-[#0f172a] hover:bg-[#1e293b] text-slate-300 border border-slate-800 shrink-0 transition">
+              Transport &amp; TV
+            </button>
+            <button type="button" data-category="commerce" class="cat-tab px-3 py-1.5 rounded-xl text-xs font-mono bg-[#0f172a] hover:bg-[#1e293b] text-slate-300 border border-slate-800 shrink-0 transition">
+              Storefronts &amp; Bank
+            </button>
+            <button type="button" data-category="rnd" class="cat-tab px-3 py-1.5 rounded-xl text-xs font-mono bg-[#0f172a] hover:bg-[#1e293b] text-slate-300 border border-slate-800 shrink-0 transition">
+              R&amp;D, OS &amp; QR
+            </button>
+          </div>
+        </div>
+
+        <!-- Module Cards Grid -->
+        <div id="modules-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          <!-- Populated dynamically via JS from structured module definitions -->
+        </div>
+
+        <!-- Empty Search State -->
+        <div id="empty-modules-state" class="hidden rounded-2xl bg-[#0f172a] border border-slate-800 p-8 text-center space-y-2">
+          <p class="text-sm font-semibold text-white">No modules match your current filter</p>
+          <p class="text-xs text-slate-400">Try clearing the search box or switching back to All Modules.</p>
+          <button id="reset-filters-btn" type="button" class="mt-2 px-4 py-2 rounded-xl text-xs font-mono font-semibold bg-sky-400/20 text-sky-300 border border-sky-400/40 hover:bg-sky-400/30 transition">
+            Reset Filters
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="border-t border-slate-800/90 bg-[#060b16]/95 mt-8">
+      <div class="max-w-[1600px] mx-auto px-3 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400 font-mono">
+        <div>
+          QUEBEC WORLD V6 &bull; Entity <span class="text-slate-200">K2026244798</span> &bull; <span class="text-amber-300">DEMO MODE — NON-SETTLEMENT</span>
+        </div>
+        <div>
+          Gateway <span class="text-sky-400">127.0.0.1:8787</span> &bull; Build <span class="text-emerald-400">v6.0.0-demo1</span>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- 5. INTERACTIVE MODULE DETAIL / LAUNCH MODAL & DRAWER -->
+  <div id="module-modal-backdrop" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div id="module-modal-panel" class="w-full sm:max-w-2xl max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl bg-[#0f172a] border border-slate-700/90 shadow-2xl p-5 sm:p-6 space-y-5">
+      <!-- Modal Header -->
+      <div class="flex items-start justify-between gap-4 border-b border-slate-800 pb-4">
+        <div class="space-y-1">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="modal-code" class="px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-sky-400/15 text-sky-300 border border-sky-400/30">
+              MOD-01
+            </span>
+            <span id="modal-status-badge" class="px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-emerald-400/15 text-emerald-300 border border-emerald-400/30">
+              DEMO ACTIVE
+            </span>
+          </div>
+          <h3 id="modal-title" class="text-lg sm:text-xl font-extrabold text-white">Module Title</h3>
+          <p id="modal-subtitle" class="text-xs sm:text-sm text-slate-400">Module subtitle</p>
+        </div>
+
+        <button
+          id="close-modal-btn"
+          type="button"
+          aria-label="Close module inspector"
+          class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center text-lg shrink-0 transition"
+        >
+          &times;
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="space-y-4">
+        <p id="modal-description" class="text-xs sm:text-sm text-slate-300 leading-relaxed"></p>
+
+        <!-- Route & Gateway Targets -->
+        <div class="rounded-xl bg-[#060b16] border border-slate-800 p-3.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-mono uppercase tracking-wider text-slate-400">Target Route / Entrypoint</span>
+            <button id="copy-route-btn" type="button" class="text-[11px] font-mono text-sky-400 hover:text-sky-300">
+              Copy Route
+            </button>
+          </div>
+          <code id="modal-route" class="block text-xs sm:text-sm font-mono text-emerald-400 break-all">
+            ./smart-tv-multi-transport-stereo.html
+          </code>
+          <p id="modal-gateway-note" class="text-[11px] font-mono text-slate-400"></p>
+        </div>
+
+        <!-- Highlights / Sub-systems -->
+        <div>
+          <h4 class="text-xs font-mono uppercase tracking-wider text-slate-400 mb-2">Included Sub-Systems &amp; Telemetry</h4>
+          <ul id="modal-highlights" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-200"></ul>
+        </div>
+
+        <!-- Live Demo Telemetry State Toggle inside Modal -->
+        <div class="rounded-xl bg-[#1e293b]/65 border border-slate-700/70 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="text-xs font-bold text-white">Module Demo Telemetry State</div>
+            <div id="modal-state-desc" class="text-[11px] text-slate-400 mt-0.5">
+              Toggle between Online Demo and Standby Simulation for this module.
+            </div>
+          </div>
+          <button
+            id="modal-toggle-state-btn"
+            type="button"
+            class="px-3.5 py-2 rounded-xl text-xs font-mono font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-400/40 shrink-0 transition"
+          >
+            Toggle State
+          </button>
+        </div>
+
+        <!-- Launch Snippet & GitHub main Push Helper -->
+        <div class="rounded-xl bg-[#060b16] border border-slate-800 p-3.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-mono uppercase tracking-wider text-slate-400">Launch / GitHub `main` Snippet</span>
+            <button id="copy-snippet-btn" type="button" class="text-[11px] font-mono text-sky-400 hover:text-sky-300">
+              Copy Snippet
+            </button>
+          </div>
+          <pre id="modal-snippet" class="text-[11px] font-mono text-slate-300 overflow-x-auto p-2.5 rounded-lg bg-[#0f172a] border border-slate-800/80 whitespace-pre-wrap"></pre>
+        </div>
+      </div>
+
+      <!-- Modal Footer Actions -->
+      <div class="pt-3 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2.5">
+        <span id="modal-toast" class="text-xs font-mono text-emerald-400 h-4"></span>
+        <div class="flex items-center gap-2">
+          <button id="modal-close-secondary" type="button" class="px-4 py-2 rounded-xl text-xs font-mono bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+            Close
+          </button>
+          <a
+            id="modal-launch-link"
+            href="#smart-tv-multi-transport-stereo.html"
+            class="px-4 py-2 rounded-xl text-xs font-mono font-bold bg-sky-400 hover:bg-sky-300 text-slate-950 transition shadow-[0_0_20px_rgba(56,189,248,0.25)]"
+          >
+            Open Target Route &rarr;
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- APPLICATION SCRIPT -->
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. ECOSYSTEM MODULE REGISTRY
+      // =========================================================================
+      const MODULES = [
+        {
+          id: 'open-world-districts',
+          code: 'MOD-01',
+          category: 'worlds',
+          title: '3D Open World & Districts',
+          subtitle: 'Jozi CBD, Sandton, Glendale, Durban, 10/54-Island Archipelagos, Mars & Milky Way',
+          badge: '7 SECTORS',
+          accent: 'sky',
+          route: './districts/jozi-mars-hub.html',
+          gatewayNote: 'Gateway 127.0.0.1:8787/v6/worlds • Demo spatial streaming (non-settlement)',
+          description:
+            'Unified spatial command index spanning Johannesburg CBD, Sandton, Glendale, and Durban alongside 10/54-island archipelagos, Mars surface bases, and Milky Way orbital corridors.',
+          highlights: [
+            'Johannesburg CBD & Sandton skyline grids',
+            'Glendale & Durban coastal districts',
+            '10/54-Island Archipelagos sector map',
+            'Mars colony & Milky Way transit lanes',
+          ],
+          snippet:
+            '# Verify world district files on main before pushing\ngit status -s\ngit add .\ngit commit -m "feat(v6): update 3D open world and district hub"\ngit push origin main',
+        },
+        {
+          id: 'multi-transport-tv',
+          code: 'MOD-02',
+          category: 'transport',
+          title: 'Multi-Transport Fleet & Smart TV Hub',
+          subtitle: 'Land, Boats, Planes, Rockets, Tunnel-Boring Machines & Smart TV Stereo',
+          badge: 'FLAGSHIP .HTML',
+          accent: 'emerald',
+          route: './smart-tv-multi-transport-stereo.html',
+          gatewayNote: 'Dedicated root page • Three.js r128 + multi-transport telemetry',
+          description:
+            'Command launcher for land vehicles, boats, aircraft, orbital rockets, tunnel-boring machines (TBMs), and the 3D Smart TV stereo audio/visual stage.',
+          highlights: [
+            'Land, marine boats, planes & rockets',
+            'Tunnel-Boring Machines (TBM) depth feed',
+            '3D Smart TV & multi-transport stereo',
+            'Standalone route: ./smart-tv-multi-transport-stereo.html',
+          ],
+          snippet:
+            '# Publish standalone Smart TV & Multi-Transport page from main\ngit add smart-tv-multi-transport-stereo.html README.md\ngit commit -m "feat(transport): add smart-tv-multi-transport-stereo.html"\ngit push origin main',
+        },
+        {
+          id: 'fashion-storefronts-2026',
+          code: 'MOD-03',
+          category: 'commerce',
+          title: '5 Themed Fashion & Apparel Storefronts',
+          subtitle: '2026 Storefront Showcase • Virtual Try-On & Demo QbC Cart',
+          badge: '5 STOREFRONTS',
+          accent: 'sky',
+          route: './storefronts/fashion-2026-hub.html',
+          gatewayNote: 'Demo catalog mode • Non-settlement QbC / ZAR / USD preview pricing',
+          description:
+            'Five curated 2026 themed apparel and street/orbital fashion storefronts integrated with Quebec World V6 districts and demo virtual credit previews.',
+          highlights: [
+            '5 distinct 2026 themed fashion houses',
+            'District-linked showroom previews',
+            'Demo QbC / ZAR / USD price tags',
+            'Zero-settlement catalog simulation',
+          ],
+          snippet:
+            '# Preview or serve storefront showcase locally on gateway port\n# Gateway target: http://127.0.0.1:8787/storefronts/fashion-2026-hub.html',
+        },
+        {
+          id: 'quebec-bank-v6',
+          code: 'MOD-04',
+          category: 'commerce',
+          title: 'Quebec Bank V6 & Quebec Pay',
+          subtitle: 'QbC Virtual Credits, ZAR/USD Demo Ledger, 10 Commodities & Tax/FX Sim',
+          badge: 'DEMO LEDGER',
+          accent: 'emerald',
+          route: './bank/quebec-bank-v6.html',
+          gatewayNote: 'NON-SETTLEMENT DEMO • QbC virtual credits + ZAR/USD FX & tax model',
+          description:
+            'Simulation ledger for Quebec Bank V6 and Quebec Pay featuring QbC virtual credits, ZAR/USD display conversion, 10 commodity mining nodes, and tax/FX scenario modeling.',
+          highlights: [
+            'QbC virtual credits & Quebec Pay flow',
+            'ZAR / USD non-settlement demo ledger',
+            '10-commodity mining node yields',
+            'Interactive tax & FX rate simulator',
+          ],
+          snippet:
+            '# Quebec Bank V6 Demo Guardrail\n# Mode: DEMO MODE — NON-SETTLEMENT\n# Virtual Unit: QbC | Reference Display: ZAR / USD',
+        },
+        {
+          id: 'rnd-robotics-sky',
+          code: 'MOD-05',
+          category: 'rnd',
+          title: 'R&D Robotics & Sky Technology Centre',
+          subtitle: 'QW-V6-RD11 to QW-V6-RD19, OceanSort AI-01, RiverGuard AI & Microgrid Battery 29',
+          badge: 'RD11–RD19',
+          accent: 'sky',
+          route: './rnd/robotics-sky-centre.html',
+          gatewayNote: 'R&D Telemetry • OceanSort AI-01, RiverGuard AI & Battery 29',
+          description:
+            'Engineering and sky-tech lab index covering units QW-V6-RD11 through QW-V6-RD19, OceanSort AI-01 marine sorting, RiverGuard AI telemetry, and Microgrid Battery 29.',
+          highlights: [
+            'Units QW-V6-RD11 through QW-V6-RD19',
+            'OceanSort AI-01 & RiverGuard AI',
+            'Microgrid & Battery 29 storage telemetry',
+            'Sky & autonomous field test bench',
+          ],
+          snippet:
+            '# Inspect R&D telemetry units QW-V6-RD11 .. QW-V6-RD19\n# Subsystems: OceanSort AI-01, RiverGuard AI, Microgrid Battery 29',
+        },
+        {
+          id: 'founder-mobile-os',
+          code: 'MOD-06',
+          category: 'rnd',
+          title: 'Founder Mobile OS & Telemetry Console',
+          subtitle: '12-Camera Wall, Live Audit Log & Snapshot Export',
+          badge: '12-CAM WALL',
+          accent: 'emerald',
+          route: './console/founder-mobile-os.html',
+          gatewayNote: 'Gateway 127.0.0.1:8787 • Audit log & JSON/telemetry snapshot export',
+          description:
+            'Mobile-first founder command interface providing a 12-camera telemetry wall, real-time event audit log, and one-click diagnostic snapshot export.',
+          highlights: [
+            '12-camera live sector wall layout',
+            'Chronological command audit log',
+            'Telemetry & state snapshot export',
+            'Responsive mobile & desktop controls',
+          ],
+          snippet:
+            '# Export local telemetry snapshot from gateway v6.0.0-demo1\n# Endpoint: http://127.0.0.1:8787/api/v6/snapshot',
+        },
+        {
+          id: 'master-qr-governance',
+          code: 'MOD-07',
+          category: 'rnd',
+          title: 'V6 World Master QR Access & Governance',
+          subtitle: 'Zero-App QR Launch, Entity K2026244798 Compliance & TIA/Bank/Insurer Status',
+          badge: 'K2026244798',
+          accent: 'sky',
+          route: './governance/master-qr-access.html',
+          gatewayNote: 'Entity K2026244798 • Zero-app QR launch & partner compliance matrix',
+          description:
+            'Master QR entry pass and governance registry for Entity K2026244798, detailing zero-app browser QR launch paths and TIA, banking, and insurer readiness badges.',
+          highlights: [
+            'Zero-app browser QR deep-link launch',
+            'Entity K2026244798 governance record',
+            'TIA, banking & insurer status checks',
+            'Demo mode non-settlement disclosure',
+          ],
+          snippet:
+            '# Entity: K2026244798 | Release: v6.0.0-demo1\n# Access: Zero-App Web QR -> GitHub Pages / Gateway 127.0.0.1:8787',
+        },
+      ];
+
+      // =========================================================================
+      // 2. STATE & TELEMETRY SIMULATION
+      // =========================================================================
+      const state = {
+        search: '',
+        category: 'all',
+        selectedModuleId: MODULES[1].id, // Default to Multi-Transport & Smart TV
+        telemetryActive: true,
+        moduleStates: MODULES.reduce((acc, mod) => {
+          acc[mod.id] = 'DEMO ACTIVE';
+          return acc;
+        }, {}),
+        npcCount: 1428,
+        fleetCount: 86,
+        qbcBalance: 84250.0,
+        zarPerUsd: 18.4,
+        pingMs: 14,
+      };
+
+      // =========================================================================
+      // 3. LIVE CLOCK & TELEMETRY LOOP
+      // =========================================================================
+      const clockEl = document.getElementById('live-clock');
+      const npcEl = document.getElementById('telemetry-npc');
+      const fleetEl = document.getElementById('telemetry-fleet');
+      const qbcEl = document.getElementById('telemetry-qbc');
+      const fxEl = document.getElementById('telemetry-fx');
+      const pingEl = document.getElementById('telemetry-ping');
+
+      function updateClock() {
+        try {
+          const now = new Date();
+          const formatted = now.toLocaleTimeString('en-ZA', {
+            timeZone: 'Africa/Johannesburg',
+            hour12: false,
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+          });
+          if (clockEl) {
+            clockEl.textContent = `${formatted} SAST`;
+          }
+        } catch (_err) {
+          if (clockEl) {
+            clockEl.textContent = new Date().toTimeString().slice(0, 8);
+          }
+        }
+      }
+
+      function renderTelemetry() {
+        if (npcEl) npcEl.textContent = `${state.npcCount.toLocaleString()} NPCs`;
+        if (fleetEl) fleetEl.textContent = `${state.fleetCount} Fleet Units`;
+        if (qbcEl) {
+          qbcEl.textContent = `${state.qbcBalance.toLocaleString('en-US', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+          })} QbC`;
+        }
+        if (fxEl) fxEl.textContent = `R ${state.zarPerUsd.toFixed(2)} / $1.00`;
+        if (pingEl) pingEl.textContent = `${state.pingMs} ms`;
+      }
+
+      function tickTelemetry() {
+        if (!state.telemetryActive) return;
+        const npcDelta = Math.floor(Math.random() * 11) - 5;
+        const fleetDelta = Math.floor(Math.random() * 3) - 1;
+        const qbcDelta = (Math.random() - 0.42) * 185;
+        const fxDelta = (Math.random() - 0.5) * 0.06;
+
+        state.npcCount = Math.max(1150, Math.min(1850, state.npcCount + npcDelta));
+        state.fleetCount = Math.max(68, Math.min(110, state.fleetCount + fleetDelta));
+        state.qbcBalance = Math.max(25000, state.qbcBalance + qbcDelta);
+        state.zarPerUsd = Math.max(17.2, Math.min(19.8, state.zarPerUsd + fxDelta));
+        state.pingMs = Math.floor(9 + Math.random() * 14);
+        renderTelemetry();
+      }
+
+      // =========================================================================
+      // 4. MODULE GRID RENDERING & FILTERING
+      // =========================================================================
+      const modulesGridEl = document.getElementById('modules-grid');
+      const emptyStateEl = document.getElementById('empty-modules-state');
+      const searchInputEl = document.getElementById('module-search');
+      const clearSearchBtn = document.getElementById('clear-search-btn');
+      const resetFiltersBtn = document.getElementById('reset-filters-btn');
+      const categoryTabs = document.querySelectorAll('.cat-tab');
+
+      function getFilteredModules() {
+        const q = state.search.trim().toLowerCase();
+        return MODULES.filter((mod) => {
+          const matchesCat = state.category === 'all' || mod.category === state.category;
+          if (!matchesCat) return false;
+          if (!q) return true;
+          const haystack = [
+            mod.code,
+            mod.title,
+            mod.subtitle,
+            mod.description,
+            mod.route,
+            ...mod.highlights,
+          ]
+            .join(' ')
+            .toLowerCase();
+          return haystack.includes(q);
+        });
+      }
+
+      function renderModules() {
+        const list = getFilteredModules();
+        if (!modulesGridEl) return;
+
+        if (list.length === 0) {
+          modulesGridEl.innerHTML = '';
+          emptyStateEl?.classList.remove('hidden');
+          return;
+        }
+
+        emptyStateEl?.classList.add('hidden');
+
+        modulesGridEl.innerHTML = list
+          .map((mod) => {
+            const modStatus = state.moduleStates[mod.id] || 'DEMO ACTIVE';
+            const isActive = modStatus === 'DEMO ACTIVE';
+            const accentBorder =
+              mod.accent === 'emerald'
+                ? 'hover:border-emerald-400/50'
+                : 'hover:border-sky-400/50';
+            const badgeStyle =
+              mod.accent === 'emerald'
+                ? 'bg-emerald-400/10 text-emerald-300 border-emerald-400/30'
+                : 'bg-sky-400/10 text-sky-300 border-sky-400/30';
+            const statusDotStyle = isActive
+              ? 'bg-emerald-400/15 text-emerald-300 border-emerald-400/30'
+              : 'bg-amber-400/15 text-amber-300 border-amber-400/30';
+
+            return `
+              <article
+                data-module-id="${mod.id}"
+                tabindex="0"
+                role="button"
+                aria-label="Inspect ${escapeHtml(mod.title)}"
+                class="module-card group rounded-2xl bg-[#0f172a]/95 border border-slate-800 ${accentBorder} p-4 sm:p-5 flex flex-col justify-between gap-4 cursor-pointer transition shadow-lg focus:outline-none focus:ring-2 focus:ring-sky-400/50"
+              >
+                <div class="space-y-3">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                      <span class="text-[11px] font-mono text-slate-400">${escapeHtml(mod.code)}</span>
+                      <span class="px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold border ${badgeStyle}">
+                        ${escapeHtml(mod.badge)}
+                      </span>
+                    </div>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold border ${statusDotStyle}">
+                      ${escapeHtml(modStatus)}
+                    </span>
+                  </div>
+
+                  <div>
+                    <h3 class="text-sm sm:text-base font-extrabold text-white group-hover:text-sky-300 transition">
+                      ${escapeHtml(mod.title)}
+                    </h3>
+                    <p class="text-xs text-slate-400 mt-1 line-clamp-2">
+                      ${escapeHtml(mod.subtitle)}
+                    </p>
+                  </div>
+
+                  <ul class="space-y-1 pt-1">
+                    ${mod.highlights
+                      .slice(0, 3)
+                      .map(
+                        (item) => `
+                        <li class="text-xs text-slate-300 flex items-center gap-2">
+                          <span class="w-1.5 h-1.5 rounded-full ${mod.accent === 'emerald' ? 'bg-emerald-400' : 'bg-sky-400'} shrink-0"></span>
+                          <span class="truncate">${escapeHtml(item)}</span>
+                        </li>`
+                      )
+                      .join('')}
+                  </ul>
+                </div>
+
+                <div class="pt-3 border-t border-slate-800/90 flex items-center justify-between gap-2">
+                  <code class="text-[11px] font-mono text-slate-400 truncate">
+                    ${escapeHtml(mod.route)}
+                  </code>
+                  <span class="text-xs font-mono font-semibold text-sky-400 group-hover:translate-x-0.5 transition shrink-0">
+                    Inspect &rarr;
+                  </span>
+                </div>
+              </article>
+            `;
+          })
+          .join('');
+
+        // Bind click & keyboard activation on cards
+        modulesGridEl.querySelectorAll('.module-card').forEach((card) => {
+          const id = card.getAttribute('data-module-id');
+          card.addEventListener('click', () => openModuleModal(id));
+          card.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              openModuleModal(id);
+            }
+          });
+        });
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // =========================================================================
+      // 5. MODULE INSPECTOR / LAUNCH MODAL
+      // =========================================================================
+      const modalBackdrop = document.getElementById('module-modal-backdrop');
+      const closeModalBtn = document.getElementById('close-modal-btn');
+      const modalCloseSecondary = document.getElementById('modal-close-secondary');
+      const modalCodeEl = document.getElementById('modal-code');
+      const modalStatusBadgeEl = document.getElementById('modal-status-badge');
+      const modalTitleEl = document.getElementById('modal-title');
+      const modalSubtitleEl = document.getElementById('modal-subtitle');
+      const modalDescriptionEl = document.getElementById('modal-description');
+      const modalRouteEl = document.getElementById('modal-route');
+      const modalGatewayNoteEl = document.getElementById('modal-gateway-note');
+      const modalHighlightsEl = document.getElementById('modal-highlights');
+      const modalSnippetEl = document.getElementById('modal-snippet');
+      const modalLaunchLink = document.getElementById('modal-launch-link');
+      const modalToggleStateBtn = document.getElementById('modal-toggle-state-btn');
+      const modalToastEl = document.getElementById('modal-toast');
+      const copyRouteBtn = document.getElementById('copy-route-btn');
+      const copySnippetBtn = document.getElementById('copy-snippet-btn');
+
+      function showModalToast(message) {
+        if (!modalToastEl) return;
+        modalToastEl.textContent = message;
+        clearTimeout(showModalToast._timer);
+        showModalToast._timer = setTimeout(() => {
+          modalToastEl.textContent = '';
+        }, 2200);
+      }
+
+      function openModuleModal(moduleId) {
+        const mod = MODULES.find((m) => m.id === moduleId) || MODULES[0];
+        state.selectedModuleId = mod.id;
+
+        if (modalCodeEl) modalCodeEl.textContent = mod.code;
+        if (modalTitleEl) modalTitleEl.textContent = mod.title;
+        if (modalSubtitleEl) modalSubtitleEl.textContent = mod.subtitle;
+        if (modalDescriptionEl) modalDescriptionEl.textContent = mod.description;
+        if (modalRouteEl) modalRouteEl.textContent = mod.route;
+        if (modalGatewayNoteEl) modalGatewayNoteEl.textContent = mod.gatewayNote;
+        if (modalSnippetEl) modalSnippetEl.textContent = mod.snippet;
+        if (modalLaunchLink) {
+          modalLaunchLink.setAttribute('href', mod.route);
+        }
+
+        const currentModState = state.moduleStates[mod.id] || 'DEMO ACTIVE';
+        if (modalStatusBadgeEl) {
+          modalStatusBadgeEl.textContent = currentModState;
+        }
+
+        if (modalHighlightsEl) {
+          modalHighlightsEl.innerHTML = mod.highlights
+            .map(
+              (h) => `
+              <li class="p-2.5 rounded-lg bg-[#060b16] border border-slate-800/90 flex items-center gap-2">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>
+                <span>${escapeHtml(h)}</span>
+              </li>`
+            )
+            .join('');
+        }
+
+        modalBackdrop?.classList.remove('hidden');
+        document.body.classList.add('overflow-hidden');
+      }
+
+      function closeModuleModal() {
+        modalBackdrop?.classList.add('hidden');
+        document.body.classList.remove('overflow-hidden');
+      }
+
+      function copyTextFallback(text, label) {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.setAttribute('readonly', '');
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        let copied = false;
+        try {
+          copied = document.execCommand('copy');
+        } catch (_err) {
+          copied = false;
+        }
+        document.body.removeChild(textarea);
+        showModalToast(copied ? `${label} copied` : `Ready: ${text}`);
+      }
+
+      closeModalBtn?.addEventListener('click', closeModuleModal);
+      modalCloseSecondary?.addEventListener('click', closeModuleModal);
+      modalBackdrop?.addEventListener('click', (e) => {
+        if (e.target === modalBackdrop) closeModuleModal();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !modalBackdrop?.classList.contains('hidden')) {
+          closeModuleModal();
+        }
+      });
+
+      modalToggleStateBtn?.addEventListener('click', () => {
+        const id = state.selectedModuleId;
+        const nextState =
+          state.moduleStates[id] === 'DEMO ACTIVE' ? 'STANDBY SIM' : 'DEMO ACTIVE';
+        state.moduleStates[id] = nextState;
+        if (modalStatusBadgeEl) modalStatusBadgeEl.textContent = nextState;
+        renderModules();
+        showModalToast(`Set ${id} to ${nextState}`);
+      });
+
+      copyRouteBtn?.addEventListener('click', () => {
+        copyTextFallback(modalRouteEl?.textContent || '', 'Route');
+      });
+
+      copySnippetBtn?.addEventListener('click', () => {
+        copyTextFallback(modalSnippetEl?.textContent || '', 'Snippet');
+      });
+
+      // =========================================================================
+      // 6. INTERACTIVE 3D PREVIEW (THREE.JS WITH 2D CANVAS FALLBACK)
+      // =========================================================================
+      const canvasHost = document.getElementById('scene-canvas-host');
+      const rendererBadge = document.getElementById('renderer-badge');
+      const hudSectorEl = document.getElementById('hud-sector');
+      const toggle3dBtn = document.getElementById('toggle-3d-btn');
+      const reset3dBtn = document.getElementById('reset-3d-btn');
+      const camPresetBtns = document.querySelectorAll('.cam-preset-btn');
+
+      let is3dPlaying = true;
+      let cameraMode = 'overview';
+      let userYaw = 0.55;
+      let userPitch = 0.42;
+      let isDragging = false;
+      let lastPointerX = 0;
+      let lastPointerY = 0;
+
+      function setCameraPreset(mode) {
+        cameraMode = mode;
+        camPresetBtns.forEach((btn) => {
+          const active = btn.getAttribute('data-cam') === mode;
+          btn.className = active
+            ? 'cam-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-sky-400/20 text-sky-300 border border-sky-400/40 transition'
+            : 'cam-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-mono bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition';
+        });
+
+        if (mode === 'overview') {
+          userYaw = 0.55;
+          userPitch = 0.42;
+          if (hudSectorEl) hudSectorEl.textContent = 'JOZI-PRIME / ORBITAL RING';
+        } else if (mode === 'skyline') {
+          userYaw = 0.12;
+          userPitch = 0.16;
+          if (hudSectorEl) hudSectorEl.textContent = 'SANDTON & CBD SKYLINE CORRIDOR';
+        } else if (mode === 'orbital') {
+          userYaw = 0.85;
+          userPitch = 1.18;
+          if (hudSectorEl) hudSectorEl.textContent = '10/54 ARCHIPELAGO & MARS ORBIT';
+        }
+      }
+
+      camPresetBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          setCameraPreset(btn.getAttribute('data-cam') || 'overview');
+        });
+      });
+
+      toggle3dBtn?.addEventListener('click', () => {
+        is3dPlaying = !is3dPlaying;
+        if (toggle3dBtn) {
+          toggle3dBtn.textContent = is3dPlaying ? 'Pause' : 'Play';
+        }
+      });
+
+      reset3dBtn?.addEventListener('click', () => {
+        is3dPlaying = true;
+        if (toggle3dBtn) toggle3dBtn.textContent = 'Pause';
+        setCameraPreset('overview');
+      });
+
+      function init3DScene() {
+        if (!canvasHost) return;
+        const canUseWebGL =
+          typeof window.THREE !== 'undefined' &&
+          !window.__THREE_LOAD_FAILED__ &&
+          typeof window.THREE.WebGLRenderer === 'function';
+
+        if (!canUseWebGL) {
+          if (rendererBadge) rendererBadge.textContent = '2D Radar Fallback';
+          init2DFallbackCanvas();
+          return;
+        }
+
+        try {
+          const scene = new THREE.Scene();
+          scene.background = new THREE.Color(0x060b16);
+          scene.fog = new THREE.FogExp2(0x060b16, 0.022);
+
+          const width = Math.max(300, canvasHost.clientWidth || 640);
+          const height = Math.max(240, canvasHost.clientHeight || 360);
+
+          const camera = new THREE.PerspectiveCamera(48, width / height, 0.1, 200);
+          const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+          renderer.setSize(width, height);
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          canvasHost.innerHTML = '';
+          canvasHost.appendChild(renderer.domElement);
+
+          // Lighting
+          const ambientLight = new THREE.AmbientLight(0x94a3b8, 0.85);
+          scene.add(ambientLight);
+
+          const skyLight = new THREE.DirectionalLight(0x38bdf8, 1.35);
+          skyLight.position.set(14, 24, 16);
+          scene.add(skyLight);
+
+          const emeraldLight = new THREE.PointLight(0x10b981, 1.4, 45);
+          emeraldLight.position.set(-10, 8, -10);
+          scene.add(emeraldLight);
+
+          // Command Grid
+          const gridHelper = new THREE.GridHelper(44, 28, 0x38bdf8, 0x1e293b);
+          gridHelper.position.y = -0.01;
+          scene.add(gridHelper);
+
+          // Skyline Towers Group
+          const towersGroup = new THREE.Group();
+          const towerGeo = new THREE.BoxGeometry(1, 1, 1);
+
+          for (let i = 0; i < 42; i++) {
+            const angle = (i / 42) * Math.PI * 2;
+            const ringRadius = 4.5 + ((i * 7) % 11) * 1.15;
+            const x = Math.cos(angle) * ringRadius;
+            const z = Math.sin(angle) * ringRadius;
+            const h = 1.6 + ((i * 13) % 8) * 1.15;
+            const w = 0.75 + (i % 3) * 0.35;
+
+            const isBeacon = i % 7 === 0;
+            const mat = new THREE.MeshStandardMaterial({
+              color: isBeacon ? 0x0f172a : 0x1e293b,
+              emissive: isBeacon ? (i % 14 === 0 ? 0x10b981 : 0x38bdf8) : 0x091326,
+              emissiveIntensity: isBeacon ? 0.55 : 0.2,
+              roughness: 0.35,
+              metalness: 0.65,
+            });
+
+            const mesh = new THREE.Mesh(towerGeo, mat);
+            mesh.scale.set(w, h, w);
+            mesh.position.set(x, h / 2, z);
+            towersGroup.add(mesh);
+          }
+          scene.add(towersGroup);
+
+          // Central Command Spire & Orbital Ring
+          const spireGeo = new THREE.CylinderGeometry(0.4, 1.6, 8.5, 6);
+          const spireMat = new THREE.MeshStandardMaterial({
+            color: 0x0f172a,
+            emissive: 0x38bdf8,
+            emissiveIntensity: 0.38,
+            roughness: 0.25,
+            metalness: 0.8,
+          });
+          const spire = new THREE.Mesh(spireGeo, spireMat);
+          spire.position.y = 4.25;
+          scene.add(spire);
+
+          const orbitGeo = new THREE.TorusGeometry(9.2, 0.08, 12, 72);
+          const orbitMat = new THREE.MeshBasicMaterial({ color: 0x10b981 });
+          const orbitRing = new THREE.Mesh(orbitGeo, orbitMat);
+          orbitRing.rotation.x = Math.PI / 2.4;
+          orbitRing.position.y = 6.2;
+          scene.add(orbitRing);
+
+          // Pointer drag orbit support
+          const dom = renderer.domElement;
+          dom.addEventListener('pointerdown', (e) => {
+            isDragging = true;
+            lastPointerX = e.clientX;
+            lastPointerY = e.clientY;
+          });
+          window.addEventListener('pointermove', (e) => {
+            if (!isDragging) return;
+            const dx = e.clientX - lastPointerX;
+            const dy = e.clientY - lastPointerY;
+            lastPointerX = e.clientX;
+            lastPointerY = e.clientY;
+            userYaw -= dx * 0.007;
+            userPitch = Math.max(0.12, Math.min(1.35, userPitch + dy * 0.006));
+          });
+          window.addEventListener('pointerup', () => {
+            isDragging = false;
+          });
+
+          window.addEventListener('resize', () => {
+            const w = Math.max(300, canvasHost.clientWidth || 640);
+            const h = Math.max(240, canvasHost.clientHeight || 360);
+            camera.aspect = w / h;
+            camera.updateProjectionMatrix();
+            renderer.setSize(w, h);
+          });
+
+          let elapsed = 0;
+          function animate() {
+            requestAnimationFrame(animate);
+            if (is3dPlaying) {
+              elapsed += 0.008;
+              if (!isDragging) {
+                userYaw += 0.0022;
+              }
+            }
+            orbitRing.rotation.z = elapsed * 0.7;
+
+            const radius = cameraMode === 'orbital' ? 23 : 20.5;
+            const camX = Math.cos(userYaw) * Math.cos(userPitch) * radius;
+            const camY = Math.max(2.2, Math.sin(userPitch) * radius);
+            const camZ = Math.sin(userYaw) * Math.cos(userPitch) * radius;
+
+            camera.position.set(camX, camY, camZ);
+            camera.lookAt(0, 3.2, 0);
+            renderer.render(scene, camera);
+          }
+          animate();
+        } catch (_webglErr) {
+          if (rendererBadge) rendererBadge.textContent = '2D Radar Fallback';
+          init2DFallbackCanvas();
+        }
+      }
+
+      function init2DFallbackCanvas() {
+        if (!canvasHost) return;
+        const canvas = document.createElement('canvas');
+        canvasHost.innerHTML = '';
+        canvasHost.appendChild(canvas);
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
+        function resizeCanvas() {
+          canvas.width = Math.max(300, canvasHost.clientWidth || 640);
+          canvas.height = Math.max(240, canvasHost.clientHeight || 360);
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        let angle = 0;
+        function draw2D() {
+          requestAnimationFrame(draw2D);
+          if (is3dPlaying) angle += 0.015;
+          const w = canvas.width;
+          const h = canvas.height;
+          const cx = w / 2;
+          const cy = h / 2;
+
+          ctx.fillStyle = '#060b16';
+          ctx.fillRect(0, 0, w, h);
+
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.22)';
+          ctx.lineWidth = 1;
+          [40, 80, 120].forEach((r) => {
+            ctx.beginPath();
+            ctx.arc(cx, cy, r, 0, Math.PI * 2);
+            ctx.stroke();
+          });
+
+          // Sweeping orbital vector
+          ctx.strokeStyle = '#10b981';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(cx + Math.cos(angle) * 120, cy + Math.sin(angle) * 120);
+          ctx.stroke();
+
+          ctx.fillStyle = '#38bdf8';
+          ctx.font = '12px monospace';
+          ctx.fillText('QUEBEC WORLD V6 — ORBITAL RADAR PREVIEW', 16, h - 16);
+        }
+        draw2D();
+      }
+
+      // =========================================================================
+      // 7. EVENT BINDINGS & INITIALIZATION
+      // =========================================================================
+      searchInputEl?.addEventListener('input', (e) => {
+        state.search = e.target.value || '';
+        clearSearchBtn?.classList.toggle('hidden', !state.search.length);
+        renderModules();
+      });
+
+      clearSearchBtn?.addEventListener('click', () => {
+        state.search = '';
+        if (searchInputEl) searchInputEl.value = '';
+        clearSearchBtn.classList.add('hidden');
+        renderModules();
+      });
+
+      resetFiltersBtn?.addEventListener('click', () => {
+        state.search = '';
+        state.category = 'all';
+        if (searchInputEl) searchInputEl.value = '';
+        clearSearchBtn?.classList.add('hidden');
+        categoryTabs.forEach((t, idx) => {
+          t.className =
+            idx === 0
+              ? 'cat-tab px-3 py-1.5 rounded-xl text-xs font-mono font-semibold bg-sky-400 text-slate-950 shrink-0 transition'
+              : 'cat-tab px-3 py-1.5 rounded-xl text-xs font-mono bg-[#0f172a] hover:bg-[#1e293b] text-slate-300 border border-slate-800 shrink-0 transition';
+        });
+        renderModules();
+      });
+
+      categoryTabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          state.category = tab.getAttribute('data-category') || 'all';
+          categoryTabs.forEach((t) => {
+            const active = t === tab;
+            t.className = active
+              ? 'cat-tab px-3 py-1.5 rounded-xl text-xs font-mono font-semibold bg-sky-400 text-slate-950 shrink-0 transition'
+              : 'cat-tab px-3 py-1.5 rounded-xl text-xs font-mono bg-[#0f172a] hover:bg-[#1e293b] text-slate-300 border border-slate-800 shrink-0 transition';
+          });
+          renderModules();
+        });
+      });
+
+      document.querySelectorAll('.quick-launch-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const modId = btn.getAttribute('data-open-module');
+          if (modId) openModuleModal(modId);
+        });
+      });
+
+      document.getElementById('open-git-helper-btn')?.addEventListener('click', () => {
+        openModuleModal('multi-transport-tv');
+      });
+
+      const pulseToggleBtn = document.getElementById('telemetry-pulse-toggle');
+      pulseToggleBtn?.addEventListener('click', () => {
+        state.telemetryActive = !state.telemetryActive;
+        if (pulseToggleBtn) {
+          pulseToggleBtn.textContent = state.telemetryActive ? 'ACTIVE' : 'PAUSED';
+          pulseToggleBtn.className = state.telemetryActive
+            ? 'px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-400/35 hover:bg-emerald-500/25 transition'
+            : 'px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-amber-500/15 text-amber-300 border border-amber-400/35 hover:bg-amber-500/25 transition';
+        }
+      });
+
+      // Boot sequence
+      updateClock();
+      renderTelemetry();
+      renderModules();
+      init3DScene();
+
+      setInterval(updateClock, 1000);
+      setInterval(tickTelemetry, 2600);
+    })();
+  </script>
+</body>
+</html>
