@@ -96,7 +96,1292 @@ Browser-based 3D open-world, research, assembly, and economic simulation hub for
 </head>
 <body class="cmd-grid-bg min-h-screen text-slate-100 antialiased selection:bg-sky-400/30 selection:text-sky-200">
   <div id="app" class="min-h-screen flex flex-col">
-<!DOCTYPE html>
+<!DOCTYPE html><!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quebec World V6 — Junior Business Development Division</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            voidbg: '#060b16',
+            cardbg: '#0f172a',
+            cardalt: '#162036',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #060b16;
+      color: #f8fafc;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+    }
+    .font-mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+    .bizdev-grid {
+      background-image:
+        radial-gradient(circle at 12% 6%, rgba(56, 189, 248, 0.13), transparent 36%),
+        radial-gradient(circle at 88% 10%, rgba(16, 185, 129, 0.11), transparent 34%),
+        linear-gradient(to right, rgba(30, 41, 59, 0.22) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(30, 41, 59, 0.22) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+    }
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.78); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.34); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(56, 189, 248, 0.58); }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.42; transform: scale(0.84); }
+    }
+    .pulse-dot { animation: pulseDot 2s infinite ease-in-out; }
+    input[type="range"] { accent-color: #38bdf8; }
+  </style>
+</head>
+<body class="bizdev-grid min-h-screen text-slate-100 antialiased selection:bg-sky-400/30 selection:text-sky-200">
+  <div id="app" class="min-h-screen flex flex-col">
+
+    <!-- ===================================================================== -->
+    <!-- NON-SETTLEMENT DEMO GUARDRAIL BANNER                                 -->
+    <!-- ===================================================================== -->
+    <div class="bg-amber-500/12 border-b border-amber-400/35 px-3 sm:px-6 py-1.5 text-[11px] font-mono text-amber-200">
+      <div class="max-w-[1680px] mx-auto flex flex-wrap items-center justify-between gap-2">
+        <span class="inline-flex items-center gap-2 font-semibold">
+          <span class="w-2 h-2 rounded-full bg-amber-400 pulse-dot"></span>
+          NON-SETTLEMENT SIMULATION DEMO &bull; operating_demo: true &bull; DISABLED_NON_SETTLEMENT: true
+        </span>
+        <span class="text-amber-300/90">
+          Entity <strong class="text-white">K2026244798</strong> &bull; Release <strong class="text-sky-300">v6.0.0-demo1</strong> &bull; QbC / ZAR / USD figures are simulated demo models only.
+        </span>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- STICKY TOP NAVIGATION & SAST CLOCK                                    -->
+    <!-- ===================================================================== -->
+    <header class="sticky top-0 z-30 border-b border-slate-800/95 bg-[#060b16]/95 backdrop-blur-xl">
+      <div class="max-w-[1680px] mx-auto px-3 sm:px-6 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400/25 via-[#0f172a] to-sky-400/25 border border-emerald-400/40 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+              <path d="M3 17L9 11L13 15L21 7" />
+              <path d="M15 7H21V13" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <span class="text-sm sm:text-base font-extrabold tracking-wider text-white uppercase">
+                Junior Business Development Division
+              </span>
+              <span class="px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-mono font-bold bg-sky-400/15 text-sky-300 border border-sky-400/35">
+                K2026244798
+              </span>
+              <span class="px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-mono font-bold bg-slate-800 text-slate-200 border border-slate-700">
+                v6.0.0-demo1
+              </span>
+              <span class="px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-mono font-bold bg-emerald-400/15 text-emerald-300 border border-emerald-400/35">
+                operating_demo: true
+              </span>
+              <span class="px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-mono font-bold bg-amber-500/15 text-amber-300 border border-amber-400/35">
+                DISABLED_NON_SETTLEMENT: true
+              </span>
+            </div>
+            <div class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-slate-400 font-mono mt-0.5">
+              <span>Quebec World V6</span>
+              <span>&bull;</span>
+              <a href="./index.html#home" class="text-sky-300 hover:text-sky-200 underline underline-offset-2">./index.html#home</a>
+              <span>&bull;</span>
+              <a href="./index.html#founder" class="text-sky-300 hover:text-sky-200 underline underline-offset-2">./index.html#founder</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            id="reset-demo-btn"
+            type="button"
+            class="px-3 py-1.5 rounded-xl text-xs font-mono font-bold bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/35 transition"
+          >
+            Reset Demo State
+          </button>
+          <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#0f172a] border border-slate-800 font-mono text-xs">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 pulse-dot"></span>
+            <span id="live-sast-clock" class="text-slate-100 font-semibold tabular-nums">--:--:-- SAST</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Status Banner -->
+      <div id="status-banner" class="hidden border-t border-sky-400/30 bg-sky-500/10 px-3 sm:px-6 py-2">
+        <div class="max-w-[1680px] mx-auto flex items-center justify-between gap-3 text-xs font-mono text-sky-200">
+          <span id="status-banner-text"></span>
+          <button id="status-banner-close" type="button" class="text-sky-300 hover:text-white px-1.5">&times;</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- MAIN WORKSPACE                                                        -->
+    <!-- ===================================================================== -->
+    <main class="flex-1 max-w-[1680px] w-full mx-auto px-3 sm:px-6 py-5 sm:py-6 space-y-6">
+
+      <!-- =================================================================== -->
+      <!-- 1. GOVERNANCE & ROLE BOUNDARIES                                     -->
+      <!-- =================================================================== -->
+      <section aria-label="Governance and Role Boundaries" class="rounded-2xl bg-[#0f172a]/95 border border-slate-800 p-4 sm:p-5 shadow-xl space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 border-b border-slate-800 pb-3">
+          <div>
+            <span class="text-[10px] font-mono uppercase tracking-wider text-sky-400 font-bold">
+              Entity K2026244798 &bull; Divisional Charter &amp; Routing Guardrails
+            </span>
+            <h1 class="text-lg sm:text-2xl font-extrabold text-white tracking-tight mt-0.5">
+              Governance &amp; Role Boundaries — Junior Business Development
+            </h1>
+          </div>
+          <span class="px-3 py-1 rounded-xl text-[11px] font-mono font-bold bg-amber-500/15 text-amber-300 border border-amber-400/35 self-start lg:self-auto">
+            DEMO SIMULATION ONLY &bull; NO LIVE SETTLEMENT
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 text-xs">
+          <!-- CEO Scope -->
+          <div class="lg:col-span-4 rounded-xl bg-[#060b16] border border-sky-400/30 p-4 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="px-2 py-0.5 rounded text-[10px] font-mono font-extrabold bg-sky-400/15 text-sky-300 border border-sky-400/30">
+                CEO SCOPE
+              </span>
+              <span class="text-[11px] font-mono text-slate-400">Technical &amp; World</span>
+            </div>
+            <h2 class="text-sm font-extrabold text-white">3D Development &amp; System Architecture</h2>
+            <p class="text-slate-300 leading-relaxed">
+              Covers 3D world construction, Megafactory / Smart Farm / 4-vehicle assembly scenes, Smart TV &amp; Multi-Transport Stereo architecture, local gateway topology (<code class="text-sky-300">127.0.0.1:8787</code>), and core V6 simulation rules.
+            </p>
+          </div>
+
+          <!-- Junior Business Development Scope -->
+          <div class="lg:col-span-4 rounded-xl bg-[#060b16] border border-emerald-400/30 p-4 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="px-2 py-0.5 rounded text-[10px] font-mono font-extrabold bg-emerald-400/15 text-emerald-300 border border-emerald-400/30">
+                JUNIOR BIZDEV SCOPE
+              </span>
+              <span class="text-[11px] font-mono text-emerald-300">Commercial &amp; Pipeline</span>
+            </div>
+            <h2 class="text-sm font-extrabold text-white">Outreach, Pipeline, Packages &amp; Compliance Checks</h2>
+            <p class="text-slate-300 leading-relaxed">
+              Covers structured commercial outreach, partnership &amp; institutional/TVET/TIA pipeline tracking, non-settlement licensing package simulations, and simulated tax/compliance checklist items.
+            </p>
+          </div>
+
+          <!-- Disclosure Routing Awareness -->
+          <div class="lg:col-span-4 rounded-xl bg-[#060b16] border border-amber-400/35 p-4 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="px-2 py-0.5 rounded text-[10px] font-mono font-extrabold bg-amber-400/15 text-amber-300 border border-amber-400/35">
+                DISCLOSURE ROUTING
+              </span>
+              <span class="text-[11px] font-mono text-amber-300">PII-Scrubbed Logs</span>
+            </div>
+            <h2 class="text-sm font-extrabold text-white">Designated Commercial &amp; Disclosure Contacts</h2>
+            <p class="text-slate-300 leading-relaxed">
+              Commercial, licensing, and tax/compliance items are routed to <strong class="text-sky-300 font-mono">junior.gcaba@gmail.com</strong>, with formal disclosure packets routed to <strong class="text-sky-300 font-mono">junior.gcaba@gmail.com</strong> and <strong class="text-emerald-300 font-mono">skyndaba1212@gmail.com</strong>. Raw sensitive records are never exposed or stored in plain form.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- 2. COMMERCIAL & PARTNERSHIP PIPELINE BOARD                          -->
+      <!-- =================================================================== -->
+      <section aria-label="Commercial and Partnership Pipeline Board" class="rounded-2xl bg-[#0f172a]/95 border border-slate-800 p-4 sm:p-5 shadow-xl space-y-4">
+        <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3 border-b border-slate-800 pb-3">
+          <div>
+            <h2 class="text-sm sm:text-base font-extrabold uppercase tracking-wider text-white">
+              Commercial &amp; Partnership Pipeline Board
+            </h2>
+            <p class="text-xs text-slate-400 mt-0.5">
+              Track non-settlement demo partnerships across five stages &bull; Filter by stage or category &bull; Add leads or advance stages.
+            </p>
+          </div>
+
+          <!-- Filters -->
+          <div class="flex flex-wrap items-center gap-2 text-xs font-mono">
+            <label for="filter-stage" class="text-slate-400">Stage:</label>
+            <select id="filter-stage" class="px-2.5 py-1.5 rounded-lg bg-[#060b16] border border-slate-700 text-white">
+              <option value="ALL">All Stages</option>
+            </select>
+            <label for="filter-category" class="text-slate-400">Category:</label>
+            <select id="filter-category" class="px-2.5 py-1.5 rounded-lg bg-[#060b16] border border-slate-700 text-white">
+              <option value="ALL">All Categories</option>
+              <option value="Commercial">Commercial</option>
+              <option value="Licensing">Licensing</option>
+              <option value="Tax & Compliance">Tax &amp; Compliance</option>
+              <option value="Institutional/TIA/University">Institutional/TIA/University</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Add Partnership / Deal Lead Form -->
+        <form id="add-lead-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 p-3.5 rounded-xl bg-[#060b16] border border-slate-800 text-xs font-mono">
+          <input
+            id="lead-org"
+            type="text"
+            required
+            placeholder="Partner / Org Alias (e.g. Highveld TVET Hub)"
+            class="px-3 py-2 rounded-lg bg-[#0f172a] border border-slate-700 text-white focus:outline-none focus:border-sky-400"
+          />
+          <select id="lead-category" class="px-3 py-2 rounded-lg bg-[#0f172a] border border-slate-700 text-white">
+            <option value="Commercial">Commercial</option>
+            <option value="Licensing">Licensing</option>
+            <option value="Tax & Compliance">Tax &amp; Compliance</option>
+            <option value="Institutional/TIA/University">Institutional/TIA/University</option>
+          </select>
+          <select id="lead-tier" class="px-3 py-2 rounded-lg bg-[#0f172a] border border-slate-700 text-sky-300">
+            <option value="Campus/TVET Pilot">Campus/TVET Pilot</option>
+            <option value="Regional Commercial Partner">Regional Commercial Partner</option>
+            <option value="Enterprise Simulation License">Enterprise Simulation License</option>
+          </select>
+          <input
+            id="lead-seats"
+            type="number"
+            min="5"
+            max="2500"
+            value="40"
+            placeholder="Seats / Nodes"
+            class="px-3 py-2 rounded-lg bg-[#0f172a] border border-slate-700 text-white focus:outline-none focus:border-sky-400"
+          />
+          <button
+            type="submit"
+            class="px-3 py-2 rounded-lg text-xs font-mono font-extrabold bg-emerald-400 hover:bg-emerald-300 text-slate-950 transition"
+          >
+            + Add Deal Lead
+          </button>
+        </form>
+
+        <!-- 5 Pipeline Stage Columns + Inspector -->
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+          <div id="pipeline-columns" class="xl:col-span-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5"></div>
+
+          <!-- Selected Deal Detail Inspector -->
+          <div class="xl:col-span-4 rounded-xl bg-[#060b16] border border-slate-800 p-4 space-y-3">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+              <span class="text-xs font-mono font-extrabold uppercase tracking-wider text-sky-300">
+                Deal Detail Inspector
+              </span>
+              <span id="inspected-deal-id" class="text-[11px] font-mono text-slate-400">None</span>
+            </div>
+            <div id="deal-inspector-body" class="text-xs space-y-2 text-slate-300">
+              <p class="text-slate-400">Select any deal card on the pipeline board to inspect stage progress, simulated demo quote, and checklist posture.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- 3. LICENSING & COMMERCIAL PACKAGE BUILDER + TAX/COMPLIANCE CHECKLIST -->
+      <!-- =================================================================== -->
+      <section aria-label="Licensing and Commercial Package Builder" class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+        <!-- Package Configurator & Dual/Triple Currency Demo Quote (7 cols) -->
+        <div class="xl:col-span-7 rounded-2xl bg-[#0f172a]/95 border border-slate-800 p-4 sm:p-5 shadow-xl space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+            <div>
+              <h2 class="text-sm sm:text-base font-extrabold uppercase tracking-wider text-white">
+                Licensing &amp; Commercial Package Builder
+              </h2>
+              <p class="text-xs text-slate-400 mt-0.5">
+                Non-settlement simulation figures in <code class="text-sky-300">QbC</code>, <code class="text-emerald-300">ZAR</code>, and <code class="text-amber-300">USD</code>.
+              </p>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg text-[10px] font-mono font-bold bg-amber-500/15 text-amber-300 border border-amber-400/35">
+              SIMULATED DEMO QUOTE
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs font-mono">
+            <div>
+              <label for="pkg-tier" class="block text-[10px] text-slate-400 mb-1">Package Tier</label>
+              <select id="pkg-tier" class="w-full px-3 py-2 rounded-lg bg-[#060b16] border border-slate-700 text-white">
+                <option value="Campus/TVET Pilot">Campus/TVET Pilot</option>
+                <option value="Regional Commercial Partner">Regional Commercial Partner</option>
+                <option value="Enterprise Simulation License">Enterprise Simulation License</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="pkg-seats" class="block text-[10px] text-slate-400 mb-1">
+                Seats / Nodes: <span id="pkg-seats-val" class="text-sky-300 font-bold">50</span>
+              </label>
+              <input id="pkg-seats" type="range" min="10" max="1000" step="10" value="50" class="w-full mt-2" />
+            </div>
+
+            <div>
+              <label for="pkg-term-months" class="block text-[10px] text-slate-400 mb-1">
+                Term (Months): <span id="pkg-term-val" class="text-emerald-300 font-bold">12</span>
+              </label>
+              <input id="pkg-term-months" type="range" min="3" max="36" step="3" value="12" class="w-full mt-2" />
+            </div>
+          </div>
+
+          <!-- Simulated Quote Output Cards -->
+          <div id="pkg-quote-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-3 font-mono"></div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800 text-xs">
+            <span id="pkg-summary-note" class="font-mono text-[11px] text-slate-300"></span>
+            <button
+              id="pkg-log-quote-btn"
+              type="button"
+              class="px-3 py-1.5 rounded-xl text-xs font-mono font-extrabold bg-sky-400 hover:bg-sky-300 text-slate-950 transition"
+            >
+              Log Demo Package Quote
+            </button>
+          </div>
+        </div>
+
+        <!-- Simulated Tax & Compliance Checklist (5 cols) -->
+        <div class="xl:col-span-5 rounded-2xl bg-[#0f172a]/95 border border-slate-800 p-4 sm:p-5 shadow-xl space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+            <div>
+              <h2 class="text-sm sm:text-base font-extrabold uppercase tracking-wider text-white">
+                Simulated Tax &amp; Compliance Checklist
+              </h2>
+              <p class="text-xs text-slate-400 mt-0.5">
+                Routed to <code class="text-sky-300">junior.gcaba@gmail.com</code> (demo checklist).
+              </p>
+            </div>
+            <span id="compliance-score-badge" class="px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold bg-emerald-400/15 text-emerald-300 border border-emerald-400/35">
+              0/4 Ready
+            </span>
+          </div>
+
+          <div id="compliance-checklist" class="space-y-2 text-xs"></div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- 4. OUTREACH & DISCLOSURE PACKET GENERATOR                           -->
+      <!-- =================================================================== -->
+      <section aria-label="Outreach and Disclosure Packet Generator" class="rounded-2xl bg-[#0f172a]/95 border border-slate-800 p-4 sm:p-5 shadow-xl space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-2 border-b border-slate-800 pb-3">
+          <div>
+            <h2 class="text-sm sm:text-base font-extrabold uppercase tracking-wider text-white">
+              Outreach &amp; Disclosure Packet Generator
+            </h2>
+            <p class="text-xs text-slate-400 mt-0.5">
+              Assemble structured commercial outreach or disclosure summaries with explicit routing to <code class="text-sky-300">junior.gcaba@gmail.com</code> and <code class="text-emerald-300">skyndaba1212@gmail.com</code>.
+            </p>
+          </div>
+          <span class="text-[11px] font-mono text-amber-300">PII Scrubbed Automatically on Audit Log</span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <!-- Packet Builder Controls (5 cols) -->
+          <div class="lg:col-span-5 rounded-xl bg-[#060b16] border border-slate-800 p-4 space-y-3 text-xs font-mono">
+            <div>
+              <label for="pkt-type" class="block text-[10px] text-slate-400 mb-1">Packet Type</label>
+              <select id="pkt-type" class="w-full px-3 py-2 rounded-lg bg-[#0f172a] border border-slate-700 text-white">
+                <option value="Commercial Outreach Brief">Commercial Outreach Brief</option>
+                <option value="Institutional / TVET / TIA Pilot Proposal">Institutional / TVET / TIA Pilot Proposal</option>
+                <option value="Shareholder & Governance Disclosure Summary">Shareholder &amp; Governance Disclosure Summary</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="pkt-deal-select" class="block text-[10px] text-slate-400 mb-1">Attach Pipeline Deal</label>
+              <select id="pkt-deal-select" class="w-full px-3 py-2 rounded-lg bg-[#0f172a] border border-slate-700 text-sky-300"></select>
+            </div>
+
+            <div>
+              <label for="pkt-notes" class="block text-[10px] text-slate-400 mb-1">Outreach / Disclosure Notes (PII auto-scrubbed in logs)</label>
+              <input
+                id="pkt-notes"
+                type="text"
+                placeholder="e.g. Emphasize non-settlement v6.0.0-demo1 scope &amp; 3D lab walk-through"
+                class="w-full px-3 py-2 rounded-lg bg-[#0f172a] border border-slate-700 text-white"
+              />
+            </div>
+
+            <div class="flex flex-wrap gap-2 pt-1">
+              <button
+                id="pkt-generate-btn"
+                type="button"
+                class="px-3 py-2 rounded-xl text-xs font-mono font-extrabold bg-emerald-400 hover:bg-emerald-300 text-slate-950 transition"
+              >
+                Generate &amp; Log Packet
+              </button>
+              <button
+                id="pkt-copy-txt-btn"
+                type="button"
+                class="px-3 py-2 rounded-xl text-xs font-mono font-bold bg-sky-400 hover:bg-sky-300 text-slate-950 transition"
+              >
+                Copy Text
+              </button>
+              <button
+                id="pkt-copy-json-btn"
+                type="button"
+                class="px-3 py-2 rounded-xl text-xs font-mono font-bold bg-slate-800 hover:bg-slate-700 text-white border border-slate-600 transition"
+              >
+                Copy JSON
+              </button>
+              <button
+                id="pkt-download-json-btn"
+                type="button"
+                class="px-3 py-2 rounded-xl text-xs font-mono font-bold bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-600 transition"
+              >
+                Download .JSON
+              </button>
+            </div>
+            <div id="pkt-feedback" class="text-[11px] font-mono text-emerald-400"></div>
+          </div>
+
+          <!-- Packet Preview (7 cols) -->
+          <div class="lg:col-span-7 rounded-xl bg-[#060b16] border border-slate-800 p-4 space-y-2">
+            <div class="flex items-center justify-between text-[11px] font-mono text-slate-400">
+              <span>STRUCTURED PACKET PREVIEW (DEMO NON-SETTLEMENT)</span>
+              <span class="text-sky-300">Entity K2026244798</span>
+            </div>
+            <pre id="pkt-preview-pre" class="p-3.5 rounded-xl bg-[#0f172a] border border-slate-800 text-[11px] font-mono text-emerald-200 whitespace-pre-wrap max-h-72 overflow-y-auto"></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- 5. PII-SCRUBBED AUDIT TRAIL (811c9dc5) & MANUAL GIT MAIN HELPER     -->
+      <!-- =================================================================== -->
+      <section aria-label="PII Scrubbed Audit Trail and Manual Git Main Helper" class="rounded-2xl bg-[#0f172a]/95 border border-slate-800 p-4 sm:p-5 shadow-xl space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-2 border-b border-slate-800 pb-3">
+          <div>
+            <h2 class="text-sm sm:text-base font-extrabold uppercase tracking-wider text-white">
+              PII-Scrubbed Audit Trail (<span class="text-sky-400 font-mono">811c9dc5</span> Genesis) &amp; Manual Git <code class="text-emerald-300">main</code> Helper
+            </h2>
+            <p class="text-xs text-slate-400 mt-0.5">
+              Hash-chained local division log with automatic PII redaction &bull; Copy manual Git commands to commit onto <code class="text-slate-200">main</code>.
+            </p>
+          </div>
+          <button
+            id="verify-chain-btn"
+            type="button"
+            class="px-3 py-1.5 rounded-xl text-xs font-mono font-bold bg-emerald-400 hover:bg-emerald-300 text-slate-950 transition self-start md:self-auto"
+          >
+            Verify 811c9dc5 Chain
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+          <!-- Audit Trail List (7 cols) -->
+          <div id="audit-trail-list" class="xl:col-span-7 space-y-2 max-h-64 overflow-y-auto pr-1"></div>
+
+          <!-- Manual Git main Commands (5 cols) -->
+          <div class="xl:col-span-5 rounded-xl bg-[#060b16] border border-slate-800 p-4 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-mono font-bold uppercase tracking-wider text-sky-300">
+                Manual Git <code class="text-white">main</code> Commit / Push Snippet
+              </h3>
+              <button
+                id="copy-git-btn"
+                type="button"
+                class="px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold bg-sky-400 hover:bg-sky-300 text-slate-950 transition"
+              >
+                Copy Commands
+              </button>
+            </div>
+            <pre id="git-commands-pre" class="p-3 rounded-xl bg-[#0f172a] border border-slate-800 text-[11px] font-mono text-emerald-200 whitespace-pre-wrap">git checkout main
+git status
+git add junior-bizdev-division.html
+git commit -m "feat(v6): add Junior Business Development Division non-settlement prototype"
+git push origin main</pre>
+            <div id="git-copy-status" class="text-[11px] font-mono text-emerald-400"></div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="border-t border-slate-800/90 bg-[#060b16]/95 mt-4">
+      <div class="max-w-[1680px] mx-auto px-3 sm:px-6 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs font-mono text-slate-400">
+        <div>
+          QUEBEC WORLD V6 &bull; ENTITY <span class="text-slate-200">K2026244798</span> &bull; <span class="text-amber-300">operating_demo: true / DISABLED_NON_SETTLEMENT: true</span>
+        </div>
+        <div>
+          Release <span class="text-sky-400">v6.0.0-demo1</span> &bull; Genesis <span class="text-emerald-400">811c9dc5</span>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'quebec_world_v6_junior_bizdev_v1';
+      const CHANNEL_NAME = 'quebec_world_v6_bizdev_sync';
+      const GENESIS_HASH = '811c9dc5';
+
+      const STAGES = [
+        'Discovery / Outreach',
+        'Licensing & Commercial Review',
+        'Demo & Pilot Sandbox',
+        'Tax & Compliance Check',
+        'Ready for Sign-Off',
+      ];
+
+      // Non-settlement demo rates and tier multipliers
+      const TIER_CONFIG = {
+        'Campus/TVET Pilot': { baseQbc: 1200, perSeatQbc: 28, mult: 0.85 },
+        'Regional Commercial Partner': { baseQbc: 3400, perSeatQbc: 54, mult: 1.0 },
+        'Enterprise Simulation License': { baseQbc: 7800, perSeatQbc: 92, mult: 1.2 },
+      };
+
+      const DEMO_FX = {
+        zarPerQbc: 14.5, // Simulated non-settlement demo rate
+        usdPerQbc: 0.78, // Simulated non-settlement demo rate
+      };
+
+      function formatSAST() {
+        try {
+          return (
+            new Date().toLocaleTimeString('en-ZA', {
+              timeZone: 'Africa/Johannesburg',
+              hour12: false,
+              hour: '2-digit',
+              minute: '2-digit',
+              second: '2-digit',
+            }) + ' SAST'
+          );
+        } catch (_e) {
+          return new Date().toTimeString().slice(0, 8) + ' SAST';
+        }
+      }
+
+      // FNV-1a 32-bit hex chain for non-cryptographic demo audit integrity
+      function chainHash(prev, payload) {
+        let h = 0x811c9dc5;
+        const text = `${prev}|${payload}`;
+        for (let i = 0; i < text.length; i++) {
+          h ^= text.charCodeAt(i);
+          h = Math.imul(h, 0x01000193);
+        }
+        return (h >>> 0).toString(16).padStart(8, '0');
+      }
+
+      // Scrubs email addresses, phone/ID numbers, or potential personal identifiers before logging
+      function scrubPII(input) {
+        return String(input || '')
+          .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[SCRUBBED_EMAIL]')
+          .replace(/\b\+?\d[\d\s\-()]{6,}\b/g, '[SCRUBBED_NUM]')
+          .replace(/\b\d{6,}\b/g, '[SCRUBBED_ID]');
+      }
+
+      function escapeHtml(s) {
+        return String(s)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function calculatePackageQuote(tier, seats, months) {
+        const cfg = TIER_CONFIG[tier] || TIER_CONFIG['Regional Commercial Partner'];
+        const cleanSeats = Math.max(1, Number(seats) || 10);
+        const cleanMonths = Math.max(1, Number(months) || 12);
+        const termFactor = cleanMonths / 12;
+        const demoQbc = Math.round((cfg.baseQbc + cfg.perSeatQbc * cleanSeats) * termFactor * cfg.mult);
+        const demoZar = Math.round(demoQbc * DEMO_FX.zarPerQbc);
+        const demoUsd = Math.round(demoQbc * DEMO_FX.usdPerQbc);
+        return { demoQbc, demoZar, demoUsd };
+      }
+
+      function createDefaultState() {
+        const gHash = chainHash(GENESIS_HASH, '1|SYSTEM|BIZDEV_GENESIS_811C9DC5');
+        return {
+          filterStage: 'ALL',
+          filterCategory: 'ALL',
+          selectedDealId: 'DEAL-201',
+          pkg: {
+            tier: 'Regional Commercial Partner',
+            seats: 50,
+            months: 12,
+          },
+          compliance: [
+            {
+              id: 'CMP-1',
+              label: 'Non-Settlement Demo Disclosure Attached (operating_demo: true)',
+              ownerRoute: 'junior.gcaba@gmail.com',
+              checked: true,
+            },
+            {
+              id: 'CMP-2',
+              label: 'Commercial & Licensing Terms Mapped to K2026244798 Scope',
+              ownerRoute: 'junior.gcaba@gmail.com',
+              checked: true,
+            },
+            {
+              id: 'CMP-3',
+              label: 'Simulated Tax & Statutory Checklist Reviewed (Demo Only)',
+              ownerRoute: 'junior.gcaba@gmail.com',
+              checked: false,
+            },
+            {
+              id: 'CMP-4',
+              label: 'Disclosure Distribution List Confirmed (junior.gcaba@gmail.com & skyndaba1212@gmail.com)',
+              ownerRoute: 'junior.gcaba@gmail.com & skyndaba1212@gmail.com',
+              checked: false,
+            },
+          ],
+          deals: [
+            {
+              id: 'DEAL-201',
+              org: 'Gauteng TVET & Innovation Node',
+              category: 'Institutional/TIA/University',
+              stage: 'Demo & Pilot Sandbox',
+              tier: 'Campus/TVET Pilot',
+              seats: 60,
+              months: 12,
+              note: 'Testing 3D Megafactory & Smart Farm modules in non-settlement sandbox.',
+            },
+            {
+              id: 'DEAL-202',
+              org: 'Southern Corridor Logistics Group',
+              category: 'Commercial',
+              stage: 'Licensing & Commercial Review',
+              tier: 'Regional Commercial Partner',
+              seats: 120,
+              months: 12,
+              note: 'Reviewing commercial demo licensing terms; CEO owns 3D architecture boundary.',
+            },
+            {
+              id: 'DEAL-203',
+              org: 'Compliance & Tax Readiness Track A',
+              category: 'Tax & Compliance',
+              stage: 'Tax & Compliance Check',
+              tier: 'Enterprise Simulation License',
+              seats: 80,
+              months: 24,
+              note: 'Simulated tax/compliance checklist verification for Entity K2026244798.',
+            },
+            {
+              id: 'DEAL-204',
+              org: 'Regional Simulation Consortium',
+              category: 'Licensing',
+              stage: 'Discovery / Outreach',
+              tier: 'Regional Commercial Partner',
+              seats: 45,
+              months: 12,
+              note: 'Initial outreach packet queued for non-settlement demo walkthrough.',
+            },
+          ],
+          packetType: 'Commercial Outreach Brief',
+          packetDealId: 'DEAL-201',
+          packetNotes: 'Non-settlement v6.0.0-demo1 briefing; CEO leads 3D/architecture, BizDev handles commercial/licensing/tax.',
+          auditTrail: [
+            {
+              seq: 1,
+              category: 'SYSTEM',
+              action: 'GENESIS_ANCHOR',
+              detail: 'Junior Business Development Division initialized (operating_demo: true, DISABLED_NON_SETTLEMENT: true).',
+              time: 'Genesis',
+              prevHash: GENESIS_HASH,
+              hash: gHash,
+            },
+          ],
+        };
+      }
+
+      let state = loadState();
+      let channel = null;
+      try {
+        if ('BroadcastChannel' in window) {
+          channel = new BroadcastChannel(CHANNEL_NAME);
+          channel.onmessage = function (ev) {
+            if (ev && ev.data && ev.data.type === 'BIZDEV_SYNC' && ev.data.payload) {
+              state = normalizeState(ev.data.payload);
+              renderAll(false);
+            }
+          };
+        }
+      } catch (_e) {
+        channel = null;
+      }
+
+      function normalizeState(raw) {
+        const def = createDefaultState();
+        if (!raw || typeof raw !== 'object') return def;
+        return {
+          ...def,
+          ...raw,
+          pkg: { ...def.pkg, ...(raw.pkg || {}) },
+          compliance: Array.isArray(raw.compliance) && raw.compliance.length ? raw.compliance : def.compliance,
+          deals: Array.isArray(raw.deals) && raw.deals.length ? raw.deals : def.deals,
+          auditTrail: Array.isArray(raw.auditTrail) && raw.auditTrail.length ? raw.auditTrail : def.auditTrail,
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          return raw ? normalizeState(JSON.parse(raw)) : createDefaultState();
+        } catch (_e) {
+          return createDefaultState();
+        }
+      }
+
+      function persistState(broadcast = true) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (_e) {
+          // Ignore storage quota issues
+        }
+        if (broadcast && channel) {
+          try {
+            channel.postMessage({ type: 'BIZDEV_SYNC', payload: state });
+          } catch (_e) {
+            // Ignore postMessage issues
+          }
+        }
+      }
+
+      function recordAudit(category, action, rawDetail) {
+        const cleanDetail = scrubPII(rawDetail);
+        const now = formatSAST();
+        const prev = state.auditTrail[0];
+        const prevHash = prev ? prev.hash : GENESIS_HASH;
+        const seq = (prev ? Number(prev.seq || 1) : 0) + 1;
+        state.auditTrail.unshift({
+          seq,
+          category,
+          action: scrubPII(action),
+          detail: cleanDetail,
+          time: now,
+          prevHash,
+          hash: chainHash(prevHash, `${seq}|${category}|${action}|${cleanDetail}`),
+        });
+        if (state.auditTrail.length > 80) state.auditTrail.pop();
+
+        const banner = document.getElementById('status-banner');
+        const bannerText = document.getElementById('status-banner-text');
+        if (banner && bannerText) {
+          bannerText.textContent = `[${now}] ${cleanDetail}`;
+          banner.classList.remove('hidden');
+        }
+      }
+
+      function getFilteredDeals() {
+        return state.deals.filter((d) => {
+          const stageOk = state.filterStage === 'ALL' || d.stage === state.filterStage;
+          const catOk = state.filterCategory === 'ALL' || d.category === state.filterCategory;
+          return stageOk && catOk;
+        });
+      }
+
+      function renderPipeline() {
+        const stageSelect = document.getElementById('filter-stage');
+        if (stageSelect && stageSelect.options.length === 1) {
+          STAGES.forEach((st) => {
+            const opt = document.createElement('option');
+            opt.value = st;
+            opt.textContent = st;
+            stageSelect.appendChild(opt);
+          });
+        }
+        if (stageSelect) stageSelect.value = state.filterStage;
+        const catSelect = document.getElementById('filter-category');
+        if (catSelect) catSelect.value = state.filterCategory;
+
+        const filtered = getFilteredDeals();
+        const colsEl = document.getElementById('pipeline-columns');
+        colsEl.innerHTML = STAGES.map((st) => {
+          const cards = filtered.filter((d) => d.stage === st);
+          return `
+            <div class="rounded-xl bg-[#060b16] border border-slate-800 p-2.5 flex flex-col gap-2 min-h-[220px]">
+              <div class="flex items-center justify-between border-b border-slate-800 pb-1.5">
+                <span class="text-[10px] font-mono font-bold text-sky-300 leading-tight">${escapeHtml(st)}</span>
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-slate-800 text-slate-200">${cards.length}</span>
+              </div>
+              <div class="space-y-2 flex-1">
+                ${
+                  cards.length
+                    ? cards
+                        .map((d) => {
+                          const isSel = d.id === state.selectedDealId;
+                          const quote = calculatePackageQuote(d.tier, d.seats, d.months);
+                          return `
+                            <div data-deal-id="${escapeHtml(d.id)}" class="deal-card p-2.5 rounded-lg border text-xs cursor-pointer transition ${
+                              isSel
+                                ? 'bg-[#162036] border-sky-400'
+                                : 'bg-[#0f172a] border-slate-800 hover:border-slate-600'
+                            }">
+                              <div class="flex items-center justify-between font-mono text-[10px] text-slate-400">
+                                <span>${escapeHtml(d.id)}</span>
+                                <span class="text-emerald-400">${d.seats} seats</span>
+                              </div>
+                              <div class="font-bold text-white text-[11px] mt-0.5 leading-snug">${escapeHtml(scrubPII(d.org))}</div>
+                              <div class="text-[10px] font-mono text-sky-300 mt-1">${escapeHtml(d.category)}</div>
+                              <div class="text-[10px] font-mono text-amber-300 mt-0.5 tabular-nums">${quote.demoQbc.toLocaleString()} QbC (demo)</div>
+                              <div class="mt-2 flex items-center justify-between gap-1">
+                                <button
+                                  type="button"
+                                  data-advance-id="${escapeHtml(d.id)}"
+                                  class="advance-deal-btn px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-sky-400/15 hover:bg-sky-400/30 text-sky-300 border border-sky-400/30"
+                                >
+                                  Advance &rarr;
+                                </button>
+                                <button
+                                  type="button"
+                                  data-pkt-id="${escapeHtml(d.id)}"
+                                  class="load-pkt-btn px-1.5 py-0.5 rounded text-[10px] font-mono bg-slate-800 hover:bg-slate-700 text-slate-200"
+                                >
+                                  Packet
+                                </button>
+                              </div>
+                            </div>
+                          `;
+                        })
+                        .join('')
+                    : '<div class="text-[10px] font-mono text-slate-500 py-4 text-center">No deals in stage</div>'
+                }
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        document.querySelectorAll('.deal-card').forEach((el) => {
+          el.addEventListener('click', (e) => {
+            if (e.target.closest('.advance-deal-btn') || e.target.closest('.load-pkt-btn')) return;
+            state.selectedDealId = el.getAttribute('data-deal-id');
+            renderPipeline();
+            persistState();
+          });
+        });
+
+        document.querySelectorAll('.advance-deal-btn').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const id = btn.getAttribute('data-advance-id');
+            const deal = state.deals.find((x) => x.id === id);
+            if (!deal) return;
+            const idx = STAGES.indexOf(deal.stage);
+            const nextStage = STAGES[Math.min(STAGES.length - 1, idx + 1)];
+            deal.stage = nextStage;
+            state.selectedDealId = deal.id;
+            recordAudit('PIPELINE', 'ADVANCE_STAGE', `Advanced ${deal.id} (${deal.org}) to stage "${nextStage}".`);
+            renderAll();
+          });
+        });
+
+        document.querySelectorAll('.load-pkt-btn').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const id = btn.getAttribute('data-pkt-id');
+            state.packetDealId = id;
+            state.selectedDealId = id;
+            renderAll();
+          });
+        });
+
+        // Deal Inspector
+        const insp = state.deals.find((x) => x.id === state.selectedDealId) || state.deals[0];
+        const inspIdEl = document.getElementById('inspected-deal-id');
+        const inspBodyEl = document.getElementById('deal-inspector-body');
+        if (insp && inspIdEl && inspBodyEl) {
+          inspIdEl.textContent = insp.id;
+          const q = calculatePackageQuote(insp.tier, insp.seats, insp.months);
+          inspBodyEl.innerHTML = `
+            <div class="font-extrabold text-sm text-white">${escapeHtml(scrubPII(insp.org))}</div>
+            <div class="grid grid-cols-2 gap-2 font-mono text-[11px] pt-1">
+              <div class="p-2 rounded bg-[#0f172a] border border-slate-800">
+                <span class="text-slate-400 block text-[10px]">CATEGORY</span>
+                <strong class="text-sky-300">${escapeHtml(insp.category)}</strong>
+              </div>
+              <div class="p-2 rounded bg-[#0f172a] border border-slate-800">
+                <span class="text-slate-400 block text-[10px]">STAGE</span>
+                <strong class="text-emerald-300">${escapeHtml(insp.stage)}</strong>
+              </div>
+              <div class="p-2 rounded bg-[#0f172a] border border-slate-800">
+                <span class="text-slate-400 block text-[10px]">TIER &amp; SEATS</span>
+                <strong class="text-white">${escapeHtml(insp.tier)} (${insp.seats})</strong>
+              </div>
+              <div class="p-2 rounded bg-[#0f172a] border border-slate-800">
+                <span class="text-slate-400 block text-[10px]">DEMO QUOTE</span>
+                <strong class="text-amber-300">${q.demoQbc.toLocaleString()} QbC</strong>
+              </div>
+            </div>
+            <p class="text-xs text-slate-300 pt-1">${escapeHtml(scrubPII(insp.note))}</p>
+            <div class="text-[10px] font-mono text-amber-200/90 pt-1">
+              Non-settlement simulation only &bull; Commercial/tax routing: junior.gcaba@gmail.com
+            </div>
+          `;
+        }
+      }
+
+      function renderPackageAndCompliance() {
+        const tierEl = document.getElementById('pkg-tier');
+        const seatsEl = document.getElementById('pkg-seats');
+        const termEl = document.getElementById('pkg-term-months');
+        if (tierEl) tierEl.value = state.pkg.tier;
+        if (seatsEl) seatsEl.value = String(state.pkg.seats);
+        if (termEl) termEl.value = String(state.pkg.months);
+
+        document.getElementById('pkg-seats-val').textContent = String(state.pkg.seats);
+        document.getElementById('pkg-term-val').textContent = String(state.pkg.months);
+
+        const q = calculatePackageQuote(state.pkg.tier, state.pkg.seats, state.pkg.months);
+        document.getElementById('pkg-quote-grid').innerHTML = `
+          <div class="p-3 rounded-xl bg-[#060b16] border border-slate-800">
+            <div class="text-[10px] text-slate-400">DEMO ALLOCATION (QbC)</div>
+            <div class="text-base font-extrabold text-sky-300 mt-0.5 tabular-nums">${q.demoQbc.toLocaleString()} QbC</div>
+            <div class="text-[10px] text-slate-400">Non-settlement unit</div>
+          </div>
+          <div class="p-3 rounded-xl bg-[#060b16] border border-slate-800">
+            <div class="text-[10px] text-slate-400">SIMULATED EQUIV. (ZAR)</div>
+            <div class="text-base font-extrabold text-emerald-400 mt-0.5 tabular-nums">R ${q.demoZar.toLocaleString()}</div>
+            <div class="text-[10px] text-slate-400">Demo rate @ ${DEMO_FX.zarPerQbc}</div>
+          </div>
+          <div class="p-3 rounded-xl bg-[#060b16] border border-slate-800">
+            <div class="text-[10px] text-slate-400">SIMULATED EQUIV. (USD)</div>
+            <div class="text-base font-extrabold text-amber-300 mt-0.5 tabular-nums">$ ${q.demoUsd.toLocaleString()}</div>
+            <div class="text-[10px] text-slate-400">Demo rate @ ${DEMO_FX.usdPerQbc}</div>
+          </div>
+        `;
+
+        document.getElementById('pkg-summary-note').textContent =
+          `${state.pkg.tier} • ${state.pkg.seats} seats • ${state.pkg.months} mos • DISABLED_NON_SETTLEMENT: true`;
+
+        const doneCount = state.compliance.filter((c) => c.checked).length;
+        document.getElementById('compliance-score-badge').textContent = `${doneCount}/${state.compliance.length} Ready`;
+
+        document.getElementById('compliance-checklist').innerHTML = state.compliance
+          .map(
+            (item) => `
+            <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-[#060b16] border border-slate-800 cursor-pointer hover:border-slate-700">
+              <input
+                type="checkbox"
+                data-cmp-id="${escapeHtml(item.id)}"
+                class="cmp-checkbox mt-0.5 accent-emerald-400"
+                ${item.checked ? 'checked' : ''}
+              />
+              <span class="flex-1 space-y-0.5">
+                <span class="block font-medium text-slate-100 ${item.checked ? 'line-through text-slate-400' : ''}">${escapeHtml(item.label)}</span>
+                <span class="block font-mono text-[10px] text-sky-300">Route: ${escapeHtml(item.ownerRoute)}</span>
+              </span>
+            </label>
+          `
+          )
+          .join('');
+
+        document.querySelectorAll('.cmp-checkbox').forEach((cb) => {
+          cb.addEventListener('change', () => {
+            const id = cb.getAttribute('data-cmp-id');
+            const target = state.compliance.find((x) => x.id === id);
+            if (!target) return;
+            target.checked = cb.checked;
+            recordAudit('COMPLIANCE', 'TOGGLE_CHECKLIST', `Checklist "${target.id}" set to ${target.checked ? 'READY' : 'PENDING'}.`);
+            renderAll();
+          });
+        });
+      }
+
+      function buildPacketObject() {
+        const deal = state.deals.find((d) => d.id === state.packetDealId) || state.deals[0];
+        const q = calculatePackageQuote(state.pkg.tier, state.pkg.seats, state.pkg.months);
+        const readyItems = state.compliance.filter((c) => c.checked).map((c) => c.label);
+
+        return {
+          entity: 'K2026244798',
+          division: 'Junior Business Development Division',
+          release: 'v6.0.0-demo1',
+          operating_demo: true,
+          DISABLED_NON_SETTLEMENT: true,
+          packetType: state.packetType,
+          governanceBoundary: {
+            ceoScope: '3D development and system architecture',
+            bizDevScope: 'Commercial outreach, partnership pipeline, licensing packages, simulated tax/compliance checklist',
+            commercialLicensingTaxDelegate: 'junior.gcaba@gmail.com',
+            disclosureRecipients: ['junior.gcaba@gmail.com', 'skyndaba1212@gmail.com'],
+          },
+          deal: deal
+            ? {
+                id: deal.id,
+                organization: scrubPII(deal.org),
+                category: deal.category,
+                stage: deal.stage,
+              }
+            : null,
+          simulatedPackage: {
+            tier: state.pkg.tier,
+            seats: state.pkg.seats,
+            termMonths: state.pkg.months,
+            demoQuote: q,
+          },
+          complianceReadyItems: readyItems,
+          notes: scrubPII(state.packetNotes),
+        };
+      }
+
+      function formatPacketText(pkt) {
+        const dealLine = pkt.deal
+          ? `${pkt.deal.id} — ${pkt.deal.organization} [${pkt.deal.category} | ${pkt.deal.stage}]`
+          : 'None selected';
+        return [
+          `QUEBEC WORLD V6 — ${pkt.packetType.toUpperCase()}`,
+          `Entity: ${pkt.entity} | Release: ${pkt.release}`,
+          `Guardrail: operating_demo=${pkt.operating_demo}, DISABLED_NON_SETTLEMENT=${pkt.DISABLED_NON_SETTLEMENT}`,
+          `CEO Scope: ${pkt.governanceBoundary.ceoScope}`,
+          `Junior BizDev Scope: ${pkt.governanceBoundary.bizDevScope}`,
+          `Commercial/Licensing/Tax Route: ${pkt.governanceBoundary.commercialLicensingTaxDelegate}`,
+          `Disclosure Recipients: ${pkt.governanceBoundary.disclosureRecipients.join(', ')}`,
+          `Attached Deal: ${dealLine}`,
+          `Simulated Package: ${pkt.simulatedPackage.tier} (${pkt.simulatedPackage.seats} seats, ${pkt.simulatedPackage.termMonths}m) -> ${pkt.simulatedPackage.demoQuote.demoQbc.toLocaleString()} QbC / R ${pkt.simulatedPackage.demoQuote.demoZar.toLocaleString()} / $${pkt.simulatedPackage.demoQuote.demoUsd.toLocaleString()} (DEMO ONLY)`,
+          `Compliance Ready (${pkt.complianceReadyItems.length}): ${pkt.complianceReadyItems.join(' ; ') || 'None marked yet'}`,
+          `Notes: ${pkt.notes || 'None'}`,
+        ].join('\n');
+      }
+
+      function renderPacketSection() {
+        const pktTypeEl = document.getElementById('pkt-type');
+        const pktDealEl = document.getElementById('pkt-deal-select');
+        const pktNotesEl = document.getElementById('pkt-notes');
+
+        if (pktTypeEl) pktTypeEl.value = state.packetType;
+        if (pktDealEl) {
+          pktDealEl.innerHTML = state.deals
+            .map((d) => `<option value="${escapeHtml(d.id)}">${escapeHtml(d.id)} — ${escapeHtml(scrubPII(d.org))}</option>`)
+            .join('');
+          pktDealEl.value = state.deals.some((d) => d.id === state.packetDealId) ? state.packetDealId : state.deals[0].id;
+          state.packetDealId = pktDealEl.value;
+        }
+        if (pktNotesEl) pktNotesEl.value = state.packetNotes;
+
+        const pkt = buildPacketObject();
+        document.getElementById('pkt-preview-pre').textContent = formatPacketText(pkt);
+      }
+
+      function renderAuditTrail() {
+        document.getElementById('audit-trail-list').innerHTML = state.auditTrail
+          .map(
+            (e) => `
+            <div class="p-2.5 rounded-xl bg-[#060b16] border border-slate-800 text-xs font-mono space-y-0.5">
+              <div class="flex justify-between text-[10px]">
+                <span class="text-emerald-400 font-bold">#${e.seq} ${escapeHtml(e.action)}</span>
+                <span class="text-slate-400">${escapeHtml(e.time)}</span>
+              </div>
+              <div class="font-sans text-slate-200 text-xs">${escapeHtml(scrubPII(e.detail))}</div>
+              <div class="text-[10px] text-slate-500">prev: ${escapeHtml(e.prevHash)} -&gt; hash: <span class="text-sky-300">${escapeHtml(e.hash)}</span></div>
+            </div>
+          `
+          )
+          .join('');
+      }
+
+      function renderAll(shouldPersist = true) {
+        renderPipeline();
+        renderPackageAndCompliance();
+        renderPacketSection();
+        renderAuditTrail();
+        if (shouldPersist) persistState(true);
+      }
+
+      function copyToClipboard(text, statusElId, okMsg) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        let ok = false;
+        try {
+          ok = document.execCommand('copy');
+        } catch (_e) {
+          ok = false;
+        }
+        document.body.removeChild(ta);
+        const statusEl = document.getElementById(statusElId);
+        if (statusEl) {
+          statusEl.textContent = ok ? okMsg : 'Clipboard unavailable in frame; select text manually.';
+        }
+      }
+
+      // =====================================================================
+      // EVENT WIRING
+      // =====================================================================
+      document.getElementById('filter-stage')?.addEventListener('change', (e) => {
+        state.filterStage = e.target.value;
+        renderPipeline();
+        persistState();
+      });
+
+      document.getElementById('filter-category')?.addEventListener('change', (e) => {
+        state.filterCategory = e.target.value;
+        renderPipeline();
+        persistState();
+      });
+
+      document.getElementById('add-lead-form')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const orgInp = document.getElementById('lead-org');
+        const catSel = document.getElementById('lead-category');
+        const tierSel = document.getElementById('lead-tier');
+        const seatsInp = document.getElementById('lead-seats');
+
+        const org = scrubPII((orgInp ? orgInp.value : '').trim());
+        if (!org) return;
+        const id = 'DEAL-' + Math.floor(300 + Math.random() * 699);
+        const seats = Math.max(5, Math.min(2500, Number(seatsInp ? seatsInp.value : 40) || 40));
+        const category = catSel ? catSel.value : 'Commercial';
+        const tier = tierSel ? tierSel.value : 'Campus/TVET Pilot';
+
+        state.deals.unshift({
+          id,
+          org,
+          category,
+          stage: STAGES[0],
+          tier,
+          seats,
+          months: 12,
+          note: `Added to Discovery / Outreach (${tier}, ${seats} demo seats).`,
+        });
+        state.selectedDealId = id;
+        state.packetDealId = id;
+        if (orgInp) orgInp.value = '';
+        recordAudit('PIPELINE', 'ADD_DEAL_LEAD', `Added ${id} (${org}) in category "${category}" with ${seats} demo seats.`);
+        renderAll();
+      });
+
+      ['pkg-tier', 'pkg-seats', 'pkg-term-months'].forEach((id) => {
+        document.getElementById(id)?.addEventListener('input', () => {
+          state.pkg.tier = document.getElementById('pkg-tier').value;
+          state.pkg.seats = Number(document.getElementById('pkg-seats').value) || 50;
+          state.pkg.months = Number(document.getElementById('pkg-term-months').value) || 12;
+          renderPackageAndCompliance();
+          renderPacketSection();
+          persistState();
+        });
+      });
+
+      document.getElementById('pkg-log-quote-btn')?.addEventListener('click', () => {
+        const q = calculatePackageQuote(state.pkg.tier, state.pkg.seats, state.pkg.months);
+        recordAudit(
+          'PACKAGE',
+          'LOG_DEMO_QUOTE',
+          `Logged simulated ${state.pkg.tier} quote (${state.pkg.seats} seats, ${state.pkg.months}m): ${q.demoQbc.toLocaleString()} QbC / R ${q.demoZar.toLocaleString()} / $${q.demoUsd.toLocaleString()} (non-settlement).`
+        );
+        renderAll();
+      });
+
+      ['pkt-type', 'pkt-deal-select', 'pkt-notes'].forEach((id) => {
+        document.getElementById(id)?.addEventListener('input', () => {
+          state.packetType = document.getElementById('pkt-type').value;
+          state.packetDealId = document.getElementById('pkt-deal-select').value;
+          state.packetNotes = scrubPII(document.getElementById('pkt-notes').value);
+          renderPacketSection();
+          persistState();
+        });
+      });
+
+      document.getElementById('pkt-generate-btn')?.addEventListener('click', () => {
+        const pkt = buildPacketObject();
+        renderPacketSection();
+        recordAudit(
+          'PACKET',
+          'GENERATE_DISCLOSURE_PACKET',
+          `Generated ${pkt.packetType} for ${pkt.deal ? pkt.deal.id : 'general'} routed to disclosure recipients (non-settlement demo).`
+        );
+        renderAll();
+        document.getElementById('pkt-feedback').textContent = 'Packet generated & logged to 811c9dc5 audit trail.';
+      });
+
+      document.getElementById('pkt-copy-txt-btn')?.addEventListener('click', () => {
+        copyToClipboard(formatPacketText(buildPacketObject()), 'pkt-feedback', 'Copied structured text packet.');
+      });
+
+      document.getElementById('pkt-copy-json-btn')?.addEventListener('click', () => {
+        copyToClipboard(JSON.stringify(buildPacketObject(), null, 2), 'pkt-feedback', 'Copied JSON packet.');
+      });
+
+      document.getElementById('pkt-download-json-btn')?.addEventListener('click', () => {
+        const jsonStr = JSON.stringify(buildPacketObject(), null, 2);
+        const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+        const href = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = href;
+        a.download = 'quebec-world-v6-bizdev-packet-demo.json';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(href), 1000);
+        document.getElementById('pkt-feedback').textContent = 'Downloaded JSON demo packet.';
+      });
+
+      document.getElementById('verify-chain-btn')?.addEventListener('click', () => {
+        const chrono = [...state.auditTrail].reverse();
+        let expected = GENESIS_HASH;
+        let ok = true;
+        for (let i = 0; i < chrono.length; i++) {
+          if (chrono[i].prevHash !== expected) {
+            ok = false;
+            break;
+          }
+          expected = chrono[i].hash;
+        }
+        recordAudit(
+          'SYSTEM',
+          'VERIFY_AUDIT_CHAIN',
+          ok
+            ? `Verified ${state.auditTrail.length} audit entries anchored to ${GENESIS_HASH} (PII scrubbed).`
+            : 'Chain mismatch detected.'
+        );
+        renderAll();
+      });
+
+      document.getElementById('copy-git-btn')?.addEventListener('click', () => {
+        const txt = document.getElementById('git-commands-pre')?.textContent || '';
+        copyToClipboard(txt, 'git-copy-status', 'Copied manual Git main commands.');
+      });
+
+      document.getElementById('status-banner-close')?.addEventListener('click', () => {
+        document.getElementById('status-banner').classList.add('hidden');
+      });
+
+      document.getElementById('reset-demo-btn')?.addEventListener('click', () => {
+        try {
+          localStorage.removeItem(STORAGE_KEY);
+        } catch (_e) {
+          // Ignore storage errors
+        }
+        state = createDefaultState();
+        renderAll(true);
+      });
+
+      function tickClock() {
+        const el = document.getElementById('live-sast-clock');
+        if (el) el.textContent = formatSAST();
+      }
+
+      window.onload = function () {
+        tickClock();
+        setInterval(tickClock, 1000);
+        renderAll(false);
+      };
+    })();
+  </script>
+</body>
+</html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
