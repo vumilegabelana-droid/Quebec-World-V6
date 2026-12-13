@@ -25,7 +25,17 @@ jobs:
             signin.html \
             LAUNCH_COMMUNICATION_PLAN.md \
             TIA_TVET_PILOT_BRIEF.md \
-            GOVERNANCE_AND_DISCLOSURE_REGISTER.md; do
+  const CORE_ASSETS = [
+  "./",
+  "./index.html",
+  "./founder-mobile.html",
+  "./junior-bizdev-division.html",
+  "./smart-tv-multi-transport-stereo.html",
+  "./world-3d.html",
+  "./master-qr.html",
+  "./signin.html",
+  "./rd-environmental-telemetry.html"
+];          GOVERNANCE_AND_DISCLOSURE_REGISTER.md; do
             if [ ! -f "$file" ]; then
               echo "MISSING: $file"
               exit 1
