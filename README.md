@@ -17901,3 +17901,98 @@ git push origin main
   </script>
 </body>
 </html>
+import http from "node:http";
+import crypto from "node:crypto";
+
+const HOST = "127.0.0.1";
+const PORT = 8787;
+
+const state = {
+  entity: "K2026244798",
+  release: "v6.0.0-demo1",
+  operating_demo: true,
+  DISABLED_NON_SETTLEMENT: true,
+  gateway: `${HOST}:${PORT}`,
+  events: []
+};
+
+function scrubPii(input) {
+  return String(input || "")
+    .replace(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g, "[redacted-email]")
+    .replace(/\b\d{6,}\b/g, "[redacted-id]")
+    .slice(0, 160);
+}
+
+function appendEvent(tag) {
+  const clean = scrubPii(tag || "heartbeat");
+  const digest = crypto.createHash("sha256").update(`${Date.now()}:${clean}`).digest("hex").slice(0, 8);
+  const entry = {
+    id: `811c9dc5-${digest}`,
+    tag: clean,
+    operating_demo: true,
+    DISABLED_NON_SETTLEMENT: true,
+    ts: new Date().toISOString()
+  };
+  state.events.unshift(entry);
+  state.events = state.events.slice(0, 25);
+  return entry;
+}
+
+appendEvent("local_gateway_boot");
+
+const server = http.createServer((req, res) => {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+
+  if (req.method === "OPTIONS") {
+    res.writeHead(204);
+    res.end();
+    return;
+  }
+
+  const url = new URL(req.url || "/", `http://${HOST}:${PORT}`);
+
+  if (req.method === "GET" && url.pathname === "/health") {
+    res.writeHead(200, { "Content-Type": "application/json" });
+    res.end(JSON.stringify({
+      ok: true,
+      entity: state.entity,
+      release: state.release,
+      operating_demo: state.operating_demo,
+      DISABLED_NON_SETTLEMENT: state.DISABLED_NON_SETTLEMENT,
+      gateway: state.gateway,
+      eventCount: state.events.length
+    }));
+    return;
+  }
+
+  if (req.method === "GET" && url.pathname === "/events") {
+    res.writeHead(200, { "Content-Type": "application/json" });
+    res.end(JSON.stringify({ ok: true, events: state.events }));
+    return;
+  }
+
+  if (req.method === "POST" && url.pathname === "/events") {
+    let body = "";
+    req.on("data", (chunk) => { body += chunk.toString(); });
+    req.on("end", () => {
+      let tag = "manual_event";
+      try {
+        const parsed = JSON.parse(body || "{}");
+        if (parsed.tag) tag = parsed.tag;
+      } catch {}
+      const entry = appendEvent(tag);
+      res.writeHead(201, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ ok: true, entry }));
+    });
+    return;
+  }
+
+  res.writeHead(404, { "Content-Type": "application/json" });
+  res.end(JSON.stringify({ ok: false, error: "Not found" }));
+});
+
+server.listen(PORT, HOST, () => {
+  console.log(`Quebec World V6 Local Gateway listening at http://${HOST}:${PORT} (operating_demo=true)`);
+});
