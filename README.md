@@ -14979,4 +14979,258 @@ Browser-based 3D open-world, research, assembly, and economic simulation hub for
   </script>
 </body>
 </html>
+git add smart-tv-multi-transport-stereo.html README.md
+git commit -m "feat(v6): add standalone 3D Smart TV & Multi-Transport Stereo page"
+git push origin main 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D World View — Quebec World V6</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background-color: #060b16;
+      color: #f8fafc;
+    }
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+    canvas:active { cursor: grabbing; }
+  </style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <!-- Top Bar -->
+  <div class="pointer-events-none fixed inset-x-0 top-0 z-20 flex flex-wrap items-center justify-between gap-2 p-3">
+    <div class="pointer-events-auto flex flex-wrap items-center gap-2 rounded-xl border border-slate-700/80 bg-slate-950/85 px-3.5 py-2 backdrop-blur-md">
+      <a href="./index.html" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-semibold text-sky-300 hover:bg-slate-800">
+        ← #home
+      </a>
+      <a href="./smart-tv-multi-transport-stereo.html" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-semibold text-slate-200 hover:bg-slate-800">
+        Smart TV &amp; Stereo
+      </a>
+      <div>
+        <div class="text-sm font-bold text-white">Quebec World V6 — 3D World View</div>
+        <div class="text-[11px] text-slate-400">
+          Entity K2026244798 • v6.0.0-demo1 • operating_demo: true • DISABLED_NON_SETTLEMENT: true
+        </div>
+      </div>
+    </div>
+
+    <div class="pointer-events-auto flex items-center gap-3 rounded-xl border border-slate-700/80 bg-slate-950/85 px-3.5 py-2 text-xs backdrop-blur-md">
+      <span id="sectorLabel" class="font-semibold text-emerald-300">Sector: Jozi CBD &amp; Sandton</span>
+      <span id="sastClock" class="font-mono text-slate-400">SAST --:--:--</span>
+    </div>
+  </div>
+
+  <!-- Bottom Sector Selector -->
+  <div class="fixed bottom-3 left-3 right-3 z-20 mx-auto max-w-4xl rounded-2xl border border-slate-700/80 bg-slate-950/90 p-3 backdrop-blur-md">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap gap-1.5" id="sectorButtons">
+        <button data-sector="Jozi CBD & Sandton" data-yaw="0.55" data-pitch="0.42" data-rad="14" class="sec-btn rounded-lg bg-sky-500 px-2.5 py-1.5 text-xs font-semibold text-slate-950">Jozi CBD &amp; Sandton</button>
+        <button data-sector="Archipelago & Coastal Grid" data-yaw="-0.65" data-pitch="0.38" data-rad="16" class="sec-btn rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-800">Archipelago Grid</button>
+        <button data-sector="Megafactory & Smart Farm" data-yaw="1.15" data-pitch="0.48" data-rad="13" class="sec-btn rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-800">Megafactory &amp; Farm</button>
+        <button data-sector="Mars & Orbital Relay" data-yaw="-1.2" data-pitch="0.52" data-rad="18" class="sec-btn rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-800">Mars &amp; Orbital</button>
+      </div>
+      <button id="resetBtn" class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-800">
+        Reset Camera
+      </button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const container = document.getElementById("canvas-container");
+      const sectorLabel = document.getElementById("sectorLabel");
+      const sastClock = document.getElementById("sastClock");
+      const resetBtn = document.getElementById("resetBtn");
+
+      let activeSector = "Jozi CBD & Sandton";
+      let targetYaw = 0.55, targetPitch = 0.42, targetRadius = 14;
+      let yaw = targetYaw, pitch = targetPitch, radius = targetRadius;
+      let dragging = false, lastX = 0, lastY = 0;
+
+      function updateClock() {
+        const now = new Date();
+        sastClock.textContent = "SAST " + now.toLocaleTimeString("en-ZA", {
+          timeZone: "Africa/Johannesburg",
+          hour12: false
+        });
+      }
+      updateClock();
+      setInterval(updateClock, 1000);
+
+      let useWebGL = Boolean(window.THREE);
+      let scene, camera, renderer, beaconMesh, worldGroup;
+
+      if (useWebGL) {
+        try {
+          scene = new THREE.Scene();
+          scene.background = new THREE.Color(0x060b16);
+
+          camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 150);
+          renderer = new THREE.WebGLRenderer({ antialias: true });
+          renderer.setSize(window.innerWidth, window.innerHeight);
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          container.appendChild(renderer.domElement);
+
+          scene.add(new THREE.AmbientLight(0x94a3b8, 0.85));
+          const dir = new THREE.DirectionalLight(0x38bdf8, 1.35);
+          dir.position.set(10, 16, 12);
+          scene.add(dir);
+
+          worldGroup = new THREE.Group();
+          const ground = new THREE.Mesh(
+            new THREE.BoxGeometry(24, 0.4, 24),
+            new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.8 })
+          );
+          ground.position.y = -0.2;
+          worldGroup.add(ground);
+
+          const towerColors = [0x1e293b, 0x243656, 0x17253b];
+          const positions = [
+            [-5, 2.2, -4], [0, 3.4, -3], [5, 2.6, -5],
+            [-6, 1.6, 3], [4, 2.9, 4], [0, 1.8, 5]
+          ];
+          positions.forEach(([x, h, z], idx) => {
+            const b = new THREE.Mesh(
+              new THREE.BoxGeometry(2.1, h * 2, 2.1),
+              new THREE.MeshStandardMaterial({ color: towerColors[idx % towerColors.length], roughness: 0.45 })
+            );
+            b.position.set(x, h, z);
+            worldGroup.add(b);
+          });
+
+          beaconMesh = new THREE.Mesh(
+            new THREE.OctahedronGeometry(0.9, 0),
+            new THREE.MeshStandardMaterial({
+              color: 0x34d399,
+              emissive: 0x059669,
+              emissiveIntensity: 0.65
+            })
+          );
+          beaconMesh.position.set(0, 8.2, 0);
+          worldGroup.add(beaconMesh);
+          scene.add(worldGroup);
+
+          const dom = renderer.domElement;
+          dom.addEventListener("pointerdown", (e) => {
+            dragging = true;
+            lastX = e.clientX;
+            lastY = e.clientY;
+          });
+          window.addEventListener("pointermove", (e) => {
+            if (!dragging) return;
+            targetYaw -= (e.clientX - lastX) * 0.006;
+            targetPitch = Math.max(0.12, Math.min(1.25, targetPitch + (e.clientY - lastY) * 0.006));
+            lastX = e.clientX;
+            lastY = e.clientY;
+          });
+          window.addEventListener("pointerup", () => { dragging = false; });
+          window.addEventListener("resize", () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+          });
+        } catch {
+          useWebGL = false;
+        }
+      }
+
+      let fbCanvas, fbCtx;
+      if (!useWebGL) {
+        container.innerHTML = "";
+        fbCanvas = document.createElement("canvas");
+        fbCanvas.width = window.innerWidth;
+        fbCanvas.height = window.innerHeight;
+        container.appendChild(fbCanvas);
+        fbCtx = fbCanvas.getContext("2d");
+        window.addEventListener("resize", () => {
+          fbCanvas.width = window.innerWidth;
+          fbCanvas.height = window.innerHeight;
+        });
+      }
+
+      document.querySelectorAll(".sec-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeSector = btn.dataset.sector;
+          targetYaw = Number(btn.dataset.yaw);
+          targetPitch = Number(btn.dataset.pitch);
+          targetRadius = Number(btn.dataset.rad);
+          sectorLabel.textContent = "Sector: " + activeSector;
+          document.querySelectorAll(".sec-btn").forEach((b) => {
+            b.className = "sec-btn rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-800";
+          });
+          btn.className = "sec-btn rounded-lg bg-sky-500 px-2.5 py-1.5 text-xs font-semibold text-slate-950";
+        });
+      });
+
+      resetBtn.addEventListener("click", () => {
+        targetYaw = 0.55; targetPitch = 0.42; targetRadius = 14;
+      });
+
+      let t = 0;
+      function loop() {
+        requestAnimationFrame(loop);
+        t += 0.02;
+        yaw += (targetYaw - yaw) * 0.08;
+        pitch += (targetPitch - pitch) * 0.08;
+        radius += (targetRadius - radius) * 0.08;
+
+        if (useWebGL && renderer && scene && camera) {
+          camera.position.set(
+            radius * Math.sin(yaw) * Math.cos(pitch),
+            radius * Math.sin(pitch) + 1.5,
+            radius * Math.cos(yaw) * Math.cos(pitch)
+          );
+          camera.lookAt(0, 2.2, 0);
+          if (beaconMesh) {
+            beaconMesh.rotation.y = t;
+            beaconMesh.position.y = 8.2 + Math.sin(t * 2) * 0.35;
+          }
+          renderer.render(scene, camera);
+        } else if (fbCtx) {
+          const w = fbCanvas.width;
+          const h = fbCanvas.height;
+          fbCtx.fillStyle = "#060b16";
+          fbCtx.fillRect(0, 0, w, h);
+          fbCtx.fillStyle = "#38bdf8";
+          fbCtx.font = "600 16px sans-serif";
+          fbCtx.fillText(`${activeSector} (Fallback Radar View)`, 24, 96);
+          const cx = w / 2, cy = h / 2;
+          fbCtx.strokeStyle = "#34d399";
+          fbCtx.beginPath();
+          fbCtx.arc(cx, cy, 70, 0, Math.PI * 2);
+          fbCtx.stroke();
+          fbCtx.beginPath();
+          fbCtx.moveTo(cx, cy);
+          fbCtx.lineTo(cx + Math.cos(t) * 70, cy + Math.sin(t) * 70);
+          fbCtx.stroke();
+        }
+      }
+      loop();
+    })();
+  </script>
+</body>
+</html>
 
