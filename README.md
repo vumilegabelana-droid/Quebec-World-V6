@@ -438,7 +438,15 @@ Browser-based 3D open-world, research, assembly, and economic simulation hub for
           </p>
         </div>
       </section>
+      
+Subject: Quebec World V6 (K2026244798) — v6.0.0-demo1 Operating Demo & Role Scope Notice
 
+This notice outlines the current operating-demo release (v6.0.0-demo1) for Quebec World V6 under Entity K2026244798 on the main branch:
+
+- Demo Mode Guardrail: operating_demo: true and DISABLED_NON_SETTLEMENT: true remain active. All economic, bank asset, bond note, and commodity figures are non-settlement simulation outputs.
+- Hub & Route Structure: Public/visitor entry is separated under #home, architecture/3D command under #founder, and device/network QR session entry under #qr (alongside standalone views including ./smart-tv-multi-transport-stereo.html, ./world-3d.html, ./master-qr.html, and ./signin.html).
+- Responsibility Split: CEO scope covers system architecture and 3D development. Commercial work, licensing, and tax compliance are delegated to junior.gcaba@gmail.com.
+- Disclosure Recipients: junior.gcaba@gmail.com and skyndaba1212@gmail.com.
       <!-- =================================================================== -->
       <!-- 2. AUTOMATIC QUEBEC BANK ASSET REGISTRATION & PLAYER LEASE BOND NOTES -->
       <!-- =================================================================== -->
