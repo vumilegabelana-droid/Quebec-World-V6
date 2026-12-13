@@ -96,7 +96,193 @@ Browser-based 3D open-world, research, assembly, and economic simulation hub for
 </head>
 <body class="cmd-grid-bg min-h-screen text-slate-100 antialiased selection:bg-sky-400/30 selection:text-sky-200">
   <div id="app" class="min-h-screen flex flex-col">
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign In &amp; Demo Session — Quebec World V6</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background-color: #060b16;
+      color: #f8fafc;
+    }
+  </style>
+</head>
+<body class="p-4 md:p-8">
+  <div class="mx-auto max-w-3xl">
+    <!-- Top Header -->
+    <div class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-950/90 p-4">
+      <div class="flex flex-wrap items-center gap-2">
+        <a href="./index.html" class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-sky-300 hover:bg-slate-800">
+          ← #home
+        </a>
+        <a href="./index.html#founder" class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-800">
+          #founder
+        </a>
+        <a href="./master-qr.html" class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-800">
+          #qr
+        </a>
+      </div>
+      <div class="text-right">
+        <div class="text-xs font-bold text-amber-300">operating_demo: true • DISABLED_NON_SETTLEMENT: true</div>
+        <div id="sastClock" class="font-mono text-xs text-slate-400">SAST --:--:--</div>
+      </div>
+    </div>
 
+    <!-- Sign-In / Session Card -->
+    <div class="rounded-2xl border border-slate-800 bg-slate-950/90 p-6">
+      <h1 class="text-xl font-bold text-white">Quebec World V6 — Demo Session &amp; Role Entry</h1>
+      <p class="mt-1 text-xs text-slate-400">
+        Entity K2026244798 • Release <span class="font-mono text-sky-300">v6.0.0-demo1</span> • Local simulation session only (no real-money settlement).
+      </p>
+
+      <form id="sessionForm" class="mt-5 space-y-4">
+        <div>
+          <label for="handleInput" class="block text-xs font-semibold text-slate-300">Demo Handle / Alias (Avoid personal emails or sensitive IDs)</label>
+          <input id="handleInput" type="text" required placeholder="e.g. demo-architect-01" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white" />
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label for="roleSelect" class="block text-xs font-semibold text-slate-300">Session Scope</label>
+            <select id="roleSelect" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white">
+              <option value="Visitor / Player (#home)">Visitor / Player (#home)</option>
+              <option value="Learner / Educator (#home)">Learner / Educator (#home)</option>
+              <option value="Founder — Architecture & 3D (#founder)">Founder — Architecture &amp; 3D (#founder)</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="deviceSelect" class="block text-xs font-semibold text-slate-300">Device Profile</label>
+            <select id="deviceSelect" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white">
+              <option value="Mobile">Mobile</option>
+              <option value="Tablet">Tablet</option>
+              <option value="Laptop">Laptop</option>
+              <option value="Smart TV">Smart TV</option>
+              <option value="Console">Console</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 pt-2">
+          <button type="submit" class="rounded-lg bg-sky-500 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-sky-400">
+            Activate Demo Session
+          </button>
+          <button id="clearBtn" type="button" class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-800">
+            Clear Local Session
+          </button>
+        </div>
+      </form>
+
+      <!-- Active Session Status -->
+      <div class="mt-6 rounded-xl border border-slate-800 bg-slate-900/70 p-4">
+        <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Current Local Session</div>
+        <div id="sessionSummary" class="mt-1 font-mono text-xs text-emerald-300">No active demo session stored yet.</div>
+        <div class="mt-3 flex flex-wrap gap-2">
+          <a href="./index.html#home" class="rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-700">Go to #home</a>
+          <a href="./index.html#founder" class="rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-semibold text-sky-300 hover:bg-slate-700">Go to #founder</a>
+          <a href="./index.html#qr" class="rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-semibold text-amber-300 hover:bg-slate-700">Go to #qr</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const SESSION_KEY = "qw_v6_demo_session";
+      const HUB_KEY = "qw_v6_hub_state";
+      const channel = ("BroadcastChannel" in window) ? new BroadcastChannel("qw_v6_channel") : null;
+
+      const form = document.getElementById("sessionForm");
+      const handleInput = document.getElementById("handleInput");
+      const roleSelect = document.getElementById("roleSelect");
+      const deviceSelect = document.getElementById("deviceSelect");
+      const sessionSummary = document.getElementById("sessionSummary");
+      const clearBtn = document.getElementById("clearBtn");
+      const sastClock = document.getElementById("sastClock");
+
+      function updateClock() {
+        const now = new Date();
+        sastClock.textContent = "SAST " + now.toLocaleTimeString("en-ZA", {
+          timeZone: "Africa/Johannesburg",
+          hour12: false
+        });
+      }
+      updateClock();
+      setInterval(updateClock, 1000);
+
+      function scrub(val) {
+        return String(val || "")
+          .replace(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g, "[redacted]")
+          .replace(/\b\d{6,}\b/g, "[redacted]")
+          .trim()
+          .slice(0, 40);
+      }
+
+      function appendHubAudit(tag) {
+        try {
+          const raw = localStorage.getItem(HUB_KEY);
+          const hub = raw ? JSON.parse(raw) : { track: "Learner", audit: [] };
+          const list = Array.isArray(hub.audit) ? hub.audit : [];
+          const idx = String(list.length).padStart(4, "0");
+          list.unshift(`[811c9dc5-${idx}] ${scrub(tag)}`);
+          hub.audit = list.slice(0, 12);
+          localStorage.setItem(HUB_KEY, JSON.stringify(hub));
+          if (channel) channel.postMessage(hub);
+        } catch {}
+      }
+
+      function renderSession() {
+        try {
+          const raw = localStorage.getItem(SESSION_KEY);
+          if (!raw) {
+            sessionSummary.textContent = "No active demo session stored yet.";
+            return;
+          }
+          const s = JSON.parse(raw);
+          sessionSummary.textContent =
+            `Handle: ${s.handle} | Scope: ${s.role} | Device: ${s.device} | operating_demo: true`;
+        } catch {
+          sessionSummary.textContent = "Session state unavailable.";
+        }
+      }
+
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const safeHandle = scrub(handleInput.value) || "demo-guest";
+        const sessionObj = {
+          handle: safeHandle,
+          role: roleSelect.value,
+          device: deviceSelect.value,
+          operating_demo: true,
+          DISABLED_NON_SETTLEMENT: true,
+          updatedAt: new Date().toISOString()
+        };
+        try {
+          localStorage.setItem(SESSION_KEY, JSON.stringify(sessionObj));
+        } catch {}
+        appendHubAudit(`session_activated:${sessionObj.device}`);
+        renderSession();
+      });
+
+      clearBtn.addEventListener("click", () => {
+        try { localStorage.removeItem(SESSION_KEY); } catch {}
+        appendHubAudit("session_cleared");
+        renderSession();
+      });
+
+      renderSession();
+    })();
+  </script>
+</body>
+</html>
     <!-- ===================================================================== -->
     <!-- 1. TOP EXECUTIVE HEADER & LEVEL 10 TELEMETRY BAR                      -->
     <!-- ===================================================================== -->
