@@ -5013,6 +5013,20 @@ console.log(
     null,
     2
   )
+  # COPILOT DIRECTIVE: QUEBEC WORLD V6 SCENE & IMPORT VERIFICATION (v6.0.0-demo1)
+
+Inspect the repository `Quebec-World-V6` under manual-commit control (`MANUAL_ONLY`) and verify scene/module loading without modifying unrelated code or weakening demo guardrails.
+
+1. **Verify Required Entrypoints & Modules:**
+   - Confirm presence and relative import paths for `index.html`, `world-3d.html`, `founder-mobile.html`, `src/demo-guardrails.mjs`, `src/audit-chain.mjs`, `src/gateway-client.mjs`, and `gateway/server.mjs`.
+   - Check that ES module imports in HTML/JS files use valid relative paths (`./src/...` from root HTML files, `../src/...` from `gateway/server.mjs`) and pinned Three.js (`three@0.170.0`).
+
+2. **Verify Scene & Telemetry Contracts:**
+   - Confirm `DEMO_GUARDRAILS` enforces `operating_demo: true`, `live_release: false`, `manual_review_required: true`, `DISABLED_NON_SETTLEMENT: true`, `SETTLEMENT_REMOVED: true`, `readOnlyVault: true`, and `readOnlyBaseScene: true`.
+   - Confirm `audit-chain.mjs` starts from genesis `811c9dc5`, and Jupiter Farm / gateway checks preserve `1,400 ppm TDS` and the `450 m³` reserve floor (`300 + 150`).
+
+3. **Report & Next Action Only:**
+   - Output a concise pass/fail table listing every expected scene/file, its import status, and any broken reference—without auto-committing or altering `QBC_INTERNAL_DEMO` vs. `zar_commercial_separated` boundaries.
 );
 
 
