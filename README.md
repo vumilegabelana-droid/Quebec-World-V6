@@ -3880,3 +3880,33 @@
   </script>
 </body>
 </html>
+export const DEMO_GUARDRAILS = Object.freeze({
+  version: 'v6.0.0-demo1',
+  entityId: 'K2026244798',
+  tiaCaseRef: '1-44436',
+  standardBankRef: 'C-0030987139',
+  operating_demo: true,
+  live_release: false,
+  manual_review_required: true,
+  DISABLED_NON_SETTLEMENT: true,
+  SETTLEMENT_REMOVED: true,
+  readOnlyVault: true,
+  readOnlyBaseScene: true,
+  reserveFloorM3: 450,
+  salinityRefPpm: 1400,
+  accountingUnit: 'QBC_INTERNAL_DEMO',
+  commercialMode: 'zar_commercial_separated'
+});
+
+export function enforceDemoState(candidate = {}) {
+  return {
+    ...candidate,
+    operating_demo: true,
+    live_release: false,
+    manual_review_required: true,
+    DISABLED_NON_SETTLEMENT: true,
+    SETTLEMENT_REMOVED: true,
+    readOnlyVault: true,
+    readOnlyBaseScene: true
+  };
+}
