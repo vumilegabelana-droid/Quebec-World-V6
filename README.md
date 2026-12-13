@@ -5120,3 +5120,31 @@ git commit -m "docs(v6.0.0-demo1): add TIA Case Ref 1-44436 readiness and govern
 
 git add scripts/smoke-test.mjs
 git commit -m "test(v6.0.0-demo1): add local FNV-1a and demo guardrail smoke test"
+# Quebec World V6 (`v6.0.0-demo1`)
+
+Full source bundle for **Quebec World V6** under **Entity K2026244798** (Reg. `2026/244798/07`, CSD `MAAA1704550`) and **TIA Case Ref 1-44436**.
+
+## Operating & Governance Scope
+- `operating_demo: true`, `live_release: false`, `manual_review_required: true`, `DISABLED_NON_SETTLEMENT: true`, `SETTLEMENT_REMOVED: true`, `readOnlyVault: true`, `readOnlyBaseScene: true`.
+- `QBC_INTERNAL_DEMO` remains strictly segregated from commercial `ZAR` and Standard Bank Ref `C-0030987139` records (`zar_commercial_separated`).
+- All repository updates follow manual review and commit control (`MANUAL_ONLY`).
+
+## Repository Layout
+- `index.html` — Main browser portal with gateway probe, navigation & non-settlement guardrails
+- `world-3d.html` — Three.js (`three@0.170.0`) 3D scene with touch joystick & QR gate parameters
+- `founder-mobile.html` — Jupiter Farm (`1,400 ppm TDS`, `450 m³` floor) & `QW-V6-MFGR` telemetry console
+- `master-qr.html` — Offline ISO/IEC 18004 Master QR generator & printable 6-up device/store sheet
+- `signin.html` — Multi-provider sign-in (Guest/QR, Passkey, Facebook/Google/Apple OIDC, Email, TV Pairing) & progress merge UI
+- `src/demo-guardrails.mjs` — Frozen operating-demo and read-only state guardrails
+- `src/audit-chain.mjs` — Chained 32-bit FNV-1a audit helper (`811c9dc5` genesis)
+- `src/player-identity.mjs` — Canonical player ID resolution, guest-to-account merge & PII scrubbing
+- `src/gateway-client.mjs` — Browser gateway client with SSE telemetry, player progress sync & `localStorage` offline fallback
+- `src/qr-encoder.mjs` — Zero-dependency ISO/IEC 18004 Version 4-L QR matrix & SVG renderer
+- `gateway/server.mjs` — Local Node.js HTTP & SSE server (`127.0.0.1:8787`) with player progress persistence
+- `scripts/check-scenes.mjs`, `scripts/verify-repo.mjs`, `scripts/smoke-test.mjs`, `scripts/check-all.mjs` — Local verification suite
+- `docs/TIA_CASE_1-44436_DOSSIER.md` — TIA Case Ref `1-44436` readiness & governance dossier
+
+## Local Commands
+```bash
+node gateway/server.mjs
+node scripts/check-all.mjs
