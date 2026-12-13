@@ -3,6 +3,509 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quebec World V6 — Welcome, Features &amp; Guide</title>
+  <style>
+    :root {
+      --bg: #060b16;
+      --panel: #0d1628;
+      --panel-2: #13213b;
+      --border: #233658;
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+      --soft: #94a3b8;
+      --sky: #38bdf8;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(6, 11, 22, 0.95);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+    }
+    .topbar {
+      max-width: 1160px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand { font-weight: 800; font-size: 1.05rem; }
+    .submeta { font-size: 0.78rem; color: var(--soft); margin-top: 2px; }
+    .chip {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--sky);
+      margin-right: 6px;
+    }
+    .chip.demo { color: var(--amber); }
+    nav { display: flex; flex-wrap: wrap; gap: 8px; }
+    .nav-btn {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    .nav-btn.active {
+      background: var(--sky);
+      color: #04101d;
+      border-color: var(--sky);
+    }
+    main {
+      max-width: 1160px;
+      margin: 20px auto 48px;
+      padding: 0 16px;
+    }
+    .view { display: none; }
+    .view.active { display: block; }
+    .hero, .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    .hero-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    h1 { margin: 4px 0 8px; font-size: clamp(1.35rem, 2.5vw, 1.9rem); }
+    h2 { margin: 0 0 8px; font-size: 1.12rem; }
+    h3 { margin: 0 0 6px; font-size: 0.98rem; }
+    p { margin: 0 0 10px; color: var(--muted); font-size: 0.92rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .btn, a.btn {
+      display: inline-block;
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 13px;
+      border-radius: 9px;
+      text-decoration: none;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn.primary {
+      background: var(--sky);
+      color: #04101d;
+      border-color: var(--sky);
+    }
+    .btn.ok {
+      background: var(--emerald);
+      color: #041911;
+      border-color: var(--emerald);
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+    }
+    .feature-tag {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--emerald);
+      background: rgba(52, 211, 153, 0.12);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+    .guide-steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+    }
+    .step-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 12px;
+    }
+    .step-num {
+      display: inline-block;
+      width: 24px;
+      height: 24px;
+      line-height: 24px;
+      text-align: center;
+      border-radius: 999px;
+      background: var(--sky);
+      color: #04101d;
+      font-weight: 800;
+      font-size: 0.78rem;
+      margin-bottom: 6px;
+    }
+    .help-answer {
+      margin-top: 10px;
+      background: var(--panel-2);
+      border-left: 3px solid var(--emerald);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.88rem;
+      color: var(--text);
+    }
+    .qr-box {
+      background: #ffffff;
+      color: #060b16;
+      padding: 14px;
+      border-radius: 12px;
+      display: inline-block;
+      margin: 10px 0;
+    }
+    pre {
+      background: #040811;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 0.78rem;
+      color: #cbd5e1;
+      overflow-x: auto;
+      margin: 8px 0 0;
+    }
+    select {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 0.86rem;
+      margin-right: 6px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="topbar">
+      <div>
+        <div class="brand">Quebec World V6</div>
+        <div class="submeta">
+          <span class="chip">Entity K2026244798</span>
+          <span class="chip">v6.0.0-demo1</span>
+          <span class="chip demo">Non-Settlement Simulation Demo</span>
+          <span id="sastClock">SAST --:--:--</span>
+        </div>
+      </div>
+      <nav aria-label="Main Sections">
+        <button class="nav-btn active" data-route="home" onclick="setRoute('home')">Home &amp; Guide</button>
+        <button class="nav-btn" data-route="founder" onclick="setRoute('founder')">Founder &amp; Architecture</button>
+        <button class="nav-btn" data-route="qr" onclick="setRoute('qr')">Quick QR Pass</button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- #home -->
+    <section id="view-home" class="view active">
+      <div class="hero">
+        <div class="hero-top">
+          <div style="max-width:740px;">
+            <span class="feature-tag">Built for Everyone • No App Install Required</span>
+            <h1>Welcome to Quebec World V6 — Explore 3D Worlds, Districts &amp; Future Systems</h1>
+            <p>
+              This homepage is your starting point. Whether you are visiting for the first time, studying as a student or educator,
+              testing on a phone or Smart TV, or reviewing our future prototypes, every button below has a clear label and guide.
+            </p>
+          </div>
+          <div>
+            <button class="btn ok" id="roleToggleBtn" onclick="toggleRole()">Viewing as: First-Time Visitor</button>
+          </div>
+        </div>
+
+        <div id="roleTip" class="help-answer">
+          <strong>Visitor Tip:</strong> Start with <strong>3D World Explorer</strong> to see the environment, or open <strong>Districts &amp; Islands Atlas</strong> to browse Jozi and the 54-island map at your own pace. Everything runs in safe simulation demo mode.
+        </div>
+
+        <div class="actions">
+          <a class="btn primary" href="./world-3d.html">3D World Explorer (Interactive Map)</a>
+          <a class="btn" href="./districts-atlas.html">Districts &amp; Islands Atlas (Jozi &amp; 54 Islands)</a>
+          <a class="btn" href="./smart-tv-multi-transport-stereo.html">Smart TV &amp; Transport Hub</a>
+          <a class="btn" href="./rd-environmental-telemetry.html">Future R&amp;D Lab (Clean Tech &amp; Telemetry)</a>
+          <a class="btn" href="./junior-bizdev-division.html">Partnerships &amp; Licensing (BizDev)</a>
+          <a class="btn" href="./signin.html">Guest / Demo Sign-In</a>
+        </div>
+      </div>
+
+      <!-- Future Features Showcase -->
+      <h2>Future Features &amp; What Each Label Means</h2>
+      <div class="grid-3">
+        <div class="card">
+          <span class="feature-tag">Future 3D &amp; Spatial</span>
+          <h3>3D World &amp; Multi-Transport</h3>
+          <p>Explore cities, islands, transit corridors, and Smart TV stereo views directly in your web browser with future expansion toward multi-region worlds.</p>
+          <a class="btn" href="./world-3d.html">Launch 3D World</a>
+        </div>
+
+        <div class="card">
+          <span class="feature-tag">Future Clean Tech &amp; Robotics</span>
+          <h3>R&amp;D Lab (Tracks RD11–RD19)</h3>
+          <p>Preview future environmental and engineering concepts—such as OceanSort AI-01, RiverGuard AI, and Battery 29 microgrid telemetry—in a safe simulator.</p>
+          <a class="btn" href="./rd-environmental-telemetry.html">Open R&amp;D Lab</a>
+        </div>
+
+        <div class="card">
+          <span class="feature-tag">Future Access &amp; Economy Sandbox</span>
+          <h3>QR Pass, BizDev &amp; Mobile View</h3>
+          <p>Jump between devices using a local QR code, explore learner/partner workflows, or open the Founder Mobile view—all with non-settlement demo guardrails.</p>
+          <a class="btn" href="./founder-mobile.html">Founder Mobile</a>
+          <button class="btn" onclick="setRoute('qr')">Show QR Pass</button>
+        </div>
+      </div>
+
+      <!-- Step-by-Step User Guide -->
+      <div class="card" style="margin-top:16px;">
+        <h2>Simple 4-Step Guide for Everyone</h2>
+        <div class="guide-steps">
+          <div class="step-box">
+            <div class="step-num">1</div>
+            <h3>Pick Your Starting View</h3>
+            <p>Use plain-English buttons like <strong>3D World Explorer</strong> or <strong>Districts &amp; Islands Atlas</strong>. You can come back to this homepage anytime.</p>
+          </div>
+          <div class="step-box">
+            <div class="step-num">2</div>
+            <h3>Switch Between Views Easily</h3>
+            <p>Use the top bar (<strong>Home &amp; Guide</strong>, <strong>Founder &amp; Architecture</strong>, <strong>Quick QR Pass</strong>) or your browser Back button without losing your place.</p>
+          </div>
+          <div class="step-box">
+            <div class="step-num">3</div>
+            <h3>Test Safely in Demo Mode</h3>
+            <p>All numbers, credits, and telemetry readings in <code>v6.0.0-demo1</code> are simulation previews (<code>operating_demo: true</code>, <code>DISABLED_NON_SETTLEMENT: true</code>).</p>
+          </div>
+          <div class="step-box">
+            <div class="step-num">4</div>
+            <h3>Use Offline or Across Screens</h3>
+            <p>Cached pages help on slow or local Wi-Fi connections, and <strong>Quick QR Pass</strong> helps you open sessions on another screen.</p>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="btn" onclick="showGuideAnswer('where')">Where do I start first?</button>
+          <button class="btn" onclick="showGuideAnswer('safe')">Is anything real money or billing?</button>
+          <button class="btn" onclick="showGuideAnswer('tv')">Can I use a phone or Smart TV?</button>
+        </div>
+        <div id="guideAnswer" class="help-answer">
+          <strong>Quick Help:</strong> Click any question button above to see a plain-language answer.
+        </div>
+      </div>
+    </section>
+
+    <!-- #founder -->
+    <section id="view-founder" class="view">
+      <div class="card">
+        <h2>Founder &amp; System Architecture (#founder)</h2>
+        <p>Focused on 3D world development, system architecture, local telemetry (<code>127.0.0.1:8787</code>), and manual <code>main</code> repository updates.</p>
+        <span class="chip">CEO: Architecture &amp; 3D</span>
+        <span class="chip">Commercial / Licensing / Tax: junior.gcaba@gmail.com</span>
+        <span class="chip">Disclosures: junior.gcaba@gmail.com, skyndaba1212@gmail.com</span>
+        <div class="actions">
+          <a class="btn primary" href="./founder-mobile.html">Founder Mobile</a>
+          <a class="btn" href="./junior-bizdev-division.html">Junior BizDev</a>
+          <a class="btn" href="./rd-environmental-telemetry.html">R&amp;D Lab</a>
+          <button class="btn" onclick="appendAudit('founder_guide_checked')">Log Check (811c9dc5)</button>
+        </div>
+        <pre id="auditBox"></pre>
+      </div>
+    </section>
+
+    <!-- #qr -->
+    <section id="view-qr" class="view">
+      <div class="card">
+        <h2>Quick QR Pass (#qr)</h2>
+        <p>Generate a local demo QR pass for your device and network type with no third-party app required.</p>
+        <div>
+          <label>Device:
+            <select id="qrDevice" onchange="renderQr()">
+              <option value="Mobile">Mobile</option>
+              <option value="Tablet">Tablet</option>
+              <option value="Laptop">Laptop</option>
+              <option value="SmartTV">Smart TV</option>
+              <option value="Console">Console</option>
+            </select>
+          </label>
+          <label>Network:
+            <select id="qrTransport" onchange="renderQr()">
+              <option value="Local Wi-Fi">Local Wi-Fi</option>
+              <option value="Mobile Data">Mobile Data</option>
+            </select>
+          </label>
+          <a class="btn" href="./master-qr.html">Full QR Studio</a>
+        </div>
+        <div class="qr-box">
+          <canvas id="qrCanvas" width="170" height="170" aria-label="Quick QR Pass"></canvas>
+        </div>
+        <div id="qrPayload" class="submeta"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const ROUTES = ["home", "founder", "qr"];
+    const ROLES = [
+      ["First-Time Visitor", "<strong>Visitor Tip:</strong> Start with <strong>3D World Explorer</strong> to see the environment, or open <strong>Districts &amp; Islands Atlas</strong> to browse Jozi and the 54-island map at your own pace. Everything runs in safe simulation demo mode."],
+      ["Student or Educator", "<strong>Learning Tip:</strong> Use <strong>Districts &amp; Islands Atlas</strong> and <strong>Future R&amp;D Lab</strong> to compare regions, clean-tech concepts, and telemetry pulses in a structured demo environment."],
+      ["Partner or Team", "<strong>Team &amp; Partner Tip:</strong> Use <strong>Partnerships &amp; Licensing (BizDev)</strong> for commercial and licensing workflows, while architecture and 3D updates stay under the Founder &amp; Architecture view."]
+    ];
+    let roleIdx = 0;
+
+    const AUDIT_KEY = "qw_v6_home_guide_audit";
+    const channel = ("BroadcastChannel" in window) ? new BroadcastChannel("qw_v6_channel") : null;
+    let logs = loadLogs();
+
+    function loadLogs() {
+      try {
+        const raw = localStorage.getItem(AUDIT_KEY);
+        return raw ? JSON.parse(raw) : ["[811c9dc5-0000] homepage guide ready (operating_demo=true, DISABLED_NON_SETTLEMENT=true)"];
+      } catch {
+        return ["[811c9dc5-0000] homepage guide ready"];
+      }
+    }
+
+    function saveLogs() {
+      try { localStorage.setItem(AUDIT_KEY, JSON.stringify(logs)); } catch {}
+      if (channel) channel.postMessage({ logs });
+    }
+
+    if (channel) {
+      channel.onmessage = (e) => {
+        if (e.data && Array.isArray(e.data.logs)) {
+          logs = e.data.logs;
+          renderAudit();
+        }
+      };
+    }
+
+    function appendAudit(tag) {
+      const clean = String(tag).replace(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g, "[redacted]");
+      const n = String(logs.length).padStart(4, "0");
+      logs.unshift(`[811c9dc5-${n}] ${clean}`);
+      logs = logs.slice(0, 12);
+      saveLogs();
+      renderAudit();
+    }
+
+    function renderAudit() {
+      const el = document.getElementById("auditBox");
+      if (el) el.textContent = logs.join("\n");
+    }
+
+    function toggleRole() {
+      roleIdx = (roleIdx + 1) % ROLES.length;
+      const [label, tip] = ROLES[roleIdx];
+      document.getElementById("roleToggleBtn").textContent = "Viewing as: " + label;
+      document.getElementById("roleTip").innerHTML = tip;
+    }
+
+    function showGuideAnswer(topic) {
+      const box = document.getElementById("guideAnswer");
+      if (topic === "where") {
+        box.innerHTML = "<strong>Starting Order:</strong> Click <strong>3D World Explorer</strong> for the live visual scene, or <strong>Districts &amp; Islands Atlas</strong> for a clear map list of districts and islands.";
+      } else if (topic === "safe") {
+        box.innerHTML = "<strong>Safe Demo Mode:</strong> No—this release (<code>v6.0.0-demo1</code>) runs with <code>operating_demo: true</code> and <code>DISABLED_NON_SETTLEMENT: true</code>, so all balances and metrics are simulation previews only.";
+      } else {
+        box.innerHTML = "<strong>Phones &amp; Smart TVs:</strong> Yes—use <strong>Founder Mobile</strong> on phones, <strong>Smart TV &amp; Transport Hub</strong> for big-screen/media views, and <strong>Quick QR Pass</strong> to switch screens easily.";
+      }
+    }
+
+    function getInitialRoute() {
+      const hash = (window.location.hash || "").replace(/^#/, "").toLowerCase();
+      return ROUTES.includes(hash) ? hash : "home";
+    }
+
+    function setRoute(route) {
+      const target = ROUTES.includes(route) ? route : "home";
+      ROUTES.forEach((r) => {
+        document.getElementById("view-" + r).classList.toggle("active", r === target);
+        document.querySelectorAll(`.nav-btn[data-route="${r}"]`).forEach((b) => {
+          b.classList.toggle("active", r === target);
+        });
+      });
+      if (window.location.hash !== "#" + target) {
+        history.replaceState(null, "", "#" + target);
+      }
+    }
+
+    function renderQr() {
+      const device = document.getElementById("qrDevice").value;
+      const transport = document.getElementById("qrTransport").value;
+      const payload = `QWV6|K2026244798|v6.0.0-demo1|DEMO|${device}|${transport}`;
+      document.getElementById("qrPayload").textContent = "Session Pass: " + payload;
+
+      const canvas = document.getElementById("qrCanvas");
+      const ctx = canvas.getContext("2d");
+      const size = 21;
+      const cell = Math.floor(canvas.width / size);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      let h = 2166136261 >>> 0;
+      for (let i = 0; i < payload.length; i++) {
+        h ^= payload.charCodeAt(i);
+        h = Math.imul(h, 16777619) >>> 0;
+      }
+
+      const isFinder = (r, c) =>
+        (r < 7 && c < 7) || (r < 7 && c >= size - 7) || (r >= size - 7 && c < 7);
+
+      ctx.fillStyle = "#060b16";
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          let dark = false;
+          if (isFinder(r, c)) {
+            const br = r < 7 ? r : r - (size - 7);
+            const bc = c < 7 ? c : c - (size - 7);
+            dark = br === 0 || br === 6 || bc === 0 || bc === 6 || (br >= 2 && br <= 4 && bc >= 2 && bc <= 4);
+          } else {
+            dark = (((h >>> ((r * size + c) % 24)) ^ (r * 13 + c * 7 + payload.length)) & 1) === 1;
+          }
+          if (dark) ctx.fillRect(c * cell, r * cell, cell, cell);
+        }
+      }
+    }
+
+    function tick() {
+      const s = new Date().toLocaleTimeString("en-ZA", { timeZone: "Africa/Johannesburg", hour12: false });
+      document.getElementById("sastClock").textContent = "SAST " + s;
+    }
+
+    window.addEventListener("hashchange", () => setRoute(getInitialRoute()));
+    setRoute(getInitialRoute());
+    renderQr();
+    renderAudit();
+    tick();
+    setInterval(tick, 1000);
+  </script>
+</body>
+</html><!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Jozi &amp; 54-Island District Navigator — Quebec World V6</title>
   <style>
     :root {
