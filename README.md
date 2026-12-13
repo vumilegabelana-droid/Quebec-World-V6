@@ -7253,4 +7253,248 @@ console.log(JSON.stringify(summary, null, 2));
   </script>
 </body>
 </html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>QUEBEC WORLD V6 | Master QR Code &amp; Print Cards (v6.0.0-demo1)</title>
+  <style>
+    :root {
+      --bg: #07111d;
+      --panel: #0d1d2c;
+      --line: #23425a;
+      --gold: #e9bd69;
+      --cyan: #5bd5e8;
+      --green: #62c69a;
+      --text: #edf5fa;
+      --muted: #9db1c1;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(ellipse at 80% -10%, #17334b 0%, transparent 48%), var(--bg);
+      color: var(--text);
+      font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding: 18px;
+    }
+    .wrap { max-width: 1020px; margin: auto; }
+    .panel {
+      background: linear-gradient(160deg, #102338, #0b1927);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    h1 { margin: 0 0 6px; font-size: 19px; color: var(--gold); }
+    p { margin: 0 0 12px; color: var(--muted); }
+    .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin: 12px 0; }
+    label { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+    select, input {
+      width: 100%;
+      margin-top: 4px;
+      padding: 9px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--line);
+      background: #081421;
+      color: var(--text);
+      font-family: ui-monospace, monospace;
+      font-size: 12px;
+    }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    button, a.btn {
+      text-decoration: none;
+      padding: 9px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: #11263a;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    button.primary { background: var(--gold); border-color: var(--gold); color: #07111d; }
+    .hero-qr {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 18px;
+      align-items: center;
+      background: #081421;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px;
+      margin-top: 14px;
+    }
+    .qr-box { background: #ffffff; padding: 8px; border-radius: 10px; display: inline-flex; }
+    .meta code {
+      display: block;
+      background: #050c14;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px 10px;
+      color: var(--cyan);
+      font-size: 12px;
+      word-break: break-all;
+      margin-top: 6px;
+    }
+    .sheet-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .store-card {
+      background: #ffffff;
+      color: #07111d;
+      border: 2px solid #0d1d2c;
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+    .store-card strong { display: block; font-size: 13px; letter-spacing: 0.04em; }
+    .store-card small { display: block; font-size: 10px; color: #334e68; margin: 3px 0 8px; font-family: ui-monospace, monospace; }
+    .store-card .mini-qr svg { width: 132px; height: 132px; }
+    .store-card .foot { margin-top: 6px; font-size: 10px; font-weight: 700; color: #0d1d2c; }
+
+    @media print {
+      body { background: #ffffff; color: #000000; padding: 0; }
+      .no-print { display: none !important; }
+      .panel { border: none; background: #ffffff; padding: 0; }
+      .sheet-grid { grid-template-columns: repeat(3, 1fr); gap: 10px; }
+      .store-card { break-inside: avoid; border: 1.5px solid #000000; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <section class="panel no-print">
+      <h1>V6 World Master QR Code — Zero-App Session Gating (v6.0.0-demo1)</h1>
+      <p>ISO/IEC 18004 offline QR generator for Mobile, Smart TV, Laptop, Tablet &amp; Console onboarding over local Wi-Fi or mobile data (Entity K2026244798 · operating_demo: true).</p>
+
+      <div class="controls">
+        <div>
+          <label for="baseUrlInput">Target Host / Local Wi-Fi URL</label>
+          <input id="baseUrlInput" type="text" value="https://vumilegabelana-droid.github.io/Quebec-World-V6/" />
+        </div>
+        <div>
+          <label for="deviceSelect">Device Target</label>
+          <select id="deviceSelect">
+            <option value="mobile">Mobile Browser (iOS / Android)</option>
+            <option value="tv">Smart TV / Living Room Hub</option>
+            <option value="console">Gaming Console Browser</option>
+            <option value="tablet">Tablet / Kiosk Display</option>
+            <option value="laptop">Laptop / Desktop Browser</option>
+          </select>
+        </div>
+        <div>
+          <label for="zoneSelect">District / Store Gate</label>
+          <select id="zoneSelect">
+            <option value="JOZI-HUB">Jozi Central Hub</option>
+            <option value="SANDTON-01">Sandton Flagship Store</option>
+            <option value="GLENDALE-02">Glendale Outfitters</option>
+            <option value="DURBAN-03">Durban Coastal Apparel</option>
+            <option value="JUPITER-FARM">Jupiter Farm Lab (TIA 1-44436)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="primary" id="regenBtn" type="button">Regenerate Master QR &amp; 6-Up Sheet</button>
+        <button id="downloadSvgBtn" type="button">Download Master QR (.svg)</button>
+        <button id="printBtn" type="button">Print 6-Up Store Sheet</button>
+        <a class="btn" href="./index.html">Back to Portal</a>
+      </div>
+
+      <div class="hero-qr">
+        <div class="qr-box" id="heroQrMount"></div>
+        <div class="meta">
+          <strong style="color: var(--gold);">Active Session Gate Payload (Non-Settlement Demo)</strong>
+          <code id="payloadOut"></code>
+          <p style="margin-top: 8px; font-size: 12px;">Zero third-party app required. Scan opens the browser session directly with <strong style="color: var(--green);">operating_demo: true</strong> and <strong style="color: var(--green);">DISABLED_NON_SETTLEMENT: true</strong>.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="no-print">
+        <h1 style="font-size: 16px;">Printable 6-Up Store &amp; Device Counter Cards</h1>
+        <p>Print on A4 or cut along card borders for counter stands, Smart TV pairing, and store entrances.</p>
+      </div>
+      <div class="sheet-grid" id="sixUpGrid"></div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { renderQrSvg } from './src/qr-encoder.mjs';
+    import { createAuditChain } from './src/audit-chain.mjs';
+    import { DEMO_GUARDRAILS } from './src/demo-guardrails.mjs';
+
+    const chain = createAuditChain();
+    const baseUrlInput = document.getElementById('baseUrlInput');
+    const deviceSelect = document.getElementById('deviceSelect');
+    const zoneSelect = document.getElementById('zoneSelect');
+    const heroQrMount = document.getElementById('heroQrMount');
+    const payloadOut = document.getElementById('payloadOut');
+    const sixUpGrid = document.getElementById('sixUpGrid');
+
+    const CARD_PRESETS = [
+      { title: 'JOZI CENTRAL HUB', device: 'mobile', zone: 'JOZI-HUB' },
+      { title: 'SANDTON FLAGSHIP', device: 'mobile', zone: 'SANDTON-01' },
+      { title: 'GLENDALE OUTFITTERS', device: 'tablet', zone: 'GLENDALE-02' },
+      { title: 'DURBAN COASTAL', device: 'mobile', zone: 'DURBAN-03' },
+      { title: 'SMART TV / LOUNGE', device: 'tv', zone: 'TV-HUB' },
+      { title: 'JUPITER FARM LAB', device: 'laptop', zone: 'JUPITER-FARM' }
+    ];
+
+    let currentSvg = '';
+
+    function buildGateUrl(base, device, zone) {
+      const cleanBase = base.trim().replace(/\/+$/, '');
+      return `${cleanBase}/world-3d.html?d=${encodeURIComponent(device)}&z=${encodeURIComponent(zone)}&m=demo1`;
+    }
+
+    function renderAll() {
+      const url = buildGateUrl(baseUrlInput.value, deviceSelect.value, zoneSelect.value);
+      const audit = chain.append('QR_GATE_RENDERED', {
+        url,
+        entityId: DEMO_GUARDRAILS.entityId,
+        operating_demo: DEMO_GUARDRAILS.operating_demo
+      });
+
+      currentSvg = renderQrSvg(url, { scale: 6, label: `V6 Master QR (${zoneSelect.value})` });
+      heroQrMount.innerHTML = currentSvg;
+      payloadOut.textContent = `${url}  [audit:${audit.hash}]`;
+
+      sixUpGrid.innerHTML = CARD_PRESETS.map((card) => {
+        const cardUrl = buildGateUrl(baseUrlInput.value, card.device, card.zone);
+        const svg = renderQrSvg(cardUrl, { scale: 4, label: card.title });
+        return `
+          <div class="store-card">
+            <strong>${card.title}</strong>
+            <small>GATE: ${card.zone} · ${card.device.toUpperCase()}</small>
+            <div class="mini-qr">${svg}</div>
+            <div class="foot">SCAN IN BROWSER · NO APP REQUIRED<br/>QUEBEC WORLD V6 (${DEMO_GUARDRAILS.version})</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    document.getElementById('regenBtn').addEventListener('click', renderAll);
+    deviceSelect.addEventListener('change', renderAll);
+    zoneSelect.addEventListener('change', renderAll);
+    document.getElementById('printBtn').addEventListener('click', () => window.print());
+
+    document.getElementById('downloadSvgBtn').addEventListener('click', () => {
+      const blob = new Blob([currentSvg], { type: 'image/svg+xml;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `quebec-world-v6-master-qr-${zoneSelect.value.toLowerCase()}.svg`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>
 
