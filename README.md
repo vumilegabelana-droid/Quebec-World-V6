@@ -6600,3 +6600,97 @@ console.log(
     2
   )
 );
+import { createAuditChain, FNV1A_GENESIS_HEX } from '../src/audit-chain.mjs';
+import { DEMO_GUARDRAILS, enforceDemoState } from '../src/demo-guardrails.mjs';
+import {
+  resolvePlayerKey,
+  createProgressEnvelope,
+  mergeProgressEnvelopes,
+  scrubAuditPayload
+} from '../src/player-identity.mjs';
+
+const chain = createAuditChain(FNV1A_GENESIS_HEX);
+if (chain.getHead() !== '811c9dc5') {
+  console.error('GENESIS_MISMATCH:', chain.getHead());
+  process.exit(1);
+}
+
+const guest = resolvePlayerKey({ guestId: 'qr_scan_01' });
+const fbUser = resolvePlayerKey({ oidcIssuer: 'facebook', oidcSubject: 'fb_sub_998877' });
+const emailUser = resolvePlayerKey({ email: 'Tester@Example.org' });
+const passkeyUser = resolvePlayerKey({ passkeyCredentialId: 'pk_cred_abc123' });
+const tvPairUser = resolvePlayerKey({ devicePairCode: 'TV-JOZI-77' });
+
+if (!guest.canonicalId.startsWith('guest:')) {
+  console.error('GUEST_KEY_FAILED:', guest);
+  process.exit(1);
+}
+
+const guestEnv = createProgressEnvelope({
+  canonicalId: guest.canonicalId,
+  provider: 'guest',
+  sceneState: { x: 12.5, z: -4.2, steps: 48, demoCredits: 250 }
+});
+const fbEnv = createProgressEnvelope({
+  canonicalId: fbUser.canonicalId,
+  provider: 'oidc',
+  sceneState: { x: 0, z: 0, steps: 10, demoCredits: 100 }
+});
+
+const merged = mergeProgressEnvelopes(fbEnv, guestEnv);
+if (
+  merged.sceneState.steps !== 48 ||
+  merged.sceneState.demoCredits !== 250 ||
+  merged.operating_demo !== true ||
+  merged.DISABLED_NON_SETTLEMENT !== true
+) {
+  console.error('MERGE_GUARDRAIL_FAILED:', merged);
+  process.exit(1);
+}
+
+const scrubbed = scrubAuditPayload({
+  playerId: fbUser.canonicalId,
+  email: 'should-not-appear@example.org',
+  accessToken: 'secret-token-value',
+  provider: 'oidc'
+});
+if (scrubbed.email || scrubbed.accessToken) {
+  console.error('PII_SCRUB_FAILED:', scrubbed);
+  process.exit(1);
+}
+
+const enforced = enforceDemoState({ operating_demo: false, live_release: true });
+if (enforced.operating_demo !== true || enforced.live_release !== false) {
+  console.error('ENFORCE_DEMO_STATE_FAILED:', enforced);
+  process.exit(1);
+}
+
+const r1 = chain.append('IDENTITY_SMOKE_CHECK', {
+  playerId: fbUser.canonicalId,
+  providersTested: [guest.provider, fbUser.provider, emailUser.provider, passkeyUser.provider, tvPairUser.provider],
+  salinityPpm: DEMO_GUARDRAILS.salinityRefPpm,
+  reserveFloorM3: DEMO_GUARDRAILS.reserveFloorM3
+});
+
+console.log(
+  JSON.stringify(
+    {
+      status: 'PASS',
+      version: DEMO_GUARDRAILS.version,
+      entityId: DEMO_GUARDRAILS.entityId,
+      tiaCaseRef: DEMO_GUARDRAILS.tiaCaseRef,
+      genesis: FNV1A_GENESIS_HEX,
+      latestHash: r1.hash,
+      chainHead: chain.getHead(),
+      sampleCanonicalIds: {
+        guest: guest.canonicalId,
+        oidcFacebook: fbUser.canonicalId,
+        email: emailUser.canonicalId,
+        passkey: passkeyUser.canonicalId,
+        devicePair: tvPairUser.canonicalId
+      }
+    },
+    null,
+    2
+  )
+);
