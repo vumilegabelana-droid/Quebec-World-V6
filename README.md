@@ -1,4 +1,1565 @@
-<!DOCTYPE html>
+<!DOCTYPE html><!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quebec World V6 — Level 10 Master Command Home (K2026244798)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            space: '#060b16',
+            panel: '#0f172a',
+            panelAlt: '#1e293b',
+            skyAccent: '#38bdf8',
+            emeraldAccent: '#10b981',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #060b16;
+      color: #f8fafc;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+    }
+    .font-mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.7);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.28);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(56, 189, 248, 0.55);
+    }
+    .cmd-grid-bg {
+      background-image:
+        radial-gradient(circle at 12% 8%, rgba(56, 189, 248, 0.12), transparent 36%),
+        radial-gradient(circle at 88% 12%, rgba(16, 185, 129, 0.10), transparent 34%),
+        linear-gradient(to right, rgba(30, 41, 59, 0.30) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(30, 41, 59, 0.30) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 42px 42px, 42px 42px;
+    }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.84); }
+    }
+    .pulse-dot {
+      animation: pulseDot 2s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="cmd-grid-bg min-h-screen text-slate-100 antialiased selection:bg-sky-400/30 selection:text-sky-200">
+  <div id="app" class="min-h-screen flex flex-col">
+
+    <!-- ===================================================================== -->
+    <!-- 1. TOP EXECUTIVE HEADER & LEVEL 10 TELEMETRY BAR                      -->
+    <!-- ===================================================================== -->
+    <header class="sticky top-0 z-30 border-b border-slate-800/90 bg-[#060b16]/92 backdrop-blur-xl">
+      <div class="max-w-[1640px] mx-auto px-3 sm:px-6 py-3 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+        <!-- Brand & Level 10 Badges -->
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-400/20 via-[#0f172a] to-emerald-400/20 border border-sky-400/40 flex items-center justify-center shadow-[0_0_24px_rgba(56,189,248,0.18)] shrink-0">
+            <svg class="w-5 h-5 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+              <polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2" />
+              <circle cx="12" cy="12" r="3" class="fill-emerald-400 text-emerald-400" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="text-sm sm:text-base font-extrabold tracking-wider text-white uppercase">
+                QUEBEC WORLD V6 — LEVEL 10 MASTER COMMAND HOME
+              </h1>
+              <span class="px-2 py-0.5 rounded-md text-[11px] font-mono font-bold bg-sky-400/15 text-sky-300 border border-sky-400/35">
+                ENTITY K2026244798
+              </span>
+              <span class="px-2 py-0.5 rounded-md text-[11px] font-mono font-bold bg-emerald-400/15 text-emerald-300 border border-emerald-400/35">
+                LEVEL 10 UNLOCKED
+              </span>
+            </div>
+            <p class="text-[11px] sm:text-xs text-slate-400 font-mono">
+              Quebec Bank V6 Asset Registry &bull; Lease Bond Engine &bull; 10-Commodity Economy &bull; NPC Despatch &bull; Project Viewer &bull; Intelligent Inbox
+            </p>
+          </div>
+        </div>
+
+        <!-- Mode Badge, Clock & Utility Controls -->
+        <div class="flex flex-wrap items-center justify-between sm:justify-end gap-2">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold bg-amber-500/10 text-amber-300 border border-amber-400/35">
+            <span class="w-2 h-2 rounded-full bg-amber-400 pulse-dot"></span>
+            DEMO MODE — NON-SETTLEMENT
+          </span>
+
+          <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#0f172a] border border-slate-800 font-mono text-xs">
+            <span class="inline-flex items-center gap-1.5 text-emerald-400">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 pulse-dot"></span>
+              L10 ONLINE
+            </span>
+            <span class="text-slate-600">|</span>
+            <span id="live-clock" class="text-slate-200 font-semibold tabular-nums">--:--:-- SAST</span>
+          </div>
+
+          <button
+            id="export-snapshot-btn"
+            type="button"
+            class="px-3 py-1.5 rounded-xl text-xs font-mono font-semibold bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 transition"
+          >
+            Export JSON
+          </button>
+
+          <button
+            id="reset-state-btn"
+            type="button"
+            class="px-3 py-1.5 rounded-xl text-xs font-mono font-semibold bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 transition"
+          >
+            Reset Demo
+          </button>
+        </div>
+      </div>
+
+      <!-- Status Banner Toast -->
+      <div id="global-banner" class="hidden border-t border-sky-400/30 bg-sky-500/10 px-3 sm:px-6 py-2">
+        <div class="max-w-[1640px] mx-auto flex items-center justify-between gap-3 text-xs font-mono text-sky-200">
+          <span id="global-banner-text"></span>
+          <button id="dismiss-banner-btn" type="button" class="text-sky-300 hover:text-white px-1.5">&times;</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- MAIN COMMAND WORKSPACE -->
+    <main class="flex-1 max-w-[1640px] w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-6">
+
+      <!-- TOP 4 KPI CARDS -->
+      <section aria-label="Level 10 Executive KPIs" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
+        <!-- KPI 1: Registered Bank Assets -->
+        <div class="rounded-2xl bg-[#0f172a]/95 border border-slate-800 hover:border-sky-400/40 p-4 transition shadow-lg">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <span class="text-[11px] font-mono uppercase tracking-wider text-slate-400">Quebec Bank V6 Assets</span>
+            <span id="kpi-asset-count" class="px-2 py-0.5 rounded-md text-[11px] font-mono bg-sky-400/10 text-sky-300 border border-sky-400/25 tabular-nums">
+              0 ASSETS
+            </span>
+          </div>
+          <p id="kpi-asset-qbc" class="text-xl sm:text-2xl font-extrabold text-white font-mono tabular-nums">
+            0.00 QbC
+          </p>
+          <p id="kpi-asset-zar" class="mt-1 text-xs font-mono text-emerald-400 tabular-nums">
+            R 0.00 ZAR Collateralized
+          </p>
+          <p class="mt-1 text-[11px] text-slate-400">
+            Auto-registered buildings with title deed &amp; bank lien under K2026244798.
+          </p>
+        </div>
+
+        <!-- KPI 2: Active Lease Bond Notes -->
+        <div class="rounded-2xl bg-[#0f172a]/95 border border-slate-800 hover:border-emerald-400/40 p-4 transition shadow-lg">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <span class="text-[11px] font-mono uppercase tracking-wider text-slate-400">Active Lease Bond Notes</span>
+            <span id="kpi-bond-count" class="px-2 py-0.5 rounded-md text-[11px] font-mono bg-emerald-400/10 text-emerald-300 border border-emerald-400/25 tabular-nums">
+              0 BONDS
+            </span>
+          </div>
+          <p id="kpi-bond-principal" class="text-xl sm:text-2xl font-extrabold text-emerald-400 font-mono tabular-nums">
+            0.00 QbC
+          </p>
+          <p id="kpi-bond-monthly" class="mt-1 text-xs font-mono text-sky-300 tabular-nums">
+            0.00 QbC / mo Covenant Yield
+          </p>
+          <p class="mt-1 text-[11px] text-slate-400">
+            Issued whenever a player leases a Quebec Bank-registered property.
+          </p>
+        </div>
+
+        <!-- KPI 3: 10-Commodity Economic Index -->
+        <div class="rounded-2xl bg-[#0f172a]/95 border border-slate-800 hover:border-sky-400/40 p-4 transition shadow-lg">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <span class="text-[11px] font-mono uppercase tracking-wider text-slate-400">10-Commodity Econ Index</span>
+            <span id="kpi-econ-delta" class="px-2 py-0.5 rounded-md text-[11px] font-mono bg-emerald-400/10 text-emerald-300 border border-emerald-400/25 tabular-nums">
+              +0.0%
+            </span>
+          </div>
+          <p id="kpi-econ-index" class="text-xl sm:text-2xl font-extrabold text-white font-mono tabular-nums">
+            100.0 PTS
+          </p>
+          <p id="kpi-econ-yield" class="mt-1 text-xs font-mono text-sky-300 tabular-nums">
+            Treasury Contribution: +0.00 QbC/cycle
+          </p>
+          <p class="mt-1 text-[11px] text-slate-400">
+            Weighted across all 10 strategic commodities &amp; mining/orbital nodes.
+          </p>
+        </div>
+
+        <!-- KPI 4: Level 10 World Status -->
+        <div class="rounded-2xl bg-[#0f172a]/95 border border-slate-800 hover:border-emerald-400/40 p-4 transition shadow-lg">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <span class="text-[11px] font-mono uppercase tracking-wider text-slate-400">Level 10 World Status</span>
+            <span id="kpi-unread-badge" class="px-2 py-0.5 rounded-md text-[11px] font-mono bg-sky-400/15 text-sky-300 border border-sky-400/30 tabular-nums">
+              0 UNREAD
+            </span>
+          </div>
+          <p id="kpi-npc-dispatched" class="text-xl sm:text-2xl font-extrabold text-sky-400 font-mono tabular-nums">
+            0 NPCs Active
+          </p>
+          <p id="kpi-projects-summary" class="mt-1 text-xs font-mono text-slate-300 tabular-nums">
+            0 Active Projects
+          </p>
+          <p class="mt-1 text-[11px] text-slate-400">
+            Autonomous Level 10 crew despatch, active R&amp;D builds &amp; Intelligent Inbox.
+          </p>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- 2. AUTOMATIC QUEBEC BANK ASSET REGISTRATION & PLAYER LEASE BOND NOTES -->
+      <!-- =================================================================== -->
+      <section aria-label="Quebec Bank Asset Registration and Player Lease Bond Notes" class="grid grid-cols-1 xl:grid-cols-12 gap-4 sm:gap-5">
+        <!-- Left (6 cols): Construct & Auto-Register Building under Quebec Bank V6 -->
+        <div class="xl:col-span-6 rounded-2xl bg-[#0f172a]/95 border border-slate-800 p-4 sm:p-5 space-y-4 shadow-xl">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+            <div>
+              <h2 class="text-sm sm:text-base font-extrabold uppercase tracking-wider text-white">
+                Construct &amp; Auto-Register Bank Asset
+              </h2>
+              <p class="text-xs text-slate-400 mt-0.5">
+                Every new structure automatically receives a Title Deed, Lien &amp; Asset ID under <span class="text-sky-400 font-mono">Quebec Bank V6</span>.
+              </p>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg text-[10px] font-mono font-semibold bg-sky-400/10 text-sky-300 border border-sky-400/30">
+              AUTO-BANK LIEN
+            </span>
+          </div>
+
+          <form id="build-asset-form" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="sm:col-span-2">
+              <label for="bldg-name" class="block text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1">
+                Building / Structure Name
+              </label>
+              <input
+                id="bldg-name"
+                type="text"
+                required
+                placeholder="e.g., Sovereign Grid Spire Alpha"
+                class="w-full px-3 py-2 rounded-xl bg-[#060b16] border border-slate-700 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-400"
+              />
+            </div>
+
+            <div>
+              <label for="bldg-district" class="block text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1">
+                District / Sector
+              </label>
+              <select
+                id="bldg-district"
+                class="w-full px-3 py-2 rounded-xl bg-[#060b16] border border-slate-700 text-xs sm:text-sm text-white focus:outline-none focus:border-sky-400"
+              >
+                <option value="Jozi CBD">Jozi CBD</option>
+                <option value="Sandton">Sandton</option>
+                <option value="Glendale">Glendale</option>
+                <option value="Durban">Durban</option>
+                <option value="10-Island Archipelago">10-Island Archipelago</option>
+                <option value="Mars Outpost">Mars Outpost</option>
+                <option value="Milky Way Orbital">Milky Way Orbital</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="bldg-type" class="block text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1">
+                Structure Class
+              </label>
+              <select
+                id="bldg-type"
+                class="w-full px-3 py-2 rounded-xl bg-[#060b16] border border-slate-700 text-xs sm:text-sm text-white focus:outline-none focus:border-sky-400"
+              >
+                <option value="Commercial Tower">Commercial Tower</option>
+                <option value="Smart TV & Media Hub">Smart TV &amp; Media Hub</option>
+                <option value="Commodity Refinery & Vault">Commodity Refinery &amp; Vault</option>
+                <option value="R&D Robotics Bay">R&amp;D Robotics Bay</option>
+                <option value="Transport & TBM Dock">Transport &amp; TBM Dock</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="bldg-qbc" class="block text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1">
+                Valuation (QbC Credits)
+              </label>
+              <input
+                id="bldg-qbc"
+                type="number"
+                min="500"
+                step="100"
+                value="45000"
+                required
+                class="w-full px-3 py-2 rounded-xl bg-[#060b16] border border-slate-700 text-xs sm:text-sm font-mono text-emerald-300 focus:outline-none focus:border-sky-400"
+              />
+            </div>
+
+            <div>
+              <label for="bldg-zar" class="block text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1">
+                Reference Valuation (ZAR Demo)
+              </label>
+              <input
+                id="bldg-zar"
+                type="number"
+                min="1000"
+                step="1000"
+                value="828000"
+                required
+                class="w-full px-3 py-2 rounded-xl bg-[#060b16] border border-slate-700 text-xs sm:text-sm font-mono text-sky-300 focus:outline-none focus:border-sky-400"
+              />
+            </div>
+
+            <div class="sm:col-span-2 pt-1">
+              <button
+                type="submit"
+                class="w-full py-2.5 px-4 rounded-xl text-xs sm:text-sm font-mono font-bold bg-sky-400 hover:bg-sky-300 text-slate-950 transition shadow-[0_0_20px_rgba(56,189,248,0.25)]"
+              >
+                + Construct &amp; Auto-Register Under Quebec Bank V6
+              </button>
+            </div>
+          </form>
+
+          <!-- Registered Quebec Bank Assets Table -->
+          <div class="space-y-2 pt-1">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-mono uppercase tracking-wider text-slate-400">
+                Registered Quebec Bank Asset Ledger
+              </span>
+              <span id="asset-ledger-count" class="text-[11px] font-mono text-sky-300">0 entries</span>
+            </div>
+            <div class="max-h-56 overflow-y-auto rounded-xl border border-slate-800 bg-[#060b16]/90">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead class="sticky top-0 bg-[#0f172a] text-[10px] font-mono uppercase text-slate-400 border-b border-slate-800">
+                  <tr>
+                    <th class="py-2 px-3">Asset / ID</th>
+                    <th class="py-2 px-2">Sector</th>
+                    <th class="py-2 px-2 text-right">QbC / ZAR</th>
+                    <th class="py-2 px-3 text-right">Lease Status</th>
+                  </tr>
+                </thead>
+                <tbody id="bank-assets-tbody" class="divide-y divide-slate-800/70"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right (6 cols): Player Lease & Bond Note Generator + Active Bond Notes -->
+        <div class="xl:col-span-6 rounded-2xl bg-[#0f172a]/95 border border-slate-800 p-4 sm:p-5 space-y-4 shadow-xl">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+            <div>
+              <h2 class="text-sm sm:text-base font-extrabold uppercase tracking-wider text-white">
+                Player Lease &amp; Bond Note Issuance
+              </h2>
+              <p class="text-xs text-slate-400 mt-0.5">
+                Every player lease on a registered building issues a formal <span class="text-emerald-400 font-mono">Quebec Bank Bond Note</span> &amp; alerts the Inbox.
+              </p>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg text-[10px] font-mono font-semibold bg-emerald-400/10 text-emerald-300 border border-emerald-400/30">
+              BOND NOTE ENGINE
+            </span>
+          </div>
+
+          <form id="lease-bond-form" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="sm:col-span-2">
+              <label for="bond-asset-select" class="block text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1">
+                Select Quebec Bank Registered Building
+              </label>
+              <select
+                id="bond-asset-select"
+                class="w-full px-3 py-2 rounded-xl bg-[#060b16] border border-slate-700 text-xs sm:text-sm font-mono text-white focus:outline-none focus:border-emerald-400"
+              ></select>
+            </div>
+
+            <div>
+              <label for="bond-player-handle" class="block text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1">
+                Player / Lessee Handle
+              </label>
+              <input
+                id="bond-player-handle"
+                type="text"
+                required
+                placeholder="e.g., @Commander_Naledi"
+                class="w-full px-3 py-2 rounded-xl bg-[#060b16] border border-slate-700 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400"
+              />
+            </div>
+
+            <div>
+              <label for="bond-term-months" class="block text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1">
+                Lease Term (Months)
+              </label>
+              <input
+                id="bond-term-months"
+                type="number"
+                min="1"
+                max="120"
+                value="24"
+                required
+                class="w-full px-3 py-2 rounded-xl bg-[#060b16] border border-slate-700 text-xs sm:text-sm font-mono text-white focus:outline-none focus:border-emerald-400"
+              />
+            </div>
+
+            <div>
+              <label for="bond-monthly-qbc" class="block text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1">
+                Monthly Lease Covenant (QbC)
+              </label>
+              <input
+                id="bond-monthly-qbc"
+                type="number"
+                min="50"
+                step="50"
+                value="2400"
+                required
+                class="w-full px-3 py-2 rounded-xl bg-[#060b16] border border-slate-700 text-xs sm:text-sm font-mono text-emerald-300 focus:outline-none focus:border-emerald-400"
+              />
+            </div>
+
+            <div>
+              <label for="bond-yield-pct" class="block text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1">
+                Bond Coupon / Yield (%)
+              </label>
+              <input
+                id="bond-yield-pct"
+                type="number"
+                min="0.5"
+                max="35"
+                step="0.5"
+                value="6.5"
+                required
+                class="w-full px-3 py-2 rounded-xl bg-[#060b16] border border-slate-700 text-xs sm:text-sm font-mono text-sky-300 focus:outline-none focus:border-emerald-400"
+              />
+            </div>
+
+            <div class="sm:col-span-2 pt-1">
+              <button
+                type="submit"
+                class="w-full py-2.5 px-4 rounded-xl text-xs sm:text-sm font-mono font-bold bg-emerald-400 hover:bg-emerald-300 text-slate-950 transition shadow-[0_0_20px_rgba(16,185,129,0.25)]"
+              >
+                Issue Player Lease Bond Note
+              </button>
+            </div>
+          </form>
+
+          <!-- Issued Bond Notes List -->
+          <div class="space-y-2 pt-1">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-mono uppercase tracking-wider text-slate-400">
+                Issued Quebec Bank Bond Notes
+              </span>
+              <span id="bond-ledger-count" class="text-[11px] font-mono text-emerald-300">0 notes</span>
+            </div>
+            <div id="bond-notes-list" class="max-h-56 overflow-y-auto space-y-2 pr-1"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- 3. 10 COMMODITIES DISPLAY & ECONOMIC PERFORMANCE                    -->
+      <!-- =================================================================== -->
+      <section aria-label="10 Commodities and Economic Performance" class="rounded-2xl bg-[#0f172a]/95 border border-slate-800 p-4 sm:p-5 space-y-4 shadow-xl">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 border-b border-slate-800 pb-3.5">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h2 class="text-sm sm:text-base font-extrabold uppercase tracking-wider text-white">
+                10 Strategic Commodities &amp; Economy Performance
+              </h2>
+              <span class="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-sky-400/10 text-sky-300 border border-sky-400/30">
+                10 ACTIVE COMMODITIES
+              </span>
+            </div>
+            <p class="text-xs text-slate-400 mt-0.5">
+              Live price, 24h shift, output index, and direct contribution toward Quebec World V6 GDP &amp; Quebec Bank V6 treasury yield.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#060b16] border border-slate-800 text-xs font-mono">
+              <label for="demand-multiplier" class="text-slate-400">Demand:</label>
+              <input
+                id="demand-multiplier"
+                type="range"
+                min="0.7"
+                max="1.5"
+                step="0.05"
+                value="1.05"
+                class="w-20 accent-sky-400 cursor-pointer"
+              />
+              <span id="demand-multiplier-val" class="text-sky-300 font-bold tabular-nums">1.05x</span>
+            </div>
+
+            <button
+              id="sim-market-tick-btn"
+              type="button"
+              class="px-3.5 py-2 rounded-xl text-xs font-mono font-bold bg-sky-400/15 hover:bg-sky-400/25 text-sky-300 border border-sky-400/40 transition"
+            >
+              Simulate Market Tick
+            </button>
+          </div>
+        </div>
+
+        <!-- 10 Commodity Cards Grid -->
+        <div id="commodities-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3"></div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- 4. LEVEL 10 DESPATCH BUTTON, PROJECT VIEWER & INTELLIGENT INBOX     -->
+      <!-- =================================================================== -->
+      <section aria-label="Level 10 Despatch, Project Viewer, and Intelligent Inbox" class="space-y-4">
+        <!-- Prominent Level 10 Despatch Command Bar -->
+        <div class="rounded-2xl bg-gradient-to-r from-[#0f172a] via-[#13213b] to-[#0f172a] border border-sky-400/35 p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 shadow-xl">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-emerald-400/15 text-emerald-300 border border-emerald-400/35">
+                LEVEL 10 AUTONOMOUS COMMAND
+              </span>
+              <span id="despatch-receipt-badge" class="text-xs font-mono text-sky-300">
+                Last Despatch: Initialized
+              </span>
+            </div>
+            <h2 class="text-base sm:text-lg font-extrabold text-white">
+              Level 10 NPC Despatch, Project Viewer &amp; Intelligent Inbox
+            </h2>
+            <p class="text-xs text-slate-300">
+              Despatch autonomous NPC crews across districts, R&amp;D labs, and commodity corridors while routing real-time intelligence into the Level 10 Inbox.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+            <select
+              id="despatch-target-select"
+              aria-label="Select Level 10 Despatch Target"
+              class="px-3 py-2.5 rounded-xl bg-[#060b16] border border-slate-700 text-xs font-mono text-white focus:outline-none focus:border-sky-400"
+            >
+              <option value="All Level 10 Sectors (Jozi, Islands, Mars)">All Sectors (Jozi + Islands + Mars)</option>
+              <option value="OceanSort AI-01 & RiverGuard AI">OceanSort AI-01 &amp; RiverGuard AI</option>
+              <option value="Microgrid Battery 29 & RD11-RD19">Microgrid Battery 29 &amp; RD11-RD19</option>
+              <option value="Quebec Bank Asset & Bond Security">Quebec Bank Asset &amp; Bond Security</option>
+            </select>
+
+            <button
+              id="level10-despatch-btn"
+              type="button"
+              class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-mono font-extrabold bg-emerald-400 hover:bg-emerald-300 text-slate-950 transition shadow-[0_0_24px_rgba(16,185,129,0.35)]"
+            >
+              &#9889; LEVEL 10 DESPATCH
+            </button>
+          </div>
+        </div>
+
+        <!-- 3-Column Level 10 Operational Grid: Despatch Log, Project Viewer, Intelligent Inbox -->
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 sm:gap-5">
+
+          <!-- Column A (3 cols): NPC Despatch Log -->
+          <div class="xl:col-span-3 rounded-2xl bg-[#0f172a]/95 border border-slate-800 p-4 flex flex-col justify-between gap-3 shadow-xl">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+                <h3 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-white">
+                  NPC Despatch Log
+                </h3>
+                <span id="despatch-count-badge" class="px-2 py-0.5 rounded text-[10px] font-mono bg-sky-400/10 text-sky-300 border border-sky-400/25">
+                  0 RUNS
+                </span>
+              </div>
+              <div id="despatch-log-list" class="space-y-2 max-h-[420px] overflow-y-auto pr-1"></div>
+            </div>
+          </div>
+
+          <!-- Column B (4 cols): Project Viewer -->
+          <div class="xl:col-span-4 rounded-2xl bg-[#0f172a]/95 border border-slate-800 p-4 flex flex-col gap-3 shadow-xl">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+              <div>
+                <h3 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-white">
+                  Project Viewer (L10)
+                </h3>
+                <p class="text-[11px] text-slate-400">R&amp;D, Sky Tech, Microgrids &amp; Active Builds</p>
+              </div>
+              <button
+                id="add-quick-project-btn"
+                type="button"
+                class="px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-sky-400/15 hover:bg-sky-400/25 text-sky-300 border border-sky-400/35 transition"
+              >
+                + New Project
+              </button>
+            </div>
+            <div id="projects-viewer-list" class="space-y-2.5 max-h-[420px] overflow-y-auto pr-1"></div>
+          </div>
+
+          <!-- Column C (5 cols): Intelligent Inbox -->
+          <div class="xl:col-span-5 rounded-2xl bg-[#0f172a]/95 border border-slate-800 p-4 flex flex-col gap-3 shadow-xl">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
+              <div>
+                <h3 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-white">
+                  Intelligent Inbox — Level 10
+                </h3>
+                <p class="text-[11px] text-slate-400">Auto-triaged alerts across Bank Assets, Bonds, Commodities, Despatch &amp; Projects</p>
+              </div>
+              <button
+                id="mark-all-read-btn"
+                type="button"
+                class="px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition"
+              >
+                Mark All Read
+              </button>
+            </div>
+
+            <!-- Inbox Category Tabs -->
+            <div id="inbox-filter-tabs" class="flex items-center gap-1.5 overflow-x-auto pb-1">
+              <button type="button" data-inbox-cat="all" class="inbox-tab px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-sky-400 text-slate-950 shrink-0 transition">
+                All
+              </button>
+              <button type="button" data-inbox-cat="bank" class="inbox-tab px-2.5 py-1 rounded-lg text-[11px] font-mono bg-[#060b16] hover:bg-slate-800 text-slate-300 border border-slate-800 shrink-0 transition">
+                Bank &amp; Bonds
+              </button>
+              <button type="button" data-inbox-cat="commodities" class="inbox-tab px-2.5 py-1 rounded-lg text-[11px] font-mono bg-[#060b16] hover:bg-slate-800 text-slate-300 border border-slate-800 shrink-0 transition">
+                Commodities
+              </button>
+              <button type="button" data-inbox-cat="despatch" class="inbox-tab px-2.5 py-1 rounded-lg text-[11px] font-mono bg-[#060b16] hover:bg-slate-800 text-slate-300 border border-slate-800 shrink-0 transition">
+                Despatch
+              </button>
+              <button type="button" data-inbox-cat="projects" class="inbox-tab px-2.5 py-1 rounded-lg text-[11px] font-mono bg-[#060b16] hover:bg-slate-800 text-slate-300 border border-slate-800 shrink-0 transition">
+                Projects
+              </button>
+            </div>
+
+            <div id="inbox-list" class="space-y-2 max-h-[370px] overflow-y-auto pr-1"></div>
+          </div>
+
+        </div>
+      </section>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="border-t border-slate-800/90 bg-[#060b16]/95 mt-6">
+      <div class="max-w-[1640px] mx-auto px-3 sm:px-6 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400 font-mono">
+        <div>
+          QUEBEC WORLD V6 &bull; LEVEL 10 &bull; ENTITY <span class="text-slate-200">K2026244798</span> &bull; <span class="text-amber-300">DEMO MODE — NON-SETTLEMENT</span>
+        </div>
+        <div>
+          Gateway <span class="text-sky-400">127.0.0.1:8787</span> &bull; Auto-Saved Locally
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- SNAPSHOT EXPORT MODAL -->
+  <div id="snapshot-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="snapshot-modal-title">
+    <div class="w-full max-w-2xl rounded-2xl bg-[#0f172a] border border-slate-700 p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div>
+          <h3 id="snapshot-modal-title" class="text-sm sm:text-base font-extrabold text-white">
+            Level 10 State Snapshot (JSON)
+          </h3>
+          <p class="text-xs text-slate-400">Copy or inspect Quebec Bank V6 assets, lease bond notes, 10 commodities &amp; inbox state.</p>
+        </div>
+        <button id="close-snapshot-btn" type="button" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-base">&times;</button>
+      </div>
+      <pre id="snapshot-json-pre" class="max-h-80 overflow-auto p-3 rounded-xl bg-[#060b16] border border-slate-800 text-[11px] font-mono text-emerald-300 whitespace-pre-wrap"></pre>
+      <div class="flex items-center justify-between gap-2">
+        <span id="snapshot-copy-status" class="text-xs font-mono text-sky-300"></span>
+        <div class="flex items-center gap-2">
+          <button id="copy-snapshot-btn" type="button" class="px-4 py-2 rounded-xl text-xs font-mono font-bold bg-sky-400 hover:bg-sky-300 text-slate-950 transition">
+            Copy JSON
+          </button>
+          <button id="done-snapshot-btn" type="button" class="px-4 py-2 rounded-xl text-xs font-mono bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'quebec_world_v6_level10_state_v1';
+
+      // =====================================================================
+      // INITIAL SEED DATA (10 COMMODITIES, ASSETS, BONDS, PROJECTS, INBOX)
+      // =====================================================================
+      const INITIAL_COMMODITIES = [
+        { id: 'gold', name: 'Gold', symbol: 'XAU-Q', priceQbc: 1920, delta24h: 2.4, outputIdx: 88, weight: 0.14 },
+        { id: 'platinum', name: 'Platinum', symbol: 'XPT-Q', priceQbc: 1140, delta24h: 1.8, outputIdx: 84, weight: 0.12 },
+        { id: 'lithium', name: 'Lithium', symbol: 'LI-Q', priceQbc: 860, delta24h: 4.1, outputIdx: 91, weight: 0.11 },
+        { id: 'cobalt', name: 'Cobalt', symbol: 'CO-Q', priceQbc: 690, delta24h: -0.9, outputIdx: 79, weight: 0.09 },
+        { id: 'rare-earths', name: 'Rare Earths', symbol: 'REE-Q', priceQbc: 1480, delta24h: 3.3, outputIdx: 86, weight: 0.11 },
+        { id: 'green-hydrogen', name: 'Green Hydrogen', symbol: 'GH2-Q', priceQbc: 540, delta24h: 5.2, outputIdx: 94, weight: 0.10 },
+        { id: 'copper', name: 'Copper', symbol: 'CU-Q', priceQbc: 780, delta24h: 1.5, outputIdx: 89, weight: 0.10 },
+        { id: 'titanium', name: 'Titanium', symbol: 'TI-Q', priceQbc: 930, delta24h: 2.1, outputIdx: 82, weight: 0.08 },
+        { id: 'uranium', name: 'Uranium', symbol: 'U3O8-Q', priceQbc: 1350, delta24h: 1.2, outputIdx: 85, weight: 0.08 },
+        { id: 'carbon-credits', name: 'Carbon Credits', symbol: 'CRB-Q', priceQbc: 420, delta24h: 6.0, outputIdx: 92, weight: 0.07 },
+      ];
+
+      function createDefaultState() {
+        return {
+          demandMultiplier: 1.05,
+          npcsDispatchedTotal: 420,
+          bankAssets: [
+            {
+              assetId: 'QBK-AST-1001',
+              name: 'Jozi Nexus Tower I',
+              district: 'Jozi CBD',
+              type: 'Commercial Tower',
+              valuationQbc: 120000,
+              valuationZar: 2208000,
+              lienStatus: 'REGISTERED LIEN (QBK-V6)',
+              leasedTo: null,
+            },
+            {
+              assetId: 'QBK-AST-1002',
+              name: 'Sandton Stereo & Broadcast Hub',
+              district: 'Sandton',
+              type: 'Smart TV & Media Hub',
+              valuationQbc: 95000,
+              valuationZar: 1748000,
+              lienStatus: 'REGISTERED LIEN (QBK-V6)',
+              leasedTo: '@Vumi_Lead',
+            },
+            {
+              assetId: 'QBK-AST-1003',
+              name: '10-Island Marine Vault Alpha',
+              district: '10-Island Archipelago',
+              type: 'Commodity Refinery & Vault',
+              valuationQbc: 145000,
+              valuationZar: 2668000,
+              lienStatus: 'REGISTERED LIEN (QBK-V6)',
+              leasedTo: null,
+            },
+          ],
+          bondNotes: [
+            {
+              bondId: 'QBK-BND-9001',
+              assetId: 'QBK-AST-1002',
+              assetName: 'Sandton Stereo & Broadcast Hub',
+              lessee: '@Vumi_Lead',
+              termMonths: 24,
+              monthlyQbc: 3200,
+              principalQbc: 76800,
+              yieldPct: 6.5,
+              issuedAt: 'Level 10 Genesis',
+            },
+          ],
+          commodities: INITIAL_COMMODITIES.map((c) => ({ ...c })),
+          despatchLogs: [
+            {
+              id: 'DSP-501',
+              target: 'All Level 10 Sectors (Jozi, Islands, Mars)',
+              crewSize: 140,
+              sectorCode: 'L10-GRID',
+              timestamp: 'Level 10 Boot',
+              note: 'Patrol, TBM corridor check & bank vault perimeter sweep active.',
+            },
+            {
+              id: 'DSP-502',
+              target: 'OceanSort AI-01 & RiverGuard AI',
+              crewSize: 120,
+              sectorCode: 'AQUA-AI',
+              timestamp: 'Level 10 Boot',
+              note: 'Coastal & river sensor nodes synced across Durban & 10-Island zones.',
+            },
+            {
+              id: 'DSP-503',
+              target: 'Microgrid Battery 29 & RD11-RD19',
+              crewSize: 160,
+              sectorCode: 'RND-29',
+              timestamp: 'Level 10 Boot',
+              note: 'Battery 29 load balancing & RD11-RD19 robotics calibration running.',
+            },
+          ],
+          projects: [
+            {
+              id: 'PRJ-01',
+              code: 'QW-V6-RD11..19',
+              title: 'R&D Robotics & Sky Tech Wing',
+              sector: 'Sandton / Sky Corridor',
+              stage: 'Phase 4 — Field Calibration',
+              progress: 82,
+              crew: 95,
+            },
+            {
+              id: 'PRJ-02',
+              code: 'OCN-AI-01',
+              title: 'OceanSort AI-01 Marine Array',
+              sector: 'Durban & 10-Island Archipelago',
+              stage: 'Live Telemetry Trial',
+              progress: 74,
+              crew: 70,
+            },
+            {
+              id: 'PRJ-03',
+              code: 'RVR-GRD-AI',
+              title: 'RiverGuard AI Basin Sentinel',
+              sector: 'Glendale & Jozi Basin',
+              stage: 'Autonomous Patrol',
+              progress: 68,
+              crew: 55,
+            },
+            {
+              id: 'PRJ-04',
+              code: 'MGRD-BAT-29',
+              title: 'Microgrid Battery 29 Storage Node',
+              sector: 'Jozi CBD & Mars Outpost',
+              stage: 'Load Stress Test',
+              progress: 91,
+              crew: 80,
+            },
+          ],
+          inbox: [
+            {
+              id: 'INB-101',
+              category: 'bank',
+              priority: 'HIGH',
+              unread: true,
+              title: 'Bond Note QBK-BND-9001 Active Under Quebec Bank V6',
+              summary: 'AI Triage: @Vumi_Lead holds a 24-month lease covenant on Sandton Stereo & Broadcast Hub (3,200 QbC/mo @ 6.5% yield).',
+              time: 'Just now',
+            },
+            {
+              id: 'INB-102',
+              category: 'commodities',
+              priority: 'MEDIUM',
+              unread: true,
+              title: '10-Commodity Index Nominal at Level 10',
+              summary: 'AI Triage: Green Hydrogen & Carbon Credits lead output velocity; simulate a market tick to test economic lift.',
+              time: '1m ago',
+            },
+            {
+              id: 'INB-103',
+              category: 'projects',
+              priority: 'MEDIUM',
+              unread: false,
+              title: 'Microgrid Battery 29 Reached 91% Readiness',
+              summary: 'AI Triage: Storage stability exceeds Level 10 threshold; ready for next stage advance in Project Viewer.',
+              time: '3m ago',
+            },
+          ],
+        };
+      }
+
+      let state = loadState();
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return createDefaultState();
+          const parsed = JSON.parse(raw);
+          const def = createDefaultState();
+          return {
+            ...def,
+            ...parsed,
+            bankAssets: Array.isArray(parsed.bankAssets) ? parsed.bankAssets : def.bankAssets,
+            bondNotes: Array.isArray(parsed.bondNotes) ? parsed.bondNotes : def.bondNotes,
+            commodities: Array.isArray(parsed.commodities) && parsed.commodities.length === 10 ? parsed.commodities : def.commodities,
+            despatchLogs: Array.isArray(parsed.despatchLogs) ? parsed.despatchLogs : def.despatchLogs,
+            projects: Array.isArray(parsed.projects) ? parsed.projects : def.projects,
+            inbox: Array.isArray(parsed.inbox) ? parsed.inbox : def.inbox,
+          };
+        } catch (_e) {
+          return createDefaultState();
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (_e) {
+          // Ignore storage quota issues
+        }
+      }
+
+      function formatTimeSAST() {
+        try {
+          return new Date().toLocaleTimeString('en-ZA', {
+            timeZone: 'Africa/Johannesburg',
+            hour12: false,
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+          }) + ' SAST';
+        } catch (_e) {
+          return new Date().toTimeString().slice(0, 8) + ' SAST';
+        }
+      }
+
+      function showBanner(msg) {
+        const banner = document.getElementById('global-banner');
+        const textEl = document.getElementById('global-banner-text');
+        if (!banner || !textEl) return;
+        textEl.textContent = msg;
+        banner.classList.remove('hidden');
+      }
+
+      function pushInboxAlert(category, priority, title, summary) {
+        state.inbox.unshift({
+          id: 'INB-' + Math.floor(1000 + Math.random() * 9000),
+          category,
+          priority,
+          unread: true,
+          title,
+          summary,
+          time: formatTimeSAST(),
+        });
+        if (state.inbox.length > 40) {
+          state.inbox = state.inbox.slice(0, 40);
+        }
+      }
+
+      function computeEconomyMetrics() {
+        const mult = Number(state.demandMultiplier) || 1;
+        let weightedScore = 0;
+        let totalYieldQbc = 0;
+        let avgDelta = 0;
+
+        state.commodities.forEach((c) => {
+          const effectivePrice = c.priceQbc * mult;
+          const perfFactor = (effectivePrice / 1000) * (c.outputIdx / 85) * (1 + c.delta24h / 100);
+          weightedScore += perfFactor * c.weight * 100;
+          totalYieldQbc += effectivePrice * (c.outputIdx / 100) * c.weight * 4.5;
+          avgDelta += c.delta24h * c.weight;
+        });
+
+        const indexPoints = Math.max(40, weightedScore);
+        const netDeltaPct = avgDelta * mult;
+
+        return {
+          indexPoints,
+          netDeltaPct,
+          totalYieldQbc,
+        };
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // =====================================================================
+      // RENDER FUNCTIONS
+      // =====================================================================
+      function renderAll() {
+        renderKPIs();
+        renderBankAssets();
+        renderBondSelectAndNotes();
+        renderCommodities();
+        renderDespatchLog();
+        renderProjects();
+        renderInbox();
+        saveState();
+      }
+
+      function renderKPIs() {
+        const totalAssetQbc = state.bankAssets.reduce((sum, a) => sum + Number(a.valuationQbc || 0), 0);
+        const totalAssetZar = state.bankAssets.reduce((sum, a) => sum + Number(a.valuationZar || 0), 0);
+
+        const totalBondPrincipal = state.bondNotes.reduce((sum, b) => sum + Number(b.principalQbc || 0), 0);
+        const totalBondMonthly = state.bondNotes.reduce((sum, b) => sum + Number(b.monthlyQbc || 0), 0);
+
+        const econ = computeEconomyMetrics();
+        const unreadCount = state.inbox.filter((m) => m.unread).length;
+        const activeProjCount = state.projects.filter((p) => p.progress < 100).length;
+
+        document.getElementById('kpi-asset-count').textContent = `${state.bankAssets.length} ASSETS`;
+        document.getElementById('kpi-asset-qbc').textContent = `${totalAssetQbc.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} QbC`;
+        document.getElementById('kpi-asset-zar').textContent = `R ${totalAssetZar.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ZAR Collateralized`;
+
+        document.getElementById('kpi-bond-count').textContent = `${state.bondNotes.length} BONDS`;
+        document.getElementById('kpi-bond-principal').textContent = `${totalBondPrincipal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} QbC`;
+        document.getElementById('kpi-bond-monthly').textContent = `${totalBondMonthly.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} QbC / mo Covenant Yield`;
+
+        document.getElementById('kpi-econ-index').textContent = `${econ.indexPoints.toFixed(1)} PTS`;
+        const deltaSign = econ.netDeltaPct >= 0 ? '+' : '';
+        const deltaEl = document.getElementById('kpi-econ-delta');
+        deltaEl.textContent = `${deltaSign}${econ.netDeltaPct.toFixed(2)}%`;
+        deltaEl.className = econ.netDeltaPct >= 0
+          ? 'px-2 py-0.5 rounded-md text-[11px] font-mono bg-emerald-400/10 text-emerald-300 border border-emerald-400/25 tabular-nums'
+          : 'px-2 py-0.5 rounded-md text-[11px] font-mono bg-rose-500/10 text-rose-300 border border-rose-500/25 tabular-nums';
+        document.getElementById('kpi-econ-yield').textContent = `Treasury Contribution: +${econ.totalYieldQbc.toFixed(2)} QbC/cycle`;
+
+        document.getElementById('kpi-npc-dispatched').textContent = `${state.npcsDispatchedTotal.toLocaleString()} NPCs Active`;
+        document.getElementById('kpi-projects-summary').textContent = `${activeProjCount} Active / ${state.projects.length} Total Projects`;
+        document.getElementById('kpi-unread-badge').textContent = `${unreadCount} UNREAD`;
+      }
+
+      function renderBankAssets() {
+        const tbody = document.getElementById('bank-assets-tbody');
+        const countEl = document.getElementById('asset-ledger-count');
+        if (!tbody) return;
+        if (countEl) countEl.textContent = `${state.bankAssets.length} registered`;
+
+        tbody.innerHTML = state.bankAssets
+          .map((asset) => {
+            const leaseBadge = asset.leasedTo
+              ? `<span class="px-2 py-0.5 rounded text-[10px] font-mono bg-emerald-400/15 text-emerald-300 border border-emerald-400/30">LEASED: ${escapeHtml(asset.leasedTo)}</span>`
+              : `<span class="px-2 py-0.5 rounded text-[10px] font-mono bg-sky-400/10 text-sky-300 border border-sky-400/25">AVAILABLE</span>`;
+
+            return `
+              <tr class="hover:bg-slate-800/40 transition">
+                <td class="py-2.5 px-3">
+                  <div class="font-bold text-white">${escapeHtml(asset.name)}</div>
+                  <div class="text-[10px] font-mono text-sky-400">${escapeHtml(asset.assetId)} &bull; ${escapeHtml(asset.type)}</div>
+                </td>
+                <td class="py-2.5 px-2 text-xs text-slate-300 font-mono">${escapeHtml(asset.district)}</td>
+                <td class="py-2.5 px-2 text-right font-mono">
+                  <div class="text-emerald-400 font-semibold">${Number(asset.valuationQbc).toLocaleString()} QbC</div>
+                  <div class="text-[10px] text-slate-400">R ${Number(asset.valuationZar).toLocaleString()}</div>
+                </td>
+                <td class="py-2.5 px-3 text-right">${leaseBadge}</td>
+              </tr>
+            `;
+          })
+          .join('');
+      }
+
+      function renderBondSelectAndNotes() {
+        const selectEl = document.getElementById('bond-asset-select');
+        const listEl = document.getElementById('bond-notes-list');
+        const countEl = document.getElementById('bond-ledger-count');
+
+        if (selectEl) {
+          const prevVal = selectEl.value;
+          selectEl.innerHTML = state.bankAssets
+            .map(
+              (a) =>
+                `<option value="${escapeHtml(a.assetId)}">${escapeHtml(a.assetId)} — ${escapeHtml(a.name)} (${escapeHtml(a.district)})</option>`
+            )
+            .join('');
+          if (prevVal && state.bankAssets.some((a) => a.assetId === prevVal)) {
+            selectEl.value = prevVal;
+          }
+        }
+
+        if (countEl) countEl.textContent = `${state.bondNotes.length} notes`;
+
+        if (listEl) {
+          if (state.bondNotes.length === 0) {
+            listEl.innerHTML = `<div class="p-4 rounded-xl bg-[#060b16] border border-slate-800 text-xs font-mono text-slate-400 text-center">No lease bond notes issued yet.</div>`;
+            return;
+          }
+
+          listEl.innerHTML = state.bondNotes
+            .map(
+              (b) => `
+              <div class="p-3 rounded-xl bg-[#060b16] border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div class="space-y-0.5">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-xs font-mono font-bold text-emerald-400">${escapeHtml(b.bondId)}</span>
+                    <span class="text-xs font-bold text-white">${escapeHtml(b.lessee)}</span>
+                    <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">${escapeHtml(String(b.termMonths))}m @ ${escapeHtml(String(b.yieldPct))}%</span>
+                  </div>
+                  <div class="text-[11px] text-slate-400">
+                    Asset: <span class="text-slate-200 font-mono">${escapeHtml(b.assetName)}</span> (${escapeHtml(b.assetId)})
+                  </div>
+                </div>
+                <div class="text-left sm:text-right font-mono shrink-0">
+                  <div class="text-xs font-bold text-sky-300">${Number(b.principalQbc).toLocaleString()} QbC Bond</div>
+                  <div class="text-[10px] text-emerald-400">${Number(b.monthlyQbc).toLocaleString()} QbC / mo</div>
+                </div>
+              </div>
+            `
+            )
+            .join('');
+        }
+      }
+
+      function renderCommodities() {
+        const gridEl = document.getElementById('commodities-grid');
+        const multValEl = document.getElementById('demand-multiplier-val');
+        const mult = Number(state.demandMultiplier) || 1;
+        if (multValEl) multValEl.textContent = `${mult.toFixed(2)}x`;
+        if (!gridEl) return;
+
+        gridEl.innerHTML = state.commodities
+          .map((c) => {
+            const adjPrice = c.priceQbc * mult;
+            const econImpactPct = (c.weight * 100 * (c.outputIdx / 100) * mult).toFixed(1);
+            const yieldContrib = (adjPrice * (c.outputIdx / 100) * c.weight * 4.5).toFixed(1);
+            const isPos = c.delta24h >= 0;
+            const deltaText = `${isPos ? '+' : ''}${c.delta24h.toFixed(1)}%`;
+            const deltaClass = isPos ? 'text-emerald-400 bg-emerald-400/10 border-emerald-400/25' : 'text-rose-400 bg-rose-500/10 border-rose-500/25';
+            const barWidth = Math.max(12, Math.min(100, Math.round(c.outputIdx * mult * 0.85)));
+
+            return `
+              <div class="rounded-xl bg-[#060b16]/95 border border-slate-800 hover:border-sky-400/40 p-3.5 flex flex-col justify-between gap-2.5 transition">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <div class="text-xs font-extrabold text-white">${escapeHtml(c.name)}</div>
+                    <div class="text-[10px] font-mono text-slate-400">${escapeHtml(c.symbol)} &bull; Wt ${Math.round(c.weight * 100)}%</div>
+                  </div>
+                  <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold border ${deltaClass} tabular-nums">
+                    ${deltaText}
+                  </span>
+                </div>
+
+                <div>
+                  <div class="text-sm font-mono font-extrabold text-sky-300 tabular-nums">
+                    ${adjPrice.toFixed(0)} QbC
+                  </div>
+                  <div class="text-[10px] font-mono text-emerald-400 tabular-nums">
+                    Econ Impact: ${econImpactPct} pts &bull; +${yieldContrib} QbC
+                  </div>
+                </div>
+
+                <div class="space-y-1">
+                  <div class="flex items-center justify-between text-[10px] font-mono text-slate-400">
+                    <span>Output Index</span>
+                    <span class="text-slate-200 tabular-nums">${c.outputIdx}/100</span>
+                  </div>
+                  <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                    <div class="h-full rounded-full ${isPos ? 'bg-emerald-400' : 'bg-sky-400'}" style="width: ${barWidth}%"></div>
+                  </div>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      function renderDespatchLog() {
+        const listEl = document.getElementById('despatch-log-list');
+        const countBadge = document.getElementById('despatch-count-badge');
+        if (countBadge) countBadge.textContent = `${state.despatchLogs.length} RUNS`;
+        if (!listEl) return;
+
+        listEl.innerHTML = state.despatchLogs
+          .map(
+            (d) => `
+            <div class="p-3 rounded-xl bg-[#060b16] border border-slate-800 space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-mono font-bold text-emerald-400">${escapeHtml(d.id)}</span>
+                <span class="text-[10px] font-mono text-slate-400">${escapeHtml(d.timestamp)}</span>
+              </div>
+              <div class="text-xs font-bold text-white">${escapeHtml(d.target)}</div>
+              <div class="text-[11px] font-mono text-sky-300">+${escapeHtml(String(d.crewSize))} NPC Crew &bull; ${escapeHtml(d.sectorCode)}</div>
+              <p class="text-[11px] text-slate-400 leading-snug">${escapeHtml(d.note)}</p>
+            </div>
+          `
+          )
+          .join('');
+      }
+
+      function renderProjects() {
+        const listEl = document.getElementById('projects-viewer-list');
+        if (!listEl) return;
+
+        listEl.innerHTML = state.projects
+          .map((p, idx) => {
+            const pct = Math.min(100, Number(p.progress || 0));
+            const isComplete = pct >= 100;
+            return `
+              <div class="p-3 rounded-xl bg-[#060b16] border border-slate-800 space-y-2">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <div class="text-[10px] font-mono text-sky-400">${escapeHtml(p.code)} &bull; ${escapeHtml(p.sector)}</div>
+                    <div class="text-xs font-bold text-white">${escapeHtml(p.title)}</div>
+                  </div>
+                  <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold ${isComplete ? 'bg-emerald-400/15 text-emerald-300 border border-emerald-400/30' : 'bg-sky-400/10 text-sky-300 border border-sky-400/25'}">
+                    ${pct}%
+                  </span>
+                </div>
+
+                <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                  <div class="h-full rounded-full ${isComplete ? 'bg-emerald-400' : 'bg-sky-400'}" style="width: ${pct}%"></div>
+                </div>
+
+                <div class="flex items-center justify-between gap-2 text-[11px] font-mono text-slate-400">
+                  <span>${escapeHtml(p.stage)} &bull; ${escapeHtml(String(p.crew))} NPCs</span>
+                  <button
+                    type="button"
+                    data-advance-idx="${idx}"
+                    class="advance-proj-btn px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 transition"
+                  >
+                    ${isComplete ? 'Completed' : 'Advance +10%'}
+                  </button>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+
+        listEl.querySelectorAll('.advance-proj-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.getAttribute('data-advance-idx'));
+            const proj = state.projects[idx];
+            if (!proj || proj.progress >= 100) return;
+            proj.progress = Math.min(100, proj.progress + 10);
+            if (proj.progress >= 100) proj.stage = 'Level 10 Commissioning Complete';
+            pushInboxAlert(
+              'projects',
+              proj.progress >= 100 ? 'HIGH' : 'MEDIUM',
+              `Project Progress: ${proj.title} (${proj.progress}%)`,
+              `AI Triage: ${proj.code} in ${proj.sector} is now at ${proj.progress}% (${proj.stage}).`
+            );
+            showBanner(`Advanced ${proj.title} to ${proj.progress}%`);
+            renderAll();
+          });
+        });
+      }
+
+      let activeInboxCategory = 'all';
+
+      function renderInbox() {
+        const listEl = document.getElementById('inbox-list');
+        if (!listEl) return;
+
+        const items = state.inbox.filter(
+          (m) => activeInboxCategory === 'all' || m.category === activeInboxCategory
+        );
+
+        if (items.length === 0) {
+          listEl.innerHTML = `<div class="p-4 rounded-xl bg-[#060b16] border border-slate-800 text-xs font-mono text-slate-400 text-center">No messages in this Intelligent Inbox filter.</div>`;
+          return;
+        }
+
+        listEl.innerHTML = items
+          .map((m) => {
+            const prioStyle =
+              m.priority === 'HIGH'
+                ? 'bg-emerald-400/15 text-emerald-300 border-emerald-400/30'
+                : 'bg-sky-400/10 text-sky-300 border-sky-400/25';
+
+            return `
+              <div class="p-3 rounded-xl ${m.unread ? 'bg-[#132038] border-sky-400/40' : 'bg-[#060b16] border-slate-800'} border space-y-1.5 transition">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    ${m.unread ? '<span class="w-2 h-2 rounded-full bg-emerald-400"></span>' : ''}
+                    <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold border ${prioStyle}">${escapeHtml(m.priority)}</span>
+                    <span class="text-[10px] font-mono uppercase text-slate-400">${escapeHtml(m.category)}</span>
+                  </div>
+                  <span class="text-[10px] font-mono text-slate-400">${escapeHtml(m.time)}</span>
+                </div>
+
+                <div class="text-xs font-bold text-white">${escapeHtml(m.title)}</div>
+                <p class="text-[11px] text-slate-300 leading-relaxed">${escapeHtml(m.summary)}</p>
+
+                <div class="pt-1 flex justify-end">
+                  <button
+                    type="button"
+                    data-msg-id="${escapeHtml(m.id)}"
+                    class="toggle-read-btn text-[10px] font-mono text-sky-400 hover:text-sky-300"
+                  >
+                    ${m.unread ? 'Mark Read' : 'Mark Unread'}
+                  </button>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+
+        listEl.querySelectorAll('.toggle-read-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-msg-id');
+            const targetMsg = state.inbox.find((x) => x.id === id);
+            if (targetMsg) {
+              targetMsg.unread = !targetMsg.unread;
+              renderAll();
+            }
+          });
+        });
+      }
+
+      // =====================================================================
+      // EVENT HANDLERS (FORMS, COMMODITIES, DESPATCH, INBOX, SNAPSHOT)
+      // =====================================================================
+      document.getElementById('build-asset-form')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const nameInput = document.getElementById('bldg-name');
+        const districtInput = document.getElementById('bldg-district');
+        const typeInput = document.getElementById('bldg-type');
+        const qbcInput = document.getElementById('bldg-qbc');
+        const zarInput = document.getElementById('bldg-zar');
+
+        const name = (nameInput?.value || '').trim();
+        if (!name) return;
+
+        const district = districtInput?.value || 'Jozi CBD';
+        const type = typeInput?.value || 'Commercial Tower';
+        const valuationQbc = Math.max(100, Number(qbcInput?.value || 45000));
+        const valuationZar = Math.max(1000, Number(zarInput?.value || valuationQbc * 18.4));
+        const assetId = 'QBK-AST-' + Math.floor(1040 + Math.random() * 8900);
+
+        const newAsset = {
+          assetId,
+          name,
+          district,
+          type,
+          valuationQbc,
+          valuationZar,
+          lienStatus: 'REGISTERED LIEN (QBK-V6)',
+          leasedTo: null,
+        };
+
+        state.bankAssets.unshift(newAsset);
+
+        // Also mirror a new build project into Project Viewer
+        state.projects.unshift({
+          id: 'PRJ-' + Math.floor(100 + Math.random() * 899),
+          code: assetId,
+          title: `${name} (${type})`,
+          sector: district,
+          stage: 'Bank Collateralized & Active',
+          progress: 65,
+          crew: 45,
+        });
+
+        pushInboxAlert(
+          'bank',
+          'HIGH',
+          `Auto-Registered Asset: ${name} (${assetId})`,
+          `AI Triage: Automatically registered under Quebec Bank V6 in ${district} for ${valuationQbc.toLocaleString()} QbC / R ${valuationZar.toLocaleString()} ZAR.`
+        );
+
+        if (nameInput) nameInput.value = '';
+        showBanner(`Constructed & auto-registered ${name} (${assetId}) under Quebec Bank V6.`);
+        renderAll();
+      });
+
+      document.getElementById('lease-bond-form')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const assetId = document.getElementById('bond-asset-select')?.value;
+        const lessee = (document.getElementById('bond-player-handle')?.value || '').trim();
+        const termMonths = Math.max(1, Number(document.getElementById('bond-term-months')?.value || 12));
+        const monthlyQbc = Math.max(50, Number(document.getElementById('bond-monthly-qbc')?.value || 1500));
+        const yieldPct = Math.max(0.5, Number(document.getElementById('bond-yield-pct')?.value || 6.0));
+
+        const asset = state.bankAssets.find((a) => a.assetId === assetId);
+        if (!asset || !lessee) return;
+
+        const bondId = 'QBK-BND-' + Math.floor(9010 + Math.random() * 890);
+        const principalQbc = termMonths * monthlyQbc;
+
+        asset.leasedTo = lessee;
+
+        state.bondNotes.unshift({
+          bondId,
+          assetId: asset.assetId,
+          assetName: asset.name,
+          lessee,
+          termMonths,
+          monthlyQbc,
+          principalQbc,
+          yieldPct,
+          issuedAt: formatTimeSAST(),
+        });
+
+        pushInboxAlert(
+          'bank',
+          'HIGH',
+          `Lease Bond Note Issued: ${bondId} for ${lessee}`,
+          `AI Triage: ${lessee} leased ${asset.name} (${asset.assetId}) for ${termMonths}m at ${monthlyQbc.toLocaleString()} QbC/mo (${principalQbc.toLocaleString()} QbC bond principal @ ${yieldPct}% yield).`
+        );
+
+        document.getElementById('bond-player-handle').value = '';
+        showBanner(`Issued Bond Note ${bondId} to ${lessee} for ${asset.name}.`);
+        renderAll();
+      });
+
+      document.getElementById('demand-multiplier')?.addEventListener('input', (e) => {
+        state.demandMultiplier = Number(e.target.value || 1);
+        renderAll();
+      });
+
+      document.getElementById('sim-market-tick-btn')?.addEventListener('click', () => {
+        let topMover = state.commodities[0];
+        let bestAbs = 0;
+
+        state.commodities.forEach((c) => {
+          const swing = (Math.random() - 0.42) * 3.8;
+          c.delta24h = Number(Math.max(-9.5, Math.min(12.5, c.delta24h + swing)).toFixed(1));
+          const priceFactor = 1 + swing / 100;
+          c.priceQbc = Math.max(120, Math.round(c.priceQbc * priceFactor));
+          c.outputIdx = Math.max(55, Math.min(100, Math.round(c.outputIdx + (Math.random() - 0.45) * 6)));
+
+          if (Math.abs(swing) > bestAbs) {
+            bestAbs = Math.abs(swing);
+            topMover = c;
+          }
+        });
+
+        const econ = computeEconomyMetrics();
+        pushInboxAlert(
+          'commodities',
+          'MEDIUM',
+          `10-Commodity Market Tick: Index at ${econ.indexPoints.toFixed(1)} PTS`,
+          `AI Triage: ${topMover.name} (${topMover.symbol}) led the tick at ${topMover.priceQbc} QbC (${topMover.delta24h >= 0 ? '+' : ''}${topMover.delta24h}%). Treasury yield now +${econ.totalYieldQbc.toFixed(1)} QbC/cycle.`
+        );
+
+        showBanner(`Market tick simulated — 10-Commodity Index: ${econ.indexPoints.toFixed(1)} PTS.`);
+        renderAll();
+      });
+
+      document.getElementById('level10-despatch-btn')?.addEventListener('click', () => {
+        const target = document.getElementById('despatch-target-select')?.value || 'All Level 10 Sectors';
+        const crewSize = Math.floor(85 + Math.random() * 95);
+        const logId = 'DSP-' + Math.floor(600 + Math.random() * 399);
+        const nowStr = formatTimeSAST();
+
+        state.npcsDispatchedTotal += crewSize;
+        state.despatchLogs.unshift({
+          id: logId,
+          target,
+          crewSize,
+          sectorCode: 'L10-DISP',
+          timestamp: nowStr,
+          note: `Level 10 autonomous crew deployed to ${target}; telemetry & safety checks active.`,
+        });
+        if (state.despatchLogs.length > 20) {
+          state.despatchLogs = state.despatchLogs.slice(0, 20);
+        }
+
+        document.getElementById('despatch-receipt-badge').textContent = `Last Despatch: ${logId} (+${crewSize} NPCs @ ${nowStr})`;
+
+        pushInboxAlert(
+          'despatch',
+          'HIGH',
+          `Level 10 Despatch ${logId}: +${crewSize} NPCs to ${target}`,
+          `AI Triage: Total active NPC force is now ${state.npcsDispatchedTotal.toLocaleString()}. Route & asset security confirmed.`
+        );
+
+        showBanner(`Level 10 Despatch ${logId} sent +${crewSize} NPCs to ${target}.`);
+        renderAll();
+      });
+
+      document.getElementById('add-quick-project-btn')?.addEventListener('click', () => {
+        const num = state.projects.length + 1;
+        const proj = {
+          id: 'PRJ-' + Math.floor(200 + Math.random() * 799),
+          code: `QW-V6-L10-0${num}`,
+          title: `Level 10 Orbital & Grid Node #${num}`,
+          sector: 'Milky Way / Jozi Link',
+          stage: 'Deployment Ready',
+          progress: 40,
+          crew: 60,
+        };
+        state.projects.unshift(proj);
+        pushInboxAlert(
+          'projects',
+          'MEDIUM',
+          `New Project Queued: ${proj.title}`,
+          `AI Triage: Added ${proj.code} in ${proj.sector} at 40% progress with 60 assigned NPCs.`
+        );
+        showBanner(`Added project ${proj.title} to Project Viewer.`);
+        renderAll();
+      });
+
+      document.querySelectorAll('.inbox-tab').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          activeInboxCategory = tab.getAttribute('data-inbox-cat') || 'all';
+          document.querySelectorAll('.inbox-tab').forEach((t) => {
+            const active = t === tab;
+            t.className = active
+              ? 'inbox-tab px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-sky-400 text-slate-950 shrink-0 transition'
+              : 'inbox-tab px-2.5 py-1 rounded-lg text-[11px] font-mono bg-[#060b16] hover:bg-slate-800 text-slate-300 border border-slate-800 shrink-0 transition';
+          });
+          renderInbox();
+        });
+      });
+
+      document.getElementById('mark-all-read-btn')?.addEventListener('click', () => {
+        state.inbox.forEach((m) => {
+          m.unread = false;
+        });
+        renderAll();
+      });
+
+      document.getElementById('dismiss-banner-btn')?.addEventListener('click', () => {
+        document.getElementById('global-banner')?.classList.add('hidden');
+      });
+
+      // Snapshot Modal
+      const snapshotModal = document.getElementById('snapshot-modal');
+      const snapshotPre = document.getElementById('snapshot-json-pre');
+      const snapshotStatus = document.getElementById('snapshot-copy-status');
+
+      document.getElementById('export-snapshot-btn')?.addEventListener('click', () => {
+        if (snapshotPre) {
+          snapshotPre.textContent = JSON.stringify(
+            {
+              entity: 'K2026244798',
+              level: 10,
+              mode: 'DEMO MODE — NON-SETTLEMENT',
+              timestampSAST: formatTimeSAST(),
+              economy: computeEconomyMetrics(),
+              state,
+            },
+            null,
+            2
+          );
+        }
+        if (snapshotStatus) snapshotStatus.textContent = '';
+        snapshotModal?.classList.remove('hidden');
+      });
+
+      document.getElementById('copy-snapshot-btn')?.addEventListener('click', () => {
+        const text = snapshotPre?.textContent || '';
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        let ok = false;
+        try {
+          ok = document.execCommand('copy');
+        } catch (_e) {
+          ok = false;
+        }
+        document.body.removeChild(ta);
+        if (snapshotStatus) {
+          snapshotStatus.textContent = ok ? 'Snapshot JSON copied to clipboard.' : 'Ready to select/copy below.';
+        }
+      });
+
+      function closeSnapshotModal() {
+        snapshotModal?.classList.add('hidden');
+      }
+      document.getElementById('close-snapshot-btn')?.addEventListener('click', closeSnapshotModal);
+      document.getElementById('done-snapshot-btn')?.addEventListener('click', closeSnapshotModal);
+
+      document.getElementById('reset-state-btn')?.addEventListener('click', () => {
+        state = createDefaultState();
+        localStorage.removeItem(STORAGE_KEY);
+        showBanner('Reset Level 10 demo state to initial defaults.');
+        renderAll();
+      });
+
+      // Clock tick
+      const clockEl = document.getElementById('live-clock');
+      function tickClock() {
+        if (clockEl) clockEl.textContent = formatTimeSAST();
+      }
+
+      tickClock();
+      renderAll();
+      setInterval(tickClock, 1000);
+    })();
+  </script>
+</body>
+</html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
