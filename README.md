@@ -17996,3 +17996,23 @@ const server = http.createServer((req, res) => {
 server.listen(PORT, HOST, () => {
   console.log(`Quebec World V6 Local Gateway listening at http://${HOST}:${PORT} (operating_demo=true)`);
 });
+# 1. Stage and push the TIA / TVET pilot brief to main
+git checkout main
+git add TIA_TVET_PILOT_BRIEF.md
+git commit -m "docs(v6): add TIA and university/TVET simulation pilot brief"
+git push origin main
+
+# 2. Verify repository cleanliness (no raw HTML inside README.md)
+grep -nE "<(html|head|body|script|style)" README.md || echo "PASS: README.md is clean Markdown"
+git status -s
+git log -n 5 --oneline
+
+# 3. Verify all live GitHub Pages routes return HTTP 200
+for path in "" "index.html" "founder-mobile.html" "junior-bizdev-division.html" "smart-tv-multi-transport-stereo.html" "world-3d.html" "master-qr.html" "signin.html"; do
+  code=$(curl -s -o /dev/null -w "%{http_code}" "https://vumilegabelana-droid.github.io/Quebec-World-V6/${path}")
+  echo "HTTP ${code} -> https://vumilegabelana-droid.github.io/Quebec-World-V6/${path}"
+done
+
+# 4. Optional: test local gateway health & event logging (when node gateway-local.mjs is running)
+curl -s http://127.0.0.1:8787/health && echo ""
+curl -s -X POST http://127.0.0.1:8787/events -H "Content-Type: application/json" -d '{"tag":"e2e_main_verified"}' && echo ""
