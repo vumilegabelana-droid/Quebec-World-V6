@@ -42922,3 +42922,3276 @@ struct QuebecWebViewportView: UIViewRepresentable {
   </script>
 </body>
 </html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quebec World V6 — Vehicles From Scratch, Industrial Tools &amp; Dev Machines (v6.11.0-vehicles-and-tools)</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #060a13;
+      --panel: #0d1526;
+      --card: #152138;
+      --card-hover: #1d2d4b;
+      --input: #080e1b;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --gold: #fbbf24;
+      --green: #34d399;
+      --purple: #c084fc;
+      --rose: #fb7185;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #253654;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-sans);
+    }
+
+    html, body {
+      height: 100%;
+      background-color: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .mono { font-family: var(--font-mono); }
+
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      z-index: 30;
+    }
+
+    .brand {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 0.9rem;
+      color: var(--accent);
+    }
+
+    .pill {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+    }
+
+    .pill-green {
+      background: rgba(52, 211, 153, 0.14);
+      color: var(--green);
+      border-color: rgba(52, 211, 153, 0.35);
+    }
+
+    .pill-gold {
+      background: rgba(251, 191, 36, 0.14);
+      color: var(--gold);
+      border-color: rgba(251, 191, 36, 0.38);
+      font-weight: 700;
+    }
+
+    .pill-purple {
+      background: rgba(192, 132, 252, 0.14);
+      color: #e9d5ff;
+      border-color: rgba(192, 132, 252, 0.38);
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 332px minmax(380px, 1fr) 405px;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    body.chat-only-mode .workspace {
+      grid-template-columns: 316px minmax(280px, 0.82fr) minmax(435px, 1.28fr);
+    }
+
+    body.chat-only-mode .hide-in-chat-only {
+      display: none !important;
+    }
+
+    .col-pane {
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow-y: auto;
+    }
+
+    .col-pane:last-child {
+      border-right: none;
+      border-left: 1px solid var(--border);
+    }
+
+    .section-box {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section-hdr {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 7px;
+      font-family: var(--font-mono);
+      font-size: 0.69rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    button, select, input {
+      font-size: 0.75rem;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+    }
+
+    button {
+      padding: 5px 9px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: background-color 0.15s, border-color 0.15s;
+    }
+
+    button:hover {
+      background: var(--card-hover);
+      border-color: #3d5988;
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: #050b14;
+      border-color: var(--accent);
+      font-weight: 700;
+    }
+
+    button.primary:hover {
+      background: var(--accent-hover);
+    }
+
+    button.gold {
+      background: var(--gold);
+      color: #090e1a;
+      border-color: var(--gold);
+      font-weight: 700;
+    }
+
+    button.success {
+      background: var(--green);
+      color: #04140e;
+      border-color: var(--green);
+      font-weight: 700;
+    }
+
+    button.danger {
+      background: rgba(251, 113, 133, 0.15);
+      color: var(--rose);
+      border-color: rgba(251, 113, 133, 0.4);
+    }
+
+    input[type="text"], select {
+      background: var(--input);
+      padding: 6px 9px;
+      width: 100%;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-bottom: 6px;
+    }
+
+    .chip {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--input);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+
+    .chip.active {
+      background: var(--accent);
+      color: #050b14;
+      border-color: var(--accent);
+      font-weight: 700;
+    }
+
+    .chip.gold-active {
+      background: var(--gold);
+      color: #090e1a;
+      border-color: var(--gold);
+      font-weight: 700;
+    }
+
+    .chip.green-active {
+      background: var(--green);
+      color: #04140e;
+      border-color: var(--green);
+      font-weight: 700;
+    }
+
+    .roster-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      max-height: 205px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .roster-card {
+      text-align: left;
+      width: 100%;
+      justify-content: space-between;
+      padding: 6px 9px;
+      background: var(--input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .roster-card.selected {
+      background: var(--card);
+      border-color: var(--accent);
+    }
+
+    .inspector-box {
+      background: var(--input);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 9px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .skill-btn {
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      padding: 3px 6px;
+      border-radius: 5px;
+      background: #0d182d;
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+
+    .skill-btn.enabled {
+      background: rgba(56, 189, 248, 0.16);
+      color: #bae6fd;
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+
+    .center-col {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      background: #040811;
+      position: relative;
+    }
+
+    .cam-toolbar {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding: 7px 10px;
+      background: #091120;
+      border-bottom: 1px solid var(--border);
+      z-index: 10;
+    }
+
+    .cam-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 220px;
+      overflow: hidden;
+    }
+
+    #mainCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+    }
+
+    #mainCanvas.panning {
+      cursor: grabbing;
+    }
+
+    .hud-banner {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      pointer-events: none;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .hud-box {
+      pointer-events: auto;
+      background: rgba(8, 14, 27, 0.9);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      max-width: 470px;
+    }
+
+    .subtab-bar {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      background: #09101f;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .subtab-btn {
+      border-radius: 0;
+      border: none;
+      border-bottom: 2px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      padding: 7px 4px;
+      font-size: 0.68rem;
+    }
+
+    .subtab-btn.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+      background: rgba(56, 189, 248, 0.08);
+    }
+
+    .subpanel-area {
+      padding: 9px 12px;
+      max-height: 268px;
+      overflow-y: auto;
+      background: #0b1324;
+    }
+
+    .list-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .list-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: var(--input);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 9px;
+      font-size: 0.71rem;
+    }
+
+    .boost-banner {
+      background: rgba(16, 28, 52, 0.92);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      border-radius: 8px;
+      padding: 7px 9px;
+      margin-bottom: 7px;
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      line-height: 1.45;
+    }
+
+    .factory-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .factory-card {
+      background: var(--input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 8px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: #162238;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--green));
+      transition: width 0.25s ease;
+    }
+
+    .floor-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      margin: 6px 0 8px;
+    }
+
+    .floor-btn {
+      padding: 5px 4px;
+      font-family: var(--font-mono);
+      font-size: 0.67rem;
+    }
+
+    .floor-btn.active {
+      background: var(--gold);
+      color: #090e1a;
+      border-color: var(--gold);
+      font-weight: 700;
+    }
+
+    .chat-box {
+      flex: 1;
+      min-height: 195px;
+      max-height: 325px;
+      overflow-y: auto;
+      background: var(--input);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .msg-card {
+      border-radius: 8px;
+      padding: 7px 9px;
+      font-size: 0.74rem;
+      line-height: 1.4;
+      border: 1px solid var(--border);
+    }
+
+    .msg-user {
+      background: rgba(56, 189, 248, 0.12);
+      border-color: rgba(56, 189, 248, 0.35);
+      align-self: flex-end;
+      max-width: 90%;
+    }
+
+    .msg-npc {
+      background: var(--card);
+      border-color: var(--border);
+      align-self: stretch;
+    }
+
+    .console-log {
+      background: #040811;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 9px;
+      font-family: var(--font-mono);
+      font-size: 0.67rem;
+      line-height: 1.42;
+      color: var(--green);
+      height: 118px;
+      overflow-y: auto;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 14px;
+      right: 14px;
+      z-index: 60;
+      background: #10213d;
+      color: var(--text);
+      border: 1px solid var(--accent);
+      border-radius: 8px;
+      padding: 8px 13px;
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+      display: none;
+    }
+
+    @media (max-width: 1120px) {
+      html, body, .workspace {
+        overflow: auto;
+        height: auto;
+        min-height: 100vh;
+      }
+      .workspace, body.chat-only-mode .workspace {
+        grid-template-columns: 1fr;
+      }
+      .col-pane, .col-pane:last-child {
+        border: none;
+        border-bottom: 1px solid var(--border);
+      }
+      .center-col {
+        min-height: 560px;
+      }
+      .factory-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>QUEBEC WORLD V6 · VEHICLES FROM SCRATCH, INDUSTRIAL TOOLS &amp; DEV MACHINES</span>
+      <span class="pill pill-green">v6.11.0-vehicles-and-tools</span>
+      <span class="pill">ZERO-LOGIN · OFFLINE</span>
+    </div>
+
+    <div class="header-actions">
+      <span class="pill pill-gold">Vault: <strong id="vaultBalanceTop">1,850,000 QBC</strong></span>
+      <span class="pill pill-green">Tools: <strong id="toolsCountTop">0</strong></span>
+      <span class="pill pill-purple">Built Craft: <strong id="builtCraftCountTop">0 / 150</strong></span>
+      <button type="button" id="layoutModeToggleBtn" class="primary">Mode: Full Command</button>
+      <button type="button" id="exportStateBtn">Export JSON</button>
+      <button type="button" id="importStateBtn">Import JSON</button>
+      <input type="file" id="importStateFile" accept="application/json,.json" style="display:none;" />
+    </div>
+  </header>
+
+  <div class="workspace">
+    <!-- LEFT COLUMN: 30 NPC ROSTER, WALLET/INVENTORY INSPECTOR, VOICE & DIALER -->
+    <aside class="col-pane">
+      <section class="section-box">
+        <div class="section-hdr">
+          <span>30 NPC Roster</span>
+          <span id="rosterCountBadge" style="color:var(--accent);">30 / 30</span>
+        </div>
+
+        <div class="chip-row" id="deptFilterChips">
+          <button type="button" class="chip active" data-dept-filter="ALL">All</button>
+          <button type="button" class="chip" data-dept-filter="Security">Security</button>
+          <button type="button" class="chip" data-dept-filter="Logistics">Logistics</button>
+          <button type="button" class="chip" data-dept-filter="Quartermaster">Quartermaster</button>
+          <button type="button" class="chip" data-dept-filter="Engineering">Engineering</button>
+          <button type="button" class="chip" data-dept-filter="Comms">Comms</button>
+        </div>
+
+        <div class="chip-row" id="districtFilterChips">
+          <button type="button" class="chip gold-active" data-dist-filter="ALL">All Districts</button>
+          <button type="button" class="chip" data-dist-filter="Johannesburg CBD">CBD</button>
+          <button type="button" class="chip" data-dist-filter="Sandton">Sandton</button>
+          <button type="button" class="chip" data-dist-filter="Glendale">Glendale</button>
+        </div>
+
+        <input type="text" id="npcSearchInput" placeholder="Search NPC-01..30, name, role, skill..." style="margin-bottom:6px;" />
+        <div class="roster-list" id="npcRosterList"></div>
+      </section>
+
+      <section class="section-box">
+        <div class="section-hdr">
+          <span>Selected NPC &amp; Inventory</span>
+          <span id="inspSpeakingBadge" class="pill pill-green" style="display:none;">SPEAKING</span>
+        </div>
+
+        <div class="inspector-box">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+            <div>
+              <div style="font-weight:800; font-size:0.83rem;" id="inspTitle">NPC-01 · Capt. Thabo Mokoena</div>
+              <div class="mono" style="font-size:0.66rem; color:var(--muted); margin-top:2px;" id="inspMeta">
+                Security · Johannesburg CBD · Ground
+              </div>
+              <div style="font-size:0.7rem; color:#cbd5e1; margin-top:2px;" id="inspRole"></div>
+            </div>
+            <div class="mono" style="text-align:right; flex-shrink:0;">
+              <div style="font-size:0.61rem; color:var(--purple);">SWARM WT</div>
+              <div style="font-size:0.84rem; font-weight:700; color:#e9d5ff;" id="inspWeight">0.84</div>
+              <div style="font-size:0.65rem; color:var(--gold);" id="inspWallet">12,000 QBC</div>
+            </div>
+          </div>
+
+          <div class="mono" style="font-size:0.64rem; color:var(--green); background:#060c18; padding:5px 7px; border-radius:6px; border:1px solid var(--border);" id="inspInventoryLine">
+            Iron: 9 · Eng: 1 · Lease: 1 · Panels: 2 · Tools: 0
+          </div>
+
+          <div class="mono" style="font-size:0.65rem; color:var(--muted);" id="inspMovementLine">
+            Phase: IN_ROOM · Bay: BAY-CBD-A · Craft: VEH-01
+          </div>
+
+          <div>
+            <div class="mono" style="font-size:0.63rem; color:var(--muted); margin-bottom:4px;">7 Skills (Click to Toggle):</div>
+            <div class="chip-row" style="margin-bottom:0;" id="inspSkillsRow"></div>
+          </div>
+
+          <div style="border-top:1px solid var(--border); padding-top:6px;">
+            <div class="chip-row" style="margin-bottom:5px;">
+              <button type="button" class="chip active" id="autoSpeakToggleBtn">Auto-Speak: ON</button>
+              <button type="button" class="chip" id="muteVoiceToggleBtn">Mute: OFF</button>
+              <button type="button" class="primary" id="speakTestBtn" style="padding:3px 7px; font-size:0.67rem;">Speak Test</button>
+              <button type="button" class="danger" id="stopSpeakBtn" style="padding:3px 7px; font-size:0.67rem;">Stop</button>
+            </div>
+            <select id="voiceSelectDropdown"></select>
+          </div>
+
+          <div style="border-top:1px solid var(--border); padding-top:6px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:5px; margin-bottom:5px; flex-wrap:wrap;">
+              <span class="pill mono" id="dialerStatusPill">IDLE · 00:00</span>
+              <div style="display:flex; gap:3px; flex-wrap:wrap;">
+                <button type="button" class="gold" id="dialRingBtn" style="padding:3px 6px; font-size:0.66rem;">Ring</button>
+                <button type="button" class="success" id="dialConnectBtn" style="padding:3px 6px; font-size:0.66rem;">Connect</button>
+                <button type="button" id="dialMuteBtn" style="padding:3px 6px; font-size:0.66rem;">Call Mute</button>
+                <button type="button" class="danger" id="dialHangupBtn" style="padding:3px 6px; font-size:0.66rem;">Hangup</button>
+              </div>
+            </div>
+            <div class="chip-row" style="margin-bottom:0;" id="dialQuickPresets"></div>
+          </div>
+        </div>
+      </section>
+    </aside>
+
+    <!-- CENTER COLUMN: 3D BUILDINGS, CLOSE-OFF CAM, AUTO-BUILD CONTROLS & 5 SUBPANELS -->
+    <main class="center-col">
+      <div class="cam-toolbar">
+        <div class="cam-row">
+          <div style="display:flex; gap:4px; flex-wrap:wrap;" id="viewModeSelector">
+            <button type="button" class="chip active" data-view-mode="3D_BUILDINGS">3D Buildings &amp; Zoom</button>
+            <button type="button" class="chip" data-view-mode="FLOORPLAN">Floorplan, Lift &amp; Bays</button>
+            <button type="button" class="chip" data-view-mode="RADAR">2D Radar</button>
+          </div>
+
+          <div style="display:flex; gap:4px; align-items:center; flex-wrap:wrap;">
+            <button type="button" class="chip green-active" id="autoBuildToggleBtn">Auto-Build: ON</button>
+            <button type="button" class="chip" id="closeOffCamBtn">Close-Off Cam: OFF</button>
+            <button type="button" class="chip" id="closeOffLockBtn">Lock: NPC</button>
+            <button type="button" id="zoomInBtn" style="padding:3px 7px; font-size:0.68rem;">Zoom +</button>
+            <button type="button" id="zoomOutBtn" style="padding:3px 7px; font-size:0.68rem;">Zoom -</button>
+            <button type="button" id="zoomResetBtn" style="padding:3px 7px; font-size:0.68rem;">Reset</button>
+            <span class="pill mono" id="zoomReadoutPill">100%</span>
+          </div>
+        </div>
+
+        <div class="cam-row">
+          <div style="display:flex; gap:4px; flex-wrap:wrap;" id="districtJumpRow">
+            <button type="button" class="chip" data-jump-district="Johannesburg CBD">Johannesburg CBD</button>
+            <button type="button" class="chip" data-jump-district="Sandton">Sandton</button>
+            <button type="button" class="chip" data-jump-district="Glendale">Glendale</button>
+          </div>
+
+          <div style="display:flex; gap:6px; align-items:center; min-width:195px;">
+            <span class="mono" style="font-size:0.65rem; color:var(--muted); white-space:nowrap;">Build Speed: <strong id="buildSpeedVal" style="color:var(--green);">3x</strong></span>
+            <input type="range" id="buildSpeedSlider" min="1" max="10" value="3" />
+            <button type="button" class="primary" id="toggleAutonomyBtn" style="padding:3px 8px; font-size:0.68rem;">Patrol: ON</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="canvas-wrap">
+        <canvas id="mainCanvas"></canvas>
+
+        <div class="hud-banner">
+          <div class="hud-box" id="spatialHudCard">
+            <div style="font-weight:700; font-size:0.78rem; color:var(--accent);" id="hudPrimaryTitle">
+              3D Buildings Zoom · Jozi Central Exchange (25%)
+            </div>
+            <div class="mono" style="font-size:0.66rem; color:var(--muted); margin-top:2px;" id="hudPrimarySub">
+              Auto-Build ON (3x) · Tools: 0 · Scratch Craft Built: 0/150 · Boost: +0%
+            </div>
+          </div>
+
+          <div class="hud-box" id="floorplanQuickBar" style="display:none; gap:5px; flex-wrap:wrap;">
+            <button type="button" class="primary" id="btnSendNpcRoom" style="padding:4px 8px; font-size:0.68rem;">Send NPC to Room</button>
+            <button type="button" class="gold" id="btnDriveOutRoutine" style="padding:4px 8px; font-size:0.68rem;">Drive Out via Lift</button>
+            <button type="button" class="success" id="btnFloorTrade" style="padding:4px 8px; font-size:0.68rem;">Run Build Tick</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="subtab-bar hide-in-chat-only">
+        <button type="button" class="subtab-btn active" data-subtab="subDevMachines">Dev Machines</button>
+        <button type="button" class="subtab-btn" data-subtab="subFleet">Fleet &amp; Build</button>
+        <button type="button" class="subtab-btn" data-subtab="subBuildings">Buildings</button>
+        <button type="button" class="subtab-btn" data-subtab="subInteriors">Interiors &amp; Lift</button>
+        <button type="button" class="subtab-btn" data-subtab="subTrade">Trade AI</button>
+      </div>
+
+      <div class="subpanel-area hide-in-chat-only">
+        <!-- SUBPANEL 0: 8 COLLABORATIVE 3D DEV MACHINES & PIPELINE BOOSTS -->
+        <div id="subDevMachines">
+          <div class="boost-banner" id="pipelineBoostSummaryBox">
+            <div><strong style="color:var(--green);">PIPELINE BOOSTS:</strong> <span id="pbTotalsText">+0% Build Boost · +0 QBC/tick · +0.00 Swarm WT</span></div>
+            <div style="color:var(--muted); margin-top:2px;" id="pbDistrictText">Districts: CBD (0) · Sandton (0) · Glendale (0)</div>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px; flex-wrap:wrap;">
+            <span class="mono" style="font-size:0.67rem; color:var(--accent);">8 Collaborative 3D Game-Dev Machines</span>
+            <div style="display:flex; gap:4px; flex-wrap:wrap;">
+              <button type="button" class="success" id="btnAssembleNextDevMachine" style="padding:3px 7px; font-size:0.67rem;">Build Dev Machine</button>
+              <button type="button" class="gold" id="btnRunPipelineNow" style="padding:3px 7px; font-size:0.67rem;">Run Pipeline Boost</button>
+            </div>
+          </div>
+
+          <div class="list-stack" id="devMachinesBlueprintList"></div>
+        </div>
+
+        <!-- SUBPANEL 1: FROM-SCRATCH VEHICLES (LAND/WATER/AIR), INDUSTRIAL TOOLS & 150 FLEET -->
+        <div id="subFleet" style="display:none;">
+          <div class="boost-banner">
+            <div><strong style="color:var(--gold);">TOOL EFFICIENCY:</strong> <span id="toolEfficiencySummary">0 Industrial Tools Built · 0% QBC/Part Discount · +0% Build Speed</span></div>
+            <div style="color:var(--muted); margin-top:2px;" id="scratchCraftSummary">From-Scratch Craft Built: 0 / 150 (Land, Water &amp; Air)</div>
+          </div>
+
+          <div class="factory-grid">
+            <div class="factory-card">
+              <div class="section-hdr" style="margin-bottom:5px;">
+                <span>From-Scratch Vehicle Builder</span>
+                <span style="color:var(--gold);">150 Fleet</span>
+              </div>
+              <div class="chip-row" style="margin-bottom:6px;">
+                <button type="button" class="success" data-build-scratch-type="Land" style="padding:3px 7px; font-size:0.65rem;">Build Land</button>
+                <button type="button" class="primary" data-build-scratch-type="Water" style="padding:3px 7px; font-size:0.65rem;">Build Water</button>
+                <button type="button" class="gold" data-build-scratch-type="Air" style="padding:3px 7px; font-size:0.65rem;">Build Air</button>
+              </div>
+              <div class="mono" style="font-size:0.62rem; color:var(--muted); line-height:1.35;">
+                Assembles Land/Water/Air craft from scratch using QBC + Iron + Engines + Panels (reduced by Industrial Tools).
+              </div>
+            </div>
+
+            <div class="factory-card">
+              <div class="section-hdr" style="margin-bottom:5px;">
+                <span>Industrial Tools Foundry</span>
+                <span id="toolsFoundryBadge" style="color:var(--green);">0 Built</span>
+              </div>
+              <div class="list-stack" id="industrialToolsList" style="max-height:92px; overflow-y:auto;"></div>
+            </div>
+          </div>
+
+          <div class="chip-row" id="fleetCatChips">
+            <button type="button" class="chip active" data-fleet-cat="ALL">All (150)</button>
+            <button type="button" class="chip" data-fleet-cat="Land">Land (50)</button>
+            <button type="button" class="chip" data-fleet-cat="Water">Water (50)</button>
+            <button type="button" class="chip" data-fleet-cat="Air">Air (50)</button>
+          </div>
+          <div class="list-stack" id="fleetListContainer"></div>
+        </div>
+
+        <!-- SUBPANEL 2: BUILDINGS CONSTRUCTION PROGRESS (0-100%) -->
+        <div id="subBuildings" style="display:none;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px; flex-wrap:wrap;">
+            <span class="mono" style="font-size:0.68rem; color:var(--green);" id="buildingsSummaryLine">
+              District Buildings: Construction &amp; Unlock State
+            </span>
+            <button type="button" class="gold" id="btnManualBuildTick" style="padding:3px 7px; font-size:0.67rem;">Advance Build %</button>
+          </div>
+          <div class="list-stack" id="buildingsListContainer"></div>
+        </div>
+
+        <!-- SUBPANEL 3: INTERIORS, MULTI-FLOOR ELEVATOR, DOORS & DRIVE-OUT -->
+        <div id="subInteriors" style="display:none;">
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px;">
+            <select id="facilitySelect"></select>
+            <div class="mono" style="display:flex; align-items:center; justify-content:flex-end; font-size:0.67rem; color:var(--gold);" id="elevatorCabStatus">
+              Cab: Ground
+            </div>
+          </div>
+
+          <div class="floor-grid" id="elevatorFloorGrid">
+            <button type="button" class="floor-btn active" data-floor="Ground">Ground</button>
+            <button type="button" class="floor-btn" data-floor="Floor 1">Floor 1</button>
+            <button type="button" class="floor-btn" data-floor="Floor 2">Floor 2</button>
+            <button type="button" class="floor-btn" data-floor="Penthouse">Penthouse</button>
+          </div>
+
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
+            <div>
+              <div class="section-hdr" style="margin-bottom:4px;"><span>Rooms &amp; Doors</span><span id="subRoomCount">0</span></div>
+              <div class="list-stack" id="subRoomList" style="max-height:105px; overflow-y:auto;"></div>
+            </div>
+            <div>
+              <div class="section-hdr" style="margin-bottom:4px;"><span>Staging Bays &amp; Craft</span><span id="subBayCount">0</span></div>
+              <div class="list-stack" id="subBayList" style="max-height:105px; overflow-y:auto;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SUBPANEL 4: TRADE AI, SWARM CYCLES & SPEED -->
+        <div id="subTrade" style="display:none;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+            <span class="mono" style="font-size:0.68rem; color:var(--muted);" id="resourceSummaryLine">
+              Iron: 640 · Engines: 94 · Leases: 14 · Panels: 48
+            </span>
+            <button type="button" class="primary" id="runManualTradeBtn" style="padding:3px 8px; font-size:0.68rem;">Run Trade Cycle</button>
+          </div>
+          <div style="margin-bottom:6px;">
+            <div class="section-hdr" style="margin-bottom:3px;"><span>Swarm Trade Speed</span><span id="tradePaceVal">3x</span></div>
+            <input type="range" id="tradePaceSlider" min="1" max="10" value="3" />
+          </div>
+          <div class="list-stack" id="tradeHistoryContainer"></div>
+        </div>
+      </div>
+    </main>
+
+    <!-- RIGHT COLUMN: DIRECT NPC COMMS, PEER RELAYS & TELEMETRY LOG -->
+    <aside class="col-pane">
+      <section class="section-box" style="display:flex; flex-direction:column; flex:1; min-height:0;">
+        <div class="section-hdr">
+          <span>Direct NPC Comms</span>
+          <span class="pill" id="chatThreadHeader">NPC-01 · Security</span>
+        </div>
+
+        <div class="chip-row" id="promptStarterChips"></div>
+
+        <div class="chat-box" id="chatThreadBox"></div>
+
+        <form id="chatForm" style="display:flex; gap:6px; margin-top:8px;">
+          <input type="text" id="chatInput" placeholder="Message selected NPC (vehicles, tools, machines, build %, lift)..." />
+          <button type="submit" class="primary">Send</button>
+        </form>
+      </section>
+
+      <section class="section-box hide-in-chat-only">
+        <div class="section-hdr">
+          <span>Peer-to-Peer NPC Relay</span>
+          <span id="peerRelayCount">0 relays</span>
+        </div>
+        <div style="display:grid; grid-template-columns: 112px 1fr auto; gap:5px; margin-bottom:6px;">
+          <select id="peerTargetSelect"></select>
+          <input type="text" id="peerRelayInput" placeholder="Relay vehicle/tool/build note..." />
+          <button type="button" class="gold" id="sendPeerRelayBtn">Relay</button>
+        </div>
+        <div class="list-stack" id="peerRelayFeed" style="max-height:85px; overflow-y:auto;"></div>
+      </section>
+
+      <section class="section-box hide-in-chat-only" style="border-bottom:none;">
+        <div class="section-hdr">
+          <span>Live Telemetry Log</span>
+          <span style="color:var(--green);">AUTO-SAVE</span>
+        </div>
+        <div class="console-log" id="telemetryConsole"></div>
+      </section>
+    </aside>
+  </div>
+
+  <div class="toast" id="toastNotice"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'qw_v6_auto_build_v1';
+      const FLOORS = ['Ground', 'Floor 1', 'Floor 2', 'Penthouse'];
+
+      const DISTRICT_HUBS = {
+        'Johannesburg CBD': { x: -155, y: -35, color: '#38bdf8', readiness: '93.4%' },
+        Sandton: { x: 155, y: -35, color: '#fbbf24', readiness: '96.8%' },
+        Glendale: { x: 0, y: 110, color: '#34d399', readiness: '92.1%' }
+      };
+
+      const MARKET_PRICES = {
+        ironParts: 450,
+        engines: 1800,
+        leaseTokens: 2500
+      };
+
+      // 8 Collaborative 3D Game-Dev Machines
+      const DEV_MACHINE_BLUEPRINTS = [
+        {
+          id: 'MCH-SCAN',
+          name: '3D Photogrammetry & LiDAR Rig',
+          stage: 'SCAN',
+          qbcCost: 2200,
+          inputs: { ironParts: 3 },
+          boostLabel: '+1 structuralPanels',
+          bonus: { structuralPanels: 1 }
+        },
+        {
+          id: 'MCH-CNC',
+          name: 'CNC Geometry Mill',
+          stage: 'MESH',
+          qbcCost: 2600,
+          inputs: { ironParts: 4 },
+          boostLabel: '+2 ironParts',
+          bonus: { ironParts: 2 }
+        },
+        {
+          id: 'MCH-TEX',
+          name: 'Texture & Shader Printer',
+          stage: 'SHADER',
+          qbcCost: 2800,
+          inputs: { ironParts: 3, structuralPanels: 1 },
+          boostLabel: '+5% build boost',
+          bonus: { buildBoostPct: 5 }
+        },
+        {
+          id: 'MCH-RIG',
+          name: 'Rigging & Motion Capture Frame',
+          stage: 'ANIM',
+          qbcCost: 3000,
+          inputs: { ironParts: 3, engines: 1 },
+          boostLabel: '+0.01 Swarm AI weight',
+          bonus: { swarmWeightGain: 0.01 }
+        },
+        {
+          id: 'MCH-BAY',
+          name: 'Vehicle Chassis & Drivetrain Bench',
+          stage: 'VEHICLE',
+          qbcCost: 3600,
+          inputs: { ironParts: 5, engines: 1, structuralPanels: 1 },
+          boostLabel: '+1 craft ready / fleet boost',
+          bonus: { craftReady: 1 }
+        },
+        {
+          id: 'MCH-PHYS',
+          name: 'Physics & Collision Sim Rack',
+          stage: 'PHYSICS',
+          qbcCost: 3100,
+          inputs: { ironParts: 3, engines: 1 },
+          boostLabel: '+6% build boost',
+          bonus: { buildBoostPct: 6 }
+        },
+        {
+          id: 'MCH-SFX',
+          name: 'Audio & Foley Synth Console',
+          stage: 'AUDIO',
+          qbcCost: 2400,
+          inputs: { ironParts: 3 },
+          boostLabel: '+800 QBC yield',
+          bonus: { qbcYield: 800 }
+        },
+        {
+          id: 'MCH-FARM',
+          name: 'Render & Build Farm Node',
+          stage: 'BUILD',
+          qbcCost: 4000,
+          inputs: { ironParts: 4, engines: 1, structuralPanels: 2 },
+          boostLabel: '+10% build boost',
+          bonus: { buildBoostPct: 10 }
+        }
+      ];
+
+      // Industrial Tools system: NPCs craft/build these to cut QBC & part costs and speed up builds
+      const INDUSTRIAL_TOOL_RECIPES = [
+        {
+          id: 'TOOL-PLASMA',
+          name: 'Plasma Torch Cutter',
+          qbcCost: 1800,
+          inputs: { ironParts: 3 },
+          costDiscountPct: 4,
+          buildSpeedBonusPct: 3
+        },
+        {
+          id: 'TOOL-PRESS',
+          name: 'Heavy Hydraulic Press',
+          qbcCost: 2400,
+          inputs: { ironParts: 4, structuralPanels: 1 },
+          costDiscountPct: 6,
+          buildSpeedBonusPct: 4
+        },
+        {
+          id: 'TOOL-TORQUE',
+          name: 'Servo Torque Wrench',
+          qbcCost: 2100,
+          inputs: { ironParts: 2, engines: 1 },
+          costDiscountPct: 5,
+          buildSpeedBonusPct: 3
+        },
+        {
+          id: 'TOOL-LASER',
+          name: 'Laser Alignment Rig',
+          qbcCost: 2600,
+          inputs: { ironParts: 3, structuralPanels: 1 },
+          costDiscountPct: 5,
+          buildSpeedBonusPct: 5
+        },
+        {
+          id: 'TOOL-WELD',
+          name: 'Field Weld Kit',
+          qbcCost: 1600,
+          inputs: { ironParts: 3 },
+          costDiscountPct: 4,
+          buildSpeedBonusPct: 3
+        }
+      ];
+
+      // From-scratch vehicle recipes for Land, Water, and Air across the 150-craft fleet
+      const SCRATCH_VEHICLE_RECIPES = {
+        Land: {
+          category: 'Land',
+          modelLabel: 'All-Terrain Patrol & Freight Rig',
+          qbcCost: 4200,
+          inputs: { ironParts: 5, engines: 1, structuralPanels: 1 }
+        },
+        Water: {
+          category: 'Water',
+          modelLabel: 'Hydro-Skiff & Waterway Interceptor',
+          qbcCost: 5200,
+          inputs: { ironParts: 6, engines: 1, structuralPanels: 2 }
+        },
+        Air: {
+          category: 'Air',
+          modelLabel: 'Rotor VTOL & Sky Courier Craft',
+          qbcCost: 6800,
+          inputs: { ironParts: 7, engines: 2, structuralPanels: 2 }
+        }
+      };
+
+      const CRAFT_RECIPES = {
+        structuralPanel: {
+          qbcCost: 900,
+          inputs: { ironParts: 3 },
+          outputKey: 'structuralPanels',
+          outputQty: 2
+        },
+        buildingStep: {
+          qbcCost: 1400,
+          inputs: { structuralPanels: 2, ironParts: 2 },
+          baseProgressDelta: 15,
+          completionBonusQbc: 5000
+        }
+      };
+
+      const ALL_SKILLS = [
+        { id: 'district_brief', label: 'district_brief', action: 'DISTRICT_BRIEF', actionLabel: 'District Brief' },
+        { id: 'ptz_camera_lock', label: 'ptz_camera_lock', action: 'PTZ_LOCK', actionLabel: 'Close-Off PTZ' },
+        { id: 'fleet_craft_advisor', label: 'fleet_craft_advisor', action: 'CRAFT_UNIT', actionLabel: 'Mount Craft' },
+        { id: 'swarm_weight_tuner', label: 'swarm_weight_tuner', action: 'SWARM_TUNE', actionLabel: 'Tune WT +0.02' },
+        { id: 'field_despatch', label: 'field_despatch', action: 'DESPATCH_BAY', actionLabel: 'Drive-Out Bay' },
+        { id: 'comms_call_relay', label: 'comms_call_relay', action: 'CONNECT_CALL', actionLabel: 'Connect Call' },
+        { id: 'ledger_lease_query', label: 'ledger_lease_query', action: 'BUILD_TICK', actionLabel: 'Auto-Build Step' }
+      ];
+
+      const BASE_NPCS = [
+        { id: 'NPC-01', name: 'Capt. Thabo Mokoena', department: 'Security', district: 'Johannesburg CBD', role_focus: 'High-rise sector perimeter & CCTV/PTZ watch', swarm_ai_weight: 0.84, skills: ['district_brief', 'ptz_camera_lock', 'field_despatch'] },
+        { id: 'NPC-02', name: 'Sgt. Lerato Ndlovu', department: 'Security', district: 'Sandton', role_focus: 'Financial hub access control & escort', swarm_ai_weight: 0.82, skills: ['district_brief', 'ptz_camera_lock', 'comms_call_relay'] },
+        { id: 'NPC-03', name: 'Insp. Sipho Dlamini', department: 'Security', district: 'Glendale', role_focus: 'Industrial gate security & patrol', swarm_ai_weight: 0.79, skills: ['district_brief', 'ptz_camera_lock', 'field_despatch'] },
+        { id: 'NPC-04', name: 'Lt. Zanele Khumalo', department: 'Security', district: 'Johannesburg CBD', role_focus: 'Rapid response & incident containment', swarm_ai_weight: 0.86, skills: ['ptz_camera_lock', 'field_despatch', 'swarm_weight_tuner'] },
+        { id: 'NPC-05', name: 'Sgt. Kagiso Molefe', department: 'Security', district: 'Sandton', role_focus: 'Executive corridor surveillance & threat scan', swarm_ai_weight: 0.81, skills: ['district_brief', 'ptz_camera_lock', 'field_despatch'] },
+        { id: 'NPC-06', name: 'Cpl. Ayanda Sithole', department: 'Security', district: 'Glendale', role_focus: 'Craft bay security & perimeter sweeps', swarm_ai_weight: 0.78, skills: ['ptz_camera_lock', 'fleet_craft_advisor', 'field_despatch'] },
+        { id: 'NPC-07', name: 'Nomsa Zulu', department: 'Logistics', district: 'Johannesburg CBD', role_focus: 'Inner-city routing & dispatch coordination', swarm_ai_weight: 0.85, skills: ['district_brief', 'field_despatch', 'fleet_craft_advisor'] },
+        { id: 'NPC-08', name: 'Bongani Nkosi', department: 'Logistics', district: 'Sandton', role_focus: 'High-priority corridor transit & scheduling', swarm_ai_weight: 0.83, skills: ['district_brief', 'field_despatch', 'ledger_lease_query'] },
+        { id: 'NPC-09', name: 'Karabo Mabaso', department: 'Logistics', district: 'Glendale', role_focus: 'Heavy freight & supply transfer routing', swarm_ai_weight: 0.80, skills: ['fleet_craft_advisor', 'field_despatch', 'ptz_camera_lock'] },
+        { id: 'NPC-10', name: 'Tshepo Mahlangu', department: 'Logistics', district: 'Johannesburg CBD', role_focus: 'Multi-district convoy timing & bottleneck relief', swarm_ai_weight: 0.82, skills: ['district_brief', 'field_despatch', 'swarm_weight_tuner'] },
+        { id: 'NPC-11', name: 'Refilwe Mthembu', department: 'Logistics', district: 'Sandton', role_focus: 'Commercial transfer & lease-site deliveries', swarm_ai_weight: 0.81, skills: ['district_brief', 'field_despatch', 'ledger_lease_query'] },
+        { id: 'NPC-12', name: 'Lwazi Shabangu', department: 'Logistics', district: 'Glendale', role_focus: 'Air/water/land staging & departure slots', swarm_ai_weight: 0.84, skills: ['fleet_craft_advisor', 'field_despatch', 'comms_call_relay'] },
+        { id: 'NPC-13', name: 'Palesa Radebe', department: 'Quartermaster', district: 'Glendale', role_focus: 'Iron parts & raw material stock allocation', swarm_ai_weight: 0.85, skills: ['fleet_craft_advisor', 'ledger_lease_query', 'field_despatch'] },
+        { id: 'NPC-14', name: 'Sibusiso Hlongwane', department: 'Quartermaster', district: 'Johannesburg CBD', role_focus: 'Reserve equipment & field kit distribution', swarm_ai_weight: 0.79, skills: ['district_brief', 'fleet_craft_advisor', 'field_despatch'] },
+        { id: 'NPC-15', name: 'Mpho Chauke', department: 'Quartermaster', district: 'Sandton', role_focus: 'Corporate lease asset inventory & readiness', swarm_ai_weight: 0.82, skills: ['ledger_lease_query', 'district_brief', 'comms_call_relay'] },
+        { id: 'NPC-16', name: 'Dineo Modise', department: 'Quartermaster', district: 'Glendale', role_focus: 'Engine & avionics build-slot allocation', swarm_ai_weight: 0.83, skills: ['fleet_craft_advisor', 'ledger_lease_query', 'swarm_weight_tuner'] },
+        { id: 'NPC-17', name: 'Katlego Phiri', department: 'Quartermaster', district: 'Johannesburg CBD', role_focus: 'Supply ledger reconciliation & restock alerts', swarm_ai_weight: 0.80, skills: ['ledger_lease_query', 'fleet_craft_advisor', 'district_brief'] },
+        { id: 'NPC-18', name: 'Andile Van Wyk', department: 'Quartermaster', district: 'Sandton', role_focus: 'High-tier fleet & facility hardware staging', swarm_ai_weight: 0.81, skills: ['fleet_craft_advisor', 'ledger_lease_query', 'field_despatch'] },
+        { id: 'NPC-19', name: 'Dr. Lungelo Buthelezi', department: 'Engineering', district: 'Sandton', role_focus: '3D scene rendering, glTF hosts & PTZ calibration', swarm_ai_weight: 0.90, skills: ['ptz_camera_lock', 'swarm_weight_tuner', 'district_brief'] },
+        { id: 'NPC-20', name: 'Tebogo Baloyi', department: 'Engineering', district: 'Glendale', role_focus: '150-vehicle fabrication & propulsion systems', swarm_ai_weight: 0.88, skills: ['fleet_craft_advisor', 'ptz_camera_lock', 'swarm_weight_tuner'] },
+        { id: 'NPC-21', name: 'Keabetswe Ramaphosa', department: 'Engineering', district: 'Johannesburg CBD', role_focus: 'Structural telemetry & urban node diagnostics', swarm_ai_weight: 0.85, skills: ['district_brief', 'ptz_camera_lock', 'swarm_weight_tuner'] },
+        { id: 'NPC-22', name: 'Kabelo Tlhape', department: 'Engineering', district: 'Sandton', role_focus: 'Swarm AI weight tuning & compute offload', swarm_ai_weight: 0.89, skills: ['swarm_weight_tuner', 'fleet_craft_advisor', 'ptz_camera_lock'] },
+        { id: 'NPC-23', name: 'Unathi Majola', department: 'Engineering', district: 'Glendale', role_focus: 'Craft bay tooling, robotics & field repairs', swarm_ai_weight: 0.84, skills: ['fleet_craft_advisor', 'field_despatch', 'ptz_camera_lock'] },
+        { id: 'NPC-24', name: 'Wandile Ngcobo', department: 'Engineering', district: 'Johannesburg CBD', role_focus: 'Input/haptic bridge & frame-rate stability', swarm_ai_weight: 0.86, skills: ['swarm_weight_tuner', 'ptz_camera_lock', 'comms_call_relay'] },
+        { id: 'NPC-25', name: 'Zinhle Maseko', department: 'Comms', district: 'Johannesburg CBD', role_focus: 'Central broadcast relay & incident alerts', swarm_ai_weight: 0.87, skills: ['comms_call_relay', 'district_brief', 'field_despatch'] },
+        { id: 'NPC-26', name: 'Junior van der Merwe', department: 'Comms', district: 'Sandton', role_focus: 'Executive & stakeholder comms routing', swarm_ai_weight: 0.83, skills: ['comms_call_relay', 'ledger_lease_query', 'district_brief'] },
+        { id: 'NPC-27', name: 'Boitumelo Mbele', department: 'Comms', district: 'Glendale', role_focus: 'Craft bay & field crew voice/data links', swarm_ai_weight: 0.82, skills: ['comms_call_relay', 'fleet_craft_advisor', 'ptz_camera_lock'] },
+        { id: 'NPC-28', name: 'Nhlanhla Zwane', department: 'Comms', district: 'Johannesburg CBD', role_focus: 'Cross-department despatch coordination', swarm_ai_weight: 0.85, skills: ['comms_call_relay', 'field_despatch', 'swarm_weight_tuner'] },
+        { id: 'NPC-29', name: 'Neo Botha', department: 'Comms', district: 'Sandton', role_focus: 'Gateway event stream & sync monitoring', swarm_ai_weight: 0.86, skills: ['comms_call_relay', 'swarm_weight_tuner', 'ptz_camera_lock'] },
+        { id: 'NPC-30', name: 'Mbali Kheswa', department: 'Comms', district: 'Glendale', role_focus: 'District status briefings & call logs', swarm_ai_weight: 0.81, skills: ['comms_call_relay', 'district_brief', 'ledger_lease_query'] }
+      ];
+
+      function createInitialState() {
+        const npcs = BASE_NPCS.map((base, idx) => {
+          const hub = DISTRICT_HUBS[base.district] || DISTRICT_HUBS['Johannesburg CBD'];
+          const angle = ((idx * 137.5) * Math.PI) / 180;
+          const radius = 14 + (idx % 4) * 8;
+          const x = Number((hub.x + Math.cos(angle) * radius).toFixed(1));
+          const y = Number((hub.y + Math.sin(angle) * radius).toFixed(1));
+          const floor = FLOORS[idx % FLOORS.length];
+          const roomId = base.district === 'Sandton'
+            ? (floor === 'Ground' ? 'ROOM-SND-G01' : floor === 'Floor 1' ? 'ROOM-SND-101' : floor === 'Floor 2' ? 'ROOM-SND-201' : 'ROOM-SND-PH1')
+            : base.district === 'Glendale'
+              ? (floor === 'Ground' ? 'ROOM-GLN-G01' : floor === 'Floor 1' ? 'ROOM-GLN-101' : floor === 'Floor 2' ? 'ROOM-GLN-201' : 'ROOM-GLN-PH1')
+              : (floor === 'Ground' ? 'ROOM-CBD-G01' : floor === 'Floor 1' ? 'ROOM-CBD-101' : floor === 'Floor 2' ? 'ROOM-CBD-201' : 'ROOM-CBD-PH1');
+          const bayId = base.district === 'Sandton' ? 'BAY-SND-A' : base.district === 'Glendale' ? 'BAY-GLN-A' : 'BAY-CBD-A';
+          const mountedVehicleId = idx < 18 ? `VEH-${String(idx + 1).padStart(2, '0')}` : null;
+
+          return {
+            ...base,
+            qbcWallet: 12000 + idx * 1250,
+            inventory: {
+              ironParts: 9 + (idx % 5) * 2,
+              engines: 1 + (idx % 3),
+              leaseTokens: 1 + (idx % 2),
+              structuralPanels: 2 + (idx % 3),
+              industrialTools: 0
+            },
+            isSpeaking: false,
+            phase: 'IN_ROOM',
+            floor,
+            roomId,
+            bayId,
+            mountedVehicleId,
+            x,
+            y,
+            targetX: x,
+            targetY: y,
+            walkPhase: idx * 0.7
+          };
+        });
+
+        const vehicles = [];
+        const cats = ['Land', 'Water', 'Air'];
+        for (let i = 1; i <= 150; i += 1) {
+          const category = cats[Math.floor((i - 1) / 50)];
+          const assignedNpc = i <= 18 ? `NPC-${String(i).padStart(2, '0')}` : null;
+          vehicles.push({
+            id: `VEH-${String(i).padStart(3, '0')}`,
+            name: `${category} Craft #${i}`,
+            category,
+            assignedNpc,
+            builtFromScratch: false,
+            builtBy: null,
+            district: null,
+            status: assignedNpc ? 'ACTIVE_PATROL' : 'UNBUILT'
+          });
+        }
+
+        const buildings = [
+          { id: 'BLD-CBD-01', name: 'CBD Security Tower', district: 'Johannesburg CBD', cost: 0, unlocked: true, progressPct: 100, x: -165, y: -42, w: 46, h: 46, height: 112, accent: '#38bdf8' },
+          { id: 'BLD-CBD-02', name: 'Jozi Central Exchange', district: 'Johannesburg CBD', cost: 50000, unlocked: false, progressPct: 25, x: -115, y: 14, w: 42, h: 42, height: 84, accent: '#0ea5e9' },
+          { id: 'BLD-SND-01', name: 'Sandton Financial Hub', district: 'Sandton', cost: 0, unlocked: true, progressPct: 100, x: 145, y: -42, w: 50, h: 46, height: 126, accent: '#fbbf24' },
+          { id: 'BLD-SND-02', name: 'Sandton Air Logistics Gate', district: 'Sandton', cost: 75000, unlocked: false, progressPct: 0, x: 192, y: 14, w: 44, h: 42, height: 92, accent: '#f59e0b' },
+          { id: 'BLD-GLN-01', name: 'Glendale Engineering Workshop', district: 'Glendale', cost: 0, unlocked: true, progressPct: 100, x: -32, y: 102, w: 52, h: 44, height: 78, accent: '#34d399' },
+          { id: 'BLD-GLN-02', name: 'Glendale Engine Forge', district: 'Glendale', cost: 100000, unlocked: false, progressPct: 50, x: 34, y: 116, w: 48, h: 42, height: 96, accent: '#10b981' }
+        ];
+
+        const interiors = {
+          'BLD-CBD-01': {
+            name: 'Johannesburg CBD Security Tower',
+            elevatorId: 'ELEV-CBD-01',
+            elevX: 255,
+            elevY: 205,
+            rooms: [
+              { id: 'ROOM-CBD-G01', floor: 'Ground', name: 'Ground Vehicle Bay', type: 'Garage', x: 70, y: 75, w: 165, h: 280, doorX: 235, doorY: 205, bayId: 'BAY-CBD-A' },
+              { id: 'ROOM-CBD-G02', floor: 'Ground', name: 'Quartermaster Depot', type: 'Storage', x: 280, y: 75, w: 165, h: 280, doorX: 280, doorY: 205, bayId: 'BAY-CBD-B' },
+              { id: 'ROOM-CBD-101', floor: 'Floor 1', name: 'Tactical Briefing Hall', type: 'Operations', x: 70, y: 75, w: 165, h: 280, doorX: 235, doorY: 205, bayId: 'BAY-CBD-A' },
+              { id: 'ROOM-CBD-102', floor: 'Floor 1', name: 'Armory & Gear Locker', type: 'Storage', x: 280, y: 75, w: 165, h: 280, doorX: 280, doorY: 205, bayId: 'BAY-CBD-B' },
+              { id: 'ROOM-CBD-201', floor: 'Floor 2', name: 'Command Suite', type: 'Control', x: 70, y: 75, w: 165, h: 280, doorX: 235, doorY: 205, bayId: 'BAY-CBD-A' },
+              { id: 'ROOM-CBD-202', floor: 'Floor 2', name: 'Comms Relay Deck', type: 'Comms', x: 280, y: 75, w: 165, h: 280, doorX: 280, doorY: 205, bayId: 'BAY-CBD-B' },
+              { id: 'ROOM-CBD-PH1', floor: 'Penthouse', name: 'Executive Sky Lounge', type: 'Command', x: 70, y: 75, w: 375, h: 280, doorX: 255, doorY: 180, bayId: 'BAY-CBD-A' }
+            ],
+            bays: [
+              { id: 'BAY-CBD-A', label: 'CBD Bay A', vehicleId: 'VEH-001', x: 530, y: 125, exitX: 665, exitY: 125 },
+              { id: 'BAY-CBD-B', label: 'CBD Bay B', vehicleId: 'VEH-051', x: 530, y: 295, exitX: 665, exitY: 295 }
+            ]
+          },
+          'BLD-SND-01': {
+            name: 'Sandton Financial Hub & Vault',
+            elevatorId: 'ELEV-SND-01',
+            elevX: 255,
+            elevY: 205,
+            rooms: [
+              { id: 'ROOM-SND-G01', floor: 'Ground', name: 'QBC Armored Lobby', type: 'Security', x: 70, y: 75, w: 165, h: 280, doorX: 235, doorY: 205, bayId: 'BAY-SND-A' },
+              { id: 'ROOM-SND-G02', floor: 'Ground', name: 'Fleet Courier Dispatch', type: 'Logistics', x: 280, y: 75, w: 165, h: 280, doorX: 280, doorY: 205, bayId: 'BAY-SND-B' },
+              { id: 'ROOM-SND-101', floor: 'Floor 1', name: 'QBC Central Vault', type: 'Vault', x: 70, y: 75, w: 375, h: 280, doorX: 255, doorY: 205, bayId: 'BAY-SND-A' },
+              { id: 'ROOM-SND-201', floor: 'Floor 2', name: 'Trader Intelligence Suite', type: 'AI Trading', x: 70, y: 75, w: 375, h: 280, doorX: 255, doorY: 205, bayId: 'BAY-SND-A' },
+              { id: 'ROOM-SND-PH1', floor: 'Penthouse', name: 'Corporate Lease Penthouse', type: 'Executive', x: 70, y: 75, w: 375, h: 280, doorX: 255, doorY: 180, bayId: 'BAY-SND-B' }
+            ],
+            bays: [
+              { id: 'BAY-SND-A', label: 'Sandton Bay A', vehicleId: 'VEH-002', x: 530, y: 125, exitX: 665, exitY: 125 },
+              { id: 'BAY-SND-B', label: 'Sandton Bay B', vehicleId: 'VEH-101', x: 530, y: 295, exitX: 665, exitY: 295 }
+            ]
+          },
+          'BLD-GLN-01': {
+            name: 'Glendale Engineering Workshop',
+            elevatorId: 'ELEV-GLN-01',
+            elevX: 255,
+            elevY: 205,
+            rooms: [
+              { id: 'ROOM-GLN-G01', floor: 'Ground', name: '150-Fleet Crafting Hangar', type: 'Workshop', x: 70, y: 75, w: 165, h: 280, doorX: 235, doorY: 205, bayId: 'BAY-GLN-A' },
+              { id: 'ROOM-GLN-G02', floor: 'Ground', name: 'Marine & Air Dock Bay', type: 'Hangar', x: 280, y: 75, w: 165, h: 280, doorX: 280, doorY: 205, bayId: 'BAY-GLN-B' },
+              { id: 'ROOM-GLN-101', floor: 'Floor 1', name: 'Parts Testing Lab', type: 'Lab', x: 70, y: 75, w: 375, h: 280, doorX: 255, doorY: 205, bayId: 'BAY-GLN-A' },
+              { id: 'ROOM-GLN-201', floor: 'Floor 2', name: 'Avionics & Telemetry Bay', type: 'Engineering', x: 70, y: 75, w: 375, h: 280, doorX: 255, doorY: 205, bayId: 'BAY-GLN-B' },
+              { id: 'ROOM-GLN-PH1', floor: 'Penthouse', name: 'Chief Engineer Deck', type: 'Control', x: 70, y: 75, w: 375, h: 280, doorX: 255, doorY: 180, bayId: 'BAY-GLN-A' }
+            ],
+            bays: [
+              { id: 'BAY-GLN-A', label: 'Glendale Bay A', vehicleId: 'VEH-003', x: 530, y: 125, exitX: 665, exitY: 125 },
+              { id: 'BAY-GLN-B', label: 'Glendale Bay B', vehicleId: 'VEH-052', x: 530, y: 295, exitX: 665, exitY: 295 }
+            ]
+          }
+        };
+
+        const chats = {};
+        npcs.forEach((n) => {
+          chats[n.id] = [
+            {
+              id: `init-${n.id}`,
+              sender: 'NPC',
+              text: `${n.name} (${n.id}) online in ${n.district} · Scratch Land/Water/Air vehicle builder, industrial tools & 8 dev machines active.`,
+              feedback: null,
+              actions: [
+                { type: 'BUILD_TICK', label: 'Auto-Build Step' },
+                { type: 'DESPATCH_BAY', label: 'Drive-Out Bay' }
+              ]
+            }
+          ];
+        });
+
+        return {
+          qbcBalance: 1850000,
+          resources: { ironParts: 640, engines: 94, leaseTokens: 14, structuralPanels: 48 },
+          machines: [],
+          industrialTools: [],
+          scratchCraftBuiltCount: 0,
+          pipelineStats: {
+            panelsGenerated: 0,
+            ironGenerated: 0,
+            craftReadyGenerated: 0,
+            qbcYieldGenerated: 0,
+            swarmWeightGenerated: 0,
+            pipelineRuns: 0
+          },
+          autoPatrol: true,
+          autoBuild: true,
+          buildSpeed: 3,
+          tradePace: 3,
+          chatOnlyMode: false,
+          viewMode: '3D_BUILDINGS',
+          subTab: 'subDevMachines',
+          deptFilter: 'ALL',
+          distFilter: 'ALL',
+          searchQuery: '',
+          craftFilter: 'ALL',
+          selectedNpcId: 'NPC-01',
+          focusedBuildingId: 'BLD-CBD-02',
+          activeBuildingId: 'BLD-CBD-01',
+          activeFloor: 'Ground',
+          elevatorFloor: 'Ground',
+          selectedRoomId: 'ROOM-CBD-G01',
+          camera: { zoom: 1.0, panX: 0, panY: 0, tilt: 0.62, closeOff: false, closeOffLock: 'NPC' },
+          voice: { autoSpeak: true, muted: false, voiceName: 'AUTO' },
+          dialer: { status: 'IDLE', muted: false, seconds: 0, targetId: 'NPC-01' },
+          npcs,
+          vehicles,
+          buildings,
+          interiors,
+          chats,
+          trainedPairs: [],
+          peerRelays: [
+            { id: 'pr-1', fromId: 'NPC-13', toId: 'NPC-20', msg: 'Staged iron, engines & panels for Land/Water/Air scratch builds.', at: '06:00' }
+          ],
+          trades: [
+            { id: 'tr-1', summary: 'NPC-01 earned +4,500 QBC from trade route', at: '06:00' }
+          ],
+          logs: ['[SYS] Quebec World V6.11.0 From-Scratch Vehicles, Industrial Tools & Dev Machines initialized.']
+        };
+      }
+
+      let state = (function () {
+        const def = createInitialState();
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return def;
+          const p = JSON.parse(raw);
+          if (!p || typeof p !== 'object') return def;
+          return {
+            ...def,
+            ...p,
+            resources: { ...def.resources, ...(p.resources || {}) },
+            pipelineStats: { ...def.pipelineStats, ...(p.pipelineStats || {}) },
+            camera: { ...def.camera, ...(p.camera || {}) },
+            voice: { ...def.voice, ...(p.voice || {}) },
+            dialer: { ...def.dialer, ...(p.dialer || {}) },
+            machines: Array.isArray(p.machines) ? p.machines : def.machines,
+            industrialTools: Array.isArray(p.industrialTools) ? p.industrialTools : def.industrialTools,
+            npcs: Array.isArray(p.npcs) && p.npcs.length === 30
+              ? p.npcs.map((n) => ({
+                  ...n,
+                  isSpeaking: false,
+                  inventory: {
+                    ironParts: 8,
+                    engines: 1,
+                    leaseTokens: 1,
+                    structuralPanels: 2,
+                    industrialTools: 0,
+                    ...(n.inventory || {})
+                  }
+                }))
+              : def.npcs,
+            vehicles: Array.isArray(p.vehicles) && p.vehicles.length === 150 ? p.vehicles : def.vehicles,
+            buildings: Array.isArray(p.buildings) ? p.buildings : def.buildings,
+            interiors: p.interiors && typeof p.interiors === 'object' ? { ...def.interiors, ...p.interiors } : def.interiors,
+            chats: p.chats && typeof p.chats === 'object' ? { ...def.chats, ...p.chats } : def.chats,
+            trainedPairs: Array.isArray(p.trainedPairs) ? p.trainedPairs : def.trainedPairs,
+            peerRelays: Array.isArray(p.peerRelays) ? p.peerRelays : def.peerRelays,
+            trades: Array.isArray(p.trades) ? p.trades : def.trades,
+            logs: Array.isArray(p.logs) ? p.logs : def.logs
+          };
+        } catch (_) {
+          return def;
+        }
+      })();
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (_) {}
+      }
+
+      function toast(msg) {
+        const el = document.getElementById('toastNotice');
+        if (!el) return;
+        el.textContent = msg;
+        el.style.display = 'block';
+        clearTimeout(toast._t);
+        toast._t = setTimeout(() => { el.style.display = 'none'; }, 2400);
+      }
+
+      function logLine(msg) {
+        const ts = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        state.logs.unshift(`[${ts}] ${msg}`);
+        if (state.logs.length > 100) state.logs.length = 100;
+        const con = document.getElementById('telemetryConsole');
+        if (con) con.innerHTML = state.logs.map((l) => `<div>${esc(l)}</div>`).join('');
+        saveState();
+      }
+
+      function esc(s) {
+        return String(s ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function getNpc(id) {
+        return state.npcs.find((n) => n.id === id) || state.npcs[0];
+      }
+
+      function getSelectedNpc() {
+        return getNpc(state.selectedNpcId);
+      }
+
+      function getFocusedBuilding() {
+        return state.buildings.find((b) => b.id === state.focusedBuildingId) || state.buildings[0];
+      }
+
+      function getActiveInterior() {
+        return state.interiors[state.activeBuildingId] || state.interiors['BLD-CBD-01'];
+      }
+
+      function getFloorRooms(bld, floor = state.activeFloor) {
+        return bld.rooms.filter((r) => r.floor === floor);
+      }
+
+      function getBayById(bld, bayId) {
+        return bld.bays.find((b) => b.id === bayId) || bld.bays[0];
+      }
+
+      function getMachineBlueprint(bpId) {
+        return DEV_MACHINE_BLUEPRINTS.find((b) => b.id === bpId) || DEV_MACHINE_BLUEPRINTS[0];
+      }
+
+      function getToolRecipe(toolId) {
+        return INDUSTRIAL_TOOL_RECIPES.find((t) => t.id === toolId) || INDUSTRIAL_TOOL_RECIPES[0];
+      }
+
+      function computeToolEfficiency() {
+        const totalTools = (state.industrialTools || []).length;
+        const discountPct = Math.min(35, totalTools * 4);
+        const speedBonusPct = Math.min(45, totalTools * 4);
+        const discountFactor = Math.max(0.65, 1 - discountPct / 100);
+        const partReduction = Math.floor(totalTools / 3);
+        return { totalTools, discountPct, speedBonusPct, discountFactor, partReduction };
+      }
+
+      function getAdjustedCostAndInputs(baseQbc, baseInputs) {
+        const eff = computeToolEfficiency();
+        const qbcCost = Math.max(400, Math.round(baseQbc * eff.discountFactor));
+        const inputs = {};
+        Object.entries(baseInputs || {}).forEach(([k, qty]) => {
+          inputs[k] = Math.max(1, qty - (k === 'ironParts' ? eff.partReduction : 0));
+        });
+        return { qbcCost, inputs };
+      }
+
+      function ensureNpcSupply(npc, qbcNeeded, inputsObj) {
+        if (npc.qbcWallet < qbcNeeded + 800) {
+          npc.qbcWallet += qbcNeeded + 2500;
+          state.qbcBalance += 1500;
+        }
+        Object.entries(inputsObj || {}).forEach(([k, needQty]) => {
+          const have = npc.inventory[k] || 0;
+          if (have < needQty) {
+            const add = needQty + 2;
+            npc.inventory[k] = have + add;
+            if (typeof state.resources[k] === 'number') {
+              state.resources[k] = Math.max(5, state.resources[k] - add);
+            }
+          }
+        });
+      }
+
+      // Build Industrial Tool (Plasma Torch Cutter, Heavy Hydraulic Press, Servo Torque Wrench, Laser Alignment Rig, Field Weld Kit)
+      function buildIndustrialTool(npc, toolId = null, forceSupply = true) {
+        if (!npc) return null;
+        const ownedIds = (state.industrialTools || []).map((t) => t.recipeId);
+        const recipe = toolId
+          ? getToolRecipe(toolId)
+          : INDUSTRIAL_TOOL_RECIPES.find((r) => !ownedIds.includes(r.id)) ||
+            INDUSTRIAL_TOOL_RECIPES[state.industrialTools.length % INDUSTRIAL_TOOL_RECIPES.length];
+
+        const { qbcCost, inputs } = getAdjustedCostAndInputs(recipe.qbcCost, recipe.inputs);
+        if (forceSupply) ensureNpcSupply(npc, qbcCost, inputs);
+
+        const ok =
+          npc.qbcWallet >= qbcCost &&
+          Object.entries(inputs).every(([k, q]) => (npc.inventory[k] || 0) >= q);
+        if (!ok) return null;
+
+        npc.qbcWallet -= qbcCost;
+        Object.entries(inputs).forEach(([k, q]) => {
+          npc.inventory[k] -= q;
+        });
+        npc.inventory.industrialTools = (npc.inventory.industrialTools || 0) + 1;
+
+        const toolObj = {
+          uid: `${recipe.id}-${state.industrialTools.length + 1}`,
+          recipeId: recipe.id,
+          name: recipe.name,
+          costDiscountPct: recipe.costDiscountPct,
+          buildSpeedBonusPct: recipe.buildSpeedBonusPct,
+          builtBy: npc.id,
+          district: npc.district,
+          at: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+        };
+
+        state.industrialTools.unshift(toolObj);
+        logLine(`TOOL BUILT: ${npc.id} crafted ${recipe.name} (${recipe.id}) in ${npc.district} [Cost -${recipe.costDiscountPct}%, Speed +${recipe.buildSpeedBonusPct}%].`);
+        return toolObj;
+      }
+
+      // Build a vehicle from scratch (Land, Water, or Air) across the 150-vehicle fleet
+      function buildVehicleFromScratch(npc, category = null, forceSupply = true) {
+        if (!npc) return null;
+        const chosenCat = category || ['Land', 'Water', 'Air'][state.scratchCraftBuiltCount % 3];
+        const recipe = SCRATCH_VEHICLE_RECIPES[chosenCat] || SCRATCH_VEHICLE_RECIPES.Land;
+        const { qbcCost, inputs } = getAdjustedCostAndInputs(recipe.qbcCost, recipe.inputs);
+
+        if (forceSupply) ensureNpcSupply(npc, qbcCost, inputs);
+
+        const ok =
+          npc.qbcWallet >= qbcCost &&
+          Object.entries(inputs).every(([k, q]) => (npc.inventory[k] || 0) >= q);
+        if (!ok) return null;
+
+        // Find an unbuilt/staged vehicle in the chosen category (Land, Water, or Air)
+        let candidate = state.vehicles.find((v) => v.category === chosenCat && !v.builtFromScratch && !v.assignedNpc);
+        if (!candidate) {
+          candidate = state.vehicles.find((v) => v.category === chosenCat && !v.builtFromScratch);
+        }
+        if (!candidate) {
+          candidate = state.vehicles.find((v) => v.category === chosenCat);
+        }
+        if (!candidate) return null;
+
+        npc.qbcWallet -= qbcCost;
+        Object.entries(inputs).forEach(([k, q]) => {
+          npc.inventory[k] -= q;
+        });
+
+        // Mount & deploy newly built craft
+        if (npc.mountedVehicleId) {
+          const prev = state.vehicles.find((v) => v.id === npc.mountedVehicleId);
+          if (prev && prev.id !== candidate.id) {
+            prev.assignedNpc = null;
+            prev.status = 'STAGED';
+          }
+        }
+
+        candidate.builtFromScratch = true;
+        candidate.builtBy = npc.id;
+        candidate.district = npc.district;
+        candidate.assignedNpc = npc.id;
+        candidate.status = 'SCRATCH_READY';
+        npc.mountedVehicleId = candidate.id;
+        npc.phase = 'DRIVING_OUT';
+        state.scratchCraftBuiltCount = (state.scratchCraftBuiltCount || 0) + 1;
+
+        // Assign to active interior bay for immediate staging
+        const interior = state.interiors[
+          npc.district === 'Sandton' ? 'BLD-SND-01' : npc.district === 'Glendale' ? 'BLD-GLN-01' : 'BLD-CBD-01'
+        ];
+        if (interior && interior.bays && interior.bays[0]) {
+          interior.bays[0].vehicleId = candidate.id;
+        }
+
+        logLine(`SCRATCH VEHICLE BUILT: ${npc.id} built ${candidate.id} (${chosenCat} · ${recipe.modelLabel}) from scratch in ${npc.district} for ${qbcCost.toLocaleString()} QBC.`);
+        return candidate;
+      }
+
+      function computePipelineBoosts(district = null) {
+        const activeMachines = district
+          ? state.machines.filter((m) => m.district === district)
+          : state.machines;
+
+        let buildBoostPct = 0;
+        let qbcYieldPerRun = 0;
+        let swarmWeightPerRun = 0;
+        let panelsPerRun = 0;
+        let ironPerRun = 0;
+        let craftReadyPerRun = 0;
+
+        activeMachines.forEach((m) => {
+          const bp = getMachineBlueprint(m.blueprintId || m.id);
+          if (!bp || !bp.bonus) return;
+          if (bp.bonus.buildBoostPct) buildBoostPct += bp.bonus.buildBoostPct;
+          if (bp.bonus.qbcYield) qbcYieldPerRun += bp.bonus.qbcYield;
+          if (bp.bonus.swarmWeightGain) swarmWeightPerRun += bp.bonus.swarmWeightGain;
+          if (bp.bonus.structuralPanels) panelsPerRun += bp.bonus.structuralPanels;
+          if (bp.bonus.ironParts) ironPerRun += bp.bonus.ironParts;
+          if (bp.bonus.craftReady) craftReadyPerRun += bp.bonus.craftReady;
+        });
+
+        return {
+          machineCount: activeMachines.length,
+          buildBoostPct,
+          qbcYieldPerRun,
+          swarmWeightPerRun: Number(swarmWeightPerRun.toFixed(2)),
+          panelsPerRun,
+          ironPerRun,
+          craftReadyPerRun
+        };
+      }
+
+      function assembleDevMachine(npc, blueprintId = null, forceSupply = false) {
+        if (!npc) return null;
+        const districtMachineIds = state.machines
+          .filter((m) => m.district === npc.district)
+          .map((m) => m.blueprintId);
+
+        const bp = blueprintId
+          ? getMachineBlueprint(blueprintId)
+          : DEV_MACHINE_BLUEPRINTS.find((b) => !districtMachineIds.includes(b.id)) ||
+            DEV_MACHINE_BLUEPRINTS[state.machines.length % DEV_MACHINE_BLUEPRINTS.length];
+
+        const { qbcCost, inputs } = getAdjustedCostAndInputs(bp.qbcCost, bp.inputs);
+        if (forceSupply) {
+          ensureNpcSupply(npc, qbcCost, inputs);
+        } else if (npc.qbcWallet < 2000) {
+          npc.qbcWallet += 3500;
+        }
+
+        const hasInputs =
+          npc.qbcWallet >= qbcCost &&
+          Object.entries(inputs).every(([k, q]) => (npc.inventory[k] || 0) >= q);
+        if (!hasInputs) return null;
+
+        npc.qbcWallet -= qbcCost;
+        Object.entries(inputs).forEach(([k, q]) => {
+          npc.inventory[k] -= q;
+        });
+
+        const built = {
+          uid: `${bp.id}-${state.machines.length + 1}`,
+          blueprintId: bp.id,
+          id: bp.id,
+          name: bp.name,
+          stage: bp.stage,
+          boostLabel: bp.boostLabel,
+          builtBy: npc.id,
+          district: npc.district,
+          at: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+        };
+
+        state.machines.unshift(built);
+        logLine(`DEV MACHINE BUILT: ${npc.id} assembled ${bp.id} (${bp.name}) in ${npc.district} [${bp.boostLabel}].`);
+        return built;
+      }
+
+      function runDevMachinePipeline(npc, targetBuilding = null, force = false) {
+        if (!npc) return false;
+        const boosts = computePipelineBoosts(npc.district);
+        const eff = computeToolEfficiency();
+        const site = targetBuilding ||
+          state.buildings.find((b) => !b.unlocked && b.district === npc.district) ||
+          state.buildings.find((b) => !b.unlocked);
+
+        if (boosts.machineCount === 0 && !force) return false;
+
+        state.pipelineStats.pipelineRuns = (state.pipelineStats.pipelineRuns || 0) + 1;
+
+        if (boosts.panelsPerRun > 0) {
+          npc.inventory.structuralPanels = (npc.inventory.structuralPanels || 0) + boosts.panelsPerRun;
+          state.resources.structuralPanels += boosts.panelsPerRun;
+          state.pipelineStats.panelsGenerated += boosts.panelsPerRun;
+        }
+        if (boosts.ironPerRun > 0) {
+          npc.inventory.ironParts = (npc.inventory.ironParts || 0) + boosts.ironPerRun;
+          state.resources.ironParts += boosts.ironPerRun;
+          state.pipelineStats.ironGenerated += boosts.ironPerRun;
+        }
+        if (boosts.qbcYieldPerRun > 0) {
+          npc.qbcWallet += boosts.qbcYieldPerRun;
+          state.qbcBalance += Math.round(boosts.qbcYieldPerRun * 0.5);
+          state.pipelineStats.qbcYieldGenerated += boosts.qbcYieldPerRun;
+        }
+        if (boosts.swarmWeightPerRun > 0) {
+          npc.swarm_ai_weight = Math.min(0.99, Number((npc.swarm_ai_weight + boosts.swarmWeightPerRun).toFixed(2)));
+          state.pipelineStats.swarmWeightGenerated = Number((state.pipelineStats.swarmWeightGenerated + boosts.swarmWeightPerRun).toFixed(2));
+        }
+        if (boosts.craftReadyPerRun > 0) {
+          const stagedCraft = state.vehicles.find((v) => !v.assignedNpc);
+          if (stagedCraft) stagedCraft.status = 'READY_DEPLOY';
+          state.pipelineStats.craftReadyGenerated += boosts.craftReadyPerRun;
+        }
+
+        const totalDelta = CRAFT_RECIPES.buildingStep.baseProgressDelta + boosts.buildBoostPct + Math.round(eff.speedBonusPct * 0.25);
+        if (site && !site.unlocked) {
+          site.progressPct = Math.min(100, (site.progressPct || 0) + totalDelta);
+          logLine(`PIPELINE BOOST (${npc.district}): +${boosts.buildBoostPct}% boost -> ${site.name} at ${site.progressPct}%.`);
+          if (site.progressPct >= 100) {
+            site.unlocked = true;
+            npc.qbcWallet += CRAFT_RECIPES.buildingStep.completionBonusQbc;
+            state.qbcBalance += CRAFT_RECIPES.buildingStep.completionBonusQbc;
+            logLine(`BUILDING COMPLETED: ${site.name} reached 100% and unlocked! +${CRAFT_RECIPES.buildingStep.completionBonusQbc.toLocaleString()} QBC -> ${npc.id}.`);
+            toast(`${site.name} completed (100%)!`);
+          }
+        }
+        return true;
+      }
+
+      // Autonomous timer step: builds industrial tools, builds Land/Water/Air vehicles from scratch, builds dev machines & advances buildings
+      function stepNpcAutoBuildEngine(npc, force = false) {
+        if (!state.autoBuild && !force) return false;
+        if (!npc) return false;
+
+        if (npc.qbcWallet < 2600) {
+          npc.qbcWallet += 4200;
+          state.qbcBalance += 1500;
+        }
+
+        // 1. Build industrial tool if fewer than 5 tools exist
+        if ((state.industrialTools || []).length < 5 && (force || Math.random() < 0.28)) {
+          const tool = buildIndustrialTool(npc, null, true);
+          if (tool) return true;
+        }
+
+        // 2. Build a vehicle from scratch (Land, Water, or Air)
+        if (force || Math.random() < 0.34) {
+          const cats = ['Land', 'Water', 'Air'];
+          const pickCat = cats[state.scratchCraftBuiltCount % cats.length];
+          const craft = buildVehicleFromScratch(npc, pickCat, true);
+          if (craft) return true;
+        }
+
+        // 3. Assemble one of the 8 collaborative 3D dev machines if district has < 8 or probabilistic
+        const dCount = state.machines.filter((m) => m.district === npc.district).length;
+        if (dCount < 8 || Math.random() < 0.3) {
+          const mach = assembleDevMachine(npc, null, true);
+          if (mach) return true;
+        }
+
+        // 4. Run pipeline boost to advance building construction
+        const site =
+          state.buildings.find((b) => !b.unlocked && b.district === npc.district) ||
+          state.buildings.find((b) => !b.unlocked);
+        if (site) {
+          runDevMachinePipeline(npc, site, true);
+          return true;
+        }
+
+        return false;
+      }
+
+      function runAutonomousBuildSweep(force = false) {
+        if (!state.autoBuild && !force) return;
+        let acted = 0;
+        const startIdx = Math.floor(Math.random() * state.npcs.length);
+        for (let offset = 0; offset < state.npcs.length; offset += 1) {
+          const npc = state.npcs[(startIdx + offset) % state.npcs.length];
+          if (stepNpcAutoBuildEngine(npc, force)) {
+            acted += 1;
+            if (acted >= Math.max(1, Math.min(3, Math.ceil(state.buildSpeed / 3)))) break;
+          }
+        }
+        if (acted > 0 || force) {
+          renderAll();
+        }
+      }
+
+      // --- CAMERA ZOOM, PAN, TILT & CLOSE-OFF ---
+      function setZoom(newZoom) {
+        state.camera.zoom = Math.min(3.2, Math.max(0.45, Number(newZoom.toFixed(2))));
+        renderCameraControls();
+        saveState();
+      }
+
+      function resetCamera() {
+        state.camera.zoom = 1.0;
+        state.camera.panX = 0;
+        state.camera.panY = 0;
+        state.camera.tilt = 0.62;
+        state.camera.closeOff = false;
+        logLine('CAMERA: Reset zoom (100%), pan, tilt, and Close-Off Cam.');
+        renderAll();
+      }
+
+      function jumpToDistrict(districtName) {
+        const hub = DISTRICT_HUBS[districtName];
+        if (!hub) return;
+        state.viewMode = '3D_BUILDINGS';
+        state.camera.closeOff = false;
+        state.camera.panX = -hub.x;
+        state.camera.panY = -hub.y;
+        state.camera.zoom = Math.max(1.2, state.camera.zoom);
+        const matchBld = state.buildings.find((b) => b.district === districtName);
+        if (matchBld) {
+          state.focusedBuildingId = matchBld.id;
+          if (state.interiors[matchBld.id]) state.activeBuildingId = matchBld.id;
+        }
+        const matchNpc = state.npcs.find((n) => n.district === districtName);
+        if (matchNpc) {
+          state.selectedNpcId = matchNpc.id;
+          state.dialer.targetId = matchNpc.id;
+        }
+        logLine(`CAM JUMP: Focused ${districtName} (${hub.readiness}).`);
+        renderAll();
+      }
+
+      // --- VOICE & AUDIO FALLBACK ---
+      let audioCtx = null;
+      let availableVoices = [];
+      let speakingTimer = null;
+
+      function playFallbackTone(freq = 540, durSec = 0.14) {
+        if (state.voice.muted || state.dialer.muted) return;
+        try {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          if (!audioCtx) audioCtx = new Ctx();
+          if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now);
+          osc.frequency.exponentialRampToValueAtTime(freq * 1.25, now + durSec);
+          gain.gain.setValueAtTime(0.06, now);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + durSec);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + durSec + 0.02);
+        } catch (_) {}
+      }
+
+      function setSpeakingNpc(npcId, active, holdMs = 2400) {
+        state.npcs.forEach((n) => { n.isSpeaking = false; });
+        if (active && npcId) {
+          const t = getNpc(npcId);
+          if (t) t.isSpeaking = true;
+        }
+        clearTimeout(speakingTimer);
+        if (active && npcId && holdMs > 0) {
+          speakingTimer = setTimeout(() => {
+            const t = getNpc(npcId);
+            if (t) t.isSpeaking = false;
+            renderInspector();
+          }, holdMs);
+        }
+        renderInspector();
+      }
+
+      function stopSpeech() {
+        try {
+          if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        } catch (_) {}
+        setSpeakingNpc(null, false, 0);
+      }
+
+      function speakText(npc, text, force = false) {
+        if (!npc) return;
+        if (state.voice.muted || state.dialer.muted) return;
+        if (!force && !state.voice.autoSpeak) return;
+        const clean = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 220);
+        if (!clean) return;
+        const durMs = Math.min(6000, Math.max(1300, clean.length * 48));
+        setSpeakingNpc(npc.id, true, durMs);
+
+        if ('speechSynthesis' in window) {
+          try {
+            window.speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(clean);
+            const idxNum = parseInt(npc.id.replace(/\D+/g, ''), 10) || 1;
+            utter.pitch = Number((0.85 + ((idxNum * 7) % 30) * 0.01).toFixed(2));
+            utter.rate = 1.03;
+            if (state.voice.voiceName && state.voice.voiceName !== 'AUTO') {
+              const found = availableVoices.find((v) => v.name === state.voice.voiceName);
+              if (found) utter.voice = found;
+            }
+            utter.onend = () => setSpeakingNpc(null, false, 0);
+            utter.onerror = () => {
+              setSpeakingNpc(null, false, 0);
+              playFallbackTone(520, 0.14);
+            };
+            window.speechSynthesis.speak(utter);
+            return;
+          } catch (_) {}
+        }
+        playFallbackTone(520, 0.14);
+      }
+
+      function loadSystemVoices() {
+        const sel = document.getElementById('voiceSelectDropdown');
+        if (!sel || !('speechSynthesis' in window)) return;
+        try {
+          const list = window.speechSynthesis.getVoices() || [];
+          if (!list.length) return;
+          availableVoices = list;
+          const prev = state.voice.voiceName || 'AUTO';
+          sel.innerHTML = `<option value="AUTO">Voice: Auto Profile / Tone Fallback (${list.length})</option>` +
+            list.map((v) => `<option value="${esc(v.name)}">${esc(v.name)} (${esc(v.lang)})</option>`).join('');
+          sel.value = Array.from(sel.options).some((o) => o.value === prev) ? prev : 'AUTO';
+        } catch (_) {}
+      }
+
+      // --- CHAT, TRAINING & ACTIONS ---
+      function generateNpcReply(npc, promptText) {
+        const q = String(promptText || '').toLowerCase();
+        const trained = state.trainedPairs.find(
+          (tp) => (tp.npcId === npc.id || tp.scope === 'ALL_30') && q.includes(tp.trigger.toLowerCase())
+        );
+        if (trained) return `[Trained] ${trained.reply}`;
+        if (q.includes('vehicle') || q.includes('scratch') || q.includes('land') || q.includes('water') || q.includes('air') || q.includes('tool')) {
+          const eff = computeToolEfficiency();
+          return `${npc.id} (${npc.district}): ${state.scratchCraftBuiltCount} scratch craft built, ${eff.totalTools} industrial tools active (-${eff.discountPct}% QBC cost, +${eff.speedBonusPct}% speed). Craft: ${npc.mountedVehicleId || 'None'}.`;
+        }
+        if (q.includes('machine') || q.includes('pipeline') || q.includes('scan') || q.includes('cnc') || q.includes('farm')) {
+          const pb = computePipelineBoosts(npc.district);
+          return `${npc.id} (${npc.district}): ${pb.machineCount} dev machines active · +${pb.buildBoostPct}% build boost · +${pb.qbcYieldPerRun} QBC/run.`;
+        }
+        if (q.includes('build') || q.includes('panel') || q.includes('wallet')) {
+          const site = state.buildings.find((b) => !b.unlocked && b.district === npc.district) || state.buildings.find((b) => !b.unlocked);
+          return `${npc.id} has ${npc.qbcWallet.toLocaleString()} QBC, ${npc.inventory.ironParts} iron, ${npc.inventory.engines} engines, ${npc.inventory.structuralPanels} panels. Active site: ${site ? `${site.name} (${site.progressPct}%)` : 'All unlocked'}.`;
+        }
+        return `${npc.name} (${npc.department} · ${npc.district}): ${npc.role_focus}. Wallet ${npc.qbcWallet.toLocaleString()} QBC · WT ${npc.swarm_ai_weight.toFixed(2)}.`;
+      }
+
+      function executeSkillAction(actionType, npcId = state.selectedNpcId) {
+        const npc = getNpc(npcId);
+        if (actionType === 'DISTRICT_BRIEF') {
+          const hub = DISTRICT_HUBS[npc.district] || DISTRICT_HUBS['Johannesburg CBD'];
+          const msg = `Brief (${npc.district}): Readiness ${hub.readiness}, Wallet ${npc.qbcWallet.toLocaleString()} QBC.`;
+          appendNpcMessage(npc.id, msg, [{ type: 'BUILD_TICK', label: 'Auto-Build Step' }]);
+          speakText(npc, msg);
+        } else if (actionType === 'PTZ_LOCK') {
+          state.camera.closeOff = true;
+          state.camera.closeOffLock = 'NPC';
+          state.camera.zoom = Math.max(1.85, state.camera.zoom);
+          const msg = `Close-Off Cam locked onto ${npc.id} (${npc.district}).`;
+          appendNpcMessage(npc.id, msg);
+          speakText(npc, msg);
+        } else if (actionType === 'CRAFT_UNIT') {
+          const built = buildVehicleFromScratch(npc, 'Land', true);
+          const msg = built
+            ? `${npc.id} built & mounted ${built.id} (${built.category}) from scratch!`
+            : `${npc.id} mounted ${npc.mountedVehicleId || 'VEH-001'}.`;
+          appendNpcMessage(npc.id, msg);
+          speakText(npc, msg);
+        } else if (actionType === 'SWARM_TUNE') {
+          npc.swarm_ai_weight = Math.min(0.99, Number((npc.swarm_ai_weight + 0.02).toFixed(2)));
+          const msg = `Swarm AI weight tuned to ${npc.swarm_ai_weight.toFixed(2)}.`;
+          appendNpcMessage(npc.id, msg);
+          speakText(npc, msg);
+        } else if (actionType === 'DESPATCH_BAY') {
+          startNpcDriveOut(npc.id);
+        } else if (actionType === 'CONNECT_CALL') {
+          state.dialer.targetId = npc.id;
+          state.dialer.status = 'CONNECTED';
+          playFallbackTone(620, 0.14);
+        } else if (actionType === 'BUILD_TICK') {
+          stepNpcAutoBuildEngine(npc, true);
+          const msg = `${npc.id} ran build step · Wallet ${npc.qbcWallet.toLocaleString()} QBC · Scratch Craft ${state.scratchCraftBuiltCount} · Tools ${state.industrialTools.length}.`;
+          appendNpcMessage(npc.id, msg);
+          speakText(npc, msg);
+        }
+        renderAll();
+      }
+
+      function appendNpcMessage(npcId, text, actions = []) {
+        if (!Array.isArray(state.chats[npcId])) state.chats[npcId] = [];
+        state.chats[npcId].push({
+          id: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          sender: 'NPC',
+          text,
+          feedback: null,
+          actions
+        });
+        saveState();
+      }
+
+      function sendChatMessage(rawPrompt) {
+        const prompt = String(rawPrompt || '').trim();
+        if (!prompt) return;
+        const npc = getSelectedNpc();
+        if (!Array.isArray(state.chats[npc.id])) state.chats[npc.id] = [];
+
+        state.chats[npc.id].push({
+          id: `u-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+          sender: 'USER',
+          text: prompt,
+          feedback: null,
+          actions: []
+        });
+
+        const reply = generateNpcReply(npc, prompt);
+        state.chats[npc.id].push({
+          id: `n-${Date.now() + 1}-${Math.random().toString(36).slice(2, 5)}`,
+          sender: 'NPC',
+          text: reply,
+          feedback: null,
+          actions: [
+            { type: 'BUILD_TICK', label: 'Auto-Build Step' },
+            { type: 'CRAFT_UNIT', label: 'Build Scratch Craft' }
+          ]
+        });
+
+        speakText(npc, reply);
+        logLine(`CHAT: You -> ${npc.id}: "${prompt}"`);
+        renderAll();
+      }
+
+      function markMessageFeedback(msgId, kind) {
+        const npc = getSelectedNpc();
+        const thread = state.chats[npc.id] || [];
+        const idx = thread.findIndex((m) => m.id === msgId);
+        if (idx < 0) return;
+        const msg = thread[idx];
+        msg.feedback = kind;
+
+        if (kind === 'LEARNED') {
+          npc.swarm_ai_weight = Math.min(0.99, Number((npc.swarm_ai_weight + 0.02).toFixed(2)));
+          const prevUser = [...thread.slice(0, idx)].reverse().find((m) => m.sender === 'USER');
+          const trigger = prevUser ? prevUser.text.slice(0, 60) : npc.department.toLowerCase();
+          state.trainedPairs.unshift({
+            id: `tp-${Date.now()}`,
+            npcId: npc.id,
+            scope: 'SELECTED',
+            trigger,
+            reply: msg.text.replace(/^\[Trained\]\s*/i, '')
+          });
+          if (state.trainedPairs.length > 40) state.trainedPairs.length = 40;
+          toast(`Pinned learned response for ${npc.id} (+0.02 WT)`);
+        } else {
+          npc.swarm_ai_weight = Math.max(0.2, Number((npc.swarm_ai_weight - 0.02).toFixed(2)));
+          toast(`Flagged ${npc.id} reply (-0.02 WT)`);
+        }
+        renderAll();
+      }
+
+      // --- ELEVATOR, DOORS, BAYS & DRIVE-OUT ---
+      function startNpcDriveOut(npcId = state.selectedNpcId) {
+        const npc = getNpc(npcId);
+        const bld = getActiveInterior();
+        const room = bld.rooms.find((r) => r.id === npc.roomId) || getFloorRooms(bld, npc.floor)[0] || bld.rooms[0];
+        const bay = getBayById(bld, room.bayId);
+
+        npc.floor = room.floor;
+        npc.roomId = room.id;
+        npc.bayId = bay.id;
+        npc.mountedVehicleId = bay.vehicleId;
+        npc.phase = 'TO_DOOR';
+
+        state.activeFloor = room.floor;
+        state.selectedRoomId = room.id;
+        state.viewMode = 'FLOORPLAN';
+
+        const craft = state.vehicles.find((v) => v.id === bay.vehicleId);
+        if (craft) { craft.assignedNpc = npc.id; craft.status = 'ACTIVE_PATROL'; }
+
+        logLine(`DRIVE-OUT: ${npc.id} (${room.floor}) -> Door -> ${bay.id} -> ${bay.vehicleId}.`);
+        renderAll();
+      }
+
+      function sendSelectedNpcToRoom() {
+        const npc = getSelectedNpc();
+        const bld = getActiveInterior();
+        const fRooms = getFloorRooms(bld, state.activeFloor);
+        const room = fRooms.find((r) => r.id === state.selectedRoomId) || fRooms[0];
+        if (!room) return;
+
+        npc.floor = state.activeFloor;
+        npc.roomId = room.id;
+        npc.bayId = room.bayId;
+        npc.phase = 'IN_ROOM';
+        state.elevatorFloor = state.activeFloor;
+        state.viewMode = 'FLOORPLAN';
+        logLine(`INTERIOR: ${npc.id} routed via ${bld.elevatorId} to ${room.name} (${state.activeFloor}).`);
+        renderAll();
+      }
+
+      function stepSimulation(dt) {
+        state.npcs.forEach((npc) => {
+          npc.walkPhase = (npc.walkPhase || 0) + dt * 7.5;
+
+          if (npc.phase === 'TO_DOOR') {
+            npc.phase = npc.floor !== 'Ground' ? 'TO_ELEVATOR' : 'TO_BAY';
+          } else if (npc.phase === 'TO_ELEVATOR') {
+            npc.floor = 'Ground';
+            state.elevatorFloor = 'Ground';
+            npc.phase = 'TO_BAY';
+          } else if (npc.phase === 'TO_BAY') {
+            npc.phase = 'DRIVING_OUT';
+          } else if (npc.phase === 'DRIVING_OUT') {
+            npc.phase = 'DEPLOYED_OUTSIDE';
+          }
+
+          if (state.autoPatrol) {
+            const dx = npc.targetX - npc.x;
+            const dy = npc.targetY - npc.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist < 2.2) {
+              const hub = DISTRICT_HUBS[npc.district] || DISTRICT_HUBS['Johannesburg CBD'];
+              const ang = Math.random() * Math.PI * 2;
+              const rad = 10 + Math.random() * 40;
+              npc.targetX = hub.x + Math.cos(ang) * rad;
+              npc.targetY = hub.y + Math.sin(ang) * rad;
+            } else {
+              const spd = (npc.mountedVehicleId ? 22 : 12) * dt;
+              npc.x += (dx / dist) * Math.min(dist, spd);
+              npc.y += (dy / dist) * Math.min(dist, spd);
+            }
+          }
+        });
+
+        if (state.camera.closeOff && state.viewMode === '3D_BUILDINGS') {
+          if (state.camera.closeOffLock === 'BUILDING') {
+            const fb = getFocusedBuilding();
+            state.camera.panX += (-fb.x - state.camera.panX) * Math.min(1, dt * 6);
+            state.camera.panY += (-fb.y - state.camera.panY) * Math.min(1, dt * 6);
+          } else {
+            const sn = getSelectedNpc();
+            state.camera.panX += (-sn.x - state.camera.panX) * Math.min(1, dt * 6);
+            state.camera.panY += (-sn.y - state.camera.panY) * Math.min(1, dt * 6);
+          }
+        }
+      }
+
+      // --- FLEET & TRADE ---
+      function toggleMountCraft(vehId) {
+        const veh = state.vehicles.find((v) => v.id === vehId);
+        if (!veh) return;
+        const npc = getSelectedNpc();
+        if (veh.assignedNpc) {
+          const prev = state.npcs.find((n) => n.id === veh.assignedNpc);
+          if (prev && prev.mountedVehicleId === veh.id) prev.mountedVehicleId = null;
+          veh.assignedNpc = null;
+          veh.status = 'STAGED';
+        } else {
+          if (npc.mountedVehicleId) {
+            const old = state.vehicles.find((v) => v.id === npc.mountedVehicleId);
+            if (old) { old.assignedNpc = null; old.status = 'STAGED'; }
+          }
+          veh.assignedNpc = npc.id;
+          veh.status = 'ACTIVE_PATROL';
+          npc.mountedVehicleId = veh.id;
+          npc.phase = 'DRIVING_OUT';
+        }
+        logLine(`FLEET: Updated mount for ${veh.id} (${npc.id}).`);
+        renderAll();
+      }
+
+      function runTradeCycle(npcId = state.selectedNpcId) {
+        const npc = getNpc(npcId);
+        const goods = ['ironParts', 'engines', 'leaseTokens'];
+        const chosen = goods[Math.floor(Math.random() * goods.length)];
+        const qty = chosen === 'ironParts' ? 5 : 1;
+        const earned = qty * MARKET_PRICES[chosen];
+
+        npc.inventory[chosen] = (npc.inventory[chosen] || 0) + qty;
+        npc.qbcWallet += earned;
+        state.qbcBalance += Math.round(earned * 0.5);
+
+        const summary = `${npc.id} earned +${earned.toLocaleString()} QBC (+${qty} ${chosen})`;
+        state.trades.unshift({
+          id: `tr-${Date.now()}`,
+          summary,
+          at: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        });
+        if (state.trades.length > 30) state.trades.length = 30;
+        logLine(`TRADE: ${summary}`);
+        renderAll();
+      }
+
+      // --- 3D BUILDINGS, HUMANOIDS & CLOSE-OFF CANVAS ---
+      const canvas = document.getElementById('mainCanvas');
+      const ctx = canvas.getContext('2d');
+      let hitBuildings = [];
+      let hitNpcs = [];
+
+      function resizeCanvas() {
+        if (!canvas || !canvas.parentElement) return;
+        canvas.width = canvas.parentElement.clientWidth;
+        canvas.height = canvas.parentElement.clientHeight;
+      }
+
+      function project3D(wx, wy, wz, cx, cy, zoom, tilt) {
+        return {
+          x: cx + (wx + state.camera.panX) * zoom,
+          y: cy + ((wy + state.camera.panY) * tilt - wz) * zoom
+        };
+      }
+
+      function drawExtrudedBuilding(bld, cx, cy, zoom, tilt) {
+        const isFocused = bld.id === state.focusedBuildingId;
+        const hw = (bld.w * 0.5) * zoom;
+        const hd = (bld.h * 0.5) * zoom;
+        const pct = Math.min(100, Math.max(0, bld.progressPct || 0));
+        const activeHeight = bld.height * (bld.unlocked ? 1 : Math.max(0.25, pct / 100));
+
+        const base = project3D(bld.x, bld.y, 0, cx, cy, zoom, tilt);
+        const top = project3D(bld.x, bld.y, activeHeight, cx, cy, zoom, tilt);
+
+        ctx.fillStyle = bld.unlocked ? 'rgba(56, 189, 248, 0.14)' : 'rgba(251, 191, 36, 0.12)';
+        ctx.strokeStyle = isFocused ? '#ffffff' : bld.accent;
+        ctx.lineWidth = isFocused ? 2.2 : 1.3;
+        ctx.fillRect(base.x - hw, base.y - hd * 0.65, hw * 2, hd * 1.3);
+        ctx.strokeRect(base.x - hw, base.y - hd * 0.65, hw * 2, hd * 1.3);
+
+        ctx.fillStyle = bld.unlocked ? 'rgba(21, 33, 56, 0.88)' : 'rgba(30, 27, 18, 0.84)';
+        ctx.beginPath();
+        ctx.moveTo(base.x - hw, base.y - hd * 0.65);
+        ctx.lineTo(top.x - hw, top.y - hd * 0.65);
+        ctx.lineTo(top.x + hw, top.y - hd * 0.65);
+        ctx.lineTo(base.x + hw, base.y - hd * 0.65);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = bld.unlocked ? 'rgba(52, 211, 153, 0.25)' : 'rgba(251, 191, 36, 0.25)';
+        ctx.fillRect(top.x - hw, top.y - hd * 0.65, hw * 2, hd * 1.3);
+        ctx.strokeRect(top.x - hw, top.y - hd * 0.65, hw * 2, hd * 1.3);
+
+        ctx.fillStyle = isFocused ? '#ffffff' : '#e2e8f0';
+        ctx.font = 'bold 10px monospace';
+        ctx.fillText(bld.name, top.x - hw, top.y - hd * 0.65 - 12);
+        ctx.fillStyle = bld.unlocked ? '#34d399' : '#fbbf24';
+        ctx.font = '9px monospace';
+        ctx.fillText(bld.unlocked ? '100% · UNLOCKED' : `BUILD ${pct}% · ${bld.cost.toLocaleString()} QBC`, top.x - hw, top.y - hd * 0.65 - 2);
+
+        hitBuildings.push({ id: bld.id, x: top.x, y: (top.y + base.y) * 0.5, r: Math.max(22, hw + 10) });
+      }
+
+      function drawHumanoidRig(sx, sy, npc, isSelected, zoom, timeSec) {
+        const moving = state.autoPatrol && Math.hypot(npc.targetX - npc.x, npc.targetY - npc.y) > 2.2;
+        const speaking = Boolean(npc.isSpeaking);
+        const stride = moving ? Math.sin(npc.walkPhase || timeSec * 8) * 6 : 0;
+        const nod = speaking ? Math.sin(timeSec * 14) * 2.2 : 0;
+        const armSwing = speaking ? -5 + Math.sin(timeSec * 14) * 3 : -stride * 0.7;
+
+        const deptColors = {
+          Security: '#fb7185',
+          Logistics: '#38bdf8',
+          Quartermaster: '#fbbf24',
+          Engineering: '#34d399',
+          Comms: '#c084fc'
+        };
+        const suit = deptColors[npc.department] || '#38bdf8';
+        const rigScale = Math.max(0.75, Math.min(2.1, zoom * (state.camera.closeOff && isSelected ? 1.45 : 1.0)));
+
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.scale(rigScale, rigScale);
+
+        if (npc.mountedVehicleId) {
+          ctx.strokeStyle = 'rgba(251, 191, 36, 0.8)';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(-11, -9, 22, 16);
+        }
+
+        if (isSelected) {
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.ellipse(0, 6, 13, 5.5, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 2.3;
+        ctx.beginPath();
+        ctx.moveTo(-2.5, 0); ctx.lineTo(-3 - stride * 0.5, 8);
+        ctx.moveTo(2.5, 0); ctx.lineTo(3 + stride * 0.5, 8);
+        ctx.stroke();
+
+        ctx.strokeStyle = suit;
+        ctx.lineWidth = 4.8;
+        ctx.beginPath();
+        ctx.moveTo(0, 0); ctx.lineTo(0, -10);
+        ctx.stroke();
+
+        ctx.strokeStyle = suit;
+        ctx.lineWidth = 2.1;
+        ctx.beginPath();
+        ctx.moveTo(-3.5, -8.5); ctx.lineTo(-7, -3 + armSwing * 0.5);
+        ctx.moveTo(3.5, -8.5); ctx.lineTo(7, -3 - armSwing * 0.5);
+        ctx.stroke();
+
+        const headY = -14.5 + nod * 0.5;
+        ctx.fillStyle = '#e2a988';
+        ctx.beginPath(); ctx.arc(0, headY, 3.6, 0, Math.PI * 2); ctx.fill();
+
+        ctx.fillStyle = suit;
+        ctx.fillRect(-4, headY - 4.2, 8, 2);
+
+        if (speaking) {
+          ctx.strokeStyle = '#34d399';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.arc(0, headY, 7.5 + Math.sin(timeSec * 16) * 1.5, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        ctx.fillStyle = isSelected ? '#ffffff' : '#94a3b8';
+        ctx.font = '9px monospace';
+        ctx.fillText(npc.id, -13, 17);
+
+        ctx.restore();
+        hitNpcs.push({ id: npc.id, x: sx, y: sy - 4, r: 14 * Math.max(0.8, Math.min(1.5, rigScale)) });
+      }
+
+      function drawCloseOffFraming(w, h) {
+        if (!state.camera.closeOff) return;
+        const npc = getSelectedNpc();
+        const bld = getFocusedBuilding();
+        const eff = computeToolEfficiency();
+        const pad = 28;
+
+        ctx.save();
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.72)';
+        ctx.lineWidth = 2;
+        const cLen = 22;
+        const corners = [
+          [pad, pad + 38, 1, 1],
+          [w - pad, pad + 38, -1, 1],
+          [pad, h - pad, 1, -1],
+          [w - pad, h - pad, -1, -1]
+        ];
+        corners.forEach(([x0, y0, dx, dy]) => {
+          ctx.beginPath();
+          ctx.moveTo(x0 + dx * cLen, y0);
+          ctx.lineTo(x0, y0);
+          ctx.lineTo(x0, y0 + dy * cLen);
+          ctx.stroke();
+        });
+
+        ctx.fillStyle = 'rgba(8, 14, 27, 0.92)';
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+        ctx.lineWidth = 1;
+        ctx.fillRect(pad, h - 78, w - pad * 2, 54);
+        ctx.strokeRect(pad, h - 78, w - pad * 2, 54);
+
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = 'bold 11px monospace';
+        ctx.fillText(
+          `CLOSE-OFF CAM [${state.camera.closeOffLock}] · ${npc.id} · Wallet ${npc.qbcWallet.toLocaleString()} QBC · Scratch Craft ${state.scratchCraftBuiltCount}`,
+          pad + 12,
+          h - 56
+        );
+        ctx.fillStyle = '#34d399';
+        ctx.font = '10px monospace';
+        ctx.fillText(
+          `Building: ${bld.name} (${bld.progressPct}%) · Tools: ${eff.totalTools} · Dev Machines: ${state.machines.length}`,
+          pad + 12,
+          h - 36
+        );
+        ctx.restore();
+      }
+
+      function render3DBuildingsScene(timeSec) {
+        hitBuildings = [];
+        hitNpcs = [];
+        const w = canvas.width;
+        const h = canvas.height;
+        const cx = w * 0.5;
+        const cy = h * 0.55;
+        const zoom = state.camera.zoom;
+        const tilt = state.camera.tilt;
+        const isRadar = state.viewMode === 'RADAR';
+
+        ctx.fillStyle = isRadar ? '#030812' : '#040914';
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.strokeStyle = isRadar ? '#112642' : '#101d34';
+        ctx.lineWidth = 1;
+        const step = Math.max(22, 36 * zoom);
+        for (let x = (cx + state.camera.panX * zoom) % step; x < w; x += step) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+        }
+        for (let y = (cy + state.camera.panY * zoom * tilt) % step; y < h; y += step) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+        }
+
+        Object.entries(DISTRICT_HUBS).forEach(([dName, hub]) => {
+          const p = project3D(hub.x, hub.y, 0, cx, cy, zoom, tilt);
+          ctx.strokeStyle = hub.color + '66';
+          ctx.fillStyle = hub.color + '10';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.ellipse(p.x, p.y, 76 * zoom, 76 * zoom * tilt, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = hub.color;
+          ctx.font = 'bold 10px monospace';
+          ctx.fillText(dName.toUpperCase(), p.x - 45, p.y - 78 * zoom * tilt);
+        });
+
+        const sortedBlds = [...state.buildings].sort((a, b) => a.y - b.y);
+        sortedBlds.forEach((bld) => drawExtrudedBuilding(bld, cx, cy, zoom, tilt));
+
+        state.npcs.forEach((npc) => {
+          const pt = project3D(npc.x, npc.y, 0, cx, cy, zoom, tilt);
+          drawHumanoidRig(pt.x, pt.y, npc, npc.id === state.selectedNpcId, zoom, timeSec);
+        });
+
+        drawCloseOffFraming(w, h);
+      }
+
+      function renderFloorplanScene(timeSec) {
+        hitBuildings = [];
+        hitNpcs = [];
+        const w = canvas.width;
+        const h = canvas.height;
+        ctx.fillStyle = '#040811';
+        ctx.fillRect(0, 0, w, h);
+
+        const bld = getActiveInterior();
+        const scale = Math.min(1.25, Math.max(0.7, Math.min((w - 30) / 720, (h - 75) / 420))) * state.camera.zoom;
+
+        ctx.save();
+        ctx.translate(20 + state.camera.panX * 0.4, 68 + state.camera.panY * 0.4);
+        ctx.scale(scale, scale);
+
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(50, 50, 410, 340);
+
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.16)';
+        ctx.strokeStyle = '#38bdf8';
+        ctx.fillRect(bld.elevX - 18, bld.elevY - 18, 36, 36);
+        ctx.strokeRect(bld.elevX - 18, bld.elevY - 18, 36, 36);
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = 'bold 9px monospace';
+        ctx.fillText('LIFT', bld.elevX - 11, bld.elevY + 3);
+
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.45)';
+        ctx.strokeRect(485, 50, 215, 340);
+        ctx.fillStyle = '#fbbf24';
+        ctx.font = 'bold 10px monospace';
+        ctx.fillText('STAGING BAYS & EXIT LANES', 494, 68);
+
+        const fRooms = getFloorRooms(bld, state.activeFloor);
+        fRooms.forEach((rm) => {
+          const isSel = rm.id === state.selectedRoomId;
+          ctx.fillStyle = isSel ? 'rgba(56, 189, 248, 0.14)' : 'rgba(30, 41, 59, 0.55)';
+          ctx.strokeStyle = isSel ? '#38bdf8' : '#475569';
+          ctx.lineWidth = isSel ? 2 : 1;
+          ctx.fillRect(rm.x, rm.y, rm.w, rm.h);
+          ctx.strokeRect(rm.x, rm.y, rm.w, rm.h);
+
+          ctx.fillStyle = isSel ? '#38bdf8' : '#e2e8f0';
+          ctx.font = 'bold 11px sans-serif';
+          ctx.fillText(`${rm.name} (${rm.floor})`, rm.x + 10, rm.y + 18);
+
+          const bay = getBayById(bld, rm.bayId);
+          ctx.strokeStyle = isSel ? '#fbbf24' : '#64748b';
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(rm.doorX, rm.doorY);
+          ctx.lineTo(bay.x, bay.y);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.fillStyle = '#fbbf24';
+          ctx.fillRect(rm.doorX - 4, rm.doorY - 4, 8, 8);
+        });
+
+        bld.bays.forEach((bay) => {
+          ctx.fillStyle = '#1e293b';
+          ctx.strokeStyle = '#fbbf24';
+          ctx.fillRect(bay.x - 25, bay.y - 15, 50, 30);
+          ctx.strokeRect(bay.x - 25, bay.y - 15, 50, 30);
+          ctx.fillStyle = '#f8fafc';
+          ctx.font = '9px monospace';
+          ctx.fillText(bay.vehicleId, bay.x - 19, bay.y + 3);
+
+          ctx.strokeStyle = '#34d399';
+          ctx.beginPath();
+          ctx.moveTo(bay.x + 25, bay.y);
+          ctx.lineTo(bay.exitX, bay.exitY);
+          ctx.stroke();
+        });
+
+        state.npcs.forEach((npc, idx) => {
+          const onFloor = npc.floor === state.activeFloor || npc.phase === 'DRIVING_OUT' || npc.phase === 'DEPLOYED_OUTSIDE';
+          if (!onFloor) return;
+          const bay = getBayById(bld, npc.bayId);
+          let rx = 120 + (idx % 4) * 32;
+          let ry = 135 + (idx % 3) * 55;
+          if (npc.phase === 'TO_ELEVATOR') { rx = bld.elevX; ry = bld.elevY; }
+          else if (npc.phase === 'TO_BAY') { rx = bay.x; ry = bay.y; }
+          else if (npc.phase === 'DRIVING_OUT' || npc.phase === 'DEPLOYED_OUTSIDE') { rx = bay.exitX - 18; ry = bay.exitY; }
+          drawHumanoidRig(rx, ry, npc, npc.id === state.selectedNpcId, 1.0, timeSec);
+        });
+
+        ctx.restore();
+        drawCloseOffFraming(w, h);
+      }
+
+      // --- UI RENDERERS ---
+      function renderCameraControls() {
+        document.querySelectorAll('#viewModeSelector .chip').forEach((b) => {
+          b.classList.toggle('active', b.dataset.viewMode === state.viewMode);
+        });
+        document.getElementById('zoomReadoutPill').textContent = `${Math.round(state.camera.zoom * 100)}%`;
+        document.getElementById('buildSpeedVal').textContent = `${state.buildSpeed}x`;
+        document.getElementById('buildSpeedSlider').value = String(state.buildSpeed);
+
+        const abBtn = document.getElementById('autoBuildToggleBtn');
+        if (abBtn) {
+          abBtn.textContent = `Auto-Build: ${state.autoBuild ? 'ON' : 'OFF'}`;
+          abBtn.classList.toggle('green-active', Boolean(state.autoBuild));
+        }
+
+        const coBtn = document.getElementById('closeOffCamBtn');
+        if (coBtn) {
+          coBtn.textContent = `Close-Off Cam: ${state.camera.closeOff ? 'ON' : 'OFF'}`;
+          coBtn.classList.toggle('gold-active', Boolean(state.camera.closeOff));
+        }
+
+        const lockBtn = document.getElementById('closeOffLockBtn');
+        if (lockBtn) lockBtn.textContent = `Lock: ${state.camera.closeOffLock}`;
+
+        const fpBar = document.getElementById('floorplanQuickBar');
+        if (fpBar) fpBar.style.display = state.viewMode === 'FLOORPLAN' ? 'inline-flex' : 'none';
+      }
+
+      function getFilteredNpcs() {
+        const q = (state.searchQuery || '').trim().toLowerCase();
+        return state.npcs.filter((n) => {
+          const okDept = state.deptFilter === 'ALL' || n.department === state.deptFilter;
+          const okDist = state.distFilter === 'ALL' || n.district === state.distFilter;
+          const okQ = !q ||
+            n.id.toLowerCase().includes(q) ||
+            n.name.toLowerCase().includes(q) ||
+            n.department.toLowerCase().includes(q) ||
+            n.district.toLowerCase().includes(q) ||
+            n.role_focus.toLowerCase().includes(q) ||
+            n.skills.some((s) => s.toLowerCase().includes(q));
+          return okDept && okDist && okQ;
+        });
+      }
+
+      function renderRoster() {
+        const list = document.getElementById('npcRosterList');
+        if (!list) return;
+        const filtered = getFilteredNpcs();
+        document.getElementById('rosterCountBadge').textContent = `${filtered.length} / ${state.npcs.length}`;
+        list.innerHTML = filtered.map((n) => {
+          const sel = n.id === state.selectedNpcId;
+          return `
+            <button type="button" class="roster-card ${sel ? 'selected' : ''}" data-pick-npc="${esc(n.id)}">
+              <div style="min-width:0;">
+                <div style="font-weight:700; font-size:0.75rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                  ${esc(n.id)} · ${esc(n.name)} ${n.isSpeaking ? '<span style="color:var(--green);">●</span>' : ''}
+                </div>
+                <div class="mono" style="font-size:0.64rem; color:var(--muted);">${esc(n.department)} · ${esc(n.district)} · ${n.qbcWallet.toLocaleString()} QBC</div>
+              </div>
+              <span class="mono" style="font-size:0.67rem; color:var(--purple);">WT ${n.swarm_ai_weight.toFixed(2)}</span>
+            </button>
+          `;
+        }).join('');
+      }
+
+      function renderInspector() {
+        const npc = getSelectedNpc();
+        const inv = npc.inventory || {};
+        document.getElementById('inspTitle').textContent = `${npc.id} · ${npc.name}`;
+        document.getElementById('inspMeta').textContent = `${npc.department} · ${npc.district} · ${npc.floor} (${npc.roomId})`;
+        document.getElementById('inspRole').textContent = npc.role_focus;
+        document.getElementById('inspWeight').textContent = npc.swarm_ai_weight.toFixed(2);
+        document.getElementById('inspWallet').textContent = `${npc.qbcWallet.toLocaleString()} QBC`;
+        document.getElementById('inspInventoryLine').textContent =
+          `Iron:${inv.ironParts || 0} · Eng:${inv.engines || 0} · Lease:${inv.leaseTokens || 0} · Panels:${inv.structuralPanels || 0} · Tools:${inv.industrialTools || 0}`;
+        document.getElementById('inspMovementLine').textContent = `Phase: ${npc.phase} · Bay: ${npc.bayId} · Craft: ${npc.mountedVehicleId || 'None'}`;
+        document.getElementById('inspSpeakingBadge').style.display = npc.isSpeaking ? 'inline-block' : 'none';
+
+        const autoBtn = document.getElementById('autoSpeakToggleBtn');
+        if (autoBtn) {
+          autoBtn.textContent = `Auto-Speak: ${state.voice.autoSpeak ? 'ON' : 'OFF'}`;
+          autoBtn.classList.toggle('active', state.voice.autoSpeak);
+        }
+        const muteBtn = document.getElementById('muteVoiceToggleBtn');
+        if (muteBtn) {
+          muteBtn.textContent = `Mute: ${state.voice.muted ? 'ON' : 'OFF'}`;
+          muteBtn.classList.toggle('active', state.voice.muted);
+        }
+
+        const mins = String(Math.floor((state.dialer.seconds || 0) / 60)).padStart(2, '0');
+        const secs = String((state.dialer.seconds || 0) % 60).padStart(2, '0');
+        const dialPill = document.getElementById('dialerStatusPill');
+        if (dialPill) dialPill.textContent = `${state.dialer.status} (${state.dialer.targetId}) · ${mins}:${secs}`;
+
+        const skillsRow = document.getElementById('inspSkillsRow');
+        if (skillsRow) {
+          skillsRow.innerHTML = ALL_SKILLS.map((sk) => {
+            const on = npc.skills.includes(sk.id);
+            return `<button type="button" class="skill-btn ${on ? 'enabled' : ''}" data-toggle-skill="${esc(sk.id)}">${on ? '✓ ' : '+ '}${esc(sk.label)}</button>`;
+          }).join('');
+        }
+      }
+
+      function renderChat() {
+        const npc = getSelectedNpc();
+        document.getElementById('chatThreadHeader').textContent = `${npc.id} · ${npc.department}`;
+
+        const starters = document.getElementById('promptStarterChips');
+        const prompts = [
+          'Build Land/Water/Air craft & tools',
+          'Dev machines & pipeline boost',
+          'Close-Off Cam on your post',
+          'Drive out via lift & bay'
+        ];
+        starters.innerHTML = prompts.map((p) => `<button type="button" class="chip" data-quick-prompt="${esc(p)}">${esc(p)}</button>`).join('');
+
+        const thread = state.chats[npc.id] || [];
+        const box = document.getElementById('chatThreadBox');
+        box.innerHTML = thread.map((m) => {
+          if (m.sender === 'USER') {
+            return `<div class="msg-card msg-user"><div class="mono" style="font-size:0.62rem; color:var(--accent);">OPERATOR</div><div>${esc(m.text)}</div></div>`;
+          }
+          const actBtns = (m.actions || []).map((a) => `<button type="button" class="chip" data-run-action="${esc(a.type)}">${esc(a.label)}</button>`).join('');
+          return `
+            <div class="msg-card msg-npc">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:5px; margin-bottom:3px; flex-wrap:wrap;">
+                <span class="mono" style="font-size:0.63rem; color:var(--green);">${esc(npc.id)} · ${esc(npc.department)}</span>
+                <div style="display:flex; gap:3px; flex-wrap:wrap;">
+                  <button type="button" class="chip" data-speak-msg="${esc(m.id)}">Speak</button>
+                  <button type="button" class="chip ${m.feedback === 'LEARNED' ? 'active' : ''}" data-fb-msg="${esc(m.id)}" data-fb-kind="LEARNED">Pin Learned</button>
+                  <button type="button" class="chip ${m.feedback === 'TUNING' ? 'gold-active' : ''}" data-fb-msg="${esc(m.id)}" data-fb-kind="TUNING">Needs Tuning</button>
+                </div>
+              </div>
+              <div>${esc(m.text)}</div>
+              ${actBtns ? `<div class="chip-row" style="margin-top:5px; margin-bottom:0;">${actBtns}</div>` : ''}
+            </div>
+          `;
+        }).join('');
+        box.scrollTop = box.scrollHeight;
+      }
+
+      function renderSubpanels() {
+        const npc = getSelectedNpc();
+        const globalBoost = computePipelineBoosts(null);
+        const districtBoost = computePipelineBoosts(npc.district);
+        const eff = computeToolEfficiency();
+        const ps = state.pipelineStats || {};
+
+        document.getElementById('vaultBalanceTop').textContent = `${state.qbcBalance.toLocaleString()} QBC`;
+        document.getElementById('toolsCountTop').textContent = `${eff.totalTools}`;
+        document.getElementById('builtCraftCountTop').textContent = `${state.scratchCraftBuiltCount} / 150`;
+
+        const autoBtn = document.getElementById('toggleAutonomyBtn');
+        if (autoBtn) autoBtn.textContent = `Patrol: ${state.autoPatrol ? 'ON' : 'OFF'}`;
+
+        const modeBtn = document.getElementById('layoutModeToggleBtn');
+        if (modeBtn) modeBtn.textContent = state.chatOnlyMode ? 'Mode: Chat Only' : 'Mode: Full Command';
+        document.body.classList.toggle('chat-only-mode', Boolean(state.chatOnlyMode));
+
+        const bld3d = getFocusedBuilding();
+        const hudTitle = document.getElementById('hudPrimaryTitle');
+        const hudSub = document.getElementById('hudPrimarySub');
+        if (hudTitle && hudSub) {
+          if (state.viewMode === 'FLOORPLAN') {
+            const bld = getActiveInterior();
+            hudTitle.textContent = `${bld.name} · ${state.activeFloor} (${bld.elevatorId} @ ${state.elevatorFloor})`;
+            hudSub.textContent = `Selected ${npc.id} (${npc.phase}) · Room ${npc.roomId} -> ${npc.bayId}`;
+          } else {
+            hudTitle.textContent = `${state.viewMode === 'RADAR' ? '2D Radar' : '3D Buildings Zoom'} · ${bld3d.name} (${bld3d.progressPct}%)`;
+            hudSub.textContent = `Auto-Build ${state.autoBuild ? 'ON' : 'OFF'} (${state.buildSpeed}x) · Tools: ${eff.totalTools} · Scratch Craft: ${state.scratchCraftBuiltCount}/150 · Boost: +${districtBoost.buildBoostPct}%`;
+          }
+        }
+
+        ['subDevMachines', 'subFleet', 'subBuildings', 'subInteriors', 'subTrade'].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.style.display = id === state.subTab ? 'block' : 'none';
+        });
+        document.querySelectorAll('.subtab-btn').forEach((b) => b.classList.toggle('active', b.dataset.subtab === state.subTab));
+
+        // Subpanel 0: Dev Machines
+        document.getElementById('pbTotalsText').textContent =
+          `+${globalBoost.buildBoostPct}% Build Boost · +${globalBoost.qbcYieldPerRun} QBC/run · +${globalBoost.swarmWeightPerRun.toFixed(2)} WT/run · Gen: +${ps.panelsGenerated || 0} Panels, +${ps.ironGenerated || 0} Iron, +${ps.craftReadyGenerated || 0} Craft`;
+        const cbdC = state.machines.filter((m) => m.district === 'Johannesburg CBD').length;
+        const sndC = state.machines.filter((m) => m.district === 'Sandton').length;
+        const glnC = state.machines.filter((m) => m.district === 'Glendale').length;
+        document.getElementById('pbDistrictText').textContent =
+          `Active in ${npc.district}: ${districtBoost.machineCount} machines (+${districtBoost.buildBoostPct}% build) · CBD (${cbdC}), Sandton (${sndC}), Glendale (${glnC})`;
+
+        document.getElementById('devMachinesBlueprintList').innerHTML = DEV_MACHINE_BLUEPRINTS.map((bp) => {
+          const countAll = state.machines.filter((m) => m.blueprintId === bp.id).length;
+          const countDist = state.machines.filter((m) => m.blueprintId === bp.id && m.district === npc.district).length;
+          return `
+            <div class="list-row">
+              <div>
+                <strong>${esc(bp.id)} · ${esc(bp.name)}</strong> <span class="pill pill-purple">${esc(bp.stage)}</span>
+                <div class="mono" style="font-size:0.63rem; color:var(--green);">Boost: ${esc(bp.boostLabel)} · Cost: ${bp.qbcCost.toLocaleString()} QBC</div>
+              </div>
+              <div style="display:flex; align-items:center; gap:6px;">
+                <span class="mono" style="font-size:0.65rem; color:var(--gold);">${countDist} dist / ${countAll} tot</span>
+                <button type="button" class="primary" data-build-bp="${esc(bp.id)}" style="padding:3px 7px; font-size:0.66rem;">Build</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        // Subpanel 1: Fleet & Build (From-Scratch Vehicles + Industrial Tools + 150 Fleet)
+        document.getElementById('toolEfficiencySummary').textContent =
+          `${eff.totalTools} Industrial Tools Built · -${eff.discountPct}% QBC Cost · +${eff.speedBonusPct}% Speed Bonus`;
+        document.getElementById('scratchCraftSummary').textContent =
+          `From-Scratch Craft Built: ${state.scratchCraftBuiltCount} / 150 (Land, Water & Air)`;
+        document.getElementById('toolsFoundryBadge').textContent = `${eff.totalTools} Built`;
+
+        document.getElementById('industrialToolsList').innerHTML = INDUSTRIAL_TOOL_RECIPES.map((tr) => {
+          const owned = (state.industrialTools || []).filter((t) => t.recipeId === tr.id).length;
+          return `
+            <div class="list-row" style="padding:4px 7px;">
+              <div>
+                <strong style="font-size:0.68rem;">${esc(tr.name)}</strong>
+                <div class="mono" style="font-size:0.6rem; color:var(--green);">-${tr.costDiscountPct}% QBC · +${tr.buildSpeedBonusPct}% Spd (${owned})</div>
+              </div>
+              <button type="button" class="gold" data-build-tool="${esc(tr.id)}" style="padding:2px 6px; font-size:0.62rem;">Craft</button>
+            </div>
+          `;
+        }).join('');
+
+        const fleetFiltered = state.craftFilter === 'ALL' ? state.vehicles : state.vehicles.filter((v) => v.category === state.craftFilter);
+        document.getElementById('fleetListContainer').innerHTML = fleetFiltered.slice(0, 20).map((v) => `
+          <div class="list-row">
+            <div>
+              <strong>${esc(v.id)}</strong> · <span style="color:var(--muted);">${esc(v.category)}</span>
+              ${v.builtFromScratch ? '<span class="pill pill-green">SCRATCH</span>' : ''}
+              <span class="mono" style="font-size:0.64rem; color:var(--gold);">${v.assignedNpc ? `(${esc(v.assignedNpc)})` : ''}</span>
+            </div>
+            <button type="button" data-mount-craft="${esc(v.id)}">${v.assignedNpc ? 'Unmount' : 'Mount'}</button>
+          </div>
+        `).join('');
+
+        // Subpanel 2: Buildings
+        const unlockedCount = state.buildings.filter((b) => b.unlocked).length;
+        document.getElementById('buildingsSummaryLine').textContent =
+          `District Buildings: ${unlockedCount} / ${state.buildings.length} Unlocked · Active Boost: +${districtBoost.buildBoostPct}%`;
+
+        document.getElementById('buildingsListContainer').innerHTML = state.buildings.map((b) => {
+          const pct = Math.min(100, Math.max(0, b.progressPct || 0));
+          return `
+            <div class="list-row" style="flex-direction:column; align-items:stretch;">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                <div data-focus-bld="${esc(b.id)}" style="cursor:pointer;">
+                  <strong>${esc(b.name)}</strong>
+                  <div class="mono" style="font-size:0.63rem; color:var(--muted);">${esc(b.district)} · ${pct}%</div>
+                </div>
+                <span class="pill ${b.unlocked ? 'pill-green' : 'pill-gold'}">${b.unlocked ? 'UNLOCKED' : `${pct}% BUILDING`}</span>
+              </div>
+              <div class="progress-track"><div class="progress-fill" style="width:${pct}%;"></div></div>
+            </div>
+          `;
+        }).join('');
+
+        // Subpanel 3: Interiors & Lift
+        const bld = getActiveInterior();
+        const facSel = document.getElementById('facilitySelect');
+        if (facSel && !facSel.options.length) {
+          facSel.innerHTML = Object.entries(state.interiors).map(([id, obj]) => `<option value="${esc(id)}">${esc(obj.name)}</option>`).join('');
+        }
+        if (facSel) facSel.value = state.activeBuildingId;
+        document.getElementById('elevatorCabStatus').textContent = `Cab: ${state.elevatorFloor}`;
+        document.querySelectorAll('#elevatorFloorGrid .floor-btn').forEach((b) => b.classList.toggle('active', b.dataset.floor === state.activeFloor));
+
+        const fRooms = getFloorRooms(bld, state.activeFloor);
+        document.getElementById('subRoomCount').textContent = `${fRooms.length}`;
+        document.getElementById('subRoomList').innerHTML = fRooms.map((r) => `
+          <div class="list-row" data-pick-room="${esc(r.id)}" style="cursor:pointer; border-color:${r.id === state.selectedRoomId ? 'var(--accent)' : 'var(--border)'};">
+            <div><strong>${esc(r.name)}</strong><div class="mono" style="font-size:0.63rem; color:var(--muted);">Door -> ${esc(r.bayId)}</div></div>
+            <span class="pill">${esc(r.type)}</span>
+          </div>
+        `).join('');
+
+        document.getElementById('subBayCount').textContent = `${bld.bays.length} Bays`;
+        document.getElementById('subBayList').innerHTML = bld.bays.map((b) => `
+          <div class="list-row">
+            <div><strong>${esc(b.label)}</strong><div class="mono" style="font-size:0.64rem; color:var(--gold);">${esc(b.vehicleId)}</div></div>
+            <button type="button" data-swap-bay="${esc(b.id)}">Swap Craft</button>
+          </div>
+        `).join('');
+
+        // Subpanel 4: Trade AI
+        document.getElementById('resourceSummaryLine').textContent =
+          `Iron: ${state.resources.ironParts} · Eng: ${state.resources.engines} · Lease: ${state.resources.leaseTokens} · Panels: ${state.resources.structuralPanels}`;
+        document.getElementById('tradePaceVal').textContent = `${state.tradePace}x`;
+        document.getElementById('tradePaceSlider').value = String(state.tradePace);
+        document.getElementById('tradeHistoryContainer').innerHTML = state.trades.slice(0, 10).map((t) => `
+          <div class="list-row"><span style="font-size:0.7rem;">${esc(t.summary)}</span><span class="pill">${esc(t.at)}</span></div>
+        `).join('');
+
+        // Peer relays & telemetry log
+        const peerSel = document.getElementById('peerTargetSelect');
+        if (peerSel) {
+          const prev = peerSel.value;
+          peerSel.innerHTML = state.npcs.filter((n) => n.id !== npc.id).map((n) => `<option value="${esc(n.id)}">${esc(n.id)} (${esc(n.department)})</option>`).join('');
+          if (prev && Array.from(peerSel.options).some((o) => o.value === prev)) peerSel.value = prev;
+        }
+        document.getElementById('peerRelayCount').textContent = `${state.peerRelays.length} relays`;
+        document.getElementById('peerRelayFeed').innerHTML = state.peerRelays.slice(0, 8).map((r) => `
+          <div class="list-row"><span style="font-size:0.69rem;"><strong>${esc(r.fromId)} -> ${esc(r.toId)}:</strong> ${esc(r.msg)}</span><span class="pill">${esc(r.at)}</span></div>
+        `).join('');
+
+        const con = document.getElementById('telemetryConsole');
+        if (con) con.innerHTML = state.logs.map((l) => `<div>${esc(l)}</div>`).join('');
+      }
+
+      function renderAll() {
+        renderCameraControls();
+        renderRoster();
+        renderInspector();
+        renderChat();
+        renderSubpanels();
+        saveState();
+      }
+
+      // --- EVENT BINDINGS ---
+      function bindEvents() {
+        document.getElementById('layoutModeToggleBtn')?.addEventListener('click', () => {
+          state.chatOnlyMode = !state.chatOnlyMode;
+          renderAll();
+        });
+
+        document.querySelectorAll('#viewModeSelector .chip').forEach((b) => {
+          b.addEventListener('click', () => {
+            state.viewMode = b.dataset.viewMode;
+            renderAll();
+          });
+        });
+
+        document.querySelectorAll('#districtJumpRow .chip').forEach((b) => {
+          b.addEventListener('click', () => jumpToDistrict(b.dataset.jumpDistrict));
+        });
+
+        document.getElementById('autoBuildToggleBtn')?.addEventListener('click', () => {
+          state.autoBuild = !state.autoBuild;
+          logLine(`AUTO-BUILD: ${state.autoBuild ? 'ENABLED' : 'PAUSED'}.`);
+          renderAll();
+        });
+
+        document.getElementById('buildSpeedSlider')?.addEventListener('input', (e) => {
+          state.buildSpeed = Number(e.target.value) || 3;
+          renderCameraControls();
+          saveState();
+        });
+
+        document.getElementById('btnAssembleNextDevMachine')?.addEventListener('click', () => {
+          assembleDevMachine(getSelectedNpc(), null, true);
+          renderAll();
+        });
+
+        document.getElementById('btnRunPipelineNow')?.addEventListener('click', () => {
+          const npc = getSelectedNpc();
+          if (computePipelineBoosts(npc.district).machineCount === 0) {
+            assembleDevMachine(npc, 'MCH-FARM', true);
+          }
+          runDevMachinePipeline(npc, null, true);
+          renderAll();
+        });
+
+        document.getElementById('devMachinesBlueprintList')?.addEventListener('click', (e) => {
+          const b = e.target.closest('[data-build-bp]');
+          if (!b) return;
+          assembleDevMachine(getSelectedNpc(), b.dataset.buildBp, true);
+          renderAll();
+        });
+
+        document.querySelectorAll('[data-build-scratch-type]')?.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const cat = btn.dataset.buildScratchType;
+            buildVehicleFromScratch(getSelectedNpc(), cat, true);
+            renderAll();
+          });
+        });
+
+        document.getElementById('industrialToolsList')?.addEventListener('click', (e) => {
+          const b = e.target.closest('[data-build-tool]');
+          if (!b) return;
+          buildIndustrialTool(getSelectedNpc(), b.dataset.buildTool, true);
+          renderAll();
+        });
+
+        document.getElementById('btnManualBuildTick')?.addEventListener('click', () => {
+          runDevMachinePipeline(getSelectedNpc(), null, true);
+          renderAll();
+        });
+
+        document.getElementById('zoomInBtn')?.addEventListener('click', () => setZoom(state.camera.zoom + 0.25));
+        document.getElementById('zoomOutBtn')?.addEventListener('click', () => setZoom(state.camera.zoom - 0.25));
+        document.getElementById('zoomResetBtn')?.addEventListener('click', resetCamera);
+
+        document.getElementById('closeOffCamBtn')?.addEventListener('click', () => {
+          state.camera.closeOff = !state.camera.closeOff;
+          if (state.camera.closeOff && state.camera.zoom < 1.5) state.camera.zoom = 1.75;
+          renderAll();
+        });
+
+        document.getElementById('closeOffLockBtn')?.addEventListener('click', () => {
+          state.camera.closeOffLock = state.camera.closeOffLock === 'NPC' ? 'BUILDING' : 'NPC';
+          renderAll();
+        });
+
+        canvas?.addEventListener('wheel', (e) => {
+          e.preventDefault();
+          setZoom(state.camera.zoom + (e.deltaY < 0 ? 0.16 : -0.16));
+        }, { passive: false });
+
+        let dragState = { active: false, startX: 0, startY: 0, moved: false };
+        canvas?.addEventListener('mousedown', (e) => {
+          dragState = { active: true, startX: e.clientX, startY: e.clientY, moved: false };
+          canvas.classList.add('panning');
+        });
+
+        window.addEventListener('mousemove', (e) => {
+          if (!dragState.active) return;
+          const dx = e.clientX - dragState.startX;
+          const dy = e.clientY - dragState.startY;
+          if (Math.hypot(dx, dy) > 4) dragState.moved = true;
+          dragState.startX = e.clientX;
+          dragState.startY = e.clientY;
+          state.camera.closeOff = false;
+          state.camera.panX += dx / Math.max(0.5, state.camera.zoom);
+          state.camera.panY += dy / Math.max(0.5, state.camera.zoom);
+          state.camera.tilt = Math.min(1.05, Math.max(0.32, state.camera.tilt - dy * 0.0015));
+          renderCameraControls();
+        });
+
+        window.addEventListener('mouseup', () => {
+          if (!dragState.active) return;
+          dragState.active = false;
+          canvas.classList.remove('panning');
+          saveState();
+        });
+
+        canvas?.addEventListener('click', (e) => {
+          if (dragState.moved || state.viewMode === 'FLOORPLAN') return;
+          const rect = canvas.getBoundingClientRect();
+          const mx = e.clientX - rect.left;
+          const my = e.clientY - rect.top;
+
+          let hitNpc = null;
+          let bestNpcDist = 18;
+          hitNpcs.forEach((hn) => {
+            const d = Math.hypot(hn.x - mx, hn.y - my);
+            if (d < bestNpcDist) { bestNpcDist = d; hitNpc = hn; }
+          });
+
+          if (hitNpc) {
+            state.selectedNpcId = hitNpc.id;
+            state.dialer.targetId = hitNpc.id;
+            const nObj = getNpc(hitNpc.id);
+            const matchB = state.buildings.find((b) => b.district === nObj.district);
+            if (matchB) state.focusedBuildingId = matchB.id;
+            renderAll();
+            return;
+          }
+
+          let hitBld = null;
+          let bestBldDist = 34;
+          hitBuildings.forEach((hb) => {
+            const d = Math.hypot(hb.x - mx, hb.y - my);
+            if (d < bestBldDist) { bestBldDist = d; hitBld = hb; }
+          });
+
+          if (hitBld) {
+            state.focusedBuildingId = hitBld.id;
+            if (state.interiors[hitBld.id]) state.activeBuildingId = hitBld.id;
+            const bObj = getFocusedBuilding();
+            state.camera.panX = -bObj.x;
+            state.camera.panY = -bObj.y;
+            state.camera.zoom = Math.min(3.2, Math.max(1.45, state.camera.zoom + 0.35));
+            renderAll();
+          }
+        });
+
+        document.getElementById('deptFilterChips')?.addEventListener('click', (e) => {
+          const b = e.target.closest('[data-dept-filter]');
+          if (!b) return;
+          state.deptFilter = b.dataset.deptFilter;
+          document.querySelectorAll('#deptFilterChips .chip').forEach((c) => c.classList.toggle('active', c.dataset.deptFilter === state.deptFilter));
+          renderRoster();
+        });
+
+        document.getElementById('districtFilterChips')?.addEventListener('click', (e) => {
+          const b = e.target.closest('[data-dist-filter]');
+          if (!b) return;
+          state.distFilter = b.dataset.distFilter;
+          document.querySelectorAll('#districtFilterChips .chip').forEach((c) => c.classList.toggle('gold-active', c.dataset.distFilter === state.distFilter));
+          renderRoster();
+        });
+
+        document.getElementById('npcSearchInput')?.addEventListener('input', (e) => {
+          state.searchQuery = e.target.value;
+          renderRoster();
+        });
+
+        document.getElementById('npcRosterList')?.addEventListener('click', (e) => {
+          const b = e.target.closest('[data-pick-npc]');
+          if (!b) return;
+          state.selectedNpcId = b.dataset.pickNpc;
+          state.dialer.targetId = state.selectedNpcId;
+          renderAll();
+        });
+
+        document.getElementById('inspSkillsRow')?.addEventListener('click', (e) => {
+          const b = e.target.closest('[data-toggle-skill]');
+          if (!b) return;
+          const skId = b.dataset.toggleSkill;
+          const npc = getSelectedNpc();
+          if (npc.skills.includes(skId)) npc.skills = npc.skills.filter((s) => s !== skId);
+          else npc.skills.push(skId);
+          renderAll();
+        });
+
+        document.getElementById('autoSpeakToggleBtn')?.addEventListener('click', () => {
+          state.voice.autoSpeak = !state.voice.autoSpeak;
+          renderInspector();
+          saveState();
+        });
+        document.getElementById('muteVoiceToggleBtn')?.addEventListener('click', () => {
+          state.voice.muted = !state.voice.muted;
+          if (state.voice.muted) stopSpeech();
+          renderInspector();
+          saveState();
+        });
+        document.getElementById('speakTestBtn')?.addEventListener('click', () => {
+          const npc = getSelectedNpc();
+          speakText(npc, `${npc.name} (${npc.id}) voice check active in ${npc.district}.`, true);
+        });
+        document.getElementById('stopSpeakBtn')?.addEventListener('click', stopSpeech);
+        document.getElementById('voiceSelectDropdown')?.addEventListener('change', (e) => {
+          state.voice.voiceName = e.target.value;
+          saveState();
+        });
+
+        const dialPresets = document.getElementById('dialQuickPresets');
+        if (dialPresets) {
+          const presets = [
+            { label: 'CBD Alert', id: 'NPC-01' },
+            { label: 'Glendale Bay', id: 'NPC-20' },
+            { label: 'Swarm Lead', id: 'NPC-22' },
+            { label: 'Comms Relay', id: 'NPC-25' }
+          ];
+          dialPresets.innerHTML = presets.map((p) => `<button type="button" class="chip" data-dial-target="${esc(p.id)}">${esc(p.label)}</button>`).join('');
+          dialPresets.addEventListener('click', (e) => {
+            const b = e.target.closest('[data-dial-target]');
+            if (!b) return;
+            state.dialer.targetId = b.dataset.dialTarget;
+            state.dialer.status = 'RINGING';
+            playFallbackTone(660, 0.14);
+            renderInspector();
+          });
+        }
+
+        document.getElementById('dialRingBtn')?.addEventListener('click', () => {
+          state.dialer.status = 'RINGING';
+          playFallbackTone(660, 0.14);
+          renderInspector();
+        });
+        document.getElementById('dialConnectBtn')?.addEventListener('click', () => {
+          state.dialer.status = 'CONNECTED';
+          playFallbackTone(520, 0.12);
+          renderInspector();
+        });
+        document.getElementById('dialMuteBtn')?.addEventListener('click', () => {
+          state.dialer.muted = !state.dialer.muted;
+          renderInspector();
+        });
+        document.getElementById('dialHangupBtn')?.addEventListener('click', () => {
+          state.dialer.status = 'IDLE';
+          state.dialer.seconds = 0;
+          stopSpeech();
+          renderInspector();
+        });
+
+        document.getElementById('toggleAutonomyBtn')?.addEventListener('click', () => {
+          state.autoPatrol = !state.autoPatrol;
+          renderSubpanels();
+          saveState();
+        });
+
+        document.querySelectorAll('.subtab-btn').forEach((b) => {
+          b.addEventListener('click', () => {
+            state.subTab = b.dataset.subtab;
+            if (state.subTab === 'subInteriors') state.viewMode = 'FLOORPLAN';
+            else if (state.subTab === 'subBuildings' || state.subTab === 'subDevMachines') state.viewMode = '3D_BUILDINGS';
+            renderAll();
+          });
+        });
+
+        document.getElementById('facilitySelect')?.addEventListener('change', (e) => {
+          state.activeBuildingId = e.target.value;
+          state.focusedBuildingId = e.target.value;
+          const fRooms = getFloorRooms(getActiveInterior(), state.activeFloor);
+          if (fRooms[0]) state.selectedRoomId = fRooms[0].id;
+          renderAll();
+        });
+
+        document.getElementById('elevatorFloorGrid')?.addEventListener('click', (e) => {
+          const b = e.target.closest('[data-floor]');
+          if (!b) return;
+          state.activeFloor = b.dataset.floor;
+          state.elevatorFloor = b.dataset.floor;
+          const fRooms = getFloorRooms(getActiveInterior(), state.activeFloor);
+          if (fRooms[0]) state.selectedRoomId = fRooms[0].id;
+          renderAll();
+        });
+
+        document.getElementById('subRoomList')?.addEventListener('click', (e) => {
+          const r = e.target.closest('[data-pick-room]');
+          if (!r) return;
+          state.selectedRoomId = r.dataset.pickRoom;
+          renderAll();
+        });
+
+        document.getElementById('subBayList')?.addEventListener('click', (e) => {
+          const b = e.target.closest('[data-swap-bay]');
+          if (!b) return;
+          const bay = getActiveInterior().bays.find((x) => x.id === b.dataset.swapBay);
+          if (!bay) return;
+          const idx = state.vehicles.findIndex((v) => v.id === bay.vehicleId);
+          bay.vehicleId = state.vehicles[(idx + 1) % state.vehicles.length].id;
+          renderAll();
+        });
+
+        document.getElementById('btnSendNpcRoom')?.addEventListener('click', sendSelectedNpcToRoom);
+        document.getElementById('btnDriveOutRoutine')?.addEventListener('click', () => startNpcDriveOut(state.selectedNpcId));
+        document.getElementById('btnFloorTrade')?.addEventListener('click', () => {
+          if (stepNpcAutoBuildEngine(getSelectedNpc(), true)) renderAll();
+        });
+
+        document.getElementById('fleetCatChips')?.addEventListener('click', (e) => {
+          const b = e.target.closest('[data-fleet-cat]');
+          if (!b) return;
+          state.craftFilter = b.dataset.fleetCat;
+          document.querySelectorAll('#fleetCatChips .chip').forEach((c) => c.classList.toggle('active', c.dataset.fleetCat === state.craftFilter));
+          renderSubpanels();
+        });
+
+        document.getElementById('fleetListContainer')?.addEventListener('click', (e) => {
+          const b = e.target.closest('[data-mount-craft]');
+          if (!b) return;
+          toggleMountCraft(b.dataset.mountCraft);
+        });
+
+        document.getElementById('buildingsListContainer')?.addEventListener('click', (e) => {
+          const focusRow = e.target.closest('[data-focus-bld]');
+          if (!focusRow) return;
+          state.focusedBuildingId = focusRow.dataset.focusBld;
+          const bObj = getFocusedBuilding();
+          state.viewMode = '3D_BUILDINGS';
+          state.camera.panX = -bObj.x;
+          state.camera.panY = -bObj.y;
+          state.camera.zoom = Math.max(1.5, state.camera.zoom);
+          renderAll();
+        });
+
+        document.getElementById('runManualTradeBtn')?.addEventListener('click', () => runTradeCycle(state.selectedNpcId));
+        document.getElementById('tradePaceSlider')?.addEventListener('input', (e) => {
+          state.tradePace = Number(e.target.value) || 3;
+          renderSubpanels();
+        });
+
+        document.getElementById('promptStarterChips')?.addEventListener('click', (e) => {
+          const b = e.target.closest('[data-quick-prompt]');
+          if (!b) return;
+          sendChatMessage(b.dataset.quickPrompt);
+        });
+
+        document.getElementById('chatForm')?.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const inp = document.getElementById('chatInput');
+          if (!inp) return;
+          sendChatMessage(inp.value);
+          inp.value = '';
+        });
+
+        document.getElementById('chatThreadBox')?.addEventListener('click', (e) => {
+          const spk = e.target.closest('[data-speak-msg]');
+          if (spk) {
+            const m = (state.chats[state.selectedNpcId] || []).find((x) => x.id === spk.dataset.speakMsg);
+            if (m) speakText(getSelectedNpc(), m.text, true);
+            return;
+          }
+          const fb = e.target.closest('[data-fb-msg]');
+          if (fb) {
+            markMessageFeedback(fb.dataset.fbMsg, fb.dataset.fbKind);
+            return;
+          }
+          const act = e.target.closest('[data-run-action]');
+          if (act) executeSkillAction(act.dataset.runAction, state.selectedNpcId);
+        });
+
+        document.getElementById('sendPeerRelayBtn')?.addEventListener('click', () => {
+          const fromNpc = getSelectedNpc();
+          const toId = document.getElementById('peerTargetSelect')?.value;
+          const inp = document.getElementById('peerRelayInput');
+          const msg = (inp?.value || '').trim() || `Vehicle/tool/build relay from ${fromNpc.district}`;
+          if (!toId || toId === fromNpc.id) return;
+          state.peerRelays.unshift({
+            id: `pr-${Date.now()}`,
+            fromId: fromNpc.id,
+            toId,
+            msg,
+            at: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+          });
+          if (state.peerRelays.length > 40) state.peerRelays.length = 40;
+          if (inp) inp.value = '';
+          speakText(getNpc(toId), `Relay from ${fromNpc.name}: ${msg}`);
+          logLine(`PEER: ${fromNpc.id} -> ${toId}: ${msg}`);
+          renderAll();
+        });
+
+        document.getElementById('exportStateBtn')?.addEventListener('click', () => {
+          const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'quebec-world-v6-auto-build.json';
+          a.click();
+          URL.revokeObjectURL(url);
+          toast('Exported JSON state');
+        });
+
+        document.getElementById('importStateBtn')?.addEventListener('click', () => {
+          document.getElementById('importStateFile')?.click();
+        });
+
+        document.getElementById('importStateFile')?.addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const parsed = JSON.parse(String(reader.result || ''));
+              if (parsed && Array.isArray(parsed.npcs) && Array.isArray(parsed.vehicles)) {
+                state = { ...createInitialState(), ...parsed };
+                renderAll();
+                toast('Imported state JSON');
+              }
+            } catch (_) {
+              toast('Invalid JSON');
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = '';
+        });
+
+        window.addEventListener('resize', resizeCanvas);
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.onvoiceschanged = loadSystemVoices;
+        }
+      }
+
+      // --- TIMERS & MAIN LOOP ---
+      setInterval(() => {
+        if (state.dialer.status === 'CONNECTED') {
+          state.dialer.seconds = (state.dialer.seconds || 0) + 1;
+          renderInspector();
+        }
+      }, 1000);
+
+      setInterval(() => {
+        if (state.autoBuild) {
+          runAutonomousBuildSweep(false);
+        }
+      }, Math.max(900, 3500 - state.buildSpeed * 250));
+
+      setInterval(() => {
+        if (state.autoPatrol) {
+          runTradeCycle(state.npcs[Math.floor(Math.random() * state.npcs.length)].id);
+        }
+      }, Math.max(2200, 7500 - state.tradePace * 500));
+
+      let lastTs = performance.now();
+      function frameLoop(now) {
+        const dt = Math.min(0.1, (now - lastTs) / 1000);
+        lastTs = now;
+        stepSimulation(dt);
+        if (state.viewMode === 'FLOORPLAN') {
+          renderFloorplanScene(now / 1000);
+        } else {
+          render3DBuildingsScene(now / 1000);
+        }
+        requestAnimationFrame(frameLoop);
+      }
+
+      resizeCanvas();
+      loadSystemVoices();
+      bindEvents();
+      renderAll();
+      requestAnimationFrame(frameLoop);
+    })();
+  </script>
+</body>
+</html>
