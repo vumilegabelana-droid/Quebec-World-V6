@@ -3998,3 +3998,331 @@ export function createAuditChain(initialHash = FNV1A_GENESIS_HEX) {
     }
   };
 }
+import http from 'node:http';
+import { randomUUID } from 'node:crypto';
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import path from 'node:path';
+import { createAuditChain } from '../src/audit-chain.mjs';
+import { DEMO_GUARDRAILS } from '../src/demo-guardrails.mjs';
+
+const HOST = process.env.HOST || '127.0.0.1';
+const PORT = Number(process.env.PORT || 8787);
+const DATA_DIR = process.env.DATA_DIR || path.join(process.cwd(), 'data');
+const STATE_FILE = path.join(DATA_DIR, 'world-state.json');
+
+const now = () => new Date().toISOString();
+const chain = createAuditChain();
+chain.append('GATEWAY_INIT', { host: HOST, port: PORT, guardrails: DEMO_GUARDRAILS });
+
+const seedServices = [
+  { id: 'JOZI_3D', name: 'JOZI 3D City Client', kind: 'city-client', status: 'awaiting-heartbeat', description: 'Playable city and scene interaction client' },
+  { id: 'CENTRAL_TOWER', name: 'Central Control Tower', kind: 'control-centre', status: 'registered', description: 'City network monitoring and command interface' },
+  { id: 'INVENTORY', name: 'City Inventory Service', kind: 'gameplay-service', status: 'online', description: 'Player, building and business inventory with audited transfers' },
+  { id: 'BUSINESS', name: 'Business Network', kind: 'gameplay-service', status: 'planned', description: 'Business operations and service records' },
+  { id: 'TRANSPORT', name: 'Transport Network', kind: 'city-service', status: 'planned', description: 'Road, airport and public transport state' },
+  { id: 'EMERGENCY', name: 'Emergency Services', kind: 'city-service', status: 'planned', description: 'Emergency response and incident coordination' },
+  { id: 'SUPERCOMPUTER', name: 'QUEBEC Supercomputer Gateway', kind: 'core', status: 'online', description: 'Local API gateway and event relay' }
+];
+
+let state = {
+  services: seedServices,
+  events: [],
+  commands: [],
+  inventory: [],
+  inventoryTransactions: [],
+  lastSync: null,
+  startedAt: now()
+};
+
+try {
+  await mkdir(DATA_DIR, { recursive: true });
+  state = { ...state, ...JSON.parse(await readFile(STATE_FILE, 'utf8')) };
+} catch {}
+
+state.inventory ||= [];
+state.inventoryTransactions ||= [];
+
+const sseClients = new Set();
+
+function validOwner(type, id) {
+  return ['player', 'building', 'business'].includes(type) && typeof id === 'string' && id.trim().length > 0 && id.length <= 80;
+}
+
+function cleanItemId(v) {
+  return typeof v === 'string' && /^[a-zA-Z0-9_-]{1,48}$/.test(v) ? v : null;
+}
+
+function inventoryFor(type, id) {
+  return state.inventory.find((x) => x.ownerType === type && x.ownerId === id) || null;
+}
+
+function inventorySummary() {
+  return {
+    owners: state.inventory.length,
+    stacks: state.inventory.reduce((n, x) => n + x.items.length, 0),
+    units: state.inventory.reduce((n, x) => n + x.items.reduce((a, i) => a + i.quantity, 0), 0),
+    transactions: state.inventoryTransactions.length
+  };
+}
+
+async function persist() {
+  await mkdir(DATA_DIR, { recursive: true });
+  await writeFile(STATE_FILE, JSON.stringify(state, null, 2));
+}
+
+function json(res, status, obj) {
+  res.writeHead(status, {
+    'content-type': 'application/json; charset=utf-8',
+    'access-control-allow-origin': '*',
+    'access-control-allow-methods': 'GET,POST,OPTIONS',
+    'access-control-allow-headers': 'Content-Type,Idempotency-Key'
+  });
+  res.end(JSON.stringify(obj));
+}
+
+function broadcast(data) {
+  const msg = `data: ${JSON.stringify(data)}\n\n`;
+  for (const c of sseClients) {
+    try {
+      c.write(msg);
+    } catch {
+      sseClients.delete(c);
+    }
+  }
+}
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    let raw = '';
+    req.on('data', (c) => {
+      raw += c;
+      if (raw.length > 1_000_000) reject(new Error('Payload too large'));
+    });
+    req.on('end', () => {
+      try {
+        resolve(raw ? JSON.parse(raw) : {});
+      } catch {
+        reject(new Error('Invalid JSON'));
+      }
+    });
+    req.on('error', reject);
+  });
+}
+
+function addEvent(type, payload = {}) {
+  const audit = chain.append(type, payload);
+  const e = { eventId: randomUUID(), type, payload, auditHash: audit.hash, receivedAt: now() };
+  state.events.push(e);
+  state.events = state.events.slice(-500);
+  broadcast(e);
+  return e;
+}
+
+const server = http.createServer(async (req, res) => {
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204, {
+      'access-control-allow-origin': '*',
+      'access-control-allow-methods': 'GET,POST,OPTIONS',
+      'access-control-allow-headers': 'Content-Type,Idempotency-Key'
+    });
+    return res.end();
+  }
+
+  const u = new URL(req.url, `http://${HOST}:${PORT}`);
+
+  try {
+    if (req.method === 'GET' && u.pathname === '/api/v1/world/health') {
+      return json(res, 200, {
+        ok: true,
+        service: 'QUEBEC_SUPERCOMPUTER_GATEWAY',
+        version: '036.1',
+        status: 'online',
+        guardrails: DEMO_GUARDRAILS,
+        auditHead: chain.getHead(),
+        lastSync: state.lastSync,
+        serviceCount: state.services.length,
+        eventCount: state.events.length,
+        serverTime: now()
+      });
+    }
+
+    if (req.method === 'GET' && u.pathname === '/api/v1/telemetry/stream') {
+      res.writeHead(200, {
+        'content-type': 'text/event-stream; charset=utf-8',
+        'cache-control': 'no-cache',
+        'connection': 'keep-alive',
+        'access-control-allow-origin': '*'
+      });
+      res.write(`event: init\ndata: ${JSON.stringify({ auditHead: chain.getHead(), guardrails: DEMO_GUARDRAILS })}\n\n`);
+      sseClients.add(res);
+      req.on('close', () => sseClients.delete(res));
+      return;
+    }
+
+    if (req.method === 'GET' && u.pathname === '/api/v1/tower/overview') {
+      return json(res, 200, {
+        ok: true,
+        tower: 'CENTRAL_CONTROL_TOWER',
+        mode: 'monitoring',
+        guardrails: DEMO_GUARDRAILS,
+        auditHead: chain.getHead(),
+        services: state.services,
+        inventory: inventorySummary(),
+        openCommands: state.commands.filter((x) => x.status === 'pending').length,
+        lastSync: state.lastSync,
+        generatedAt: now()
+      });
+    }
+
+    if (req.method === 'GET' && u.pathname === '/api/v1/tower/services') {
+      return json(res, 200, { ok: true, services: state.services });
+    }
+
+    if (req.method === 'GET' && u.pathname === '/api/v1/inventory/overview') {
+      return json(res, 200, {
+        ok: true,
+        summary: inventorySummary(),
+        owners: state.inventory.map((x) => ({
+          ownerType: x.ownerType,
+          ownerId: x.ownerId,
+          stackCount: x.items.length,
+          unitCount: x.items.reduce((a, i) => a + i.quantity, 0),
+          updatedAt: x.updatedAt
+        })),
+        recentTransactions: state.inventoryTransactions.slice(-20).reverse()
+      });
+    }
+
+    if (req.method === 'GET' && u.pathname === '/api/v1/inventory') {
+      const type = u.searchParams.get('ownerType');
+      const id = u.searchParams.get('ownerId');
+      if (!validOwner(type, id)) return json(res, 400, { ok: false, error: 'Valid ownerType (player, building, business) and ownerId are required' });
+      const inv = inventoryFor(type, id);
+      return json(res, 200, { ok: true, owner: { ownerType: type, ownerId: id }, items: inv?.items || [], updatedAt: inv?.updatedAt || null });
+    }
+
+    if (req.method === 'POST' && u.pathname === '/api/v1/inventory/items') {
+      const b = await readBody(req);
+      const type = b.ownerType;
+      const id = String(b.ownerId || '').trim();
+      const itemId = cleanItemId(b.itemId);
+      const name = String(b.name || '').trim();
+      const qty = Number(b.quantity);
+      if (!validOwner(type, id) || !itemId || !name || name.length > 80 || !Number.isSafeInteger(qty) || qty < 1 || qty > 1000000) {
+        return json(res, 400, { ok: false, error: 'Invalid owner, item ID, name or quantity' });
+      }
+      let inv = inventoryFor(type, id);
+      if (!inv) {
+        inv = { ownerType: type, ownerId: id, items: [], createdAt: now() };
+        state.inventory.push(inv);
+      }
+      const item = inv.items.find((x) => x.itemId === itemId);
+      if (item) {
+        if (item.name !== name) return json(res, 409, { ok: false, error: 'Item ID already exists with a different name' });
+        item.quantity += qty;
+        item.updatedAt = now();
+      } else {
+        inv.items.push({ itemId, name, quantity: qty, updatedAt: now() });
+      }
+      inv.updatedAt = now();
+      const tx = { transactionId: randomUUID(), action: 'ITEM_ADDED', itemId, name, quantity: qty, to: { ownerType: type, ownerId: id }, at: now() };
+      state.inventoryTransactions.push(tx);
+      state.inventoryTransactions = state.inventoryTransactions.slice(-500);
+      await persist();
+      addEvent('INVENTORY_ITEM_ADDED', tx);
+      return json(res, 201, { ok: true, inventory: inv, transaction: tx });
+    }
+
+    if (req.method === 'POST' && u.pathname === '/api/v1/inventory/transfer') {
+      const b = await readBody(req);
+      const from = b.from || {};
+      const to = b.to || {};
+      const itemId = cleanItemId(b.itemId);
+      const qty = Number(b.quantity);
+      if (!validOwner(from.ownerType, from.ownerId) || !validOwner(to.ownerType, to.ownerId) || (from.ownerType === to.ownerType && from.ownerId === to.ownerId) || !itemId || !Number.isSafeInteger(qty) || qty < 1 || qty > 1000000) {
+        return json(res, 400, { ok: false, error: 'Invalid transfer details' });
+      }
+      const src = inventoryFor(from.ownerType, from.ownerId);
+      const item = src?.items.find((x) => x.itemId === itemId);
+      if (!item || item.quantity < qty) return json(res, 400, { ok: false, error: 'Insufficient quantity in source inventory' });
+
+      let dest = inventoryFor(to.ownerType, to.ownerId);
+      if (!dest) {
+        dest = { ownerType: to.ownerType, ownerId: to.ownerId, items: [], createdAt: now() };
+        state.inventory.push(dest);
+      }
+      const target = dest.items.find((x) => x.itemId === itemId);
+      if (target && target.name !== item.name) return json(res, 409, { ok: false, error: 'Destination item record conflicts' });
+
+      item.quantity -= qty;
+      if (item.quantity === 0) src.items = src.items.filter((x) => x.itemId !== itemId);
+      if (target) {
+        target.quantity += qty;
+        target.updatedAt = now();
+      } else {
+        dest.items.push({ itemId, name: item.name, quantity: qty, updatedAt: now() });
+      }
+      src.updatedAt = dest.updatedAt = now();
+
+      const tx = { transactionId: randomUUID(), action: 'TRANSFER', itemId, name: item.name, quantity: qty, from, to, at: now() };
+      state.inventoryTransactions.push(tx);
+      state.inventoryTransactions = state.inventoryTransactions.slice(-500);
+      await persist();
+      addEvent('INVENTORY_TRANSFER', tx);
+      return json(res, 200, { ok: true, transaction: tx, source: src, destination: dest });
+    }
+
+    if (req.method === 'GET' && u.pathname === '/api/v1/inventory/transactions') {
+      return json(res, 200, { ok: true, transactions: state.inventoryTransactions.slice(-100).reverse() });
+    }
+
+    if (req.method === 'POST' && u.pathname === '/api/v1/tower/heartbeat') {
+      const b = await readBody(req);
+      const svc = state.services.find((x) => x.id === b.serviceId);
+      if (!svc) return json(res, 404, { ok: false, error: 'Unknown service' });
+      svc.status = 'online';
+      svc.lastHeartbeat = now();
+      svc.details = String(b.details || '').slice(0, 240);
+      await persist();
+      const e = addEvent('SERVICE_HEARTBEAT', { serviceId: svc.id, status: svc.status });
+      return json(res, 200, { ok: true, service: svc, eventId: e.eventId, auditHash: e.auditHash });
+    }
+
+    if (req.method === 'POST' && u.pathname === '/api/v1/tower/commands') {
+      const b = await readBody(req);
+      const allowed = ['REQUEST_CITY_SYNC', 'RUN_HEALTH_CHECK'];
+      if (!allowed.includes(b.action)) return json(res, 400, { ok: false, error: 'Unsupported or destructive command' });
+      const c = { commandId: randomUUID(), action: b.action, target: String(b.target || 'JOZI_3D'), status: 'pending', createdAt: now(), requestedBy: 'FOUNDER_CONTROL_INTERFACE' };
+      state.commands.push(c);
+      state.commands = state.commands.slice(-200);
+      if (b.action === 'REQUEST_CITY_SYNC') state.lastSync = now();
+      await persist();
+      const ev = addEvent('TOWER_COMMAND_QUEUED', c);
+      return json(res, 202, { ok: true, command: c, auditHash: ev.auditHash });
+    }
+
+    if (req.method === 'GET' && u.pathname === '/api/v1/tower/commands') {
+      return json(res, 200, { ok: true, commands: state.commands.slice(-50) });
+    }
+
+    if (req.method === 'POST' && u.pathname === '/api/v1/recipes/export-mfgr') {
+      const b = await readBody(req);
+      const ev = addEvent('EXPORT_MFGR_RECEIPT', {
+        receiptId: String(b.receiptId || 'QW-V6-MFGR-UNSET').slice(0, 80),
+        track: String(b.track || 'QW-V6-RD11-RD14').slice(0, 64),
+        tiaCaseRef: DEMO_GUARDRAILS.tiaCaseRef,
+        operating_demo: true
+      });
+      await persist();
+      return json(res, 200, { accepted: true, eventId: ev.eventId, auditHash: ev.auditHash, auditHead: chain.getHead() });
+    }
+
+    return json(res, 404, { error: 'NOT_FOUND' });
+  } catch (err) {
+    return json(res, 400, { ok: false, error: err?.message || 'BAD_REQUEST' });
+  }
+});
+
+server.listen(PORT, HOST, () => {
+  console.log(`Quebec V6 Gateway running at http://${HOST}:${PORT} (auditHead=${chain.getHead()})`);
+});
