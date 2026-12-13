@@ -32018,4 +32018,3276 @@ run().catch((err) => {
   </script>
 </body>
 </html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quebec World V6 · v6.0.0-demo1 · Founder Mobile OS (DEMO / PITCH)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Custom styling for full-bleed 3D/2D map stage, radar minimap, and mobile OS sheets */
+    * {
+      box-sizing: border-box;
+    }
 
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow-x: hidden;
+      background-color: #050b14;
+      color: #f8fafc;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    #map-3d-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    .glass-surface {
+      background: rgba(8, 15, 29, 0.8);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+    }
+
+    .hud-btn {
+      background: rgba(15, 25, 46, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      transition: transform 130ms ease, background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+    }
+
+    .hud-btn:hover {
+      background: rgba(24, 39, 70, 0.94);
+      border-color: rgba(56, 189, 248, 0.48);
+    }
+
+    .hud-btn:active {
+      transform: scale(0.97);
+    }
+
+    .hud-btn-active {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.3), rgba(14, 165, 233, 0.15)) !important;
+      border-color: rgba(56, 189, 248, 0.92) !important;
+      color: #e0f2fe !important;
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35), 0 8px 24px rgba(14, 165, 233, 0.25);
+    }
+
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.45);
+      border-radius: 9999px;
+    }
+
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.55);
+      border-radius: 9999px;
+    }
+
+    @keyframes softPulse {
+      0%, 100% {
+        opacity: 1;
+        transform: scale(1);
+      }
+      50% {
+        opacity: 0.45;
+        transform: scale(1.22);
+      }
+    }
+
+    .pulse-dot {
+      animation: softPulse 2.2s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="relative w-full h-full bg-[#050b14] text-slate-100 select-none">
+  <div id="app-stage" class="relative w-full h-full overflow-hidden">
+    <!-- Primary 3D Jupiter Archipelago & Coastal Peninsula Canvas -->
+    <canvas id="map-3d-canvas" aria-label="Quebec World V6 3D Jupiter Archipelago and Coastal Peninsula"></canvas>
+
+    <!-- 2D Fallback / Interactive Top-Down Map Stage -->
+    <div
+      id="fallback-map-stage"
+      class="hidden fixed inset-0 z-10 flex items-center justify-center p-3 sm:p-6 pt-20 pb-24 bg-gradient-to-b from-slate-950 via-[#071529] to-slate-950"
+    >
+      <div class="glass-surface w-full max-w-5xl rounded-2xl p-4 sm:p-5 flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700/70 pb-3">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-[11px] font-mono uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/30">
+                2D Interactive Map Fallback
+              </span>
+              <span id="fallback-mood-label" class="text-xs font-mono text-sky-300">Morning Daylight</span>
+            </div>
+            <h2 id="fallback-stop-heading" class="text-base sm:text-lg font-semibold text-white mt-1">
+              Villa Island (ISL-01) — Morning Daylight
+            </h2>
+          </div>
+          <div id="fallback-readout" class="font-mono text-xs text-slate-300 bg-slate-900/85 px-3 py-2 rounded-xl border border-slate-700/70">
+            SUN 44.0° · SOFFIT 0.35
+          </div>
+        </div>
+        <canvas
+          id="fallback-2d-map"
+          class="w-full h-64 sm:h-80 rounded-xl border border-slate-800 bg-[#06182c] cursor-pointer"
+          title="Click any island on the 2D map to focus"
+        ></canvas>
+        <p class="text-xs text-slate-400">
+          Click any island marker on the 2D map to focus that sector, blend lighting mood, and sync <code class="font-mono text-sky-300">#stop=...&amp;sheet=...&amp;playing=...</code>.
+        </p>
+      </div>
+    </div>
+
+    <!-- Top Founder Mobile OS Header Bar -->
+    <header class="fixed top-0 inset-x-0 z-30 p-2.5 sm:p-4 pointer-events-none">
+      <div class="max-w-7xl mx-auto glass-surface rounded-2xl px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2.5 pointer-events-auto">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-sky-500/15 border border-sky-400/40 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5 text-sky-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M3.6 9h16.8" />
+              <path d="M3.6 15h16.8" />
+              <path d="M12 3a15.3 15.3 0 0 1 4 9 15.3 15.3 0 0 1-4 9 15.3 15.3 0 0 1-4-9 15.3 15.3 0 0 1 4-9z" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-mono text-xs sm:text-sm font-semibold tracking-wide text-white">
+                QUEBEC WORLD V6 · v6.0.0-demo1 · DEMO / PITCH
+              </span>
+              <span class="inline-flex items-center gap-1.5 text-[11px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 pulse-dot"></span>
+                <span id="stage-mode-label">ARCHIPELAGO 3D</span>
+              </span>
+            </div>
+            <p class="text-[11px] sm:text-xs text-slate-400 truncate">
+              Sector: <span id="hud-active-stop" class="text-sky-300 font-medium">Villa Island</span>
+              <span class="mx-1.5 text-slate-600">·</span>
+              Hash: <span id="hud-hash-readout" class="font-mono text-slate-300">#stop=villa&amp;sheet=none&amp;playing=0</span>
+            </p>
+          </div>
+        </div>
+
+        <!-- Sun Elevation, Soffit Intensity, 2D Toggle, Events & Gateway Controls -->
+        <div class="flex items-center gap-2 font-mono text-xs flex-wrap">
+          <div class="px-2.5 py-1.5 rounded-xl bg-slate-900/85 border border-slate-700/70 flex items-center gap-1.5">
+            <span class="text-amber-300">☀</span>
+            <div>
+              <div class="text-[10px] uppercase text-slate-400 leading-none">Sun Elev</div>
+              <div id="hud-sun-elev" class="text-xs sm:text-sm font-semibold text-amber-200 mt-0.5">44.0°</div>
+            </div>
+          </div>
+
+          <div class="px-2.5 py-1.5 rounded-xl bg-slate-900/85 border border-slate-700/70 flex items-center gap-1.5">
+            <span class="text-sky-300">◈</span>
+            <div>
+              <div class="text-[10px] uppercase text-slate-400 leading-none">Soffit</div>
+              <div id="hud-soffit-val" class="text-xs sm:text-sm font-semibold text-sky-200 mt-0.5">0.35</div>
+            </div>
+          </div>
+
+          <button
+            id="btn-toggle-2d-view"
+            type="button"
+            class="hud-btn px-2.5 py-2 rounded-xl text-xs font-medium text-slate-200 cursor-pointer"
+            title="Toggle 2D Top-Down Fallback Map"
+          >
+            2D Map
+          </button>
+
+          <button
+            id="btn-toggle-events"
+            type="button"
+            class="hud-btn px-3 py-2 rounded-xl text-xs font-medium text-slate-200 flex items-center gap-1.5 cursor-pointer"
+            title="Toggle Live CustomEvent Telemetry Drawer"
+          >
+            <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+            <span>Events</span>
+            <span id="hud-event-badge" class="font-mono text-[11px] px-1.5 py-0.2 rounded bg-slate-800 text-sky-300">0</span>
+          </button>
+
+          <button
+            id="btn-toggle-gateway"
+            type="button"
+            class="hud-btn px-3 py-2 rounded-xl text-xs font-medium text-slate-200 flex items-center gap-1.5 cursor-pointer"
+            title="Toggle QUEBEC SUPERCOMPUTER GATEWAY (034.1) Panel"
+          >
+            <span id="hud-gw-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+            <span>Gateway</span>
+            <span id="hud-gw-status" class="font-mono text-[11px] text-amber-200">OFFLINE</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Interactive Archipelago Radar Minimap -->
+    <aside
+      aria-label="Archipelago Radar Minimap"
+      class="hidden md:flex flex-col fixed top-20 left-4 z-20 w-56 glass-surface rounded-2xl p-2.5 pointer-events-auto"
+    >
+      <div class="flex items-center justify-between text-[10px] font-mono uppercase tracking-wider text-slate-400 mb-1.5 px-1">
+        <span>Archipelago Radar</span>
+        <span class="text-sky-300">6 Islands + Peninsula</span>
+      </div>
+      <canvas
+        id="radar-minimap-canvas"
+        width="204"
+        height="156"
+        class="w-full h-36 rounded-xl bg-[#06182c] border border-slate-800 cursor-pointer"
+        title="Click an island on the radar to frame it"
+      ></canvas>
+    </aside>
+
+    <!-- Toast Notification Banner -->
+    <div
+      id="hud-toast"
+      role="status"
+      aria-live="polite"
+      class="fixed top-24 sm:top-20 left-1/2 -translate-x-1/2 z-40 pointer-events-none opacity-0 transition-all duration-200 -translate-y-2"
+    >
+      <div class="glass-surface px-4 py-2 rounded-full border border-sky-400/40 text-xs sm:text-sm font-medium text-sky-100 flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+        <span id="hud-toast-msg">Ready</span>
+      </div>
+    </div>
+
+    <!-- CustomEvent Telemetry Drawer -->
+    <aside
+      id="events-drawer"
+      class="hidden fixed top-24 sm:top-20 right-2.5 sm:right-4 z-30 w-[calc(100vw-1.25rem)] sm:w-96 max-h-[54vh] glass-surface rounded-2xl flex flex-col overflow-hidden"
+    >
+      <div class="px-3.5 py-2.5 border-b border-slate-700/70 flex items-center justify-between bg-slate-900/60">
+        <div>
+          <span class="font-mono text-xs font-semibold text-sky-300">TELEMETRY BUS</span>
+          <span class="ml-1.5 font-mono text-[11px] text-slate-400">jupiter:*</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button
+            id="btn-clear-events"
+            type="button"
+            class="text-[11px] font-mono px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer"
+          >
+            Clear
+          </button>
+          <button
+            id="btn-close-events"
+            type="button"
+            class="text-xs px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer"
+            aria-label="Close Events Drawer"
+          >
+            ✕
+          </button>
+        </div>
+      </div>
+      <div id="events-log-container" class="p-2.5 space-y-1.5 overflow-y-auto custom-scroll font-mono text-[11px] flex-1">
+        <div class="text-slate-500 italic py-4 text-center">
+          Listening for jupiter:tour-stop, jupiter:platform-action, and jupiter:quick-action…
+        </div>
+      </div>
+    </aside>
+
+    <!-- QUEBEC SUPERCOMPUTER GATEWAY (version 034.1) REST + SSE Panel -->
+    <aside
+      id="gateway-drawer"
+      aria-label="Quebec Supercomputer Gateway Panel"
+      class="hidden fixed top-24 sm:top-20 right-2.5 sm:right-4 z-30 w-[calc(100vw-1.25rem)] sm:w-[27.5rem] max-h-[68vh] glass-surface rounded-2xl flex flex-col overflow-hidden border border-sky-400/35"
+    >
+      <div class="px-3.5 py-2.5 border-b border-slate-700/70 flex items-center justify-between bg-slate-900/70">
+        <div>
+          <div class="font-mono text-xs font-semibold text-sky-300">QUEBEC SUPERCOMPUTER GATEWAY</div>
+          <div class="font-mono text-[10px] text-slate-400">
+            VERSION 034.1 · REST + SSE STREAM · OFFLINE SAFE
+          </div>
+        </div>
+        <button
+          id="btn-close-gateway"
+          type="button"
+          class="text-xs px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer"
+          aria-label="Close Gateway Panel"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div class="p-3 space-y-2.5 overflow-y-auto custom-scroll text-xs flex-1">
+        <div>
+          <label for="gw-url-input" class="block font-mono text-[10px] uppercase tracking-wider text-slate-400 mb-1">
+            Gateway URL (Persisted)
+          </label>
+          <div class="flex items-center gap-1.5">
+            <input
+              id="gw-url-input"
+              type="url"
+              spellcheck="false"
+              value="http://127.0.0.1:8787"
+              class="flex-1 min-w-0 px-2.5 py-1.5 rounded-xl bg-slate-950/90 border border-slate-700/80 font-mono text-[11px] text-sky-100 focus:outline-none focus:border-sky-400"
+            />
+            <button
+              id="btn-gw-connect"
+              type="button"
+              class="hud-btn px-2.5 py-1.5 rounded-xl font-mono text-[11px] font-semibold text-sky-200 cursor-pointer shrink-0"
+            >
+              Connect
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-1.5 font-mono text-[11px] bg-slate-950/75 p-2.5 rounded-xl border border-slate-800">
+          <div><span class="text-slate-500">REST:</span> <span id="gw-rest-state" class="text-amber-300">POLLING</span></div>
+          <div><span class="text-slate-500">SSE:</span> <span id="gw-sse-state" class="text-amber-300">CONNECTING</span></div>
+          <div><span class="text-slate-500">GATEWAY:</span> <span id="gw-ver-state" class="text-slate-300">034.1</span></div>
+          <div><span class="text-slate-500">SYNC:</span> <span id="gw-last-sync" class="text-slate-300">NONE</span></div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-1.5">
+          <button
+            id="btn-gw-snapshot"
+            type="button"
+            class="hud-btn px-2.5 py-2 rounded-xl font-mono text-[11px] font-medium text-sky-200 cursor-pointer"
+          >
+            POST Snapshot
+          </button>
+          <button
+            id="btn-gw-ping-event"
+            type="button"
+            class="hud-btn px-2.5 py-2 rounded-xl font-mono text-[11px] font-medium text-emerald-200 cursor-pointer"
+          >
+            POST Event
+          </button>
+          <button
+            id="btn-gw-refresh"
+            type="button"
+            class="hud-btn px-2.5 py-2 rounded-xl font-mono text-[11px] font-medium text-slate-200 cursor-pointer"
+          >
+            Sync Feed
+          </button>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between font-mono text-[10px] uppercase tracking-wider text-slate-400 mb-1">
+            <span>Recent Gateway Stream &amp; Events</span>
+            <span id="gw-feed-count" class="text-sky-300">0</span>
+          </div>
+          <div id="gw-feed-list" class="space-y-1.5 max-h-44 overflow-y-auto custom-scroll font-mono text-[11px]">
+            <div class="text-slate-500 italic py-3 text-center bg-slate-950/50 rounded-xl border border-slate-800/70">
+              Awaiting /api/v1/world/events and /api/v1/world/stream messages…
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- iOS & Android Build Sheet with Quick Actions -->
+    <section
+      id="build-sheet"
+      aria-label="Platform Build Sheet"
+      class="hidden fixed bottom-28 sm:bottom-24 left-1/2 -translate-x-1/2 z-30 w-[calc(100vw-1.25rem)] max-w-2xl glass-surface rounded-2xl p-4 sm:p-5 border border-sky-400/35"
+    >
+      <div class="flex items-start justify-between gap-3 pb-3 border-b border-slate-700/70">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="sheet-badge" class="font-mono text-xs font-semibold px-2.5 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/40">
+              iOS BUILD SHEET
+            </span>
+            <span id="sheet-runtime-meta" class="font-mono text-[11px] text-slate-400">
+              iOS 18.4 · Metal / WebGL · v6.0.0-demo1
+            </span>
+          </div>
+          <h3 id="sheet-heading" class="text-sm sm:text-base font-semibold text-white mt-1.5">
+            Founder Mobile OS — iOS Map Quick Actions
+          </h3>
+          <p id="sheet-sub" class="text-xs text-slate-400 mt-0.5">
+            Jump across all 6 archipelago islands, toggle tour playback, or ping device telemetry. Press Esc to close.
+          </p>
+        </div>
+        <button
+          id="btn-close-sheet"
+          type="button"
+          class="hud-btn px-2.5 py-1.5 rounded-xl text-xs font-mono text-slate-300 hover:text-white cursor-pointer shrink-0"
+          title="Close Build Sheet (Esc)"
+        >
+          Esc ✕
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3.5">
+        <button
+          type="button"
+          data-quick-id="focus_villa"
+          data-quick-label="Villa View"
+          class="quick-action-btn hud-btn px-3 py-2.5 rounded-xl text-xs font-medium text-left text-slate-100 flex items-center justify-between cursor-pointer"
+        >
+          <span>Villa View</span>
+          <span class="font-mono text-[10px] text-sky-300">1</span>
+        </button>
+
+        <button
+          type="button"
+          data-quick-id="focus_district"
+          data-quick-label="District View"
+          class="quick-action-btn hud-btn px-3 py-2.5 rounded-xl text-xs font-medium text-left text-slate-100 flex items-center justify-between cursor-pointer"
+        >
+          <span>District View</span>
+          <span class="font-mono text-[10px] text-sky-300">2</span>
+        </button>
+
+        <button
+          type="button"
+          data-quick-id="focus_logistics"
+          data-quick-label="Logistics View"
+          class="quick-action-btn hud-btn px-3 py-2.5 rounded-xl text-xs font-medium text-left text-slate-100 flex items-center justify-between cursor-pointer"
+        >
+          <span>Logistics View</span>
+          <span class="font-mono text-[10px] text-sky-300">3</span>
+        </button>
+
+        <button
+          type="button"
+          data-quick-id="focus_retail"
+          data-quick-label="Retail View"
+          class="quick-action-btn hud-btn px-3 py-2.5 rounded-xl text-xs font-medium text-left text-slate-100 flex items-center justify-between cursor-pointer"
+        >
+          <span>Retail View</span>
+          <span class="font-mono text-[10px] text-sky-300">4</span>
+        </button>
+
+        <button
+          type="button"
+          data-quick-id="focus_solar_atoll"
+          data-quick-label="Solar Atoll"
+          class="quick-action-btn hud-btn px-3 py-2.5 rounded-xl text-xs font-medium text-left text-cyan-200 flex items-center justify-between cursor-pointer"
+        >
+          <span>Solar Atoll</span>
+          <span class="font-mono text-[10px] text-cyan-300">5</span>
+        </button>
+
+        <button
+          type="button"
+          data-quick-id="focus_marina_view"
+          data-quick-label="Marina View"
+          class="quick-action-btn hud-btn px-3 py-2.5 rounded-xl text-xs font-medium text-left text-indigo-200 flex items-center justify-between cursor-pointer"
+        >
+          <span>Marina View</span>
+          <span class="font-mono text-[10px] text-indigo-300">6</span>
+        </button>
+
+        <button
+          type="button"
+          data-quick-id="toggle_tour"
+          data-quick-label="Toggle Tour"
+          class="quick-action-btn hud-btn px-3 py-2.5 rounded-xl text-xs font-medium text-left text-amber-200 flex items-center justify-between cursor-pointer"
+        >
+          <span>Toggle Tour</span>
+          <span class="font-mono text-[10px] text-amber-300">SPC</span>
+        </button>
+
+        <button
+          type="button"
+          data-quick-id="ping_device"
+          data-quick-label="Ping Device"
+          class="quick-action-btn hud-btn px-3 py-2.5 rounded-xl text-xs font-medium text-left text-emerald-200 flex items-center justify-between cursor-pointer"
+        >
+          <span>Ping Device</span>
+          <span class="font-mono text-[10px] text-emerald-300">TX</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Bottom Founder Mobile OS Control Dock -->
+    <nav
+      aria-label="Archipelago Tour and Platform Controls"
+      class="fixed bottom-0 inset-x-0 z-30 p-2.5 sm:p-4 pointer-events-none"
+    >
+      <div class="max-w-7xl mx-auto glass-surface rounded-2xl px-2.5 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 pointer-events-auto">
+        <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+          <button
+            id="btn-tour-toggle"
+            type="button"
+            class="hud-btn px-3 py-2 rounded-xl text-xs font-semibold text-sky-200 flex items-center gap-1.5 cursor-pointer"
+            title="Play / Pause Tour (Space)"
+          >
+            <span id="tour-toggle-icon">▶</span>
+            <span id="tour-toggle-text">Play</span>
+          </button>
+
+          <button
+            id="btn-tour-next"
+            type="button"
+            class="hud-btn px-3 py-2 rounded-xl text-xs font-medium text-slate-200 flex items-center gap-1 cursor-pointer"
+            title="Next Archipelago Island Stop"
+          >
+            <span>Next</span>
+            <span class="font-mono text-sky-300">›</span>
+          </button>
+
+          <div id="island-stop-buttons" class="flex items-center gap-1 sm:gap-1.5 flex-wrap"></div>
+        </div>
+
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <span class="hidden xl:inline-block font-mono text-[11px] text-slate-400 mr-1">
+            [1-6] Islands · [Space] Tour · [Esc] Sheet
+          </span>
+
+          <button
+            id="btn-open-ios"
+            type="button"
+            data-sheet="ios"
+            class="sheet-trigger hud-btn px-3 py-2 rounded-xl text-xs font-semibold text-slate-100 flex items-center gap-1.5 cursor-pointer"
+            title="Toggle iOS Build Sheet"
+          >
+            <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+            <span>iOS</span>
+          </button>
+
+          <button
+            id="btn-open-android"
+            type="button"
+            data-sheet="android"
+            class="sheet-trigger hud-btn px-3 py-2 rounded-xl text-xs font-semibold text-slate-100 flex items-center gap-1.5 cursor-pointer"
+            title="Toggle Android Build Sheet"
+          >
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span>Android</span>
+          </button>
+        </div>
+      </div>
+    </nav>
+  </div>
+
+  <!-- Three.js r128 with graceful offline fallback flag -->
+  <script
+    src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"
+    onerror="window.__JUPITER_THREE_FAILED__ = true;"
+  ></script>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const RELEASE_INFO = Object.freeze({
+        version: 'v6.0.0-demo1',
+        mode: 'DEMO / PITCH',
+      });
+
+      const GATEWAY_CONFIG = Object.freeze({
+        version: '034.1',
+        service: 'QUEBEC SUPERCOMPUTER GATEWAY',
+        defaultUrl: 'http://127.0.0.1:8787',
+        urlStorageKey: 'quebec.world.v6.gateway.url',
+        healthIntervalMs: 6000,
+        reconnectBaseMs: 2500,
+        reconnectMaxMs: 15000,
+      });
+
+      /**
+       * Six archipelago stops covering all 6 islands in Jupiter Archipelago.
+       */
+      const ISLAND_STOPS = [
+        {
+          id: 'villa',
+          key: 1,
+          code: 'ISL-01',
+          label: 'Villa Island',
+          buttonText: '1 Villa',
+          mapCoord: { x: -16, z: 13, radius: 11.5 },
+          viewDir: [0.82, 0.44, 0.78],
+          padding: 1.38,
+          duration: 6.5,
+          mood: {
+            name: 'Morning Daylight',
+            sunElevationDeg: 44.0,
+            sunAzimuthDeg: 118.0,
+            sunColor: 0xfff3d6,
+            sunIntensity: 2.35,
+            hemiSkyColor: 0x93c5fd,
+            hemiGroundColor: 0x1e293b,
+            hemiIntensity: 0.95,
+            bgColor: 0x091528,
+            fogColor: 0x0c1c36,
+            soffitIntensity: 0.35,
+          },
+        },
+        {
+          id: 'district',
+          key: 2,
+          code: 'ISL-02',
+          label: 'High-Rise Island',
+          buttonText: '2 District',
+          mapCoord: { x: -17, z: -15, radius: 13.5 },
+          viewDir: [0.95, 0.38, 0.92],
+          padding: 1.42,
+          duration: 6.5,
+          mood: {
+            name: 'Crisp Midday',
+            sunElevationDeg: 58.0,
+            sunAzimuthDeg: 152.0,
+            sunColor: 0xffffff,
+            sunIntensity: 2.65,
+            hemiSkyColor: 0xbae6fd,
+            hemiGroundColor: 0x334155,
+            hemiIntensity: 1.05,
+            bgColor: 0x08182e,
+            fogColor: 0x0d2240,
+            soffitIntensity: 0.25,
+          },
+        },
+        {
+          id: 'logistics_hub',
+          key: 3,
+          code: 'ISL-03',
+          label: 'Logistics Island',
+          buttonText: '3 Logistics',
+          mapCoord: { x: 17, z: -15, radius: 13.5 },
+          viewDir: [0.88, 0.4, 0.85],
+          padding: 1.38,
+          duration: 6.5,
+          mood: {
+            name: 'Afternoon Operations',
+            sunElevationDeg: 38.0,
+            sunAzimuthDeg: 205.0,
+            sunColor: 0xffedd5,
+            sunIntensity: 2.2,
+            hemiSkyColor: 0x7dd3fc,
+            hemiGroundColor: 0x27272a,
+            hemiIntensity: 0.88,
+            bgColor: 0x091221,
+            fogColor: 0x0e1a2e,
+            soffitIntensity: 0.55,
+          },
+        },
+        {
+          id: 'retail_block',
+          key: 4,
+          code: 'ISL-04',
+          label: 'Retail Island',
+          buttonText: '4 Retail',
+          mapCoord: { x: 17, z: 13, radius: 12.2 },
+          viewDir: [0.78, 0.36, 0.88],
+          padding: 1.34,
+          duration: 6.5,
+          mood: {
+            name: 'Golden Hour Promenade',
+            sunElevationDeg: 19.5,
+            sunAzimuthDeg: 244.0,
+            sunColor: 0xfdba74,
+            sunIntensity: 2.45,
+            hemiSkyColor: 0xfde68a,
+            hemiGroundColor: 0x312e81,
+            hemiIntensity: 0.82,
+            bgColor: 0x121529,
+            fogColor: 0x1a1c36,
+            soffitIntensity: 1.45,
+          },
+        },
+        {
+          id: 'solar_closeup',
+          key: 5,
+          code: 'ISL-05',
+          label: 'Solar Atoll Island',
+          buttonText: '5 Solar',
+          mapCoord: { x: 0, z: -24, radius: 10.5 },
+          viewDir: [0.68, 0.62, 0.64],
+          padding: 1.32,
+          duration: 6.0,
+          mood: {
+            name: 'High-Irradiance Zenith',
+            sunElevationDeg: 64.0,
+            sunAzimuthDeg: 175.0,
+            sunColor: 0xfef9c3,
+            sunIntensity: 2.8,
+            hemiSkyColor: 0x93c5fd,
+            hemiGroundColor: 0x1e293b,
+            hemiIntensity: 1.0,
+            bgColor: 0x081426,
+            fogColor: 0x0c1e38,
+            soffitIntensity: 0.45,
+          },
+        },
+        {
+          id: 'balcony_closeup',
+          key: 6,
+          code: 'ISL-06',
+          label: 'Terrace & Marina Island',
+          buttonText: '6 Terrace',
+          mapCoord: { x: 0, z: 24, radius: 10.8 },
+          viewDir: [0.78, 0.3, 0.74],
+          padding: 1.32,
+          duration: 6.5,
+          mood: {
+            name: 'Dusk Architectural Glow',
+            sunElevationDeg: 8.5,
+            sunAzimuthDeg: 268.0,
+            sunColor: 0xfb7185,
+            sunIntensity: 1.65,
+            hemiSkyColor: 0x818cf8,
+            hemiGroundColor: 0x1e1b4b,
+            hemiIntensity: 0.72,
+            bgColor: 0x080c1a,
+            fogColor: 0x10152c,
+            soffitIntensity: 2.25,
+          },
+        },
+      ];
+
+      /**
+       * Outer secondary islets rendered on 3D map, 2D fallback map, and radar minimap.
+       */
+      const SECONDARY_ISLETS = [
+        { id: 'west_reed_islet', name: 'Western Reed Islet', x: -34, z: -1, r: 5.4 },
+        { id: 'east_sand_islet', name: 'Eastern Sand Islet', x: 35, z: -1, r: 5.8 },
+        { id: 'south_cove_islet', name: 'Southern Cove Islet', x: 22, z: 29, r: 5.0 },
+      ];
+
+      const SHEET_SPECS = Object.freeze({
+        ios: {
+          platform: 'ios',
+          badge: 'iOS BUILD SHEET',
+          meta: 'iOS 18.4 · Metal / WebGL · v6.0.0-demo1',
+          heading: 'Founder Mobile OS — iOS Map Controls',
+          sub: 'Navigate all 6 archipelago islands, control tour playback, or ping device telemetry.',
+        },
+        android: {
+          platform: 'android',
+          badge: 'ANDROID BUILD SHEET',
+          meta: 'Android 15 · Vulkan / WebGL · v6.0.0-demo1',
+          heading: 'Founder Mobile OS — Android Map Controls',
+          sub: 'Navigate all 6 archipelago islands, control tour playback, or ping device telemetry.',
+        },
+      });
+
+      /**
+       * Shared architectural envelope builder used across islands, resized villa,
+       * surrounding island buildings, and coastal peninsula pavilions.
+       */
+      function buildArchitecturalEnvelope(THREE, config = {}) {
+        const group = new THREE.Group();
+        group.name = config.name || 'ArchitecturalEnvelope';
+        const soffitMaterials = [];
+
+        const width = config.width || 8.5;
+        const depth = config.depth || 6.8;
+        const height = config.height || 4.2;
+        const floors = Math.max(1, config.floors || 2);
+        const overhang = config.overhang || 0.75;
+
+        const wallMat = new THREE.MeshStandardMaterial({
+          color: config.wallColor || 0xe2e8f0,
+          roughness: 0.65,
+          metalness: 0.15,
+        });
+
+        const trimMat = new THREE.MeshStandardMaterial({
+          color: config.trimColor || 0x1e293b,
+          roughness: 0.5,
+          metalness: 0.4,
+        });
+
+        const glassMat = new THREE.MeshStandardMaterial({
+          color: config.glassColor || 0x38bdf8,
+          roughness: 0.12,
+          metalness: 0.85,
+          transparent: true,
+          opacity: 0.72,
+        });
+
+        const soffitMat = new THREE.MeshStandardMaterial({
+          color: 0xffedd5,
+          emissive: new THREE.Color(0xffb347),
+          emissiveIntensity: 0.45,
+          roughness: 0.3,
+        });
+        soffitMaterials.push(soffitMat);
+
+        const body = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), wallMat);
+        body.position.y = height * 0.5;
+        body.castShadow = true;
+        body.receiveShadow = true;
+        group.add(body);
+
+        for (let f = 1; f < floors; f++) {
+          const slabY = (height / floors) * f;
+          const slab = new THREE.Mesh(
+            new THREE.BoxGeometry(width + overhang * 0.6, 0.22, depth + overhang * 0.6),
+            trimMat
+          );
+          slab.position.y = slabY;
+          slab.castShadow = true;
+          group.add(slab);
+        }
+
+        const roofSlab = new THREE.Mesh(
+          new THREE.BoxGeometry(width + overhang, 0.3, depth + overhang),
+          trimMat
+        );
+        roofSlab.position.y = height + 0.15;
+        roofSlab.castShadow = true;
+        roofSlab.receiveShadow = true;
+        group.add(roofSlab);
+
+        const soffitStrip = new THREE.Mesh(
+          new THREE.BoxGeometry(width + overhang * 0.9, 0.1, 0.32),
+          soffitMat
+        );
+        soffitStrip.position.set(0, height - 0.04, depth * 0.5 + overhang * 0.32);
+        group.add(soffitStrip);
+
+        const frontGlass = new THREE.Mesh(
+          new THREE.BoxGeometry(width * 0.76, height * 0.54, 0.12),
+          glassMat
+        );
+        frontGlass.position.set(0, height * 0.52, depth * 0.5 + 0.04);
+        group.add(frontGlass);
+
+        if (config.includeSolar) {
+          const solarGroup = new THREE.Group();
+          solarGroup.name = 'solarArray';
+          const panelMat = new THREE.MeshStandardMaterial({
+            color: 0x0284c7,
+            emissive: new THREE.Color(0x0369a1),
+            emissiveIntensity: 0.25,
+            roughness: 0.22,
+            metalness: 0.82,
+          });
+
+          for (let px = -1; px <= 1; px++) {
+            for (let pz = -1; pz <= 1; pz++) {
+              const panel = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.09, 1.15), panelMat);
+              panel.position.set(px * 1.7, height + 0.42, pz * 1.38);
+              panel.rotation.x = 0.24;
+              panel.castShadow = true;
+              solarGroup.add(panel);
+            }
+          }
+
+          if (Array.isArray(config.solarOffset)) {
+            solarGroup.position.set(
+              config.solarOffset[0] || 0,
+              config.solarOffset[1] || 0,
+              config.solarOffset[2] || 0
+            );
+          }
+          group.add(solarGroup);
+        }
+
+        if (config.includeBalcony) {
+          const balconyGroup = new THREE.Group();
+          balconyGroup.name = 'cantileverBalcony';
+          const deck = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.2, 1.8), trimMat);
+          deck.position.set(0, height * 0.52, depth * 0.5 + 0.75);
+          deck.castShadow = true;
+          balconyGroup.add(deck);
+
+          const rail = new THREE.Mesh(new THREE.BoxGeometry(3.7, 0.78, 0.08), glassMat);
+          rail.position.set(0, height * 0.52 + 0.46, depth * 0.5 + 1.6);
+          balconyGroup.add(rail);
+
+          const underGlow = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.08, 1.45), soffitMat);
+          underGlow.position.set(0, height * 0.52 - 0.12, depth * 0.5 + 0.75);
+          balconyGroup.add(underGlow);
+
+          if (Array.isArray(config.balconyOffset)) {
+            balconyGroup.position.set(
+              config.balconyOffset[0] || 0,
+              config.balconyOffset[1] || 0,
+              config.balconyOffset[2] || 0
+            );
+          }
+          group.add(balconyGroup);
+        }
+
+        return { group, soffitMaterials };
+      }
+
+      function buildIslandFoundation(THREE, spec) {
+        const island = new THREE.Group();
+        island.name = spec.name || 'Island';
+        island.position.set(spec.x || 0, 0, spec.z || 0);
+
+        const radius = spec.radius || 11.5;
+        const deckHeight = spec.deckHeight || 0.75;
+
+        const deckMat = new THREE.MeshStandardMaterial({
+          color: spec.deckColor || 0x1e293b,
+          roughness: 0.76,
+          metalness: 0.15,
+        });
+
+        const wallMat = new THREE.MeshStandardMaterial({
+          color: spec.wallColor || 0x0f172a,
+          roughness: 0.65,
+          metalness: 0.25,
+        });
+
+        const trimMat = new THREE.MeshStandardMaterial({
+          color: 0x38bdf8,
+          emissive: new THREE.Color(0x0284c7),
+          emissiveIntensity: 0.2,
+          roughness: 0.35,
+          metalness: 0.6,
+        });
+
+        const seawall = new THREE.Mesh(
+          new THREE.CylinderGeometry(radius * 1.03, radius * 1.08, deckHeight + 0.55, 36),
+          wallMat
+        );
+        seawall.position.y = (deckHeight - 0.45) / 2;
+        seawall.receiveShadow = true;
+        seawall.castShadow = true;
+        island.add(seawall);
+
+        const deck = new THREE.Mesh(
+          new THREE.CylinderGeometry(radius, radius * 1.02, deckHeight, 36),
+          deckMat
+        );
+        deck.position.y = deckHeight * 0.5 + 0.12;
+        deck.receiveShadow = true;
+        deck.castShadow = true;
+        island.add(deck);
+
+        const ring = new THREE.Mesh(
+          new THREE.TorusGeometry(radius * 0.98, 0.12, 10, 48),
+          trimMat
+        );
+        ring.rotation.x = Math.PI / 2;
+        ring.position.y = deckHeight + 0.46;
+        island.add(ring);
+
+        return {
+          group: island,
+          surfaceY: deckHeight + 0.5,
+        };
+      }
+
+      /**
+       * Builds the complete 3D Jupiter Archipelago & Coastal Peninsula scene with:
+       * - All 6 islands (Villa Island with resized main villa + surrounding buildings, High-Rise Island,
+       *   Logistics Island, Retail Island, Solar Atoll Island, Terrace & Marina Island)
+       * - Mainland Coastal Peninsula with ridges, parklands, viewing decks, and coastal pavilions
+       * - Secondary outer land islets, boardwalks, and causeway bridges
+       */
+      function buildArchipelagoAndScene(THREE) {
+        const root = new THREE.Group();
+        root.name = 'QuebecWorldV6ArchipelagoScene';
+        const soffitMaterials = [];
+        const archetypes = {};
+
+        function registerEnv(built) {
+          if (built && Array.isArray(built.soffitMaterials)) {
+            soffitMaterials.push(...built.soffitMaterials);
+          }
+          return built.group;
+        }
+
+        // Sea / Lagoon base
+        const sea = new THREE.Mesh(
+          new THREE.PlaneGeometry(260, 260),
+          new THREE.MeshStandardMaterial({
+            color: 0x061f38,
+            emissive: new THREE.Color(0x020f1d),
+            emissiveIntensity: 0.35,
+            roughness: 0.24,
+            metalness: 0.72,
+          })
+        );
+        sea.rotation.x = -Math.PI / 2;
+        sea.position.y = -0.15;
+        sea.receiveShadow = true;
+        root.add(sea);
+
+        // Mainland Coastal Peninsula & Promenade + ridges, parklands, viewing decks & coastal pavilions
+        const peninsulaGroup = new THREE.Group();
+        peninsulaGroup.name = 'MainlandCoastalPeninsula';
+
+        const headlandMat = new THREE.MeshStandardMaterial({
+          color: 0x1e293b,
+          roughness: 0.82,
+          metalness: 0.12,
+        });
+        const parklandMat = new THREE.MeshStandardMaterial({
+          color: 0x14532d,
+          roughness: 0.88,
+          metalness: 0.05,
+        });
+        const ridgeMat = new THREE.MeshStandardMaterial({
+          color: 0x334155,
+          roughness: 0.78,
+          metalness: 0.18,
+        });
+        const boardwalkMat = new THREE.MeshStandardMaterial({
+          color: 0x92400e,
+          roughness: 0.72,
+          metalness: 0.1,
+        });
+        const beaconMat = new THREE.MeshStandardMaterial({
+          color: 0x38bdf8,
+          emissive: new THREE.Color(0x0284c7),
+          emissiveIntensity: 0.25,
+        });
+
+        const peninsulaBase = new THREE.Mesh(new THREE.BoxGeometry(74, 1.35, 16), headlandMat);
+        peninsulaBase.position.set(1, 0.45, -42);
+        peninsulaBase.receiveShadow = true;
+        peninsulaBase.castShadow = true;
+        peninsulaGroup.add(peninsulaBase);
+
+        const promenade = new THREE.Mesh(new THREE.BoxGeometry(70, 0.28, 4.2), ridgeMat);
+        promenade.position.set(1, 1.24, -36.4);
+        promenade.receiveShadow = true;
+        peninsulaGroup.add(promenade);
+
+        [
+          { x: -17, z: -43.5, w: 18, d: 8.5, h: 0.42 },
+          { x: 3, z: -44.0, w: 17, d: 8.0, h: 0.55 },
+          { x: 22, z: -43.0, w: 16, d: 9.0, h: 0.48 },
+        ].forEach((p) => {
+          const lawn = new THREE.Mesh(new THREE.BoxGeometry(p.w, p.h, p.d), parklandMat);
+          lawn.position.set(p.x, 1.15 + p.h * 0.5, p.z);
+          lawn.receiveShadow = true;
+          lawn.castShadow = true;
+          peninsulaGroup.add(lawn);
+        });
+
+        [
+          { x: -22, z: -47.2, r: 5.2, h: 3.4, sx: 1.8 },
+          { x: -2, z: -47.8, r: 6.4, h: 4.5, sx: 2.1 },
+          { x: 19, z: -47.0, r: 4.8, h: 3.1, sx: 1.6 },
+        ].forEach((r) => {
+          const ridge = new THREE.Mesh(new THREE.ConeGeometry(r.r, r.h, 7), ridgeMat);
+          ridge.scale.set(r.sx, 1, 0.9);
+          ridge.position.set(r.x, 1.0 + r.h * 0.5, r.z);
+          ridge.castShadow = true;
+          ridge.receiveShadow = true;
+          peninsulaGroup.add(ridge);
+        });
+
+        [
+          { x: -13, z: -33.2, w: 6.5, d: 2.8 },
+          { x: 15, z: -33.2, w: 6.5, d: 2.8 },
+        ].forEach((vd) => {
+          const deck = new THREE.Mesh(new THREE.BoxGeometry(vd.w, 0.25, vd.d), headlandMat);
+          deck.position.set(vd.x, 1.15, vd.z);
+          deck.castShadow = true;
+          deck.receiveShadow = true;
+          peninsulaGroup.add(deck);
+
+          const rail = new THREE.Mesh(new THREE.BoxGeometry(vd.w * 0.92, 0.08, 0.14), beaconMat);
+          rail.position.set(vd.x, 1.35, vd.z - vd.d * 0.44);
+          peninsulaGroup.add(rail);
+        });
+
+        // Coastal pavilions along Mainland Coastal Peninsula
+        const penPavilionWest = registerEnv(
+          buildArchitecturalEnvelope(THREE, {
+            name: 'PeninsulaPavilionWest',
+            width: 5.8,
+            depth: 4.4,
+            height: 3.2,
+            floors: 1,
+            overhang: 0.55,
+            wallColor: 0xe2e8f0,
+            trimColor: 0x0f172a,
+            glassColor: 0x38bdf8,
+          })
+        );
+        penPavilionWest.position.set(-10, 1.12, -41.5);
+        peninsulaGroup.add(penPavilionWest);
+
+        const penPavilionEast = registerEnv(
+          buildArchitecturalEnvelope(THREE, {
+            name: 'PeninsulaPavilionEast',
+            width: 6.2,
+            depth: 4.6,
+            height: 3.6,
+            floors: 2,
+            overhang: 0.6,
+            wallColor: 0xcbd5e1,
+            trimColor: 0x1e293b,
+            glassColor: 0x7dd3fc,
+          })
+        );
+        penPavilionEast.position.set(11.5, 1.12, -41.2);
+        peninsulaGroup.add(penPavilionEast);
+
+        SECONDARY_ISLETS.forEach((iso) => {
+          const isoGroup = new THREE.Group();
+          isoGroup.name = iso.name;
+          isoGroup.position.set(iso.x, 0, iso.z);
+
+          const base = new THREE.Mesh(
+            new THREE.CylinderGeometry(iso.r, iso.r * 1.12, 0.95, 24),
+            headlandMat
+          );
+          base.position.y = 0.35;
+          base.castShadow = true;
+          base.receiveShadow = true;
+          isoGroup.add(base);
+
+          const turf = new THREE.Mesh(
+            new THREE.CylinderGeometry(iso.r * 0.66, iso.r * 0.72, 0.32, 20),
+            parklandMat
+          );
+          turf.position.y = 0.95;
+          turf.receiveShadow = true;
+          isoGroup.add(turf);
+
+          const knoll = new THREE.Mesh(
+            new THREE.ConeGeometry(iso.r * 0.35, 1.65, 6),
+            ridgeMat
+          );
+          knoll.position.set(0, 1.85, -iso.r * 0.15);
+          knoll.castShadow = true;
+          isoGroup.add(knoll);
+
+          peninsulaGroup.add(isoGroup);
+        });
+
+        [
+          { x: -25.5, z: -8.0, len: 14.5, yaw: 0.58 },
+          { x: 26.0, z: -8.0, len: 14.5, yaw: -0.58 },
+          { x: 19.5, z: 21.0, len: 10.5, yaw: -0.52 },
+          { x: -16.5, z: -26.5, len: 13.0, yaw: 0.08 },
+          { x: 17.0, z: -26.5, len: 13.0, yaw: -0.04 },
+        ].forEach((bw) => {
+          const plank = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.18, bw.len), boardwalkMat);
+          plank.position.set(bw.x, 0.42, bw.z);
+          plank.rotation.y = bw.yaw;
+          plank.castShadow = true;
+          plank.receiveShadow = true;
+          peninsulaGroup.add(plank);
+        });
+
+        root.add(peninsulaGroup);
+
+        // Central Archipelago Hub & Beacon
+        const hub = new THREE.Mesh(new THREE.CylinderGeometry(4.4, 4.8, 0.75, 32), headlandMat);
+        hub.position.set(0, 0.25, 0);
+        hub.receiveShadow = true;
+        root.add(hub);
+
+        const hubBeacon = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.8, 0.3, 24), beaconMat);
+        hubBeacon.position.set(0, 0.72, 0);
+        root.add(hubBeacon);
+
+        // Island 1: Villa Island (Resized main Luxury Villa envelope + surrounding guest & studio buildings)
+        const villaBase = buildIslandFoundation(THREE, {
+          name: 'VillaIsland',
+          x: -16,
+          z: 13,
+          radius: 12.2,
+          deckColor: 0x1e293b,
+          wallColor: 0x0f172a,
+        });
+        const luxuryVilla = villaBase.group;
+        luxuryVilla.name = 'luxuryVilla';
+
+        const villaMain = registerEnv(
+          buildArchitecturalEnvelope(THREE, {
+            name: 'LuxuryVillaCompactEnvelope',
+            width: 7.4,
+            depth: 5.8,
+            height: 3.9,
+            floors: 2,
+            overhang: 0.95,
+            wallColor: 0xe2e8f0,
+            trimColor: 0x1e293b,
+            glassColor: 0x38bdf8,
+            includeSolar: true,
+            includeBalcony: true,
+            solarOffset: [-0.7, 0, -0.3],
+            balconyOffset: [0.8, 0, 2.9],
+          })
+        );
+        villaMain.position.set(-2.2, villaBase.surfaceY, -1.8);
+        luxuryVilla.add(villaMain);
+
+        // Surrounding buildings on Villa Island made possible by compacting main house
+        const villaGuestPavilion = registerEnv(
+          buildArchitecturalEnvelope(THREE, {
+            name: 'VillaGuestPavilion',
+            width: 4.5,
+            depth: 3.8,
+            height: 2.8,
+            floors: 1,
+            overhang: 0.55,
+            wallColor: 0xf1f5f9,
+            trimColor: 0x334155,
+            glassColor: 0x7dd3fc,
+          })
+        );
+        villaGuestPavilion.position.set(4.5, villaBase.surfaceY, -2.6);
+        luxuryVilla.add(villaGuestPavilion);
+
+        const villaAtelier = registerEnv(
+          buildArchitecturalEnvelope(THREE, {
+            name: 'VillaAtelier',
+            width: 4.2,
+            depth: 3.6,
+            height: 3.1,
+            floors: 2,
+            overhang: 0.5,
+            wallColor: 0xcbd5e1,
+            trimColor: 0x0f172a,
+            glassColor: 0x38bdf8,
+          })
+        );
+        villaAtelier.position.set(4.6, villaBase.surfaceY, 3.2);
+        luxuryVilla.add(villaAtelier);
+
+        const villaPoolhouse = registerEnv(
+          buildArchitecturalEnvelope(THREE, {
+            name: 'VillaPoolhouse',
+            width: 3.8,
+            depth: 3.0,
+            height: 2.2,
+            floors: 1,
+            overhang: 0.45,
+            wallColor: 0xe2e8f0,
+            trimColor: 0x1e293b,
+            glassColor: 0x38bdf8,
+          })
+        );
+        villaPoolhouse.position.set(-3.4, villaBase.surfaceY, 4.8);
+        luxuryVilla.add(villaPoolhouse);
+
+        archetypes.luxuryVilla = luxuryVilla;
+
+        // Island 2: High-Rise Island + surrounding podium blocks
+        const districtBase = buildIslandFoundation(THREE, {
+          name: 'HighRiseIsland',
+          x: -17,
+          z: -15,
+          radius: 13.8,
+          deckColor: 0x1e293b,
+          wallColor: 0x090d16,
+        });
+        const highRiseDistrict = districtBase.group;
+        highRiseDistrict.name = 'highRiseDistrict';
+        [
+          { name: 'TowerNorth', x: -4.2, z: -2.2, w: 6.2, d: 6.2, h: 19.2, floors: 7 },
+          { name: 'TowerEast', x: 3.8, z: 1.0, w: 5.6, d: 5.6, h: 14.8, floors: 5 },
+          { name: 'TowerWest', x: -1.4, z: 5.4, w: 5.0, d: 5.0, h: 11.2, floors: 4 },
+          { name: 'DistrictAnnexSouth', x: 5.4, z: 6.2, w: 4.2, d: 3.8, h: 4.4, floors: 2 },
+        ].forEach((t, i) => {
+          const tower = registerEnv(
+            buildArchitecturalEnvelope(THREE, {
+              name: t.name,
+              width: t.w,
+              depth: t.d,
+              height: t.h,
+              floors: t.floors,
+              overhang: 0.55,
+              wallColor: i === 0 ? 0x94a3b8 : 0xcbd5e1,
+              trimColor: 0x0f172a,
+              glassColor: 0x0ea5e9,
+              includeSolar: i === 1,
+            })
+          );
+          tower.position.set(t.x, districtBase.surfaceY, t.z);
+          highRiseDistrict.add(tower);
+        });
+        archetypes.highRiseDistrict = highRiseDistrict;
+
+        // Island 3: Logistics Island + secondary dispatch annex
+        const logisticsBase = buildIslandFoundation(THREE, {
+          name: 'LogisticsIsland',
+          x: 17,
+          z: -15,
+          radius: 13.8,
+          deckColor: 0x1e293b,
+          wallColor: 0x0f172a,
+        });
+        const industrialLogisticsHub = logisticsBase.group;
+        industrialLogisticsHub.name = 'industrialLogisticsHub';
+        const logEnv = registerEnv(
+          buildArchitecturalEnvelope(THREE, {
+            name: 'LogisticsCore',
+            width: 13.2,
+            depth: 8.8,
+            height: 6.0,
+            floors: 1,
+            overhang: 0.7,
+            wallColor: 0x9ca3af,
+            trimColor: 0x334155,
+            glassColor: 0x60a5fa,
+            includeSolar: true,
+            solarOffset: [0, 0, -0.9],
+          })
+        );
+        logEnv.position.set(-0.6, logisticsBase.surfaceY, -0.8);
+        industrialLogisticsHub.add(logEnv);
+
+        const logisticsDispatchAnnex = registerEnv(
+          buildArchitecturalEnvelope(THREE, {
+            name: 'LogisticsDispatchAnnex',
+            width: 4.6,
+            depth: 4.0,
+            height: 3.4,
+            floors: 1,
+            overhang: 0.5,
+            wallColor: 0x94a3b8,
+            trimColor: 0x1e293b,
+            glassColor: 0x38bdf8,
+          })
+        );
+        logisticsDispatchAnnex.position.set(7.6, logisticsBase.surfaceY, -3.2);
+        industrialLogisticsHub.add(logisticsDispatchAnnex);
+
+        const pitchedRoof = new THREE.Mesh(
+          new THREE.ConeGeometry(8.6, 1.9, 4),
+          new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.55, metalness: 0.45 })
+        );
+        pitchedRoof.rotation.y = Math.PI / 4;
+        pitchedRoof.scale.set(1.18, 1, 0.85);
+        pitchedRoof.position.set(-0.6, logisticsBase.surfaceY + 7.4, -0.8);
+        pitchedRoof.castShadow = true;
+        industrialLogisticsHub.add(pitchedRoof);
+
+        const dockApron = new THREE.Mesh(
+          new THREE.BoxGeometry(14.2, 0.24, 3.2),
+          new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 })
+        );
+        dockApron.position.set(-0.6, logisticsBase.surfaceY + 0.12, 5.1);
+        dockApron.receiveShadow = true;
+        industrialLogisticsHub.add(dockApron);
+
+        archetypes.industrialLogisticsHub = industrialLogisticsHub;
+
+        // Island 4: Retail Island + surrounding boutique kiosks
+        const retailBase = buildIslandFoundation(THREE, {
+          name: 'RetailIsland',
+          x: 17,
+          z: 13,
+          radius: 12.5,
+          deckColor: 0x1e293b,
+          wallColor: 0x0f172a,
+        });
+        const commercialRetailBlock = retailBase.group;
+        commercialRetailBlock.name = 'commercialRetailBlock';
+        const retailEnv = registerEnv(
+          buildArchitecturalEnvelope(THREE, {
+            name: 'RetailCore',
+            width: 11.4,
+            depth: 7.4,
+            height: 5.8,
+            floors: 2,
+            overhang: 0.9,
+            wallColor: 0xf1f5f9,
+            trimColor: 0x0f172a,
+            glassColor: 0x38bdf8,
+            includeSolar: true,
+            includeBalcony: true,
+            balconyOffset: [-1.4, -0.3, 3.7],
+          })
+        );
+        retailEnv.position.set(-0.5, retailBase.surfaceY, -1.2);
+        commercialRetailBlock.add(retailEnv);
+
+        const retailKioskEast = registerEnv(
+          buildArchitecturalEnvelope(THREE, {
+            name: 'RetailKioskEast',
+            width: 4.0,
+            depth: 3.6,
+            height: 3.0,
+            floors: 1,
+            overhang: 0.45,
+            wallColor: 0xe2e8f0,
+            trimColor: 0x1e293b,
+            glassColor: 0x7dd3fc,
+          })
+        );
+        retailKioskEast.position.set(6.4, retailBase.surfaceY, 2.8);
+        commercialRetailBlock.add(retailKioskEast);
+
+        archetypes.commercialRetailBlock = commercialRetailBlock;
+
+        // Island 5: Solar Atoll Island
+        const solarBase = buildIslandFoundation(THREE, {
+          name: 'SolarAtollIsland',
+          x: 0,
+          z: -24,
+          radius: 10.8,
+          deckColor: 0x0f172a,
+          wallColor: 0x082f49,
+        });
+        const solarAtollIsland = solarBase.group;
+        solarAtollIsland.name = 'solarAtollIsland';
+        const solarEnv = registerEnv(
+          buildArchitecturalEnvelope(THREE, {
+            name: 'SolarAtollCore',
+            width: 8.4,
+            depth: 6.2,
+            height: 2.2,
+            floors: 1,
+            overhang: 0.85,
+            wallColor: 0x1e293b,
+            trimColor: 0x0284c7,
+            glassColor: 0x38bdf8,
+            includeSolar: true,
+            solarOffset: [0, 0.35, 0],
+          })
+        );
+        solarEnv.position.set(0, solarBase.surfaceY, 0);
+        solarAtollIsland.add(solarEnv);
+
+        const batteryMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.35, metalness: 0.5 });
+        [-4.8, 4.8].forEach((bx) => {
+          const pad = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.4, 2.2), batteryMat);
+          pad.position.set(bx, solarBase.surfaceY + 0.7, 0.8);
+          pad.castShadow = true;
+          pad.receiveShadow = true;
+          solarAtollIsland.add(pad);
+        });
+        archetypes.solarAtollIsland = solarAtollIsland;
+
+        // Island 6: Terrace & Marina Island + harbor clubhouse
+        const terraceBase = buildIslandFoundation(THREE, {
+          name: 'TerraceMarinaIsland',
+          x: 0,
+          z: 24,
+          radius: 11.2,
+          deckColor: 0x1e293b,
+          wallColor: 0x1e1b4b,
+        });
+        const terraceMarinaIsland = terraceBase.group;
+        terraceMarinaIsland.name = 'terraceMarinaIsland';
+        const terraceEnv = registerEnv(
+          buildArchitecturalEnvelope(THREE, {
+            name: 'TerraceMarinaCore',
+            width: 8.6,
+            depth: 6.2,
+            height: 3.6,
+            floors: 2,
+            overhang: 1.1,
+            wallColor: 0xf8fafc,
+            trimColor: 0x1e1b4b,
+            glassColor: 0x7dd3fc,
+            includeBalcony: true,
+            balconyOffset: [0, 0.2, 3.1],
+          })
+        );
+        terraceEnv.position.set(-1.2, terraceBase.surfaceY, -1.4);
+        terraceMarinaIsland.add(terraceEnv);
+
+        const marinaClubhouse = registerEnv(
+          buildArchitecturalEnvelope(THREE, {
+            name: 'MarinaClubhouse',
+            width: 4.0,
+            depth: 3.4,
+            height: 2.6,
+            floors: 1,
+            overhang: 0.45,
+            wallColor: 0xe2e8f0,
+            trimColor: 0x0f172a,
+            glassColor: 0x38bdf8,
+          })
+        );
+        marinaClubhouse.position.set(5.2, terraceBase.surfaceY, -1.2);
+        terraceMarinaIsland.add(marinaClubhouse);
+
+        const slipMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.65, metalness: 0.3 });
+        [-2.4, 2.4].forEach((sx) => {
+          const fingerPier = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.22, 6.2), slipMat);
+          fingerPier.position.set(sx, 0.28, 12.2);
+          fingerPier.receiveShadow = true;
+          fingerPier.castShadow = true;
+          terraceMarinaIsland.add(fingerPier);
+        });
+        archetypes.terraceMarinaIsland = terraceMarinaIsland;
+
+        // Causeways connecting each island to central hub + coastal peninsula connectors
+        const bridgeMat = new THREE.MeshStandardMaterial({
+          color: 0x334155,
+          roughness: 0.75,
+          metalness: 0.25,
+        });
+
+        Object.values(archetypes).forEach((archGroup) => {
+          root.add(archGroup);
+          const dist = Math.hypot(archGroup.position.x, archGroup.position.z);
+          if (dist > 4) {
+            const bridge = new THREE.Mesh(
+              new THREE.BoxGeometry(1.8, 0.24, Math.max(4, dist - 11.5)),
+              bridgeMat
+            );
+            bridge.position.set(archGroup.position.x * 0.5, 0.35, archGroup.position.z * 0.5);
+            bridge.rotation.y = Math.atan2(archGroup.position.x, archGroup.position.z);
+            bridge.receiveShadow = true;
+            bridge.castShadow = true;
+            root.add(bridge);
+          }
+        });
+
+        [
+          { x: -15, z: -26.5, len: 13.5, yaw: 0.08 },
+          { x: 0, z: -30.5, len: 9.5, yaw: 0.0 },
+          { x: 16.5, z: -26.5, len: 13.5, yaw: -0.04 },
+        ].forEach((pc) => {
+          const link = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.26, pc.len), bridgeMat);
+          link.position.set(pc.x, 0.45, pc.z);
+          link.rotation.y = pc.yaw;
+          link.receiveShadow = true;
+          link.castShadow = true;
+          root.add(link);
+        });
+
+        return { group: root, archetypes, soffitMaterials };
+      }
+
+      function computeFramedCamera(THREE, camera, object3D, options = {}) {
+        const viewDir = options.viewDir || [0.8, 0.42, 0.8];
+        const padding = typeof options.padding === 'number' ? options.padding : 1.35;
+
+        object3D.updateWorldMatrix(true, true);
+        const box = new THREE.Box3().setFromObject(object3D);
+        if (box.isEmpty()) {
+          return {
+            position: new THREE.Vector3(20, 14, 20),
+            target: new THREE.Vector3(0, 2, 0),
+          };
+        }
+
+        const center = new THREE.Vector3();
+        const size = new THREE.Vector3();
+        box.getCenter(center);
+        box.getSize(size);
+
+        const maxDim = Math.max(size.x, size.y, size.z, 2.5);
+        const fovRad = THREE.MathUtils.degToRad(camera.fov || 45);
+        const aspect = camera.aspect || 16 / 9;
+
+        const fitH = (maxDim * 0.5 * padding) / Math.tan(fovRad * 0.5);
+        const fitW = fitH / Math.max(0.5, aspect);
+        const dist = Math.max(fitH, fitW, maxDim * 0.95);
+
+        const dir = new THREE.Vector3(viewDir[0], viewDir[1], viewDir[2]).normalize();
+        const pos = center.clone().addScaledVector(dir, dist);
+        pos.y = Math.max(pos.y, 2.0);
+        return { position: pos, target: center };
+      }
+
+      /**
+       * Camera tour & mood-blending controller across the 6 island stops (1-6).
+       */
+      function createMapTourController(THREE, deps) {
+        const {
+          scene,
+          camera,
+          controls,
+          sunLight,
+          hemiLight,
+          archetypes,
+          soffitMaterials,
+          stops = ISLAND_STOPS,
+          onStopChange,
+          onTelemetryTick,
+        } = deps;
+
+        let activeIndex = 0;
+        let isPlaying = false;
+        let elapsed = 0;
+        let lerpProgress = 1;
+        const lerpDuration = 1.3;
+
+        const startPos = camera.position.clone();
+        const goalPos = camera.position.clone();
+        const startLook = controls ? controls.target.clone() : new THREE.Vector3();
+        const goalLook = controls ? controls.target.clone() : new THREE.Vector3();
+
+        const curMood = {
+          sunElevationDeg: stops[0].mood.sunElevationDeg,
+          sunAzimuthDeg: stops[0].mood.sunAzimuthDeg,
+          sunColor: new THREE.Color(stops[0].mood.sunColor),
+          sunIntensity: stops[0].mood.sunIntensity,
+          hemiSkyColor: new THREE.Color(stops[0].mood.hemiSkyColor),
+          hemiGroundColor: new THREE.Color(stops[0].mood.hemiGroundColor),
+          hemiIntensity: stops[0].mood.hemiIntensity,
+          bgColor: new THREE.Color(stops[0].mood.bgColor),
+          fogColor: new THREE.Color(stops[0].mood.fogColor),
+          soffitIntensity: stops[0].mood.soffitIntensity,
+        };
+
+        const goalMood = {
+          sunElevationDeg: stops[0].mood.sunElevationDeg,
+          sunAzimuthDeg: stops[0].mood.sunAzimuthDeg,
+          sunColor: new THREE.Color(stops[0].mood.sunColor),
+          sunIntensity: stops[0].mood.sunIntensity,
+          hemiSkyColor: new THREE.Color(stops[0].mood.hemiSkyColor),
+          hemiGroundColor: new THREE.Color(stops[0].mood.hemiGroundColor),
+          hemiIntensity: stops[0].mood.hemiIntensity,
+          bgColor: new THREE.Color(stops[0].mood.bgColor),
+          fogColor: new THREE.Color(stops[0].mood.fogColor),
+          soffitIntensity: stops[0].mood.soffitIntensity,
+        };
+
+        function resolveTarget(stop) {
+          return archetypes[stop.id] || Object.values(archetypes)[0];
+        }
+
+        function stepMood(alpha) {
+          const t = THREE.MathUtils.clamp(alpha, 0, 1);
+          curMood.sunElevationDeg = THREE.MathUtils.lerp(curMood.sunElevationDeg, goalMood.sunElevationDeg, t);
+          curMood.sunAzimuthDeg = THREE.MathUtils.lerp(curMood.sunAzimuthDeg, goalMood.sunAzimuthDeg, t);
+          curMood.sunIntensity = THREE.MathUtils.lerp(curMood.sunIntensity, goalMood.sunIntensity, t);
+          curMood.hemiIntensity = THREE.MathUtils.lerp(curMood.hemiIntensity, goalMood.hemiIntensity, t);
+          curMood.soffitIntensity = THREE.MathUtils.lerp(curMood.soffitIntensity, goalMood.soffitIntensity, t);
+
+          curMood.sunColor.lerp(goalMood.sunColor, t);
+          curMood.hemiSkyColor.lerp(goalMood.hemiSkyColor, t);
+          curMood.hemiGroundColor.lerp(goalMood.hemiGroundColor, t);
+          curMood.bgColor.lerp(goalMood.bgColor, t);
+          curMood.fogColor.lerp(goalMood.fogColor, t);
+
+          const elevRad = THREE.MathUtils.degToRad(curMood.sunElevationDeg);
+          const azimRad = THREE.MathUtils.degToRad(curMood.sunAzimuthDeg);
+          const r = 46;
+          const cosE = Math.cos(elevRad);
+
+          if (sunLight) {
+            sunLight.position.set(
+              r * cosE * Math.cos(azimRad),
+              Math.max(3.5, r * Math.sin(elevRad)),
+              r * cosE * Math.sin(azimRad)
+            );
+            sunLight.color.copy(curMood.sunColor);
+            sunLight.intensity = curMood.sunIntensity;
+          }
+          if (hemiLight) {
+            hemiLight.color.copy(curMood.hemiSkyColor);
+            hemiLight.groundColor.copy(curMood.hemiGroundColor);
+            hemiLight.intensity = curMood.hemiIntensity;
+          }
+          if (scene) {
+            scene.background = curMood.bgColor.clone();
+            if (scene.fog) scene.fog.color.copy(curMood.fogColor);
+          }
+          if (Array.isArray(soffitMaterials)) {
+            soffitMaterials.forEach((m) => {
+              if (m && typeof m.emissiveIntensity === 'number') {
+                m.emissiveIntensity = curMood.soffitIntensity;
+              }
+            });
+          }
+          if (typeof onTelemetryTick === 'function') {
+            onTelemetryTick({
+              sunElevationDeg: curMood.sunElevationDeg,
+              soffitIntensity: curMood.soffitIntensity,
+            });
+          }
+        }
+
+        function goToStop(indexOrId, opts = {}) {
+          const { instant = false, emitEvent = true } = opts;
+          let idx = 0;
+          if (typeof indexOrId === 'string') {
+            const found = stops.findIndex((s) => s.id === indexOrId);
+            idx = found >= 0 ? found : 0;
+          } else {
+            idx = ((Number(indexOrId) % stops.length) + stops.length) % stops.length;
+          }
+
+          activeIndex = idx;
+          elapsed = 0;
+          const stop = stops[activeIndex];
+
+          goalMood.sunElevationDeg = stop.mood.sunElevationDeg;
+          goalMood.sunAzimuthDeg = stop.mood.sunAzimuthDeg;
+          goalMood.sunColor.setHex(stop.mood.sunColor);
+          goalMood.sunIntensity = stop.mood.sunIntensity;
+          goalMood.hemiSkyColor.setHex(stop.mood.hemiSkyColor);
+          goalMood.hemiGroundColor.setHex(stop.mood.hemiGroundColor);
+          goalMood.hemiIntensity = stop.mood.hemiIntensity;
+          goalMood.bgColor.setHex(stop.mood.bgColor);
+          goalMood.fogColor.setHex(stop.mood.fogColor);
+          goalMood.soffitIntensity = stop.mood.soffitIntensity;
+
+          const framed = computeFramedCamera(THREE, camera, resolveTarget(stop), {
+            viewDir: stop.viewDir,
+            padding: stop.padding,
+          });
+
+          if (instant) {
+            lerpProgress = 1;
+            camera.position.copy(framed.position);
+            if (controls) {
+              controls.target.copy(framed.target);
+              controls.update();
+            } else {
+              camera.lookAt(framed.target);
+            }
+            stepMood(1);
+          } else {
+            lerpProgress = 0;
+            startPos.copy(camera.position);
+            goalPos.copy(framed.position);
+            startLook.copy(controls ? controls.target : framed.target);
+            goalLook.copy(framed.target);
+          }
+
+          if (emitEvent && typeof onStopChange === 'function') {
+            onStopChange({ stop, index: activeIndex, total: stops.length, mood: stop.mood });
+          }
+          return stop;
+        }
+
+        function nextStop() {
+          return goToStop(activeIndex + 1);
+        }
+
+        function setPlaying(playing, opts = {}) {
+          const { emitEvent = false } = opts;
+          isPlaying = Boolean(playing);
+          if (emitEvent && typeof onStopChange === 'function') {
+            const stop = stops[activeIndex];
+            onStopChange({ stop, index: activeIndex, total: stops.length, mood: stop.mood, playbackOnly: true });
+          }
+          return isPlaying;
+        }
+
+        function togglePlay(opts = {}) {
+          return setPlaying(!isPlaying, opts);
+        }
+
+        function handleUserCameraInput() {
+          lerpProgress = 1;
+          if (isPlaying) {
+            isPlaying = false;
+            if (typeof onStopChange === 'function') {
+              const stop = stops[activeIndex];
+              onStopChange({ stop, index: activeIndex, total: stops.length, mood: stop.mood, playbackOnly: true });
+            }
+          }
+        }
+
+        function update(dtRaw) {
+          const dt = Math.min(Math.max(dtRaw || 0, 0), 0.1);
+          if (lerpProgress < 1) {
+            lerpProgress = Math.min(1, lerpProgress + dt / lerpDuration);
+            const eased =
+              lerpProgress < 0.5
+                ? 4 * lerpProgress * lerpProgress * lerpProgress
+                : 1 - Math.pow(-2 * lerpProgress + 2, 3) / 2;
+            camera.position.lerpVectors(startPos, goalPos, eased);
+            if (controls) {
+              controls.target.lerpVectors(startLook, goalLook, eased);
+              controls.update();
+            } else {
+              camera.lookAt(new THREE.Vector3().lerpVectors(startLook, goalLook, eased));
+            }
+          } else if (controls) {
+            controls.update();
+          }
+
+          stepMood(Math.min(1, dt * 3.2));
+
+          if (isPlaying) {
+            elapsed += dt;
+            const cur = stops[activeIndex] || stops[0];
+            if (elapsed >= (cur.duration || 6.0)) {
+              elapsed = 0;
+              nextStop();
+            }
+          }
+        }
+
+        function getState() {
+          const stop = stops[activeIndex] || stops[0];
+          return {
+            activeIndex,
+            activeStop: stop,
+            isPlaying,
+            sunElevationDeg: curMood.sunElevationDeg,
+            soffitIntensity: curMood.soffitIntensity,
+          };
+        }
+
+        return {
+          goToStop,
+          nextStop,
+          setPlaying,
+          togglePlay,
+          handleUserCameraInput,
+          update,
+          getState,
+        };
+      }
+
+      /**
+       * 2D Top-Down Archipelago & Peninsula Map Renderer (radar minimap + 2D fallback map).
+       */
+      function createArchipelago2dMapRenderer(canvasEl, stops, onSelectStop) {
+        if (!canvasEl) {
+          return { render() {}, dispose() {} };
+        }
+        const ctx = canvasEl.getContext('2d');
+        let currentStopId = stops[0].id;
+        let hitTargets = [];
+
+        function worldToMap(wx, wz, w, h) {
+          const padX = w * 0.08;
+          const padY = h * 0.1;
+          const normX = (wx + 45) / 90;
+          const normZ = (wz + 54) / 90;
+          return {
+            x: padX + normX * (w - padX * 2),
+            y: padY + normZ * (h - padY * 2),
+          };
+        }
+
+        function render(activeStopId) {
+          if (activeStopId) currentStopId = activeStopId;
+          const rect = canvasEl.getBoundingClientRect();
+          const w = Math.max(140, Math.round(rect.width || canvasEl.width || 240));
+          const h = Math.max(110, Math.round(rect.height || canvasEl.height || 180));
+          canvasEl.width = w;
+          canvasEl.height = h;
+          if (!ctx) return;
+
+          ctx.clearRect(0, 0, w, h);
+          ctx.fillStyle = '#06182c';
+          ctx.fillRect(0, 0, w, h);
+
+          // Mainland Coastal Peninsula
+          const penTop = worldToMap(-36, -50, w, h);
+          const penBot = worldToMap(38, -35, w, h);
+          ctx.fillStyle = 'rgba(30, 41, 59, 0.9)';
+          ctx.fillRect(penTop.x, penTop.y, penBot.x - penTop.x, Math.max(8, penBot.y - penTop.y));
+          ctx.fillStyle = 'rgba(20, 83, 45, 0.72)';
+          ctx.fillRect(penTop.x + 4, penTop.y + 2, penBot.x - penTop.x - 8, Math.max(4, (penBot.y - penTop.y) * 0.55));
+
+          // Secondary islets
+          SECONDARY_ISLETS.forEach((iso) => {
+            const pt = worldToMap(iso.x, iso.z, w, h);
+            const r = Math.max(4, (iso.r / 90) * Math.min(w, h));
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, r, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(20, 83, 45, 0.78)';
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.5)';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+          });
+
+          // Central hub & causeways
+          const hubPt = worldToMap(0, 0, w, h);
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+          ctx.lineWidth = 1.4;
+          stops.forEach((s) => {
+            const p = worldToMap(s.mapCoord.x, s.mapCoord.z, w, h);
+            ctx.beginPath();
+            ctx.moveTo(hubPt.x, hubPt.y);
+            ctx.lineTo(p.x, p.y);
+            ctx.stroke();
+          });
+
+          ctx.beginPath();
+          ctx.arc(hubPt.x, hubPt.y, Math.max(4, w * 0.018), 0, Math.PI * 2);
+          ctx.fillStyle = '#38bdf8';
+          ctx.fill();
+
+          hitTargets = [];
+          stops.forEach((s) => {
+            const p = worldToMap(s.mapCoord.x, s.mapCoord.z, w, h);
+            const r = Math.max(8, (s.mapCoord.radius / 90) * Math.min(w, h));
+            const selected = s.id === currentStopId;
+
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+            ctx.fillStyle = selected ? 'rgba(56, 189, 248, 0.35)' : 'rgba(30, 41, 59, 0.92)';
+            ctx.fill();
+            ctx.lineWidth = selected ? 2.2 : 1.2;
+            ctx.strokeStyle = selected ? '#38bdf8' : '#64748b';
+            ctx.stroke();
+
+            ctx.fillStyle = selected ? '#e0f2fe' : '#cbd5e1';
+            ctx.font = `${Math.max(9, Math.round(w * 0.028))}px "JetBrains Mono", monospace`;
+            ctx.textAlign = 'center';
+            ctx.fillText(String(s.key), p.x, p.y + 3);
+
+            hitTargets.push({ stopId: s.id, x: p.x, y: p.y, r: r + 5 });
+          });
+        }
+
+        function handleClick(e) {
+          const rect = canvasEl.getBoundingClientRect();
+          const cx = e.clientX - rect.left;
+          const cy = e.clientY - rect.top;
+          for (let i = 0; i < hitTargets.length; i++) {
+            const t = hitTargets[i];
+            if (Math.hypot(cx - t.x, cy - t.y) <= t.r) {
+              if (typeof onSelectStop === 'function') {
+                onSelectStop(t.stopId);
+              }
+              break;
+            }
+          }
+        }
+
+        canvasEl.addEventListener('click', handleClick);
+
+        return {
+          render,
+          dispose() {
+            canvasEl.removeEventListener('click', handleClick);
+          },
+        };
+      }
+
+      /**
+       * Pointer & wheel orbit controller for the 3D scene.
+       */
+      function createMapOrbitController(THREE, camera, domElement, onInteract) {
+        const target = new THREE.Vector3(0, 2.5, 0);
+        const spherical = new THREE.Spherical();
+        let dragging = false;
+        let lastX = 0;
+        let lastY = 0;
+
+        function sync() {
+          const offset = camera.position.clone().sub(target);
+          spherical.setFromVector3(offset);
+          spherical.radius = THREE.MathUtils.clamp(spherical.radius, 6, 110);
+          spherical.phi = THREE.MathUtils.clamp(spherical.phi, 0.16, Math.PI * 0.47);
+        }
+
+        function update() {
+          sync();
+          camera.position.copy(target).add(new THREE.Vector3().setFromSpherical(spherical));
+          camera.lookAt(target);
+        }
+
+        function down(e) {
+          dragging = true;
+          lastX = e.clientX;
+          lastY = e.clientY;
+          if (typeof onInteract === 'function') onInteract();
+        }
+
+        function move(e) {
+          if (!dragging) return;
+          const dx = e.clientX - lastX;
+          const dy = e.clientY - lastY;
+          lastX = e.clientX;
+          lastY = e.clientY;
+          sync();
+          spherical.theta -= dx * 0.0055;
+          spherical.phi -= dy * 0.0055;
+          spherical.phi = THREE.MathUtils.clamp(spherical.phi, 0.16, Math.PI * 0.47);
+          camera.position.copy(target).add(new THREE.Vector3().setFromSpherical(spherical));
+          camera.lookAt(target);
+        }
+
+        function up() {
+          dragging = false;
+        }
+
+        function wheel(e) {
+          e.preventDefault();
+          if (typeof onInteract === 'function') onInteract();
+          sync();
+          spherical.radius *= 1 + e.deltaY * 0.0012;
+          spherical.radius = THREE.MathUtils.clamp(spherical.radius, 6, 110);
+          camera.position.copy(target).add(new THREE.Vector3().setFromSpherical(spherical));
+          camera.lookAt(target);
+        }
+
+        domElement.addEventListener('pointerdown', down);
+        window.addEventListener('pointermove', move);
+        window.addEventListener('pointerup', up);
+        domElement.addEventListener('wheel', wheel, { passive: false });
+
+        return {
+          target,
+          update,
+          dispose() {
+            domElement.removeEventListener('pointerdown', down);
+            window.removeEventListener('pointermove', move);
+            window.removeEventListener('pointerup', up);
+            domElement.removeEventListener('wheel', wheel);
+          },
+        };
+      }
+
+      /**
+       * QUEBEC SUPERCOMPUTER GATEWAY (034.1) REST & SSE Bridge with persisted URL,
+       * health polling, EventSource stream + exponential backoff reconnect, offline resilience,
+       * outbound snapshot/event POSTing, recent feed fetching, and inbound state reflection.
+       */
+      function createQuebecGatewayBridge(deps) {
+        const { getSceneSnapshot, onInboundState, onNotify } = deps;
+
+        const hudGwDot = document.getElementById('hud-gw-dot');
+        const hudGwStatus = document.getElementById('hud-gw-status');
+        const gwDrawer = document.getElementById('gateway-drawer');
+        const btnToggleGateway = document.getElementById('btn-toggle-gateway');
+        const btnCloseGateway = document.getElementById('btn-close-gateway');
+        const gwUrlInput = document.getElementById('gw-url-input');
+        const btnGwConnect = document.getElementById('btn-gw-connect');
+        const btnGwSnapshot = document.getElementById('btn-gw-snapshot');
+        const btnGwPingEvent = document.getElementById('btn-gw-ping-event');
+        const btnGwRefresh = document.getElementById('btn-gw-refresh');
+        const gwRestState = document.getElementById('gw-rest-state');
+        const gwSseState = document.getElementById('gw-sse-state');
+        const gwVerState = document.getElementById('gw-ver-state');
+        const gwLastSync = document.getElementById('gw-last-sync');
+        const gwFeedCount = document.getElementById('gw-feed-count');
+        const gwFeedList = document.getElementById('gw-feed-list');
+
+        let baseUrl = GATEWAY_CONFIG.defaultUrl;
+        let restHealthy = false;
+        let sseState = 'CONNECTING';
+        let serverVersion = GATEWAY_CONFIG.version;
+        let lastSyncIso = null;
+        let eventSource = null;
+        let pollTimer = null;
+        let reconnectTimer = null;
+        let reconnectAttempt = 0;
+        let disposed = false;
+        const feed = [];
+
+        function sanitizeBaseUrl(raw) {
+          const trimmed = String(raw || '').trim().replace(/\/+$/, '');
+          if (!trimmed) return GATEWAY_CONFIG.defaultUrl;
+          try {
+            const u = new URL(trimmed);
+            if (u.protocol === 'http:' || u.protocol === 'https:') {
+              return u.origin + u.pathname.replace(/\/+$/, '');
+            }
+          } catch (_) {}
+          return GATEWAY_CONFIG.defaultUrl;
+        }
+
+        function readStoredUrl() {
+          try {
+            if (window.localStorage) {
+              const v = window.localStorage.getItem(GATEWAY_CONFIG.urlStorageKey);
+              if (v) return sanitizeBaseUrl(v);
+            }
+          } catch (_) {}
+          return GATEWAY_CONFIG.defaultUrl;
+        }
+
+        function writeStoredUrl(url) {
+          try {
+            if (window.localStorage) {
+              window.localStorage.setItem(GATEWAY_CONFIG.urlStorageKey, url);
+            }
+          } catch (_) {}
+        }
+
+        function updateStatusUi() {
+          const online = restHealthy || sseState === 'OPEN';
+          if (hudGwDot) {
+            hudGwDot.className = `w-2 h-2 rounded-full ${online ? 'bg-emerald-400 pulse-dot' : 'bg-amber-400'}`;
+          }
+          if (hudGwStatus) {
+            hudGwStatus.textContent = online ? `v${serverVersion}` : 'OFFLINE';
+            hudGwStatus.className = `font-mono text-[11px] ${online ? 'text-emerald-300' : 'text-amber-200'}`;
+          }
+          if (gwRestState) {
+            gwRestState.textContent = restHealthy ? 'ONLINE' : 'OFFLINE';
+            gwRestState.className = restHealthy ? 'text-emerald-300' : 'text-amber-300';
+          }
+          if (gwSseState) {
+            gwSseState.textContent = sseState;
+            gwSseState.className =
+              sseState === 'OPEN'
+                ? 'text-emerald-300'
+                : sseState === 'RECONNECTING'
+                ? 'text-sky-300'
+                : 'text-amber-300';
+          }
+          if (gwVerState) {
+            gwVerState.textContent = serverVersion || GATEWAY_CONFIG.version;
+          }
+          if (gwLastSync) {
+            gwLastSync.textContent = lastSyncIso
+              ? new Date(lastSyncIso).toLocaleTimeString([], { hour12: false })
+              : 'NONE';
+          }
+        }
+
+        function pushFeed(item) {
+          const entry = {
+            id: item.id || `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+            type: item.type || 'GATEWAY_EVENT',
+            summary: item.summary || '',
+            at: item.at || new Date().toISOString(),
+          };
+          feed.unshift(entry);
+          if (feed.length > 40) feed.length = 40;
+
+          if (gwFeedCount) gwFeedCount.textContent = String(feed.length);
+          if (!gwFeedList) return;
+
+          gwFeedList.innerHTML = feed
+            .map((row) => {
+              const t = new Date(row.at).toLocaleTimeString([], {
+                hour12: false,
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+              });
+              return `
+                <div class="p-2 rounded-xl bg-slate-950/85 border border-slate-800/90 space-y-0.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-[10px] font-semibold text-sky-300">${row.type}</span>
+                    <span class="text-[10px] text-slate-500">${t}</span>
+                  </div>
+                  <div class="text-[11px] text-slate-300 break-all">${row.summary}</div>
+                </div>
+              `;
+            })
+            .join('');
+        }
+
+        async function apiRequest(path, init = {}) {
+          const ac = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          const timer = ac ? setTimeout(() => ac.abort(), 3200) : null;
+          try {
+            const resp = await fetch(`${baseUrl}${path}`, {
+              ...init,
+              signal: ac ? ac.signal : undefined,
+            });
+            if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+            return await resp.json();
+          } finally {
+            if (timer) clearTimeout(timer);
+          }
+        }
+
+        async function checkHealthAndEvents() {
+          if (disposed) return;
+          try {
+            const health = await apiRequest('/api/v1/world/health', { method: 'GET' });
+            if (disposed) return;
+            restHealthy = Boolean(health && health.ok !== false);
+            if (health && health.version) serverVersion = String(health.version);
+            if (health && health.lastSync) lastSyncIso = health.lastSync;
+            updateStatusUi();
+
+            const recent = await apiRequest('/api/v1/world/events', { method: 'GET' });
+            if (disposed) return;
+            const list = Array.isArray(recent && recent.events) ? recent.events.slice(-10) : [];
+            for (let i = 0; i < list.length; i++) {
+              const ev = list[i];
+              if (!feed.some((existing) => existing.id === ev.eventId)) {
+                pushFeed({
+                  id: ev.eventId,
+                  type: ev.type || 'WORLD_EVENT',
+                  summary: `stop=${ev.stopId || ev.detail?.stop?.id || 'n/a'} · ${ev.source || 'gateway'}`,
+                  at: ev.receivedAt,
+                });
+              }
+            }
+          } catch (_) {
+            if (disposed) return;
+            restHealthy = false;
+            updateStatusUi();
+          }
+        }
+
+        function closeStreamOnly() {
+          if (reconnectTimer) {
+            clearTimeout(reconnectTimer);
+            reconnectTimer = null;
+          }
+          if (eventSource) {
+            try {
+              eventSource.close();
+            } catch (_) {}
+            eventSource = null;
+          }
+        }
+
+        function scheduleStreamReconnect() {
+          if (disposed) return;
+          closeStreamOnly();
+          sseState = 'RECONNECTING';
+          updateStatusUi();
+          const backoff = Math.min(
+            GATEWAY_CONFIG.reconnectMaxMs,
+            GATEWAY_CONFIG.reconnectBaseMs * Math.pow(1.45, Math.min(reconnectAttempt, 6))
+          );
+          reconnectAttempt += 1;
+          reconnectTimer = setTimeout(() => {
+            if (!disposed) connectStream();
+          }, backoff);
+        }
+
+        function onSseMessage(rawData) {
+          let data = null;
+          try {
+            data = JSON.parse(rawData);
+          } catch (_) {
+            return;
+          }
+          if (!data || typeof data !== 'object') return;
+          if (data.at) lastSyncIso = data.at;
+
+          pushFeed({
+            id: data.eventId || data.syncId,
+            type: data.type || 'SSE_FRAME',
+            summary: data.stopId
+              ? `stop=${data.stopId}${typeof data.playing === 'boolean' ? ` playing=${data.playing}` : ''}`
+              : JSON.stringify(data).slice(0, 120),
+            at: data.receivedAt || data.at || new Date().toISOString(),
+          });
+          updateStatusUi();
+
+          if (typeof onInboundState === 'function') {
+            onInboundState(data);
+          }
+        }
+
+        function connectStream() {
+          if (disposed || typeof window.EventSource === 'undefined') {
+            sseState = 'UNSUPPORTED';
+            updateStatusUi();
+            return;
+          }
+          closeStreamOnly();
+          sseState = 'CONNECTING';
+          updateStatusUi();
+
+          try {
+            const es = new EventSource(`${baseUrl}/api/v1/world/stream`);
+            eventSource = es;
+
+            es.onopen = () => {
+              if (disposed) return;
+              reconnectAttempt = 0;
+              sseState = 'OPEN';
+              restHealthy = true;
+              updateStatusUi();
+            };
+
+            es.onmessage = (evt) => {
+              if (!disposed && evt && evt.data) {
+                onSseMessage(evt.data);
+              }
+            };
+
+            es.onerror = () => {
+              if (disposed) return;
+              scheduleStreamReconnect();
+            };
+          } catch (_) {
+            scheduleStreamReconnect();
+          }
+        }
+
+        async function sendSnapshot(reason = 'manual') {
+          const snap = typeof getSceneSnapshot === 'function' ? getSceneSnapshot() : {};
+          const payload = {
+            city: 'JupiterArchipelago',
+            module: 'quebec-world-v6.0.0-demo1',
+            release: RELEASE_INFO.version,
+            mode: RELEASE_INFO.mode,
+            gatewayVersion: GATEWAY_CONFIG.version,
+            reason,
+            stopId: snap.stopId || 'villa',
+            playing: Boolean(snap.playing),
+            sheet: snap.sheet || 'none',
+            sunElevationDeg: snap.sunElevationDeg,
+            soffitIntensity: snap.soffitIntensity,
+          };
+
+          try {
+            const res = await apiRequest('/api/v1/city/snapshot', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload),
+            });
+            restHealthy = true;
+            if (res && res.at) lastSyncIso = res.at;
+            updateStatusUi();
+            pushFeed({
+              id: res && res.syncId,
+              type: 'SNAPSHOT_SYNCED',
+              summary: `stop=${payload.stopId} · reason=${reason}`,
+              at: (res && res.at) || new Date().toISOString(),
+            });
+            if (typeof onNotify === 'function' && reason === 'manual') {
+              onNotify(`Gateway snapshot synced (${payload.stopId})`);
+            }
+          } catch (_) {
+            restHealthy = false;
+            updateStatusUi();
+            pushFeed({
+              type: 'SNAPSHOT_OFFLINE_SAFE',
+              summary: `Gateway offline · stop=${payload.stopId} (${reason})`,
+            });
+            if (typeof onNotify === 'function' && reason === 'manual') {
+              onNotify('Gateway offline — running local demo state');
+            }
+          }
+        }
+
+        async function sendWorldEvent(type, detail = {}) {
+          const snap = typeof getSceneSnapshot === 'function' ? getSceneSnapshot() : {};
+          const body = {
+            type,
+            source: 'founder-mobile-os-hud',
+            release: RELEASE_INFO.version,
+            stopId: (detail.stop && detail.stop.id) || snap.stopId || 'villa',
+            playing: Boolean(snap.playing),
+            platform: detail.platform || null,
+            actionId: detail.actionId || null,
+            detail,
+          };
+
+          try {
+            const res = await apiRequest('/api/v1/world/events', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(body),
+            });
+            restHealthy = true;
+            updateStatusUi();
+            pushFeed({
+              id: res && res.eventId,
+              type: `POST_${type.toUpperCase()}`,
+              summary: `stop=${body.stopId}${body.actionId ? ` · ${body.actionId}` : ''}`,
+            });
+          } catch (_) {
+            restHealthy = false;
+            updateStatusUi();
+          }
+        }
+
+        function applyUrl(rawUrl) {
+          baseUrl = sanitizeBaseUrl(rawUrl);
+          writeStoredUrl(baseUrl);
+          if (gwUrlInput) gwUrlInput.value = baseUrl;
+          reconnectAttempt = 0;
+          checkHealthAndEvents();
+          connectStream();
+        }
+
+        const onToggleDrawer = () => {
+          if (gwDrawer) gwDrawer.classList.toggle('hidden');
+        };
+        const onCloseDrawer = () => {
+          if (gwDrawer) gwDrawer.classList.add('hidden');
+        };
+        const onConnectClick = () => {
+          applyUrl(gwUrlInput ? gwUrlInput.value : baseUrl);
+          if (typeof onNotify === 'function') onNotify(`Gateway target: ${baseUrl}`);
+        };
+        const onPostSnapshotClick = () => {
+          sendSnapshot('manual');
+        };
+        const onPostEventClick = () => {
+          sendWorldEvent('jupiter:quick-action', { actionId: 'ping_device', actionLabel: 'Ping Device' });
+          if (typeof onNotify === 'function') onNotify('Posted ping event to gateway');
+        };
+        const onRefreshClick = () => {
+          checkHealthAndEvents();
+          if (!eventSource || eventSource.readyState === 2) connectStream();
+        };
+
+        const bridgedNames = ['jupiter:tour-stop', 'jupiter:platform-action', 'jupiter:quick-action'];
+        const bridgedHandlers = bridgedNames.map((evName) => {
+          const fn = (ev) => {
+            if (disposed) return;
+            const d = ev.detail || {};
+            sendWorldEvent(evName, d);
+            if (evName === 'jupiter:tour-stop') {
+              sendSnapshot('tour-stop');
+            }
+          };
+          window.addEventListener(evName, fn);
+          return { evName, fn };
+        });
+
+        if (btnToggleGateway) btnToggleGateway.addEventListener('click', onToggleDrawer);
+        if (btnCloseGateway) btnCloseGateway.addEventListener('click', onCloseDrawer);
+        if (btnGwConnect) btnGwConnect.addEventListener('click', onConnectClick);
+        if (btnGwSnapshot) btnGwSnapshot.addEventListener('click', onPostSnapshotClick);
+        if (btnGwPingEvent) btnGwPingEvent.addEventListener('click', onPostEventClick);
+        if (btnGwRefresh) btnGwRefresh.addEventListener('click', onRefreshClick);
+
+        baseUrl = readStoredUrl();
+        if (gwUrlInput) gwUrlInput.value = baseUrl;
+        updateStatusUi();
+        checkHealthAndEvents();
+        connectStream();
+
+        pollTimer = setInterval(() => {
+          if (!disposed) checkHealthAndEvents();
+        }, GATEWAY_CONFIG.healthIntervalMs);
+
+        return {
+          sendSnapshot,
+          sendWorldEvent,
+          destroy() {
+            disposed = true;
+            if (pollTimer) {
+              clearInterval(pollTimer);
+              pollTimer = null;
+            }
+            closeStreamOnly();
+            bridgedHandlers.forEach(({ evName, fn }) => window.removeEventListener(evName, fn));
+            if (btnToggleGateway) btnToggleGateway.removeEventListener('click', onToggleDrawer);
+            if (btnCloseGateway) btnCloseGateway.removeEventListener('click', onCloseDrawer);
+            if (btnGwConnect) btnGwConnect.removeEventListener('click', onConnectClick);
+            if (btnGwSnapshot) btnGwSnapshot.removeEventListener('click', onPostSnapshotClick);
+            if (btnGwPingEvent) btnGwPingEvent.removeEventListener('click', onPostEventClick);
+            if (btnGwRefresh) btnGwRefresh.removeEventListener('click', onRefreshClick);
+          },
+        };
+      }
+
+      /**
+       * Founder Mobile OS HUD with iOS & Android sheets, quick actions, shortcuts (1-6, Space, Esc),
+       * bidirectional #stop=...&sheet=...&playing=... hash sync (guarding redundant writes & hashchange loops),
+       * and jupiter:* CustomEvent telemetry.
+       */
+      function createFounderMobileHud(config) {
+        const { stops, tourController, radarRenderer, fallbackRenderer, onToggle2dStage } = config;
+
+        let activeSheet = null; // 'ios' | 'android' | null
+        let lastHash = '';
+        let applyingHash = false;
+        let eventCount = 0;
+        let toastTimer = null;
+
+        const stopButtonsWrap = document.getElementById('island-stop-buttons');
+        const hudActiveStop = document.getElementById('hud-active-stop');
+        const hudHashReadout = document.getElementById('hud-hash-readout');
+        const hudSunElev = document.getElementById('hud-sun-elev');
+        const hudSoffitVal = document.getElementById('hud-soffit-val');
+        const hudEventBadge = document.getElementById('hud-event-badge');
+        const btnTourToggle = document.getElementById('btn-tour-toggle');
+        const tourToggleIcon = document.getElementById('tour-toggle-icon');
+        const tourToggleText = document.getElementById('tour-toggle-text');
+        const btnTourNext = document.getElementById('btn-tour-next');
+
+        const buildSheet = document.getElementById('build-sheet');
+        const sheetBadge = document.getElementById('sheet-badge');
+        const sheetRuntimeMeta = document.getElementById('sheet-runtime-meta');
+        const sheetHeading = document.getElementById('sheet-heading');
+        const sheetSub = document.getElementById('sheet-sub');
+        const btnCloseSheet = document.getElementById('btn-close-sheet');
+        const sheetTriggers = Array.from(document.querySelectorAll('.sheet-trigger'));
+        const quickButtons = Array.from(document.querySelectorAll('.quick-action-btn'));
+
+        const eventsDrawer = document.getElementById('events-drawer');
+        const eventsLogContainer = document.getElementById('events-log-container');
+        const btnToggleEvents = document.getElementById('btn-toggle-events');
+        const btnCloseEvents = document.getElementById('btn-close-events');
+        const btnClearEvents = document.getElementById('btn-clear-events');
+        const btnToggle2dView = document.getElementById('btn-toggle-2d-view');
+        const gwDrawerRef = document.getElementById('gateway-drawer');
+
+        const hudToast = document.getElementById('hud-toast');
+        const hudToastMsg = document.getElementById('hud-toast-msg');
+
+        const fallbackHeading = document.getElementById('fallback-stop-heading');
+        const fallbackMoodLabel = document.getElementById('fallback-mood-label');
+        const fallbackReadout = document.getElementById('fallback-readout');
+
+        function toast(msg) {
+          if (!hudToast || !hudToastMsg) return;
+          hudToastMsg.textContent = msg;
+          hudToast.classList.remove('opacity-0', '-translate-y-2');
+          hudToast.classList.add('opacity-100', 'translate-y-0');
+          if (toastTimer) clearTimeout(toastTimer);
+          toastTimer = setTimeout(() => {
+            hudToast.classList.remove('opacity-100', 'translate-y-0');
+            hudToast.classList.add('opacity-0', '-translate-y-2');
+          }, 2100);
+        }
+
+        function currentState() {
+          return tourController.getState();
+        }
+
+        function buildHashString() {
+          const st = currentState();
+          const stopId = (st.activeStop && st.activeStop.id) || stops[0].id;
+          const sheetVal = activeSheet || 'none';
+          const playingVal = st.isPlaying ? '1' : '0';
+          return `#stop=${encodeURIComponent(stopId)}&sheet=${encodeURIComponent(sheetVal)}&playing=${playingVal}`;
+        }
+
+        function syncHash() {
+          if (applyingHash) return;
+          const nextHash = buildHashString();
+          if (hudHashReadout) hudHashReadout.textContent = nextHash;
+
+          if (nextHash === lastHash && window.location.hash === nextHash) {
+            return;
+          }
+          lastHash = nextHash;
+
+          if (window.location.hash !== nextHash) {
+            try {
+              window.history.replaceState(null, '', nextHash);
+            } catch (_) {
+              window.location.hash = nextHash;
+            }
+          }
+        }
+
+        function emitBusEvent(type, detail) {
+          const payload = {
+            ...detail,
+            release: RELEASE_INFO.version,
+            mode: RELEASE_INFO.mode,
+            timestamp: new Date().toISOString(),
+          };
+          window.dispatchEvent(new CustomEvent(type, { detail: payload, bubbles: true }));
+        }
+
+        function recordBusRow(type, detail) {
+          if (!eventsLogContainer) return;
+          eventCount += 1;
+          if (hudEventBadge) hudEventBadge.textContent = String(eventCount);
+          if (eventCount === 1 && eventsLogContainer.querySelector('.italic')) {
+            eventsLogContainer.innerHTML = '';
+          }
+
+          const badgeStyle =
+            type === 'jupiter:tour-stop'
+              ? 'text-sky-300 bg-sky-500/15 border-sky-400/30'
+              : type === 'jupiter:platform-action'
+              ? 'text-amber-300 bg-amber-500/15 border-amber-400/30'
+              : 'text-emerald-300 bg-emerald-500/15 border-emerald-400/30';
+
+          const timeStr = new Date(detail.timestamp || Date.now()).toLocaleTimeString([], {
+            hour12: false,
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+          });
+
+          const parts = [];
+          if (detail.stop && detail.stop.id) parts.push(`stop=${detail.stop.id}`);
+          if (detail.platform) parts.push(`platform=${detail.platform}`);
+          if (typeof detail.sheetOpen === 'boolean') parts.push(`sheetOpen=${detail.sheetOpen}`);
+          if (detail.actionId) parts.push(`action=${detail.actionId}`);
+
+          const row = document.createElement('div');
+          row.className = 'p-2 rounded-xl bg-slate-900/90 border border-slate-800 space-y-1';
+          row.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-1.5 py-0.5 rounded border text-[10px] font-semibold ${badgeStyle}">${type}</span>
+              <span class="text-[10px] text-slate-500">${timeStr}</span>
+            </div>
+            <div class="text-[11px] text-slate-300 break-all">${parts.join(' · ') || 'ok'}</div>
+          `;
+          eventsLogContainer.prepend(row);
+          while (eventsLogContainer.children.length > 40) {
+            eventsLogContainer.removeChild(eventsLogContainer.lastChild);
+          }
+        }
+
+        function refreshVisuals() {
+          const st = currentState();
+          const stop = st.activeStop || stops[0];
+
+          if (hudActiveStop) hudActiveStop.textContent = stop.label;
+          if (tourToggleIcon) tourToggleIcon.textContent = st.isPlaying ? '❚❚' : '▶';
+          if (tourToggleText) tourToggleText.textContent = st.isPlaying ? 'Pause' : 'Play';
+          if (btnTourToggle) btnTourToggle.classList.toggle('hud-btn-active', st.isPlaying);
+
+          if (stopButtonsWrap) {
+            Array.from(stopButtonsWrap.querySelectorAll('button[data-stop-id]')).forEach((btn) => {
+              btn.classList.toggle('hud-btn-active', btn.dataset.stopId === stop.id);
+            });
+          }
+
+          if (radarRenderer) radarRenderer.render(stop.id);
+          if (fallbackRenderer) fallbackRenderer.render(stop.id);
+
+          if (fallbackHeading) {
+            fallbackHeading.textContent = `${stop.label} (${stop.code}) — ${stop.mood.name}`;
+          }
+          if (fallbackMoodLabel) {
+            fallbackMoodLabel.textContent = stop.mood.name;
+          }
+          if (fallbackReadout) {
+            fallbackReadout.textContent = `SUN ${st.sunElevationDeg.toFixed(1)}° · SOFFIT ${st.soffitIntensity.toFixed(2)}`;
+          }
+
+          syncHash();
+        }
+
+        function setSheet(platform, opts = {}) {
+          const { emitEvent = true } = opts;
+          const next = platform === 'ios' || platform === 'android' ? platform : null;
+          activeSheet = next;
+
+          sheetTriggers.forEach((b) => {
+            b.classList.toggle('hud-btn-active', b.dataset.sheet === activeSheet);
+          });
+
+          if (!buildSheet) {
+            syncHash();
+            return;
+          }
+
+          if (!activeSheet) {
+            buildSheet.classList.add('hidden');
+            syncHash();
+            return;
+          }
+
+          const spec = SHEET_SPECS[activeSheet];
+          if (sheetBadge) sheetBadge.textContent = spec.badge;
+          if (sheetRuntimeMeta) sheetRuntimeMeta.textContent = spec.meta;
+          if (sheetHeading) sheetHeading.textContent = spec.heading;
+          if (sheetSub) sheetSub.textContent = spec.sub;
+
+          buildSheet.classList.remove('hidden');
+          syncHash();
+
+          if (emitEvent) {
+            const stop = currentState().activeStop;
+            emitBusEvent('jupiter:platform-action', {
+              platform: activeSheet,
+              sheetOpen: true,
+              meta: spec,
+              stop: { id: stop.id, label: stop.label },
+              mood: stop.mood.name,
+            });
+          }
+        }
+
+        function toggleSheet(platform) {
+          const stop = currentState().activeStop;
+          if (activeSheet === platform) {
+            setSheet(null, { emitEvent: false });
+            emitBusEvent('jupiter:platform-action', {
+              platform,
+              sheetOpen: false,
+              meta: SHEET_SPECS[platform],
+              stop: { id: stop.id, label: stop.label },
+              mood: stop.mood.name,
+            });
+            toast(`${platform.toUpperCase()} build sheet closed`);
+          } else {
+            setSheet(platform, { emitEvent: true });
+            toast(`${platform.toUpperCase()} build sheet opened`);
+          }
+        }
+
+        function runQuickAction(actionId, actionLabel) {
+          const platform = activeSheet || 'ios';
+          if (actionId === 'focus_villa') {
+            tourController.goToStop('villa');
+          } else if (actionId === 'focus_district') {
+            tourController.goToStop('district');
+          } else if (actionId === 'focus_logistics') {
+            tourController.goToStop('logistics_hub');
+          } else if (actionId === 'focus_retail') {
+            tourController.goToStop('retail_block');
+          } else if (actionId === 'focus_solar_atoll') {
+            tourController.goToStop('solar_closeup');
+          } else if (actionId === 'focus_marina_view') {
+            tourController.goToStop('balcony_closeup');
+          } else if (actionId === 'toggle_tour') {
+            tourController.togglePlay();
+            refreshVisuals();
+          } else if (actionId === 'ping_device') {
+            toast(`Pinged ${platform.toUpperCase()} (${RELEASE_INFO.version})`);
+          }
+
+          const stop = currentState().activeStop;
+          emitBusEvent('jupiter:quick-action', {
+            actionId,
+            actionLabel,
+            platform,
+            sheetOpen: Boolean(activeSheet),
+            stop: { id: stop.id, label: stop.label },
+            mood: stop.mood.name,
+          });
+        }
+
+        function handleTelemetryTick(tel) {
+          if (hudSunElev && typeof tel.sunElevationDeg === 'number') {
+            hudSunElev.textContent = `${tel.sunElevationDeg.toFixed(1)}°`;
+          }
+          if (hudSoffitVal && typeof tel.soffitIntensity === 'number') {
+            hudSoffitVal.textContent = tel.soffitIntensity.toFixed(2);
+          }
+          if (fallbackReadout && typeof tel.sunElevationDeg === 'number' && typeof tel.soffitIntensity === 'number') {
+            fallbackReadout.textContent = `SUN ${tel.sunElevationDeg.toFixed(1)}° · SOFFIT ${tel.soffitIntensity.toFixed(2)}`;
+          }
+        }
+
+        function handleStopChange(ev) {
+          refreshVisuals();
+          if (!ev.playbackOnly) {
+            emitBusEvent('jupiter:tour-stop', {
+              stop: { id: ev.stop.id, label: ev.stop.label },
+              index: ev.index,
+              total: ev.total,
+              mood: ev.mood ? ev.mood.name : ev.stop.mood.name,
+            });
+          }
+        }
+
+        function parseHash() {
+          const raw = (window.location.hash || '').replace(/^#/, '');
+          if (!raw) return { stopId: null, sheetId: null, playing: null };
+          const params = new URLSearchParams(raw.replace(/&amp;/g, '&'));
+          const stopId = params.get('stop');
+          const rawSheet = (params.get('sheet') || '').toLowerCase();
+          const sheetId = rawSheet === 'ios' || rawSheet === 'android' ? rawSheet : null;
+          const rawPlay = params.get('playing');
+          const playing = rawPlay === '1' ? true : rawPlay === '0' ? false : null;
+          return { stopId, sheetId, playing };
+        }
+
+        function applyHashState(opts = {}) {
+          const { instant = false } = opts;
+          applyingHash = true;
+          try {
+            const parsed = parseHash();
+            if (parsed.stopId) {
+              const found = stops.find((s) => s.id === parsed.stopId);
+              if (found) {
+                tourController.goToStop(found.id, { instant, emitEvent: true });
+              }
+            }
+            setSheet(parsed.sheetId, { emitEvent: false });
+            if (typeof parsed.playing === 'boolean') {
+              tourController.setPlaying(parsed.playing, { emitEvent: false });
+            }
+            lastHash = buildHashString();
+            refreshVisuals();
+          } finally {
+            applyingHash = false;
+          }
+        }
+
+        if (stopButtonsWrap) {
+          stopButtonsWrap.innerHTML = '';
+          stops.forEach((s) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.dataset.stopId = s.id;
+            btn.className = 'hud-btn px-2.5 py-2 rounded-xl text-xs font-medium text-slate-200 cursor-pointer';
+            btn.textContent = s.buttonText;
+            btn.title = `${s.label} (Key ${s.key})`;
+            btn.addEventListener('click', () => {
+              tourController.goToStop(s.id);
+              refreshVisuals();
+            });
+            stopButtonsWrap.appendChild(btn);
+          });
+        }
+
+        const onToggleTour = () => {
+          tourController.togglePlay();
+          refreshVisuals();
+          toast(currentState().isPlaying ? 'Tour playback resumed' : 'Tour playback paused');
+        };
+
+        const onNextStop = () => {
+          tourController.nextStop();
+          refreshVisuals();
+        };
+
+        const onSheetClick = (e) => {
+          toggleSheet(e.currentTarget.dataset.sheet);
+        };
+
+        const onCloseSheetClick = () => {
+          if (activeSheet) {
+            setSheet(null, { emitEvent: false });
+            toast('Build sheet closed');
+          }
+        };
+
+        const onQuickClick = (e) => {
+          runQuickAction(e.currentTarget.dataset.quickId, e.currentTarget.dataset.quickLabel);
+        };
+
+        const onKeyDown = (e) => {
+          const tag = (e.target && e.target.tagName) || '';
+          if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+          if (e.key >= '1' && e.key <= '6') {
+            const stop = stops[Number(e.key) - 1];
+            if (stop) {
+              e.preventDefault();
+              tourController.goToStop(stop.id);
+              refreshVisuals();
+            }
+          } else if (e.code === 'Space' || e.key === ' ') {
+            e.preventDefault();
+            onToggleTour();
+          } else if (e.key === 'Escape' || e.key === 'Esc') {
+            if (activeSheet) {
+              e.preventDefault();
+              onCloseSheetClick();
+            } else if (eventsDrawer && !eventsDrawer.classList.contains('hidden')) {
+              e.preventDefault();
+              eventsDrawer.classList.add('hidden');
+            } else if (gwDrawerRef && !gwDrawerRef.classList.contains('hidden')) {
+              e.preventDefault();
+              gwDrawerRef.classList.add('hidden');
+            }
+          }
+        };
+
+        const onHashChange = () => {
+          if (window.location.hash === lastHash) return;
+          applyHashState({ instant: false });
+        };
+
+        const onToggleEvents = () => {
+          if (eventsDrawer) eventsDrawer.classList.toggle('hidden');
+        };
+
+        const onCloseEvents = () => {
+          if (eventsDrawer) eventsDrawer.classList.add('hidden');
+        };
+
+        const onClearEvents = () => {
+          if (!eventsLogContainer) return;
+          eventCount = 0;
+          if (hudEventBadge) hudEventBadge.textContent = '0';
+          eventsLogContainer.innerHTML = '<div class="text-slate-500 italic py-4 text-center">Event log cleared.</div>';
+        };
+
+        const on2dToggleClick = () => {
+          if (typeof onToggle2dStage === 'function') {
+            onToggle2dStage();
+          }
+        };
+
+        const busNames = ['jupiter:tour-stop', 'jupiter:platform-action', 'jupiter:quick-action'];
+        const busHandlers = busNames.map((name) => {
+          const fn = (ev) => recordBusRow(name, ev.detail || {});
+          window.addEventListener(name, fn);
+          return { name, fn };
+        });
+
+        if (btnTourToggle) btnTourToggle.addEventListener('click', onToggleTour);
+        if (btnTourNext) btnTourNext.addEventListener('click', onNextStop);
+        sheetTriggers.forEach((b) => b.addEventListener('click', onSheetClick));
+        if (btnCloseSheet) btnCloseSheet.addEventListener('click', onCloseSheetClick);
+        quickButtons.forEach((b) => b.addEventListener('click', onQuickClick));
+        if (btnToggleEvents) btnToggleEvents.addEventListener('click', onToggleEvents);
+        if (btnCloseEvents) btnCloseEvents.addEventListener('click', onCloseEvents);
+        if (btnClearEvents) btnClearEvents.addEventListener('click', onClearEvents);
+        if (btnToggle2dView) btnToggle2dView.addEventListener('click', on2dToggleClick);
+        window.addEventListener('keydown', onKeyDown);
+        window.addEventListener('hashchange', onHashChange);
+
+        applyHashState({ instant: true });
+
+        return {
+          handleStopChange,
+          handleTelemetryTick,
+          refreshVisuals,
+          getActiveSheet: () => activeSheet,
+          applyRemoteState(remote) {
+            if (!remote || typeof remote !== 'object') return;
+            applyingHash = true;
+            try {
+              if (typeof remote.stopId === 'string') {
+                const match = stops.find((s) => s.id === remote.stopId);
+                if (match && match.id !== currentState().activeStop.id) {
+                  tourController.goToStop(match.id, { instant: false, emitEvent: false });
+                }
+              }
+              if (typeof remote.playing === 'boolean') {
+                tourController.setPlaying(remote.playing, { emitEvent: false });
+              }
+              if (typeof remote.sheet === 'string') {
+                const s = remote.sheet.toLowerCase();
+                setSheet(s === 'ios' || s === 'android' ? s : null, { emitEvent: false });
+              }
+              lastHash = buildHashString();
+              refreshVisuals();
+            } finally {
+              applyingHash = false;
+            }
+          },
+          destroy() {
+            if (toastTimer) clearTimeout(toastTimer);
+            if (btnTourToggle) btnTourToggle.removeEventListener('click', onToggleTour);
+            if (btnTourNext) btnTourNext.removeEventListener('click', onNextStop);
+            sheetTriggers.forEach((b) => b.removeEventListener('click', onSheetClick));
+            if (btnCloseSheet) btnCloseSheet.removeEventListener('click', onCloseSheetClick);
+            quickButtons.forEach((b) => b.removeEventListener('click', onQuickClick));
+            if (btnToggleEvents) btnToggleEvents.removeEventListener('click', onToggleEvents);
+            if (btnCloseEvents) btnCloseEvents.removeEventListener('click', onCloseEvents);
+            if (btnClearEvents) btnClearEvents.removeEventListener('click', onClearEvents);
+            if (btnToggle2dView) btnToggle2dView.removeEventListener('click', on2dToggleClick);
+            window.removeEventListener('keydown', onKeyDown);
+            window.removeEventListener('hashchange', onHashChange);
+            busHandlers.forEach(({ name, fn }) => window.removeEventListener(name, fn));
+          },
+        };
+      }
+
+      /**
+       * Main bootstrapper for Quebec World V6 (v6.0.0-demo1, DEMO / PITCH).
+       */
+      function initQuebecWorldDashboard() {
+        const canvas3d = document.getElementById('map-3d-canvas');
+        const fallbackStage = document.getElementById('fallback-map-stage');
+        const fallbackCanvas2d = document.getElementById('fallback-2d-map');
+        const radarCanvas = document.getElementById('radar-minimap-canvas');
+        const stageModeLabel = document.getElementById('stage-mode-label');
+        const btnToggle2dView = document.getElementById('btn-toggle-2d-view');
+
+        const threeOk = typeof window.THREE !== 'undefined' && !window.__JUPITER_THREE_FAILED__;
+        let webglOk = false;
+        if (threeOk && canvas3d) {
+          try {
+            webglOk = Boolean(canvas3d.getContext('webgl2') || canvas3d.getContext('webgl'));
+          } catch (_) {
+            webglOk = false;
+          }
+        }
+
+        let tourController = null;
+        let hud = null;
+        let gateway = null;
+        let orbit = null;
+        let renderer = null;
+        let scene = null;
+        let rafId = null;
+        let lastTime = performance.now();
+        let fallbackInterval = null;
+        let manual2dMode = false;
+
+        const notify = (msg) => {
+          const el = document.getElementById('hud-toast-msg');
+          const wrap = document.getElementById('hud-toast');
+          if (!el || !wrap) return;
+          el.textContent = msg;
+          wrap.classList.remove('opacity-0', '-translate-y-2');
+          wrap.classList.add('opacity-100', 'translate-y-0');
+          setTimeout(() => {
+            wrap.classList.remove('opacity-100', 'translate-y-0');
+            wrap.classList.add('opacity-0', '-translate-y-2');
+          }, 2100);
+        };
+
+        const radarRenderer = createArchipelago2dMapRenderer(radarCanvas, ISLAND_STOPS, (stopId) => {
+          if (tourController) {
+            tourController.goToStop(stopId);
+            if (hud) hud.refreshVisuals();
+          }
+        });
+
+        const fallbackRenderer = createArchipelago2dMapRenderer(fallbackCanvas2d, ISLAND_STOPS, (stopId) => {
+          if (tourController) {
+            tourController.goToStop(stopId);
+            if (hud) hud.refreshVisuals();
+          }
+        });
+
+        const syncStageVisibility = () => {
+          const showFallback = !threeOk || !webglOk || manual2dMode;
+          if (fallbackStage) {
+            fallbackStage.classList.toggle('hidden', !showFallback);
+          }
+          if (stageModeLabel) {
+            stageModeLabel.textContent = !threeOk || !webglOk
+              ? '2D FALLBACK'
+              : manual2dMode
+              ? '2D MAP VIEW'
+              : 'ARCHIPELAGO 3D';
+          }
+          if (btnToggle2dView) {
+            btnToggle2dView.classList.toggle('hud-btn-active', manual2dMode);
+            btnToggle2dView.textContent = manual2dMode ? '3D Map' : '2D Map';
+          }
+          if (showFallback && fallbackRenderer && tourController) {
+            fallbackRenderer.render(tourController.getState().activeStop.id);
+          }
+        };
+
+        if (threeOk && webglOk && canvas3d) {
+          const THREE = window.THREE;
+          scene = new THREE.Scene();
+          scene.fog = new THREE.FogExp2(0x0c1c36, 0.01);
+
+          const camera = new THREE.PerspectiveCamera(
+            45,
+            Math.max(1, window.innerWidth) / Math.max(1, window.innerHeight),
+            0.2,
+            280
+          );
+          camera.position.set(18, 14, 24);
+
+          renderer = new THREE.WebGLRenderer({ canvas: canvas3d, antialias: true, powerPreference: 'high-performance' });
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          renderer.setSize(window.innerWidth, window.innerHeight, false);
+          renderer.shadowMap.enabled = true;
+          renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+          const hemiLight = new THREE.HemisphereLight(0x93c5fd, 0x1e293b, 0.95);
+          scene.add(hemiLight);
+
+          const sunLight = new THREE.DirectionalLight(0xfff3d6, 2.35);
+          sunLight.castShadow = true;
+          sunLight.shadow.mapSize.width = 1024;
+          sunLight.shadow.mapSize.height = 1024;
+          sunLight.shadow.camera.near = 2;
+          sunLight.shadow.camera.far = 130;
+          const span = 38;
+          sunLight.shadow.camera.left = -span;
+          sunLight.shadow.camera.right = span;
+          sunLight.shadow.camera.top = span;
+          sunLight.shadow.camera.bottom = -span;
+          scene.add(sunLight);
+
+          const world = buildArchipelagoAndScene(THREE);
+          scene.add(world.group);
+
+          orbit = createMapOrbitController(THREE, camera, canvas3d, () => {
+            if (tourController) tourController.handleUserCameraInput();
+          });
+
+          tourController = createMapTourController(THREE, {
+            scene,
+            camera,
+            controls: orbit,
+            sunLight,
+            hemiLight,
+            archetypes: world.archetypes,
+            soffitMaterials: world.soffitMaterials,
+            stops: ISLAND_STOPS,
+            onStopChange: (ev) => {
+              if (hud) hud.handleStopChange(ev);
+            },
+            onTelemetryTick: (tel) => {
+              if (hud) hud.handleTelemetryTick(tel);
+            },
+          });
+
+          const onResize = () => {
+            const w = Math.max(1, window.innerWidth);
+            const h = Math.max(1, window.innerHeight);
+            camera.aspect = w / h;
+            camera.updateProjectionMatrix();
+            renderer.setSize(w, h, false);
+            if (radarRenderer && tourController) radarRenderer.render(tourController.getState().activeStop.id);
+            if (fallbackRenderer && tourController) fallbackRenderer.render(tourController.getState().activeStop.id);
+          };
+
+          window.addEventListener('resize', onResize);
+          tourController.goToStop(0, { instant: true, emitEvent: false });
+
+          hud = createFounderMobileHud({
+            stops: ISLAND_STOPS,
+            tourController,
+            radarRenderer,
+            fallbackRenderer,
+            onToggle2dStage: () => {
+              manual2dMode = !manual2dMode;
+              syncStageVisibility();
+            },
+          });
+
+          gateway = createQuebecGatewayBridge({
+            getSceneSnapshot: () => {
+              const st = tourController.getState();
+              return {
+                stopId: st.activeStop.id,
+                playing: st.isPlaying,
+                sheet: hud ? hud.getActiveSheet() : 'none',
+                sunElevationDeg: st.sunElevationDeg,
+                soffitIntensity: st.soffitIntensity,
+              };
+            },
+            onInboundState: (payload) => {
+              if (hud && typeof hud.applyRemoteState === 'function') {
+                hud.applyRemoteState(payload);
+              }
+              syncStageVisibility();
+            },
+            onNotify: notify,
+          });
+
+          syncStageVisibility();
+
+          const animate = (now) => {
+            rafId = window.requestAnimationFrame(animate);
+            const dt = (now - lastTime) / 1000;
+            lastTime = now;
+            tourController.update(dt);
+            renderer.render(scene, camera);
+          };
+          rafId = window.requestAnimationFrame(animate);
+
+          const cleanup3d = () => {
+            if (rafId !== null) {
+              window.cancelAnimationFrame(rafId);
+              rafId = null;
+            }
+            window.removeEventListener('resize', onResize);
+            if (gateway) gateway.destroy();
+            if (hud) hud.destroy();
+            if (orbit) orbit.dispose();
+            if (radarRenderer) radarRenderer.dispose();
+            if (fallbackRenderer) fallbackRenderer.dispose();
+            if (scene) {
+              scene.traverse((obj) => {
+                if (obj.geometry) obj.geometry.dispose();
+                if (obj.material) {
+                  if (Array.isArray(obj.material)) obj.material.forEach((m) => m.dispose());
+                  else obj.material.dispose();
+                }
+              });
+            }
+            if (renderer) renderer.dispose();
+          };
+
+          window.addEventListener('pagehide', cleanup3d, { once: true });
+          window.addEventListener('beforeunload', cleanup3d, { once: true });
+        } else {
+          // 2D fallback map controller when WebGL or Three.js is unavailable
+          let idx = 0;
+          let playing = false;
+
+          const restartTimer = () => {
+            if (fallbackInterval) {
+              clearInterval(fallbackInterval);
+              fallbackInterval = null;
+            }
+            if (playing) {
+              fallbackInterval = setInterval(() => {
+                tourController.nextStop();
+              }, 4500);
+            }
+          };
+
+          tourController = {
+            goToStop(indexOrId, opts = {}) {
+              const { emitEvent = true } = opts;
+              if (typeof indexOrId === 'string') {
+                const found = ISLAND_STOPS.findIndex((s) => s.id === indexOrId);
+                idx = found >= 0 ? found : 0;
+              } else {
+                idx = ((Number(indexOrId) % ISLAND_STOPS.length) + ISLAND_STOPS.length) % ISLAND_STOPS.length;
+              }
+              const stop = ISLAND_STOPS[idx];
+              if (fallbackRenderer) fallbackRenderer.render(stop.id);
+              if (radarRenderer) radarRenderer.render(stop.id);
+              if (emitEvent && hud) {
+                hud.handleStopChange({ stop, index: idx, total: ISLAND_STOPS.length, mood: stop.mood });
+              }
+              return stop;
+            },
+            nextStop() {
+              return this.goToStop(idx + 1);
+            },
+            setPlaying(val, opts = {}) {
+              playing = Boolean(val);
+              restartTimer();
+              if (opts.emitEvent && hud) {
+                const stop = ISLAND_STOPS[idx];
+                hud.handleStopChange({ stop, index: idx, total: ISLAND_STOPS.length, mood: stop.mood, playbackOnly: true });
+              }
+              return playing;
+            },
+            togglePlay(opts = {}) {
+              return this.setPlaying(!playing, opts);
+            },
+            handleUserCameraInput() {},
+            update() {},
+            getState() {
+              const stop = ISLAND_STOPS[idx] || ISLAND_STOPS[0];
+              return {
+                activeIndex: idx,
+                activeStop: stop,
+                isPlaying: playing,
+                sunElevationDeg: stop.mood.sunElevationDeg,
+                soffitIntensity: stop.mood.soffitIntensity,
+              };
+            },
+          };
+
+          hud = createFounderMobileHud({
+            stops: ISLAND_STOPS,
+            tourController,
+            radarRenderer,
+            fallbackRenderer,
+            onToggle2dStage: () => {
+              manual2dMode = !manual2dMode;
+              syncStageVisibility();
+            },
+          });
+
+          gateway = createQuebecGatewayBridge({
+            getSceneSnapshot: () => {
+              const st = tourController.getState();
+              return {
+                stopId: st.activeStop.id,
+                playing: st.isPlaying,
+                sheet: hud ? hud.getActiveSheet() : 'none',
+                sunElevationDeg: st.sunElevationDeg,
+                soffitIntensity: st.soffitIntensity,
+              };
+            },
+            onInboundState: (payload) => {
+              if (hud && typeof hud.applyRemoteState === 'function') {
+                hud.applyRemoteState(payload);
+              }
+              syncStageVisibility();
+            },
+            onNotify: notify,
+          });
+
+          syncStageVisibility();
+
+          const cleanup2d = () => {
+            if (fallbackInterval) clearInterval(fallbackInterval);
+            if (gateway) gateway.destroy();
+            if (hud) hud.destroy();
+            if (radarRenderer) radarRenderer.dispose();
+            if (fallbackRenderer) fallbackRenderer.dispose();
+          };
+
+          window.addEventListener('pagehide', cleanup2d, { once: true });
+          window.addEventListener('beforeunload', cleanup2d, { once: true });
+        }
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initQuebecWorldDashboard, { once: true });
+      } else {
+        initQuebecWorldDashboard();
+      }
+    })();
+  </script>
+</body>
+</html>
