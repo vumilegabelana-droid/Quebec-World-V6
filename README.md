@@ -5620,3 +5620,435 @@ export function renderQrSvg(text, { scale = 6, fg = '#07111d', bg = '#ffffff', l
 }
   
 }
+import { DEMO_GUARDRAILS, enforceDemoState } from './demo-guardrails.mjs';
+import { createAuditChain, FNV1A_GENESIS_HEX } from './audit-chain.mjs';
+import {
+  resolvePlayerKey,
+  buildStorageKeys,
+  createProgressEnvelope,
+  mergeProgressEnvelopes,
+  scrubAuditPayload
+} from './player-identity.mjs';
+
+const DEFAULT_BASE_URL = 'http://127.0.0.1:8787';
+const ACTIVE_SESSION_KEY = 'qw_v6_active_session_v1';
+
+export function createGatewayClient({
+  baseUrl = DEFAULT_BASE_URL,
+  storageKey = 'qw_v6_audit_chain_v1',
+  initialHash = FNV1A_GENESIS_HEX
+} = {}) {
+  const chain = createAuditChain(initialHash);
+  const listeners = new Set();
+  let eventSource = null;
+  let online = false;
+
+  function loadStoredRecords() {
+    try {
+      return JSON.parse(localStorage.getItem(storageKey) || '[]');
+    } catch {
+      return [];
+    }
+  }
+
+  function saveStoredRecords(records) {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(records.slice(-200)));
+    } catch {}
+  }
+
+  function readJson(key, fallback = null) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch {
+      return fallback;
+    }
+  }
+
+  function writeJson(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch {}
+  }
+
+  function getOrCreateGuestId() {
+    const existing = readJson(ACTIVE_SESSION_KEY, null);
+    if (existing?.guestId) return existing.guestId;
+    const generated = `qr_${Math.random().toString(36).slice(2, 10)}`;
+    writeJson(ACTIVE_SESSION_KEY, {
+      guestId: generated,
+      canonicalId: existing?.canonicalId || `guest:${generated}`,
+      provider: existing?.provider || 'guest'
+    });
+    return generated;
+  }
+
+  let currentIdentity = (() => {
+    const guestId = getOrCreateGuestId();
+    const saved = readJson(ACTIVE_SESSION_KEY, null);
+    if (saved?.canonicalId && saved.canonicalId !== `guest:${guestId}`) {
+      return {
+        canonicalId: saved.canonicalId,
+        provider: saved.provider || 'account',
+        linkKey: saved.linkKey || null,
+        guestId,
+        linkedProviders: saved.linkedProviders || [saved.provider || 'account']
+      };
+    }
+    return {
+      canonicalId: `guest:${guestId}`,
+      provider: 'guest',
+      linkKey: null,
+      guestId,
+      linkedProviders: ['guest']
+    };
+  })();
+
+  function persistActiveSession() {
+    writeJson(ACTIVE_SESSION_KEY, {
+      guestId: currentIdentity.guestId,
+      canonicalId: currentIdentity.canonicalId,
+      provider: currentIdentity.provider,
+      linkKey: currentIdentity.linkKey,
+      linkedProviders: currentIdentity.linkedProviders
+    });
+  }
+
+  function notify(eventName, payload) {
+    for (const fn of listeners) {
+      try {
+        fn({
+          eventName,
+          payload,
+          online,
+          auditHead: chain.getHead(),
+          guardrails: enforceDemoState(DEMO_GUARDRAILS),
+          identity: { ...currentIdentity }
+        });
+      } catch {}
+    }
+  }
+
+  async function request(path, { method = 'GET', body = null, idempotencyKey = null, timeoutMs = 1500 } = {}) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const headers = { 'Content-Type': 'application/json' };
+    if (idempotencyKey) headers['Idempotency-Key'] = idempotencyKey;
+
+    try {
+      const res = await fetch(`${baseUrl}${path}`, {
+        method,
+        headers,
+        body: body ? JSON.stringify(body) : undefined,
+        signal: controller.signal
+      });
+      clearTimeout(timer);
+      if (!res.ok) throw new Error(`HTTP_${res.status}`);
+      online = true;
+      return await res.json();
+    } catch (err) {
+      clearTimeout(timer);
+      online = false;
+      throw err;
+    }
+  }
+
+  return {
+    getGuardrails: () => enforceDemoState(DEMO_GUARDRAILS),
+    isOnline: () => online,
+    getAuditHead: () => chain.getHead(),
+    getRecords: () => [...chain.getRecords(), ...loadStoredRecords()],
+    getIdentity: () => ({ ...currentIdentity }),
+    subscribe(fn) {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    },
+
+    async signInWithProvider(signInInput = {}, { mergeGuestProgress = true } = {}) {
+      const guestId = getOrCreateGuestId();
+      const guestCanonicalId = `guest:${guestId}`;
+      const guestKeys = buildStorageKeys({ canonicalId: guestCanonicalId });
+      const guestEnvelope = readJson(guestKeys.progressKey, null);
+
+      const resolved = resolvePlayerKey({
+        existingPlayerId: signInInput.existingPlayerId || null,
+        guestId,
+        passkeyCredentialId: signInInput.passkeyCredentialId || null,
+        oidcIssuer: signInInput.oidcIssuer || null,
+        oidcSubject: signInInput.oidcSubject || null,
+        email: signInInput.email || null,
+        emailDigest: signInInput.emailDigest || null,
+        devicePairCode: signInInput.devicePairCode || null
+      });
+
+      const targetKeys = buildStorageKeys({
+        canonicalId: resolved.canonicalId,
+        linkKey: resolved.linkKey
+      });
+
+      const existingAccountEnv = readJson(targetKeys.progressKey, null);
+      const merged =
+        mergeGuestProgress && resolved.provider !== 'guest' && guestEnvelope
+          ? mergeProgressEnvelopes(
+              existingAccountEnv ||
+                createProgressEnvelope({
+                  canonicalId: resolved.canonicalId,
+                  provider: resolved.provider,
+                  zone: signInInput.zone || 'JOZI-HUB',
+                  device: signInInput.device || 'mobile'
+                }),
+              guestEnvelope
+            )
+          : existingAccountEnv ||
+            createProgressEnvelope({
+              canonicalId: resolved.canonicalId,
+              provider: resolved.provider,
+              zone: signInInput.zone || 'JOZI-HUB',
+              device: signInInput.device || 'mobile',
+              linkedProviders: [resolved.provider]
+            });
+
+      const lockedEnvelope = createProgressEnvelope({
+        ...merged,
+        canonicalId: resolved.canonicalId,
+        provider: resolved.provider,
+        linkedProviders: [...(merged.linkedProviders || []), resolved.provider]
+      });
+
+      writeJson(targetKeys.progressKey, lockedEnvelope);
+      const links = readJson(targetKeys.linksKey, []);
+      if (resolved.linkKey && !links.includes(resolved.linkKey)) {
+        links.push(resolved.linkKey);
+        writeJson(targetKeys.linksKey, links);
+      }
+
+      currentIdentity = {
+        canonicalId: resolved.canonicalId,
+        provider: resolved.provider,
+        linkKey: resolved.linkKey,
+        guestId,
+        linkedProviders: lockedEnvelope.linkedProviders
+      };
+      persistActiveSession();
+
+      const auditRecord = chain.append(
+        'PLAYER_SESSION_RESOLVED',
+        scrubAuditPayload({
+          playerId: currentIdentity.canonicalId,
+          provider: currentIdentity.provider,
+          linkedCount: currentIdentity.linkedProviders.length,
+          mergedGuest: Boolean(mergeGuestProgress && resolved.provider !== 'guest' && guestEnvelope),
+          operating_demo: true,
+          DISABLED_NON_SETTLEMENT: true
+        })
+      );
+
+      let serverSync = null;
+      try {
+        serverSync = await request(`/api/v1/players/${encodeURIComponent(currentIdentity.canonicalId)}/progress`, {
+          method: 'POST',
+          body: {
+            envelope: lockedEnvelope,
+            linkKey: currentIdentity.linkKey
+          },
+          idempotencyKey: `PLY-${auditRecord.hash}`
+        });
+      } catch {}
+
+      notify('identity_changed', { identity: currentIdentity, envelope: lockedEnvelope, serverSync });
+      return { identity: { ...currentIdentity }, envelope: lockedEnvelope, serverSync, auditRecord };
+    },
+
+    loadProgress(canonicalId = currentIdentity.canonicalId, { zone = 'JOZI-HUB', device = 'mobile' } = {}) {
+      const keys = buildStorageKeys({ canonicalId });
+      const stored = readJson(keys.progressKey, null);
+      if (stored) {
+        return createProgressEnvelope({ ...stored, canonicalId });
+      }
+      return createProgressEnvelope({
+        canonicalId,
+        provider: currentIdentity.provider,
+        zone,
+        device,
+        linkedProviders: currentIdentity.linkedProviders
+      });
+    },
+
+    async saveProgress(sceneState = {}, { zone = 'JOZI-HUB', device = 'mobile' } = {}) {
+      const existing = this.loadProgress(currentIdentity.canonicalId, { zone, device });
+      const nextEnvelope = createProgressEnvelope({
+        canonicalId: currentIdentity.canonicalId,
+        provider: currentIdentity.provider,
+        zone,
+        device,
+        linkedProviders: currentIdentity.linkedProviders,
+        sceneState: {
+          ...existing.sceneState,
+          ...sceneState
+        }
+      });
+
+      const keys = buildStorageKeys({ canonicalId: currentIdentity.canonicalId });
+      writeJson(keys.progressKey, nextEnvelope);
+
+      const auditRecord = chain.append(
+        'PLAYER_PROGRESS_SAVED',
+        scrubAuditPayload({
+          playerId: currentIdentity.canonicalId,
+          provider: currentIdentity.provider,
+          zone,
+          device,
+          steps: Number(nextEnvelope.sceneState?.steps || 0),
+          operating_demo: true,
+          DISABLED_NON_SETTLEMENT: true
+        })
+      );
+
+      try {
+        const res = await request(`/api/v1/players/${encodeURIComponent(currentIdentity.canonicalId)}/progress`, {
+          method: 'POST',
+          body: { envelope: nextEnvelope, linkKey: currentIdentity.linkKey },
+          idempotencyKey: `PRG-${auditRecord.hash}`
+        });
+        notify('progress_synced', { envelope: nextEnvelope, res });
+        return { online: true, envelope: nextEnvelope, res, auditRecord };
+      } catch {
+        notify('progress_local', { envelope: nextEnvelope });
+        return { online: false, envelope: nextEnvelope, auditRecord };
+      }
+    },
+
+    async checkHealth() {
+      try {
+        const data = await request('/api/v1/world/health');
+        notify('health_online', data);
+        return { online: true, data };
+      } catch (err) {
+        const fallback = {
+          online: false,
+          service: 'OFFLINE_LOCAL_FALLBACK',
+          guardrails: enforceDemoState(DEMO_GUARDRAILS),
+          auditHead: chain.getHead(),
+          error: err?.message || 'UNREACHABLE'
+        };
+        notify('health_offline', fallback);
+        return fallback;
+      }
+    },
+
+    connectStream() {
+      if (typeof EventSource === 'undefined' || eventSource) return;
+      try {
+        eventSource = new EventSource(`${baseUrl}/api/v1/telemetry/stream`);
+        eventSource.onopen = () => {
+          online = true;
+          notify('sse_open', { baseUrl });
+        };
+        eventSource.onmessage = (ev) => {
+          try {
+            const parsed = JSON.parse(ev.data);
+            notify('sse_event', parsed);
+          } catch {}
+        };
+        eventSource.onerror = () => {
+          online = false;
+          notify('sse_error', { baseUrl });
+        };
+      } catch {}
+    },
+
+    async fetchTowerOverview() {
+      try {
+        const data = await request('/api/v1/tower/overview');
+        return { online: true, data };
+      } catch {
+        return {
+          online: false,
+          data: {
+            tower: 'CENTRAL_CONTROL_TOWER_OFFLINE',
+            mode: 'offline-safe-demo',
+            guardrails: enforceDemoState(DEMO_GUARDRAILS),
+            auditHead: chain.getHead()
+          }
+        };
+      }
+    },
+
+    async sendHeartbeat(serviceId = 'JOZI_3D', details = 'Founder mobile check') {
+      const record = chain.append(
+        'CLIENT_HEARTBEAT',
+        scrubAuditPayload({ serviceId, details, playerId: currentIdentity.canonicalId })
+      );
+      const stored = loadStoredRecords();
+      stored.unshift(record);
+      saveStoredRecords(stored);
+
+      try {
+        const res = await request('/api/v1/tower/heartbeat', {
+          method: 'POST',
+          body: { serviceId, details },
+          idempotencyKey: `HB-${record.hash}`
+        });
+        notify('heartbeat_synced', { record, res });
+        return { online: true, record, res };
+      } catch {
+        notify('heartbeat_local', { record });
+        return { online: false, record };
+      }
+    },
+
+    async queueCommand(action = 'RUN_HEALTH_CHECK', target = 'JOZI_3D') {
+      const record = chain.append(
+        'QUEUE_TOWER_COMMAND',
+        scrubAuditPayload({ action, target, playerId: currentIdentity.canonicalId })
+      );
+      const stored = loadStoredRecords();
+      stored.unshift(record);
+      saveStoredRecords(stored);
+
+      try {
+        const res = await request('/api/v1/tower/commands', {
+          method: 'POST',
+          body: { action, target },
+          idempotencyKey: `CMD-${record.hash}`
+        });
+        notify('command_synced', { record, res });
+        return { online: true, record, res };
+      } catch {
+        notify('command_local', { record });
+        return { online: false, record };
+      }
+    },
+
+    async exportMfgrReceipt({ receiptId, track = 'QW-V6-RD11-RD14', metrics = {} }) {
+      const safeReceiptId = String(receiptId || 'QW-V6-MFGR-UNSET');
+      const record = chain.append(
+        'EXPORT_MFGR_RECEIPT',
+        scrubAuditPayload({
+          receiptId: safeReceiptId,
+          track,
+          tiaCaseRef: DEMO_GUARDRAILS.tiaCaseRef,
+          metrics,
+          guardrails: enforceDemoState(DEMO_GUARDRAILS)
+        })
+      );
+      const stored = loadStoredRecords();
+      stored.unshift(record);
+      saveStoredRecords(stored);
+
+      try {
+        const res = await request('/api/v1/recipes/export-mfgr', {
+          method: 'POST',
+          body: { receiptId: safeReceiptId, track, metrics },
+          idempotencyKey: `MFGR-${safeReceiptId}-${record.hash}`
+        });
+        notify('mfgr_synced', { record, res });
+        return { online: true, record, res };
+      } catch {
+        notify('mfgr_local', { record });
+        return { online: false, record };
+      }
+    }
+  };
+}
