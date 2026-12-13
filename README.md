@@ -4326,3 +4326,198 @@ const server = http.createServer(async (req, res) => {
 server.listen(PORT, HOST, () => {
   console.log(`Quebec V6 Gateway running at http://${HOST}:${PORT} (auditHead=${chain.getHead()})`);
 });
+import { DEMO_GUARDRAILS, enforceDemoState } from './demo-guardrails.mjs';
+import { createAuditChain, FNV1A_GENESIS_HEX } from './audit-chain.mjs';
+
+const DEFAULT_BASE_URL = 'http://127.0.0.1:8787';
+
+export function createGatewayClient({
+  baseUrl = DEFAULT_BASE_URL,
+  storageKey = 'qw_v6_audit_chain_v1',
+  initialHash = FNV1A_GENESIS_HEX
+} = {}) {
+  const chain = createAuditChain(initialHash);
+  const listeners = new Set();
+  let eventSource = null;
+  let online = false;
+
+  function loadStoredRecords() {
+    try {
+      return JSON.parse(localStorage.getItem(storageKey) || '[]');
+    } catch {
+      return [];
+    }
+  }
+
+  function saveStoredRecords(records) {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(records.slice(-200)));
+    } catch {}
+  }
+
+  function notify(eventName, payload) {
+    for (const fn of listeners) {
+      try {
+        fn({ eventName, payload, online, auditHead: chain.getHead(), guardrails: DEMO_GUARDRAILS });
+      } catch {}
+    }
+  }
+
+  async function request(path, { method = 'GET', body = null, idempotencyKey = null, timeoutMs = 1500 } = {}) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const headers = { 'Content-Type': 'application/json' };
+    if (idempotencyKey) headers['Idempotency-Key'] = idempotencyKey;
+
+    try {
+      const res = await fetch(`${baseUrl}${path}`, {
+        method,
+        headers,
+        body: body ? JSON.stringify(body) : undefined,
+        signal: controller.signal
+      });
+      clearTimeout(timer);
+      if (!res.ok) throw new Error(`HTTP_${res.status}`);
+      online = true;
+      return await res.json();
+    } catch (err) {
+      clearTimeout(timer);
+      online = false;
+      throw err;
+    }
+  }
+
+  return {
+    getGuardrails: () => enforceDemoState(DEMO_GUARDRAILS),
+    isOnline: () => online,
+    getAuditHead: () => chain.getHead(),
+    getRecords: () => [...chain.getRecords(), ...loadStoredRecords()],
+    subscribe(fn) {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    },
+
+    async checkHealth() {
+      try {
+        const data = await request('/api/v1/world/health');
+        notify('health_online', data);
+        return { online: true, data };
+      } catch (err) {
+        const fallback = {
+          online: false,
+          service: 'OFFLINE_LOCAL_FALLBACK',
+          guardrails: enforceDemoState(DEMO_GUARDRAILS),
+          auditHead: chain.getHead(),
+          error: err?.message || 'UNREACHABLE'
+        };
+        notify('health_offline', fallback);
+        return fallback;
+      }
+    },
+
+    connectStream() {
+      if (typeof EventSource === 'undefined' || eventSource) return;
+      try {
+        eventSource = new EventSource(`${baseUrl}/api/v1/telemetry/stream`);
+        eventSource.onopen = () => {
+          online = true;
+          notify('sse_open', { baseUrl });
+        };
+        eventSource.onmessage = (ev) => {
+          try {
+            const parsed = JSON.parse(ev.data);
+            notify('sse_event', parsed);
+          } catch {}
+        };
+        eventSource.onerror = () => {
+          online = false;
+          notify('sse_error', { baseUrl });
+        };
+      } catch {}
+    },
+
+    async fetchTowerOverview() {
+      try {
+        const data = await request('/api/v1/tower/overview');
+        return { online: true, data };
+      } catch {
+        return {
+          online: false,
+          data: {
+            tower: 'CENTRAL_CONTROL_TOWER_OFFLINE',
+            mode: 'offline-safe-demo',
+            guardrails: enforceDemoState(DEMO_GUARDRAILS),
+            auditHead: chain.getHead()
+          }
+        };
+      }
+    },
+
+    async sendHeartbeat(serviceId = 'JOZI_3D', details = 'Founder mobile check') {
+      const record = chain.append('CLIENT_HEARTBEAT', { serviceId, details });
+      const stored = loadStoredRecords();
+      stored.unshift(record);
+      saveStoredRecords(stored);
+
+      try {
+        const res = await request('/api/v1/tower/heartbeat', {
+          method: 'POST',
+          body: { serviceId, details },
+          idempotencyKey: `HB-${record.hash}`
+        });
+        notify('heartbeat_synced', { record, res });
+        return { online: true, record, res };
+      } catch {
+        notify('heartbeat_local', { record });
+        return { online: false, record };
+      }
+    },
+
+    async queueCommand(action = 'RUN_HEALTH_CHECK', target = 'JOZI_3D') {
+      const record = chain.append('QUEUE_TOWER_COMMAND', { action, target });
+      const stored = loadStoredRecords();
+      stored.unshift(record);
+      saveStoredRecords(stored);
+
+      try {
+        const res = await request('/api/v1/tower/commands', {
+          method: 'POST',
+          body: { action, target },
+          idempotencyKey: `CMD-${record.hash}`
+        });
+        notify('command_synced', { record, res });
+        return { online: true, record, res };
+      } catch {
+        notify('command_local', { record });
+        return { online: false, record };
+      }
+    },
+
+    async exportMfgrReceipt({ receiptId, track = 'QW-V6-RD11-RD14', metrics = {} }) {
+      const safeReceiptId = String(receiptId || 'QW-V6-MFGR-UNSET');
+      const record = chain.append('EXPORT_MFGR_RECEIPT', {
+        receiptId: safeReceiptId,
+        track,
+        tiaCaseRef: DEMO_GUARDRAILS.tiaCaseRef,
+        metrics,
+        guardrails: enforceDemoState(DEMO_GUARDRAILS)
+      });
+      const stored = loadStoredRecords();
+      stored.unshift(record);
+      saveStoredRecords(stored);
+
+      try {
+        const res = await request('/api/v1/recipes/export-mfgr', {
+          method: 'POST',
+          body: { receiptId: safeReceiptId, track, metrics },
+          idempotencyKey: `MFGR-${safeReceiptId}-${record.hash}`
+        });
+        notify('mfgr_synced', { record, res });
+        return { online: true, record, res };
+      } catch {
+        notify('mfgr_local', { record });
+        return { online: false, record };
+      }
+    }
+  };
+}
