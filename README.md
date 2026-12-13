@@ -5388,6 +5388,234 @@ export function scrubAuditPayload(payload = {}) {
     out[k] = v;
   }
   return out;
+  
+}// Zero-dependency ISO/IEC 18004 Byte-mode QR Code Matrix & SVG Renderer
+// Version 4-L (33x33 modules, up to 78 UTF-8 bytes) with 4-module quiet zone
+
+const EC_CODEWORDS_V4_L = 20;
+const DATA_CODEWORDS_V4_L = 80;
+const MATRIX_SIZE_V4 = 33;
+
+const GF_EXP = new Uint8Array(512);
+const GF_LOG = new Uint8Array(256);
+(() => {
+  let x = 1;
+  for (let i = 0; i < 255; i += 1) {
+    GF_EXP[i] = x;
+    GF_LOG[x] = i;
+    x <<= 1;
+    if (x & 0x100) x ^= 0x11d;
+  }
+  for (let i = 255; i < 512; i += 1) {
+    GF_EXP[i] = GF_EXP[i - 255];
+  }
+})();
+
+function gfMul(a, b) {
+  if (a === 0 || b === 0) return 0;
+  return GF_EXP[GF_LOG[a] + GF_LOG[b]];
+}
+
+function rsGeneratorPoly(degree) {
+  let poly = [1];
+  for (let i = 0; i < degree; i += 1) {
+    const next = new Array(poly.length + 1).fill(0);
+    const factor = GF_EXP[i];
+    for (let j = 0; j < poly.length; j += 1) {
+      next[j] ^= poly[j];
+      next[j + 1] ^= gfMul(poly[j], factor);
+    }
+    poly = next;
+  }
+  return poly;
+}
+
+function rsRemainder(dataBytes, ecLen) {
+  const gen = rsGeneratorPoly(ecLen);
+  const res = new Uint8Array(dataBytes.length + ecLen);
+  res.set(dataBytes);
+  for (let i = 0; i < dataBytes.length; i += 1) {
+    const coef = res[i];
+    if (coef !== 0) {
+      for (let j = 0; j < gen.length; j += 1) {
+        res[i + j] ^= gfMul(gen[j], coef);
+      }
+    }
+  }
+  return res.slice(dataBytes.length);
+}
+
+function encodeDataCodewordsV4L(text) {
+  const bytes = new TextEncoder().encode(text);
+  if (bytes.length > 78) {
+    throw new Error(`QR payload too long (${bytes.length} bytes > 78 bytes max for V4-L)`);
+  }
+
+  const bits = [];
+  const pushBits = (val, len) => {
+    for (let i = len - 1; i >= 0; i -= 1) bits.push((val >>> i) & 1);
+  };
+
+  pushBits(0b0100, 4);
+  pushBits(bytes.length, 8);
+  for (const b of bytes) pushBits(b, 8);
+
+  const maxDataBits = DATA_CODEWORDS_V4_L * 8;
+  const termLen = Math.min(4, maxDataBits - bits.length);
+  pushBits(0, termLen);
+  while (bits.length % 8 !== 0) bits.push(0);
+
+  const codewords = new Uint8Array(DATA_CODEWORDS_V4_L);
+  for (let i = 0; i < bits.length / 8; i += 1) {
+    let val = 0;
+    for (let b = 0; b < 8; b += 1) val = (val << 1) | bits[i * 8 + b];
+    codewords[i] = val;
+  }
+
+  const pads = [0xec, 0x11];
+  let pIdx = 0;
+  for (let i = bits.length / 8; i < DATA_CODEWORDS_V4_L; i += 1) {
+    codewords[i] = pads[pIdx % 2];
+    pIdx += 1;
+  }
+
+  const ec = rsRemainder(codewords, EC_CODEWORDS_V4_L);
+  const full = new Uint8Array(DATA_CODEWORDS_V4_L + EC_CODEWORDS_V4_L);
+  full.set(codewords);
+  full.set(ec, DATA_CODEWORDS_V4_L);
+  return full;
+}
+
+function buildBaseMatrixV4() {
+  const size = MATRIX_SIZE_V4;
+  const mod = Array.from({ length: size }, () => new Uint8Array(size));
+  const reserved = Array.from({ length: size }, () => new Uint8Array(size));
+
+  const setFixed = (r, c, dark) => {
+    if (r >= 0 && r < size && c >= 0 && c < size) {
+      mod[r][c] = dark ? 1 : 0;
+      reserved[r][c] = 1;
+    }
+  };
+
+  const placeFinder = (top, left) => {
+    for (let dr = -1; dr <= 7; dr += 1) {
+      for (let dc = -1; dc <= 7; dc += 1) {
+        const r = top + dr;
+        const c = left + dc;
+        if (r < 0 || r >= size || c < 0 || c >= size) continue;
+        const inOuter = dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6;
+        const inCore = dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4;
+        const onBorder = dr === 0 || dr === 6 || dc === 0 || dc === 6;
+        setFixed(r, c, inOuter && (inCore || onBorder));
+      }
+    }
+  };
+
+  placeFinder(0, 0);
+  placeFinder(0, size - 7);
+  placeFinder(size - 7, 0);
+
+  for (let dr = -2; dr <= 2; dr += 1) {
+    for (let dc = -2; dc <= 2; dc += 1) {
+      const dark = Math.max(Math.abs(dr), Math.abs(dc)) !== 1;
+      setFixed(26 + dr, 26 + dc, dark);
+    }
+  }
+
+  for (let i = 8; i < size - 8; i += 1) {
+    setFixed(6, i, i % 2 === 0);
+    setFixed(i, 6, i % 2 === 0);
+  }
+
+  setFixed(size - 8, 8, true);
+  for (let i = 0; i < 9; i += 1) {
+    if (i !== 6) {
+      reserved[8][i] = 1;
+      reserved[i][8] = 1;
+    }
+  }
+  for (let i = 0; i < 8; i += 1) {
+    reserved[8][size - 1 - i] = 1;
+    reserved[size - 1 - i][8] = 1;
+  }
+
+  return { size, mod, reserved };
+}
+
+function applyFormatInfo(mod, size, maskId) {
+  const data = (0b01 << 3) | maskId;
+  let rem = data << 10;
+  const poly = 0x537;
+  for (let i = 14; i >= 10; i -= 1) {
+    if ((rem >>> i) & 1) rem ^= poly << (i - 10);
+  }
+  const format = ((data << 10) | rem) ^ 0x5412;
+
+  const bit = (i) => (format >>> i) & 1;
+  const coordsA = [
+    [8, 0], [8, 1], [8, 2], [8, 3], [8, 4], [8, 5], [8, 7], [8, 8],
+    [7, 8], [5, 8], [4, 8], [3, 8], [2, 8], [1, 8], [0, 8]
+  ];
+  for (let i = 0; i < 15; i += 1) {
+    const [r, c] = coordsA[i];
+    mod[r][c] = bit(i);
+  }
+  for (let i = 0; i < 7; i += 1) {
+    mod[size - 1 - i][8] = bit(i);
+  }
+  for (let i = 7; i < 15; i += 1) {
+    mod[8][size - 15 + i] = bit(i);
+  }
+}
+
+export function generateQrMatrix(text) {
+  const codewords = encodeDataCodewordsV4L(text);
+  const { size, mod, reserved } = buildBaseMatrixV4();
+
+  let bitIndex = 0;
+  const totalBits = codewords.length * 8;
+  let upward = true;
+
+  for (let right = size - 1; right >= 1; right -= 2) {
+    if (right === 6) right = 5;
+    for (let step = 0; step < size; step += 1) {
+      const r = upward ? size - 1 - step : step;
+      for (let dx = 0; dx < 2; dx += 1) {
+        const c = right - dx;
+        if (reserved[r][c]) continue;
+        let dark = false;
+        if (bitIndex < totalBits) {
+          const cw = codewords[bitIndex >>> 3];
+          dark = ((cw >>> (7 - (bitIndex & 7))) & 1) === 1;
+          bitIndex += 1;
+        }
+        if ((r + c) % 2 === 0) dark = !dark;
+        mod[r][c] = dark ? 1 : 0;
+      }
+    }
+    upward = !upward;
+  }
+
+  applyFormatInfo(mod, size, 0);
+  return { size, modules: mod, quietZone: 4 };
+}
+
+export function renderQrSvg(text, { scale = 6, fg = '#07111d', bg = '#ffffff', label = 'V6 World Master QR' } = {}) {
+  const { size, modules, quietZone } = generateQrMatrix(text);
+  const full = size + quietZone * 2;
+  const dim = full * scale;
+  const rects = [];
+
+  for (let r = 0; r < size; r += 1) {
+    for (let c = 0; c < size; c += 1) {
+      if (modules[r][c]) {
+        rects.push(`<rect x="${(c + quietZone) * scale}" y="${(r + quietZone) * scale}" width="${scale}" height="${scale}"/>`);
+      }
+    }
+  }
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${dim} ${dim}" width="${dim}" height="${dim}" role="img" aria-label="${label}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="${bg}"/><g fill="${fg}">${rects.join('')}</g></svg>`;
 }
 }
   
