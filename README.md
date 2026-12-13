@@ -4521,3 +4521,162 @@ export function createGatewayClient({
     }
   };
 }
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>QUEBEC WORLD V6 | Founder Telemetry &amp; MFGR Console (v6.0.0-demo1)</title>
+  <style>
+    :root {
+      --bg: #07111d;
+      --panel: #0d1d2c;
+      --line: #23425a;
+      --gold: #e9bd69;
+      --cyan: #5bd5e8;
+      --green: #62c69a;
+      --amber: #f5b956;
+      --text: #edf5fa;
+      --muted: #9db1c1;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(ellipse at 80% -10%, #17334b 0%, transparent 48%), var(--bg);
+      color: var(--text);
+      font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding: 18px;
+    }
+    .wrap { max-width: 960px; margin: auto; }
+    .panel {
+      background: linear-gradient(160deg, #102338, #0b1927);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+    .top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    h1 { margin: 0; font-size: 18px; color: var(--gold); }
+    .pill {
+      font-family: ui-monospace, monospace;
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: #081421;
+      color: var(--amber);
+    }
+    .pill.ok { color: var(--green); border-color: rgba(98, 198, 154, 0.4); }
+    .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin: 14px 0; }
+    .box { background: #081421; border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+    .box small { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; display: block; }
+    .box strong { color: var(--cyan); font-family: ui-monospace, monospace; font-size: 14px; margin-top: 3px; display: block; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+    button {
+      padding: 9px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: #11263a;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    button.primary { background: var(--gold); border-color: var(--gold); color: #07111d; }
+    button.cyan { background: rgba(91, 213, 232, 0.16); border-color: var(--cyan); color: #d6f7fd; }
+    pre {
+      background: #050c14;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 12px;
+      color: var(--green);
+      overflow-x: auto;
+      margin: 10px 0 0;
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <section class="panel">
+      <div class="top">
+        <h1>Quebec World V6 • Founder Telemetry &amp; MFGR Console</h1>
+        <span class="pill" id="connBadge">GATEWAY: PROBE / OFFLINE-SAFE</span>
+      </div>
+      <div class="row">
+        <div class="box"><small>Entity &amp; Case</small><strong>K2026244798 · TIA 1-44436</strong></div>
+        <div class="box"><small>Farm Reference</small><strong>1,400 ppm TDS · 450 m³ Floor</strong></div>
+        <div class="box"><small>Audit Head (FNV-1a)</small><strong id="auditHeadVal">811c9dc5</strong></div>
+        <div class="box"><small>Mode</small><strong>operating_demo: true</strong></div>
+      </div>
+
+      <div class="actions">
+        <button class="primary" id="mfgrBtn" type="button">Issue &amp; Sync QW-V6-MFGR Receipt</button>
+        <button class="cyan" id="hbBtn" type="button">Send Heartbeat (JOZI_3D)</button>
+        <button id="cmdBtn" type="button">Queue Health Check</button>
+        <button id="healthBtn" type="button">Re-Check Gateway :8787</button>
+      </div>
+
+      <pre id="consoleOut">Initializing client (genesis 811c9dc5)...</pre>
+    </section>
+  </main>
+
+  <script type="module">
+    import { createGatewayClient } from './src/gateway-client.mjs';
+
+    const client = createGatewayClient();
+    const connBadge = document.getElementById('connBadge');
+    const auditHeadVal = document.getElementById('auditHeadVal');
+    const consoleOut = document.getElementById('consoleOut');
+    let seq = 1;
+
+    function syncHeader(online) {
+      connBadge.textContent = online ? 'GATEWAY: ONLINE (127.0.0.1:8787)' : 'GATEWAY: OFFLINE-SAFE LOCAL';
+      connBadge.className = online ? 'pill ok' : 'pill';
+      auditHeadVal.textContent = client.getAuditHead();
+    }
+
+    function writeLog(label, data) {
+      syncHeader(client.isOnline());
+      consoleOut.textContent = JSON.stringify({ event: label, auditHead: client.getAuditHead(), data }, null, 2);
+    }
+
+    client.subscribe(({ eventName, payload, online }) => {
+      syncHeader(online);
+      if (eventName === 'sse_event') {
+        writeLog('SSE_TELEMETRY', payload);
+      }
+    });
+
+    document.getElementById('healthBtn').addEventListener('click', async () => {
+      const res = await client.checkHealth();
+      writeLog('HEALTH_CHECK', res);
+    });
+
+    document.getElementById('hbBtn').addEventListener('click', async () => {
+      const res = await client.sendHeartbeat('JOZI_3D', 'Founder mobile telemetry heartbeat');
+      writeLog('HEARTBEAT', res);
+    });
+
+    document.getElementById('cmdBtn').addEventListener('click', async () => {
+      const res = await client.queueCommand('RUN_HEALTH_CHECK', 'JOZI_3D');
+      writeLog('TOWER_COMMAND', res);
+    });
+
+    document.getElementById('mfgrBtn').addEventListener('click', async () => {
+      const receiptId = `QW-V6-MFGR-${String(seq++).padStart(4, '0')}`;
+      const res = await client.exportMfgrReceipt({
+        receiptId,
+        track: 'QW-V6-RD11-RD14',
+        metrics: { salinityPpm: 1400, reserveFloorM3: 450, sci: 0.4 }
+      });
+      writeLog('MFGR_RECEIPT', res);
+    });
+
+    client.connectStream();
+    const initial = await client.checkHealth();
+    writeLog('BOOT_HEALTH', initial);
+  </script>
+</body>
+</html>
+
