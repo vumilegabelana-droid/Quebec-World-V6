@@ -18135,3 +18135,26 @@ Browser-based 3D open-world, research, assembly, and economic simulation hub for
 ## Governance & Demo Scope
 - This release operates strictly in non-settlement simulation demo mode (`v6.0.0-demo1`).
 - Executive architecture and 3D development sit with the CEO; commercial work, licensing, and tax compliance are delegated to `junior.gcaba@gmail.com`, with shareholder disclosures routed to `junior.gcaba@gmail.com` and `skyndaba1212@gmail.com`.
+To: junior.gcaba@gmail.com; skyndaba1212@gmail.com
+Subject: Quebec World V6 (Entity K2026244798) — Release v6.0.0-demo1 Live on main
+
+Please note that Quebec World V6 release v6.0.0-demo1 is now verified and tagged on the main branch under Entity K2026244798 (personal asset of the Founder & CEO):
+
+1. Operating Demo Guardrails
+   - operating_demo: true | DISABLED_NON_SETTLEMENT: true
+   - All QbC, ZAR, USD, banking asset, bond note, and 10-commodity figures remain strictly non-settlement simulation outputs.
+   - Local gateway telemetry (127.0.0.1:8787) and browser logs (811c9dc5) enforce PII scrubbing and offline/local Wi-Fi caching (sw.js).
+
+2. Live Routes on GitHub Pages
+   - Master Hub (#home, #founder, #qr): https://vumilegabelana-droid.github.io/Quebec-World-V6/
+   - Founder Mobile Command: https://vumilegabelana-droid.github.io/Quebec-World-V6/founder-mobile.html
+   - Junior Business Development Division: https://vumilegabelana-droid.github.io/Quebec-World-V6/junior-bizdev-division.html
+   - 3D World View: https://vumilegabelana-droid.github.io/Quebec-World-V6/world-3d.html
+   - 3D Smart TV & Multi-Transport Stereo: https://vumilegabelana-droid.github.io/Quebec-World-V6/smart-tv-multi-transport-stereo.html
+   - Master QR Gate: https://vumilegabelana-droid.github.io/Quebec-World-V6/master-qr.html
+   - Demo Session & Identity: https://vumilegabelana-droid.github.io/Quebec-World-V6/signin.html
+
+3. Scope & Delegation Summary
+   - Founder & CEO: System architecture, 3D development, and main branch release gates.
+   - Junior Business Development (junior.gcaba@gmail.com): Commercial outreach, licensing packages, and tax/compliance readiness checklists.
+   - Supporting Documentation on main: README.md, LAUNCH_COMMUNICATION_PLAN.md, TIA_TVET_PILOT_BRIEF.md, and GOVERNANCE_AND_DISCLOSURE_REGISTER.md.
