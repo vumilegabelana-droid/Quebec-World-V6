@@ -5179,4 +5179,35 @@ export function enforceDemoState(candidate = {}) {
     readOnlyVault: true,
     readOnlyBaseScene: true
   };
+  export const FNV1A_GENESIS_HEX = '811c9dc5';
+
+export function fnv1a32Hex(input) {
+  let hash = 0x811c9dc5;
+  const text = String(input);
+  for (let i = 0; i < text.length; i += 1) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash.toString(16).padStart(8, '0');
+}
+
+export function createAuditChain(initialHash = FNV1A_GENESIS_HEX) {
+  let headHash = initialHash;
+  const records = [];
+
+  return {
+    getHead: () => headHash,
+    getRecords: () => [...records],
+    append(eventType, data = {}) {
+      const timestamp = new Date().toISOString();
+      const prevHash = headHash;
+      const nextHash = fnv1a32Hex(`${prevHash}|${eventType}|${JSON.stringify(data)}|${timestamp}`);
+      const item = { eventType, data, timestamp, prevHash, hash: nextHash };
+      headHash = nextHash;
+      records.push(item);
+      return item;
+    }
+  };
+}
+  
 }
