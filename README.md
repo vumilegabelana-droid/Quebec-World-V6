@@ -6741,4 +6741,181 @@ fs.mkdirSync(path.join(root, 'data'), { recursive: true });
 fs.writeFileSync(path.join(root, 'data/readiness-report.json'), JSON.stringify(summary, null, 2));
 console.log(JSON.stringify(summary, null, 2));
 
+ 
+
+  nn
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#07111d" />
+  <title>QUEBEC WORLD V6 | Portal &amp; Gateway Status (v6.0.0-demo1)</title>
+  <style>
+    :root {
+      --bg: #07111d;
+      --panel: #0d1d2c;
+      --line: #23425a;
+      --gold: #e9bd69;
+      --cyan: #5bd5e8;
+      --green: #62c69a;
+      --amber: #f5b956;
+      --text: #edf5fa;
+      --muted: #9db1c1;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(ellipse at 80% -10%, #17334b 0%, transparent 48%), var(--bg);
+      color: var(--text);
+      font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .wrap { max-width: 980px; margin: auto; padding: 28px 18px 64px; }
+    .card {
+      background: linear-gradient(160deg, #102338, #0b1927);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    .pills { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pill {
+      font-family: ui-monospace, monospace;
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: #081421;
+      color: var(--muted);
+    }
+    .pill.ok {
+      border-color: rgba(98, 198, 154, 0.4);
+      color: var(--green);
+      background: rgba(98, 198, 154, 0.08);
+    }
+    .pill.warn {
+      border-color: rgba(245, 185, 86, 0.4);
+      color: var(--amber);
+    }
+    h1 { margin: 14px 0 6px; font-size: 21px; color: var(--gold); }
+    p { margin: 0 0 12px; color: var(--muted); }
+    .meta-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 10px;
+      margin: 14px 0;
+    }
+    .meta-box {
+      background: #081421;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .meta-box small { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+    .meta-box strong { display: block; margin-top: 2px; font-family: ui-monospace, monospace; font-size: 13px; color: var(--cyan); }
+    .links { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-top: 14px; }
+    .tile {
+      display: block;
+      text-decoration: none;
+      color: var(--text);
+      background: #081421;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .tile:hover { border-color: var(--cyan); }
+    .tile strong { display: block; color: var(--cyan); margin-bottom: 4px; }
+    .tile span { font-size: 12px; color: var(--muted); }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+    button {
+      padding: 8px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: #11263a;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    button.primary { background: var(--gold); border-color: var(--gold); color: #07111d; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <section class="card">
+      <div class="pills">
+        <span class="pill ok" id="demoFlag">operating_demo: true</span>
+        <span class="pill ok" id="settleFlag">DISABLED_NON_SETTLEMENT: true</span>
+        <span class="pill warn" id="gwPill">GATEWAY: PROBING :8787</span>
+      </div>
+      <h1>Quebec World V6 (v6.0.0-demo1)</h1>
+      <p>Browser simulation portal for Entity K2026244798 (Reg. 2026/244798/07 · CSD MAAA1704550) and TIA Case Ref 1-44436.</p>
+
+      <div class="meta-bar">
+        <div class="meta-box"><small>Accounting Mode</small><strong id="acctUnit">QBC_INTERNAL_DEMO</strong></div>
+        <div class="meta-box"><small>Commercial Boundary</small><strong id="commMode">zar_commercial_separated</strong></div>
+        <div class="meta-box"><small>Reserve Floor Guard</small><strong id="floorVal">450 m³</strong></div>
+        <div class="meta-box"><small>Audit Head</small><strong id="auditHead">811c9dc5</strong></div>
+      </div>
+
+      <div class="links">
+        <a class="tile" href="./world-3d.html">
+          <strong>world-3d.html</strong>
+          <span>Three.js 3D scene with touch joystick, gateway sync &amp; read-only base scene lock</span>
+        </a>
+        <a class="tile" href="./founder-mobile.html">
+          <strong>founder-mobile.html</strong>
+          <span>Jupiter Farm bench, QW-V6-MFGR receipts &amp; FNV-1a audit chain</span>
+        </a>
+        <a class="tile" href="./signin.html">
+          <strong>signin.html</strong>
+          <span>Multi-provider sign-in (Guest/QR, Passkey, Facebook/Google/Apple OIDC, Email, TV Pairing) &amp; progress sync</span>
+        </a>
+        <a class="tile" href="./master-qr.html">
+          <strong>master-qr.html</strong>
+          <span>Offline ISO/IEC 18004 Master QR generator &amp; printable 6-up device/store cards</span>
+        </a>
+      </div>
+
+      <div class="actions">
+        <button class="primary" id="probeBtn" type="button">Probe Gateway (127.0.0.1:8787)</button>
+        <button id="hbPortalBtn" type="button">Log Portal Heartbeat</button>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { DEMO_GUARDRAILS } from './src/demo-guardrails.mjs';
+    import { createGatewayClient } from './src/gateway-client.mjs';
+
+    const client = createGatewayClient();
+    const gwPill = document.getElementById('gwPill');
+    const auditHead = document.getElementById('auditHead');
+
+    document.getElementById('acctUnit').textContent = DEMO_GUARDRAILS.accountingUnit;
+    document.getElementById('commMode').textContent = DEMO_GUARDRAILS.commercialMode;
+    document.getElementById('floorVal').textContent = `${DEMO_GUARDRAILS.reserveFloorM3} m³`;
+
+    function renderGatewayState(online) {
+      gwPill.textContent = online ? 'GATEWAY: ONLINE (127.0.0.1:8787)' : 'GATEWAY: OFFLINE-SAFE LOCAL';
+      gwPill.className = online ? 'pill ok' : 'pill warn';
+      auditHead.textContent = client.getAuditHead();
+    }
+
+    async function runProbe() {
+      const res = await client.checkHealth();
+      renderGatewayState(Boolean(res.online));
+    }
+
+    document.getElementById('probeBtn').addEventListener('click', runProbe);
+    document.getElementById('hbPortalBtn').addEventListener('click', async () => {
+      const res = await client.sendHeartbeat('SUPERCOMPUTER', 'Portal landing check');
+      renderGatewayState(Boolean(res.online));
+    });
+
+    client.connectStream();
+    runProbe();
+  </script>
+</body>
+</html>
 
