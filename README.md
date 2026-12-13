@@ -7741,4 +7741,8 @@ console.log(JSON.stringify(summary, null, 2));
   </script>
 </body>
 </html>
+node scripts/check-all.mjs
+git status
+git add .
+git commit -m "feat(v6): add multi-provider sign-in, progress sync & verification suite (v6.0.0-demo1)"
 
