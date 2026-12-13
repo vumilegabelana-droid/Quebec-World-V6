@@ -35291,3 +35291,1738 @@ run().catch((err) => {
   </script>
 </body>
 </html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quebec World V6 — Jupiter Autonomous Agri-Dome &amp; Vertical Hydroponic Farm Grid (v6.0.0-demo1)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://esm.sh/three@0.169.0",
+        "three/addons/": "https://esm.sh/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
+    :root {
+      color-scheme: dark;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #020617;
+      color: #f8fafc;
+      overflow-x: hidden;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    .glass-panel {
+      background: linear-gradient(160deg, rgba(15, 23, 42, 0.92) 0%, rgba(8, 13, 28, 0.97) 100%);
+      border: 1px solid rgba(52, 211, 153, 0.28);
+      box-shadow: 0 20px 48px -14px rgba(0, 0, 0, 0.88);
+      backdrop-filter: blur(12px);
+    }
+
+    .mobile-os-shell {
+      background: linear-gradient(172deg, rgba(17, 24, 39, 0.98) 0%, rgba(7, 11, 23, 0.99) 100%);
+      border: 1.5px solid rgba(52, 211, 153, 0.45);
+      box-shadow:
+        0 28px 68px -14px rgba(0, 0, 0, 0.92),
+        0 0 0 1px rgba(148, 163, 184, 0.14) inset,
+        0 0 56px rgba(52, 211, 153, 0.14);
+    }
+
+    .os-card {
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(51, 65, 85, 0.84);
+    }
+
+    .custom-scroll::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.55);
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(71, 85, 105, 0.78);
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(52, 211, 153, 0.82);
+    }
+
+    canvas {
+      display: block;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-950 text-slate-100">
+  <!-- 1. Top Simulation & Mode Guardrail Banner -->
+  <header class="w-full bg-slate-950/95 border-b border-slate-800/90 px-3 py-2 flex flex-wrap items-center justify-between gap-2 z-30">
+    <div class="flex flex-wrap items-center gap-2 text-xs">
+      <span class="px-2.5 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-400/50 text-emerald-200 font-extrabold mono tracking-wide">
+        JUPITER // QUEBEC WORLD V6 • AGRI-DOME &amp; VERTICAL FARM
+      </span>
+      <span class="px-2 py-0.5 rounded-lg bg-violet-500/15 border border-violet-400/45 text-violet-200 font-bold mono">
+        v6.0.0-demo1
+      </span>
+      <span class="text-slate-200 font-medium">
+        ENTITY <span class="mono text-cyan-300 font-bold">K2026244798</span> (SOUTH AFRICA) •
+        <span class="mono text-amber-300 font-bold">DEMO / PITCH — DISABLED_NON_SETTLEMENT: true</span>
+      </span>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-1.5 text-[11px] mono">
+      <span id="topFpsPill" class="px-2 py-0.5 rounded-lg bg-slate-900 border border-slate-700 text-emerald-300 font-semibold">
+        60 FPS
+      </span>
+      <span id="topAgriVerticalPill" class="px-2 py-0.5 rounded-lg bg-emerald-950/85 border border-emerald-400/50 text-emerald-200 font-semibold">
+        AGRI-VERTICAL-01 (4 DOMES • 4 ROVERS)
+      </span>
+      <button id="topLangCycleBtn" type="button" class="px-2.5 py-0.5 rounded-lg bg-cyan-950/90 hover:bg-cyan-900 border border-cyan-400/50 text-cyan-200 font-bold cursor-pointer">
+        SA-LANG: en-ZA
+      </button>
+      <span id="topIslandHomesPill" class="px-2 py-0.5 rounded-lg bg-amber-950/85 border border-amber-400/45 text-amber-200 font-semibold">
+        47 BLDGS • 312 HOMES • x5 LOCKED
+      </span>
+      <span class="px-2 py-0.5 rounded-lg bg-rose-950/85 border border-rose-500/45 text-rose-200 font-semibold">
+        DISABLED_NON_SETTLEMENT
+      </span>
+      <span class="px-2 py-0.5 rounded-lg bg-slate-900 border border-emerald-500/40 text-emerald-300 font-semibold">
+        SETTLEMENT_REMOVED: true
+      </span>
+    </div>
+  </header>
+
+  <!-- Main Workspace: 3D Jupiter City (7 cols) + Founder Mobile OS (5 cols) -->
+  <main class="flex-1 w-full max-w-[1860px] mx-auto p-2.5 sm:p-3.5 grid grid-cols-1 xl:grid-cols-12 gap-3.5 items-start">
+
+    <!-- LEFT / CENTER COLUMN: 3D Viewport, Camera Presets & Telemetry Inspector -->
+    <section class="xl:col-span-7 flex flex-col gap-3">
+      <!-- Three.js 3D Viewport -->
+      <div class="relative w-full h-[425px] sm:h-[490px] lg:h-[540px] rounded-2xl overflow-hidden border border-emerald-400/35 bg-slate-950 shadow-2xl">
+        <div id="scene-canvas" class="w-full h-full cursor-grab active:cursor-grabbing"></div>
+
+        <!-- Top-Left HUD Overlay -->
+        <div class="absolute top-3 left-3 z-10 flex flex-col gap-1.5 max-w-[78%] pointer-events-none">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="px-2.5 py-1 rounded-lg bg-slate-950/85 border border-emerald-400/45 text-[10.5px] mono text-emerald-200 font-semibold">
+              AGRI-VERTICAL-01 (AGRI-DOME-01..04 • AGRI-ROVER-01..04) • 312 HOMES • 47 BLDGS • 6 BOARDS
+            </span>
+            <span id="hudCamPresetBadge" class="px-2.5 py-1 rounded-lg bg-slate-950/85 border border-slate-700 text-[10.5px] mono text-slate-200">
+              CAM: AGRI_VERTICAL
+            </span>
+          </div>
+          <div id="saslGlossOverlay" class="px-3 py-1 rounded-xl bg-violet-950/90 border border-violet-400/50 text-[10px] mono text-violet-100 flex items-center gap-2">
+            <span class="px-1.5 py-0.5 rounded bg-violet-500/30 border border-violet-300/50 text-violet-200 font-extrabold shrink-0">🤟 SASL-ZA</span>
+            <span id="saslGlossText" class="truncate">[AGRI-DOME-01..04] [VERTICAL-HYDROPONICS] [AGRI-ROVER-PATROL] [DEMO-PITCH]</span>
+          </div>
+        </div>
+
+        <!-- Top-Right 3D Controls -->
+        <div class="absolute top-3 right-3 z-10 flex flex-wrap items-center gap-1.5">
+          <button id="toggleMeasureGuidesBtn" type="button" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-[11px] mono text-emerald-200 font-semibold">
+            📏 Calipers: ON
+          </button>
+          <button id="toggleAudioSfxBtn" type="button" class="px-2.5 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/50 text-[11px] mono text-cyan-200 font-semibold">
+            🎵 SFX: ON
+          </button>
+          <button id="pause3dBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-950/90 hover:bg-slate-900 border border-slate-700 text-[11px] mono text-cyan-200 font-semibold">
+            Pause 3D
+          </button>
+          <button id="reset3dBtn" type="button" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-[11px] mono text-emerald-200 font-semibold">
+            Reset View
+          </button>
+        </div>
+
+        <!-- Bottom Raycast Readout -->
+        <div class="absolute bottom-3 left-3 right-3 z-10 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+          <div id="raycastStatusReadout" class="px-3 py-1 rounded-xl bg-slate-950/90 border border-emerald-400/35 text-[11px] mono text-emerald-200 truncate max-w-full">
+            AGRI &amp; VERTICAL • Click AGRI-DOME-01..04, AGRI-ROVER-01..04, billboard, home or building
+          </div>
+        </div>
+      </div>
+
+      <!-- Camera Presets & Agri/Vertical Quick Bar -->
+      <div class="glass-panel rounded-2xl p-3 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-300 mono">
+            Three.js Camera Presets • Autonomous Agri-Dome &amp; Vertical Hydroponic Farm Grid
+          </span>
+          <span class="text-[11px] mono text-slate-400">
+            Pretoria / ZA • K2026244798
+          </span>
+        </div>
+
+        <div id="cameraPresetsRow" class="flex flex-wrap gap-1.5 text-[11px] mono">
+          <button type="button" data-preset="agri_vertical" class="cam-preset-btn px-2.5 py-1 rounded-lg bg-emerald-500/25 border border-emerald-400 text-emerald-200 font-bold">AGRI &amp; VERTICAL</button>
+          <button type="button" data-preset="agri_bio" class="cam-preset-btn px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/45 text-emerald-200 font-semibold">AGRI BIO DOME</button>
+          <button type="button" data-preset="sa_languages" class="cam-preset-btn px-2.5 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/45 text-cyan-200 font-semibold">SA LANGUAGES</button>
+          <button type="button" data-preset="micro_quantum" class="cam-preset-btn px-2.5 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/45 text-cyan-200 font-semibold">MICRO &amp; QUANTUM</button>
+          <button type="button" data-preset="atelier_foundry" class="cam-preset-btn px-2.5 py-1 rounded-lg bg-pink-500/20 hover:bg-pink-500/30 border border-pink-400/45 text-pink-200 font-semibold">ATELIER &amp; FOUNDRY</button>
+          <button type="button" data-preset="vtol_corridor" class="cam-preset-btn px-2.5 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/45 text-cyan-200 font-semibold">VTOL CORRIDOR</button>
+          <button type="button" data-preset="mesh_drones" class="cam-preset-btn px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/45 text-sky-200 font-semibold">MESH &amp; DRONES</button>
+          <button type="button" data-preset="harbor_subsea" class="cam-preset-btn px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/45 text-sky-200 font-semibold">HARBOR &amp; SUBSEA</button>
+          <button type="button" data-preset="sky_monorail" class="cam-preset-btn px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/45 text-sky-200 font-semibold">SKY MONORAIL</button>
+          <button type="button" data-preset="nyc_billboards" class="cam-preset-btn px-2.5 py-1 rounded-lg bg-fuchsia-500/20 hover:bg-fuchsia-500/30 border border-fuchsia-400/45 text-fuchsia-200 font-semibold">NYC BILLBOARDS</button>
+          <button type="button" data-preset="island_homes" class="cam-preset-btn px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 font-semibold">ISLAND HOMES (312)</button>
+          <button type="button" data-preset="heading_audit" class="cam-preset-btn px-2.5 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/45 text-cyan-200 font-semibold">HEADING AUDIT</button>
+          <button type="button" data-preset="founder_cmd" class="cam-preset-btn px-2.5 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/45 text-cyan-200 font-semibold">FOUNDER CMD</button>
+          <button type="button" data-preset="traffic_grid" class="cam-preset-btn px-2.5 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/45 text-cyan-200 font-semibold">TRAFFIC GRID</button>
+          <button type="button" data-preset="schools_ecology" class="cam-preset-btn px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/45 text-emerald-200 font-semibold">SCHOOLS &amp; ECO</button>
+          <button type="button" data-preset="atmos_climate" class="cam-preset-btn px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/45 text-sky-200 font-semibold">ATMOS &amp; CLIMATE</button>
+          <button type="button" data-preset="solar_bess" class="cam-preset-btn px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/45 text-emerald-200 font-semibold">SOLAR &amp; BESS</button>
+          <button type="button" data-preset="rail_port" class="cam-preset-btn px-2.5 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/45 text-cyan-200 font-semibold">RAIL &amp; PORT</button>
+          <button type="button" data-preset="highways" class="cam-preset-btn px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/45 text-amber-200 font-semibold">HIGHWAYS</button>
+          <button type="button" data-preset="fashion_atelier" class="cam-preset-btn px-2.5 py-1 rounded-lg bg-pink-500/20 hover:bg-pink-500/30 border border-pink-400/45 text-pink-200 font-semibold">FASHION ATELIER</button>
+          <button type="button" data-preset="vehicle_foundry" class="cam-preset-btn px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/45 text-amber-200 font-semibold">VEHICLE FOUNDRY</button>
+          <button type="button" data-preset="ai_tech_5x" class="cam-preset-btn px-2.5 py-1 rounded-lg bg-purple-500/20 hover:bg-purple-500/30 border border-purple-400/45 text-purple-200 font-semibold">AI TECH 5X</button>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-800/80 text-[11px] mono">
+          <div class="flex flex-wrap gap-1.5">
+            <button id="quickLedSpectrumBtn" type="button" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-200 font-bold">🌱 LED Spectrum</button>
+            <button id="quickHarvestCycleBtn" type="button" class="px-2.5 py-1 rounded-lg bg-lime-500/20 hover:bg-lime-500/30 border border-lime-400/50 text-lime-200 font-bold">🌾 Harvest Cycle</button>
+            <button id="quickPersonaliseBtn" type="button" class="px-2.5 py-1 rounded-lg bg-fuchsia-500/20 hover:bg-fuchsia-500/30 border border-fuchsia-400/50 text-fuchsia-200 font-bold">✨ AI Name</button>
+            <button id="quickRealignBtn" type="button" class="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 font-bold">🧭 Realign</button>
+            <button id="quickDoorBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200">🚪 Door</button>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <label for="buildingNodeSelect" class="text-slate-400">Building:</label>
+            <select id="buildingNodeSelect" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-cyan-200 text-[11px]"></select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Inspector (#inspector) + Live Telemetry & Alerts -->
+      <div class="glass-panel rounded-2xl p-3 grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="mono text-[11px] font-bold text-emerald-300 uppercase">Agri-Dome &amp; Vertical Farm Inspector</span>
+            <span id="selectedAgriAssetPill" class="mono text-[10.5px] px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-400/40 text-emerald-200">
+              AGRI-ROVER-01 • 090° E
+            </span>
+          </div>
+          <div id="inspector" class="mono text-[10.5px] text-slate-200 bg-slate-950/85 border border-slate-800 rounded-xl p-2.5 space-y-1"></div>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="mono text-[11px] font-bold text-cyan-300 uppercase">Live Telemetry &amp; Alerts</span>
+            <span id="voiceGenderTag" class="mono text-[10.5px] px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300">
+              VOICE: FEMALE
+            </span>
+          </div>
+          <div id="liveAlertsBox" class="mono text-[10.5px] text-slate-300 bg-slate-950/85 border border-slate-800 rounded-xl p-2.5 h-[106px] overflow-y-auto custom-scroll space-y-1"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT COLUMN: Founder Mobile OS Frame -->
+    <aside class="xl:col-span-5 w-full">
+      <div class="mobile-os-shell rounded-[32px] p-3 sm:p-4 space-y-3">
+        <!-- Mobile OS Top Status Bar -->
+        <div class="flex items-center justify-between px-2 pt-0.5 text-[11px] mono text-slate-300">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span class="font-extrabold text-emerald-300">FOUNDER OS • AGRI</span>
+            <span id="osClockText" class="text-slate-400">00:00:00 UTC</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button id="osVoiceToggleBtn" type="button" class="px-2 py-0.5 rounded-md bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[10px] text-cyan-200 font-semibold">
+              🔊 FEMALE
+            </button>
+            <span id="osWaterLoopPill" class="px-1.5 py-0.5 rounded-md bg-emerald-950/85 border border-emerald-400/45 text-[10px] text-emerald-200 font-bold">
+              98.4% H2O
+            </span>
+          </div>
+        </div>
+
+        <!-- Mobile OS Notification Banner -->
+        <div id="osNotificationBanner" class="px-3 py-2 rounded-2xl bg-emerald-500/10 border border-emerald-400/35 text-[11px] mono text-emerald-100 flex items-center justify-between gap-2">
+          <span id="osNotificationText" class="truncate">AGRI-VERTICAL-01 (4 Agri-Domes &amp; 4 Rovers) active in DEMO / PITCH mode.</span>
+          <span class="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-[9.5px] text-amber-200 font-bold shrink-0">DEMO</span>
+        </div>
+
+        <!-- Founder Mobile OS Tabs (AGRI & VERTICAL Default Active + Core V6 Tabs) -->
+        <nav id="founderOsTabs" class="grid grid-cols-4 gap-1 bg-slate-950/95 p-1 rounded-2xl border border-slate-800 text-[8.5px] mono font-bold">
+          <button type="button" data-tab="agri_vertical" class="os-tab-btn py-1.5 px-1 rounded-xl bg-emerald-400 text-slate-950 text-center col-span-2">AGRI &amp; VERTICAL</button>
+          <button type="button" data-tab="sa_languages" class="os-tab-btn py-1.5 px-1 rounded-xl text-cyan-200 hover:bg-slate-800 text-center">SA LANGS (12)</button>
+          <button type="button" data-tab="micro_quantum" class="os-tab-btn py-1.5 px-1 rounded-xl text-cyan-200 hover:bg-slate-800 text-center">MICRO &amp; QUANTUM</button>
+          <button type="button" data-tab="atelier_foundry" class="os-tab-btn py-1.5 px-1 rounded-xl text-pink-200 hover:bg-slate-800 text-center">ATELIER &amp; FOUNDRY</button>
+          <button type="button" data-tab="ai_names_billboards" class="os-tab-btn py-1.5 px-1 rounded-xl text-fuchsia-200 hover:bg-slate-800 text-center">AI NAMES &amp; BOARDS</button>
+          <button type="button" data-tab="islands" class="os-tab-btn py-1.5 px-1 rounded-xl text-amber-200 hover:bg-slate-800 text-center">ISLANDS (312)</button>
+          <button type="button" data-tab="grid_audit" class="os-tab-btn py-1.5 px-1 rounded-xl text-lime-200 hover:bg-slate-800 text-center">AUDIT (FNV-1A)</button>
+        </nav>
+
+        <!-- Mobile OS Screen Body -->
+        <div class="bg-slate-950/85 border border-slate-800/90 rounded-2xl p-3 min-h-[550px] max-h-[635px] overflow-y-auto custom-scroll space-y-3">
+
+          <!-- TAB 1 (DEFAULT ACTIVE): AGRI & VERTICAL -->
+          <div id="os-panel-agri_vertical" class="os-panel space-y-3">
+            <!-- Top KPI Tiles -->
+            <div class="grid grid-cols-3 gap-1.5 text-[10px] mono">
+              <div class="os-card rounded-xl p-2 border border-emerald-400/40">
+                <div class="text-slate-400 text-[9px]">DAILY YIELD</div>
+                <div id="agriDailyYieldDisplay" class="text-sm font-extrabold text-emerald-300 mt-0.5">4,820 kg/d</div>
+              </div>
+              <div class="os-card rounded-xl p-2 border border-cyan-400/40">
+                <div class="text-slate-400 text-[9px]">WATER LOOP</div>
+                <div id="agriWaterLoopDisplay" class="text-xs font-extrabold text-cyan-300 mt-1 truncate">98.4% RECYCLE</div>
+              </div>
+              <div class="os-card rounded-xl p-2 border border-amber-400/40">
+                <div class="text-slate-400 text-[9px]">DEMO QUOTE</div>
+                <div id="agriQuoteDisplay" class="text-xs font-extrabold text-amber-300 mt-1 truncate">R218k/mo (VAT)</div>
+              </div>
+            </div>
+
+            <!-- Synchronized 3D PiP Monitor (#pipCanvas) with togglePip() & cyclePipMode() -->
+            <div class="os-card rounded-2xl p-2.5 space-y-1.5 border border-emerald-400/35">
+              <div class="flex items-center justify-between gap-1 text-[9.5px] mono">
+                <span class="font-bold text-emerald-300">3D PIP TELEMETRY</span>
+                <div class="flex items-center gap-1">
+                  <button id="pipCycleModeBtn" type="button" class="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/45 text-emerald-200 font-bold">
+                    Mode: FOLLOW
+                  </button>
+                  <button id="pipToggleBtn" type="button" class="px-1.5 py-0.5 rounded bg-violet-500/20 border border-violet-400/45 text-violet-200 font-bold">
+                    PiP: ON
+                  </button>
+                </div>
+              </div>
+              <div id="pipFrameBox" class="relative w-full h-24 rounded-xl overflow-hidden border border-slate-800 bg-slate-950">
+                <div id="pipCanvas" class="w-full h-full"></div>
+                <div id="pipCaptionA" class="absolute bottom-1 left-1.5 px-2 py-0.5 rounded bg-slate-950/85 border border-slate-700 text-[9px] mono text-emerald-200">
+                  PIP: FOLLOW (AGRI-ROVER-01)
+                </div>
+              </div>
+            </div>
+
+            <!-- Agri-Dome & Vertical Hydroponics Command Controls -->
+            <div class="os-card rounded-2xl p-2.5 space-y-2 border border-emerald-400/40">
+              <div class="flex items-center justify-between text-[10.5px] mono">
+                <span class="font-bold text-emerald-300">AGRI-VERTICAL-01 COMMAND</span>
+                <button id="focusAgriCamBtn" type="button" class="px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/45 text-emerald-200 text-[9.5px] font-bold">
+                  CAM: AGRI_VERTICAL
+                </button>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5 text-[9.5px] mono">
+                <button id="cycleLedSpectrumBtn" type="button" class="py-1.5 px-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-200 font-bold">
+                  🌱 Cycle LED Spectrum
+                </button>
+                <button id="runHarvestCycleBtn" type="button" class="py-1.5 px-2 rounded-xl bg-lime-500/20 hover:bg-lime-500/30 border border-lime-400/50 text-lime-200 font-bold">
+                  🌾 Run Harvest Cycle
+                </button>
+                <button id="realignHeadingsAgriBtn" type="button" class="py-1.5 px-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 font-bold">
+                  🧭 Realign Headings
+                </button>
+                <button id="verifyChainInlineBtn" type="button" class="py-1.5 px-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/50 text-cyan-200 font-bold">
+                  🔐 Verify FNV-1a Chain
+                </button>
+              </div>
+              <div id="inlineChainStatus" class="text-[9.5px] mono text-lime-300 bg-slate-950/90 border border-slate-800 rounded-lg px-2 py-1">
+                FNV-1a Chain: Ready • DISABLED_NON_SETTLEMENT: true
+              </div>
+            </div>
+
+            <!-- 4 Autonomous Agri-Domes & Vertical Hydroponic Towers (AGRI-DOME-01..04) -->
+            <div class="os-card rounded-2xl p-2.5 space-y-1.5 border border-emerald-400/35">
+              <div class="flex items-center justify-between text-[10px] mono">
+                <span class="font-bold text-emerald-300">AGRI-DOMES &amp; VERTICAL TOWERS (01..04)</span>
+                <span id="harvestCycleBadge" class="text-lime-300 font-bold">CYCLES: 1</span>
+              </div>
+              <div id="osAgriDomesList" class="space-y-1 text-[9.5px] mono"></div>
+            </div>
+
+            <!-- 4 Autonomous Agri-Rover & Harvest Shuttles (AGRI-ROVER-01..04) -->
+            <div class="os-card rounded-2xl p-2.5 space-y-1.5 border border-cyan-400/35">
+              <div class="flex items-center justify-between text-[10px] mono">
+                <span class="font-bold text-cyan-300">AGRI-ROVER SHUTTLES (01..04)</span>
+                <span class="text-amber-300 font-bold">TANGENT YAW</span>
+              </div>
+              <div id="osAgriRoversList" class="space-y-1 text-[9.5px] mono"></div>
+            </div>
+          </div>
+
+          <!-- TAB 2: SA LANGS (12) -->
+          <div id="os-panel-sa_languages" class="os-panel hidden space-y-3">
+            <div class="os-card rounded-2xl p-2.5 space-y-2 border border-cyan-400/40">
+              <div class="flex items-center justify-between text-[11px] mono">
+                <span class="font-bold text-cyan-300">SA-LANG-GRID-01 (12 OFFICIAL + SASL)</span>
+                <button id="cycleSaLangTabBtn" type="button" class="px-2 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/45 text-cyan-200 text-[9.5px] font-bold">
+                  🌍 NEXT LANG
+                </button>
+              </div>
+              <div id="osSaLanguagesList" class="grid grid-cols-2 gap-1 text-[9.5px] mono"></div>
+            </div>
+          </div>
+
+          <!-- TAB 3: MICRO & QUANTUM -->
+          <div id="os-panel-micro_quantum" class="os-panel hidden space-y-3">
+            <div class="os-card rounded-2xl p-2.5 space-y-2 border border-cyan-400/40">
+              <div class="flex items-center justify-between text-[11px] mono">
+                <span class="font-bold text-cyan-300">MICRO-QUANTUM-01</span>
+                <button id="microQuantumCamBtn" type="button" class="px-2 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/45 text-cyan-200 text-[9.5px] font-bold">
+                  3D MICRO/QUANTUM
+                </button>
+              </div>
+              <div class="text-[9.5px] mono text-slate-300 bg-slate-950/90 border border-slate-800 rounded-lg px-2 py-1.5">
+                4 Micro-Pods, 2 Quantum Cryo-Labs &amp; 4 Quantum Shuttles active.
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 4: ATELIER & FOUNDRY -->
+          <div id="os-panel-atelier_foundry" class="os-panel hidden space-y-3">
+            <div class="os-card rounded-2xl p-2.5 space-y-2 border border-pink-400/40">
+              <div class="flex items-center justify-between text-[11px] mono">
+                <span class="font-bold text-pink-300">ATELIER-FOUNDRY-01</span>
+                <button id="atelierCamBtn" type="button" class="px-2 py-0.5 rounded bg-pink-500/20 border border-pink-400/45 text-pink-200 text-[9.5px] font-bold">
+                  3D ATELIER
+                </button>
+              </div>
+              <div class="text-[9.5px] mono text-slate-300 bg-slate-950/90 border border-slate-800 rounded-lg px-2 py-1.5">
+                Fashion Atelier Runway &amp; Bespoke Vehicle Foundry active.
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 5: AI NAMES & BOARDS -->
+          <div id="os-panel-ai_names_billboards" class="os-panel hidden space-y-3">
+            <div class="os-card rounded-2xl p-2.5 space-y-2 border border-fuchsia-400/40">
+              <div class="flex items-center justify-between text-[11px] mono">
+                <span class="font-bold text-fuchsia-300">NYC-STYLE AI NAMES &amp; 6 BILLBOARDS</span>
+                <button id="repersonaliseSelectedHomeBtn" type="button" class="px-2 py-0.5 rounded bg-fuchsia-500/20 border border-fuchsia-400/45 text-fuchsia-200 text-[9.5px] font-bold">
+                  ✨ AI Name
+                </button>
+              </div>
+              <div id="osBillboardsList" class="space-y-1 text-[9.5px] mono"></div>
+              <div id="osNycHomesList" class="space-y-1 max-h-48 overflow-y-auto custom-scroll text-[9.5px] mono pt-1"></div>
+            </div>
+          </div>
+
+          <!-- TAB 6: ISLANDS (312) -->
+          <div id="os-panel-islands" class="os-panel hidden space-y-3">
+            <div class="os-card rounded-2xl p-2.5 space-y-2 border border-amber-400/40">
+              <div class="flex items-center justify-between text-[11px] mono">
+                <span class="font-bold text-amber-300">312 ISLAND HOMES • CLASSY ROOFS &amp; GLASS</span>
+                <button id="islandsCamBtn" type="button" class="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/45 text-amber-200 text-[9.5px] font-bold">
+                  3D ISLANDS
+                </button>
+              </div>
+              <div id="osIslandHomesList" class="space-y-1 max-h-72 overflow-y-auto custom-scroll text-[10px] mono"></div>
+            </div>
+          </div>
+
+          <!-- TAB 7: AUDIT (FNV-1A) -->
+          <div id="os-panel-grid_audit" class="os-panel hidden space-y-3">
+            <div class="os-card rounded-2xl p-2.5 space-y-2 border border-lime-400/40">
+              <div class="flex items-center justify-between text-[11px] mono">
+                <span class="font-bold text-lime-300">GRID-ECON-01 • FNV-1A AUDIT CHAIN</span>
+                <button id="verifyChainBtn" type="button" class="px-2 py-0.5 rounded bg-lime-500/20 border border-lime-400/45 text-lime-200 text-[9.5px] font-bold">
+                  VERIFY CHAIN
+                </button>
+              </div>
+              <div id="chainVerifyReadout" class="text-[10px] mono text-emerald-300 bg-slate-950/90 border border-slate-800 rounded-lg px-2 py-1">
+                verifyFnvaChain(): READY
+              </div>
+              <div id="osAuditLogList" class="space-y-1 max-h-64 overflow-y-auto custom-scroll text-[9.5px] mono bg-slate-950/90 border border-slate-800 rounded-xl p-2"></div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Mobile OS Home Bar -->
+        <div class="flex items-center justify-center pt-0.5">
+          <button id="osHomeBtn" type="button" class="w-28 h-1.5 rounded-full bg-slate-700 hover:bg-emerald-400 transition-colors" title="Agri & Vertical Home"></button>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+    // =========================================================================
+    // 1. FNV-1A 32-BIT HASHING, WEB AUDIO, ZAR + 15% VAT DEMO PRICING
+    // =========================================================================
+    const VAT_RATE = 0.15;
+
+    function fnv1a32Hex(input, seed = 0x811c9dc5) {
+      let h = seed >>> 0;
+      const s = String(input);
+      for (let i = 0; i < s.length; i++) {
+        h ^= s.charCodeAt(i);
+        h = Math.imul(h, 0x01000193) >>> 0;
+      }
+      return ("00000000" + (h >>> 0).toString(16)).slice(-8);
+    }
+
+    function formatZarInclVat(exVatZar) {
+      const total = Number(exVatZar) * (1 + VAT_RATE);
+      return `R${Math.round(total).toLocaleString("en-ZA")} (incl. 15% VAT)`;
+    }
+
+    const audioSynth = {
+      ctx: null,
+      enabled: true,
+      ensure() {
+        if (!this.enabled) return null;
+        try {
+          if (!this.ctx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (Ctx) this.ctx = new Ctx();
+          }
+          if (this.ctx && this.ctx.state === "suspended") {
+            this.ctx.resume().catch(() => {});
+          }
+          return this.ctx;
+        } catch (e) {
+          return null;
+        }
+      },
+      tone(freq = 587.33, dur = 0.18) {
+        if (!this.enabled) return;
+        try {
+          const ctx = this.ensure();
+          if (!ctx) return;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, ctx.currentTime);
+          gain.gain.setValueAtTime(0.045, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.0008, ctx.currentTime + dur);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime);
+          osc.stop(ctx.currentTime + dur + 0.02);
+        } catch (e) {
+          // Audio optional
+        }
+      },
+      chime() {
+        if (!this.enabled) return;
+        this.tone(523.25, 0.16);
+        setTimeout(() => this.tone(659.25, 0.16), 75);
+        setTimeout(() => this.tone(783.99, 0.22), 150);
+      }
+    };
+
+    // =========================================================================
+    // 2. SOUTH AFRICAN 12-LANGUAGE MULTILINGUAL ENGINE (SA-LANG-GRID-01)
+    // =========================================================================
+    const SA_LANGUAGES_12 = [
+      { code: "en-ZA", name: "English", greeting: "Welcome to Jupiter Agri-Domes & Vertical Farms", sasl: "[AGRI-DOME] [VERTICAL-FARM] [DEMO-PITCH]" },
+      { code: "zu-ZA", name: "isiZulu", greeting: "Sawubona ezindlini zokulima ezimile eJupiter", sasl: "[ISIZULU-SIGN] [UKULIMA-JUPITER] [DEMO]" },
+      { code: "xh-ZA", name: "isiXhosa", greeting: "Molweni kwifama ethe nkqo yaseJupiter", sasl: "[ISIXHOSA-SIGN] [IFAMA-JUPITER] [DEMO]" },
+      { code: "af-ZA", name: "Afrikaans", greeting: "Welkom by Jupiter se landboukoepels en vertikale plaas", sasl: "[AFRIKAANS-SIGN] [PLAAS-JUPITER] [DEMO]" },
+      { code: "nso-ZA", name: "Sepedi", greeting: "Thobela go temo ya go ema thwii ya Jupiter", sasl: "[SEPEDI-SIGN] [TEMO-JUPITER] [DEMO]" },
+      { code: "st-ZA", name: "Sesotho", greeting: "Dumelang polasing e emeng ya Jupiter", sasl: "[SESOTHO-SIGN] [POLASI-JUPITER] [DEMO]" },
+      { code: "tn-ZA", name: "Setswana", greeting: "Dumelang mo temong ya maemo ya Jupiter", sasl: "[SETSWANA-SIGN] [TEMO-JUPITER] [DEMO]" },
+      { code: "ss-ZA", name: "siSwati", greeting: "Sawubona ekulimeni kwesimanjemanje eJupiter", sasl: "[SISWATI-SIGN] [KULIMA-JUPITER] [DEMO]" },
+      { code: "ve-ZA", name: "Tshivenda", greeting: "Ndaa vhulamini ha vhuimo ha Jupiter", sasl: "[TSHIVENDA-SIGN] [VHULAMI-JUPITER] [DEMO]" },
+      { code: "ts-ZA", name: "Xitsonga", greeting: "Avuxeni eka vurimi bya xiyimo xa le henhla bya Jupiter", sasl: "[XITSONGA-SIGN] [VURIMI-JUPITER] [DEMO]" },
+      { code: "nr-ZA", name: "isiNdebele", greeting: "Lotjhani ekulimeni okutjhaphulukileko kweJupiter", sasl: "[ISINDEBELE-SIGN] [KULIMA-JUPITER] [DEMO]" },
+      { code: "SASL-ZA", name: "SA Sign Language", greeting: "[AGRI-DOME-01..04] [HYDROPONICS] [ROVER-01..04]", sasl: "[SIGNER-ACTIVE] [AGRI-VERTICAL-01] [DEMO]" }
+    ];
+
+    function getLangDef(code) {
+      return SA_LANGUAGES_12.find((l) => l.code === code) || SA_LANGUAGES_12[0];
+    }
+
+    function speakLine(text, voiceMode = "FEMALE", langCode = "en-ZA") {
+      try {
+        if (!("speechSynthesis" in window)) return;
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(String(text));
+        u.lang = langCode === "SASL-ZA" ? "en-ZA" : langCode;
+        u.rate = 1.0;
+        u.pitch = voiceMode === "MALE" ? 0.85 : 1.15;
+        const voices = window.speechSynthesis.getVoices() || [];
+        const match = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith(u.lang.split("-")[0].toLowerCase()));
+        if (match) u.voice = match;
+        window.speechSynthesis.speak(u);
+      } catch (e) {
+        // Speech optional
+      }
+    }
+    window.speakLine = speakLine;
+
+    // =========================================================================
+    // 3. AGRI-DOME & VERTICAL HYDROPONIC FARM GRID (AGRI-VERTICAL-01) & V6 GEOMETRY
+    // =========================================================================
+    const AGRI_RING_CENTER = { x: 0, z: 22 };
+    const AGRI_DOME_RING_RADIUS = 13.5;
+    const AGRI_ROVER_LOOP_RX = 18.5;
+    const AGRI_ROVER_LOOP_RZ = 11.5;
+    const SKY_LOOP_RADIUS = 31.5;
+    const SKY_LOOP_HEIGHT = 14.5;
+    const FOUNDER_CMD_CENTER = { x: 0, z: 0 };
+    const TRAFFIC_GRID_CENTER = { x: 0, z: 0 };
+    const SCHOOLS_CAMPUS_CENTER = { x: 28, z: -28 };
+    const ATMOS_CLIMATE_CENTER = { x: 0, z: 0 };
+    const SOLAR_BESS_CENTER = { x: -46, z: -26 };
+    const RAIL_PORT_CENTER = { x: 46, z: 24 };
+    const HIGHWAYS_CENTER = { x: 0, z: -36 };
+    const FASHION_ATELIER_POS = { x: 18, z: -16 };
+    const VEHICLE_FOUNDRY_POS = { x: -18, z: 12 };
+    const MICRO_QUANTUM_CENTER = { x: 22, z: 18 };
+    const AGRI_BIO_DOME_POS = { x: 0, z: 38 };
+
+    const LED_SPECTRUM_MODES = [
+      { label: "PHOTOSYNTH-PAR", ringHex: "#34d399", yieldKgDay: 4820, waterPct: 98.4, speedRad: 0.42, quoteZarExVat: 190000 },
+      { label: "BERRY-FLOWER-IR", ringHex: "#f472b6", yieldKgDay: 5190, waterPct: 98.9, speedRad: 0.54, quoteZarExVat: 215000 },
+      { label: "NIGHT-RESTORE", ringHex: "#38bdf8", yieldKgDay: 4460, waterPct: 99.2, speedRad: 0.28, quoteZarExVat: 175000 }
+    ];
+
+    function yawToCompassBearing(yawRad) {
+      const deg = ((((yawRad * 180) / Math.PI) % 360) + 360) % 360;
+      const dirs = ["S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW", "N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE"];
+      const idx = Math.round(deg / 22.5) % 16;
+      return {
+        deg: Math.round(deg),
+        cardinal: dirs[idx],
+        label: `${String(Math.round(deg)).padStart(3, "0")}° ${dirs[idx]}`
+      };
+    }
+
+    function computeVelocityTangentYaw(dx, dz) {
+      if (Math.abs(dx) < 1e-6 && Math.abs(dz) < 1e-6) return 0;
+      return Math.atan2(dx, dz);
+    }
+
+    function createAgriDomes4(microJitterEnabled = true) {
+      const crops = [
+        { id: "AGRI-DOME-01", crop: "Aeroponic Greens Tower", tiers: 7, kgDay: 1240, quoteZarExVat: 190000, color: "#34d399" },
+        { id: "AGRI-DOME-02", crop: "Vertical Berry & Herb Spire", tiers: 6, kgDay: 1180, quoteZarExVat: 205000, color: "#4ade80" },
+        { id: "AGRI-DOME-03", crop: "Micro-Grain & Legume Dome", tiers: 8, kgDay: 1310, quoteZarExVat: 185000, color: "#2dd4bf" },
+        { id: "AGRI-DOME-04", crop: "Bio-Botanical Research Tower", tiers: 6, kgDay: 1090, quoteZarExVat: 210000, color: "#a3e635" }
+      ];
+      return crops.map((c, idx) => {
+        const ang = (idx / 4) * Math.PI * 2 + Math.PI * 0.25;
+        const x = Number((AGRI_RING_CENTER.x + Math.cos(ang) * AGRI_DOME_RING_RADIUS).toFixed(2));
+        const z = Number((AGRI_RING_CENTER.z + Math.sin(ang) * AGRI_DOME_RING_RADIUS).toFixed(2));
+        const yaw = Math.atan2(x - AGRI_RING_CENTER.x, z - AGRI_RING_CENTER.z) + (microJitterEnabled ? Math.sin(idx * 1.9 + 0.3) * 0.04 : 0);
+        return {
+          ...c,
+          x,
+          z,
+          yaw,
+          bearingLabel: yawToCompassBearing(yaw).label
+        };
+      });
+    }
+
+    function createAgriRovers4() {
+      return [
+        { id: "AGRI-ROVER-01", route: "Dome-01 ↔ Dome-02 Harvest Loop", phase: 0, payloadKg: 140, quoteZarExVat: 125000, color: "#34d399", bearingLabel: "090° E" },
+        { id: "AGRI-ROVER-02", route: "Dome-02 ↔ Dome-03 Nutrient Loop", phase: Math.PI * 0.5, payloadKg: 125, quoteZarExVat: 125000, color: "#22d3ee", bearingLabel: "180° S" },
+        { id: "AGRI-ROVER-03", route: "Dome-03 ↔ Dome-04 Bio-Loop", phase: Math.PI, payloadKg: 155, quoteZarExVat: 125000, color: "#a3e635", bearingLabel: "270° W" },
+        { id: "AGRI-ROVER-04", route: "Dome-04 ↔ Dome-01 Cold-Chain Loop", phase: Math.PI * 1.5, payloadKg: 135, quoteZarExVat: 125000, color: "#fbbf24", bearingLabel: "000° N" }
+      ];
+    }
+
+    const NYC_FIRST_NAMES = ["Vespera", "Kaelen", "Aurelia", "Marlowe", "Soren", "Camille", "Dorian", "Genevieve", "Julian", "Seraphina"];
+    const NYC_DISTRICTS = ["Tribeca", "SoHo", "Fifth", "Hudson", "Gramercy", "Madison"];
+    const ISLAND_DEFS = [
+      { id: "ISL-NORTH-01", name: "Aethelgard Lagoon", x: 0, z: -64, color: "#fbbf24" },
+      { id: "ISL-EAST-02", name: "Solaris Atoll", x: 64, z: 0, color: "#22d3ee" },
+      { id: "ISL-SOUTH-03", name: "Meridian Cove", x: 0, z: 64, color: "#34d399" },
+      { id: "ISL-WEST-04", name: "Sovereign Cay", x: -64, z: 0, color: "#f472b6" }
+    ];
+
+    function build312Homes(microJitterEnabled = true, salt = 0) {
+      const homes = [];
+      let seq = 1;
+      ISLAND_DEFS.forEach((isl, pIdx) => {
+        for (let k = 0; k < 78; k++) {
+          const ring = k % 5;
+          const ang = (k / 78) * Math.PI * 2 + ring * 0.37;
+          const rad = ((ring + 1) / 5.6) * 19.2;
+          const hx = Number((isl.x + Math.cos(ang) * rad).toFixed(2));
+          const hz = Number((isl.z + Math.sin(ang) * rad).toFixed(2));
+          const yaw = Math.atan2(hx - isl.x, hz - isl.z) + (microJitterEnabled ? Math.sin(seq * 2.37 + pIdx) * 0.085 : 0);
+          const b = yawToCompassBearing(yaw);
+          const pName = NYC_FIRST_NAMES[(seq * 7 + salt * 3) % NYC_FIRST_NAMES.length];
+          const dist = NYC_DISTRICTS[(seq * 5 + salt) % NYC_DISTRICTS.length];
+          homes.push({
+            id: `HOME-${String(seq).padStart(3, "0")}`,
+            seq,
+            nycAiName: `${pName} Residence · ${dist}-${String((seq % 99) + 1).padStart(2, "0")}`,
+            islandId: isl.id,
+            islandName: isl.name,
+            x: hx,
+            z: hz,
+            yaw,
+            bearingLabel: b.label,
+            width: Number((2.25 + (seq % 5) * 0.35).toFixed(2)),
+            depth: Number((2.05 + ((seq + 2) % 4) * 0.35).toFixed(2)),
+            height: Number((1.45 + (seq % 6) * 0.34).toFixed(2)),
+            accentHex: isl.color,
+            estValueZar: 18500000 + (seq % 14) * 2400000,
+            x5Qty: 5
+          });
+          seq += 1;
+        }
+      });
+      return homes;
+    }
+
+    function build47Nodes(microJitterEnabled = true) {
+      const defs = ["CORP", "CALL", "GOV", "FASH"];
+      const nodes = [];
+      for (let i = 1; i <= 47; i++) {
+        const id = `SC-JUPITER-${String(i).padStart(2, "0")}`;
+        const col = ((i - 1) % 8) - 3.5;
+        const row = Math.floor((i - 1) / 8) - 2.5;
+        const x = Math.round(col * 8.2 * 10) / 10;
+        const z = Math.round(row * 8.2 * 10) / 10;
+        const sectorCode = i <= 40 ? `${defs[Math.floor((i - 1) / 10)]}-${String(((i - 1) % 10) + 1).padStart(2, "0")}` : `OTHER-${String(i - 40).padStart(2, "0")}`;
+        const yaw = Math.atan2(x, z) + (microJitterEnabled ? Math.sin(i * 1.73) * 0.055 : 0);
+        const b = yawToCompassBearing(yaw);
+        nodes.push({
+          id,
+          sectorCode,
+          x,
+          z,
+          yaw,
+          bearingLabel: b.label,
+          floors: 6 + ((i * 3) % 12),
+          doorOpen: i % 2 === 1
+        });
+      }
+      return nodes;
+    }
+
+    function createBillboards6() {
+      return [
+        { id: "BB-FIFTH-01", zone: "Fifth Sky-Avenue North", title: "JUPITER FIFTH // AI CONCIERGE", subtitle: "Vespera Residence · Tribeca-01", x: 0, z: -26, yaw: 0, accent: "#fbbf24" },
+        { id: "BB-SOHO-02", zone: "SoHo Glass Promenade East", title: "SOHO AI ATELIER & GLASS", subtitle: "Kaelen Residence · SoHo-04", x: 26, z: 0, yaw: -Math.PI / 2, accent: "#22d3ee" },
+        { id: "BB-TRIBECA-03", zone: "Tribeca South Boulevard", title: "TRIBECA CLASSY ROOFS", subtitle: "Aurelia Residence · Fifth-09", x: 0, z: 26, yaw: Math.PI, accent: "#34d399" },
+        { id: "BB-HUDSON-04", zone: "Hudson West Waterfront", title: "HUDSON-JUPITER MOBILITY", subtitle: "Marlowe Residence · Hudson-12", x: -26, z: 0, yaw: Math.PI / 2, accent: "#f472b6" },
+        { id: "BB-GRAMERCY-05", zone: "North Sky-Deck Plaza", title: "AETHELGARD NYC-AI LOUNGE", subtitle: "Soren Residence · Gramercy-07", x: 14, z: -56, yaw: 0.25, accent: "#a78bfa" },
+        { id: "BB-MADISON-06", zone: "Solaris Atoll Overlook", title: "MADISON AI SKY-RESIDENCES", subtitle: "Julian Residence · Madison-14", x: 56, z: -14, yaw: -Math.PI / 2, accent: "#38bdf8" }
+      ];
+    }
+
+    const PIP_MODES = ["FOLLOW", "ORBIT", "OVERVIEW"];
+
+    // =========================================================================
+    // 4. STATE & FNV-1A CHAINED AUDIT ('recordAudit' & 'verifyFnvaChain()')
+    // =========================================================================
+    const state = {
+      schema: "quebec.world.v6.jupiter_autonomous_agri_dome_and_vertical_farm_grid",
+      version: "v6.0.0-demo1",
+      entityId: "K2026244798",
+      jurisdiction: "South Africa",
+      mode: "DEMO / PITCH",
+      policy: "DISABLED_NON_SETTLEMENT",
+      settlementRemoved: true,
+      activeTab: "agri_vertical",
+      cameraPreset: "agri_vertical",
+      activeLangCode: "en-ZA",
+      ledModeIdx: 0,
+      harvestCycles: 1,
+      pipEnabled: true,
+      pipModeIdx: 0,
+      showMeasureGuides: true,
+      paused3d: false,
+      voiceGender: "FEMALE",
+      microJitterEnabled: true,
+      nameSalt: 0,
+      selectedHomeId: "HOME-001",
+      selectedBillboardId: "BB-FIFTH-01",
+      selectedNodeId: "SC-JUPITER-01",
+      selectedAgriAssetId: "AGRI-ROVER-01",
+      agriDomes: createAgriDomes4(true),
+      agriRovers: createAgriRovers4(),
+      islandHomes: build312Homes(true, 0),
+      nodes: build47Nodes(true),
+      billboards: createBillboards6(),
+      alerts: [],
+      auditChain: []
+    };
+
+    function recordAudit(action, detail) {
+      const prevHash = state.auditChain.length > 0
+        ? state.auditChain[state.auditChain.length - 1].hash
+        : fnv1a32Hex("GENESIS|K2026244798|v6.0.0-demo1|DISABLED_NON_SETTLEMENT");
+      const ts = new Date().toISOString().slice(11, 19);
+      const raw = `${ts}|${action}|${detail}|${prevHash}`;
+      const hash = fnv1a32Hex(raw);
+      state.auditChain.push({
+        seq: state.auditChain.length + 1,
+        ts,
+        action,
+        detail,
+        prevHash,
+        hash
+      });
+      if (state.auditChain.length > 60) state.auditChain.shift();
+      return hash;
+    }
+
+    function verifyFnvaChain() {
+      if (state.auditChain.length === 0) return { valid: true, count: 0 };
+      let expectedPrev = fnv1a32Hex("GENESIS|K2026244798|v6.0.0-demo1|DISABLED_NON_SETTLEMENT");
+      for (let i = 0; i < state.auditChain.length; i++) {
+        const item = state.auditChain[i];
+        if (item.prevHash !== expectedPrev) {
+          return { valid: false, count: state.auditChain.length, brokenSeq: item.seq };
+        }
+        const recomputed = fnv1a32Hex(`${item.ts}|${item.action}|${item.detail}|${item.prevHash}`);
+        if (recomputed !== item.hash) {
+          return { valid: false, count: state.auditChain.length, brokenSeq: item.seq };
+        }
+        expectedPrev = item.hash;
+      }
+      return { valid: true, count: state.auditChain.length, headHash: expectedPrev };
+    }
+    window.verifyFnvaChain = verifyFnvaChain;
+
+    function pushAlert(tag, msg) {
+      const ts = new Date().toISOString().slice(11, 19);
+      state.alerts.unshift({ ts, tag, msg });
+      if (state.alerts.length > 25) state.alerts.pop();
+      const el = document.getElementById("osNotificationText");
+      if (el) el.textContent = `[${tag}] ${msg}`;
+    }
+
+    recordAudit("INIT_AGRI_VERTICAL", "Initialized AGRI-VERTICAL-01 (4 Agri-Domes & 4 Rovers).");
+    pushAlert("AGRI & VERTICAL", "Autonomous agri-domes, vertical hydroponic towers & rovers active in DEMO / PITCH mode.");
+
+    // =========================================================================
+    // 5. THREE.JS SCENE (#scene-canvas) & PIP (#pipCanvas)
+    // =========================================================================
+    const mainHost = document.getElementById("scene-canvas");
+    const pipHost = document.getElementById("pipCanvas");
+
+    const ctx3d = {
+      scene: null,
+      camera: null,
+      renderer: null,
+      controls: null,
+      pipScene: null,
+      pipCamera: null,
+      pipRenderer: null,
+      raycaster: new THREE.Raycaster(),
+      ndc: new THREE.Vector2(),
+      roverMeshes: [],
+      hydroRings: [],
+      domeBeacons: [],
+      buildingDoors: [],
+      measureGuides: [],
+      orbit: {
+        tx: AGRI_RING_CENTER.x,
+        tz: AGRI_RING_CENTER.z,
+        radius: 34,
+        pitch: 0.54,
+        yaw: 0.44
+      },
+      dragging: false,
+      lastX: 0,
+      lastY: 0,
+      keys: {},
+      elapsed: 0,
+      frames: 0,
+      lastFpsAt: performance.now(),
+      fps: 60
+    };
+
+    function evalRoverPos(phase) {
+      const x = AGRI_RING_CENTER.x + Math.cos(phase) * AGRI_ROVER_LOOP_RX;
+      const z = AGRI_RING_CENTER.z + Math.sin(phase) * AGRI_ROVER_LOOP_RZ;
+      return { x, y: 0.35, z };
+    }
+
+    function buildScene(targetScene, isMain) {
+      targetScene.background = new THREE.Color("#020617");
+      targetScene.fog = new THREE.FogExp2("#020617", 0.0024);
+
+      targetScene.add(new THREE.HemisphereLight("#d1fae5", "#0f172a", 1.15));
+      const sun = new THREE.DirectionalLight("#fef3c7", 1.35);
+      sun.position.set(55, 85, 45);
+      targetScene.add(sun);
+
+      const lagoon = new THREE.Mesh(
+        new THREE.PlaneGeometry(420, 420),
+        new THREE.MeshStandardMaterial({ color: "#061b36", emissive: "#072a4a", emissiveIntensity: 0.35, roughness: 0.22, metalness: 0.75 })
+      );
+      lagoon.rotation.x = -Math.PI / 2;
+      lagoon.position.y = -0.15;
+      targetScene.add(lagoon);
+
+      const cityDeck = new THREE.Mesh(
+        new THREE.CylinderGeometry(36, 38, 0.5, 48),
+        new THREE.MeshStandardMaterial({ color: "#0b1326", roughness: 0.7, metalness: 0.45 })
+      );
+      cityDeck.position.y = -0.1;
+      targetScene.add(cityDeck);
+
+      // Agri-Vertical Eco Deck
+      const ecoDeck = new THREE.Mesh(
+        new THREE.CylinderGeometry(20.5, 21.5, 0.42, 40),
+        new THREE.MeshStandardMaterial({ color: "#07241b", emissive: "#059669", emissiveIntensity: 0.2, metalness: 0.65 })
+      );
+      ecoDeck.position.set(AGRI_RING_CENTER.x, 0.12, AGRI_RING_CENTER.z);
+      targetScene.add(ecoDeck);
+
+      // 4 Autonomous Agri-Domes & Vertical Hydroponic Towers (AGRI-DOME-01..04)
+      state.agriDomes.forEach((d) => {
+        const dg = new THREE.Group();
+        dg.position.set(d.x, 0.32, d.z);
+        dg.rotation.y = d.yaw;
+
+        const tower = new THREE.Mesh(
+          new THREE.CylinderGeometry(1.55, 1.85, 3.6, 20),
+          new THREE.MeshStandardMaterial({ color: "#0f291e", emissive: d.color, emissiveIntensity: 0.32, metalness: 0.72 })
+        );
+        tower.position.y = 1.8;
+        tower.userData = { agriAssetId: d.id };
+        dg.add(tower);
+
+        const canopy = new THREE.Mesh(
+          new THREE.SphereGeometry(2.35, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.55),
+          new THREE.MeshStandardMaterial({ color: "#34d399", emissive: d.color, emissiveIntensity: 0.25, transparent: true, opacity: 0.44 })
+        );
+        canopy.position.y = 2.4;
+        canopy.userData = { agriAssetId: d.id };
+        dg.add(canopy);
+
+        const hRing = new THREE.Mesh(
+          new THREE.TorusGeometry(2.55, 0.09, 10, 32),
+          new THREE.MeshBasicMaterial({ color: "#34d399" })
+        );
+        hRing.rotation.x = Math.PI / 2;
+        hRing.position.y = 2.9;
+        hRing.userData = { agriAssetId: d.id };
+        dg.add(hRing);
+
+        const beacon = new THREE.Mesh(
+          new THREE.SphereGeometry(0.28, 12, 12),
+          new THREE.MeshBasicMaterial({ color: "#fef08a" })
+        );
+        beacon.position.y = 5.05;
+        beacon.userData = { agriAssetId: d.id };
+        dg.add(beacon);
+
+        targetScene.add(dg);
+        if (isMain) {
+          ctx3d.hydroRings.push(hRing);
+          ctx3d.domeBeacons.push(beacon);
+        }
+      });
+
+      // 4 Autonomous Agri-Rover & Harvest Shuttles (AGRI-ROVER-01..04)
+      state.agriRovers.forEach((rv) => {
+        const rg = new THREE.Group();
+
+        const chassis = new THREE.Mesh(
+          new THREE.BoxGeometry(1.05, 0.44, 1.85),
+          new THREE.MeshStandardMaterial({ color: "#f8fafc", emissive: rv.color, emissiveIntensity: 0.5, metalness: 0.8 })
+        );
+        chassis.position.y = 0.25;
+        chassis.userData = { agriAssetId: rv.id };
+        rg.add(chassis);
+
+        const bin = new THREE.Mesh(
+          new THREE.BoxGeometry(0.84, 0.34, 1.05),
+          new THREE.MeshBasicMaterial({ color: rv.color })
+        );
+        bin.position.set(0, 0.62, -0.15);
+        bin.userData = { agriAssetId: rv.id };
+        rg.add(bin);
+
+        targetScene.add(rg);
+        if (isMain) ctx3d.roverMeshes.push({ group: rg, rover: rv });
+      });
+
+      // 4 Artificial Islands + 312 Classy-Roofed & Glass-Windowed Homes
+      const roofCapMat = new THREE.MeshStandardMaterial({ color: "#33291e", roughness: 0.32, metalness: 0.75 });
+      const roofTrimMat = new THREE.MeshBasicMaterial({ color: "#eab308" });
+      const glassMat = new THREE.MeshStandardMaterial({ color: "#38bdf8", emissive: "#0284c7", emissiveIntensity: 0.32, transparent: true, opacity: 0.76 });
+
+      ISLAND_DEFS.forEach((isl) => {
+        const islDisc = new THREE.Mesh(
+          new THREE.CylinderGeometry(21.5, 23.0, 0.85, 48),
+          new THREE.MeshStandardMaterial({ color: "#0b1a2e", emissive: isl.color, emissiveIntensity: 0.14, roughness: 0.5, metalness: 0.55 })
+        );
+        islDisc.position.set(isl.x, 0.25, isl.z);
+        targetScene.add(islDisc);
+      });
+
+      state.islandHomes.forEach((h) => {
+        const hg = new THREE.Group();
+        hg.position.set(h.x, 0.68, h.z);
+        hg.rotation.y = h.yaw;
+
+        const body = new THREE.Mesh(
+          new THREE.BoxGeometry(h.width, h.height, h.depth),
+          new THREE.MeshStandardMaterial({ color: "#1e293b", emissive: h.accentHex, emissiveIntensity: 0.2, metalness: 0.6 })
+        );
+        body.position.y = h.height * 0.5;
+        body.userData = { homeId: h.id };
+        hg.add(body);
+
+        const fg = new THREE.Mesh(new THREE.BoxGeometry(h.width * 0.88, h.height * 0.7, 0.12), glassMat);
+        fg.position.set(0, h.height * 0.5, h.depth * 0.5 + 0.04);
+        fg.userData = { homeId: h.id };
+        hg.add(fg);
+
+        const rCap = new THREE.Mesh(new THREE.BoxGeometry(h.width * 1.06, 0.22, h.depth * 1.06), roofCapMat);
+        rCap.position.y = h.height + 0.16;
+        rCap.userData = { homeId: h.id };
+        hg.add(rCap);
+
+        const rTrim = new THREE.Mesh(new THREE.BoxGeometry(h.width * 1.1, 0.08, h.depth * 1.1), roofTrimMat);
+        rTrim.position.y = h.height + 0.29;
+        rTrim.userData = { homeId: h.id };
+        hg.add(rTrim);
+
+        targetScene.add(hg);
+      });
+
+      // 47 Classy-Roofed Buildings
+      state.nodes.forEach((n) => {
+        const bg = new THREE.Group();
+        bg.position.set(n.x, 0.15, n.z);
+        bg.rotation.y = n.yaw;
+        const bh = 3.0 + (n.floors % 9) * 0.65;
+
+        const body = new THREE.Mesh(
+          new THREE.BoxGeometry(4.2, bh, 4.2),
+          new THREE.MeshStandardMaterial({ color: "#1e293b", roughness: 0.45, metalness: 0.62 })
+        );
+        body.position.y = bh * 0.5;
+        body.userData = { nodeId: n.id };
+        bg.add(body);
+
+        const rCap = new THREE.Mesh(new THREE.BoxGeometry(4.5, 0.34, 4.5), roofCapMat);
+        rCap.position.y = bh + 0.17;
+        bg.add(rCap);
+
+        const door = new THREE.Mesh(
+          new THREE.BoxGeometry(1.05, 1.7, 0.2),
+          new THREE.MeshBasicMaterial({ color: n.doorOpen ? "#34d399" : "#f59e0b" })
+        );
+        door.position.set(0, 0.88, 2.18);
+        door.userData = { nodeId: n.id };
+        bg.add(door);
+
+        const caliper = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.06, 0.1), new THREE.MeshBasicMaterial({ color: "#fef08a" }));
+        caliper.position.set(0, 1.82, 2.22);
+        caliper.visible = state.showMeasureGuides;
+        bg.add(caliper);
+
+        targetScene.add(bg);
+        if (isMain) {
+          ctx3d.measureGuides.push(caliper);
+          ctx3d.buildingDoors.push({ nodeId: n.id, mesh: door });
+        }
+      });
+
+      // Sky-Loop Beam & 6 AI Billboards
+      const railBeam = new THREE.Mesh(
+        new THREE.TorusGeometry(SKY_LOOP_RADIUS, 0.2, 10, 96),
+        new THREE.MeshStandardMaterial({ color: "#38bdf8", emissive: "#0284c7", emissiveIntensity: 0.3 })
+      );
+      railBeam.rotation.x = Math.PI / 2;
+      railBeam.position.y = SKY_LOOP_HEIGHT;
+      targetScene.add(railBeam);
+
+      state.billboards.forEach((bb) => {
+        const bbg = new THREE.Group();
+        bbg.position.set(bb.x, 0.2, bb.z);
+        bbg.rotation.y = bb.yaw;
+        const frame = new THREE.Mesh(
+          new THREE.BoxGeometry(8.2, 2.6, 0.3),
+          new THREE.MeshStandardMaterial({ color: "#0f172a", emissive: bb.accent, emissiveIntensity: 0.35, metalness: 0.8 })
+        );
+        frame.position.y = 6.2;
+        frame.userData = { billboardId: bb.id };
+        bbg.add(frame);
+        targetScene.add(bbg);
+      });
+    }
+
+    function initThree() {
+      try {
+        const w1 = Math.max(240, mainHost.clientWidth || 720);
+        const h1 = Math.max(240, mainHost.clientHeight || 480);
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(50, w1 / h1, 0.2, 540);
+        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+        renderer.setSize(w1, h1);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        mainHost.innerHTML = "";
+        mainHost.appendChild(renderer.domElement);
+
+        ctx3d.scene = scene;
+        ctx3d.camera = camera;
+        ctx3d.renderer = renderer;
+
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.06;
+        controls.target.set(ctx3d.orbit.tx, 2.5, ctx3d.orbit.tz);
+        ctx3d.controls = controls;
+
+        buildScene(scene, true);
+
+        const pScene = new THREE.Scene();
+        const pw = Math.max(160, pipHost.clientWidth || 280);
+        const ph = Math.max(88, pipHost.clientHeight || 96);
+        const pCam = new THREE.PerspectiveCamera(48, pw / ph, 0.2, 520);
+        const pRen = new THREE.WebGLRenderer({ antialias: true });
+        pRen.setSize(pw, ph);
+        pRen.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+        pipHost.innerHTML = "";
+        pipHost.appendChild(pRen.domElement);
+
+        ctx3d.pipScene = pScene;
+        ctx3d.pipCamera = pCam;
+        ctx3d.pipRenderer = pRen;
+        buildScene(pScene, false);
+
+        camPreset("agri_vertical");
+
+        window.addEventListener("resize", () => {
+          if (!ctx3d.renderer || !ctx3d.camera) return;
+          const nw = Math.max(240, mainHost.clientWidth || 720);
+          const nh = Math.max(240, mainHost.clientHeight || 480);
+          ctx3d.camera.aspect = nw / nh;
+          ctx3d.camera.updateProjectionMatrix();
+          ctx3d.renderer.setSize(nw, nh);
+          if (ctx3d.pipRenderer && ctx3d.pipCamera && pipHost) {
+            const npw = Math.max(160, pipHost.clientWidth || 280);
+            const nph = Math.max(88, pipHost.clientHeight || 96);
+            ctx3d.pipCamera.aspect = npw / nph;
+            ctx3d.pipCamera.updateProjectionMatrix();
+            ctx3d.pipRenderer.setSize(npw, nph);
+          }
+        });
+
+        const dom = renderer.domElement;
+        dom.addEventListener("pointerdown", (e) => {
+          ctx3d.dragging = true;
+          ctx3d.lastX = e.clientX;
+          ctx3d.lastY = e.clientY;
+          dom.dataset.px = String(e.clientX);
+          dom.dataset.py = String(e.clientY);
+        });
+
+        window.addEventListener("pointermove", (e) => {
+          if (!ctx3d.dragging) return;
+          ctx3d.lastX = e.clientX;
+          ctx3d.lastY = e.clientY;
+        });
+
+        window.addEventListener("pointerup", (e) => {
+          if (!ctx3d.dragging) return;
+          ctx3d.dragging = false;
+          const dist = Math.hypot(
+            e.clientX - Number(dom.dataset.px || e.clientX),
+            e.clientY - Number(dom.dataset.py || e.clientY)
+          );
+          if (dist < 6) runRaycast(e);
+        });
+
+        window.addEventListener("keydown", (e) => { ctx3d.keys[e.key.toLowerCase()] = true; });
+        window.addEventListener("keyup", (e) => { ctx3d.keys[e.key.toLowerCase()] = false; });
+      } catch (err) {
+        pushAlert("3D WARN", "WebGL fallback active; Agri-Dome & Vertical Farm online.");
+      }
+    }
+
+    function runRaycast(e) {
+      if (!ctx3d.renderer || !ctx3d.camera || !ctx3d.scene) return;
+      const rect = ctx3d.renderer.domElement.getBoundingClientRect();
+      ctx3d.ndc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      ctx3d.ndc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      ctx3d.raycaster.setFromCamera(ctx3d.ndc, ctx3d.camera);
+
+      const hits = ctx3d.raycaster.intersectObjects(ctx3d.scene.children, true);
+      for (let i = 0; i < hits.length; i++) {
+        const ud = hits[i].object.userData || {};
+        if (ud.agriAssetId) {
+          state.selectedAgriAssetId = ud.agriAssetId;
+          const d = state.agriDomes.find((item) => item.id === ud.agriAssetId);
+          const rv = state.agriRovers.find((item) => item.id === ud.agriAssetId);
+
+          if (d) {
+            document.getElementById("raycastStatusReadout").textContent =
+              `${d.id} (${d.crop}) • ${d.tiers} Tiers • ${d.kgDay} kg/day • Bearing ${d.bearingLabel} • Demo Quote ${formatZarInclVat(d.quoteZarExVat)}/mo`;
+          } else if (rv) {
+            document.getElementById("raycastStatusReadout").textContent =
+              `${rv.id} (${rv.route}) • Payload ${rv.payloadKg} kg • Bearing ${rv.bearingLabel} • Demo Quote ${formatZarInclVat(rv.quoteZarExVat)}/mo`;
+          }
+          recordAudit("RAYCAST_AGRI_VERTICAL", `Selected ${ud.agriAssetId}.`);
+          audioSynth.tone(783.99, 0.14);
+          renderAll();
+          return;
+        }
+        if (ud.homeId) {
+          const h = state.islandHomes.find((item) => item.id === ud.homeId);
+          if (h) {
+            state.selectedHomeId = h.id;
+            document.getElementById("raycastStatusReadout").textContent =
+              `${h.nycAiName} (${h.id}) • Bearing ${h.bearingLabel}`;
+            audioSynth.tone(659.25, 0.14);
+            renderAll();
+            return;
+          }
+        }
+        if (ud.billboardId) {
+          const bb = state.billboards.find((b) => b.id === ud.billboardId);
+          if (bb) {
+            state.selectedBillboardId = bb.id;
+            document.getElementById("raycastStatusReadout").textContent =
+              `${bb.id} (${bb.zone}) • "${bb.title}" • ${bb.subtitle}`;
+            audioSynth.tone(587.33, 0.14);
+            renderAll();
+            return;
+          }
+        }
+        if (ud.nodeId) {
+          const n = state.nodes.find((item) => item.id === ud.nodeId);
+          if (n) {
+            state.selectedNodeId = n.id;
+            document.getElementById("raycastStatusReadout").textContent =
+              `${n.sectorCode} (${n.id}) • Bearing ${n.bearingLabel}`;
+            audioSynth.tone(523.25, 0.14);
+            renderAll();
+            return;
+          }
+        }
+      }
+    }
+
+    // Exposed camPreset on window including 'agri_vertical' and all V6 presets
+    function camPreset(preset) {
+      state.cameraPreset = preset;
+      const orb = ctx3d.orbit;
+      const home = state.islandHomes.find((h) => h.id === state.selectedHomeId) || state.islandHomes[0];
+      const node = state.nodes.find((n) => n.id === state.selectedNodeId) || state.nodes[0];
+      const bb = state.billboards.find((b) => b.id === state.selectedBillboardId) || state.billboards[0];
+
+      if (preset === "agri_vertical") { orb.tx = AGRI_RING_CENTER.x; orb.tz = AGRI_RING_CENTER.z; orb.radius = 34; orb.pitch = 0.54; orb.yaw = 0.44; }
+      else if (preset === "agri_bio") { orb.tx = AGRI_BIO_DOME_POS.x; orb.tz = AGRI_BIO_DOME_POS.z; orb.radius = 28; orb.pitch = 0.48; orb.yaw = 0.42; }
+      else if (preset === "sa_languages") { orb.tx = 0; orb.tz = 0; orb.radius = 44; orb.pitch = 0.54; orb.yaw = 0.42; }
+      else if (preset === "micro_quantum") { orb.tx = MICRO_QUANTUM_CENTER.x; orb.tz = MICRO_QUANTUM_CENTER.z; orb.radius = 28; orb.pitch = 0.52; orb.yaw = 0.44; }
+      else if (preset === "atelier_foundry") { orb.tx = 0; orb.tz = -2; orb.radius = 42; orb.pitch = 0.54; orb.yaw = 0.42; }
+      else if (preset === "fashion_atelier") { orb.tx = FASHION_ATELIER_POS.x; orb.tz = FASHION_ATELIER_POS.z; orb.radius = 22; orb.pitch = 0.46; orb.yaw = 0.38; }
+      else if (preset === "vehicle_foundry") { orb.tx = VEHICLE_FOUNDRY_POS.x; orb.tz = VEHICLE_FOUNDRY_POS.z; orb.radius = 26; orb.pitch = 0.48; orb.yaw = 0.44; }
+      else if (preset === "vtol_corridor") { orb.tx = 0; orb.tz = 0; orb.radius = 46; orb.pitch = 0.56; orb.yaw = 0.42; }
+      else if (preset === "mesh_drones") { orb.tx = 0; orb.tz = 0; orb.radius = 36; orb.pitch = 0.52; orb.yaw = 0.38; }
+      else if (preset === "harbor_subsea") { orb.tx = 0; orb.tz = -44; orb.radius = 36; orb.pitch = 0.5; orb.yaw = 0.36; }
+      else if (preset === "sky_monorail") { orb.tx = 0; orb.tz = -SKY_LOOP_RADIUS; orb.radius = 34; orb.pitch = 0.5; orb.yaw = 0.36; }
+      else if (preset === "nyc_billboards") { orb.tx = bb.x; orb.tz = bb.z; orb.radius = 28; orb.pitch = 0.5; orb.yaw = 0.36; }
+      else if (preset === "island_homes") { orb.tx = home.x; orb.tz = home.z; orb.radius = 24; orb.pitch = 0.52; orb.yaw = 0.38; }
+      else if (preset === "heading_audit") { orb.tx = 0; orb.tz = -64; orb.radius = 34; orb.pitch = 0.56; orb.yaw = 0.44; }
+      else if (preset === "founder_cmd") { orb.tx = FOUNDER_CMD_CENTER.x; orb.tz = FOUNDER_CMD_CENTER.z; orb.radius = 56; orb.pitch = 0.56; orb.yaw = 0.44; }
+      else if (preset === "traffic_grid") { orb.tx = TRAFFIC_GRID_CENTER.x; orb.tz = TRAFFIC_GRID_CENTER.z; orb.radius = 44; orb.pitch = 0.52; orb.yaw = 0.42; }
+      else if (preset === "schools_ecology") { orb.tx = SCHOOLS_CAMPUS_CENTER.x; orb.tz = SCHOOLS_CAMPUS_CENTER.z; orb.radius = 36; orb.pitch = 0.52; orb.yaw = 0.42; }
+      else if (preset === "atmos_climate") { orb.tx = ATMOS_CLIMATE_CENTER.x; orb.tz = ATMOS_CLIMATE_CENTER.z; orb.radius = 46; orb.pitch = 0.52; orb.yaw = 0.42; }
+      else if (preset === "solar_bess") { orb.tx = SOLAR_BESS_CENTER.x; orb.tz = SOLAR_BESS_CENTER.z; orb.radius = 34; orb.pitch = 0.46; orb.yaw = 0.42; }
+      else if (preset === "rail_port") { orb.tx = RAIL_PORT_CENTER.x; orb.tz = RAIL_PORT_CENTER.z; orb.radius = 36; orb.pitch = 0.46; orb.yaw = 0.42; }
+      else if (preset === "highways") { orb.tx = HIGHWAYS_CENTER.x; orb.tz = HIGHWAYS_CENTER.z; orb.radius = 34; orb.pitch = 0.45; orb.yaw = 0.42; }
+      else if (preset === "ai_tech_5x") { orb.tx = 18; orb.tz = 22; orb.radius = 24; orb.pitch = 0.45; orb.yaw = 0.42; }
+      else { orb.tx = node.x; orb.tz = node.z; orb.radius = 28; orb.pitch = 0.5; orb.yaw = 0.42; }
+
+      if (ctx3d.controls && ctx3d.camera) {
+        const cx = orb.tx + orb.radius * Math.sin(orb.pitch) * Math.sin(orb.yaw);
+        const cy = Math.max(2.2, orb.radius * Math.cos(orb.pitch));
+        const cz = orb.tz + orb.radius * Math.sin(orb.pitch) * Math.cos(orb.yaw);
+        ctx3d.camera.position.set(cx, cy, cz);
+        ctx3d.controls.target.set(orb.tx, 2.5, orb.tz);
+        ctx3d.controls.update();
+      }
+
+      document.querySelectorAll(".cam-preset-btn").forEach((b) => {
+        const active = b.getAttribute("data-preset") === preset;
+        b.className = active
+          ? "cam-preset-btn px-2.5 py-1 rounded-lg bg-emerald-500/25 border border-emerald-400 text-emerald-200 font-bold"
+          : "cam-preset-btn px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200";
+      });
+      const badge = document.getElementById("hudCamPresetBadge");
+      if (badge) badge.textContent = `CAM: ${preset.toUpperCase()}`;
+    }
+    window.camPreset = camPreset;
+
+    function realignAllHeadings() {
+      state.agriDomes = createAgriDomes4(state.microJitterEnabled);
+      state.islandHomes = build312Homes(state.microJitterEnabled, state.nameSalt);
+      state.nodes = build47Nodes(state.microJitterEnabled);
+      recordAudit("REALIGN_HEADINGS", "Realigned agri-domes, 312 island homes & 47 buildings.");
+      audioSynth.chime();
+      pushAlert("HEADINGS", "Realigned agri-domes, 312 island homes & 47 buildings.");
+      renderAll();
+    }
+    window.realignAllHeadings = realignAllHeadings;
+
+    function togglePip() {
+      state.pipEnabled = !state.pipEnabled;
+      renderAll();
+    }
+    window.togglePip = togglePip;
+
+    function cyclePipMode() {
+      state.pipModeIdx = (state.pipModeIdx + 1) % PIP_MODES.length;
+      renderAll();
+    }
+    window.cyclePipMode = cyclePipMode;
+
+    // =========================================================================
+    // 6. AGRI-DOME & VERTICAL FARM COMMANDS
+    // =========================================================================
+    function cycleLedSpectrum() {
+      state.ledModeIdx = (state.ledModeIdx + 1) % LED_SPECTRUM_MODES.length;
+      const lm = LED_SPECTRUM_MODES[state.ledModeIdx];
+      ctx3d.hydroRings.forEach((ring) => {
+        if (ring && ring.material) ring.material.color.set(lm.ringHex);
+      });
+      const h = recordAudit("AGRI_LED_SPECTRUM", `LED spectrum -> ${lm.label} (${lm.yieldKgDay} kg/day).`);
+      audioSynth.tone(659.25, 0.16);
+      speakLine(`Hydroponic LED spectrum set to ${lm.label}.`, state.voiceGender, state.activeLangCode);
+      pushAlert("LED SPECTRUM", `${lm.label} • ${lm.yieldKgDay} kg/day • Hash 0x${h}.`);
+      renderAll();
+    }
+
+    function runHarvestCycle() {
+      state.harvestCycles += 1;
+      const lm = LED_SPECTRUM_MODES[state.ledModeIdx % LED_SPECTRUM_MODES.length];
+      state.agriDomes.forEach((d) => {
+        d.kgDay += 35;
+      });
+      const h = recordAudit("AGRI_HARVEST_CYCLE", `Harvest cycle #${state.harvestCycles} (${lm.label}).`);
+      audioSynth.chime();
+      speakLine(`Autonomous vertical harvest cycle ${state.harvestCycles} completed.`, state.voiceGender, state.activeLangCode);
+      pushAlert("HARVEST CYCLE", `Cycle #${state.harvestCycles} • Hash 0x${h}.`);
+      renderAll();
+    }
+
+    // =========================================================================
+    // 7. UI RENDERING
+    // =========================================================================
+    function switchTab(tabId) {
+      state.activeTab = tabId;
+      document.querySelectorAll(".os-tab-btn").forEach((b) => {
+        const bTab = b.getAttribute("data-tab");
+        const active = bTab === tabId;
+        const span2 = b.classList.contains("col-span-2") ? " col-span-2" : "";
+        b.className = (active
+          ? "os-tab-btn py-1.5 px-1 rounded-xl bg-emerald-400 text-slate-950 text-center"
+          : "os-tab-btn py-1.5 px-1 rounded-xl text-slate-300 hover:bg-slate-800 text-center") + span2;
+      });
+      document.querySelectorAll(".os-panel").forEach((p) => {
+        p.classList.toggle("hidden", p.id !== `os-panel-${tabId}`);
+      });
+      renderAll();
+    }
+
+    function renderAll() {
+      const pipMode = PIP_MODES[state.pipModeIdx % PIP_MODES.length];
+      const lm = LED_SPECTRUM_MODES[state.ledModeIdx % LED_SPECTRUM_MODES.length];
+      const lang = getLangDef(state.activeLangCode);
+
+      const selDome = state.agriDomes.find((d) => d.id === state.selectedAgriAssetId);
+      const selRover = state.agriRovers.find((r) => r.id === state.selectedAgriAssetId);
+      const activeAsset = selDome || selRover || state.agriRovers[0];
+
+      const totalYield = state.agriDomes.reduce((acc, d) => acc + d.kgDay, 0);
+      const yieldEl = document.getElementById("agriDailyYieldDisplay");
+      if (yieldEl) yieldEl.textContent = `${totalYield.toLocaleString("en-ZA")} kg/d`;
+
+      const waterEl = document.getElementById("agriWaterLoopDisplay");
+      if (waterEl) waterEl.textContent = `${lm.waterPct}% RECYCLE`;
+
+      const waterPill = document.getElementById("osWaterLoopPill");
+      if (waterPill) waterPill.textContent = `${lm.waterPct}% H2O`;
+
+      const quoteEl = document.getElementById("agriQuoteDisplay");
+      if (quoteEl) {
+        const k = Math.round((activeAsset.quoteZarExVat * 1.15) / 1000);
+        quoteEl.textContent = `R${k}k/mo (VAT)`;
+      }
+
+      const cycBadge = document.getElementById("harvestCycleBadge");
+      if (cycBadge) cycBadge.textContent = `CYCLES: ${state.harvestCycles}`;
+
+      const topLangBtn = document.getElementById("topLangCycleBtn");
+      if (topLangBtn) topLangBtn.textContent = `SA-LANG: ${lang.code}`;
+
+      const saslEl = document.getElementById("saslGlossText");
+      if (saslEl) saslEl.textContent = `${lang.sasl} • [${lm.label}]`;
+
+      const sfxBtn = document.getElementById("toggleAudioSfxBtn");
+      if (sfxBtn) sfxBtn.textContent = audioSynth.enabled ? "🎵 SFX: ON" : "🔇 SFX: OFF";
+
+      const pipBtn = document.getElementById("pipToggleBtn");
+      if (pipBtn) pipBtn.textContent = state.pipEnabled ? "PiP: ON" : "PiP: OFF";
+
+      const pipModeBtn = document.getElementById("pipCycleModeBtn");
+      if (pipModeBtn) pipModeBtn.textContent = `Mode: ${pipMode}`;
+
+      const pipFrame = document.getElementById("pipFrameBox");
+      if (pipFrame) pipFrame.classList.toggle("hidden", !state.pipEnabled);
+
+      const pipCap = document.getElementById("pipCaptionA");
+      if (pipCap) pipCap.textContent = `PIP: ${pipMode} (${activeAsset.id})`;
+
+      const vTag = document.getElementById("voiceGenderTag");
+      if (vTag) vTag.textContent = `VOICE: ${state.voiceGender}`;
+      const vBtn = document.getElementById("osVoiceToggleBtn");
+      if (vBtn) vBtn.textContent = `🔊 ${state.voiceGender}`;
+
+      const selPill = document.getElementById("selectedAgriAssetPill");
+      if (selPill) {
+        selPill.textContent = `${activeAsset.id} • ${activeAsset.bearingLabel}`;
+      }
+
+      const insp = document.getElementById("inspector");
+      if (insp) {
+        insp.innerHTML = `
+          <div class="flex items-center justify-between font-bold text-emerald-300">
+            <span>AGRI-VERTICAL-01 (${lm.label} • ${totalYield.toLocaleString("en-ZA")} kg/d)</span>
+            <span class="text-cyan-300">${lm.waterPct}% H2O</span>
+          </div>
+          <div class="text-slate-300">Selected: <b class="text-emerald-200">${activeAsset.id}</b> (${activeAsset.bearingLabel}) • <b class="text-amber-200">${formatZarInclVat(activeAsset.quoteZarExVat)}/mo</b></div>
+          <div class="text-[10px] text-lime-200">4 Domes • 4 Rovers • Cycles: <b>#${state.harvestCycles}</b> • <b>DISABLED_NON_SETTLEMENT: true</b></div>
+        `;
+      }
+
+      const alertsEl = document.getElementById("liveAlertsBox");
+      if (alertsEl) {
+        alertsEl.innerHTML = state.alerts.slice(0, 5).map((a) => `
+          <div class="flex items-start gap-1.5">
+            <span class="text-slate-500 shrink-0">${a.ts}</span>
+            <span class="text-emerald-300 font-bold shrink-0">[${a.tag}]</span>
+            <span class="text-slate-200 truncate">${a.msg}</span>
+          </div>
+        `).join("");
+      }
+
+      // 4 Agri-Domes & Vertical Towers List
+      const domesList = document.getElementById("osAgriDomesList");
+      if (domesList) {
+        domesList.innerHTML = state.agriDomes.map((d) => `
+          <div data-agid="${d.id}" class="ag-row cursor-pointer flex items-center justify-between px-2 py-1 rounded-lg border ${d.id === state.selectedAgriAssetId ? "border-emerald-400 bg-emerald-500/15 text-white" : "border-slate-800 bg-slate-950/90 text-slate-300"}">
+            <span class="truncate"><b style="color:${d.color}">${d.id}</b> ${d.crop} (${d.tiers}T)</span>
+            <span class="text-emerald-300 font-bold shrink-0">${d.kgDay} kg/d</span>
+          </div>
+        `).join("");
+      }
+
+      // 4 Agri-Rover Shuttles List
+      const roversList = document.getElementById("osAgriRoversList");
+      if (roversList) {
+        roversList.innerHTML = state.agriRovers.map((r) => `
+          <div data-agid="${r.id}" class="ag-row cursor-pointer flex items-center justify-between px-2 py-1 rounded-lg border ${r.id === state.selectedAgriAssetId ? "border-cyan-400 bg-cyan-500/15 text-white" : "border-slate-800 bg-slate-950/90 text-slate-300"}">
+            <span class="truncate"><b style="color:${r.color}">${r.id}</b> ${r.route}</span>
+            <span class="text-cyan-300 font-bold shrink-0">${r.bearingLabel}</span>
+          </div>
+        `).join("");
+      }
+
+      document.querySelectorAll(".ag-row").forEach((row) => {
+        row.addEventListener("click", () => {
+          state.selectedAgriAssetId = row.getAttribute("data-agid");
+          camPreset("agri_vertical");
+          renderAll();
+        });
+      });
+
+      const saList = document.getElementById("osSaLanguagesList");
+      if (saList) {
+        saList.innerHTML = SA_LANGUAGES_12.map((l) => `
+          <button type="button" data-lcode="${l.code}" class="lang-pick text-left px-2 py-1 rounded-lg border truncate cursor-pointer ${l.code === state.activeLangCode ? "border-cyan-400 bg-cyan-500/20 text-white font-bold" : "border-slate-800 bg-slate-950/90 text-slate-300"}">
+            <b>${l.code}</b> ${l.name}
+          </button>
+        `).join("");
+        saList.querySelectorAll(".lang-pick").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.activeLangCode = btn.getAttribute("data-lcode");
+            const chosen = getLangDef(state.activeLangCode);
+            speakLine(chosen.greeting, state.voiceGender, chosen.code);
+            pushAlert(chosen.code, chosen.greeting);
+            renderAll();
+          });
+        });
+      }
+
+      const bbEl = document.getElementById("osBillboardsList");
+      if (bbEl) {
+        bbEl.innerHTML = state.billboards.map((b) => `
+          <div class="flex justify-between bg-slate-950/90 border border-slate-800 rounded-lg px-2 py-1">
+            <span class="truncate"><b style="color:${b.accent}">${b.id}</b> ${b.title}</span>
+            <span class="text-cyan-300 font-bold shrink-0">${b.zone.split(" ")[0]}</span>
+          </div>
+        `).join("");
+      }
+
+      const nycListEl = document.getElementById("osNycHomesList");
+      if (nycListEl) {
+        nycListEl.innerHTML = state.islandHomes.slice(0, 14).map((h) => `
+          <div class="flex justify-between bg-slate-950/90 border border-slate-800 rounded-lg px-2 py-1">
+            <span class="truncate"><b style="color:${h.accentHex}">${h.nycAiName}</b> (${h.id})</span>
+            <span class="text-cyan-300 font-bold shrink-0">${h.bearingLabel}</span>
+          </div>
+        `).join("");
+      }
+
+      const hList = document.getElementById("osIslandHomesList");
+      if (hList) {
+        hList.innerHTML = state.islandHomes.slice(0, 18).map((h) => `
+          <div class="flex justify-between bg-slate-950/90 border border-slate-800 rounded-lg px-2 py-1">
+            <span class="truncate"><b style="color:${h.accentHex}">${h.id}</b> ${h.nycAiName}</span>
+            <span class="text-emerald-300 font-bold shrink-0">${formatZarInclVat(h.estValueZar)}</span>
+          </div>
+        `).join("");
+      }
+
+      const auditEl = document.getElementById("osAuditLogList");
+      if (auditEl) {
+        auditEl.innerHTML = state.auditChain.slice().reverse().slice(0, 12).map((a) => `
+          <div class="border-b border-slate-900 pb-1 last:border-b-0">
+            <div class="flex justify-between text-lime-300 font-bold"><span>#${a.seq} ${a.action}</span><span>0x${a.hash}</span></div>
+            <div class="text-slate-300 truncate">${a.detail}</div>
+          </div>
+        `).join("");
+      }
+    }
+
+    // =========================================================================
+    // 8. EVENT BINDINGS & ANIMATION LOOP
+    // =========================================================================
+    function bindEvents() {
+      const bdd = document.getElementById("buildingNodeSelect");
+      bdd.innerHTML = state.nodes.map((n) => `<option value="${n.id}">${n.sectorCode} • ${n.id}</option>`).join("");
+      bdd.value = state.selectedNodeId;
+      bdd.addEventListener("change", (e) => {
+        state.selectedNodeId = e.target.value;
+        const found = state.nodes.find((item) => item.id === state.selectedNodeId);
+        if (found) {
+          ctx3d.orbit.tx = found.x;
+          ctx3d.orbit.tz = found.z;
+          ctx3d.orbit.radius = 18;
+        }
+        renderAll();
+      });
+
+      document.querySelectorAll(".cam-preset-btn").forEach((b) => {
+        b.addEventListener("click", () => camPreset(b.getAttribute("data-preset")));
+      });
+
+      document.getElementById("toggleMeasureGuidesBtn").addEventListener("click", (e) => {
+        state.showMeasureGuides = !state.showMeasureGuides;
+        ctx3d.measureGuides.forEach((m) => { m.visible = state.showMeasureGuides; });
+        e.target.textContent = state.showMeasureGuides ? "📏 Calipers: ON" : "📏 Calipers: OFF";
+      });
+
+      document.getElementById("toggleAudioSfxBtn").addEventListener("click", () => {
+        audioSynth.enabled = !audioSynth.enabled;
+        if (audioSynth.enabled) audioSynth.tone(659.25, 0.14);
+        renderAll();
+      });
+
+      document.getElementById("pause3dBtn").addEventListener("click", (e) => {
+        state.paused3d = !state.paused3d;
+        e.target.textContent = state.paused3d ? "Resume 3D" : "Pause 3D";
+      });
+      document.getElementById("reset3dBtn").addEventListener("click", () => camPreset("agri_vertical"));
+
+      // Agri-Dome & Vertical Farm Triggers
+      document.getElementById("cycleLedSpectrumBtn").addEventListener("click", cycleLedSpectrum);
+      document.getElementById("quickLedSpectrumBtn").addEventListener("click", cycleLedSpectrum);
+      document.getElementById("runHarvestCycleBtn").addEventListener("click", runHarvestCycle);
+      document.getElementById("quickHarvestCycleBtn").addEventListener("click", runHarvestCycle);
+      document.getElementById("focusAgriCamBtn").addEventListener("click", () => camPreset("agri_vertical"));
+
+      const runChainVerify = () => {
+        const res = verifyFnvaChain();
+        const text = res.valid
+          ? `verifyFnvaChain(): VALID (${res.count} entries • head 0x${res.headHash})`
+          : `verifyFnvaChain(): BROKEN at #${res.brokenSeq}`;
+        const el = document.getElementById("chainVerifyReadout");
+        if (el) el.textContent = text;
+        const inlineEl = document.getElementById("inlineChainStatus");
+        if (inlineEl) inlineEl.textContent = text;
+        audioSynth.tone(res.valid ? 783.99 : 330, 0.18);
+      };
+      document.getElementById("verifyChainBtn").addEventListener("click", runChainVerify);
+      document.getElementById("verifyChainInlineBtn").addEventListener("click", runChainVerify);
+
+      const cycleLangHandler = () => {
+        const idx = SA_LANGUAGES_12.findIndex((l) => l.code === state.activeLangCode);
+        const next = SA_LANGUAGES_12[(idx + 1) % SA_LANGUAGES_12.length];
+        state.activeLangCode = next.code;
+        speakLine(next.greeting, state.voiceGender, next.code);
+        pushAlert(next.code, next.greeting);
+        renderAll();
+      };
+      document.getElementById("topLangCycleBtn").addEventListener("click", cycleLangHandler);
+      const tabLangBtn = document.getElementById("cycleSaLangTabBtn");
+      if (tabLangBtn) tabLangBtn.addEventListener("click", cycleLangHandler);
+
+      // NYC-AI & Heading Triggers
+      document.getElementById("quickPersonaliseBtn").addEventListener("click", () => {
+        state.nameSalt += 1;
+        state.islandHomes = build312Homes(state.microJitterEnabled, state.nameSalt);
+        recordAudit("NYC_AI_SALT", `Regenerated NYC-AI names (salt #${state.nameSalt}).`);
+        audioSynth.chime();
+        pushAlert("NYC-AI NAMES", `Updated 312 homes (salt #${state.nameSalt}).`);
+        renderAll();
+      });
+
+      const repBtn = document.getElementById("repersonaliseSelectedHomeBtn");
+      if (repBtn) {
+        repBtn.addEventListener("click", () => {
+          state.nameSalt += 1;
+          state.islandHomes = build312Homes(state.microJitterEnabled, state.nameSalt);
+          audioSynth.chime();
+          renderAll();
+        });
+      }
+
+      document.getElementById("quickRealignBtn").addEventListener("click", realignAllHeadings);
+      const agriRealignBtn = document.getElementById("realignHeadingsAgriBtn");
+      if (agriRealignBtn) agriRealignBtn.addEventListener("click", realignAllHeadings);
+
+      document.getElementById("quickDoorBtn").addEventListener("click", () => {
+        const n = state.nodes.find((item) => item.id === state.selectedNodeId);
+        if (!n) return;
+        n.doorOpen = !n.doorOpen;
+        ctx3d.buildingDoors.forEach((d) => {
+          if (d.nodeId === n.id && d.mesh && d.mesh.material) {
+            d.mesh.material.color.set(n.doorOpen ? "#34d399" : "#f59e0b");
+          }
+        });
+        audioSynth.tone(n.doorOpen ? 659.25 : 440, 0.14);
+        renderAll();
+      });
+
+      const mqCam = document.getElementById("microQuantumCamBtn");
+      if (mqCam) mqCam.addEventListener("click", () => camPreset("micro_quantum"));
+      const aCam = document.getElementById("atelierCamBtn");
+      if (aCam) aCam.addEventListener("click", () => camPreset("atelier_foundry"));
+      document.getElementById("islandsCamBtn").addEventListener("click", () => camPreset("island_homes"));
+      document.getElementById("pipToggleBtn").addEventListener("click", togglePip);
+      document.getElementById("pipCycleModeBtn").addEventListener("click", cyclePipMode);
+
+      document.querySelectorAll(".os-tab-btn").forEach((b) => {
+        b.addEventListener("click", () => switchTab(b.getAttribute("data-tab")));
+      });
+      document.getElementById("osHomeBtn").addEventListener("click", () => switchTab("agri_vertical"));
+
+      document.getElementById("osVoiceToggleBtn").addEventListener("click", () => {
+        state.voiceGender = state.voiceGender === "FEMALE" ? "MALE" : "FEMALE";
+        const lang = getLangDef(state.activeLangCode);
+        speakLine(lang.greeting, state.voiceGender, lang.code);
+        renderAll();
+      });
+    }
+
+    function animateLoop(now) {
+      requestAnimationFrame(animateLoop);
+      const tNow = now || performance.now();
+      const dt = Math.min(0.05, Math.max(0.001, (tNow - (ctx3d.lastTick || tNow)) / 1000));
+      ctx3d.lastTick = tNow;
+
+      ctx3d.frames += 1;
+      if (tNow - ctx3d.lastFpsAt >= 750) {
+        ctx3d.fps = Math.max(24, Math.min(120, Math.round((ctx3d.frames * 1000) / (tNow - ctx3d.lastFpsAt))));
+        ctx3d.frames = 0;
+        ctx3d.lastFpsAt = tNow;
+        const fpsEl = document.getElementById("topFpsPill");
+        if (fpsEl) fpsEl.textContent = `${ctx3d.fps} FPS`;
+      }
+
+      const clk = document.getElementById("osClockText");
+      if (clk) clk.textContent = `${new Date().toISOString().slice(11, 19)} UTC`;
+
+      if (state.paused3d || !ctx3d.renderer || !ctx3d.scene || !ctx3d.camera) return;
+      ctx3d.elapsed += dt;
+      const t = ctx3d.elapsed;
+
+      const pan = 32 * dt;
+      if (ctx3d.keys["w"] || ctx3d.keys["arrowup"]) ctx3d.orbit.tz -= pan;
+      if (ctx3d.keys["s"] || ctx3d.keys["arrowdown"]) ctx3d.orbit.tz += pan;
+      if (ctx3d.keys["a"] || ctx3d.keys["arrowleft"]) ctx3d.orbit.tx -= pan;
+      if (ctx3d.keys["d"] || ctx3d.keys["arrowright"]) ctx3d.orbit.tx += pan;
+
+      // Animate Hydroponic Light Rings & Rotating Nutrient Beacons
+      ctx3d.hydroRings.forEach((ring, idx) => {
+        if (ring) ring.rotation.z = t * (idx % 2 === 0 ? 0.85 : -0.85);
+      });
+      ctx3d.domeBeacons.forEach((bc, idx) => {
+        if (bc) bc.position.y = 5.05 + Math.sin(t * 2.8 + idx) * 0.22;
+      });
+
+      // Animate 4 Autonomous Agri-Rover Shuttles with velocity-tangent yaw & suspension tilt
+      const lm = LED_SPECTRUM_MODES[state.ledModeIdx % LED_SPECTRUM_MODES.length];
+      ctx3d.roverMeshes.forEach((item, idx) => {
+        const rv = item.rover;
+        if (!rv || !item.group) return;
+        const p0 = rv.phase + t * lm.speedRad;
+        const p1 = p0 + 0.04;
+        const pt0 = evalRoverPos(p0);
+        const pt1 = evalRoverPos(p1);
+        const tangentYaw = computeVelocityTangentYaw(pt1.x - pt0.x, pt1.z - pt0.z);
+        item.group.position.set(pt0.x, pt0.y + Math.abs(Math.sin(t * 4 + idx)) * 0.06, pt0.z);
+        item.group.rotation.order = "YXZ";
+        item.group.rotation.y = tangentYaw;
+        item.group.rotation.x = Math.sin(t * 3.5 + idx) * 0.05;
+        item.group.rotation.z = Math.cos(t * 3.2 + idx) * 0.06;
+        rv.bearingLabel = yawToCompassBearing(tangentYaw).label;
+      });
+
+      if (ctx3d.controls) {
+        ctx3d.controls.update();
+      }
+      ctx3d.renderer.render(ctx3d.scene, ctx3d.camera);
+
+      if (state.pipEnabled && ctx3d.pipRenderer && ctx3d.pipScene && ctx3d.pipCamera) {
+        const pMode = PIP_MODES[state.pipModeIdx % PIP_MODES.length];
+        if (pMode === "OVERVIEW") {
+          ctx3d.pipCamera.position.set(96, 98, 96);
+          ctx3d.pipCamera.lookAt(0, 0, 0);
+        } else if (pMode === "ORBIT") {
+          const ang = t * 0.55;
+          ctx3d.pipCamera.position.set(
+            AGRI_RING_CENTER.x + Math.cos(ang) * 26,
+            15,
+            AGRI_RING_CENTER.z + Math.sin(ang) * 26
+          );
+          ctx3d.pipCamera.lookAt(AGRI_RING_CENTER.x, 2, AGRI_RING_CENTER.z);
+        } else {
+          const r0 = ctx3d.roverMeshes[0];
+          const rx = r0 ? r0.group.position.x : AGRI_RING_CENTER.x;
+          const ry = r0 ? r0.group.position.y : 0.35;
+          const rz = r0 ? r0.group.position.z : AGRI_RING_CENTER.z;
+          ctx3d.pipCamera.position.set(rx + 7.5, ry + 4.5, rz + 7.5);
+          ctx3d.pipCamera.lookAt(rx, ry + 0.5, rz);
+        }
+        ctx3d.pipRenderer.render(ctx3d.pipScene, ctx3d.pipCamera);
+      }
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      bindEvents();
+      initThree();
+      renderAll();
+      requestAnimationFrame(animateLoop);
+    });
+  </script>
+</body>
+</html>
