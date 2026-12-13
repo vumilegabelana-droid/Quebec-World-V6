@@ -5113,4 +5113,7 @@ git commit -m "chore(v6.0.0-demo1): add scene import and pre-pack verification s
 node scripts/check-scenes.mjs
 node scripts/verify-repo.mjs
 
+git add docs/TIA_CASE_1-44436_DOSSIER.md
+git commit -m "docs(v6.0.0-demo1): add TIA Case Ref 1-44436 readiness and governance dossier"
+
 
