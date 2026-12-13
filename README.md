@@ -2678,3 +2678,558 @@
   </script>
 </body>
 </html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#07111d">
+  <title>QUEBEC WORLD V6 | Research Telemetry &amp; Manufacturing Receipt Prototype</title>
+  <style>
+    :root {
+      --bg: #07111d;
+      --panel: #0d1d2c;
+      --panel2: #11263a;
+      --line: #23425a;
+      --gold: #e9bd69;
+      --cyan: #5bd5e8;
+      --green: #62c69a;
+      --red: #f06e6e;
+      --text: #edf5fa;
+      --muted: #9db1c1;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(ellipse at 80% -10%, #17324a 0%, transparent 48%), var(--bg);
+      color: var(--text);
+      font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .topbar {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(7, 17, 29, 0.94);
+      border-bottom: 1px solid var(--line);
+      backdrop-filter: blur(10px);
+    }
+    .topinner {
+      max-width: 1240px; margin: auto; padding: 12px 18px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .mark {
+      width: 36px; height: 36px; border-radius: 10px; border: 1px solid #b98e4b;
+      display: grid; place-items: center; color: var(--gold); font-weight: 900;
+      background: linear-gradient(145deg, #1c3347, #091521);
+    }
+    .brand b { display: block; font-size: 13px; letter-spacing: 0.08em; }
+    .brand small { display: block; font-size: 10px; color: var(--muted); letter-spacing: 0.14em; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 5px 11px; border-radius: 999px; border: 1px solid var(--line);
+      background: #0a1726; font-size: 11px; color: var(--muted);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--gold); }
+    .dot.online { background: var(--green); box-shadow: 0 0 8px rgba(98, 198, 154, 0.65); }
+
+    .wrap { max-width: 1240px; margin: auto; padding: 20px 18px 48px; }
+    .grid { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 16px; }
+    .panel {
+      background: linear-gradient(160deg, #102338, #0b1927);
+      border: 1px solid var(--line); border-radius: var(--radius); padding: 18px;
+    }
+    .panel h2 {
+      margin: 0 0 12px; font-size: 12px; letter-spacing: 0.16em;
+      text-transform: uppercase; color: var(--gold);
+    }
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field.full { grid-column: 1 / -1; }
+    label { font-size: 11px; color: var(--muted); letter-spacing: 0.04em; display: flex; justify-content: space-between; }
+    label b { color: var(--cyan); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    select, input[type="text"], input[type="number"] {
+      width: 100%; padding: 9px 11px; border-radius: 10px;
+      border: 1px solid var(--line); background: #081421; color: var(--text);
+      font-size: 13px;
+    }
+    input[type="range"] { width: 100%; accent-color: var(--gold); }
+
+    .metrics {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
+      margin: 14px 0;
+    }
+    .metric {
+      background: #081421; border: 1px solid var(--line); border-radius: 10px; padding: 10px;
+    }
+    .metric small { display: block; font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+    .metric strong { display: block; font-size: 16px; color: var(--cyan); margin-top: 2px; font-family: ui-monospace, monospace; }
+    .metric strong.warn { color: var(--gold); }
+    .metric strong.danger { color: var(--red); }
+
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+    .btn {
+      padding: 10px 15px; border-radius: 10px; border: 1px solid var(--line);
+      background: var(--panel2); color: var(--text); font-weight: 700; font-size: 12px;
+      cursor: pointer;
+    }
+    .btn.primary {
+      background: linear-gradient(135deg, #e9bd69, #bd8c43);
+      color: #0c1620; border-color: var(--gold);
+    }
+    .btn:hover { filter: brightness(1.08); }
+
+    /* Printable / Auditable Manufacturing Receipt Card */
+    .receipt-sheet {
+      background: #08131f; border: 1px dashed #476c8a; border-radius: 12px; padding: 16px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px;
+    }
+    .receipt-head {
+      display: flex; justify-content: space-between; align-items: flex-start;
+      border-bottom: 1px solid var(--line); padding-bottom: 10px; margin-bottom: 10px;
+    }
+    .receipt-head h3 { margin: 0; font-size: 14px; color: var(--gold); }
+    .badge {
+      padding: 3px 8px; border-radius: 6px; font-size: 10px; font-weight: 700;
+      background: rgba(98, 198, 154, 0.14); color: var(--green); border: 1px solid rgba(98, 198, 154, 0.4);
+    }
+    .r-row {
+      display: flex; justify-content: space-between; gap: 12px;
+      padding: 5px 0; border-bottom: 1px solid rgba(35, 66, 90, 0.45);
+    }
+    .r-row span { color: var(--muted); }
+    .r-row b { text-align: right; color: var(--text); }
+    .hash-box {
+      margin-top: 10px; padding: 8px 10px; border-radius: 8px;
+      background: #050d16; border: 1px solid var(--line); font-size: 11px; color: var(--cyan);
+      word-break: break-all;
+    }
+
+    .ledger { margin-top: 16px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); }
+    th { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; }
+    td code { color: var(--gold); }
+
+    .guardrail {
+      margin-top: 16px; border-left: 4px solid var(--gold);
+      background: rgba(16, 35, 56, 0.85); border-radius: 8px;
+      padding: 11px 14px; font-size: 12px; color: #d5e3ef;
+    }
+    @media (max-width: 900px) {
+      .grid { grid-template-columns: 1fr; }
+      .form-grid { grid-template-columns: 1fr; }
+      .metrics { grid-template-columns: 1fr; }
+    }
+    @media print {
+      body { background: #fff; color: #000; }
+      .topbar, .no-print { display: none !important; }
+      .panel, .receipt-sheet { border: 1px solid #000; background: #fff; color: #000; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topinner">
+      <div class="brand">
+        <div class="mark">Q</div>
+        <div>
+          <b>QUEBEC WORLD V6 • RESEARCH TELEMETRY &amp; MFGR RECEIPTS</b>
+          <small>V6 FORBES / QUEBEC FORGE TWIN • ENTITY K2026244798 • v6.0.0-demo1</small>
+        </div>
+      </div>
+      <div class="pill">
+        <span class="dot" id="gwDot"></span>
+        <span id="gwStatus">Offline-Safe Local Ledger (127.0.0.1:8787 Standby)</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="grid">
+      <!-- LEFT: LIVE R&D TELEMETRY BENCH -->
+      <section class="panel no-print">
+        <h2>1. R&amp;D Telemetry &amp; Prototype Bench Inputs</h2>
+        <div class="form-grid">
+          <div class="field">
+            <label for="trackSelect">R&amp;D Track (QW-V6-RD11..19)</label>
+            <select id="trackSelect">
+              <option value="QW-V6-RD11">QW-V6-RD11 — Everything-to-Grid Nodes</option>
+              <option value="QW-V6-RD12">QW-V6-RD12 — Direct Lithium &amp; Sodium Batteries</option>
+              <option value="QW-V6-RD13" selected>QW-V6-RD13 — Structural Battery Composites</option>
+              <option value="QW-V6-RD14">QW-V6-RD14 — Passive Radiative Cooling</option>
+              <option value="QW-V6-RD15">QW-V6-RD15 — Humanoid &amp; Embodied AI</option>
+              <option value="QW-V6-RD16">QW-V6-RD16 — Autonomous Freight &amp; Mobility</option>
+              <option value="QW-V6-RD17">QW-V6-RD17 — Orbital Compute &amp; Telemetry</option>
+              <option value="QW-V6-RD18">QW-V6-RD18 — Precision Bio-Cargo &amp; Fermentation</option>
+              <option value="QW-V6-RD19">QW-V6-RD19 — Quantum Simulation &amp; Agentic Eng</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="assetSelect">Prototype / Rig ID</label>
+            <select id="assetSelect">
+              <option value="VEH-CAR-01" data-mass="1240">VEH-CAR-01 — IronV6-Apex Roadster (1,240 kg)</option>
+              <option value="VEH-HVY-06" data-mass="4850">VEH-HVY-06 — Titan Autonomous Hauler (4,850 kg)</option>
+              <option value="VEH-SEA-05" data-mass="2770">VEH-SEA-05 — OceanSort AI-01 / Skimmer (2,770 kg)</option>
+              <option value="VEH-AIR-04" data-mass="1680">VEH-AIR-04 — Falcon STOL Telemetry Craft (1,680 kg)</option>
+              <option value="QW-V6-R1" data-mass="9400">QW-V6-R1 — Rocket Testbed Airframe R1 (9,400 kg)</option>
+              <option value="QW-V6-R4" data-mass="9850">QW-V6-R4 — Rocket Testbed Avionics R4 (9,850 kg)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="stationSelect">Fabrication Bay &amp; Crew</label>
+            <select id="stationSelect">
+              <option value="01-BAT | BAT_CREW (HNPC-01..10)">01-BAT — Batteries &amp; Composite Crew</option>
+              <option value="02-TLS | TLS_CREW (HNPC-11..20)">02-TLS — Tools &amp; Embodied AI Crew</option>
+              <option value="03-PRT | PRT_CREW (HNPC-21..30)">03-PRT — Iron &amp; Structural Parts Crew</option>
+              <option value="04-ASM | ASM_CREW (HNPC-31..40)" selected>04-ASM — V6 Forbes Final Assembly Bay</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="fabricSelect">Smart Fabric / Material Profile</label>
+            <select id="fabricSelect">
+              <option value="TEX-GRID-01">TEX-GRID-01 — Conductive Busbar Weave (28.4 S/m)</option>
+              <option value="TEX-THERM-02" selected>TEX-THERM-02 — Radiative Cooling Skin (9.2 S/m)</option>
+              <option value="TEX-AERO-03">TEX-AERO-03 — Piezoelectric Lift Skin (16.8 S/m)</option>
+              <option value="TEX-BIO-04">TEX-BIO-04 — Haptic &amp; Bio-Cargo Weave (6.5 S/m)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>Iron Upgrade Tier <b id="tierVal">Tier 2</b></label>
+            <input id="tierRange" type="range" min="0" max="4" step="1" value="2">
+          </div>
+
+          <div class="field">
+            <label>Added Structural Iron (kg) <b id="ironVal">115 kg</b></label>
+            <input id="ironRange" type="range" min="0" max="600" step="5" value="115">
+          </div>
+
+          <div class="field">
+            <label>Energy Storage Pack (kWh) <b id="kwhVal">64 kWh</b></label>
+            <input id="kwhRange" type="range" min="0" max="300" step="2" value="64">
+          </div>
+
+          <div class="field">
+            <label>Thermal Load (°C) <b id="tempVal">42.5 °C</b></label>
+            <input id="tempRange" type="range" min="-40" max="140" step="0.5" value="42.5">
+          </div>
+
+          <div class="field">
+            <label>Surface Wear Uniform <b id="wearVal">0.120</b></label>
+            <input id="wearRange" type="range" min="0" max="1" step="0.005" value="0.120">
+          </div>
+
+          <div class="field">
+            <label>Rust Mask Uniform <b id="rustVal">0.045</b></label>
+            <input id="rustRange" type="range" min="0" max="1" step="0.005" value="0.045">
+          </div>
+        </div>
+
+        <div class="metrics">
+          <div class="metric">
+            <small>Total Computed Mass</small>
+            <strong id="totalMassOut">1,355.00 kg</strong>
+          </div>
+          <div class="metric">
+            <small>Strain &amp; Thermal Gate</small>
+            <strong id="gateOut">PASS • NOMINAL</strong>
+          </div>
+          <div class="metric">
+            <small>Demo Unit Cost (QBC)</small>
+            <strong id="qbcOut">48,500 QBC</strong>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="btn primary" id="issueBtn" type="button">Issue QW-V6-MFGR Receipt</button>
+          <button class="btn" id="spikeBtn" type="button">Simulate Stress Spike</button>
+          <button class="btn" id="printBtn" type="button">Print / Save PDF Receipt</button>
+        </div>
+      </section>
+
+      <!-- RIGHT: VERIFIED MANUFACTURING RECEIPT PREVIEW -->
+      <section class="panel">
+        <h2>2. V6 Forbes Manufacturing &amp; Telemetry Receipt</h2>
+        <div class="receipt-sheet" id="receiptCard">
+          <div class="receipt-head">
+            <div>
+              <h3 id="rId">QW-V6-MFGR-20261213-0001</h3>
+              <small style="color:var(--muted)">V6 FORBES / QUEBEC FORGE TWIN • K2026244798</small>
+            </div>
+            <span class="badge" id="rVerdict">QA_TELEMETRY_VERIFIED</span>
+          </div>
+
+          <div class="r-row"><span>Prototype &amp; Track</span><b id="rTrack">VEH-CAR-01 • QW-V6-RD13</b></div>
+          <div class="r-row"><span>Fabrication Station</span><b id="rStation">04-ASM | ASM_CREW</b></div>
+          <div class="r-row"><span>Smart Material</span><b id="rFabric">TEX-THERM-02</b></div>
+          <div class="r-row"><span>Iron Tier &amp; Added Mass</span><b id="rIron">Tier 2 (+115.00 kg)</b></div>
+          <div class="r-row"><span>Total Verified Mass</span><b id="rMass">1,355.00 kg</b></div>
+          <div class="r-row"><span>Energy &amp; Thermal State</span><b id="rEnergy">64 kWh @ 42.5 °C</b></div>
+          <div class="r-row"><span>Shader Uniforms</span><b id="rShader">Wear=0.120 | Rust=0.045</b></div>
+          <div class="r-row"><span>Accounting Guardrail</span><b>QBC_INTERNAL_DEMO • ZAR_SEPARATED</b></div>
+          <div class="r-row"><span>Vault &amp; Reserve Lock</span><b>FIN-RES-V6: READ_ONLY</b></div>
+          <div class="r-row"><span>Issued Timestamp</span><b id="rTime">--</b></div>
+
+          <div class="hash-box" id="rHash">
+            FNV-1a Chain Hash: 811c9dc5 -> awaiting receipt commit
+          </div>
+        </div>
+
+        <div class="guardrail">
+          <strong>GOVERNANCE &amp; AUDIT GUARDRAIL:</strong>
+          <code>operating_demo: true</code> • <code>live_release: false</code> • <code>manual_review_required: true</code>.
+          Receipts are issued in sandboxed demo mode and require manual CEO repository commit to <code>vumilegabelana-droid/Quebec-World-V6</code>.
+        </div>
+      </section>
+    </div>
+
+    <!-- BOTTOM: APPEND-ONLY RECEIPT LEDGER -->
+    <section class="panel ledger">
+      <h2>3. Issued Manufacturing Receipts Ledger (Local + Gateway Sync)</h2>
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>Receipt ID</th>
+              <th>Asset</th>
+              <th>Track</th>
+              <th>Total Mass</th>
+              <th>Energy / Temp</th>
+              <th>Demo QBC</th>
+              <th>Sync Status</th>
+              <th>FNV-1a Hash</th>
+            </tr>
+          </thead>
+          <tbody id="ledgerBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'qw_v6_mfgr_telemetry_ledger_v1';
+      let chainSeed = 0x811c9dc5;
+
+      function fnv1aChain(str) {
+        let h = chainSeed >>> 0;
+        for (let i = 0; i < str.length; i++) {
+          h ^= str.charCodeAt(i);
+          h = Math.imul(h, 0x01000193);
+        }
+        chainSeed = h >>> 0;
+        return chainSeed.toString(16).padStart(8, '0');
+      }
+
+      const els = {
+        track: document.getElementById('trackSelect'),
+        asset: document.getElementById('assetSelect'),
+        station: document.getElementById('stationSelect'),
+        fabric: document.getElementById('fabricSelect'),
+        tier: document.getElementById('tierRange'),
+        iron: document.getElementById('ironRange'),
+        kwh: document.getElementById('kwhRange'),
+        temp: document.getElementById('tempRange'),
+        wear: document.getElementById('wearRange'),
+        rust: document.getElementById('rustRange'),
+        tierVal: document.getElementById('tierVal'),
+        ironVal: document.getElementById('ironVal'),
+        kwhVal: document.getElementById('kwhVal'),
+        tempVal: document.getElementById('tempVal'),
+        wearVal: document.getElementById('wearVal'),
+        rustVal: document.getElementById('rustVal'),
+        totalMassOut: document.getElementById('totalMassOut'),
+        gateOut: document.getElementById('gateOut'),
+        qbcOut: document.getElementById('qbcOut'),
+        issueBtn: document.getElementById('issueBtn'),
+        spikeBtn: document.getElementById('spikeBtn'),
+        printBtn: document.getElementById('printBtn'),
+        ledgerBody: document.getElementById('ledgerBody'),
+        gwDot: document.getElementById('gwDot'),
+        gwStatus: document.getElementById('gwStatus')
+      };
+
+      function getCurrentTelemetry() {
+        const opt = els.asset.options[els.asset.selectedIndex];
+        const baseMass = Number(opt.dataset.mass || 1240);
+        const tier = Number(els.tier.value);
+        const addedIron = Number(els.iron.value);
+        const kwh = Number(els.kwh.value);
+        const temp = Number(els.temp.value);
+        const wear = Number(els.wear.value);
+        const rust = Number(els.rust.value);
+        const totalMass = baseMass + addedIron;
+        const qbcEstimate = Math.round(18000 + tier * 6500 + addedIron * 95 + kwh * 180);
+
+        let verdict = 'PASS • NOMINAL';
+        let gateClass = '';
+        if (temp > 110 || wear > 0.75 || rust > 0.65) {
+          verdict = 'HOLD • THERMAL/WEAR LIMIT';
+          gateClass = 'danger';
+        } else if (temp > 85 || wear > 0.45) {
+          verdict = 'WARN • ELEVATED LOAD';
+          gateClass = 'warn';
+        }
+
+        return {
+          track: els.track.value,
+          vehicleId: els.asset.value,
+          station: els.station.value,
+          fabric: els.fabric.value,
+          ironUpgradeTier: tier,
+          baseMassKg: baseMass,
+          addedIronMassKg: addedIron,
+          totalMassKg: totalMass,
+          energyStorageKwh: kwh,
+          thermalTempC: temp,
+          wearAmount: wear,
+          rustMaskStrength: rust,
+          qbcEstimate,
+          verdict,
+          gateClass
+        };
+      }
+
+      function updateLivePreview() {
+        const t = getCurrentTelemetry();
+        els.tierVal.textContent = `Tier ${t.ironUpgradeTier}`;
+        els.ironVal.textContent = `${t.addedIronMassKg} kg`;
+        els.kwhVal.textContent = `${t.energyStorageKwh} kWh`;
+        els.tempVal.textContent = `${t.thermalTempC.toFixed(1)} °C`;
+        els.wearVal.textContent = t.wearAmount.toFixed(3);
+        els.rustVal.textContent = t.rustMaskStrength.toFixed(3);
+
+        els.totalMassOut.textContent = `${t.totalMassKg.toLocaleString('en-US', { minimumFractionDigits: 2 })} kg`;
+        els.gateOut.textContent = t.verdict;
+        els.gateOut.className = t.gateClass;
+        els.qbcOut.textContent = `${t.qbcEstimate.toLocaleString('en-US')} QBC`;
+      }
+
+      function renderReceiptCard(rec) {
+        document.getElementById('rId').textContent = rec.receiptId;
+        document.getElementById('rVerdict').textContent = rec.verdict.startsWith('PASS')
+          ? 'QA_TELEMETRY_VERIFIED'
+          : 'HOLD_ENGINEERING_REVIEW';
+        document.getElementById('rTrack').textContent = `${rec.vehicleId} • ${rec.track}`;
+        document.getElementById('rStation').textContent = rec.station;
+        document.getElementById('rFabric').textContent = rec.fabric;
+        document.getElementById('rIron').textContent = `Tier ${rec.ironUpgradeTier} (+${rec.addedIronMassKg.toFixed(2)} kg)`;
+        document.getElementById('rMass').textContent = `${rec.totalMassKg.toFixed(2)} kg`;
+        document.getElementById('rEnergy').textContent = `${rec.energyStorageKwh} kWh @ ${rec.thermalTempC.toFixed(1)} °C`;
+        document.getElementById('rShader').textContent = `Wear=${rec.wearAmount.toFixed(3)} | Rust=${rec.rustMaskStrength.toFixed(3)}`;
+        document.getElementById('rTime').textContent = rec.issuedAt;
+        document.getElementById('rHash').textContent = `FNV-1a Chain Hash: ${rec.hash} (prev: ${rec.prevHash})`;
+      }
+
+      function loadLedger() {
+        try {
+          return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+        } catch {
+          return [];
+        }
+      }
+
+      function saveLedger(items) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(items.slice(0, 50)));
+      }
+
+      function renderLedger() {
+        const items = loadLedger();
+        if (items.length > 0) {
+          chainSeed = parseInt(items[0].hash, 16) || 0x811c9dc5;
+          renderReceiptCard(items[0]);
+        }
+        els.ledgerBody.innerHTML = items.map(item => `
+          <tr>
+            <td><code>${item.receiptId}</code></td>
+            <td>${item.vehicleId}</td>
+            <td>${item.track}</td>
+            <td>${item.totalMassKg.toFixed(2)} kg</td>
+            <td>${item.energyStorageKwh} kWh / ${item.thermalTempC.toFixed(1)} °C</td>
+            <td>${item.qbcEstimate.toLocaleString('en-US')} QBC</td>
+            <td>${item.syncMode}</td>
+            <td><code>${item.hash}</code></td>
+          </tr>
+        `).join('');
+      }
+
+      async function issueReceipt() {
+        const t = getCurrentTelemetry();
+        const items = loadLedger();
+        const seq = String(items.length + 1).padStart(4, '0');
+        const dateStamp = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+        const receiptId = `QW-V6-MFGR-${dateStamp}-${seq}`;
+        const issuedAt = new Date().toISOString();
+        const prevHash = chainSeed.toString(16).padStart(8, '0');
+        const hash = fnv1aChain(JSON.stringify({ receiptId, ...t, issuedAt }));
+
+        let syncMode = 'LOCAL_LEDGER_SAVED';
+        try {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 1200);
+          const res = await fetch('http://127.0.0.1:8787/api/v1/recipes/export-mfgr', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Idempotency-Key': `IDEM-${receiptId}`
+            },
+            body: JSON.stringify({
+              receiptId,
+              vehicleId: t.vehicleId,
+              track: t.track,
+              ironUpgradeTier: t.ironUpgradeTier,
+              addedIronMassKg: t.addedIronMassKg,
+              wearAmount: t.wearAmount,
+              rustMaskStrength: t.rustMaskStrength,
+              energyStorageKwh: t.energyStorageKwh
+            }),
+            signal: controller.signal
+          });
+          clearTimeout(timer);
+          if (res.ok) {
+            syncMode = 'GATEWAY_8787_SYNCED';
+          }
+        } catch (_) {
+          // Offline-safe local ledger remains active
+        }
+
+        const record = { receiptId, ...t, issuedAt, prevHash, hash, syncMode };
+        items.unshift(record);
+        saveLedger(items);
+        renderReceiptCard(record);
+        renderLedger();
+      }
+
+      ['track', 'asset', 'station', 'fabric', 'tier', 'iron', 'kwh', 'temp', 'wear', 'rust']
+        .forEach(k => els[k].addEventListener('input', updateLivePreview));
+
+      els.issueBtn.addEventListener('click', issueReceipt);
+      els.spikeBtn.addEventListener('click', () => {
+        els.temp.value = '118.5';
+        els.wear.value = '0.820';
+        updateLivePreview();
+      });
+      els.printBtn.addEventListener('click', () => window.print());
+
+      (async function probeGateway() {
+        try {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 1100);
+          const res = await fetch('http://127.0.0.1:8787/api/v1/world/health', { signal: controller.signal });
+          clearTimeout(timer);
+          if (res.ok) {
+            els.gwDot.classList.add('online');
+            els.gwStatus.textContent = 'Gateway Online (127.0.0.1:8787 ACID Ready)';
+          }
+        } catch (_) {}
+      })();
+
+      updateLivePreview();
+      renderLedger();
+    })();
+  </script>
+</body>
+</html>
