@@ -171,5 +171,154 @@
       },
       "metrics": { "powerDrawKw": 48.0, "cycleSec": 18 }
     }
-  ]
+  ]import http from 'node:http';
+import { randomUUID } from 'node:crypto';
+
+const PORT = Number(process.env.PORT || 8787);
+const MAX_BODY_BYTES = 1_000_000;
+const clients = new Set();
+const events = [];
+const devices = new Map();
+let lastSync = null;
+
+const CORS_HEADERS = {
+  'access-control-allow-origin': '*',
+  'access-control-allow-methods': 'GET,POST,OPTIONS',
+  'access-control-allow-headers': 'Content-Type'
+};
+
+const send = (res, status, obj) => {
+  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', ...CORS_HEADERS });
+  res.end(JSON.stringify(obj));
+};
+
+const server = http.createServer((req, res) => {
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204, CORS_HEADERS);
+    return res.end();
+  }
+
+  const url = new URL(req.url, `http://localhost:${PORT}`);
+
+  if (url.pathname === '/api/v1/world/health' && req.method === 'GET') {
+    return send(res, 200, {
+      ok: true,
+      service: 'QUEBEC SUPERCOMPUTER GATEWAY',
+      version: '034.2',
+      status: 'online',
+      lastSync,
+      deviceCount: devices.size,
+      lastEventCount: events.length,
+      serverTime: new Date().toISOString()
+    });
+  }
+
+  if (url.pathname === '/api/v1/devices' && req.method === 'GET') {
+    const category = url.searchParams.get('category');
+    const district = url.searchParams.get('district');
+    const list = [...devices.values()].filter((d) => {
+      if (category && d.category !== category) return false;
+      if (district && Array.isArray(d.districts) && !d.districts.includes(district)) return false;
+      return true;
+    });
+    return send(res, 200, { ok: true, count: list.length, devices: list });
+  }
+
+  if (url.pathname === '/api/v1/world/stream' && req.method === 'GET') {
+    res.writeHead(200, {
+      'content-type': 'text/event-stream',
+      'cache-control': 'no-cache',
+      'connection': 'keep-alive',
+      ...CORS_HEADERS
+    });
+    res.write('retry: 5000\n\n');
+    res.write(`data: ${JSON.stringify({ type: 'DEVICES_SNAPSHOT', devices: [...devices.values()] })}\n\n`);
+    clients.add(res);
+    req.on('close', () => clients.delete(res));
+    return;
+  }
+
+  if (url.pathname === '/api/v1/city/snapshot' && req.method === 'POST') {
+    return readBody(req, res, (data) => {
+      lastSync = new Date().toISOString();
+      const syncId = randomUUID();
+      broadcast({ type: 'CITY_SNAPSHOT_ACK', syncId, city: data.city, module: data.module, at: lastSync });
+      send(res, 200, { ok: true, syncId, received: true, at: lastSync });
+    });
+  }
+
+  if (url.pathname === '/api/v1/world/events' && req.method === 'POST') {
+    return readBody(req, res, (data) => {
+      const now = new Date().toISOString();
+      const event = { eventId: randomUUID(), ...data, receivedAt: now };
+
+      if (data.deviceId) {
+        const prev = devices.get(data.deviceId) || { id: data.deviceId, state: {}, metrics: {} };
+        devices.set(data.deviceId, {
+          ...prev,
+          id: data.deviceId,
+          name: data.name ?? prev.name,
+          category: data.category ?? prev.category,
+          subCategory: data.subCategory ?? prev.subCategory,
+          districts: data.districts ?? prev.districts,
+          state: { ...prev.state, ...(data.state || {}) },
+          metrics: { ...prev.metrics, ...(data.metrics || {}) },
+          updatedAt: now
+        });
+      }
+
+      events.push(event);
+      if (events.length > 500) events.shift();
+      broadcast(event);
+      send(res, 202, { ok: true, eventId: event.eventId, accepted: true });
+    });
+  }
+
+  if (url.pathname === '/api/v1/world/events' && req.method === 'GET') {
+    return send(res, 200, { ok: true, events: events.slice(-50) });
+  }
+
+  send(res, 404, { ok: false, error: 'Not found' });
+});
+
+function readBody(req, res, cb) {
+  let raw = '';
+  let aborted = false;
+  req.on('data', (c) => {
+    if (aborted) return;
+    raw += c;
+    if (Buffer.byteLength(raw, 'utf8') > MAX_BODY_BYTES) {
+      aborted = true;
+      send(res, 413, { ok: false, error: 'Payload too large' });
+      req.destroy();
+    }
+  });
+  req.on('end', () => {
+    if (aborted) return;
+    try {
+      cb(raw ? JSON.parse(raw) : {});
+    } catch {
+      send(res, 400, { ok: false, error: 'Invalid JSON' });
+    }
+  });
+}
+
+function broadcast(data) {
+  const msg = `data: ${JSON.stringify(data)}\n\n`;
+  for (const c of clients) {
+    if (c.writableEnded || c.destroyed) {
+      clients.delete(c);
+      continue;
+    }
+    try {
+      c.write(msg);
+    } catch {
+      clients.delete(c);
+    }
+  }
+}
+
+server.listen(PORT, '0.0.0.0', () => {
+  console.log(`QUEBEC SUPERCOMPUTER GATEWAY listening on http://localhost:${PORT}`);
+});
 }
