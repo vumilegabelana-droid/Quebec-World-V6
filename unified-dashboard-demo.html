@@ -420,6 +420,20 @@
       return `${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} QBC`;
     }
 
+    function disposeObjectTree(root) {
+      if (!root) return;
+      root.traverse((obj) => {
+        if (obj.isMesh) {
+          obj.geometry?.dispose();
+          if (Array.isArray(obj.material)) {
+            obj.material.forEach((mat) => mat?.dispose());
+          } else {
+            obj.material?.dispose();
+          }
+        }
+      });
+    }
+
     function renderSim() {
       reserveEl.textContent = fmtQBC(simState.reserve);
       issuedEl.textContent = fmtQBC(simState.issued);
@@ -429,28 +443,58 @@
       const pendingCount = simState.queue.filter((q) => q.status === 'Pending').length;
       queueCountEl.textContent = String(pendingCount);
 
-      ledgerEl.innerHTML = simState.ledger
-        .map((entry) => `
-          <div class="row-item">
-            <div>
-              <strong>${entry.id}</strong> — ${entry.text}
-            </div>
-            <span>${entry.amount}</span>
-          </div>`)
-        .join('');
+      ledgerEl.replaceChildren(
+        ...simState.ledger.map((entry) => {
+          const row = document.createElement('div');
+          row.className = 'row-item';
 
-      queueEl.innerHTML = simState.queue
-        .map((item, idx) => `
-          <div class="row-item">
-            <div>
-              <strong>${item.id}</strong>: ${item.item} <span class="muted">[${item.status}]</span>
-            </div>
-            <div style="display:flex;gap:6px;">
-              <button type="button" data-action="approve" data-index="${idx}">Approve</button>
-              <button type="button" data-action="reject" data-index="${idx}">Reject</button>
-            </div>
-          </div>`)
-        .join('');
+          const left = document.createElement('div');
+          const strong = document.createElement('strong');
+          strong.textContent = entry.id;
+          left.append(strong, ` — ${entry.text}`);
+
+          const right = document.createElement('span');
+          right.textContent = entry.amount;
+
+          row.append(left, right);
+          return row;
+        })
+      );
+
+      queueEl.replaceChildren(
+        ...simState.queue.map((item, idx) => {
+          const row = document.createElement('div');
+          row.className = 'row-item';
+
+          const left = document.createElement('div');
+          const strong = document.createElement('strong');
+          strong.textContent = item.id;
+          const statusSpan = document.createElement('span');
+          statusSpan.className = 'muted';
+          statusSpan.textContent = `[${item.status}]`;
+          left.append(strong, `: ${item.item} `, statusSpan);
+
+          const actions = document.createElement('div');
+          actions.style.display = 'flex';
+          actions.style.gap = '6px';
+
+          const approveBtn = document.createElement('button');
+          approveBtn.type = 'button';
+          approveBtn.dataset.action = 'approve';
+          approveBtn.dataset.index = String(idx);
+          approveBtn.textContent = 'Approve';
+
+          const rejectBtn = document.createElement('button');
+          rejectBtn.type = 'button';
+          rejectBtn.dataset.action = 'reject';
+          rejectBtn.dataset.index = String(idx);
+          rejectBtn.textContent = 'Reject';
+
+          actions.append(approveBtn, rejectBtn);
+          row.append(left, actions);
+          return row;
+        })
+      );
     }
 
     document.getElementById('sim-issue-form').addEventListener('submit', (e) => {
@@ -536,17 +580,16 @@
       removePlaceholderNPC() {
         if (!this.placeholderNPC) return;
         this.scene.remove(this.placeholderNPC);
-        this.placeholderNPC.traverse((obj) => {
-          if (obj.isMesh) {
-            obj.geometry.dispose();
-            obj.material.dispose();
-          }
-        });
+        disposeObjectTree(this.placeholderNPC);
         this.placeholderNPC = null;
       }
 
       onNPCLoaded(gltfModel, animations = [], targetHeight = 1.8) {
         this.removePlaceholderNPC();
+        if (this.npcModel) {
+          this.scene.remove(this.npcModel);
+          disposeObjectTree(this.npcModel);
+        }
         this.npcModel = gltfModel;
 
         gltfModel.position.set(0, 0, 0);
@@ -579,6 +622,10 @@
 
         this.scene.add(gltfModel);
 
+        if (this.mixer) {
+          this.mixer.stopAllAction();
+          this.mixer = null;
+        }
         if (animations.length > 0) {
           this.mixer = new THREE.AnimationMixer(gltfModel);
           this.mixer.clipAction(animations[0]).play();
@@ -588,6 +635,20 @@
       update(delta) {
         if (this.placeholderNPC) this.placeholderNPC.rotation.y += delta * 0.8;
         if (this.mixer) this.mixer.update(delta);
+      }
+
+      dispose() {
+        this.removePlaceholderNPC();
+        if (this.mixer) {
+          this.mixer.stopAllAction();
+          this.mixer = null;
+        }
+        if (this.npcModel) {
+          this.scene.remove(this.npcModel);
+          disposeObjectTree(this.npcModel);
+          this.npcModel = null;
+        }
+        disposeObjectTree(this.scene);
       }
     }
 
@@ -617,14 +678,19 @@
     const worldScene = new QuebecWorldDemoScene(scene, camera);
     const clock = new THREE.Clock();
 
+    let isDisposed = false;
+    let rafId = 0;
+
     new GLTFLoader().load(
       './assets/models/npc_host.glb',
       (gltf) => {
+        if (isDisposed) return;
         worldScene.onNPCLoaded(gltf.scene, gltf.animations, 1.8);
         if (statusElem) statusElem.textContent = 'Status: Active (npc_host.glb)';
       },
       undefined,
       () => {
+        if (isDisposed) return;
         if (statusElem) statusElem.textContent = 'Status: Placeholder NPC (npc_host.glb missing)';
       }
     );
@@ -642,6 +708,7 @@
     });
 
     const resizeObserver = new ResizeObserver(() => {
+      if (isDisposed) return;
       const width = Math.max(container.clientWidth, 1);
       const height = Math.max(container.clientHeight, 1);
       camera.aspect = width / height;
@@ -651,7 +718,8 @@
     resizeObserver.observe(container);
 
     function animate() {
-      requestAnimationFrame(animate);
+      if (isDisposed) return;
+      rafId = requestAnimationFrame(animate);
       const delta = clock.getDelta();
       worldScene.update(delta);
       controls.update();
@@ -659,6 +727,16 @@
     }
 
     animate();
+
+    window.addEventListener('pagehide', () => {
+      if (isDisposed) return;
+      isDisposed = true;
+      cancelAnimationFrame(rafId);
+      resizeObserver.disconnect();
+      controls.dispose();
+      worldScene.dispose();
+      renderer.dispose();
+    }, { once: true });
   </script>
 </body>
 </html>
