@@ -277,6 +277,19 @@ export function bindDeviceInspector(options = {}) {
 - **Deployment & Tag Verification:** Pending independent confirmation.
 - **Unity / Phase 2 (`QuebecWorld.Buildings.Indoor`, `QW-AST-001`, `ZN-...`, `BLD-...`, `RM-...`):** Pending implementation and compile verification.
 
-### Feedback Log (`FB-001+`)
-- `FB-001`: (None recorded yet — append findings here.)
-}
+## Release Summary: `v6.0.0-demo1` (`main`)
+
+* **Entity & Guardrails:** `K2026244798` | `operating_demo: true` | `DISABLED_NON_SETTLEMENT: true` | Browser-only simulation and non-settlement demo mode enforced across public routes and configs.
+* **Verified Routes:**
+  * `./index.html` (`#home`, `#founder`, `#qr`)
+  * `./world-3d.html`
+  * `./district-3d-viewport.html`
+  * `./master-qr-gate.html` & `./qr-counter-cards.html`
+  * `./unified-dashboard-demo.html`
+  * `./full-world-prototype.html`
+  * `./qw6-qr-social-entry.html`
+  * `./founder-mobile.html`
+  * `./smart-tv-multi-transport-stereo.html`
+* **Verified Modules & Config:** `quebec-archipelago-selector.js`, `quebec-camera-focus.js`, `qw-browser-check.js` (with `Diagnostics` button + console summary), `src/config/prototype-targets.js`, and `sw.js` offline asset cache manifest.
+* **CI/CD Verification (`.github/workflows/v6-verify.yml`):** Static asset & guardrail checks, `sw.js` precache coverage check, and live GitHub Pages HTTP smoke checks on `main`.
+=
