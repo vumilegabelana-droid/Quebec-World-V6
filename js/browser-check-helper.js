@@ -182,5 +182,373 @@ export function buildClientRegistrationServerSelection(input = {}) {
     operatingDemo: true,
     liveRelease: false,
     registeredAt: new Date().toISOString()
+  };/**
+ * Builds an organization's direct storage and report routing configuration
+ * from a chosen cloud server or custom organization endpoint.
+ *
+ * @param {Object} input
+ * @param {string} [input.organizationName="Quebec World V6 Organization"]
+ * @param {string} [input.serverId="za-jhb-demo-01"]
+ * @param {string} [input.customEndpointUrl] - Optional organization-hosted server base/report URL
+ * @param {string} [input.storageMode="org_server_and_drive"] - "org_server_only" | "org_server_and_drive"
+ * @param {boolean} [input.zeroPiiOnly=true]
+ */
+export function buildOrgServerRoutingConfig(input = {}) {
+  const endpointMap = {
+    "za-jhb-demo-01": {
+      region: "ZA-JNB",
+      defaultReportsUrl: "https://za-jhb-demo-01.quebecworld.org/api/v1/reports/generate",
+      defaultRecordsUrl: "https://za-jhb-demo-01.quebecworld.org/api/v1/records/store"
+    },
+    "eu-west-relay-01": {
+      region: "EU-WEST",
+      defaultReportsUrl: "https://eu-west-relay-01.quebecworld.org/api/v1/reports/generate",
+      defaultRecordsUrl: "https://eu-west-relay-01.quebecworld.org/api/v1/records/store"
+    },
+    "us-east-edge-01": {
+      region: "US-EAST",
+      defaultReportsUrl: "https://us-east-edge-01.quebecworld.org/api/v1/reports/generate",
+      defaultRecordsUrl: "https://us-east-edge-01.quebecworld.org/api/v1/records/store"
+    },
+    "local-lan-gateway": {
+      region: "LOCAL-LAB",
+      defaultReportsUrl: "http://127.0.0.1:8787/api/v1/reports/generate",
+      defaultRecordsUrl: "http://127.0.0.1:8787/api/v1/records/store"
+    }
   };
+
+  const serverId = input.serverId || "za-jhb-demo-01";
+  const preset = endpointMap[serverId] || endpointMap["za-jhb-demo-01"];
+  const customBase = String(input.customEndpointUrl || "").trim().replace(/\/+$/, "");
+
+  const reportsEndpoint = customBase
+    ? `${customBase}/api/v1/reports/generate`
+    : preset.defaultReportsUrl;
+
+  const recordsEndpoint = customBase
+    ? `${customBase}/api/v1/records/store`
+    : preset.defaultRecordsUrl;
+
+  return {
+    organizationName: String(input.organizationName || "Quebec World V6 Organization").trim(),
+    serverId,
+    region: preset.region,
+    storageMode: input.storageMode || "org_server_and_drive",
+    reportsEndpoint,
+    recordsEndpoint,
+    zeroPiiOnly: input.zeroPiiOnly !== false,
+    operatingDemo: true,
+    liveRelease: false,
+    manualReviewRequired: true
+  };
+}
+
+/**
+ * Stores or syncs organization information, learner documents, player records,
+ * or reports directly to the organization's configured server.
+ *
+ * @param {Object} routingConfig - Output from buildOrgServerRoutingConfig()
+ * @param {Object} dataPacket - { kind: "report" | "records", title?: string, markdown?: string, records?: Array<Object>, orgInfo?: Object }
+ * @param {Object} [options={}] - { authToken?: string, fetcher?: Function }
+ */
+export async function storeOnOrganizationServer(routingConfig, dataPacket = {}, options = {}) {
+  const kind = dataPacket.kind === "records" ? "records" : "report";
+  const targetUrl =
+    kind === "records"
+      ? routingConfig?.recordsEndpoint
+      : routingConfig?.reportsEndpoint;
+
+  const zeroPii = routingConfig?.zeroPiiOnly !== false;
+
+  const sanitizeItem = (item) => {
+    if (!item || typeof item !== "object") return item;
+    const copy = { ...item };
+    if (zeroPii) {
+      delete copy.email;
+      delete copy.realName;
+      delete copy.phone;
+      copy.sandboxAlias = copy.sandboxAlias || "Learner-01";
+    }
+    return copy;
+  };
+
+  const recordsList = Array.isArray(dataPacket.records)
+    ? dataPacket.records.map(sanitizeItem)
+    : [];
+
+  const sanitizedOrgInfo = sanitizeItem(dataPacket.orgInfo || {});
+  const timestamp = new Date().toISOString();
+
+  const bodyPayload =
+    kind === "records"
+      ? {
+          organization: routingConfig?.organizationName || "Quebec World V6 Organization",
+          serverId: routingConfig?.serverId || null,
+          region: routingConfig?.region || null,
+          storageMode: routingConfig?.storageMode || "org_server_and_drive",
+          zeroPiiOnly: zeroPii,
+          operatingDemo: true,
+          liveRelease: false,
+          manualReviewRequired: true,
+          storedAt: timestamp,
+          organizationInfo: sanitizedOrgInfo,
+          count: recordsList.length,
+          learnerDocuments: recordsList.filter((r) => r.category === "learner"),
+          playerRecords: recordsList.filter((r) => r.category === "player"),
+          items: recordsList
+        }
+      : {
+          title:
+            dataPacket.title ||
+            `${routingConfig?.organizationName || "Organization"} Report (${timestamp.slice(0, 10)})`,
+          markdown:
+            dataPacket.markdown ||
+            [
+              `# ${routingConfig?.organizationName || "Organization"} — Server Report`,
+              `- Server: ${routingConfig?.serverId || "default"} (${routingConfig?.region || "N/A"})`,
+              `- Storage Mode: ${routingConfig?.storageMode || "org_server_and_drive"}`,
+              `- Recorded At: ${timestamp}`,
+              `- Zero-PII Guardrail: ${zeroPii ? "Active (Learner-01)" : "Off"}`
+            ].join("\n"),
+          organization: routingConfig?.organizationName || "Quebec World V6 Organization",
+          serverId: routingConfig?.serverId || null,
+          region: routingConfig?.region || null,
+          zeroPiiOnly: zeroPii,
+          storedAt: timestamp,
+          organizationInfo: sanitizedOrgInfo,
+          recordsCount: recordsList.length
+        };
+
+  const httpFetch = options.fetcher || (typeof fetch === "function" ? fetch.bind(globalThis) : null);
+
+  if (!targetUrl || !httpFetch) {
+    return {
+      ok: false,
+      kind,
+      serverId: routingConfig?.serverId || null,
+      endpoint: targetUrl || null,
+      storedAt: timestamp,
+      error: "Organization server endpoint or fetch client unavailable"
+    };
+  }
+
+  try {
+    const headers = {
+      "Content-Type": "application/json",
+      Accept: "application/json"
+    };
+    if (options.authToken) {
+      headers.Authorization = `Bearer ${options.authToken}`;
+    }
+
+    const response = await httpFetch(targetUrl, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(bodyPayload)
+    });
+
+    if (!response.ok) {
+      throw new Error(`Server storage failed (${response.status}): ${response.statusText}`);
+    }
+
+    let responseData = null;
+    try {
+      responseData = await response.json();
+    } catch (_) {
+      responseData = null;
+    }
+
+    return {
+      ok: true,
+      kind,
+      serverId: routingConfig?.serverId || null,
+      region: routingConfig?.region || null,
+      endpoint: targetUrl,
+      storedAt: timestamp,
+      count: recordsList.length,
+      response: responseData
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      kind,
+      serverId: routingConfig?.serverId || null,
+      region: routingConfig?.region || null,
+      endpoint: targetUrl,
+      storedAt: timestamp,
+      count: recordsList.length,
+      error: err?.message || "Failed to store data on organization server"
+    };
+  }
+}/**
+ * Normalizes and validates a custom organization server URL (or base URL).
+ * Returns a clean https/http origin + base path without trailing slashes, or null if empty/invalid.
+ *
+ * @param {string} rawUrl
+ * @returns {{ url: string | null, valid: boolean, error: string | null }}
+ */
+export function normalizeCustomOrgServerUrl(rawUrl) {
+  const trimmed = String(rawUrl || "").trim();
+  if (!trimmed) {
+    return { url: null, valid: true, error: null };
+  }
+
+  const withScheme = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  try {
+    const parsed = new URL(withScheme);
+    if (!["http:", "https:"].includes(parsed.protocol)) {
+      return { url: null, valid: false, error: "Server URL must use http:// or https://" };
+    }
+    const cleanPath = parsed.pathname.replace(/\/+$/, "");
+    return {
+      url: `${parsed.origin}${cleanPath}`,
+      valid: true,
+      error: null
+    };
+  } catch (_) {
+    return { url: null, valid: false, error: "Enter a valid server URL (e.g. https://org-server.example.org)" };
+  }
+}
+
+/**
+ * Renders a mobile-friendly cloud server selector (with iPhone/iOS guidance)
+ * and a custom organization server URL field connected to buildOrgServerRoutingConfig().
+ *
+ * @param {HTMLElement} container
+ * @param {Object} [options={}]
+ * @param {Function} [options.onChange] - Called with { registration, orgRouting, customServerUrlValid }
+ */
+export function renderRegistrationCloudServerSelector(container, options = {}) {
+  if (!container) return;
+
+  const servers = getCloudServerOptions();
+  const detected = detectClientDeviceAndDefaultServer(options.userAgent);
+
+  const state = {
+    serverId: options.initialServerId || detected.defaultServerId,
+    organizationName: options.organizationName || "Quebec World V6 Organization",
+    customEndpointUrl: options.initialCustomEndpointUrl || "",
+    storageMode: options.storageMode || "org_server_and_drive"
+  };
+
+  container.innerHTML = `
+    <div class="qw-cloud-server-box" style="font-family: system-ui, sans-serif; display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid #cbd5e1; border-radius: 8px; background: #f8fafc;">
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+        <label for="qw-cloud-server-select" style="font-size: 13px; font-weight: 700; color: #0f172a;">
+          Choose Cloud Server
+        </label>
+        <span class="qw-device-badge" style="font-size: 11px; padding: 2px 8px; border-radius: 999px; background: #e0f2fe; color: #0369a1; font-weight: 600;">
+          ${escapeHtml(detected.devicePlatform)}
+        </span>
+      </div>
+
+      <select
+        id="qw-cloud-server-select"
+        class="qw-cloud-server-select"
+        style="width: 100%; padding: 10px; border: 1px solid #94a3b8; border-radius: 6px; background: #ffffff; font-size: 14px; color: #0f172a;"
+      >
+        ${servers
+          .map(
+            (srv) => `
+          <option value="${escapeAttr(srv.id)}" ${srv.id === state.serverId ? "selected" : ""}>
+            ${escapeHtml(srv.label)}
+          </option>
+        `
+          )
+          .join("")}
+      </select>
+
+      <div class="qw-server-hint" style="font-size: 12px; color: #475569; line-height: 1.4;"></div>
+
+      <div style="display: flex; flex-direction: column; gap: 6px; padding-top: 4px; border-top: 1px solid #e2e8f0;">
+        <label for="qw-custom-org-url" style="font-size: 12px; font-weight: 600; color: #0f172a;">
+          Custom Organization Server URL (Optional)
+        </label>
+        <input
+          id="qw-custom-org-url"
+          type="url"
+          inputmode="url"
+          class="qw-custom-org-url"
+          placeholder="https://your-org-server.example.org"
+          value="${escapeAttr(state.customEndpointUrl)}"
+          style="width: 100%; padding: 9px 10px; border: 1px solid #94a3b8; border-radius: 6px; background: #ffffff; font-size: 13px; color: #0f172a; box-sizing: border-box;"
+        />
+        <div class="qw-custom-url-feedback" style="font-size: 11px; color: #475569; line-height: 1.35;"></div>
+      </div>
+
+      ${
+        detected.isIos
+          ? `<div style="font-size: 11px; color: #0369a1; background: #eff6ff; padding: 8px 10px; border-radius: 6px;">
+               iPhone tip: Use a hosted cloud server or an HTTPS organization server URL rather than localhost/LAN so Safari and QR login work on cellular or external networks.
+             </div>`
+          : ""
+      }
+    </div>
+  `;
+
+  const selectEl = container.querySelector(".qw-cloud-server-select");
+  const customUrlInput = container.querySelector(".qw-custom-org-url");
+  const hintEl = container.querySelector(".qw-server-hint");
+  const feedbackEl = container.querySelector(".qw-custom-url-feedback");
+
+  const syncSelection = () => {
+    state.serverId = selectEl?.value || state.serverId;
+    state.customEndpointUrl = customUrlInput?.value || "";
+
+    const srv = servers.find((s) => s.id === state.serverId) || servers[0];
+    const normalizedCustom = normalizeCustomOrgServerUrl(state.customEndpointUrl);
+
+    if (hintEl) {
+      hintEl.textContent = `Region: ${srv.region} • ${srv.transport} — ${srv.deviceHint}`;
+    }
+
+    const orgRouting = buildOrgServerRoutingConfig({
+      organizationName: state.organizationName,
+      serverId: state.serverId,
+      customEndpointUrl: normalizedCustom.valid ? normalizedCustom.url : "",
+      storageMode: state.storageMode,
+      zeroPiiOnly: options.zeroPiiOnly !== false
+    });
+
+    const registration = buildClientRegistrationServerSelection({
+      githubHandle: options.githubHandle,
+      cloudServerId: state.serverId,
+      userAgent: options.userAgent,
+      zeroPiiOnly: options.zeroPiiOnly !== false
+    });
+
+    registration.customOrganizationServerUrl = normalizedCustom.valid ? normalizedCustom.url : null;
+    registration.organizationRouting = orgRouting;
+
+    if (feedbackEl) {
+      if (!normalizedCustom.valid) {
+        feedbackEl.style.color = "#b91c1c";
+        feedbackEl.textContent = normalizedCustom.error;
+      } else if (normalizedCustom.url) {
+        feedbackEl.style.color = "#15803d";
+        feedbackEl.textContent = `Direct org storage active: ${orgRouting.reportsEndpoint}`;
+      } else {
+        feedbackEl.style.color = "#475569";
+        feedbackEl.textContent = `Using selected cloud node reports endpoint: ${orgRouting.reportsEndpoint}`;
+      }
+    }
+
+    const payload = {
+      registration,
+      orgRouting,
+      customServerUrlValid: normalizedCustom.valid
+    };
+
+    if (typeof options.onChange === "function") {
+      options.onChange(payload);
+    }
+
+    return payload;
+  };
+
+  selectEl?.addEventListener("change", syncSelection);
+  customUrlInput?.addEventListener("input", syncSelection);
+
+  return syncSelection();
+}
 }
