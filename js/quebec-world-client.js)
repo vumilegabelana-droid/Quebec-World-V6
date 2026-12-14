@@ -1,0 +1,66 @@
+export class QuebecWorldClient {
+  constructor(gatewayUrl = 'http://localhost:8787') {
+    this.gatewayUrl = gatewayUrl.replace(/\/+$/, '');
+    this.handlers = new Map();
+    this.eventSource = null;
+  }
+
+  on(deviceId, fn) {
+    if (!this.handlers.has(deviceId)) this.handlers.set(deviceId, new Set());
+    this.handlers.get(deviceId).add(fn);
+    return () => this.handlers.get(deviceId)?.delete(fn);
+  }
+
+  connect() {
+    if (this.eventSource) this.eventSource.close();
+    this.eventSource = new EventSource(`${this.gatewayUrl}/api/v1/world/stream`);
+    this.eventSource.onmessage = (msg) => {
+      try {
+        const payload = JSON.parse(msg.data);
+        if (payload.type === 'DEVICES_SNAPSHOT' && Array.isArray(payload.devices)) {
+          for (const dev of payload.devices) this._notify(dev.id, dev);
+          return;
+        }
+        if (payload.deviceId) {
+          this._notify(payload.deviceId, payload);
+        }
+        this._notify('*', payload);
+      } catch {
+        // Ignore malformed SSE frame
+      }
+    };
+  }
+
+  _notify(key, data) {
+    const set = this.handlers.get(key);
+    if (!set) return;
+    for (const fn of set) fn(data);
+  }
+
+  async sendEvent(eventPayload) {
+    const res = await fetch(`${this.gatewayUrl}/api/v1/world/events`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(eventPayload)
+    });
+    return res.json();
+  }
+
+  async syncSnapshot(city = 'Johannesburg', module = 'world-3d') {
+    const res = await fetch(`${this.gatewayUrl}/api/v1/city/snapshot`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ city, module })
+    });
+    return res.json();
+  }
+
+  async generateReport(title) {
+    const res = await fetch(`${this.gatewayUrl}/api/v1/reports/generate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title })
+    });
+    return res.json();
+  }
+}
