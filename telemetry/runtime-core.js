@@ -134,6 +134,142 @@ export class TelemetryAuditEngine {
       clearTimeout(timer);
     }
 
-    return entry;
+    return entry;// QUEBEC WORLD V6 — Manual Copy-and-Paste qrReleaseTelemetry in buildGatewaySnapshot()
+// Guardrails: operating_demo: true | live_release: false | manual_review_required: true
+// Note: Non-settlement gateway telemetry for QR release URL & autoJoin state; zero PII.
+
+export const TRACKED_ROVER_IDS = Object.freeze(["VEH-01", "VEH-02", "VEH-03", "VEH-04"]);
+export const TRACKED_ISLAND_IDS = Object.freeze([
+  "ISL-01", "ISL-02", "ISL-03", "ISL-04", "ISL-05",
+  "ISL-06", "ISL-07", "ISL-08", "ISL-09", "ISL-10"
+]);
+export const TRACKED_MINING_IDS = Object.freeze(
+  Array.from({ length: 19 }, (_, i) => `QHM-${String(i + 1).padStart(2, "0")}`)
+);
+
+export function createSupercomputerGatewaySnapshotter({
+  roverTransit = null,
+  airportCorridor = null,
+  airportsAndLinks = null,
+  tunnelFleet = null,
+  islandBuilder = null,
+  seaController = null,
+  dockPlacer = null,
+  miningSim = null,
+  openWorldGame = null,
+  openWorldLobby = null,
+  world = null,
+  learnerGpsFlight = null,
+  medBioSim = null,
+  bat29Factories = null,
+  tenIslandNetwork = null,
+  learnerChecklist = null,
+  offCampusStudentDept = null,
+  smartCityLandscape = null,
+  buildingGridSystems = null,
+  emptyLandIndustries = null,
+  marsDomeCrops = null,
+  lauraMarsFlightProject = null,
+  fiveStarInteriors = null,
+  marsRocketQuantumAirport = null,
+  quantumAirportToTenIslandTransit = null,
+  exoplanetSevenSlotSim = null,
+  milkyWaySimExplorer = null,
+  marsSeaArchipelago = null,
+  af54Nicknames = null,
+  subseaBoringRouter = null,
+  multiDeviceConsoleHub = null,
+  internalDeviceHardwareSuite = null,
+  worldComms = null,
+  qrRelease = null,
+  gatewayUrl = "http://127.0.0.1:8787/api/quebec/mars-ai-sync"
+} = {}) {
+  const simMeta = {
+    operating_demo: true,
+    live_release: false,
+    manual_review_required: true,
+    readOnlyVault: true,
+    readOnlyBaseScene: true,
+    fin_res_v6_read_only: true,
+    reserve_buffer_rule: "minReserveM3 + foundationReserveBufferM3",
+    canGeneratePropulsionEnergy: false,
+    piiIncluded: false
+  };
+
+  function collectQrReleaseTelemetry() {
+    if (!qrRelease || typeof qrRelease.getSnapshot !== "function") {
+      return null;
+    }
+    const qSnap = qrRelease.getSnapshot();
+    if (!qSnap || typeof qSnap !== "object") return null;
+
+    return {
+      releaseFormat: String(qSnap.releaseFormat || "QR_CODE_WEB_LINK"),
+      defaultAutoJoin: Boolean(qSnap.defaultAutoJoin),
+      autoJoin: Boolean(qSnap.autoJoin),
+      releaseUrl: qSnap.releaseUrl ? String(qSnap.releaseUrl) : null,
+      canGeneratePropulsionEnergy: false,
+      piiIncluded: false
+    };
+  }
+
+  function buildGatewaySnapshot() {
+    const qrReleaseTelemetry = collectQrReleaseTelemetry();
+    const fleetSnap =
+      tunnelFleet && typeof tunnelFleet.getSnapshot === "function"
+        ? tunnelFleet.getSnapshot()
+        : null;
+
+    return {
+      ...simMeta,
+      syncedAtIso: new Date().toISOString(),
+      qrReleaseTelemetry,
+      tunnelFleetSummary: fleetSnap
+        ? {
+            machineCount: fleetSnap.machineCount ?? (fleetSnap.machines?.length || 0),
+            machines: (fleetSnap.machines || []).map((m) => ({
+              id: m.id,
+              aiName: m.aiName,
+              state: m.state,
+              progress: m.progress,
+              fromIslandId: m.fromIslandId,
+              toIslandId: m.toIslandId
+            }))
+          }
+        : null
+    };
+  }
+
+  async function pushSnapshotToGateway(customUrl = null) {
+    const targetUrl = customUrl || gatewayUrl;
+    const snapshot = buildGatewaySnapshot();
+
+    if (typeof fetch !== "function") {
+      return { ok: false, reason: "FETCH_UNAVAILABLE", snapshot };
+    }
+
+    try {
+      const res = await fetch(targetUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(snapshot)
+      });
+      return { ok: res.ok, status: res.status, snapshot };
+    } catch (err) {
+      return {
+        ok: false,
+        reason: "GATEWAY_UNREACHABLE",
+        error: String(err?.message || err),
+        snapshot
+      };
+    }
+  }
+
+  return {
+    collectQrReleaseTelemetry,
+    buildGatewaySnapshot,
+    pushSnapshotToGateway
+  };
+}
   }
 }
