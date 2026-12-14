@@ -714,5 +714,74 @@ export function createSupercomputerGatewaySnapshotter({
     collectOpenWorldLobbyTelemetry,
     buildGatewaySnapshot,
     pushSnapshotToGateway
+  };// QUEBEC WORLD V6 — Manual Copy-and-Paste QR URL Query Parameter Parser (role, spawn, gw)
+// Guardrails: operating_demo: true | live_release: false | manual_review_required: true
+// Note: Non-settlement QR deep-link reader for lobby pre-selection & spawn placement; zero PII.
+
+const ALLOWED_QR_ROLES = Object.freeze([
+  "JUPITER_LEARNER",
+  "OPEN_WORLD_EXPLORER",
+  "WORLD_ARCHITECT"
+]);
+
+const ALLOWED_QR_SPAWNS = Object.freeze([
+  "PORTAL",
+  "SOUTH_ISLAND",
+  "NORTH_ISLAND"
+]);
+
+export function parseQrLobbyParams(searchStr = typeof window !== "undefined" ? window.location.search : "") {
+  const params = new URLSearchParams(String(searchStr || ""));
+
+  const rawRole = String(params.get("role") || "").trim().toUpperCase();
+  const role = ALLOWED_QR_ROLES.includes(rawRole) ? rawRole : "JUPITER_LEARNER";
+
+  const rawSpawn = String(params.get("spawn") || "").trim().toUpperCase();
+  const spawn = ALLOWED_QR_SPAWNS.includes(rawSpawn) ? rawSpawn : "PORTAL";
+
+  const rawGw = String(params.get("gw") || "").trim();
+  const gw = rawGw.replace(/[^A-Za-z0-9.:-]/g, "").slice(0, 64);
+
+  const rawIsland = String(params.get("island") || "").trim().toUpperCase();
+  const islandId = rawIsland.replace(/[^A-Z0-9_-]/g, "").slice(0, 24);
+
+  return {
+    role,
+    spawn,
+    gw,
+    islandId,
+    demoMode: params.get("demo") === "1" || true,
+    operating_demo: true,
+    live_release: false,
+    manual_review_required: true,
+    canGeneratePropulsionEnergy: false,
+    piiIncluded: false
   };
+}
+
+export function resolveSpawnCoordsFromQr({ spawn = "PORTAL", islandId = "", islands54 = [] } = {}) {
+  if (islandId && Array.isArray(islands54)) {
+    const exact = islands54.find((isl) => String(isl.islandId || "").toUpperCase() === islandId);
+    if (exact) {
+      return { x: Number(exact.x) || 0, y: 0, z: Number(exact.z) || 0 };
+    }
+  }
+
+  if (spawn === "SOUTH_ISLAND") {
+    const south =
+      (Array.isArray(islands54) && islands54.find((isl) => isl.islandId === "AF-ISL-47")) ||
+      (Array.isArray(islands54) && islands54[0]) ||
+      { x: 0, z: 24 };
+    return { x: Number(south.x) || 0, y: 0, z: Number(south.z) || 0 };
+  }
+
+  if (spawn === "NORTH_ISLAND") {
+    const north =
+      (Array.isArray(islands54) && islands54[0]) ||
+      { x: 0, z: -24 };
+    return { x: Number(north.x) || 0, y: 0, z: Number(north.z) || 0 };
+  }
+
+  return { x: 0, y: 0, z: 8 };
+}
 }
