@@ -6497,4 +6497,1705 @@
     });
   </script>
 </body>
+</html><!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quebec World V6 — Jupiter Autonomous Harbor Ferry &amp; Subsea Cable Grid (v6.0.0-demo1)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://esm.sh/three@0.169.0",
+        "three/addons/": "https://esm.sh/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
+    :root {
+      color-scheme: dark;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #020617;
+      color: #f8fafc;
+      overflow-x: hidden;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    .glass-panel {
+      background: linear-gradient(160deg, rgba(15, 23, 42, 0.92) 0%, rgba(8, 13, 28, 0.97) 100%);
+      border: 1px solid rgba(56, 189, 248, 0.24);
+      box-shadow: 0 20px 48px -14px rgba(0, 0, 0, 0.88);
+      backdrop-filter: blur(12px);
+    }
+
+    .mobile-os-shell {
+      background: linear-gradient(172deg, rgba(17, 24, 39, 0.98) 0%, rgba(7, 11, 23, 0.99) 100%);
+      border: 1.5px solid rgba(34, 211, 238, 0.45);
+      box-shadow:
+        0 28px 68px -14px rgba(0, 0, 0, 0.92),
+        0 0 0 1px rgba(148, 163, 184, 0.14) inset,
+        0 0 54px rgba(34, 211, 238, 0.12);
+    }
+
+    .os-card {
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(51, 65, 85, 0.84);
+    }
+
+    .custom-scroll::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.55);
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(71, 85, 105, 0.78);
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(34, 211, 238, 0.82);
+    }
+
+    canvas {
+      display: block;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-950 text-slate-100">
+  <!-- 1. Top Simulation & Mode Guardrail Banner -->
+  <header class="w-full bg-slate-950/95 border-b border-slate-800/90 px-3 py-2 flex flex-wrap items-center justify-between gap-2 z-30">
+    <div class="flex flex-wrap items-center gap-2 text-xs">
+      <span class="px-2.5 py-0.5 rounded-lg bg-cyan-500/15 border border-cyan-400/50 text-cyan-200 font-extrabold mono tracking-wide">
+        JUPITER // QUEBEC WORLD V6 • HARBOR &amp; SUBSEA
+      </span>
+      <span class="px-2 py-0.5 rounded-lg bg-violet-500/15 border border-violet-400/45 text-violet-200 font-bold mono">
+        v6.0.0-demo1
+      </span>
+      <span class="text-slate-200 font-medium">
+        ENTITY <span class="mono text-cyan-300 font-bold">K2026244798</span> (SOUTH AFRICA) •
+        <span class="mono text-amber-300 font-bold">DEMO / PITCH — DISABLED_NON_SETTLEMENT: true</span>
+      </span>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-1.5 text-[11px] mono">
+      <span id="topFpsPill" class="px-2 py-0.5 rounded-lg bg-slate-900 border border-slate-700 text-emerald-300 font-semibold">
+        60 FPS
+      </span>
+      <span id="topHarborSubseaPill" class="px-2 py-0.5 rounded-lg bg-cyan-950/85 border border-cyan-400/50 text-cyan-200 font-semibold">
+        HARBOR-SUBSEA-01 (4 FERRIES • 4 RELAYS)
+      </span>
+      <span id="topSkyStreetPill" class="px-2 py-0.5 rounded-lg bg-sky-950/85 border border-sky-400/45 text-sky-200 font-semibold">
+        SKY-MONORAIL-01 • SMART-STREET-01
+      </span>
+      <span id="topIslandHomesPill" class="px-2 py-0.5 rounded-lg bg-amber-950/85 border border-amber-400/45 text-amber-200 font-semibold">
+        47 BLDGS • 312 HOMES • x5 LOCKED
+      </span>
+      <span class="px-2 py-0.5 rounded-lg bg-rose-950/85 border border-rose-500/45 text-rose-200 font-semibold">
+        DISABLED_NON_SETTLEMENT
+      </span>
+      <span class="px-2 py-0.5 rounded-lg bg-slate-900 border border-emerald-500/40 text-emerald-300 font-semibold">
+        SETTLEMENT_REMOVED: true
+      </span>
+    </div>
+  </header>
+
+  <!-- Main Workspace: 3D Jupiter City (7 cols) + Founder Mobile OS (5 cols) -->
+  <main class="flex-1 w-full max-w-[1860px] mx-auto p-2.5 sm:p-3.5 grid grid-cols-1 xl:grid-cols-12 gap-3.5 items-start">
+
+    <!-- LEFT / CENTER COLUMN: 3D Viewport, Camera Presets & Telemetry Inspector -->
+    <section class="xl:col-span-7 flex flex-col gap-3">
+      <!-- Three.js 3D Viewport -->
+      <div class="relative w-full h-[425px] sm:h-[490px] lg:h-[540px] rounded-2xl overflow-hidden border border-cyan-400/35 bg-slate-950 shadow-2xl">
+        <div id="scene-canvas" class="w-full h-full cursor-grab active:cursor-grabbing"></div>
+
+        <!-- Top-Left HUD Overlay -->
+        <div class="absolute top-3 left-3 z-10 flex flex-wrap items-center gap-1.5 max-w-[78%] pointer-events-none">
+          <span class="px-2.5 py-1 rounded-lg bg-slate-950/85 border border-cyan-400/45 text-[10.5px] mono text-cyan-200 font-semibold">
+            HARBOR-SUBSEA-01 (FERRY-01..04 • SUBSEA-RELAY-01..04) • 312 HOMES • 47 BLDGS • NYC-AI BILLBOARDS
+          </span>
+          <span id="hudCamPresetBadge" class="px-2.5 py-1 rounded-lg bg-slate-950/85 border border-slate-700 text-[10.5px] mono text-slate-200">
+            CAM: HARBOR_SUBSEA
+          </span>
+        </div>
+
+        <!-- Top-Right 3D Controls -->
+        <div class="absolute top-3 right-3 z-10 flex flex-wrap items-center gap-1.5">
+          <button id="toggleMeasureGuidesBtn" type="button" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-[11px] mono text-emerald-200 font-semibold">
+            📏 Calipers: ON
+          </button>
+          <button id="toggleAudioSfxBtn" type="button" class="px-2.5 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/50 text-[11px] mono text-cyan-200 font-semibold">
+            🎵 SFX: ON
+          </button>
+          <button id="pause3dBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-950/90 hover:bg-slate-900 border border-slate-700 text-[11px] mono text-cyan-200 font-semibold">
+            Pause 3D
+          </button>
+          <button id="reset3dBtn" type="button" class="px-2.5 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/50 text-[11px] mono text-cyan-200 font-semibold">
+            Reset View
+          </button>
+        </div>
+
+        <!-- Bottom Raycast Readout -->
+        <div class="absolute bottom-3 left-3 right-3 z-10 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+          <div id="raycastStatusReadout" class="px-3 py-1 rounded-xl bg-slate-950/90 border border-cyan-400/35 text-[11px] mono text-cyan-200 truncate max-w-full">
+            HARBOR &amp; SUBSEA • Click any harbor ferry (FERRY-01..04), subsea relay (SUBSEA-RELAY-01..04), home, billboard or building
+          </div>
+        </div>
+      </div>
+
+      <!-- Camera Presets & Harbor/Subsea Quick Bar -->
+      <div class="glass-panel rounded-2xl p-3 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-cyan-300 mono">
+            Three.js Camera Presets • Autonomous Harbor Ferries &amp; Subsea Fiber/Power Relay Grid
+          </span>
+          <span class="text-[11px] mono text-slate-400">
+            Pretoria / ZA • K2026244798
+          </span>
+        </div>
+
+        <div id="cameraPresetsRow" class="flex flex-wrap gap-1.5 text-[11px] mono">
+          <button type="button" data-preset="harbor_subsea" class="cam-preset-btn px-2.5 py-1 rounded-lg bg-cyan-500/25 border border-cyan-400 text-cyan-200 font-bold">HARBOR &amp; SUBSEA</button>
+          <button type="button" data-preset="sky_monorail" class="cam-preset-btn px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/45 text-sky-200 font-semibold">SKY MONORAIL</button>
+          <button type="button" data-preset="nyc_billboards" class="cam-preset-btn px-2.5 py-1 rounded-lg bg-fuchsia-500/20 hover:bg-fuchsia-500/30 border border-fuchsia-400/45 text-fuchsia-200 font-semibold">NYC BILLBOARDS</button>
+          <button type="button" data-preset="island_homes" class="cam-preset-btn px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 font-semibold">ISLAND HOMES (312)</button>
+          <button type="button" data-preset="heading_audit" class="cam-preset-btn px-2.5 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/45 text-cyan-200 font-semibold">HEADING AUDIT</button>
+          <button type="button" data-preset="founder_cmd" class="cam-preset-btn px-2.5 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/45 text-cyan-200 font-semibold">FOUNDER CMD</button>
+          <button type="button" data-preset="traffic_grid" class="cam-preset-btn px-2.5 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/45 text-cyan-200 font-semibold">TRAFFIC GRID</button>
+          <button type="button" data-preset="schools_ecology" class="cam-preset-btn px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/45 text-emerald-200 font-semibold">SCHOOLS &amp; ECO</button>
+          <button type="button" data-preset="atmos_climate" class="cam-preset-btn px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/45 text-sky-200 font-semibold">ATMOS &amp; CLIMATE</button>
+          <button type="button" data-preset="solar_bess" class="cam-preset-btn px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/45 text-emerald-200 font-semibold">SOLAR &amp; BESS</button>
+          <button type="button" data-preset="rail_port" class="cam-preset-btn px-2.5 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/45 text-cyan-200 font-semibold">RAIL &amp; PORT</button>
+          <button type="button" data-preset="highways" class="cam-preset-btn px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/45 text-amber-200 font-semibold">HIGHWAYS</button>
+          <button type="button" data-preset="agri_bio" class="cam-preset-btn px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/45 text-emerald-200 font-semibold">AGRI BIO DOME</button>
+          <button type="button" data-preset="fashion_atelier" class="cam-preset-btn px-2.5 py-1 rounded-lg bg-pink-500/20 hover:bg-pink-500/30 border border-pink-400/45 text-pink-200 font-semibold">FASHION ATELIER</button>
+          <button type="button" data-preset="vehicle_foundry" class="cam-preset-btn px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/45 text-amber-200 font-semibold">VEHICLE FOUNDRY</button>
+          <button type="button" data-preset="ai_tech_5x" class="cam-preset-btn px-2.5 py-1 rounded-lg bg-purple-500/20 hover:bg-purple-500/30 border border-purple-400/45 text-purple-200 font-semibold">AI TECH 5X</button>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-800/80 text-[11px] mono">
+          <div class="flex flex-wrap gap-1.5">
+            <button id="quickDispatchFerriesBtn" type="button" class="px-2.5 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/50 text-cyan-200 font-bold">⛴️ Dispatch Ferries</button>
+            <button id="quickSubseaSweepBtn" type="button" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-200 font-bold">🔌 Subsea Sweep</button>
+            <button id="quickPersonaliseBtn" type="button" class="px-2.5 py-1 rounded-lg bg-fuchsia-500/20 hover:bg-fuchsia-500/30 border border-fuchsia-400/50 text-fuchsia-200 font-bold">✨ AI Name</button>
+            <button id="quickRealignBtn" type="button" class="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 font-bold">🧭 Realign</button>
+            <button id="quickDoorBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200">🚪 Door</button>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <label for="buildingNodeSelect" class="text-slate-400">Building:</label>
+            <select id="buildingNodeSelect" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-cyan-200 text-[11px]"></select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Inspector (#inspector) + Live Telemetry & Alerts -->
+      <div class="glass-panel rounded-2xl p-3 grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="mono text-[11px] font-bold text-cyan-300 uppercase">Harbor Ferry &amp; Subsea Cable Inspector</span>
+            <span id="selectedHarborAssetPill" class="mono text-[10.5px] px-2 py-0.5 rounded bg-cyan-500/15 border border-cyan-400/40 text-cyan-200">
+              FERRY-01 • 000° N
+            </span>
+          </div>
+          <div id="inspector" class="mono text-[10.5px] text-slate-200 bg-slate-950/85 border border-slate-800 rounded-xl p-2.5 space-y-1"></div>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="mono text-[11px] font-bold text-emerald-300 uppercase">Live Telemetry &amp; Alerts</span>
+            <span id="voiceGenderTag" class="mono text-[10.5px] px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300">
+              VOICE: FEMALE
+            </span>
+          </div>
+          <div id="liveAlertsBox" class="mono text-[10.5px] text-slate-300 bg-slate-950/85 border border-slate-800 rounded-xl p-2.5 h-[106px] overflow-y-auto custom-scroll space-y-1"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT COLUMN: Founder Mobile OS Frame -->
+    <aside class="xl:col-span-5 w-full">
+      <div class="mobile-os-shell rounded-[32px] p-3 sm:p-4 space-y-3">
+        <!-- Mobile OS Top Status Bar -->
+        <div class="flex items-center justify-between px-2 pt-0.5 text-[11px] mono text-slate-300">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+            <span class="font-extrabold text-cyan-300">FOUNDER OS • HARBOR</span>
+            <span id="osClockText" class="text-slate-400">00:00:00 UTC</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button id="osVoiceToggleBtn" type="button" class="px-2 py-0.5 rounded-md bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[10px] text-cyan-200 font-semibold">
+              🔊 FEMALE
+            </button>
+            <span id="osSubseaTbpsPill" class="px-1.5 py-0.5 rounded-md bg-emerald-950/85 border border-emerald-500/45 text-[10px] text-emerald-200 font-bold">
+              64.0 Tbps
+            </span>
+          </div>
+        </div>
+
+        <!-- Mobile OS Notification Banner -->
+        <div id="osNotificationBanner" class="px-3 py-2 rounded-2xl bg-cyan-500/10 border border-cyan-400/35 text-[11px] mono text-cyan-100 flex items-center justify-between gap-2">
+          <span id="osNotificationText" class="truncate">HARBOR-SUBSEA-01 (FERRY-01..04 &amp; SUBSEA-RELAY-01..04) active in DEMO / PITCH mode.</span>
+          <span class="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-[9.5px] text-amber-200 font-bold shrink-0">DEMO</span>
+        </div>
+
+        <!-- Founder Mobile OS Tabs (HARBOR & SUBSEA Default Active + Core V6 Tabs) -->
+        <nav id="founderOsTabs" class="grid grid-cols-4 gap-1 bg-slate-950/95 p-1 rounded-2xl border border-slate-800 text-[8.5px] mono font-bold">
+          <button type="button" data-tab="harbor_subsea" class="os-tab-btn py-1.5 px-1 rounded-xl bg-cyan-400 text-slate-950 text-center col-span-2">HARBOR &amp; SUBSEA</button>
+          <button type="button" data-tab="sky_street" class="os-tab-btn py-1.5 px-1 rounded-xl text-sky-200 hover:bg-slate-800 text-center">SKY &amp; STREET</button>
+          <button type="button" data-tab="ai_names_billboards" class="os-tab-btn py-1.5 px-1 rounded-xl text-fuchsia-200 hover:bg-slate-800 text-center">AI NAMES &amp; BOARDS</button>
+          <button type="button" data-tab="islands" class="os-tab-btn py-1.5 px-1 rounded-xl text-amber-200 hover:bg-slate-800 text-center">ISLANDS (312)</button>
+          <button type="button" data-tab="heading_audit" class="os-tab-btn py-1.5 px-1 rounded-xl text-cyan-200 hover:bg-slate-800 text-center">HEADING AUDIT</button>
+          <button type="button" data-tab="commerce_x5" class="os-tab-btn py-1.5 px-1 rounded-xl text-pink-200 hover:bg-slate-800 text-center">DEMO ZAR &amp; X5</button>
+          <button type="button" data-tab="grid_audit" class="os-tab-btn py-1.5 px-1 rounded-xl text-lime-200 hover:bg-slate-800 text-center">AUDIT (FNV-1A)</button>
+        </nav>
+
+        <!-- Mobile OS Screen Body -->
+        <div class="bg-slate-950/85 border border-slate-800/90 rounded-2xl p-3 min-h-[550px] max-h-[635px] overflow-y-auto custom-scroll space-y-3">
+
+          <!-- TAB 1 (DEFAULT ACTIVE): HARBOR & SUBSEA -->
+          <div id="os-panel-harbor_subsea" class="os-panel space-y-3">
+            <!-- Top KPI Tiles -->
+            <div class="grid grid-cols-3 gap-1.5 text-[10px] mono">
+              <div class="os-card rounded-xl p-2 border border-cyan-400/40">
+                <div class="text-slate-400 text-[9px]">HARBOR FERRIES</div>
+                <div id="ferryFleetDisplay" class="text-sm font-extrabold text-cyan-300 mt-0.5">4/4 ACTIVE</div>
+              </div>
+              <div class="os-card rounded-xl p-2 border border-emerald-400/40">
+                <div class="text-slate-400 text-[9px]">SUBSEA FIBER</div>
+                <div id="subseaFiberDisplay" class="text-xs font-extrabold text-emerald-300 mt-1 truncate">64.0 Tbps</div>
+              </div>
+              <div class="os-card rounded-xl p-2 border border-amber-400/40">
+                <div class="text-slate-400 text-[9px]">SUBSEA POWER</div>
+                <div id="subseaPowerDisplay" class="text-xs font-extrabold text-amber-300 mt-1 truncate">480 MW HVDC</div>
+              </div>
+            </div>
+
+            <!-- Synchronized 3D PiP Monitor (#pipCanvas) with togglePip() & cyclePipMode() -->
+            <div class="os-card rounded-2xl p-2.5 space-y-1.5 border border-cyan-400/35">
+              <div class="flex items-center justify-between gap-1 text-[9.5px] mono">
+                <span class="font-bold text-cyan-300">3D PIP TELEMETRY</span>
+                <div class="flex items-center gap-1">
+                  <button id="pipCycleModeBtn" type="button" class="px-1.5 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/45 text-cyan-200 font-bold">
+                    Mode: FOLLOW
+                  </button>
+                  <button id="pipToggleBtn" type="button" class="px-1.5 py-0.5 rounded bg-violet-500/20 border border-violet-400/45 text-violet-200 font-bold">
+                    PiP: ON
+                  </button>
+                </div>
+              </div>
+              <div id="pipFrameBox" class="relative w-full h-24 rounded-xl overflow-hidden border border-slate-800 bg-slate-950">
+                <div id="pipCanvas" class="w-full h-full"></div>
+                <div id="pipCaptionA" class="absolute bottom-1 left-1.5 px-2 py-0.5 rounded bg-slate-950/85 border border-slate-700 text-[9px] mono text-cyan-200">
+                  PIP: FOLLOW (HARBOR-SUBSEA-01)
+                </div>
+              </div>
+            </div>
+
+            <!-- Harbor Ferry & Subsea Cable Command Controls -->
+            <div class="os-card rounded-2xl p-2.5 space-y-2 border border-cyan-400/40">
+              <div class="flex items-center justify-between text-[10.5px] mono">
+                <span class="font-bold text-cyan-300">HARBOR-SUBSEA-01 COMMAND</span>
+                <button id="focusHarborSubseaCamBtn" type="button" class="px-2 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/45 text-cyan-200 text-[9.5px] font-bold">
+                  CAM: HARBOR_SUBSEA
+                </button>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5 text-[9.5px] mono">
+                <button id="dispatchHarborFerriesBtn" type="button" class="py-1.5 px-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/50 text-cyan-200 font-bold">
+                  ⛴️ Dispatch Ferries
+                </button>
+                <button id="cycleFerryCruiseBtn" type="button" class="py-1.5 px-2 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/50 text-indigo-200 font-bold">
+                  ⚓ Ferry Knot Mode
+                </button>
+                <button id="boostSubseaRelaysBtn" type="button" class="py-1.5 px-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-200 font-bold">
+                  🔌 Boost Subsea Grid
+                </button>
+                <button id="captureHarborSubseaSnapBtn" type="button" class="py-1.5 px-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 font-bold">
+                  📸 Maritime Snapshot
+                </button>
+              </div>
+            </div>
+
+            <!-- 4 Autonomous Harbor Ferries (FERRY-01..04) -->
+            <div class="os-card rounded-2xl p-2.5 space-y-1.5 border border-cyan-400/35">
+              <div class="flex items-center justify-between text-[10px] mono">
+                <span class="font-bold text-cyan-300">HARBOR FERRIES (FERRY-01..04)</span>
+                <span id="ferryDispatchesBadge" class="text-emerald-300 font-bold">RUNS: 1</span>
+              </div>
+              <div id="osHarborFerriesList" class="space-y-1 text-[9.5px] mono"></div>
+            </div>
+
+            <!-- 4 Subsea Fiber/Power Relay Stations (SUBSEA-RELAY-01..04) -->
+            <div class="os-card rounded-2xl p-2.5 space-y-1.5 border border-emerald-400/35">
+              <div class="flex items-center justify-between text-[10px] mono">
+                <span class="font-bold text-emerald-300">SUBSEA RELAY STATIONS (01..04)</span>
+                <span class="text-amber-300 font-bold">HVDC + FIBER</span>
+              </div>
+              <div id="osSubseaRelaysList" class="space-y-1 text-[9.5px] mono"></div>
+            </div>
+          </div>
+
+          <!-- TAB 2: SKY & STREET -->
+          <div id="os-panel-sky_street" class="os-panel hidden space-y-3">
+            <div class="os-card rounded-2xl p-2.5 space-y-2 border border-sky-400/40">
+              <div class="flex items-center justify-between text-[11px] mono">
+                <span class="font-bold text-sky-300">SKY-MONORAIL-01 &amp; SMART-STREET-01</span>
+                <button id="skyMonorailCamBtn" type="button" class="px-2 py-0.5 rounded bg-sky-500/20 border border-sky-400/45 text-sky-200 text-[9.5px] font-bold">
+                  3D MONORAIL
+                </button>
+              </div>
+              <div id="osSkyStreetSummary" class="space-y-1 text-[9.5px] mono"></div>
+            </div>
+          </div>
+
+          <!-- TAB 3: AI NAMES & BOARDS -->
+          <div id="os-panel-ai_names_billboards" class="os-panel hidden space-y-3">
+            <div class="os-card rounded-2xl p-2.5 space-y-2 border border-fuchsia-400/40">
+              <div class="flex items-center justify-between text-[11px] mono">
+                <span class="font-bold text-fuchsia-300">NYC-STYLE AI NAMES &amp; 6 BILLBOARDS</span>
+                <button id="repersonaliseSelectedHomeBtn" type="button" class="px-2 py-0.5 rounded bg-fuchsia-500/20 border border-fuchsia-400/45 text-fuchsia-200 text-[9.5px] font-bold">
+                  ✨ AI Name
+                </button>
+              </div>
+              <div id="osBillboardsList" class="space-y-1 text-[9.5px] mono"></div>
+              <div id="osNycHomesList" class="space-y-1 max-h-48 overflow-y-auto custom-scroll text-[9.5px] mono pt-1"></div>
+            </div>
+          </div>
+
+          <!-- TAB 4: ISLANDS (312) -->
+          <div id="os-panel-islands" class="os-panel hidden space-y-3">
+            <div class="os-card rounded-2xl p-2.5 space-y-2 border border-amber-400/40">
+              <div class="flex items-center justify-between text-[11px] mono">
+                <span class="font-bold text-amber-300">312 ISLAND HOMES • CLASSY ROOFS &amp; GLASS</span>
+                <button id="islandsCamBtn" type="button" class="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/45 text-amber-200 text-[9.5px] font-bold">
+                  3D ISLANDS
+                </button>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5 text-[10px] mono">
+                <select id="islandFilterSelect" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-amber-200">
+                  <option value="ALL">ALL 4 ISLANDS (312)</option>
+                  <option value="ISL-NORTH-01">ISL-NORTH-01 (78)</option>
+                  <option value="ISL-EAST-02">ISL-EAST-02 (78)</option>
+                  <option value="ISL-SOUTH-03">ISL-SOUTH-03 (78)</option>
+                  <option value="ISL-WEST-04">ISL-WEST-04 (78)</option>
+                </select>
+                <input id="homeSearchInput" type="text" placeholder="Filter HOME-001..312..." class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-cyan-200" />
+              </div>
+              <div id="osIslandHomesList" class="space-y-1 max-h-72 overflow-y-auto custom-scroll text-[10px] mono"></div>
+            </div>
+          </div>
+
+          <!-- TAB 5: HEADING AUDIT -->
+          <div id="os-panel-heading_audit" class="os-panel hidden space-y-3">
+            <div class="os-card rounded-2xl p-2.5 space-y-2 border border-cyan-400/40">
+              <div class="flex items-center justify-between text-[11px] mono">
+                <span class="font-bold text-cyan-300">HEADING-ENGINE-01 • ORIENTATION AUDIT</span>
+                <button id="realignAllHeadingsBtn" type="button" class="px-2 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/45 text-cyan-200 text-[9.5px] font-bold">
+                  REALIGN ALL
+                </button>
+              </div>
+              <div id="osHeadingSummaryList" class="space-y-1 text-[9.5px] mono"></div>
+            </div>
+          </div>
+
+          <!-- TAB 6: DEMO ZAR & X5 -->
+          <div id="os-panel-commerce_x5" class="os-panel hidden space-y-3">
+            <div class="os-card rounded-2xl p-2.5 space-y-2 border border-pink-400/40">
+              <div class="flex items-center justify-between text-[11px] mono">
+                <span class="font-bold text-pink-300">DEMO ZAR + 15% VAT • NON-SETTLEMENT</span>
+                <span class="text-amber-300 text-[9px] font-bold">x5 LOCKED</span>
+              </div>
+              <div id="demoLeaseQuoteBox" class="text-emerald-300 font-bold bg-slate-950/90 border border-slate-800 rounded-lg px-2 py-1 text-[9.5px] mono"></div>
+              <div id="osFashionStoreList" class="space-y-1 text-[9.5px] mono"></div>
+              <div id="osVehicleCatalogList" class="space-y-1 text-[9.5px] mono"></div>
+            </div>
+          </div>
+
+          <!-- TAB 7: AUDIT (FNV-1A) -->
+          <div id="os-panel-grid_audit" class="os-panel hidden space-y-3">
+            <div class="os-card rounded-2xl p-2.5 space-y-2 border border-lime-400/40">
+              <div class="flex items-center justify-between text-[11px] mono">
+                <span class="font-bold text-lime-300">GRID-ECON-01 • FNV-1A AUDIT CHAIN</span>
+                <button id="verifyChainBtn" type="button" class="px-2 py-0.5 rounded bg-lime-500/20 border border-lime-400/45 text-lime-200 text-[9.5px] font-bold">
+                  VERIFY CHAIN
+                </button>
+              </div>
+              <div id="chainVerifyReadout" class="text-[10px] mono text-emerald-300 bg-slate-950/90 border border-slate-800 rounded-lg px-2 py-1">
+                verifyFnvaChain(): READY
+              </div>
+              <div id="osAuditLogList" class="space-y-1 max-h-64 overflow-y-auto custom-scroll text-[9.5px] mono bg-slate-950/90 border border-slate-800 rounded-xl p-2"></div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Mobile OS Home Bar -->
+        <div class="flex items-center justify-center pt-0.5">
+          <button id="osHomeBtn" type="button" class="w-28 h-1.5 rounded-full bg-slate-700 hover:bg-cyan-400 transition-colors" title="Harbor & Subsea Home"></button>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+    // =========================================================================
+    // 1. FNV-1A 32-BIT HASHING, WEB AUDIO, SPEECH & ZAR + 15% VAT DEMO PRICING
+    // =========================================================================
+    const VAT_RATE = 0.15;
+
+    function fnv1a32Hex(input, seed = 0x811c9dc5) {
+      let h = seed >>> 0;
+      const s = String(input);
+      for (let i = 0; i < s.length; i++) {
+        h ^= s.charCodeAt(i);
+        h = Math.imul(h, 0x01000193) >>> 0;
+      }
+      return ("00000000" + (h >>> 0).toString(16)).slice(-8);
+    }
+
+    function formatZarInclVat(exVatZar) {
+      const total = Number(exVatZar) * (1 + VAT_RATE);
+      return `R${Math.round(total).toLocaleString("en-ZA")} (incl. 15% VAT)`;
+    }
+
+    const audioSynth = {
+      ctx: null,
+      enabled: true,
+      ensure() {
+        if (!this.enabled) return null;
+        try {
+          if (!this.ctx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (Ctx) this.ctx = new Ctx();
+          }
+          if (this.ctx && this.ctx.state === "suspended") {
+            this.ctx.resume().catch(() => {});
+          }
+          return this.ctx;
+        } catch (e) {
+          return null;
+        }
+      },
+      tone(freq = 587.33, dur = 0.18) {
+        if (!this.enabled) return;
+        try {
+          const ctx = this.ensure();
+          if (!ctx) return;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, ctx.currentTime);
+          gain.gain.setValueAtTime(0.045, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.0008, ctx.currentTime + dur);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime);
+          osc.stop(ctx.currentTime + dur + 0.02);
+        } catch (e) {
+          // Audio optional
+        }
+      },
+      chime() {
+        if (!this.enabled) return;
+        this.tone(523.25, 0.16);
+        setTimeout(() => this.tone(659.25, 0.16), 75);
+        setTimeout(() => this.tone(783.99, 0.22), 150);
+      }
+    };
+
+    function speakVoice(msg, gender = "FEMALE") {
+      try {
+        if (!("speechSynthesis" in window)) return;
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(String(msg));
+        u.lang = "en-ZA";
+        u.rate = 1.02;
+        u.pitch = gender === "MALE" ? 0.85 : 1.15;
+        const voices = window.speechSynthesis.getVoices() || [];
+        const en = voices.filter((v) => /en/i.test(v.lang));
+        if (en.length > 0) {
+          const pick = en.find((v) =>
+            gender === "MALE"
+              ? /male|daniel|david|arthur|guy|ryan/i.test(v.name)
+              : /female|samantha|victoria|zira|moira|aria/i.test(v.name)
+          );
+          u.voice = pick || en[0];
+        }
+        window.speechSynthesis.speak(u);
+      } catch (e) {
+        // Speech optional
+      }
+    }
+
+    // =========================================================================
+    // 2. HARBOR FERRIES (FERRY-01..04), SUBSEA RELAYS (01..04) & V6 SYSTEMS
+    // =========================================================================
+    const FERRY_ORBIT_RADIUS = 50.5;
+    const SKY_LOOP_RADIUS = 31.5;
+    const SKY_LOOP_HEIGHT = 14.5;
+    const FOUNDER_CMD_CENTER = { x: 0, z: 0 };
+    const TRAFFIC_GRID_CENTER = { x: 0, z: 0 };
+    const SCHOOLS_CAMPUS_CENTER = { x: 28, z: -28 };
+    const ATMOS_CLIMATE_CENTER = { x: 0, z: 0 };
+    const SOLAR_BESS_CENTER = { x: -46, z: -26 };
+    const RAIL_PORT_CENTER = { x: 46, z: 24 };
+    const HIGHWAYS_CENTER = { x: 0, z: -36 };
+    const FASHION_ATELIER_POS = { x: 22, z: -20 };
+    const VEHICLE_FOUNDRY_POS = { x: -24, z: 8 };
+    const AI_TECH_5X_POS = { x: 18, z: 22 };
+    const AGRI_BIO_DOME_POS = { x: 0, z: 38 };
+
+    const FERRY_CRUISE_MODES = [
+      { label: "HARBOR_28KT", speedRad: 0.25, knots: 28 },
+      { label: "EXPRESS_38KT", speedRad: 0.39, knots: 38 },
+      { label: "PATROL_19KT", speedRad: 0.18, knots: 19 }
+    ];
+
+    function createHarborFerries4() {
+      return [
+        { id: "FERRY-01", route: "North-East Lagoon Loop", phase: 0, status: "AUTONOMOUS_CRUISE", color: "#22d3ee", bearingLabel: "000° N" },
+        { id: "FERRY-02", route: "East-South Atoll Loop", phase: Math.PI * 0.5, status: "AUTONOMOUS_CRUISE", color: "#34d399", bearingLabel: "090° E" },
+        { id: "FERRY-03", route: "South-West Cove Loop", phase: Math.PI, status: "AUTONOMOUS_CRUISE", color: "#fbbf24", bearingLabel: "180° S" },
+        { id: "FERRY-04", route: "West-North Cay Loop", phase: Math.PI * 1.5, status: "AUTONOMOUS_CRUISE", color: "#38bdf8", bearingLabel: "270° W" }
+      ];
+    }
+
+    function createSubseaRelays4() {
+      return [
+        { id: "SUBSEA-RELAY-01", sector: "North Lagoon Trunk", x: 0, z: -44, fiberTbps: 16.0, powerMw: 120, color: "#22d3ee" },
+        { id: "SUBSEA-RELAY-02", sector: "East Port Trunk", x: 44, z: 0, fiberTbps: 16.0, powerMw: 120, color: "#34d399" },
+        { id: "SUBSEA-RELAY-03", sector: "South Cove Trunk", x: 0, z: 44, fiberTbps: 16.0, powerMw: 120, color: "#fbbf24" },
+        { id: "SUBSEA-RELAY-04", sector: "West Cay Trunk", x: -44, z: 0, fiberTbps: 16.0, powerMw: 120, color: "#38bdf8" }
+      ];
+    }
+
+    function yawToCompassBearing(yawRad) {
+      const deg = ((((yawRad * 180) / Math.PI) % 360) + 360) % 360;
+      const dirs = ["S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW", "N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE"];
+      const idx = Math.round(deg / 22.5) % 16;
+      return {
+        deg: Math.round(deg),
+        cardinal: dirs[idx],
+        label: `${String(Math.round(deg)).padStart(3, "0")}° ${dirs[idx]}`
+      };
+    }
+
+    function computeVelocityTangentYaw(dx, dz) {
+      if (Math.abs(dx) < 1e-6 && Math.abs(dz) < 1e-6) return 0;
+      return Math.atan2(dx, dz);
+    }
+
+    const NYC_FIRST_NAMES = ["Vespera", "Kaelen", "Aurelia", "Marlowe", "Soren", "Camille", "Dorian", "Genevieve", "Julian", "Seraphina"];
+    const NYC_DISTRICTS = ["Tribeca", "SoHo", "Fifth", "Hudson", "Gramercy", "Madison"];
+    const ISLAND_DEFS = [
+      { id: "ISL-NORTH-01", name: "Aethelgard Lagoon", x: 0, z: -64, color: "#fbbf24" },
+      { id: "ISL-EAST-02", name: "Solaris Atoll", x: 64, z: 0, color: "#22d3ee" },
+      { id: "ISL-SOUTH-03", name: "Meridian Cove", x: 0, z: 64, color: "#34d399" },
+      { id: "ISL-WEST-04", name: "Sovereign Cay", x: -64, z: 0, color: "#f472b6" }
+    ];
+
+    function build312Homes(microJitterEnabled = true, salt = 0) {
+      const homes = [];
+      let seq = 1;
+      ISLAND_DEFS.forEach((isl, pIdx) => {
+        for (let k = 0; k < 78; k++) {
+          const ring = k % 5;
+          const ang = (k / 78) * Math.PI * 2 + ring * 0.37;
+          const rad = ((ring + 1) / 5.6) * 19.2;
+          const hx = Number((isl.x + Math.cos(ang) * rad).toFixed(2));
+          const hz = Number((isl.z + Math.sin(ang) * rad).toFixed(2));
+          const yaw = Math.atan2(hx - isl.x, hz - isl.z) + (microJitterEnabled ? Math.sin(seq * 2.37 + pIdx) * 0.085 : 0);
+          const b = yawToCompassBearing(yaw);
+          const pName = NYC_FIRST_NAMES[(seq * 7 + salt * 3) % NYC_FIRST_NAMES.length];
+          const dist = NYC_DISTRICTS[(seq * 5 + salt) % NYC_DISTRICTS.length];
+          homes.push({
+            id: `HOME-${String(seq).padStart(3, "0")}`,
+            seq,
+            nycAiName: `${pName} Residence · ${dist}-${String((seq % 99) + 1).padStart(2, "0")}`,
+            islandId: isl.id,
+            islandName: isl.name,
+            x: hx,
+            z: hz,
+            yaw,
+            bearingLabel: b.label,
+            width: Number((2.25 + (seq % 5) * 0.35).toFixed(2)),
+            depth: Number((2.05 + ((seq + 2) % 4) * 0.35).toFixed(2)),
+            height: Number((1.45 + (seq % 6) * 0.34).toFixed(2)),
+            accentHex: isl.color,
+            estValueZar: 18500000 + (seq % 14) * 2400000,
+            x5Qty: 5
+          });
+          seq += 1;
+        }
+      });
+      return homes;
+    }
+
+    function build47Nodes(microJitterEnabled = true) {
+      const defs = ["CORP", "CALL", "GOV", "FASH"];
+      const nodes = [];
+      for (let i = 1; i <= 47; i++) {
+        const id = `SC-JUPITER-${String(i).padStart(2, "0")}`;
+        const col = ((i - 1) % 8) - 3.5;
+        const row = Math.floor((i - 1) / 8) - 2.5;
+        const x = Math.round(col * 8.2 * 10) / 10;
+        const z = Math.round(row * 8.2 * 10) / 10;
+        const sectorCode = i <= 40 ? `${defs[Math.floor((i - 1) / 10)]}-${String(((i - 1) % 10) + 1).padStart(2, "0")}` : `OTHER-${String(i - 40).padStart(2, "0")}`;
+        const yaw = Math.atan2(x, z) + (microJitterEnabled ? Math.sin(i * 1.73) * 0.055 : 0);
+        const b = yawToCompassBearing(yaw);
+        nodes.push({
+          id,
+          sectorCode,
+          x,
+          z,
+          yaw,
+          bearingLabel: b.label,
+          floors: 6 + ((i * 3) % 12),
+          doorOpen: i % 2 === 1
+        });
+      }
+      return nodes;
+    }
+
+    function createBillboards6() {
+      return [
+        { id: "BB-FIFTH-01", zone: "Fifth Sky-Avenue North", title: "JUPITER FIFTH // AI CONCIERGE", subtitle: "Vespera Residence · Tribeca-01", x: 0, z: -26, yaw: 0, accent: "#fbbf24" },
+        { id: "BB-SOHO-02", zone: "SoHo Glass Promenade East", title: "SOHO AI ATELIER & GLASS", subtitle: "Kaelen Residence · SoHo-04", x: 26, z: 0, yaw: -Math.PI / 2, accent: "#22d3ee" },
+        { id: "BB-TRIBECA-03", zone: "Tribeca South Boulevard", title: "TRIBECA CLASSY ROOFS", subtitle: "Aurelia Residence · Fifth-09", x: 0, z: 26, yaw: Math.PI, accent: "#34d399" },
+        { id: "BB-HUDSON-04", zone: "Hudson West Waterfront", title: "HUDSON-JUPITER MOBILITY", subtitle: "Marlowe Residence · Hudson-12", x: -26, z: 0, yaw: Math.PI / 2, accent: "#f472b6" },
+        { id: "BB-GRAMERCY-05", zone: "North Sky-Deck Plaza", title: "AETHELGARD NYC-AI LOUNGE", subtitle: "Soren Residence · Gramercy-07", x: 14, z: -56, yaw: 0.25, accent: "#a78bfa" },
+        { id: "BB-MADISON-06", zone: "Solaris Atoll Overlook", title: "MADISON AI SKY-RESIDENCES", subtitle: "Julian Residence · Madison-14", x: 56, z: -14, yaw: -Math.PI / 2, accent: "#38bdf8" }
+      ];
+    }
+
+    const PIP_MODES = ["FOLLOW", "ORBIT", "OVERVIEW"];
+
+    // =========================================================================
+    // 3. STATE & FNV-1A CHAINED AUDIT ('recordAudit' & 'verifyFnvaChain()')
+    // =========================================================================
+    const state = {
+      schema: "quebec.world.v6.jupiter_autonomous_harbor_ferry_and_subsea_cable_grid",
+      version: "v6.0.0-demo1",
+      entityId: "K2026244798",
+      jurisdiction: "South Africa",
+      mode: "DEMO / PITCH",
+      policy: "DISABLED_NON_SETTLEMENT",
+      settlementRemoved: true,
+      activeTab: "harbor_subsea",
+      cameraPreset: "harbor_subsea",
+      pipEnabled: true,
+      pipModeIdx: 0,
+      showMeasureGuides: true,
+      paused3d: false,
+      voiceGender: "FEMALE",
+      microJitterEnabled: true,
+      nameSalt: 0,
+      ferryModeIdx: 0,
+      ferryDispatchCount: 1,
+      islandFilter: "ALL",
+      homeSearch: "",
+      selectedHomeId: "HOME-001",
+      selectedBillboardId: "BB-FIFTH-01",
+      selectedNodeId: "SC-JUPITER-01",
+      selectedHarborAssetId: "FERRY-01",
+      harborFerries: createHarborFerries4(),
+      subseaRelays: createSubseaRelays4(),
+      islandHomes: build312Homes(true, 0),
+      nodes: build47Nodes(true),
+      billboards: createBillboards6(),
+      fashionStore: [
+        { sku: "FASH-COAT-01", garment: "Executive Coat", fabric: "Quantum Silk", priceZarExVat: 8400, stock: 5 },
+        { sku: "FASH-SUIT-02", garment: "Lagoon Resort Suit", fabric: "Solar-Weave Linen", priceZarExVat: 6900, stock: 5 }
+      ],
+      vehicleListings: [
+        { vin: "JUP-VEH-001", name: "AI Hyper-EV Coupe", driveType: "Dual-Motor Solid-State", priceZarExVat: 1450000, qtyAvailable: 5 },
+        { vin: "JUP-VEH-002", name: "Full-Iron Utility Truck", driveType: "Reinforced Chassis 4x4", priceZarExVat: 1180000, qtyAvailable: 5 }
+      ],
+      alerts: [],
+      auditChain: []
+    };
+
+    function recordAudit(action, detail) {
+      const prevHash = state.auditChain.length > 0
+        ? state.auditChain[state.auditChain.length - 1].hash
+        : fnv1a32Hex("GENESIS|K2026244798|v6.0.0-demo1|DISABLED_NON_SETTLEMENT");
+      const ts = new Date().toISOString().slice(11, 19);
+      const raw = `${ts}|${action}|${detail}|${prevHash}`;
+      const hash = fnv1a32Hex(raw);
+      state.auditChain.push({
+        seq: state.auditChain.length + 1,
+        ts,
+        action,
+        detail,
+        prevHash,
+        hash
+      });
+      if (state.auditChain.length > 60) state.auditChain.shift();
+      return hash;
+    }
+
+    function verifyFnvaChain() {
+      if (state.auditChain.length === 0) return { valid: true, count: 0 };
+      let expectedPrev = fnv1a32Hex("GENESIS|K2026244798|v6.0.0-demo1|DISABLED_NON_SETTLEMENT");
+      for (let i = 0; i < state.auditChain.length; i++) {
+        const item = state.auditChain[i];
+        if (item.prevHash !== expectedPrev) {
+          return { valid: false, count: state.auditChain.length, brokenSeq: item.seq };
+        }
+        const recomputed = fnv1a32Hex(`${item.ts}|${item.action}|${item.detail}|${item.prevHash}`);
+        if (recomputed !== item.hash) {
+          return { valid: false, count: state.auditChain.length, brokenSeq: item.seq };
+        }
+        expectedPrev = item.hash;
+      }
+      return { valid: true, count: state.auditChain.length, headHash: expectedPrev };
+    }
+
+    function pushAlert(tag, msg) {
+      const ts = new Date().toISOString().slice(11, 19);
+      state.alerts.unshift({ ts, tag, msg });
+      if (state.alerts.length > 25) state.alerts.pop();
+      const el = document.getElementById("osNotificationText");
+      if (el) el.textContent = `[${tag}] ${msg}`;
+    }
+
+    recordAudit("INIT_HARBOR_SUBSEA", "Initialized HARBOR-SUBSEA-01 (FERRY-01..04 & SUBSEA-RELAY-01..04).");
+    pushAlert("HARBOR & SUBSEA", "4 autonomous harbor ferries & 4 subsea fiber/power relays online.");
+
+    // =========================================================================
+    // 4. THREE.JS SCENE (#scene-canvas) & PIP (#pipCanvas)
+    // =========================================================================
+    const mainHost = document.getElementById("scene-canvas");
+    const pipHost = document.getElementById("pipCanvas");
+
+    const ctx3d = {
+      scene: null,
+      camera: null,
+      renderer: null,
+      controls: null,
+      pipScene: null,
+      pipCamera: null,
+      pipRenderer: null,
+      raycaster: new THREE.Raycaster(),
+      ndc: new THREE.Vector2(),
+      ferryMeshes: [],
+      relayBeaconMeshes: [],
+      buildingDoors: [],
+      measureGuides: [],
+      orbit: {
+        tx: 0,
+        tz: -44,
+        radius: 36,
+        pitch: 0.5,
+        yaw: 0.36
+      },
+      dragging: false,
+      lastX: 0,
+      lastY: 0,
+      keys: {},
+      elapsed: 0,
+      frames: 0,
+      lastFpsAt: performance.now(),
+      fps: 60
+    };
+
+    function buildScene(targetScene, isMain) {
+      targetScene.background = new THREE.Color("#020617");
+      targetScene.fog = new THREE.FogExp2("#020617", 0.0026);
+
+      targetScene.add(new THREE.HemisphereLight("#bae6fd", "#0f172a", 1.15));
+      const sun = new THREE.DirectionalLight("#fef3c7", 1.35);
+      sun.position.set(55, 85, 45);
+      targetScene.add(sun);
+
+      const lagoon = new THREE.Mesh(
+        new THREE.PlaneGeometry(420, 420),
+        new THREE.MeshStandardMaterial({ color: "#061b36", emissive: "#072a4a", emissiveIntensity: 0.35, roughness: 0.22, metalness: 0.75 })
+      );
+      lagoon.rotation.x = -Math.PI / 2;
+      lagoon.position.y = -0.15;
+      targetScene.add(lagoon);
+
+      const cityDeck = new THREE.Mesh(
+        new THREE.CylinderGeometry(36, 38, 0.5, 48),
+        new THREE.MeshStandardMaterial({ color: "#0b1326", roughness: 0.7, metalness: 0.45 })
+      );
+      cityDeck.position.y = -0.1;
+      targetScene.add(cityDeck);
+
+      // Ferry Maritime Loop Ring + Subsea Cable Conduit Ring
+      const ferryTrack = new THREE.Mesh(
+        new THREE.RingGeometry(FERRY_ORBIT_RADIUS - 0.14, FERRY_ORBIT_RADIUS + 0.14, 96),
+        new THREE.MeshBasicMaterial({ color: "#22d3ee", side: THREE.DoubleSide })
+      );
+      ferryTrack.rotation.x = -Math.PI / 2;
+      ferryTrack.position.y = 0.06;
+      targetScene.add(ferryTrack);
+
+      const subseaConduit = new THREE.Mesh(
+        new THREE.TorusGeometry(44, 0.14, 10, 96),
+        new THREE.MeshStandardMaterial({ color: "#34d399", emissive: "#059669", emissiveIntensity: 0.45 })
+      );
+      subseaConduit.rotation.x = Math.PI / 2;
+      subseaConduit.position.y = -0.45;
+      targetScene.add(subseaConduit);
+
+      // 4 Autonomous Harbor Ferries (FERRY-01..04)
+      state.harborFerries.forEach((ferry) => {
+        const fg = new THREE.Group();
+        const hull = new THREE.Mesh(
+          new THREE.BoxGeometry(1.7, 0.75, 4.4),
+          new THREE.MeshStandardMaterial({ color: "#f8fafc", emissive: ferry.color, emissiveIntensity: 0.45, metalness: 0.8 })
+        );
+        hull.position.y = 0.42;
+        hull.userData = { harborId: ferry.id };
+        fg.add(hull);
+
+        const bridge = new THREE.Mesh(
+          new THREE.BoxGeometry(1.25, 0.52, 1.8),
+          new THREE.MeshStandardMaterial({ color: "#0f172a", emissive: ferry.color, emissiveIntensity: 0.35 })
+        );
+        bridge.position.set(0, 0.96, -0.3);
+        bridge.userData = { harborId: ferry.id };
+        fg.add(bridge);
+
+        targetScene.add(fg);
+        if (isMain) ctx3d.ferryMeshes.push({ group: fg, ferry });
+      });
+
+      // 4 Subsea Fiber/Power Relay Stations (SUBSEA-RELAY-01..04)
+      state.subseaRelays.forEach((rel) => {
+        const rg = new THREE.Group();
+        rg.position.set(rel.x, 0.15, rel.z);
+
+        const base = new THREE.Mesh(
+          new THREE.CylinderGeometry(1.45, 1.8, 0.8, 16),
+          new THREE.MeshStandardMaterial({ color: "#1e293b", metalness: 0.85 })
+        );
+        base.position.y = 0.4;
+        base.userData = { harborId: rel.id };
+        rg.add(base);
+
+        const beaconMat = new THREE.MeshBasicMaterial({ color: rel.color });
+        const beacon = new THREE.Mesh(new THREE.OctahedronGeometry(0.62, 0), beaconMat);
+        beacon.position.y = 1.65;
+        beacon.userData = { harborId: rel.id };
+        rg.add(beacon);
+
+        targetScene.add(rg);
+        if (isMain) ctx3d.relayBeaconMeshes.push({ id: rel.id, mesh: beacon, beaconMat });
+      });
+
+      // 4 Artificial Islands + 312 Classy-Roofed & Glass-Windowed Homes
+      const roofCapMat = new THREE.MeshStandardMaterial({ color: "#33291e", roughness: 0.32, metalness: 0.75 });
+      const roofTrimMat = new THREE.MeshBasicMaterial({ color: "#eab308" });
+      const glassMat = new THREE.MeshStandardMaterial({ color: "#38bdf8", emissive: "#0284c7", emissiveIntensity: 0.32, transparent: true, opacity: 0.76 });
+
+      ISLAND_DEFS.forEach((isl) => {
+        const islDisc = new THREE.Mesh(
+          new THREE.CylinderGeometry(21.5, 23.0, 0.85, 48),
+          new THREE.MeshStandardMaterial({ color: "#0b1a2e", emissive: isl.color, emissiveIntensity: 0.14, roughness: 0.5, metalness: 0.55 })
+        );
+        islDisc.position.set(isl.x, 0.25, isl.z);
+        targetScene.add(islDisc);
+      });
+
+      state.islandHomes.forEach((h) => {
+        const hg = new THREE.Group();
+        hg.position.set(h.x, 0.68, h.z);
+        hg.rotation.y = h.yaw;
+
+        const body = new THREE.Mesh(
+          new THREE.BoxGeometry(h.width, h.height, h.depth),
+          new THREE.MeshStandardMaterial({ color: "#1e293b", emissive: h.accentHex, emissiveIntensity: 0.2, metalness: 0.6 })
+        );
+        body.position.y = h.height * 0.5;
+        body.userData = { homeId: h.id };
+        hg.add(body);
+
+        const fg = new THREE.Mesh(new THREE.BoxGeometry(h.width * 0.88, h.height * 0.7, 0.12), glassMat);
+        fg.position.set(0, h.height * 0.5, h.depth * 0.5 + 0.04);
+        fg.userData = { homeId: h.id };
+        hg.add(fg);
+
+        const rCap = new THREE.Mesh(new THREE.BoxGeometry(h.width * 1.06, 0.22, h.depth * 1.06), roofCapMat);
+        rCap.position.y = h.height + 0.16;
+        rCap.userData = { homeId: h.id };
+        hg.add(rCap);
+
+        const rTrim = new THREE.Mesh(new THREE.BoxGeometry(h.width * 1.1, 0.08, h.depth * 1.1), roofTrimMat);
+        rTrim.position.y = h.height + 0.29;
+        rTrim.userData = { homeId: h.id };
+        hg.add(rTrim);
+
+        targetScene.add(hg);
+      });
+
+      // 47 Classy-Roofed Buildings
+      state.nodes.forEach((n) => {
+        const bg = new THREE.Group();
+        bg.position.set(n.x, 0.15, n.z);
+        bg.rotation.y = n.yaw;
+        const bh = 3.0 + (n.floors % 9) * 0.65;
+
+        const body = new THREE.Mesh(
+          new THREE.BoxGeometry(4.2, bh, 4.2),
+          new THREE.MeshStandardMaterial({ color: "#1e293b", roughness: 0.45, metalness: 0.62 })
+        );
+        body.position.y = bh * 0.5;
+        body.userData = { nodeId: n.id };
+        bg.add(body);
+
+        const rCap = new THREE.Mesh(new THREE.BoxGeometry(4.5, 0.34, 4.5), roofCapMat);
+        rCap.position.y = bh + 0.17;
+        bg.add(rCap);
+
+        const door = new THREE.Mesh(
+          new THREE.BoxGeometry(1.05, 1.7, 0.2),
+          new THREE.MeshBasicMaterial({ color: n.doorOpen ? "#34d399" : "#f59e0b" })
+        );
+        door.position.set(0, 0.88, 2.18);
+        door.userData = { nodeId: n.id };
+        bg.add(door);
+
+        const caliper = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.06, 0.1), new THREE.MeshBasicMaterial({ color: "#fef08a" }));
+        caliper.position.set(0, 1.82, 2.22);
+        caliper.visible = state.showMeasureGuides;
+        bg.add(caliper);
+
+        targetScene.add(bg);
+        if (isMain) {
+          ctx3d.measureGuides.push(caliper);
+          ctx3d.buildingDoors.push({ nodeId: n.id, mesh: door });
+        }
+      });
+
+      // Sky-Loop Beam & 6 Billboards
+      const railBeam = new THREE.Mesh(
+        new THREE.TorusGeometry(SKY_LOOP_RADIUS, 0.22, 10, 96),
+        new THREE.MeshStandardMaterial({ color: "#38bdf8", emissive: "#0284c7", emissiveIntensity: 0.35 })
+      );
+      railBeam.rotation.x = Math.PI / 2;
+      railBeam.position.y = SKY_LOOP_HEIGHT;
+      targetScene.add(railBeam);
+
+      state.billboards.forEach((bb) => {
+        const bbg = new THREE.Group();
+        bbg.position.set(bb.x, 0.2, bb.z);
+        bbg.rotation.y = bb.yaw;
+        const frame = new THREE.Mesh(
+          new THREE.BoxGeometry(8.2, 2.6, 0.3),
+          new THREE.MeshStandardMaterial({ color: "#0f172a", emissive: bb.accent, emissiveIntensity: 0.35, metalness: 0.8 })
+        );
+        frame.position.y = 6.2;
+        frame.userData = { billboardId: bb.id };
+        bbg.add(frame);
+        targetScene.add(bbg);
+      });
+    }
+
+    function initThree() {
+      try {
+        const w1 = Math.max(240, mainHost.clientWidth || 720);
+        const h1 = Math.max(240, mainHost.clientHeight || 480);
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(50, w1 / h1, 0.2, 540);
+        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+        renderer.setSize(w1, h1);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        mainHost.innerHTML = "";
+        mainHost.appendChild(renderer.domElement);
+
+        ctx3d.scene = scene;
+        ctx3d.camera = camera;
+        ctx3d.renderer = renderer;
+
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.06;
+        controls.target.set(ctx3d.orbit.tx, 1.5, ctx3d.orbit.tz);
+        ctx3d.controls = controls;
+
+        buildScene(scene, true);
+
+        const pScene = new THREE.Scene();
+        const pw = Math.max(160, pipHost.clientWidth || 280);
+        const ph = Math.max(88, pipHost.clientHeight || 96);
+        const pCam = new THREE.PerspectiveCamera(48, pw / ph, 0.2, 520);
+        const pRen = new THREE.WebGLRenderer({ antialias: true });
+        pRen.setSize(pw, ph);
+        pRen.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+        pipHost.innerHTML = "";
+        pipHost.appendChild(pRen.domElement);
+
+        ctx3d.pipScene = pScene;
+        ctx3d.pipCamera = pCam;
+        ctx3d.pipRenderer = pRen;
+        buildScene(pScene, false);
+
+        camPreset("harbor_subsea");
+
+        window.addEventListener("resize", () => {
+          if (!ctx3d.renderer || !ctx3d.camera) return;
+          const nw = Math.max(240, mainHost.clientWidth || 720);
+          const nh = Math.max(240, mainHost.clientHeight || 480);
+          ctx3d.camera.aspect = nw / nh;
+          ctx3d.camera.updateProjectionMatrix();
+          ctx3d.renderer.setSize(nw, nh);
+          if (ctx3d.pipRenderer && ctx3d.pipCamera && pipHost) {
+            const npw = Math.max(160, pipHost.clientWidth || 280);
+            const nph = Math.max(88, pipHost.clientHeight || 96);
+            ctx3d.pipCamera.aspect = npw / nph;
+            ctx3d.pipCamera.updateProjectionMatrix();
+            ctx3d.pipRenderer.setSize(npw, nph);
+          }
+        });
+
+        const dom = renderer.domElement;
+        dom.addEventListener("pointerdown", (e) => {
+          ctx3d.dragging = true;
+          ctx3d.lastX = e.clientX;
+          ctx3d.lastY = e.clientY;
+          dom.dataset.px = String(e.clientX);
+          dom.dataset.py = String(e.clientY);
+        });
+
+        window.addEventListener("pointermove", (e) => {
+          if (!ctx3d.dragging) return;
+          ctx3d.lastX = e.clientX;
+          ctx3d.lastY = e.clientY;
+        });
+
+        window.addEventListener("pointerup", (e) => {
+          if (!ctx3d.dragging) return;
+          ctx3d.dragging = false;
+          const dist = Math.hypot(
+            e.clientX - Number(dom.dataset.px || e.clientX),
+            e.clientY - Number(dom.dataset.py || e.clientY)
+          );
+          if (dist < 6) runRaycast(e);
+        });
+
+        window.addEventListener("keydown", (e) => { ctx3d.keys[e.key.toLowerCase()] = true; });
+        window.addEventListener("keyup", (e) => { ctx3d.keys[e.key.toLowerCase()] = false; });
+      } catch (err) {
+        pushAlert("3D WARN", "WebGL fallback active; Harbor Ferries & Subsea Relays online.");
+      }
+    }
+
+    function runRaycast(e) {
+      if (!ctx3d.renderer || !ctx3d.camera || !ctx3d.scene) return;
+      const rect = ctx3d.renderer.domElement.getBoundingClientRect();
+      ctx3d.ndc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      ctx3d.ndc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      ctx3d.raycaster.setFromCamera(ctx3d.ndc, ctx3d.camera);
+
+      const hits = ctx3d.raycaster.intersectObjects(ctx3d.scene.children, true);
+      for (let i = 0; i < hits.length; i++) {
+        const ud = hits[i].object.userData || {};
+        if (ud.harborId) {
+          state.selectedHarborAssetId = ud.harborId;
+          const ferry = state.harborFerries.find((f) => f.id === ud.harborId);
+          const rel = state.subseaRelays.find((r) => r.id === ud.harborId);
+          document.getElementById("raycastStatusReadout").textContent = ferry
+            ? `${ferry.id} (${ferry.route}) • ${ferry.status} • Tangent ${ferry.bearingLabel}`
+            : `${rel.id} • ${rel.sector} • ${rel.fiberTbps.toFixed(1)} Tbps • ${rel.powerMw} MW HVDC`;
+          recordAudit("RAYCAST_HARBOR", `Selected ${ud.harborId}.`);
+          audioSynth.tone(783.99, 0.14);
+          renderAll();
+          return;
+        }
+        if (ud.homeId) {
+          const h = state.islandHomes.find((item) => item.id === ud.homeId);
+          if (h) {
+            state.selectedHomeId = h.id;
+            document.getElementById("raycastStatusReadout").textContent =
+              `${h.nycAiName} (${h.id}) • Bearing ${h.bearingLabel}`;
+            audioSynth.tone(659.25, 0.14);
+            renderAll();
+            return;
+          }
+        }
+        if (ud.billboardId) {
+          const bb = state.billboards.find((b) => b.id === ud.billboardId);
+          if (bb) {
+            state.selectedBillboardId = bb.id;
+            document.getElementById("raycastStatusReadout").textContent =
+              `${bb.id} (${bb.zone}) • "${bb.title}" • ${bb.subtitle}`;
+            audioSynth.tone(587.33, 0.14);
+            renderAll();
+            return;
+          }
+        }
+        if (ud.nodeId) {
+          const n = state.nodes.find((item) => item.id === ud.nodeId);
+          if (n) {
+            state.selectedNodeId = n.id;
+            document.getElementById("raycastStatusReadout").textContent =
+              `${n.sectorCode} (${n.id}) • Bearing ${n.bearingLabel}`;
+            audioSynth.tone(523.25, 0.14);
+            renderAll();
+            return;
+          }
+        }
+      }
+    }
+
+    // Exposed camPreset on window including 'harbor_subsea' and all V6 presets
+    function camPreset(preset) {
+      state.cameraPreset = preset;
+      const orb = ctx3d.orbit;
+      const home = state.islandHomes.find((h) => h.id === state.selectedHomeId) || state.islandHomes[0];
+      const node = state.nodes.find((n) => n.id === state.selectedNodeId) || state.nodes[0];
+      const bb = state.billboards.find((b) => b.id === state.selectedBillboardId) || state.billboards[0];
+
+      if (preset === "harbor_subsea") { orb.tx = 0; orb.tz = -44; orb.radius = 36; orb.pitch = 0.5; orb.yaw = 0.36; }
+      else if (preset === "sky_monorail") { orb.tx = 0; orb.tz = -SKY_LOOP_RADIUS; orb.radius = 34; orb.pitch = 0.5; orb.yaw = 0.36; }
+      else if (preset === "nyc_billboards") { orb.tx = bb.x; orb.tz = bb.z; orb.radius = 28; orb.pitch = 0.5; orb.yaw = 0.36; }
+      else if (preset === "island_homes") { orb.tx = home.x; orb.tz = home.z; orb.radius = 24; orb.pitch = 0.52; orb.yaw = 0.38; }
+      else if (preset === "heading_audit") { orb.tx = 0; orb.tz = -64; orb.radius = 34; orb.pitch = 0.56; orb.yaw = 0.44; }
+      else if (preset === "founder_cmd") { orb.tx = FOUNDER_CMD_CENTER.x; orb.tz = FOUNDER_CMD_CENTER.z; orb.radius = 56; orb.pitch = 0.56; orb.yaw = 0.44; }
+      else if (preset === "traffic_grid") { orb.tx = TRAFFIC_GRID_CENTER.x; orb.tz = TRAFFIC_GRID_CENTER.z; orb.radius = 44; orb.pitch = 0.52; orb.yaw = 0.42; }
+      else if (preset === "schools_ecology") { orb.tx = SCHOOLS_CAMPUS_CENTER.x; orb.tz = SCHOOLS_CAMPUS_CENTER.z; orb.radius = 36; orb.pitch = 0.52; orb.yaw = 0.42; }
+      else if (preset === "atmos_climate") { orb.tx = ATMOS_CLIMATE_CENTER.x; orb.tz = ATMOS_CLIMATE_CENTER.z; orb.radius = 46; orb.pitch = 0.52; orb.yaw = 0.42; }
+      else if (preset === "solar_bess") { orb.tx = SOLAR_BESS_CENTER.x; orb.tz = SOLAR_BESS_CENTER.z; orb.radius = 34; orb.pitch = 0.46; orb.yaw = 0.42; }
+      else if (preset === "rail_port") { orb.tx = RAIL_PORT_CENTER.x; orb.tz = RAIL_PORT_CENTER.z; orb.radius = 36; orb.pitch = 0.46; orb.yaw = 0.42; }
+      else if (preset === "highways") { orb.tx = HIGHWAYS_CENTER.x; orb.tz = HIGHWAYS_CENTER.z; orb.radius = 34; orb.pitch = 0.45; orb.yaw = 0.42; }
+      else if (preset === "agri_bio") { orb.tx = AGRI_BIO_DOME_POS.x; orb.tz = AGRI_BIO_DOME_POS.z; orb.radius = 28; orb.pitch = 0.48; orb.yaw = 0.42; }
+      else if (preset === "fashion_atelier") { orb.tx = FASHION_ATELIER_POS.x; orb.tz = FASHION_ATELIER_POS.z; orb.radius = 24; orb.pitch = 0.45; orb.yaw = 0.38; }
+      else if (preset === "vehicle_foundry") { orb.tx = VEHICLE_FOUNDRY_POS.x; orb.tz = VEHICLE_FOUNDRY_POS.z; orb.radius = 25; orb.pitch = 0.45; orb.yaw = 0.45; }
+      else if (preset === "ai_tech_5x") { orb.tx = AI_TECH_5X_POS.x; orb.tz = AI_TECH_5X_POS.z; orb.radius = 24; orb.pitch = 0.45; orb.yaw = 0.42; }
+      else { orb.tx = node.x; orb.tz = node.z; orb.radius = 28; orb.pitch = 0.5; orb.yaw = 0.42; }
+
+      if (ctx3d.controls && ctx3d.camera) {
+        const cx = orb.tx + orb.radius * Math.sin(orb.pitch) * Math.sin(orb.yaw);
+        const cy = Math.max(2.2, orb.radius * Math.cos(orb.pitch));
+        const cz = orb.tz + orb.radius * Math.sin(orb.pitch) * Math.cos(orb.yaw);
+        ctx3d.camera.position.set(cx, cy, cz);
+        ctx3d.controls.target.set(orb.tx, 1.5, orb.tz);
+        ctx3d.controls.update();
+      }
+
+      document.querySelectorAll(".cam-preset-btn").forEach((b) => {
+        const active = b.getAttribute("data-preset") === preset;
+        b.className = active
+          ? "cam-preset-btn px-2.5 py-1 rounded-lg bg-cyan-500/25 border border-cyan-400 text-cyan-200 font-bold"
+          : "cam-preset-btn px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200";
+      });
+      const badge = document.getElementById("hudCamPresetBadge");
+      if (badge) badge.textContent = `CAM: ${preset.toUpperCase()}`;
+    }
+    window.camPreset = camPreset;
+
+    function togglePip() {
+      state.pipEnabled = !state.pipEnabled;
+      renderAll();
+    }
+    window.togglePip = togglePip;
+
+    function cyclePipMode() {
+      state.pipModeIdx = (state.pipModeIdx + 1) % PIP_MODES.length;
+      renderAll();
+    }
+    window.cyclePipMode = cyclePipMode;
+
+    // =========================================================================
+    // 5. HARBOR FERRY & SUBSEA RELAY COMMANDS
+    // =========================================================================
+    function dispatchHarborFerries() {
+      state.ferryDispatchCount += 1;
+      state.harborFerries.forEach((f) => {
+        f.status = state.ferryDispatchCount % 2 === 0 ? "PRIORITY_SHUTTLE" : "AUTONOMOUS_CRUISE";
+      });
+      const h = recordAudit("FERRY_DISPATCH", `Run #${state.ferryDispatchCount} dispatched across FERRY-01..04.`);
+      audioSynth.chime();
+      speakVoice(`Autonomous harbor ferry run ${state.ferryDispatchCount} dispatched.`, state.voiceGender);
+      pushAlert("HARBOR FERRIES", `Run #${state.ferryDispatchCount} • Hash 0x${h}.`);
+      renderAll();
+    }
+
+    function cycleFerryCruiseMode() {
+      state.ferryModeIdx = (state.ferryModeIdx + 1) % FERRY_CRUISE_MODES.length;
+      const mode = FERRY_CRUISE_MODES[state.ferryModeIdx];
+      const h = recordAudit("FERRY_KNOT_MODE", `Ferry mode -> ${mode.label} (${mode.knots} kt).`);
+      audioSynth.tone(659.25, 0.16);
+      pushAlert("FERRY KNOTS", `${mode.label} (${mode.knots} kt) • Hash 0x${h}.`);
+      renderAll();
+    }
+
+    function boostSubseaRelays() {
+      state.subseaRelays.forEach((r) => {
+        r.fiberTbps = Number((r.fiberTbps + 4.0).toFixed(1));
+        r.powerMw = r.powerMw + 30;
+      });
+      const totalTbps = state.subseaRelays.reduce((acc, r) => acc + r.fiberTbps, 0).toFixed(1);
+      const totalMw = state.subseaRelays.reduce((acc, r) => acc + r.powerMw, 0);
+      const h = recordAudit("SUBSEA_RELAY_BOOST", `Subsea relays boosted to ${totalTbps} Tbps & ${totalMw} MW HVDC.`);
+      audioSynth.chime();
+      speakVoice(`Subsea fiber and HVDC power relays boosted to ${totalTbps} terabits per second.`, state.voiceGender);
+      pushAlert("SUBSEA RELAYS", `${totalTbps} Tbps • ${totalMw} MW • Hash 0x${h}.`);
+      renderAll();
+    }
+
+    function captureHarborSubseaSnapshot() {
+      const mode = FERRY_CRUISE_MODES[state.ferryModeIdx % FERRY_CRUISE_MODES.length];
+      const totalTbps = state.subseaRelays.reduce((acc, r) => acc + r.fiberTbps, 0).toFixed(1);
+      const snapSig = fnv1a32Hex(`${state.ferryDispatchCount}|${mode.knots}|${totalTbps}|${state.selectedHarborAssetId}`);
+      const h = recordAudit("HARBOR_SNAPSHOT", `Snapshot 0x${snapSig}: ${mode.knots} kt, ${totalTbps} Tbps.`);
+      audioSynth.tone(783.99, 0.18);
+      pushAlert("SNAPSHOT", `Captured 0x${snapSig} • Hash 0x${h}.`);
+      renderAll();
+    }
+
+    // =========================================================================
+    // 6. UI RENDERING
+    // =========================================================================
+    function switchTab(tabId) {
+      state.activeTab = tabId;
+      document.querySelectorAll(".os-tab-btn").forEach((b) => {
+        const bTab = b.getAttribute("data-tab");
+        const active = bTab === tabId;
+        const span2 = b.classList.contains("col-span-2") ? " col-span-2" : "";
+        b.className = (active
+          ? "os-tab-btn py-1.5 px-1 rounded-xl bg-cyan-400 text-slate-950 text-center"
+          : "os-tab-btn py-1.5 px-1 rounded-xl text-slate-300 hover:bg-slate-800 text-center") + span2;
+      });
+      document.querySelectorAll(".os-panel").forEach((p) => {
+        p.classList.toggle("hidden", p.id !== `os-panel-${tabId}`);
+      });
+      renderAll();
+    }
+
+    function renderAll() {
+      const pipMode = PIP_MODES[state.pipModeIdx % PIP_MODES.length];
+      const mode = FERRY_CRUISE_MODES[state.ferryModeIdx % FERRY_CRUISE_MODES.length];
+      const totalTbps = state.subseaRelays.reduce((acc, r) => acc + r.fiberTbps, 0).toFixed(1);
+      const totalMw = state.subseaRelays.reduce((acc, r) => acc + r.powerMw, 0);
+      const selFerry = state.harborFerries.find((f) => f.id === state.selectedHarborAssetId) || state.harborFerries[0];
+
+      const ffEl = document.getElementById("ferryFleetDisplay");
+      if (ffEl) ffEl.textContent = "4/4 ACTIVE";
+
+      const sfEl = document.getElementById("subseaFiberDisplay");
+      if (sfEl) sfEl.textContent = `${totalTbps} Tbps`;
+
+      const spEl = document.getElementById("subseaPowerDisplay");
+      if (spEl) spEl.textContent = `${totalMw} MW HVDC`;
+
+      const tbPill = document.getElementById("osSubseaTbpsPill");
+      if (tbPill) tbPill.textContent = `${totalTbps} Tbps`;
+
+      const dispBadge = document.getElementById("ferryDispatchesBadge");
+      if (dispBadge) dispBadge.textContent = `RUNS: ${state.ferryDispatchCount}`;
+
+      const sfxBtn = document.getElementById("toggleAudioSfxBtn");
+      if (sfxBtn) sfxBtn.textContent = audioSynth.enabled ? "🎵 SFX: ON" : "🔇 SFX: OFF";
+
+      const pipBtn = document.getElementById("pipToggleBtn");
+      if (pipBtn) pipBtn.textContent = state.pipEnabled ? "PiP: ON" : "PiP: OFF";
+
+      const pipModeBtn = document.getElementById("pipCycleModeBtn");
+      if (pipModeBtn) pipModeBtn.textContent = `Mode: ${pipMode}`;
+
+      const pipFrame = document.getElementById("pipFrameBox");
+      if (pipFrame) pipFrame.classList.toggle("hidden", !state.pipEnabled);
+
+      const pipCap = document.getElementById("pipCaptionA");
+      if (pipCap) pipCap.textContent = `PIP: ${pipMode} (${selFerry.id})`;
+
+      const vTag = document.getElementById("voiceGenderTag");
+      if (vTag) vTag.textContent = `VOICE: ${state.voiceGender}`;
+      const vBtn = document.getElementById("osVoiceToggleBtn");
+      if (vBtn) vBtn.textContent = `🔊 ${state.voiceGender}`;
+
+      const selPill = document.getElementById("selectedHarborAssetPill");
+      if (selPill) selPill.textContent = `${selFerry.id} • ${selFerry.bearingLabel}`;
+
+      const insp = document.getElementById("inspector");
+      if (insp) {
+        insp.innerHTML = `
+          <div class="flex items-center justify-between font-bold text-cyan-300">
+            <span>HARBOR-SUBSEA-01 (${mode.label} • ${mode.knots} kt)</span>
+            <span class="text-emerald-300">${totalTbps} Tbps • ${totalMw} MW</span>
+          </div>
+          <div class="text-slate-300">Active Ferry: <b class="text-cyan-200">${selFerry.id}</b> (${selFerry.route} • ${selFerry.bearingLabel}) • Relays: <b class="text-emerald-200">4/4 Online</b></div>
+          <div class="text-[10px] text-amber-200">Runs: <b>#${state.ferryDispatchCount}</b> • 312 Homes &amp; 47 Buildings • <b>DISABLED_NON_SETTLEMENT: true</b></div>
+        `;
+      }
+
+      const alertsEl = document.getElementById("liveAlertsBox");
+      if (alertsEl) {
+        alertsEl.innerHTML = state.alerts.slice(0, 5).map((a) => `
+          <div class="flex items-start gap-1.5">
+            <span class="text-slate-500 shrink-0">${a.ts}</span>
+            <span class="text-cyan-300 font-bold shrink-0">[${a.tag}]</span>
+            <span class="text-slate-200 truncate">${a.msg}</span>
+          </div>
+        `).join("");
+      }
+
+      // 4 Harbor Ferries List
+      const hfEl = document.getElementById("osHarborFerriesList");
+      if (hfEl) {
+        hfEl.innerHTML = state.harborFerries.map((f) => `
+          <div data-fid="${f.id}" class="ferry-row cursor-pointer flex items-center justify-between px-2 py-1 rounded-lg border ${f.id === state.selectedHarborAssetId ? "border-cyan-400 bg-cyan-500/15 text-white" : "border-slate-800 bg-slate-950/90 text-slate-300"}">
+            <span class="truncate"><b style="color:${f.color}">${f.id}</b> ${f.route}</span>
+            <span class="text-cyan-300 font-bold shrink-0">${mode.knots} kt • ${f.bearingLabel}</span>
+          </div>
+        `).join("");
+        hfEl.querySelectorAll(".ferry-row").forEach((row) => {
+          row.addEventListener("click", () => {
+            state.selectedHarborAssetId = row.getAttribute("data-fid");
+            camPreset("harbor_subsea");
+            renderAll();
+          });
+        });
+      }
+
+      // 4 Subsea Relays List
+      const srEl = document.getElementById("osSubseaRelaysList");
+      if (srEl) {
+        srEl.innerHTML = state.subseaRelays.map((r) => `
+          <div data-rid="${r.id}" class="relay-row cursor-pointer flex items-center justify-between px-2 py-1 rounded-lg border ${r.id === state.selectedHarborAssetId ? "border-emerald-400 bg-emerald-500/15 text-white" : "border-slate-800 bg-slate-950/90 text-slate-300"}">
+            <span class="truncate"><b style="color:${r.color}">${r.id}</b> ${r.sector}</span>
+            <span class="text-emerald-300 font-bold shrink-0">${r.fiberTbps.toFixed(1)} Tbps • ${r.powerMw} MW</span>
+          </div>
+        `).join("");
+        srEl.querySelectorAll(".relay-row").forEach((row) => {
+          row.addEventListener("click", () => {
+            state.selectedHarborAssetId = row.getAttribute("data-rid");
+            const found = state.subseaRelays.find((x) => x.id === state.selectedHarborAssetId);
+            if (found) {
+              ctx3d.orbit.tx = found.x;
+              ctx3d.orbit.tz = found.z;
+              ctx3d.orbit.radius = 20;
+            }
+            renderAll();
+          });
+        });
+      }
+
+      // Secondary Tabs
+      const skySumEl = document.getElementById("osSkyStreetSummary");
+      if (skySumEl) {
+        skySumEl.innerHTML = `
+          <div class="flex justify-between bg-slate-950/90 border border-slate-800 rounded-lg px-2 py-1">
+            <span><b class="text-sky-300">SKY-MONORAIL-01</b> 4 Cars • 4 Stations</span>
+            <span class="text-cyan-300 font-bold">ONLINE</span>
+          </div>
+          <div class="flex justify-between bg-slate-950/90 border border-slate-800 rounded-lg px-2 py-1">
+            <span><b class="text-emerald-300">SMART-STREET-01</b> 8 EV Fast-Charge Bollards</span>
+            <span class="text-emerald-300 font-bold">960 kW</span>
+          </div>
+        `;
+      }
+
+      const bbEl = document.getElementById("osBillboardsList");
+      if (bbEl) {
+        bbEl.innerHTML = state.billboards.map((b) => `
+          <div class="flex justify-between bg-slate-950/90 border border-slate-800 rounded-lg px-2 py-1">
+            <span class="truncate"><b style="color:${b.accent}">${b.id}</b> ${b.title}</span>
+            <span class="text-cyan-300 font-bold shrink-0">${b.zone.split(" ")[0]}</span>
+          </div>
+        `).join("");
+      }
+
+      const nycListEl = document.getElementById("osNycHomesList");
+      if (nycListEl) {
+        nycListEl.innerHTML = state.islandHomes.slice(0, 14).map((h) => `
+          <div class="flex justify-between bg-slate-950/90 border border-slate-800 rounded-lg px-2 py-1">
+            <span class="truncate"><b style="color:${h.accentHex}">${h.nycAiName}</b> (${h.id})</span>
+            <span class="text-cyan-300 font-bold shrink-0">${h.bearingLabel}</span>
+          </div>
+        `).join("");
+      }
+
+      const hList = document.getElementById("osIslandHomesList");
+      if (hList) {
+        hList.innerHTML = state.islandHomes.slice(0, 18).map((h) => `
+          <div class="flex justify-between bg-slate-950/90 border border-slate-800 rounded-lg px-2 py-1">
+            <span class="truncate"><b style="color:${h.accentHex}">${h.id}</b> ${h.nycAiName}</span>
+            <span class="text-emerald-300 font-bold shrink-0">R${(h.estValueZar / 1000000).toFixed(1)}M</span>
+          </div>
+        `).join("");
+      }
+
+      const hSumEl = document.getElementById("osHeadingSummaryList");
+      if (hSumEl) {
+        hSumEl.innerHTML = `
+          <div class="flex justify-between bg-slate-950/90 border border-slate-800 rounded-lg px-2 py-1">
+            <span><b class="text-cyan-300">FERRY-01..04</b> Tangent Velocity Heading atan2(dx, dz)</span>
+            <span class="text-emerald-300 font-bold">LIVE</span>
+          </div>
+          <div class="flex justify-between bg-slate-950/90 border border-slate-800 rounded-lg px-2 py-1">
+            <span><b class="text-amber-300">312 Homes &amp; 47 Bldgs</b> Heading &amp; Roof Aligned</span>
+            <span class="text-cyan-300 font-bold">ALIGNED</span>
+          </div>
+        `;
+      }
+
+      const leaseBox = document.getElementById("demoLeaseQuoteBox");
+      if (leaseBox) {
+        leaseBox.textContent = `Est. Demo Lease: ${formatZarInclVat(1450000)}/mo • x5 LOCKED (SETTLEMENT_REMOVED: true)`;
+      }
+
+      const fStoreEl = document.getElementById("osFashionStoreList");
+      if (fStoreEl) {
+        fStoreEl.innerHTML = state.fashionStore.map((item) => `
+          <div class="flex justify-between bg-slate-950/90 border border-slate-800 rounded-lg px-2 py-1">
+            <span><b>${item.garment}</b></span>
+            <span class="text-emerald-300 font-bold">${formatZarInclVat(item.priceZarExVat)}</span>
+          </div>
+        `).join("");
+      }
+
+      const vCatEl = document.getElementById("osVehicleCatalogList");
+      if (vCatEl) {
+        vCatEl.innerHTML = state.vehicleListings.map((v) => `
+          <div class="flex justify-between bg-slate-950/90 border border-slate-800 rounded-lg px-2 py-1">
+            <span><b>${v.name}</b></span>
+            <span class="text-amber-300 font-bold">${formatZarInclVat(v.priceZarExVat)}</span>
+          </div>
+        `).join("");
+      }
+
+      const auditEl = document.getElementById("osAuditLogList");
+      if (auditEl) {
+        auditEl.innerHTML = state.auditChain.slice().reverse().slice(0, 12).map((a) => `
+          <div class="border-b border-slate-900 pb-1 last:border-b-0">
+            <div class="flex justify-between text-lime-300 font-bold"><span>#${a.seq} ${a.action}</span><span>0x${a.hash}</span></div>
+            <div class="text-slate-300 truncate">${a.detail}</div>
+          </div>
+        `).join("");
+      }
+    }
+
+    // =========================================================================
+    // 7. EVENT BINDINGS & ANIMATION LOOP
+    // =========================================================================
+    function bindEvents() {
+      const bdd = document.getElementById("buildingNodeSelect");
+      bdd.innerHTML = state.nodes.map((n) => `<option value="${n.id}">${n.sectorCode} • ${n.id}</option>`).join("");
+      bdd.value = state.selectedNodeId;
+      bdd.addEventListener("change", (e) => {
+        state.selectedNodeId = e.target.value;
+        const found = state.nodes.find((item) => item.id === state.selectedNodeId);
+        if (found) {
+          ctx3d.orbit.tx = found.x;
+          ctx3d.orbit.tz = found.z;
+          ctx3d.orbit.radius = 18;
+        }
+        renderAll();
+      });
+
+      document.querySelectorAll(".cam-preset-btn").forEach((b) => {
+        b.addEventListener("click", () => camPreset(b.getAttribute("data-preset")));
+      });
+
+      document.getElementById("toggleMeasureGuidesBtn").addEventListener("click", (e) => {
+        state.showMeasureGuides = !state.showMeasureGuides;
+        ctx3d.measureGuides.forEach((m) => { m.visible = state.showMeasureGuides; });
+        e.target.textContent = state.showMeasureGuides ? "📏 Calipers: ON" : "📏 Calipers: OFF";
+      });
+
+      document.getElementById("toggleAudioSfxBtn").addEventListener("click", () => {
+        audioSynth.enabled = !audioSynth.enabled;
+        if (audioSynth.enabled) audioSynth.tone(659.25, 0.14);
+        renderAll();
+      });
+
+      document.getElementById("pause3dBtn").addEventListener("click", (e) => {
+        state.paused3d = !state.paused3d;
+        e.target.textContent = state.paused3d ? "Resume 3D" : "Pause 3D";
+      });
+      document.getElementById("reset3dBtn").addEventListener("click", () => camPreset("harbor_subsea"));
+
+      // Harbor Ferry & Subsea Relay Triggers
+      document.getElementById("dispatchHarborFerriesBtn").addEventListener("click", dispatchHarborFerries);
+      document.getElementById("quickDispatchFerriesBtn").addEventListener("click", dispatchHarborFerries);
+      document.getElementById("cycleFerryCruiseBtn").addEventListener("click", cycleFerryCruiseMode);
+      document.getElementById("boostSubseaRelaysBtn").addEventListener("click", boostSubseaRelays);
+      document.getElementById("quickSubseaSweepBtn").addEventListener("click", boostSubseaRelays);
+      document.getElementById("captureHarborSubseaSnapBtn").addEventListener("click", captureHarborSubseaSnapshot);
+      document.getElementById("focusHarborSubseaCamBtn").addEventListener("click", () => camPreset("harbor_subsea"));
+
+      // NYC-AI & Heading Triggers
+      document.getElementById("quickPersonaliseBtn").addEventListener("click", () => {
+        state.nameSalt += 1;
+        state.islandHomes = build312Homes(state.microJitterEnabled, state.nameSalt);
+        recordAudit("NYC_AI_SALT", `Regenerated NYC-AI names (salt #${state.nameSalt}).`);
+        audioSynth.chime();
+        pushAlert("NYC-AI NAMES", `Updated 312 homes (salt #${state.nameSalt}).`);
+        renderAll();
+      });
+
+      const repBtn = document.getElementById("repersonaliseSelectedHomeBtn");
+      if (repBtn) {
+        repBtn.addEventListener("click", () => {
+          state.nameSalt += 1;
+          state.islandHomes = build312Homes(state.microJitterEnabled, state.nameSalt);
+          audioSynth.chime();
+          renderAll();
+        });
+      }
+
+      document.getElementById("quickRealignBtn").addEventListener("click", () => {
+        state.islandHomes = build312Homes(state.microJitterEnabled, state.nameSalt);
+        state.nodes = build47Nodes(state.microJitterEnabled);
+        recordAudit("REALIGN_HEADINGS", "Realigned all 312 homes & 47 buildings.");
+        audioSynth.chime();
+        pushAlert("HEADINGS", "Realigned all 312 homes & 47 buildings.");
+        renderAll();
+      });
+
+      const rBtn2 = document.getElementById("realignAllHeadingsBtn");
+      if (rBtn2) {
+        rBtn2.addEventListener("click", () => {
+          state.islandHomes = build312Homes(state.microJitterEnabled, state.nameSalt);
+          state.nodes = build47Nodes(state.microJitterEnabled);
+          audioSynth.chime();
+          renderAll();
+        });
+      }
+
+      document.getElementById("quickDoorBtn").addEventListener("click", () => {
+        const n = state.nodes.find((item) => item.id === state.selectedNodeId);
+        if (!n) return;
+        n.doorOpen = !n.doorOpen;
+        ctx3d.buildingDoors.forEach((d) => {
+          if (d.nodeId === n.id && d.mesh && d.mesh.material) {
+            d.mesh.material.color.set(n.doorOpen ? "#34d399" : "#f59e0b");
+          }
+        });
+        audioSynth.tone(n.doorOpen ? 659.25 : 440, 0.14);
+        renderAll();
+      });
+
+      const skyBtn = document.getElementById("skyMonorailCamBtn");
+      if (skyBtn) skyBtn.addEventListener("click", () => camPreset("sky_monorail"));
+      document.getElementById("islandsCamBtn").addEventListener("click", () => camPreset("island_homes"));
+      document.getElementById("pipToggleBtn").addEventListener("click", togglePip);
+      document.getElementById("pipCycleModeBtn").addEventListener("click", cyclePipMode);
+
+      document.querySelectorAll(".os-tab-btn").forEach((b) => {
+        b.addEventListener("click", () => switchTab(b.getAttribute("data-tab")));
+      });
+      document.getElementById("osHomeBtn").addEventListener("click", () => switchTab("harbor_subsea"));
+
+      document.getElementById("osVoiceToggleBtn").addEventListener("click", () => {
+        state.voiceGender = state.voiceGender === "FEMALE" ? "MALE" : "FEMALE";
+        speakVoice(`Voice switched to ${state.voiceGender.toLowerCase()} English.`, state.voiceGender);
+        renderAll();
+      });
+
+      document.getElementById("verifyChainBtn").addEventListener("click", () => {
+        const res = verifyFnvaChain();
+        const el = document.getElementById("chainVerifyReadout");
+        audioSynth.tone(res.valid ? 783.99 : 330, 0.18);
+        if (el) {
+          el.textContent = res.valid
+            ? `verifyFnvaChain(): VALID (${res.count} entries • head 0x${res.headHash})`
+            : `verifyFnvaChain(): BROKEN at #${res.brokenSeq}`;
+        }
+      });
+    }
+
+    function animateLoop(now) {
+      requestAnimationFrame(animateLoop);
+      const tNow = now || performance.now();
+      const dt = Math.min(0.05, Math.max(0.001, (tNow - (ctx3d.lastTick || tNow)) / 1000));
+      ctx3d.lastTick = tNow;
+
+      ctx3d.frames += 1;
+      if (tNow - ctx3d.lastFpsAt >= 750) {
+        ctx3d.fps = Math.max(24, Math.min(120, Math.round((ctx3d.frames * 1000) / (tNow - ctx3d.lastFpsAt))));
+        ctx3d.frames = 0;
+        ctx3d.lastFpsAt = tNow;
+        const fpsEl = document.getElementById("topFpsPill");
+        if (fpsEl) fpsEl.textContent = `${ctx3d.fps} FPS`;
+      }
+
+      const clk = document.getElementById("osClockText");
+      if (clk) clk.textContent = `${new Date().toISOString().slice(11, 19)} UTC`;
+
+      if (state.paused3d || !ctx3d.renderer || !ctx3d.scene || !ctx3d.camera) return;
+      ctx3d.elapsed += dt;
+      const t = ctx3d.elapsed;
+
+      const pan = 32 * dt;
+      if (ctx3d.keys["w"] || ctx3d.keys["arrowup"]) ctx3d.orbit.tz -= pan;
+      if (ctx3d.keys["s"] || ctx3d.keys["arrowdown"]) ctx3d.orbit.tz += pan;
+      if (ctx3d.keys["a"] || ctx3d.keys["arrowleft"]) ctx3d.orbit.tx -= pan;
+      if (ctx3d.keys["d"] || ctx3d.keys["arrowright"]) ctx3d.orbit.tx += pan;
+
+      // Animate 4 Autonomous Harbor Ferries along closed loop with velocity-tangent yaw
+      const mode = FERRY_CRUISE_MODES[state.ferryModeIdx % FERRY_CRUISE_MODES.length];
+      ctx3d.ferryMeshes.forEach((item) => {
+        const ferry = item.ferry;
+        if (!ferry || !item.group) return;
+        const a0 = ferry.phase + t * mode.speedRad;
+        const a1 = a0 + 0.04;
+        const x0 = Math.cos(a0) * FERRY_ORBIT_RADIUS;
+        const z0 = Math.sin(a0) * FERRY_ORBIT_RADIUS;
+        const x1 = Math.cos(a1) * FERRY_ORBIT_RADIUS;
+        const z1 = Math.sin(a1) * FERRY_ORBIT_RADIUS;
+        const tangentYaw = computeVelocityTangentYaw(x1 - x0, z1 - z0);
+        item.group.position.set(x0, 0.05, z0);
+        item.group.rotation.y = tangentYaw;
+        ferry.bearingLabel = yawToCompassBearing(tangentYaw).label;
+      });
+
+      // Pulse Subsea Relay Station Beacons
+      ctx3d.relayBeaconMeshes.forEach((rb, idx) => {
+        if (!rb.mesh) return;
+        rb.mesh.rotation.y = t * 1.4 + idx;
+        rb.mesh.position.y = 1.65 + Math.sin(t * 2.5 + idx) * 0.2;
+      });
+
+      if (ctx3d.controls) {
+        ctx3d.controls.update();
+      }
+      ctx3d.renderer.render(ctx3d.scene, ctx3d.camera);
+
+      if (state.pipEnabled && ctx3d.pipRenderer && ctx3d.pipScene && ctx3d.pipCamera) {
+        const pMode = PIP_MODES[state.pipModeIdx % PIP_MODES.length];
+        if (pMode === "OVERVIEW") {
+          ctx3d.pipCamera.position.set(96, 98, 96);
+          ctx3d.pipCamera.lookAt(0, 0, 0);
+        } else if (pMode === "ORBIT") {
+          const ang = t * 0.55;
+          ctx3d.pipCamera.position.set(Math.cos(ang) * 58, 22, Math.sin(ang) * 58);
+          ctx3d.pipCamera.lookAt(0, 1.0, 0);
+        } else {
+          const f0 = ctx3d.ferryMeshes[0];
+          const fx = f0 ? f0.group.position.x : 0;
+          const fz = f0 ? f0.group.position.z : -FERRY_ORBIT_RADIUS;
+          ctx3d.pipCamera.position.set(fx + 10, 7.5, fz + 10);
+          ctx3d.pipCamera.lookAt(fx, 1.0, fz);
+        }
+        ctx3d.pipRenderer.render(ctx3d.pipScene, ctx3d.pipCamera);
+      }
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      bindEvents();
+      initThree();
+      renderAll();
+      requestAnimationFrame(animateLoop);
+    });
+  </script>
+</body>
 </html>
