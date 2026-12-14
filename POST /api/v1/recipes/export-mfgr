@@ -58,5 +58,48 @@ export function handleExportResearchRecipe(data, broadcastFn) {
   if (typeof broadcastFn === 'function') {
     broadcastFn(recipe);
   }
-  return recipe;
+  return recipe;import { randomUUID } from 'node:crypto';
+
+const VALID_TRACKS = new Set([
+  'QW-V6-RD11', 'QW-V6-RD12', 'QW-V6-RD13',
+  'QW-V6-RD14', 'QW-V6-RD15', 'QW-V6-RD16',
+  'QW-V6-RD17', 'QW-V6-RD18', 'QW-V6-RD19'
+]);
+
+function clampNum(val, min, max, fallback) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, n));
+}
+
+export function createReceiptFromResearch(data, broadcastFn) {
+  const vehicleId = String(data.vehicleId || 'VEH-101');
+  const track = VALID_TRACKS.has(data.track) ? data.track : 'QW-V6-RD13';
+  const ironUpgradeTier = Math.round(clampNum(data.ironUpgradeTier, 0, 4, 1));
+  const addedIronMassKg = Number(clampNum(data.addedIronMassKg, 0, 2500, 25).toFixed(2));
+  const wearAmount = Number(clampNum(data.wearAmount, 0, 1, 0.1).toFixed(3));
+  const rustMaskStrength = Number(clampNum(data.rustMaskStrength, 0, 1, 0.05).toFixed(3));
+  const energyStorageKwh = Number(clampNum(data.energyStorageKwh, 0, 500, 18).toFixed(2));
+
+  const receiptId = `QW-V6-MFGR-${randomUUID().replace(/-/g, '').slice(0, 8).toUpperCase()}`;
+  const payload = {
+    type: 'MFGR_RECEIPT_ISSUED',
+    receiptId,
+    vehicleId,
+    track,
+    platform: data.platform || 'web_lan',
+    ironState: {
+      ironUpgradeTier,
+      addedIronMassKg,
+      wearAmount,
+      rustMaskStrength,
+      energyStorageKwh
+    },
+    engineeringReviewRequired: true,
+    issuedAt: new Date().toISOString()
+  };
+
+  if (typeof broadcastFn === 'function') broadcastFn(payload);
+  return payload;
+}
 }
