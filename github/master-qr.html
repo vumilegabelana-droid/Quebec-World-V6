@@ -1,4 +1,148 @@
-m<!DOCTYPE html>
+m<!DOCTYPE html><!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quebec World V6 — Master QR Gate</title>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+  <script src="./src/ui/qr-canvas.js"></script>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0b1020; color: #f8fafc; margin: 0; padding: 24px; }
+    .card { max-width: 820px; margin: 0 auto; background: #111827; border: 1px solid #1f2937; border-radius: 12px; padding: 20px; }
+    .grid { display: grid; grid-template-columns: 1fr 260px; gap: 20px; align-items: start; }
+    label { display: block; font-size: 0.85rem; color: #94a3b8; margin-top: 12px; margin-bottom: 4px; }
+    input, select, textarea { width: 100%; box-sizing: border-box; background: #0f172a; color: #f8fafc; border: 1px solid #334155; border-radius: 8px; padding: 8px 10px; font-family: inherit; }
+    textarea { min-height: 110px; font-family: monospace; font-size: 0.8rem; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+    button, a.btn { background: #0284c7; color: #fff; border: none; border-radius: 8px; padding: 9px 14px; cursor: pointer; text-decoration: none; font-size: 0.9rem; }
+    button.secondary { background: #334155; }
+    canvas { background: #ffffff; border-radius: 8px; display: block; margin: 0 auto; }
+    .badge { padding: 8px 12px; border-radius: 8px; margin-top: 12px; font-size: 0.85rem; }
+    .ok { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid #059669; }
+    .err { background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid #dc2626; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Quebec World V6 — Master QR Gate</h1>
+    <p style="color:#94a3b8;margin-top:0;">Entity: <strong>K2026244798</strong> · Release: <code>v6.0.0-demo1</code> · Mode: <code>operating_demo: true</code> · <code>DISABLED_NON_SETTLEMENT: true</code></p>
+
+    <div class="grid">
+      <div>
+        <label for="baseUrlInput">GitHub Pages Base URL</label>
+        <input id="baseUrlInput" type="text" />
+
+        <label for="routeSelect">Target Route</label>
+        <select id="routeSelect">
+          <option value="world3d">3D World View (world-3d.html)</option>
+          <option value="hub3d">Main 3D Hub (index.html)</option>
+          <option value="founderMobile">Founder Mobile OS (founder-mobile.html)</option>
+          <option value="socialEntry">QR & Social Entry (qw6-qr-social-entry.html)</option>
+          <option value="scanner">QR Scanner (qr-scanner.html)</option>
+          <option value="masterQr">Master QR Gate (master-qr.html)</option>
+        </select>
+
+        <label for="gateInput">Gate Token</label>
+        <input id="gateInput" type="text" />
+
+        <label for="encodeMode">Encode Mode</label>
+        <select id="encodeMode">
+          <option value="url">Full HTTPS GitHub Pages Launch URL (Camera Clickable)</option>
+          <option value="json">Signed Demo Gate JSON Payload</option>
+        </select>
+
+        <label for="payloadBox">Encoded QR Payload / Verifier Input</label>
+        <textarea id="payloadBox"></textarea>
+
+        <div class="row">
+          <button id="refreshBtn" type="button">Update QR</button>
+          <button id="verifyBtn" type="button" class="secondary">Verify Payload</button>
+          <button id="copyBtn" type="button" class="secondary">Copy Payload</button>
+          <button id="pngBtn" type="button" class="secondary">Download PNG</button>
+          <a id="launchLink" class="btn" href="./world-3d.html" target="_blank" rel="noopener">Open Launch Link</a>
+        </div>
+
+        <div id="verifyBanner" class="badge ok">Ready to generate or verify V6 Master QR.</div>
+      </div>
+
+      <div>
+        <canvas id="qrCanvas" width="240" height="240"></canvas>
+        <p style="font-size:0.8rem;color:#94a3b8;text-align:center;">Scan with phone camera or test in <a href="./qr-scanner.html" style="color:#38bdf8;">qr-scanner.html</a></p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const baseUrlInput = document.getElementById("baseUrlInput");
+    const routeSelect = document.getElementById("routeSelect");
+    const gateInput = document.getElementById("gateInput");
+    const encodeMode = document.getElementById("encodeMode");
+    const payloadBox = document.getElementById("payloadBox");
+    const qrCanvas = document.getElementById("qrCanvas");
+    const verifyBanner = document.getElementById("verifyBanner");
+    const launchLink = document.getElementById("launchLink");
+
+    let state = window.QWV6.loadState();
+    baseUrlInput.value = state.pagesBaseUrl;
+    routeSelect.value = state.selectedRouteKey;
+    gateInput.value = state.gateCode;
+
+    function syncQr(fromBox = false) {
+      state.pagesBaseUrl = window.QWV6.normalizeBaseUrl(baseUrlInput.value);
+      state.selectedRouteKey = routeSelect.value;
+      state.gateCode = (gateInput.value || "QW6-K2026244798-DEMO1-GATE").trim();
+      window.QWV6.saveState(state);
+
+      const launchUrl = window.QWV6.buildGameLaunchUrl(state, state.selectedRouteKey);
+      launchLink.href = launchUrl;
+
+      let textToEncode = payloadBox.value;
+      if (!fromBox) {
+        textToEncode = encodeMode.value === "json"
+          ? JSON.stringify(window.QWV6.buildGatePayload(state, state.selectedRouteKey), null, 2)
+          : launchUrl;
+        payloadBox.value = textToEncode;
+      }
+
+      window.QWV6.renderQrCanvas(qrCanvas, textToEncode);
+      runVerify(textToEncode);
+    }
+
+    function runVerify(raw) {
+      const res = window.QWV6.verifyGatePayload(raw);
+      verifyBanner.className = "badge " + (res.valid ? "ok" : "err");
+      verifyBanner.textContent = res.valid
+        ? `VERIFIED (${res.mode.toUpperCase()}): Entity ${res.parsed.entity} · Gate ${res.parsed.gateCode || "ACTIVE"} · operating_demo=true`
+        : `INVALID PAYLOAD: ${res.error}`;
+    }
+
+    document.getElementById("refreshBtn").addEventListener("click", () => syncQr(false));
+    document.getElementById("verifyBtn").addEventListener("click", () => runVerify(payloadBox.value));
+    payloadBox.addEventListener("input", () => syncQr(true));
+    routeSelect.addEventListener("change", () => syncQr(false));
+    encodeMode.addEventListener("change", () => syncQr(false));
+    baseUrlInput.addEventListener("change", () => syncQr(false));
+    gateInput.addEventListener("change", () => syncQr(false));
+
+    document.getElementById("copyBtn").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(payloadBox.value);
+        verifyBanner.className = "badge ok";
+        verifyBanner.textContent = "Copied QR payload to clipboard.";
+      } catch (_err) {
+        payloadBox.select();
+        document.execCommand("copy");
+      }
+    });
+
+    document.getElementById("pngBtn").addEventListener("click", () => {
+      window.QWV6.downloadQrPng(qrCanvas, `qw6-${state.selectedRouteKey}-master-qr.png`);
+    });
+
+    syncQr(false);
+  </script>
+</body>
+</html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
