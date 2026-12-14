@@ -275,4 +275,4 @@
     getSpawned: () => Array.from(spawnedRigs.values()),
     guardrails: GUARDRAILS,
   };
-})();
+})();assets/qw-v6.js 
