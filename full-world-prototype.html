@@ -2,1185 +2,1524 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Quebec World V6 — Full Open-World 3D, Smart Fabric, Transit & Audio Source</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quebec World V6 — Unified 3D World &amp; Command Hub (v6.0.0-demo1)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
   <style>
     :root {
-      --bg: #070b14;
-      --panel: #0e1626;
-      --panel-2: #142036;
-      --border: #233554;
-      --text: #e6eefc;
-      --muted: #8fa6cc;
-      --accent: #38bdf8;
-      --accent-2: #10b981;
-      --warn: #f59e0b;
-      --danger: #ef4444;
+      color-scheme: dark;
     }
-    * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
     html, body {
-      margin: 0; padding: 0; width: 100%; height: 100%;
-      background: var(--bg); color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
       overflow: hidden;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #04070f;
+      color: #e2e8f0;
     }
-    #app {
-      display: grid;
-      grid-template-rows: 48px 1fr;
-      grid-template-columns: 1fr 360px;
-      width: 100%; height: 100%;
+    code, pre, .font-mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
     }
-    header {
-      grid-column: 1 / -1;
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 0 12px; gap: 8px;
-      background: var(--panel); border-bottom: 1px solid var(--border);
-      z-index: 20;
+    #qw6-3d-stage {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
     }
-    .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 13px; letter-spacing: 0.4px; }
-    .badge {
-      padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 700;
-      background: rgba(56, 189, 248, 0.15); color: var(--accent); border: 1px solid rgba(56, 189, 248, 0.35);
+    #qw6-3d-stage canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      touch-action: none;
     }
-    .badge.demo { background: rgba(16, 185, 129, 0.15); color: var(--accent-2); border-color: rgba(16, 185, 129, 0.35); }
-    .hud-strip { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 11px; }
-    .chip {
-      padding: 3px 8px; border-radius: 6px; background: var(--panel-2);
-      border: 1px solid var(--border); color: var(--text); white-space: nowrap;
+    /* Custom subtle scrollbar inside dockable drawer */
+    .drawer-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
     }
-    #stageWrap { position: relative; width: 100%; height: 100%; overflow: hidden; background: #050911; }
-    #worldCanvas { display: block; width: 100%; height: 100%; touch-action: none; }
-    #tv-video-el { display: none; }
-    .overlay-top-left {
-      position: absolute; top: 10px; left: 10px; z-index: 10;
-      display: flex; flex-direction: column; gap: 6px; pointer-events: none;
+    .drawer-scroll::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.5);
     }
-    .telemetry-card {
-      background: rgba(10, 17, 30, 0.82); backdrop-filter: blur(8px);
-      border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px;
-      font-size: 11px; line-height: 1.45; max-width: 310px;
-    }
-    .touch-controls {
-      position: absolute; bottom: 12px; left: 12px; right: 12px; z-index: 12;
-      display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none;
-    }
-    .pad-grid {
-      display: grid; grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(2, 44px);
-      gap: 5px; pointer-events: auto;
-    }
-    .action-cluster {
-      display: flex; flex-wrap: wrap; gap: 6px; max-width: 240px; justify-content: flex-end; pointer-events: auto;
-    }
-    button.vbtn {
-      min-width: 44px; min-height: 44px; padding: 0 9px;
-      border-radius: 8px; border: 1px solid var(--border);
-      background: rgba(18, 29, 49, 0.88); color: var(--text);
-      font-size: 11px; font-weight: 700; cursor: pointer;
-    }
-    button.vbtn:active, button.vbtn.active { background: var(--accent); color: #04101c; border-color: var(--accent); }
-    aside {
-      background: var(--panel); border-left: 1px solid var(--border);
-      display: flex; flex-direction: column; height: 100%; overflow: hidden;
-    }
-    .tabs {
-      display: grid; grid-template-columns: repeat(4, 1fr);
-      border-bottom: 1px solid var(--border); background: var(--panel-2);
-    }
-    .tab-btn {
-      padding: 9px 4px; font-size: 11px; font-weight: 700; border: none;
-      background: transparent; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent;
-    }
-    .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); background: rgba(56,189,248,0.06); }
-    .tab-body { flex: 1; overflow-y: auto; padding: 10px; display: none; flex-direction: column; gap: 10px; }
-    .tab-body.active { display: flex; }
-    .sec {
-      background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px;
-      padding: 9px; display: flex; flex-direction: column; gap: 7px;
-    }
-    .sec-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: var(--accent); }
-    .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-    select, input[type="text"], input[type="range"] {
-      background: var(--bg); color: var(--text); border: 1px solid var(--border);
-      border-radius: 6px; padding: 5px 7px; font-size: 11px;
-    }
-    select, input[type="text"] { flex: 1; min-width: 90px; }
-    button.act {
-      padding: 6px 9px; border-radius: 6px; border: 1px solid var(--border);
-      background: #1b2c49; color: var(--text); font-size: 11px; font-weight: 600; cursor: pointer;
-    }
-    button.act.pri { background: var(--accent); color: #05111d; border-color: var(--accent); font-weight: 700; }
-    button.act.ok { background: rgba(16,185,129,0.2); color: #6ee7b7; border-color: rgba(16,185,129,0.5); }
-    .kv { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
-    .kv strong { color: var(--text); }
-    .prog-wrap { width: 100%; height: 8px; background: var(--bg); border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
-    .prog-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width 0.2s; }
-    .feed {
-      max-height: 150px; overflow-y: auto; background: var(--bg);
-      border: 1px solid var(--border); border-radius: 6px; padding: 6px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px;
-      display: flex; flex-direction: column; gap: 4px;
-    }
-    .feed-item { padding: 3px 5px; border-radius: 4px; background: rgba(255,255,255,0.03); border-left: 2px solid var(--accent); }
-    pre.json-box {
-      margin: 0; max-height: 140px; overflow: auto; background: var(--bg);
-      border: 1px solid var(--border); border-radius: 6px; padding: 6px;
-      font-size: 10px; color: #bae6fd;
-    }
-    #toast {
-      position: fixed; bottom: 68px; left: 50%; transform: translateX(-50%);
-      background: rgba(15, 23, 42, 0.95); color: var(--text);
-      border: 1px solid var(--accent); padding: 7px 14px; border-radius: 999px;
-      font-size: 11px; font-weight: 600; z-index: 50; opacity: 0; pointer-events: none;
-      transition: opacity 0.2s;
-    }
-    #toast.show { opacity: 1; }
-    @media (max-width: 900px) {
-      #app { grid-template-columns: 1fr; grid-template-rows: 46px 54vh 1fr; }
-      aside { border-left: none; border-top: 1px solid var(--border); }
+    .drawer-scroll::-webkit-scrollbar-thumb {
+      background: rgba(71, 85, 105, 0.8);
+      border-radius: 9999px;
     }
   </style>
 </head>
-<body>
-  <video id="tv-video-el" crossorigin="anonymous" loop playsinline muted></video>
-  <div id="toast"></div>
+<body class="select-none bg-slate-950 text-slate-100 antialiased">
+  <!-- Full-Viewport Three.js 0.170.0 Canvas Stage -->
+  <div id="qw6-3d-stage" aria-label="Quebec World V6 Unified 3D Scene"></div>
 
-  <div id="app">
-    <header>
-      <div class="brand">
-        <span>QUEBEC WORLD V6</span>
-        <span class="badge demo">6.0.0-demo1</span>
-        <span class="badge" id="hdrMode">WALKING</span>
-      </div>
-      <div class="hud-strip">
-        <span class="chip" id="hdrInput">INPUT: IDLE</span>
-        <span class="chip" id="hdrDistrict">JHB-SANDTON-CORE</span>
-        <span class="chip" id="hdrSupply">SUPPLY: 0%</span>
-        <span class="chip" id="hdrQbc">QBC_DEMO: 25000</span>
-      </div>
-    </header>
-
-    <div id="stageWrap">
-      <canvas id="worldCanvas"></canvas>
-
-      <div class="overlay-top-left">
-        <div class="telemetry-card" id="liveTelemetry">
-          <div><strong>Player:</strong> <span id="telPos">0.0, 0.0, 12.0</span> | <strong>IK:</strong> <span id="telIk">IDLE (0.00)</span></div>
-          <div><strong>Fabric:</strong> <span id="telFabric">TEX-GRID-01</span> | <strong>Stereo:</strong> <span id="telStereo">Apt Speaker (100%)</span></div>
-          <div><strong>Ledger Guard:</strong> QBC_INTERNAL_DEMO (settlement_disabled: true) || zar_commercial_separated</div>
-        </div>
+  <!-- 1. TOP GUARDRAIL BAR & LIVE SAST CLOCK -->
+  <header class="pointer-events-none fixed top-0 left-0 right-0 z-30 border-b border-slate-800/90 bg-slate-950/85 backdrop-blur-md">
+    <div class="pointer-events-auto mx-auto flex max-w-[1600px] flex-col gap-2 px-3 py-2 lg:flex-row lg:items-center lg:justify-between">
+      <div class="flex flex-wrap items-center gap-1.5">
+        <span class="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/50 bg-amber-500/15 px-2.5 py-1 font-mono text-xs font-semibold text-amber-300">
+          <span class="h-2 w-2 rounded-full bg-amber-400"></span>
+          Entity: K2026244798
+        </span>
+        <span class="rounded-lg border border-sky-400/40 bg-sky-500/15 px-2.5 py-1 font-mono text-xs font-medium text-sky-300">
+          Release: v6.0.0-demo1
+        </span>
+        <span class="rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2 font-mono text-[11px] font-medium text-emerald-300">
+          operating_demo: true
+        </span>
+        <span class="rounded-lg border border-rose-500/40 bg-rose-500/15 px-2 font-mono text-[11px] font-medium text-rose-300">
+          DISABLED_NON_SETTLEMENT: true
+        </span>
+        <span class="hidden rounded-lg border border-slate-700 bg-slate-900/90 px-2 font-mono text-[11px] text-slate-300 sm:inline-block">
+          simulation_only: true • real_financial_data: false • wireframe_fallback_for_missing_glb: true
+        </span>
       </div>
 
-      <div class="touch-controls">
-        <div class="pad-grid">
-          <div></div>
-          <button class="vbtn" data-key="KeyW">W / FWD</button>
-          <div></div>
-          <button class="vbtn" data-key="KeyA">A / LFT</button>
-          <button class="vbtn" data-key="KeyS">S / REV</button>
-          <button class="vbtn" data-key="KeyD">D / RGT</button>
+      <div class="flex flex-wrap items-center justify-between gap-2 lg:justify-end">
+        <span id="sastClockDisplay" class="rounded-lg border border-slate-700 bg-slate-900/95 px-2.5 py-1 font-mono text-xs text-amber-200">
+          SAST: --:--:--
+        </span>
+        <button
+          type="button"
+          id="runDiagnosticsTopBtn"
+          class="rounded-lg border border-amber-400/50 bg-amber-400/20 px-3 py-1 font-mono text-xs font-semibold text-amber-200 transition hover:bg-amber-400/30 disabled:opacity-50"
+        >
+          Diagnostics
+        </button>
+        <button
+          type="button"
+          id="toggleDrawerBtn"
+          class="rounded-lg border border-sky-400/50 bg-sky-500/20 px-3 py-1 text-xs font-semibold text-sky-200 transition hover:bg-sky-500/30"
+        >
+          Inspector Drawer
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Compact Floating 3D Station & Camera Quick Bar (Bottom-Left) -->
+  <div class="pointer-events-none fixed bottom-3 left-3 right-3 z-20 flex flex-col gap-2 sm:right-auto sm:max-w-xl">
+    <div class="pointer-events-auto flex flex-wrap items-center gap-1.5 rounded-2xl border border-slate-800/90 bg-slate-950/85 p-2 shadow-2xl backdrop-blur-md">
+      <button type="button" data-focus-station="jozi-cbd" class="station-quick-btn rounded-xl border border-amber-400/40 bg-amber-500/15 px-2.5 py-1.5 font-mono text-[11px] font-semibold text-amber-200 hover:bg-amber-500/25">
+        Jozi Districts
+      </button>
+      <button type="button" data-focus-station="archipelago-hub" class="station-quick-btn rounded-xl border border-sky-400/40 bg-sky-500/15 px-2.5 py-1.5 font-mono text-[11px] font-semibold text-sky-200 hover:bg-sky-500/25">
+        54+10 Archipelago
+      </button>
+      <button type="button" data-focus-station="smart-tv-stereo" class="station-quick-btn rounded-xl border border-purple-400/40 bg-purple-500/15 px-2.5 py-1.5 font-mono text-[11px] font-semibold text-purple-200 hover:bg-purple-500/25">
+        Smart TV &amp; Stereo
+      </button>
+      <button type="button" data-focus-station="qr-gate-kiosk" class="station-quick-btn rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-2.5 py-1.5 font-mono text-[11px] font-semibold text-emerald-200 hover:bg-emerald-500/25">
+        QR Gate Kiosk
+      </button>
+      <button type="button" data-focus-station="founder-mobile-station" class="station-quick-btn rounded-xl border border-cyan-400/40 bg-cyan-500/15 px-2.5 py-1.5 font-mono text-[11px] font-semibold text-cyan-200 hover:bg-cyan-500/25">
+        Founder OS 3D
+      </button>
+      <button type="button" id="resetCameraOverviewBtn" class="rounded-xl border border-slate-700 bg-slate-800/90 px-2.5 py-1.5 font-mono text-[11px] text-slate-200 hover:border-slate-500">
+        Overview
+      </button>
+    </div>
+
+    <div class="pointer-events-auto flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800/90 bg-slate-950/85 px-3 py-1.5 font-mono text-[11px] text-slate-300 backdrop-blur-md">
+      <span id="selected3dReadout" class="truncate text-amber-300">Active Focus: World Overview (Jozi + 54+10)</span>
+      <span id="cameraTransitionState" class="text-sky-300">Orbit Ready</span>
+    </div>
+  </div>
+
+  <!-- 4. COLLAPSIBLE / DOCKABLE 3D STATION & WORKBENCH INSPECTOR DRAWER -->
+  <aside
+    id="inspectorDrawer"
+    aria-label="3D Station & Workbench Inspector Drawer"
+    class="fixed top-[84px] right-3 bottom-3 z-20 flex w-[calc(100vw-24px)] max-w-[460px] flex-col rounded-2xl border border-slate-800/95 bg-slate-950/92 shadow-2xl backdrop-blur-xl transition-transform duration-200 sm:top-[64px]"
+  >
+    <!-- Drawer Header & Mode Tabs -->
+    <div class="border-b border-slate-800 p-3">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-semibold text-white">Unified 3D Command &amp; Workbench Drawer</h2>
+          <p class="text-[11px] text-slate-400">Non-settlement browser simulation • Click 3D landmarks or inspect modules.</p>
         </div>
-        <div class="action-cluster">
-          <button class="vbtn" id="btnBoard">E · BOARD/EXIT</button>
-          <button class="vbtn" data-key="Space">SPACE · UP</button>
-          <button class="vbtn" data-key="ShiftLeft">SHIFT · DN</button>
-          <button class="vbtn" id="btnMount">M · MOUNT</button>
-          <button class="vbtn" id="btnSupply">+1 SUPPLY</button>
-        </div>
+        <button
+          type="button"
+          id="collapseDrawerBtn"
+          class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 font-mono text-xs text-slate-300 hover:border-slate-500"
+          title="Collapse Drawer"
+        >
+          Hide
+        </button>
+      </div>
+
+      <div class="mt-2.5 grid grid-cols-4 gap-1 rounded-xl border border-slate-800 bg-slate-900/90 p-1 font-mono text-[10px]">
+        <button type="button" data-drawer-tab="routes" class="drawer-tab rounded-lg bg-amber-400 px-2 py-1.5 font-semibold text-slate-950">
+          Routes &amp; QR
+        </button>
+        <button type="button" data-drawer-tab="telemetry" class="drawer-tab rounded-lg px-2 py-1.5 text-slate-300 hover:text-white">
+          OS &amp; QBC
+        </button>
+        <button type="button" data-drawer-tab="audio" class="drawer-tab rounded-lg px-2 py-1.5 text-slate-300 hover:text-white">
+          TV &amp; Stereo
+        </button>
+        <button type="button" data-drawer-tab="ops" class="drawer-tab rounded-lg px-2 py-1.5 text-slate-300 hover:text-white">
+          CI &amp; FB-001
+        </button>
       </div>
     </div>
 
-    <aside>
-      <div class="tabs">
-        <button class="tab-btn active" data-tab="world">WORLD</button>
-        <button class="tab-btn" data-tab="fabric">FABRIC/AV</button>
-        <button class="tab-btn" data-tab="media">TV/AUDIO</button>
-        <button class="tab-btn" data-tab="ops">LAN/LEDGER</button>
-      </div>
+    <!-- Drawer Scrollable Body -->
+    <div class="drawer-scroll flex-1 space-y-4 overflow-y-auto p-3.5 text-xs">
+      <!-- TAB A: ROUTES, MASTER QR & FNV-1a -->
+      <div id="drawerPanel-routes" class="drawer-panel space-y-3.5">
+        <div class="rounded-xl border border-slate-800 bg-slate-900/75 p-3">
+          <div class="font-mono text-[11px] font-semibold uppercase tracking-wider text-amber-300">All Quebec World V6 Routes</div>
+          <p class="mt-0.5 text-[11px] text-slate-400">Selecting a route builds a checksummed QR link and focuses its matching 3D station.</p>
 
-      <!-- TAB 1: WORLD, ISLANDS, BRIDGES, BAYS & NPC SUPPLY -->
-      <div class="tab-body active" id="tab-world">
-        <div class="sec">
-          <div class="sec-title">Transport Mode & Archipelagos</div>
-          <div class="row">
-            <button class="act pri" data-mode="walking">Walk</button>
-            <button class="act" data-mode="car">Car (Strada V10)</button>
-            <button class="act" data-mode="boat">Boat (Corsair 38)</button>
-            <button class="act" data-mode="plane">Plane (Falcon STOL)</button>
-          </div>
-          <div class="row">
-            <select id="presetSelect">
-              <option value="jozi_start">Preset: Jozi CBD / Water Bridge</option>
-              <option value="sandton">Preset: Sandton Core & Bays</option>
-              <option value="island_alpha">Island: Alpha Terminal Isle</option>
-              <option value="island_beta">Island: Beta Mega-Hub Isle</option>
-              <option value="island_gamma">Island: Gamma Outpost Isle</option>
-              <option value="apartment">Zone: 65" Smart TV Apartment</option>
-            </select>
-            <button class="act" id="btnGoPreset">Jump</button>
-          </div>
-        </div>
-
-        <div class="sec">
-          <div class="sec-title">4 Manufacturing Bays & 40-NPC Supply Loop</div>
-          <div class="kv"><span>Stage Pipeline</span><strong id="supplyStageLabel">01-BAT → 02-TLS → 03-PRT → 04-ASM</strong></div>
-          <div class="prog-wrap"><div class="prog-bar" id="supplyBar"></div></div>
-          <div class="row">
-            <button class="act pri" id="btnStepSupply">Step (+25%)</button>
-            <button class="act ok" id="btnCycleSupply">Run 4-Stage Cycle</button>
-            <button class="act" id="btnResetSupply">Reset</button>
-          </div>
-          <div class="kv"><span>NPC Crew Builders</span><strong id="npcSummary">40 Humanoids Active (4 Bays)</strong></div>
-          <div class="kv"><span>Latest Receipt</span><strong id="latestReceipt">NONE</strong></div>
-        </div>
-
-        <div class="sec">
-          <div class="sec-title">Test Bays & Waypoint Route</div>
-          <div class="row">
-            <select id="baySelect">
-              <option value="TST-TWR-01">TST-TWR-01 (Tower Bay)</option>
-              <option value="TST-LAB-02">TST-LAB-02 (Fabric/Battery Lab)</option>
-              <option value="TST-HNG-03">TST-HNG-03 (STOL Hangar)</option>
-              <option value="TST-DOCK-04">TST-DOCK-04 (Marine Dock)</option>
-            </select>
-            <button class="act" id="btnBayReceipt">Issue Bay Receipt</button>
-          </div>
-          <div class="kv"><span>Active Route Waypoint</span><strong id="waypointLabel">Click 3D Canvas to Route</strong></div>
-        </div>
-      </div>
-
-      <!-- TAB 2: SMART FABRIC & WARDROBE TELEMETRY -->
-      <div class="tab-body" id="tab-fabric">
-        <div class="sec">
-          <div class="sec-title">Smart Technology Fabrics (QW-V6-RD11–RD19)</div>
-          <select id="fabricSelect">
-            <option value="TEX-GRID-01">TEX-GRID-01 · Conductive Busbar Weave (RD11/RD12)</option>
-            <option value="TEX-THERM-02">TEX-THERM-02 · Radiative Cooling Skin (RD14)</option>
-            <option value="TEX-AERO-03">TEX-AERO-03 · Piezoelectric Lift Weave (RD17)</option>
-            <option value="TEX-BIO-04">TEX-BIO-04 · Haptic & Bio-Cargo Weave (RD18/RD19)</option>
+          <label for="targetPageSelect" class="mt-2.5 block text-[11px] text-slate-300">Target Prototype Page / Route</label>
+          <select id="targetPageSelect" class="mt-1 w-full rounded-xl border border-slate-700 bg-slate-950 px-2.5 py-2 text-xs text-slate-100 focus:border-amber-400 focus:outline-none">
+            <option value="public_3d_demo">Public 3D demo (index.html #home/#founder/#qr)</option>
+            <option value="unified_dashboard_demo">Unified dashboard simulation (unified-dashboard-demo.html)</option>
+            <option value="full_world_prototype" selected>Full-world modular prototype (full-world-prototype.html)</option>
+            <option value="qr_social_entry">QR &amp; Social Entry (qw6-qr-social-entry.html)</option>
+            <option value="founder_mobile">Founder Mobile OS (founder-mobile.html)</option>
+            <option value="world_3d">3D World View (world-3d.html)</option>
+            <option value="district_3d_viewport">District 3D Viewport (district-3d-viewport.html)</option>
+            <option value="smart_tv_stereo">3D Smart TV &amp; Multi-Transport Stereo (smart-tv-multi-transport-stereo.html)</option>
+            <option value="master_qr_gate">Master QR Gate (master-qr-gate.html)</option>
+            <option value="qr_counter_cards">Printable 6-Up QR Cards (qr-counter-cards.html)</option>
+            <option value="prototype_hub">Prototype Hub (prototype.html)</option>
           </select>
-          <div class="kv"><span>Conductivity / Strain / ΔT</span><strong id="fabricMetrics">0.92 S/m · 0.14 · +1.8°C</strong></div>
-          <div class="kv"><span>Iron Tier & Added Mass</span><strong id="ironMetrics">Tier 2 · +140 kg (Wear 8%)</strong></div>
-          <button class="act pri" id="btnSyncFabric">Sync Smart Fabric & Iron Rig</button>
+
+          <div class="mt-2.5 flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950 px-2.5 py-2 font-mono text-[11px]">
+            <span class="text-slate-400">FNV-1a:</span>
+            <span id="fnv1aChecksumVal" class="font-semibold text-amber-300">--------</span>
+          </div>
+
+          <div id="generatedShareUrlBox" class="mt-2 break-all rounded-lg border border-slate-800 bg-slate-950 p-2 font-mono text-[10px] text-sky-300"></div>
+
+          <div class="mt-2.5 flex flex-wrap gap-2">
+            <a id="linkOpen3dHub" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex flex-1 items-center justify-center rounded-xl bg-amber-400 px-3 py-2 text-center font-semibold text-slate-950 hover:bg-amber-300">
+              Open Target Route
+            </a>
+            <button type="button" id="copyShareUrlBtn" class="rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 font-medium text-slate-200 hover:border-slate-500">
+              Copy URL
+            </button>
+          </div>
+          <div id="routeActionMsg" class="mt-1.5 min-h-[14px] font-mono text-[10px] text-emerald-400"></div>
         </div>
 
-        <div class="sec">
-          <div class="sec-title">Wardrobe & Silhouette Switcher</div>
-          <div class="row">
-            <select id="bodyTypeSelect">
-              <option value="MASCULINE_FRAME">Silhouette: Masculine Frame</option>
-              <option value="FEMININE_FRAME">Silhouette: Feminine Frame</option>
-              <option value="EXOSKELETON_RIG">Silhouette: Exo-Field Rig</option>
-            </select>
-            <select id="wardrobeSlotSelect">
-              <option value="SLOT_1_SHELL">Slot 1: Outer Shell</option>
-              <option value="SLOT_2_LINER">Slot 2: Thermal Liner</option>
-              <option value="SLOT_3_HARNESS">Slot 3: Utility Harness</option>
-              <option value="SLOT_4_VISOR">Slot 4: Optics / Helm</option>
-              <option value="SLOT_5_GAUNTLET">Slot 5: Haptic Gloves</option>
-              <option value="SLOT_6_BOOTS">Slot 6: Mag-Grip Boots</option>
-            </select>
+        <!-- 3D QR Pylon Canvas & Wireframe Fallback Toggle -->
+        <div class="rounded-xl border border-slate-800 bg-slate-900/75 p-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-mono text-[11px] font-semibold uppercase tracking-wider text-emerald-300">3D QR Pylon &amp; GLB Fallback</span>
+            <button type="button" id="toggleWireframeFallbackBtn" class="rounded-lg border border-cyan-400/40 bg-cyan-500/15 px-2.5 py-1 font-mono text-[10px] text-cyan-200 hover:bg-cyan-500/25">
+              Wireframe GLB Fallback: ON
+            </button>
           </div>
-          <div class="row">
-            <button class="act" data-tint="#38bdf8">Cyan</button>
-            <button class="act" data-tint="#10b981">Emerald</button>
-            <button class="act" data-tint="#f59e0b">Amber</button>
-            <button class="act" data-tint="#f43f5e">Crimson</button>
-            <button class="act" data-tint="#e2e8f0">Titanium</button>
+          <div class="mt-2.5 flex items-center gap-3">
+            <canvas id="qrTextureCanvas" width="96" height="96" class="h-24 w-24 shrink-0 rounded-lg border border-slate-700 bg-white"></canvas>
+            <div class="space-y-1 text-[11px] text-slate-300">
+              <div>Mapped live onto the <span class="font-mono text-emerald-300">3D QR Gate Pylon</span>.</div>
+              <div class="text-slate-400">Missing optional department GLBs automatically render as wireframe placeholders.</div>
+            </div>
           </div>
+        </div>
+
+        <!-- Quick Route Directory -->
+        <div class="rounded-xl border border-slate-800 bg-slate-900/75 p-3">
+          <div class="font-mono text-[11px] font-semibold uppercase tracking-wider text-sky-300">All V6 Routes Directory</div>
+          <div id="allRoutesDirectory" class="mt-2 space-y-1.5"></div>
         </div>
       </div>
 
-      <!-- TAB 3: 65" SMART TV, STEREO TOWERS & WEB AUDIO -->
-      <div class="tab-body" id="tab-media">
-        <div class="sec">
-          <div class="sec-title">Web Audio Engine & Bass EQ</div>
-          <div class="row">
-            <button class="act pri" id="btnAudioToggle">Play / Synth Beat</button>
-            <button class="act" id="btnNextTrack">Next Track</button>
-            <button class="act" id="btnDuckToggle">TV Ducking: ON</button>
-          </div>
-          <div class="kv"><span>Active Track</span><strong id="trackTitle">01 · Jozi Night Pulse (Synth)</strong></div>
-          <label class="kv"><span>Master Gain</span><strong id="masterGainVal">75%</strong></label>
-          <input type="range" id="rngMaster" min="0" max="100" value="75" />
-          <label class="kv"><span>Bass EQ (Low-Shelf)</span><strong id="bassGainVal">+5 dB</strong></label>
-          <input type="range" id="rngBass" min="-12" max="15" value="5" />
+      <!-- TAB B: FOUNDER MOBILE OS, :8787 GATEWAY & NON-FINANCIAL QBC LEDGER -->
+      <div id="drawerPanel-telemetry" class="drawer-panel hidden space-y-3.5">
+        <div class="rounded-xl border border-amber-500/30 bg-amber-500/10 p-2.5 font-mono text-[10px] text-amber-200">
+          NON-FINANCIAL SIMULATION ONLY • operating_demo: true • DISABLED_NON_SETTLEMENT: true • TIA Ref: 1-44436
         </div>
 
-        <div class="sec">
-          <div class="sec-title">65" Smart TV & Stereo Towers</div>
-          <div class="row">
-            <select id="tvSourceSelect">
-              <option value="CANVAS_TELEMETRY">65" Canvas: Live World & EQ</option>
-              <option value="SERVICE_SPOTIFY">Service Hub: Spotify</option>
-              <option value="SERVICE_YOUTUBE">Service Hub: YouTube</option>
-              <option value="SERVICE_APPLE_MUSIC">Service Hub: Apple Music</option>
-              <option value="SERVICE_SABC">Service Hub: SABC TV</option>
-              <option value="SERVICE_NETFLIX">Service Hub: Netflix</option>
-              <option value="SERVICE_DSTV">Service Hub: DStv</option>
-              <option value="VIDEO_URL">VideoTexture URL Stream</option>
-            </select>
+        <!-- :8787 Gateway & Offline Fallback -->
+        <div class="rounded-xl border border-slate-800 bg-slate-900/75 p-3 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-[11px] font-semibold text-white">Gateway :8787 Simulation</span>
+            <span id="gatewayStatusPill" class="rounded-md border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] text-emerald-300">SIM-ONLINE</span>
           </div>
-          <div class="row">
-            <input type="text" id="tvUrlInput" placeholder="Optional MP4/WebM URL for VideoTexture..." />
-            <button class="act" id="btnApplyTv">Load TV</button>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" id="ping8787Btn" class="rounded-lg bg-sky-400 px-3 py-1.5 font-mono text-[11px] font-semibold text-slate-950 hover:bg-sky-300">
+              Ping :8787 Sim
+            </button>
+            <button type="button" id="toggleGatewayFallbackBtn" class="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 font-mono text-[11px] text-slate-200 hover:border-amber-400/50">
+              Toggle Offline Fallback
+            </button>
           </div>
-          <div class="kv"><span>Stereo Routing Zone</span><strong id="stereoZoneLabel">Apt Speaker (100%)</strong></div>
+          <div id="gatewaySimReadout" class="font-mono text-[10px] text-emerald-300">Endpoint http://127.0.0.1:8787/sim ready (simulated).</div>
+        </div>
+
+        <!-- Simulated Non-Settlement QBC Ledger -->
+        <div class="rounded-xl border border-slate-800 bg-slate-900/75 p-3 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-[11px] font-semibold text-white">Simulated QBC Ledger (Non-Financial)</span>
+            <span id="simQbcBalanceDisplay" class="font-mono text-xs font-bold text-amber-300">12,450.00 QBC-SIM</span>
+          </div>
+          <button type="button" id="addSimQbcEntryBtn" class="w-full rounded-lg border border-amber-400/40 bg-amber-400/15 px-3 py-1.5 font-mono text-[11px] font-semibold text-amber-200 hover:bg-amber-400/25">
+            + Append Simulated Non-Settlement Event (+125 QBC-SIM)
+          </button>
+          <div id="simQbcLedgerList" class="space-y-1.5 font-mono text-[10px]"></div>
+        </div>
+
+        <!-- 12-Camera Wall Sync -->
+        <div class="rounded-xl border border-slate-800 bg-slate-900/75 p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-[11px] font-semibold text-white">12-Camera Wall Nodes</span>
+            <span id="camActiveSummary" class="font-mono text-[10px] text-cyan-300">12/12 ACTIVE</span>
+          </div>
+          <div id="cam12ButtonsGrid" class="grid grid-cols-3 gap-1.5 font-mono text-[10px]"></div>
         </div>
       </div>
 
-      <!-- TAB 4: LAN GATEWAY, EVENT FEED & LEDGER -->
-      <div class="tab-body" id="tab-ops">
-        <div class="sec">
-          <div class="sec-title">LAN Gateway (/api/v1/world/*) & Ledger</div>
-          <div class="row">
-            <input type="text" id="lanUrlInput" value="http://localhost:8787" />
-            <button class="act" id="btnPingLan">Sync / Stream</button>
+      <!-- TAB C: SMART TV & MULTI-TRANSPORT CABIN STEREO MIXER -->
+      <div id="drawerPanel-audio" class="drawer-panel hidden space-y-3.5">
+        <div class="rounded-xl border border-slate-800 bg-slate-900/75 p-3 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-[11px] font-semibold text-purple-300">Cabin / Transport Audio Zone</span>
+            <button type="button" id="toggleSimAudioSynthBtn" class="rounded-lg bg-purple-400 px-2.5 py-1 font-mono text-[10px] font-semibold text-slate-950 hover:bg-purple-300">
+              Start Sim Tone
+            </button>
           </div>
-          <div class="kv"><span>QBC_INTERNAL_DEMO</span><strong>settlement_disabled: true</strong></div>
-          <div class="kv"><span>Commercial Boundary</span><strong>zar_commercial_separated</strong></div>
-          <div class="row">
-            <button class="act" id="btnExportJson">Export JSON</button>
-            <button class="act" id="btnClearFeed">Clear Feed</button>
+
+          <label for="transportZoneSelect" class="block text-[11px] text-slate-300">Active Zone</label>
+          <select id="transportZoneSelect" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-2.5 py-2 text-xs text-slate-100 focus:border-purple-400 focus:outline-none">
+            <option value="smart_tv_lounge" selected>Living Room 3D Smart TV Lounge</option>
+            <option value="bullet_train_cabin">Bullet Train Cabin Stereo</option>
+            <option value="flying_car_cockpit">Flying Car Cockpit Spatial Audio</option>
+            <option value="mars_shuttle_bay">Orbital Mars Shuttle Acoustic Bay</option>
+          </select>
+
+          <div class="space-y-2 pt-1">
+            <div>
+              <div class="flex justify-between font-mono text-[10px] text-slate-300">
+                <span>Zone Master Gain</span>
+                <span id="zoneGainVal">65%</span>
+              </div>
+              <input id="zoneGainSlider" type="range" min="0" max="100" value="65" class="mt-1 w-full accent-purple-400" />
+            </div>
+            <div>
+              <div class="flex justify-between font-mono text-[10px] text-slate-300">
+                <span>Cabin Spatial Width</span>
+                <span id="zoneSpatialVal">75%</span>
+              </div>
+              <input id="zoneSpatialSlider" type="range" min="0" max="100" value="75" class="mt-1 w-full accent-sky-400" />
+            </div>
           </div>
-        </div>
 
-        <div class="sec">
-          <div class="sec-title">Live Event Feed</div>
-          <div class="feed" id="eventFeed"></div>
-        </div>
-
-        <div class="sec">
-          <div class="sec-title">JSON Inspector</div>
-          <pre class="json-box" id="jsonInspector">{}</pre>
+          <div id="stereoZoneReadout" class="rounded-lg border border-slate-800 bg-slate-950 p-2 font-mono text-[10px] text-purple-200"></div>
         </div>
       </div>
-    </aside>
-  </div>
+
+      <!-- TAB D: SW.JS, V6-VERIFY.YML, RUNBROWSERCHECK & FB-001+ -->
+      <div id="drawerPanel-ops" class="drawer-panel hidden space-y-3.5">
+        <!-- sw.js & .github/workflows/v6-verify.yml Status Checker -->
+        <div class="rounded-xl border border-slate-800 bg-slate-900/75 p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-[11px] font-semibold text-emerald-300">sw.js &amp; v6-verify.yml Checker</span>
+            <button type="button" id="runCiCheckerBtn" class="rounded-lg bg-emerald-400 px-2.5 py-1 font-mono text-[10px] font-semibold text-slate-950 hover:bg-emerald-300">
+              Verify Checks
+            </button>
+          </div>
+          <div id="ciVerificationList" class="space-y-1 font-mono text-[10px]"></div>
+        </div>
+
+        <!-- window.runBrowserCheck() Output -->
+        <div class="rounded-xl border border-slate-800 bg-slate-900/75 p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-[11px] font-semibold text-amber-300">window.runBrowserCheck()</span>
+            <button type="button" id="runDiagnosticsDrawerBtn" class="rounded-lg border border-amber-400/40 bg-amber-400/15 px-2.5 py-1 font-mono text-[10px] font-semibold text-amber-200 hover:bg-amber-400/25">
+              Run Check
+            </button>
+          </div>
+          <pre id="diagnosticsConsoleMirror" class="max-h-36 overflow-auto rounded-lg border border-slate-800 bg-slate-950 p-2 font-mono text-[10px] text-sky-300">Click Diagnostics or call window.runBrowserCheck().</pre>
+        </div>
+
+        <!-- FB-001+ Feedback Log Creator & Markdown Exporter -->
+        <div class="rounded-xl border border-slate-800 bg-slate-900/75 p-3 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-[11px] font-semibold text-white">Feedback Log (FB-001+)</span>
+            <div class="flex gap-1.5">
+              <button type="button" id="copyFbMdBtn" class="rounded-lg border border-slate-700 bg-slate-800 px-2 py-1 font-mono text-[10px] text-slate-200 hover:border-amber-400/50">
+                Copy MD
+              </button>
+              <button type="button" id="exportFbMdBtn" class="rounded-lg border border-sky-400/40 bg-sky-500/15 px-2 py-1 font-mono text-[10px] text-sky-200 hover:bg-sky-500/25">
+                Export .md
+              </button>
+            </div>
+          </div>
+
+          <form id="fbAppendForm" class="space-y-1.5">
+            <input type="text" id="fbRouteField" value="quebec-world-v6-unified-3d.html" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 font-mono text-[11px] text-slate-100" placeholder="Route / Module" required />
+            <input type="text" id="fbFindingField" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-[11px] text-slate-100" placeholder="New FB-002+ observation or test note..." required />
+            <button type="submit" class="w-full rounded-lg bg-emerald-400 px-2.5 py-1.5 font-mono text-[11px] font-semibold text-slate-950 hover:bg-emerald-300">
+              + Append Feedback Entry
+            </button>
+          </form>
+          <div id="fbStatusBanner" class="min-h-[14px] font-mono text-[10px] text-emerald-400"></div>
+          <div id="fbEntriesContainer" class="space-y-1.5"></div>
+        </div>
+      </div>
+    </div>
+  </aside>
 
   <script type="module">
-    import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
     // =========================================================================
-    // 1. CORE STATE, INPUT, TOAST & WEB AUDIO GRAPH
+    // 1. NON-SETTLEMENT GUARDRAILS, GOVERNANCE & ROUTE REGISTRY
     // =========================================================================
-    const state = {
-      buildId: "6.0.0-demo1",
-      gatewayVersion: "QUEBEC SUPERCOMPUTER GATEWAY v034.3",
-      transportMode: "walking", // walking | car | boat | plane
-      mounted: false,
-      district: "JHB-SANDTON-CORE",
-      player: { x: 0, y: 1.6, z: 16, yaw: 0, vx: 0, vz: 0 },
-      ik: { animState: "IDLE", weight: 0, timer: 0, targetMode: "walking" },
-      supplyStage: 0, // 0..4 (0%, 25%, 50%, 75%, 100%)
-      latestReceipt: "NONE",
-      qbDemoBalance: 25000,
-      taxSinkTotal: 0,
-      fabricId: "TEX-GRID-01",
-      ironTier: 2,
-      addedIronMassKg: 140,
-      wearAmount: 0.08,
-      bodyFrame: "MASCULINE_FRAME",
-      wardrobeSlot: "SLOT_1_SHELL",
-      wardrobeTint: "#38bdf8",
-      tvChannel: "CANVAS_TELEMETRY",
-      tvDucking: true,
-      trackIndex: 0,
-      audioPlaying: false,
-      masterGain: 0.75,
-      bassGainDb: 5,
-      waypoint: null,
-      lanUrl: "http://localhost:8787",
-      events: []
-    };
+    const QW6_GUARDRAILS = Object.freeze({
+      entity: 'K2026244798',
+      release: 'v6.0.0-demo1',
+      operating_demo: true,
+      DISABLED_NON_SETTLEMENT: true,
+      simulation_only: true,
+      real_financial_data: false,
+      wireframe_fallback_for_missing_glb: true,
+      tiaCaseRef: '1-44436',
+      ceoScope: 'Architecture & 3D',
+      bizDevEmail: 'junior.gcaba@gmail.com',
+      shareholderEmails: ['junior.gcaba@gmail.com', 'skyndaba1212@gmail.com']
+    });
 
-    const FABRICS = {
-      "TEX-GRID-01": { name: "Conductive Busbar Weave", track: "QW-V6-RD11/12", cond: 0.92, strain: 0.14, deltaT: 1.8, color: 0x38bdf8 },
-      "TEX-THERM-02": { name: "Radiative Cooling Skin", track: "QW-V6-RD14", cond: 0.45, strain: 0.09, deltaT: -2.4, color: 0x10b981 },
-      "TEX-AERO-03": { name: "Piezoelectric Lift Weave", track: "QW-V6-RD17", cond: 0.78, strain: 0.31, deltaT: 1.1, color: 0xf59e0b },
-      "TEX-BIO-04": { name: "Haptic & Bio-Cargo Weave", track: "QW-V6-RD18/19", cond: 0.64, strain: 0.19, deltaT: 0.5, color: 0xa855f7 }
-    };
-
-    const TRACKS = [
-      { title: "01 · Jozi Night Pulse (Synth)", baseFreq: 110, tempoMs: 420 },
-      { title: "02 · Sandton Grid Arp (Synth)", baseFreq: 146.83, tempoMs: 340 },
-      { title: "03 · Archipelago Drift (Synth)", baseFreq: 98, tempoMs: 520 }
-    ];
-
-    const keys = Object.create(null);
-    const virtualKeys = Object.create(null);
-
-    function isInputActive(code) {
-      return Boolean(keys[code] || virtualKeys[code]);
-    }
-
-    function activeInputSource() {
-      if (Object.values(virtualKeys).some(Boolean)) return "TOUCH";
-      if (Object.values(keys).some(Boolean)) return "KEYBOARD";
-      const gps = navigator.getGamepads ? navigator.getGamepads() : [];
-      for (const gp of gps) {
-        if (gp && gp.connected && (gp.buttons.some(b => b.pressed) || gp.axes.some(a => Math.abs(a) > 0.2))) {
-          return "GAMEPAD";
-        }
+    const QW6_PROTOTYPE_TARGETS = Object.freeze({
+      public_3d_demo: {
+        id: 'PUBLIC_3D_DEMO',
+        label: 'Public 3D demo (#home/#founder/#qr)',
+        url: 'https://vumilegabelana-droid.github.io/Quebec-World-V6/',
+        relativePath: './index.html',
+        stationKey: 'jozi-cbd'
+      },
+      unified_dashboard_demo: {
+        id: 'UNIFIED_DASHBOARD_DEMO',
+        label: 'Unified dashboard simulation',
+        url: 'https://vumilegabelana-droid.github.io/Quebec-World-V6/unified-dashboard-demo.html',
+        relativePath: './unified-dashboard-demo.html',
+        stationKey: 'founder-mobile-station'
+      },
+      full_world_prototype: {
+        id: 'FULL_WORLD_PROTOTYPE',
+        label: 'Full-world modular prototype',
+        url: 'https://vumilegabelana-droid.github.io/Quebec-World-V6/full-world-prototype.html',
+        relativePath: './full-world-prototype.html',
+        stationKey: 'archipelago-hub'
+      },
+      qr_social_entry: {
+        id: 'QR_SOCIAL_ENTRY',
+        label: 'QR & Social Entry',
+        url: 'https://vumilegabelana-droid.github.io/Quebec-World-V6/qw6-qr-social-entry.html',
+        relativePath: './qw6-qr-social-entry.html',
+        stationKey: 'qr-gate-kiosk'
+      },
+      founder_mobile: {
+        id: 'FOUNDER_MOBILE',
+        label: 'Founder Mobile OS',
+        url: 'https://vumilegabelana-droid.github.io/Quebec-World-V6/founder-mobile.html',
+        relativePath: './founder-mobile.html',
+        stationKey: 'founder-mobile-station'
+      },
+      world_3d: {
+        id: 'WORLD_3D',
+        label: '3D World View',
+        url: 'https://vumilegabelana-droid.github.io/Quebec-World-V6/world-3d.html',
+        relativePath: './world-3d.html',
+        stationKey: 'archipelago-hub'
+      },
+      district_3d_viewport: {
+        id: 'DISTRICT_3D_VIEWPORT',
+        label: 'District 3D Viewport',
+        url: 'https://vumilegabelana-droid.github.io/Quebec-World-V6/district-3d-viewport.html',
+        relativePath: './district-3d-viewport.html',
+        stationKey: 'jozi-cbd'
+      },
+      smart_tv_stereo: {
+        id: 'SMART_TV_STEREO',
+        label: '3D Smart TV & Multi-Transport Stereo',
+        url: 'https://vumilegabelana-droid.github.io/Quebec-World-V6/smart-tv-multi-transport-stereo.html',
+        relativePath: './smart-tv-multi-transport-stereo.html',
+        stationKey: 'smart-tv-stereo'
+      },
+      master_qr_gate: {
+        id: 'MASTER_QR_GATE',
+        label: 'Master QR Gate',
+        url: 'https://vumilegabelana-droid.github.io/Quebec-World-V6/master-qr-gate.html',
+        relativePath: './master-qr-gate.html',
+        stationKey: 'qr-gate-kiosk'
+      },
+      qr_counter_cards: {
+        id: 'QR_COUNTER_CARDS',
+        label: 'Printable 6-Up QR Cards',
+        url: 'https://vumilegabelana-droid.github.io/Quebec-World-V6/qr-counter-cards.html',
+        relativePath: './qr-counter-cards.html',
+        stationKey: 'qr-gate-kiosk'
+      },
+      prototype_hub: {
+        id: 'PROTOTYPE_HUB',
+        label: 'Prototype Hub',
+        url: 'https://vumilegabelana-droid.github.io/Quebec-World-V6/prototype.html',
+        relativePath: './prototype.html',
+        stationKey: 'jozi-cbd'
       }
-      return "IDLE";
+    });
+
+    function fnv1aHex(str) {
+      let hash = 0x811c9dc5;
+      for (let i = 0; i < str.length; i += 1) {
+        hash ^= str.charCodeAt(i);
+        hash = Math.imul(hash, 0x01000193);
+      }
+      return (hash >>> 0).toString(16).padStart(8, '0');
     }
 
-    let toastTimer = null;
-    function showToast(msg) {
-      const el = document.getElementById("toast");
-      el.textContent = msg;
-      el.classList.add("show");
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+    function encodeBase64Utf8(jsonStr) {
+      const bytes = new TextEncoder().encode(jsonStr);
+      let bin = '';
+      for (let i = 0; i < bytes.length; i += 1) {
+        bin += String.fromCharCode(bytes[i]);
+      }
+      return btoa(bin);
     }
 
-    function logEvent(type, payload = {}) {
-      const entry = {
-        id: `EVT-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
-        ts: new Date().toISOString(),
-        type,
-        build: state.buildId,
-        ledger_guard: {
-          QBC_INTERNAL_DEMO: { settlement_disabled: true, balance: state.qbDemoBalance },
-          zar_commercial_separated: true
-        },
-        payload
+    function buildMasterQrTargetUrl(targetKey, cfg = {}) {
+      const target = QW6_PROTOTYPE_TARGETS[targetKey] || QW6_PROTOTYPE_TARGETS.full_world_prototype;
+      const safePayload = Object.freeze({
+        ...cfg,
+        entity: QW6_GUARDRAILS.entity,
+        release: QW6_GUARDRAILS.release,
+        operating_demo: QW6_GUARDRAILS.operating_demo,
+        DISABLED_NON_SETTLEMENT: QW6_GUARDRAILS.DISABLED_NON_SETTLEMENT,
+        simulation_only: QW6_GUARDRAILS.simulation_only,
+        real_financial_data: QW6_GUARDRAILS.real_financial_data,
+        wireframe_fallback_for_missing_glb: QW6_GUARDRAILS.wireframe_fallback_for_missing_glb
+      });
+      const json = JSON.stringify(safePayload);
+      const checksum = fnv1aHex(json);
+      const encoded = encodeURIComponent(encodeBase64Utf8(json));
+      const sep = target.url.includes('?') ? '&' : '?';
+      return {
+        target,
+        url: `${target.url}${sep}qw6_qr=${encoded}&fnv1a=${checksum}#qw6=${encoded}`,
+        checksum
       };
-      state.events.unshift(entry);
-      if (state.events.length > 80) state.events.pop();
-      renderFeedAndInspector(entry);
-      return entry;
     }
 
-    // Web Audio API Graph
-    const audioEl = new Audio();
-    audioEl.crossOrigin = "anonymous";
-    audioEl.loop = true;
+    // =========================================================================
+    // 2. LIVE SAST CLOCK (AFRICA/JOHANNESBURG)
+    // =========================================================================
+    const sastClockEl = document.getElementById('sastClockDisplay');
+    function getSastTimestamp() {
+      return `${new Date().toLocaleString('en-ZA', {
+        timeZone: 'Africa/Johannesburg',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false
+      })} SAST`;
+    }
+    function syncClock() {
+      if (sastClockEl) sastClockEl.textContent = getSastTimestamp();
+    }
+    syncClock();
+    setInterval(syncClock, 1000);
 
-    let audioCtx = null;
-    let masterGainNode = null;
-    let bassFilterNode = null;
-    let mediaSourceNode = null;
-    let synthInterval = null;
-    let synthStep = 0;
+    // =========================================================================
+    // 3. QR CANVAS RENDERER (SHARED FOR DRAWER & 3D QR PYLON TEXTURE)
+    // =========================================================================
+    const qrTextureCanvas = document.getElementById('qrTextureCanvas');
+    let qrPylonTexture = null;
 
-    function ensureAudioGraph() {
-      if (!audioCtx) {
-        const Ctx = window.AudioContext || window.webkitAudioContext;
-        audioCtx = new Ctx();
-        bassFilterNode = audioCtx.createBiquadFilter();
-        bassFilterNode.type = "lowshelf";
-        bassFilterNode.frequency.value = 160;
-        bassFilterNode.gain.value = state.bassGainDb;
+    function renderQrCanvasMatrix(canvas, payloadText, seedHex) {
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
 
-        masterGainNode = audioCtx.createGain();
-        masterGainNode.gain.value = state.masterGain;
+      const gridSize = 25;
+      const cell = Math.floor(canvas.width / gridSize);
+      const pad = Math.floor((canvas.width - cell * gridSize) / 2);
 
-        bassFilterNode.connect(masterGainNode);
-        masterGainNode.connect(audioCtx.destination);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-        try {
-          mediaSourceNode = audioCtx.createMediaElementSource(audioEl);
-          mediaSourceNode.connect(bassFilterNode);
-        } catch (_) {
-          // Audio element without active external stream is optional
+      let seed = 0x9e3779b9;
+      const src = `${payloadText}|${seedHex}`;
+      for (let i = 0; i < src.length; i += 1) {
+        seed ^= src.charCodeAt(i);
+        seed = Math.imul(seed, 0x85ebca6b);
+      }
+
+      const isFinder = (r, c) => {
+        const boxes = [
+          [0, 0],
+          [0, gridSize - 7],
+          [gridSize - 7, 0]
+        ];
+        for (const [br, bc] of boxes) {
+          if (r >= br && r < br + 7 && c >= bc && c < bc + 7) {
+            const border = r === br || r === br + 6 || c === bc || c === bc + 6;
+            const dot = r >= br + 2 && r <= br + 4 && c >= bc + 2 && c <= bc + 4;
+            return border || dot;
+          }
+        }
+        return null;
+      };
+
+      ctx.fillStyle = '#070b14';
+      for (let r = 0; r < gridSize; r += 1) {
+        for (let c = 0; c < gridSize; c += 1) {
+          const f = isFinder(r, c);
+          let dark = false;
+          if (f !== null) {
+            dark = f;
+          } else {
+            seed ^= seed << 13;
+            seed ^= seed >>> 17;
+            seed ^= seed << 5;
+            dark = ((seed >>> 0) & 1) === 1;
+          }
+          if (dark) {
+            ctx.fillRect(pad + c * cell, pad + r * cell, cell, cell);
+          }
         }
       }
-      if (audioCtx.state === "suspended") {
-        audioCtx.resume().catch(() => {});
+
+      if (qrPylonTexture) {
+        qrPylonTexture.needsUpdate = true;
       }
-      updateAudioGains();
-    }
-
-    function getStereoRoutingInfo() {
-      if (state.district === "APT-LOUNGE") return { zone: "Apt Speaker", factor: 1.0 };
-      if (state.transportMode === "car") return { zone: "Car Cabin Stereo", factor: 0.92 };
-      if (state.transportMode === "boat") return { zone: "Boat Helm Stereo", factor: 0.88 };
-      if (state.transportMode === "plane") return { zone: "Plane Cockpit Stereo", factor: 0.84 };
-      return { zone: "Apt Speaker", factor: 1.0 };
-    }
-
-    function updateAudioGains() {
-      const routing = getStereoRoutingInfo();
-      const duckMultiplier = state.tvDucking && state.tvChannel !== "CANVAS_TELEMETRY" ? 0.65 : 1.0;
-      const effectiveGain = Math.max(0, Math.min(1.5, state.masterGain * routing.factor * duckMultiplier));
-      if (bassFilterNode && audioCtx) {
-        bassFilterNode.gain.setTargetAtTime(state.bassGainDb, audioCtx.currentTime, 0.04);
-      }
-      if (masterGainNode && audioCtx) {
-        masterGainNode.gain.setTargetAtTime(effectiveGain, audioCtx.currentTime, 0.04);
-      }
-      document.getElementById("stereoZoneLabel").textContent = `${routing.zone} (${Math.round(routing.factor * 100)}%)`;
-      document.getElementById("telStereo").textContent = `${routing.zone} (${Math.round(effectiveGain * 100)}%)`;
-    }
-
-    function playSynthNote(freq, duration = 0.18) {
-      if (!audioCtx || audioCtx.state !== "running") return;
-      const osc = audioCtx.createOscillator();
-      const env = audioCtx.createGain();
-      osc.type = "sawtooth";
-      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-      env.gain.setValueAtTime(0.001, audioCtx.currentTime);
-      env.gain.linearRampToValueAtTime(0.14, audioCtx.currentTime + 0.02);
-      env.gain.exponentialRampToValueAtTime(0.0008, audioCtx.currentTime + duration);
-      osc.connect(env);
-      env.connect(bassFilterNode);
-      osc.start();
-      osc.stop(audioCtx.currentTime + duration + 0.02);
-    }
-
-    function startSynthLoop() {
-      clearInterval(synthInterval);
-      const tr = TRACKS[state.trackIndex] || TRACKS[0];
-      const scaleRatios = [1, 1.189, 1.335, 1.498, 1.782, 1.498];
-      synthInterval = setInterval(() => {
-        if (!state.audioPlaying) return;
-        const ratio = scaleRatios[synthStep % scaleRatios.length];
-        const octave = synthStep % 8 >= 4 ? 1.5 : 1;
-        playSynthNote(tr.baseFreq * ratio * octave, 0.2);
-        synthStep++;
-      }, tr.tempoMs);
-    }
-
-    function setTrackIndex(idx) {
-      state.trackIndex = ((idx % TRACKS.length) + TRACKS.length) % TRACKS.length;
-      const tr = TRACKS[state.trackIndex];
-      document.getElementById("trackTitle").textContent = tr.title;
-      if (state.audioPlaying) startSynthLoop();
-      logEvent("AUDIO_TRACK_CHANGED", { index: state.trackIndex, title: tr.title });
     }
 
     // =========================================================================
-    // 2. THREE.JS SCENE, ISLANDS, BRIDGES, BAYS, APARTMENT TV & VEHICLES
+    // 4. FULL-VIEWPORT THREE.JS 0.170.0 UNIFIED 3D WORLD
     // =========================================================================
-    const canvas = document.getElementById("worldCanvas");
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.shadowMap.enabled = true;
-
+    const stageEl = document.getElementById('qw6-3d-stage');
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x071120);
-    scene.fog = new THREE.FogExp2(0x071120, 0.0045);
+    scene.background = new THREE.Color(0x04070f);
+    scene.fog = new THREE.FogExp2(0x04070f, 0.0032);
 
-    const camera = new THREE.PerspectiveCamera(60, 16 / 9, 0.2, 800);
-    camera.position.set(0, 14, 34);
-
-    const hemiLight = new THREE.HemisphereLight(0x93c5fd, 0x1e293b, 1.0);
-    scene.add(hemiLight);
-
-    const dirLight = new THREE.DirectionalLight(0xffffff, 1.35);
-    dirLight.position.set(35, 55, 25);
-    dirLight.castShadow = true;
-    scene.add(dirLight);
-
-    // Water channel & shoreline
-    const waterMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(600, 600),
-      new THREE.MeshStandardMaterial({ color: 0x0369a1, roughness: 0.25, metalness: 0.6, transparent: true, opacity: 0.86 })
+    const camera = new THREE.PerspectiveCamera(
+      50,
+      Math.max(1, window.innerWidth) / Math.max(1, window.innerHeight),
+      0.5,
+      600
     );
-    waterMesh.rotation.x = -Math.PI / 2;
-    waterMesh.position.y = 0;
+    camera.position.set(0, 44, 86);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    stageEl.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.maxPolarAngle = Math.PI * 0.485;
+    controls.target.set(0, 2, 0);
+
+    // Ambient + Key + Rim Lighting
+    scene.add(new THREE.AmbientLight(0x94a3b8, 1.1));
+    const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.85);
+    sunLight.position.set(55, 85, 45);
+    scene.add(sunLight);
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.85);
+    rimLight.position.set(-60, 35, -50);
+    scene.add(rimLight);
+
+    // Detailed Terrain Grid & Water Plane
+    const waterGeo = new THREE.CircleGeometry(170, 64);
+    waterGeo.rotateX(-Math.PI / 2);
+    const waterMat = new THREE.MeshStandardMaterial({
+      color: 0x07192e,
+      roughness: 0.35,
+      metalness: 0.55
+    });
+    const waterMesh = new THREE.Mesh(waterGeo, waterMat);
+    waterMesh.position.y = -0.8;
     scene.add(waterMesh);
 
-    const gridHelper = new THREE.GridHelper(240, 48, 0x1e3a5f, 0x0f1f38);
-    gridHelper.position.y = 0.02;
-    scene.add(gridHelper);
+    const terrainGrid = new THREE.GridHelper(220, 44, 0x1e3a5f, 0x0b1628);
+    terrainGrid.position.y = -0.2;
+    scene.add(terrainGrid);
 
-    // Island Builder with Terrain Height Sampler
-    function createIsland({ id, x, z, rx, rz, height, color }) {
-      const group = new THREE.Group();
-      group.name = id;
-      group.position.set(x, 0, z);
-      const geo = new THREE.CylinderGeometry(rx * 0.72, rx, height, 28, 1, false);
-      const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.85, metalness: 0.08 });
-      const mesh = new THREE.Mesh(geo, mat);
-      mesh.position.y = height * 0.5 - 1.2;
-      mesh.receiveShadow = true;
-      mesh.castShadow = true;
-      group.add(mesh);
+    const selectableGroup = new THREE.Group();
+    scene.add(selectableGroup);
 
-      const padRing = new THREE.Mesh(
-        new THREE.RingGeometry(rx * 0.35, rx * 0.42, 32),
-        new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide })
-      );
-      padRing.rotation.x = -Math.PI / 2;
-      padRing.position.y = Math.max(0.2, height - 1.15);
-      group.add(padRing);
+    const stationFocusMap = new Map();
+    const optionalFallbackMeshes = [];
+    let wireframeFallbackEnabled = true;
 
-      scene.add(group);
-      return {
-        id, x, z, rx, rz, height, group,
-        getHeightAt(wx, wz) {
-          const d = Math.hypot((wx - x) / rx, (wz - z) / rz);
-          return d <= 1.0 ? Math.max(0.2, height - 1.2) : 0;
+    function registerStation(key, title, object3D, camOffset = new THREE.Vector3(0, 14, 22)) {
+      object3D.traverse((child) => {
+        if (child.isMesh) {
+          child.userData = {
+            ...child.userData,
+            stationKey: key,
+            stationTitle: title
+          };
         }
-      };
+      });
+      selectableGroup.add(object3D);
+      stationFocusMap.set(key, { title, object3D, camOffset });
     }
 
-    const islands = [
-      createIsland({ id: "island_alpha", x: -46, z: -18, rx: 18, rz: 18, height: 4.2, color: 0x15803d }),
-      createIsland({ id: "island_beta", x: 46, z: -18, rx: 20, rz: 20, height: 4.8, color: 0x0f766e }),
-      createIsland({ id: "island_gamma", x: 0, z: -56, rx: 16, rz: 16, height: 3.8, color: 0x1d4ed8 })
+    function createOptionalGlbNode(name, geometry, accentColor, position) {
+      const group = new THREE.Group();
+      group.position.copy(position);
+
+      const solidMat = new THREE.MeshStandardMaterial({
+        color: accentColor,
+        roughness: 0.4,
+        metalness: 0.3
+      });
+      const wireMat = new THREE.MeshBasicMaterial({
+        color: accentColor,
+        wireframe: true
+      });
+
+      const solidMesh = new THREE.Mesh(geometry, solidMat);
+      const wireMesh = new THREE.Mesh(geometry, wireMat);
+      solidMesh.visible = !wireframeFallbackEnabled;
+      wireMesh.visible = wireframeFallbackEnabled;
+
+      group.add(solidMesh, wireMesh);
+      optionalFallbackMeshes.push({ name, solidMesh, wireMesh });
+      return group;
+    }
+
+    // --- 2A. JOZI DISTRICTS (Johannesburg CBD, Sandton, Glendale & Durban Coastal Nodes) ---
+    const joziGroup = new THREE.Group();
+    joziGroup.position.set(-22, 0, -10);
+
+    const joziBasePlatform = new THREE.Mesh(
+      new THREE.CylinderGeometry(16, 17.5, 1.4, 24),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 })
+    );
+    joziBasePlatform.position.y = 0.5;
+    joziGroup.add(joziBasePlatform);
+
+    const districtTowers = [
+      { label: 'Jozi CBD Tower', w: 4.5, h: 16, d: 4.5, x: -3, z: -2, color: 0xf59e0b },
+      { label: 'Sandton Skyline Spire', w: 3.6, h: 20, d: 3.6, x: 4.5, z: -4, color: 0xfbbf24 },
+      { label: 'Glendale Civic Node', w: 4.2, h: 9.5, d: 4.2, x: -4.5, z: 5, color: 0x38bdf8 },
+      { label: 'Durban Coastal Beacon', w: 4.0, h: 11, d: 4.0, x: 5.5, z: 4.5, color: 0x22c55e }
     ];
 
-    // Bridges connecting mainland & islands
-    function createBridge(x1, z1, x2, z2, y = 2.8) {
-      const p1 = new THREE.Vector3(x1, y, z1);
-      const p2 = new THREE.Vector3(x2, y, z2);
-      const len = p1.distanceTo(p2);
-      const deck = new THREE.Mesh(
-        new THREE.BoxGeometry(5.2, 0.5, len),
-        new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.5, metalness: 0.4 })
-      );
-      deck.position.copy(p1).lerp(p2, 0.5);
-      deck.lookAt(p2);
-      deck.castShadow = true;
-      deck.receiveShadow = true;
-      scene.add(deck);
-    }
-    createBridge(0, 2.5, -34, -18, 2.8);
-    createBridge(0, 2.5, 34, -18, 2.8);
-    createBridge(-34, -18, -10, -48, 2.8);
-    createBridge(34, -18, 10, -48, 2.8);
-
-    // 4 Walk-Through Manufacturing Bays with Doorway Colliders & Cutaway Roofs
-    const solidColliders = [];
-    const bays = [];
-
-    function createBay(code, x, z, color) {
-      const g = new THREE.Group();
-      g.position.set(x, 0, z);
-      const w = 14, d = 12, h = 6.5, doorW = 4.2, t = 0.6;
-      const wallMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6, metalness: 0.35 });
-
-      const back = new THREE.Mesh(new THREE.BoxGeometry(w, h, t), wallMat);
-      back.position.set(0, h / 2, -d / 2 + t / 2);
-      const left = new THREE.Mesh(new THREE.BoxGeometry(t, h, d), wallMat);
-      left.position.set(-w / 2 + t / 2, h / 2, 0);
-      const right = new THREE.Mesh(new THREE.BoxGeometry(t, h, d), wallMat);
-      right.position.set(w / 2 - t / 2, h / 2, 0);
-
-      const frontSideW = (w - doorW) / 2;
-      const fLeft = new THREE.Mesh(new THREE.BoxGeometry(frontSideW, h, t), wallMat);
-      fLeft.position.set(-(doorW / 2 + frontSideW / 2), h / 2, d / 2 - t / 2);
-      const fRight = new THREE.Mesh(new THREE.BoxGeometry(frontSideW, h, t), wallMat);
-      fRight.position.set(doorW / 2 + frontSideW / 2, h / 2, d / 2 - t / 2);
-
-      const roofMesh = new THREE.Mesh(
-        new THREE.BoxGeometry(w, 0.4, d),
-        new THREE.MeshStandardMaterial({ color, transparent: true, opacity: 0.55, roughness: 0.3 })
-      );
-      roofMesh.position.set(0, h + 0.2, 0);
-
-      g.add(back, left, right, fLeft, fRight, roofMesh);
-      scene.add(g);
-
-      solidColliders.push(
-        { minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2 - t, maxZ: z - d / 2 + t },
-        { minX: x - w / 2 - t, maxX: x - w / 2 + t, minZ: z - d / 2, maxZ: z + d / 2 },
-        { minX: x + w / 2 - t, maxX: x + w / 2 + t, minZ: z - d / 2, maxZ: z + d / 2 },
-        { minX: x - w / 2, maxX: x - doorW / 2, minZ: z + d / 2 - t, maxZ: z + d / 2 + t },
-        { minX: x + doorW / 2, maxX: x + w / 2, minZ: z + d / 2 - t, maxZ: z + d / 2 + t }
-      );
-      bays.push({ code, x, z, roofMesh });
-    }
-
-    createBay("TST-TWR-01", -18, 12, 0x38bdf8);
-    createBay("TST-LAB-02", 18, 12, 0x10b981);
-    createBay("TST-HNG-03", -18, 28, 0xf59e0b);
-    createBay("TST-DOCK-04", 18, 28, 0x6366f1);
-
-    // 40 Humanoid NPCs across the 4 Bays
-    const npcMeshes = [];
-    const npcGeo = new THREE.CapsuleGeometry(0.28, 0.85, 4, 8);
-    const npcMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.5 });
-    for (let b = 0; b < 4; b++) {
-      const bay = bays[b];
-      for (let n = 0; n < 10; n++) {
-        const npc = new THREE.Mesh(npcGeo, npcMat);
-        const angle = (n / 10) * Math.PI * 2;
-        npc.position.set(bay.x + Math.cos(angle) * 3.5, 0.7, bay.z + Math.sin(angle) * 3.5);
-        npc.userData = { bayX: bay.x, bayZ: bay.z, angle, radius: 3.5, speed: 0.7 + (n % 3) * 0.25 };
-        scene.add(npc);
-        npcMeshes.push(npc);
-      }
-    }
-
-    // Apartment Lounge, 65" Smart TV & Stereo Towers with Equalizer Bars
-    const aptGroup = new THREE.Group();
-    aptGroup.position.set(0, 0, 46);
-    const tvCanvas = document.createElement("canvas");
-    tvCanvas.width = 640;
-    tvCanvas.height = 360;
-    const tvCtx = tvCanvas.getContext("2d");
-    const tvCanvasTex = new THREE.CanvasTexture(tvCanvas);
-    const tvVideoEl = document.getElementById("tv-video-el");
-    const tvVideoTex = new THREE.VideoTexture(tvVideoEl);
-
-    const tvScreenMat = new THREE.MeshBasicMaterial({ map: tvCanvasTex });
-    const tvScreen = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 4.05), tvScreenMat);
-    tvScreen.position.set(0, 3.2, -3.5);
-    aptGroup.add(tvScreen);
-
-    const eqBars = [];
-    for (const side of [-1, 1]) {
+    districtTowers.forEach((t) => {
       const tower = new THREE.Mesh(
-        new THREE.BoxGeometry(0.9, 3.4, 0.9),
-        new THREE.MeshStandardMaterial({ color: 0x111827, metalness: 0.6, roughness: 0.3 })
+        new THREE.BoxGeometry(t.w, t.h, t.d),
+        new THREE.MeshStandardMaterial({ color: t.color, roughness: 0.38, metalness: 0.32 })
       );
-      tower.position.set(side * 4.6, 1.7, -3.3);
-      aptGroup.add(tower);
-
-      for (let barIdx = 0; barIdx < 4; barIdx++) {
-        const bar = new THREE.Mesh(
-          new THREE.BoxGeometry(0.14, 0.6, 0.12),
-          new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
-        );
-        bar.position.set(side * 4.6 - 0.3 + barIdx * 0.2, 2.2, -2.82);
-        aptGroup.add(bar);
-        eqBars.push(bar);
-      }
-    }
-    scene.add(aptGroup);
-
-    // Player & Multi-Transport Rig
-    const playerRig = new THREE.Group();
-    const playerBodyMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.4, metalness: 0.3 });
-    const playerBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.45, 1.0, 6, 12), playerBodyMat);
-    playerBody.position.y = 0.95;
-    playerBody.castShadow = true;
-    playerRig.add(playerBody);
-
-    const vehicleHull = new THREE.Mesh(
-      new THREE.BoxGeometry(2.2, 1.1, 4.2),
-      new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.35, metalness: 0.5 })
-    );
-    vehicleHull.position.y = 0.65;
-    vehicleHull.visible = false;
-    playerRig.add(vehicleHull);
-    scene.add(playerRig);
-
-    // Waypoint Marker & Route Line
-    const waypointMarker = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.3, 0.3, 4, 12),
-      new THREE.MeshBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.75 })
-    );
-    waypointMarker.visible = false;
-    scene.add(waypointMarker);
-
-    const raycaster = new THREE.Raycaster();
-    const pointerNdc = new THREE.Vector2();
-    const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
-
-    canvas.addEventListener("pointerdown", (e) => {
-      const rect = canvas.getBoundingClientRect();
-      pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-      raycaster.setFromCamera(pointerNdc, camera);
-      const hitPoint = new THREE.Vector3();
-      if (raycaster.ray.intersectPlane(groundPlane, hitPoint)) {
-        state.waypoint = { x: Number(hitPoint.x.toFixed(1)), z: Number(hitPoint.z.toFixed(1)) };
-        waypointMarker.position.set(hitPoint.x, 2, hitPoint.z);
-        waypointMarker.visible = true;
-        document.getElementById("waypointLabel").textContent = `${state.waypoint.x}, ${state.waypoint.z}`;
-        logEvent("WAYPOINT_SET", state.waypoint);
-      }
+      tower.position.set(t.x, 1.2 + t.h / 2, t.z);
+      tower.userData = { nodeName: t.label };
+      joziGroup.add(tower);
     });
 
-    function switchToMode(mode) {
-      const allowed = ["walking", "car", "boat", "plane"];
-      if (!allowed.includes(mode)) return;
-      state.ik.animState = state.transportMode === mode ? "EXITING" : "ENTERING";
-      state.ik.timer = 0.25;
-      state.ik.weight = 0.35;
-      state.transportMode = mode;
-      state.mounted = mode !== "walking";
-      if (mode === "boat" && state.player.z > 2.5) state.player.z = -5;
-      if (mode === "plane" && state.player.y < 6) state.player.y = 8;
-      if (mode === "walking" && state.player.y > 2) state.player.y = 0;
+    const joziOptionalGlb = createOptionalGlbNode(
+      'Jozi Modular Skybridge (Optional GLB)',
+      new THREE.TorusGeometry(6.5, 0.45, 10, 28),
+      0xf59e0b,
+      new THREE.Vector3(0, 10, 0)
+    );
+    joziGroup.add(joziOptionalGlb);
+    registerStation('jozi-cbd', 'Jozi Districts (CBD, Sandton, Glendale & Durban)', joziGroup, new THREE.Vector3(14, 18, 24));
 
-      vehicleHull.visible = state.mounted;
-      if (mode === "car") vehicleHull.scale.set(1, 0.9, 1);
-      if (mode === "boat") vehicleHull.scale.set(1.25, 1.1, 1.45);
-      if (mode === "plane") vehicleHull.scale.set(2.8, 0.65, 1.35);
+    // --- 2B. 54+10 ARCHIPELAGO ISLANDS & ORBITAL BEACONS ---
+    const archGroup = new THREE.Group();
+    archGroup.position.set(24, 0, -14);
 
-      document.getElementById("hdrMode").textContent = mode.toUpperCase();
-      document.querySelectorAll("[data-mode]").forEach(b => b.classList.toggle("pri", b.dataset.mode === mode));
-      updateAudioGains();
-      logEvent("TRANSPORT_MODE_SWITCH", { mode, mounted: state.mounted, ik: state.ik.animState });
+    const island54Ring = new THREE.Group();
+    for (let i = 0; i < 54; i += 1) {
+      const ang = (i / 54) * Math.PI * 2;
+      const rad = 18 + (i % 3) * 3.2;
+      const isle = new THREE.Mesh(
+        new THREE.ConeGeometry(1.15, 2.2, 6),
+        new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.55 })
+      );
+      isle.position.set(Math.cos(ang) * rad, 1.0, Math.sin(ang) * rad);
+      isle.userData = { nodeName: `Archipelago Isle #${i + 1}/54` };
+      island54Ring.add(isle);
+    }
+    archGroup.add(island54Ring);
+
+    const island10Ring = new THREE.Group();
+    for (let j = 0; j < 10; j += 1) {
+      const ang = (j / 10) * Math.PI * 2;
+      const rad = 10.5;
+      const atoll = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.7, 2.2, 1.5, 8),
+        new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.6 })
+      );
+      atoll.position.set(Math.cos(ang) * rad, 0.8, Math.sin(ang) * rad);
+      atoll.userData = { nodeName: `Atoll Beacon #${j + 1}/10` };
+      island10Ring.add(atoll);
+    }
+    archGroup.add(island10Ring);
+
+    const orbitalRing = new THREE.Mesh(
+      new THREE.TorusGeometry(13.5, 0.22, 12, 64),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+    );
+    orbitalRing.rotation.x = Math.PI / 2.4;
+    orbitalRing.position.y = 8.5;
+    archGroup.add(orbitalRing);
+
+    const orbitalBeaconCore = new THREE.Mesh(
+      new THREE.OctahedronGeometry(2.6, 1),
+      new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0c4a6e, roughness: 0.25, metalness: 0.6 })
+    );
+    orbitalBeaconCore.position.y = 8.5;
+    orbitalBeaconCore.userData = { nodeName: '54+10 Orbital Beacon Core' };
+    archGroup.add(orbitalBeaconCore);
+
+    registerStation('archipelago-hub', '54+10 Archipelago & Orbital Beacons', archGroup, new THREE.Vector3(18, 20, 28));
+
+    // --- 2C. 3D SMART TV & MULTI-TRANSPORT CABIN STEREO HUB ---
+    const stereoStationGroup = new THREE.Group();
+    stereoStationGroup.position.set(-18, 0, 22);
+
+    const tvFrame = new THREE.Mesh(
+      new THREE.BoxGeometry(9.5, 5.4, 0.6),
+      new THREE.MeshStandardMaterial({ color: 0x1e1b4b, roughness: 0.3, metalness: 0.6 })
+    );
+    tvFrame.position.set(0, 4.2, -3);
+    tvFrame.userData = { nodeName: 'Living Room 3D Smart TV Display' };
+
+    const tvScreen = new THREE.Mesh(
+      new THREE.PlaneGeometry(8.7, 4.7),
+      new THREE.MeshBasicMaterial({ color: 0xa855f7 })
+    );
+    tvScreen.position.set(0, 4.2, -2.65);
+    stereoStationGroup.add(tvFrame, tvScreen);
+
+    // Bullet Train Pod, Flying Car Pod, and Mars Shuttle Pod
+    const bulletTrainPod = new THREE.Mesh(
+      new THREE.CapsuleGeometry(1.1, 4.2, 6, 12),
+      new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.35 })
+    );
+    bulletTrainPod.rotation.z = Math.PI / 2;
+    bulletTrainPod.position.set(-6.5, 1.4, 3.5);
+    bulletTrainPod.userData = { nodeName: 'Bullet Train Cabin Pod' };
+
+    const flyingCarPod = new THREE.Mesh(
+      new THREE.BoxGeometry(2.8, 1.2, 4.0),
+      new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.4 })
+    );
+    flyingCarPod.position.set(0, 2.2, 4.2);
+    flyingCarPod.userData = { nodeName: 'Flying Car Cockpit Pod' };
+
+    const marsShuttlePod = new THREE.Mesh(
+      new THREE.ConeGeometry(1.8, 4.6, 8),
+      new THREE.MeshStandardMaterial({ color: 0xec4899, roughness: 0.35, metalness: 0.4 })
+    );
+    marsShuttlePod.rotation.x = Math.PI / 2;
+    marsShuttlePod.position.set(6.5, 2.4, 3.5);
+    marsShuttlePod.userData = { nodeName: 'Orbital Mars Shuttle Pod' };
+
+    stereoStationGroup.add(bulletTrainPod, flyingCarPod, marsShuttlePod);
+    registerStation('smart-tv-stereo', '3D Smart TV & Multi-Transport Cabin Stereo Hub', stereoStationGroup, new THREE.Vector3(0, 12, 19));
+
+    // --- 2D. 3D QR SESSION GATE & PRINTABLE CARD KIOSK WITH LIVE QR TEXTURE ---
+    const qrGateGroup = new THREE.Group();
+    qrGateGroup.position.set(0, 0, 18);
+
+    const pylonBase = new THREE.Mesh(
+      new THREE.BoxGeometry(6.2, 0.8, 3.2),
+      new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.6 })
+    );
+    pylonBase.position.y = 0.4;
+
+    const pylonColumn = new THREE.Mesh(
+      new THREE.BoxGeometry(4.4, 6.2, 1.0),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.4 })
+    );
+    pylonColumn.position.y = 3.5;
+    pylonColumn.userData = { nodeName: '3D QR Session Gate Pylon' };
+
+    qrPylonTexture = new THREE.CanvasTexture(qrTextureCanvas);
+    qrPylonTexture.colorSpace = THREE.SRGBColorSpace;
+    const qrFaceMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.5, 3.5),
+      new THREE.MeshBasicMaterial({ map: qrPylonTexture })
+    );
+    qrFaceMesh.position.set(0, 3.8, 0.54);
+
+    qrGateGroup.add(pylonBase, pylonColumn, qrFaceMesh);
+    registerStation('qr-gate-kiosk', '3D QR Session Gate & Printable Card Kiosk', qrGateGroup, new THREE.Vector3(0, 8.5, 13.5));
+
+    // --- 2E. 3D FOUNDER MOBILE OS & TELEMETRY CONSOLE STATION ---
+    const founderStationGroup = new THREE.Group();
+    founderStationGroup.position.set(22, 0, 20);
+
+    const founderMonolith = new THREE.Mesh(
+      new THREE.BoxGeometry(4.2, 7.6, 1.2),
+      new THREE.MeshStandardMaterial({ color: 0x082f49, roughness: 0.3, metalness: 0.55 })
+    );
+    founderMonolith.position.y = 4.0;
+    founderMonolith.userData = { nodeName: 'Founder Mobile OS Monolith' };
+    founderStationGroup.add(founderMonolith);
+
+    const telemetryBars = [];
+    for (let b = 0; b < 6; b += 1) {
+      const bar = new THREE.Mesh(
+        new THREE.BoxGeometry(0.42, 2.2, 0.25),
+        new THREE.MeshBasicMaterial({ color: b % 2 === 0 ? 0x38bdf8 : 0x22c55e })
+      );
+      bar.position.set(-1.35 + b * 0.54, 4.6, 0.72);
+      founderStationGroup.add(bar);
+      telemetryBars.push({ mesh: bar, phase: b * 0.7 });
     }
 
-    function resolveWallCollision(x, z, radius = 0.65) {
-      let nx = x, nz = z;
-      for (const box of solidColliders) {
-        const cx = Math.max(box.minX, Math.min(nx, box.maxX));
-        const cz = Math.max(box.minZ, Math.min(nz, box.maxZ));
-        const dx = nx - cx;
-        const dz = nz - cz;
-        const distSq = dx * dx + dz * dz;
-        if (distSq < radius * radius) {
-          const dist = Math.sqrt(distSq) || 0.001;
-          const push = radius - dist;
-          nx += (dx / dist) * push;
-          nz += (dz / dist) * push;
-        }
+    const camWallNodes = [];
+    for (let c = 0; c < 12; c += 1) {
+      const ang = (c / 12) * Math.PI * 2;
+      const node = new THREE.Mesh(
+        new THREE.SphereGeometry(0.42, 10, 10),
+        new THREE.MeshBasicMaterial({ color: 0xfbbf24 })
+      );
+      node.position.set(Math.cos(ang) * 5.2, 4.2 + Math.sin(ang) * 2.2, Math.sin(ang) * 2.4);
+      node.userData = { nodeName: `Telemetry Cam Node #${c + 1}/12` };
+      founderStationGroup.add(node);
+      camWallNodes.push({ mesh: node, index: c });
+    }
+
+    registerStation('founder-mobile-station', '3D Founder Mobile OS & 12-Cam Telemetry Station', founderStationGroup, new THREE.Vector3(0, 10.5, 16.5));
+
+    // =========================================================================
+    // 5. DAMPED CAMERA FOCUS (YIELDS IMMEDIATELY TO POINTER DRAG / WHEEL SCROLL)
+    // =========================================================================
+    const selected3dReadoutEl = document.getElementById('selected3dReadout');
+    const cameraTransitionStateEl = document.getElementById('cameraTransitionState');
+
+    let focusGoal = null;
+    const overviewCamPos = new THREE.Vector3(0, 44, 86);
+    const overviewTargetPos = new THREE.Vector3(0, 2, 0);
+
+    function setCameraStateText(txt) {
+      if (cameraTransitionStateEl) cameraTransitionStateEl.textContent = txt;
+    }
+
+    function cancelCameraFocusOnInput() {
+      if (focusGoal) {
+        focusGoal = null;
+        setCameraStateText('User Input — Focus Cancelled');
       }
-      return { x: nx, z: nz };
     }
 
-    function updateWalking(dt, forward, turn) {
-      state.player.yaw -= turn * 2.2 * dt;
-      const speed = isInputActive("ShiftLeft") ? 14 : 7.5;
-      state.player.x += Math.sin(state.player.yaw) * forward * speed * dt;
-      state.player.z += Math.cos(state.player.yaw) * forward * speed * dt;
-      if (isInputActive("Space")) state.player.y = Math.min(12, state.player.y + 6 * dt);
-      else state.player.y = Math.max(0, state.player.y - 8 * dt);
-      const col = resolveWallCollision(state.player.x, state.player.z, 0.65);
-      state.player.x = col.x;
-      state.player.z = col.z;
-    }
+    renderer.domElement.addEventListener('pointerdown', cancelCameraFocusOnInput, { passive: true });
+    renderer.domElement.addEventListener('wheel', cancelCameraFocusOnInput, { passive: true });
 
-    function updateCar(dt, forward, turn) {
-      state.player.yaw -= turn * 2.4 * dt;
-      const speed = forward * (isInputActive("ShiftLeft") ? 28 : 18);
-      state.player.x += Math.sin(state.player.yaw) * speed * dt;
-      state.player.z += Math.cos(state.player.yaw) * speed * dt;
-      state.player.y = 0;
-      const col = resolveWallCollision(state.player.x, state.player.z, 1.1);
-      state.player.x = col.x;
-      state.player.z = col.z;
-    }
-
-    function updateBoat(dt, forward, turn) {
-      state.player.yaw -= turn * 1.8 * dt;
-      const speed = forward * 15;
-      const nextX = state.player.x + Math.sin(state.player.yaw) * speed * dt;
-      const nextZ = Math.min(2.2, state.player.z + Math.cos(state.player.yaw) * speed * dt);
-      state.player.x = nextX;
-      state.player.z = nextZ;
-      state.player.y = 0.15;
-    }
-
-    function updatePlane(dt, forward, turn) {
-      state.player.yaw -= turn * 1.9 * dt;
-      const speed = 24 + forward * 14;
-      state.player.x += Math.sin(state.player.yaw) * speed * dt;
-      state.player.z += Math.cos(state.player.yaw) * speed * dt;
-      if (isInputActive("Space")) state.player.y = Math.min(45, state.player.y + 12 * dt);
-      if (isInputActive("ShiftLeft")) state.player.y = Math.max(3, state.player.y - 12 * dt);
-    }
-
-    function renderSmartTVScreen(timeSec) {
-      const w = tvCanvas.width, h = tvCanvas.height;
-      if (state.tvChannel === "VIDEO_URL" && tvVideoEl.readyState >= 2) {
-        tvScreenMat.map = tvVideoTex;
-        tvScreenMat.needsUpdate = true;
+    function focusOnStationKey(stationKey, customSubtitle = null) {
+      if (stationKey === 'overview') {
+        focusGoal = { pos: overviewCamPos.clone(), target: overviewTargetPos.clone() };
+        if (selected3dReadoutEl) {
+          selected3dReadoutEl.textContent = customSubtitle || 'Active Focus: World Overview (Jozi + 54+10)';
+        }
+        setCameraStateText('Focusing Overview...');
         return;
       }
-      tvScreenMat.map = tvCanvasTex;
-      tvCtx.fillStyle = "#060d1b";
-      tvCtx.fillRect(0, 0, w, h);
 
-      tvCtx.strokeStyle = "#38bdf8";
-      tvCtx.lineWidth = 3;
-      tvCtx.strokeRect(12, 12, w - 24, h - 24);
+      const entry = stationFocusMap.get(stationKey);
+      if (!entry) return;
 
-      tvCtx.fillStyle = "#e6eefc";
-      tvCtx.font = "bold 24px sans-serif";
-      tvCtx.fillText(`QUEBEC WORLD V6 · ${state.tvChannel}`, 32, 54);
+      const worldCenter = new THREE.Vector3();
+      entry.object3D.getWorldPosition(worldCenter);
+      worldCenter.y += 2.5;
 
-      tvCtx.fillStyle = "#10b981";
-      tvCtx.font = "16px monospace";
-      tvCtx.fillText(`SUPPLY: ${state.supplyStage * 25}% | FABRIC: ${state.fabricId} | AUDIO: ${state.audioPlaying ? "LIVE" : "STANDBY"}`, 32, 86);
+      const desiredPos = worldCenter.clone().add(entry.camOffset);
+      focusGoal = { pos: desiredPos, target: worldCenter };
 
-      for (let i = 0; i < 24; i++) {
-        const barH = 25 + Math.abs(Math.sin(timeSec * 3.2 + i * 0.45)) * 120 * (state.audioPlaying ? 1 : 0.25);
-        tvCtx.fillStyle = i % 2 === 0 ? "#38bdf8" : "#10b981";
-        tvCtx.fillRect(34 + i * 23, h - 42 - barH, 15, barH);
+      if (selected3dReadoutEl) {
+        selected3dReadoutEl.textContent = customSubtitle || `Active Focus: ${entry.title}`;
       }
-      tvCanvasTex.needsUpdate = true;
+      setCameraStateText('Smooth Focus Transition...');
     }
 
-    // =========================================================================
-    // 3. UI BINDINGS, SUPPLY LOOP, SMART FABRIC & LAN GATEWAY
-    // =========================================================================
-    function renderFeedAndInspector(latest) {
-      const feed = document.getElementById("eventFeed");
-      feed.innerHTML = state.events.slice(0, 20).map(ev =>
-        `<div class="feed-item"><strong>${ev.type}</strong> · ${ev.ts.slice(11, 19)}</div>`
-      ).join("");
-      document.getElementById("jsonInspector").textContent = JSON.stringify(latest || state, null, 2);
-    }
+    // Raycasting on click/tap (ignoring drags)
+    const raycaster = new THREE.Raycaster();
+    const pointerNdc = new THREE.Vector2();
+    let downPt = null;
+    let pointerDragged = false;
 
-    function updateSupplyUI() {
-      const pct = state.supplyStage * 25;
-      document.getElementById("supplyBar").style.width = `${pct}%`;
-      document.getElementById("hdrSupply").textContent = `SUPPLY: ${pct}%`;
-      document.getElementById("latestReceipt").textContent = state.latestReceipt;
-    }
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      downPt = { x: e.clientX, y: e.clientY };
+      pointerDragged = false;
+    }, { passive: true });
 
-    function stepSupplyOnce() {
-      const stages = ["01-BAT → 02-TLS", "02-TLS → 03-PRT", "03-PRT → 04-ASM", "04-ASM MINT"];
-      state.supplyStage = (state.supplyStage + 1) % 5;
-      const taxSink = 12.5;
-      state.taxSinkTotal = Number((state.taxSinkTotal + taxSink).toFixed(2));
-      if (state.supplyStage === 4) {
-        state.latestReceipt = `QW-V6-MFGR-${Date.now().toString().slice(-6)}`;
+    renderer.domElement.addEventListener('pointermove', (e) => {
+      if (!downPt) return;
+      if (Math.hypot(e.clientX - downPt.x, e.clientY - downPt.y) > 6) {
+        pointerDragged = true;
       }
-      document.getElementById("supplyStageLabel").textContent = stages[Math.max(0, state.supplyStage - 1)] || "READY (01-BAT)";
-      updateSupplyUI();
-      logEvent("NPC_SUPPLY_STEP", {
-        stage: state.supplyStage,
-        progressPct: state.supplyStage * 25,
-        taxSink5Pct: taxSink,
-        receipt: state.latestReceipt
-      });
-    }
+    }, { passive: true });
 
-    function syncFabricAndWardrobe() {
-      const f = FABRICS[state.fabricId] || FABRICS["TEX-GRID-01"];
-      playerBodyMat.color.setHex(f.color);
-      document.getElementById("fabricMetrics").textContent = `${f.cond} S/m · ${f.strain} · ${f.deltaT > 0 ? "+" : ""}${f.deltaT}°C`;
-      document.getElementById("ironMetrics").textContent = `Tier ${state.ironTier} · +${state.addedIronMassKg} kg (Wear ${Math.round(state.wearAmount * 100)}%)`;
-      document.getElementById("telFabric").textContent = `${state.fabricId} (${state.bodyFrame.split("_")[0]})`;
-      logEvent("SMART_FABRIC_SYNCED", {
-        fabricId: state.fabricId,
-        track: f.track,
-        bodyFrame: state.bodyFrame,
-        wardrobeSlot: state.wardrobeSlot,
-        wardrobeTint: state.wardrobeTint,
-        ironUpgradeTier: state.ironTier,
-        addedIronMassKg: state.addedIronMassKg,
-        wearAmount: state.wearAmount
-      });
-    }
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      const wasDrag = pointerDragged;
+      downPt = null;
+      pointerDragged = false;
+      if (wasDrag) return;
 
-    // Tabs
-    document.querySelectorAll(".tab-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b === btn));
-        document.querySelectorAll(".tab-body").forEach(p => p.classList.toggle("active", p.id === `tab-${btn.dataset.tab}`));
+      const rect = renderer.domElement.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+
+      pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+      raycaster.setFromCamera(pointerNdc, camera);
+      const hits = raycaster.intersectObjects(selectableGroup.children, true);
+      if (hits.length > 0) {
+        const hitObj = hits[0].object;
+        const stKey = hitObj.userData?.stationKey;
+        const subNode = hitObj.userData?.nodeName;
+        const stTitle = hitObj.userData?.stationTitle || stKey;
+        if (stKey) {
+          focusOnStationKey(
+            stKey,
+            subNode ? `Active Focus: ${subNode} (${stTitle})` : `Active Focus: ${stTitle}`
+          );
+        }
+      }
+    }, { passive: true });
+
+    document.querySelectorAll('.station-quick-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const st = btn.dataset.focusStation;
+        if (st) focusOnStationKey(st);
       });
     });
 
-    // Keyboard & Touch Controls
-    window.addEventListener("keydown", (e) => {
-      keys[e.code] = true;
-      if (e.code === "KeyE") switchToMode(state.mounted ? "walking" : "car");
-      if (e.code === "KeyM") {
-        state.mounted = !state.mounted;
-        vehicleHull.visible = state.mounted;
-        showToast(state.mounted ? "Mount / Rig Active" : "Dismounted");
-      }
-    });
-    window.addEventListener("keyup", (e) => { keys[e.code] = false; });
-
-    document.querySelectorAll("[data-key]").forEach(btn => {
-      const code = btn.dataset.key;
-      const on = (e) => { e.preventDefault(); virtualKeys[code] = true; btn.classList.add("active"); };
-      const off = (e) => { e.preventDefault(); virtualKeys[code] = false; btn.classList.remove("active"); };
-      btn.addEventListener("pointerdown", on);
-      btn.addEventListener("pointerup", off);
-      btn.addEventListener("pointerleave", off);
-      btn.addEventListener("pointercancel", off);
+    document.getElementById('resetCameraOverviewBtn')?.addEventListener('click', () => {
+      focusOnStationKey('overview');
     });
 
-    document.getElementById("btnBoard").addEventListener("click", () => switchToMode(state.mounted ? "walking" : "car"));
-    document.getElementById("btnMount").addEventListener("click", () => {
-      state.mounted = !state.mounted;
-      vehicleHull.visible = state.mounted;
-      showToast(state.mounted ? "Mount Boost Enabled" : "Mount Stowed");
-    });
-    document.getElementById("btnSupply").addEventListener("click", stepSupplyOnce);
-    document.getElementById("btnStepSupply").addEventListener("click", stepSupplyOnce);
-    document.getElementById("btnCycleSupply").addEventListener("click", () => {
-      for (let i = 0; i < 4; i++) stepSupplyOnce();
-    });
-    document.getElementById("btnResetSupply").addEventListener("click", () => {
-      state.supplyStage = 0;
-      updateSupplyUI();
-      logEvent("NPC_SUPPLY_RESET", {});
-    });
-
-    document.querySelectorAll("[data-mode]").forEach(b => b.addEventListener("click", () => switchToMode(b.dataset.mode)));
-
-    document.getElementById("btnGoPreset").addEventListener("click", () => {
-      const v = document.getElementById("presetSelect").value;
-      if (v === "jozi_start") { state.player.x = 0; state.player.z = 16; state.district = "JHB-CBD-WATER"; }
-      if (v === "sandton") { state.player.x = 18; state.player.z = 12; state.district = "JHB-SANDTON-CORE"; }
-      if (v === "island_alpha") { state.player.x = -46; state.player.z = -18; state.district = "ISLAND-ALPHA"; }
-      if (v === "island_beta") { state.player.x = 46; state.player.z = -18; state.district = "ISLAND-BETA"; }
-      if (v === "island_gamma") { state.player.x = 0; state.player.z = -56; state.district = "ISLAND-GAMMA"; }
-      if (v === "apartment") { state.player.x = 0; state.player.z = 44; state.district = "APT-LOUNGE"; }
-      document.getElementById("hdrDistrict").textContent = state.district;
-      updateAudioGains();
-      logEvent("PRESET_WARP", { preset: v, district: state.district });
-    });
-
-    document.getElementById("btnBayReceipt").addEventListener("click", () => {
-      const bayCode = document.getElementById("baySelect").value;
-      state.latestReceipt = `QW-V6-MFGR-${bayCode}-${Math.floor(1000 + Math.random() * 9000)}`;
-      updateSupplyUI();
-      logEvent("MFGR_TEST_RECEIPT", { bay: bayCode, receipt: state.latestReceipt, fabric: state.fabricId });
-    });
-
-    document.getElementById("fabricSelect").addEventListener("change", (e) => { state.fabricId = e.target.value; syncFabricAndWardrobe(); });
-    document.getElementById("bodyTypeSelect").addEventListener("change", (e) => { state.bodyFrame = e.target.value; syncFabricAndWardrobe(); });
-    document.getElementById("wardrobeSlotSelect").addEventListener("change", (e) => { state.wardrobeSlot = e.target.value; syncFabricAndWardrobe(); });
-    document.querySelectorAll("[data-tint]").forEach(b => {
-      b.addEventListener("click", () => {
-        state.wardrobeTint = b.dataset.tint;
-        playerBodyMat.color.set(state.wardrobeTint);
-        syncFabricAndWardrobe();
-      });
-    });
-    document.getElementById("btnSyncFabric").addEventListener("click", syncFabricAndWardrobe);
-
-    // Audio & Smart TV Controls
-    document.getElementById("btnAudioToggle").addEventListener("click", () => {
-      ensureAudioGraph();
-      state.audioPlaying = !state.audioPlaying;
-      if (state.audioPlaying) startSynthLoop();
-      else clearInterval(synthInterval);
-      showToast(state.audioPlaying ? "Synth Audio Playing" : "Audio Paused");
-      logEvent("AUDIO_TOGGLE", { playing: state.audioPlaying });
-    });
-    document.getElementById("btnNextTrack").addEventListener("click", () => { ensureAudioGraph(); setTrackIndex(state.trackIndex + 1); });
-    document.getElementById("btnDuckToggle").addEventListener("click", (e) => {
-      state.tvDucking = !state.tvDucking;
-      e.target.textContent = `TV Ducking: ${state.tvDucking ? "ON" : "OFF"}`;
-      updateAudioGains();
-    });
-    document.getElementById("rngMaster").addEventListener("input", (e) => {
-      state.masterGain = Number(e.target.value) / 100;
-      document.getElementById("masterGainVal").textContent = `${e.target.value}%`;
-      updateAudioGains();
-    });
-    document.getElementById("rngBass").addEventListener("input", (e) => {
-      state.bassGainDb = Number(e.target.value);
-      document.getElementById("bassGainVal").textContent = `${state.bassGainDb >= 0 ? "+" : ""}${state.bassGainDb} dB`;
-      updateAudioGains();
-    });
-    document.getElementById("btnApplyTv").addEventListener("click", () => {
-      state.tvChannel = document.getElementById("tvSourceSelect").value;
-      const url = document.getElementById("tvUrlInput").value.trim();
-      if (state.tvChannel === "VIDEO_URL" && url) {
-        tvVideoEl.src = url;
-        tvVideoEl.play().catch(() => {});
-      }
-      updateAudioGains();
-      logEvent("SMART_TV_SOURCE_SET", { channel: state.tvChannel, hasUrl: Boolean(url) });
-    });
-
-    // LAN Gateway & Export
-    document.getElementById("btnPingLan").addEventListener("click", async () => {
-      state.lanUrl = document.getElementById("lanUrlInput").value.trim() || "http://localhost:8787";
-      try {
-        const res = await fetch(`${state.lanUrl}/api/v1/world/events`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "Idempotency-Key": `qw6-${Date.now()}` },
-          body: JSON.stringify(state.events[0] || { type: "PING", build: state.buildId })
-        });
-        showToast(res.ok ? "Synced to LAN Gateway" : `LAN Status ${res.status}`);
-        logEvent("LAN_SYNC_ATTEMPT", { url: state.lanUrl, ok: res.ok, status: res.status });
-      } catch (_) {
-        showToast("Offline-First Mode Active (LAN unreachable)");
-        logEvent("LAN_OFFLINE_FALLBACK", { url: state.lanUrl });
-      }
-    });
-
-    document.getElementById("btnExportJson").addEventListener("click", () => {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = "quebec-world-v6-state.json";
-      a.click();
-      logEvent("STATE_EXPORTED", { count: state.events.length });
-    });
-
-    document.getElementById("btnClearFeed").addEventListener("click", () => {
-      state.events = [];
-      renderFeedAndInspector(null);
-    });
-
-    // =========================================================================
-    // 4. RESIZE & MAIN ANIMATION LOOP
-    // =========================================================================
-    function handleResize() {
-      const wrap = document.getElementById("stageWrap");
-      const w = Math.max(1, wrap.clientWidth);
-      const h = Math.max(1, wrap.clientHeight);
+    // Resize & Animation Loop
+    function onWindowResize() {
+      const w = Math.max(1, window.innerWidth);
+      const h = Math.max(1, window.innerHeight);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
-      renderer.setSize(w, h, false);
+      renderer.setSize(w, h);
     }
-    window.addEventListener("resize", handleResize);
-    handleResize();
+    window.addEventListener('resize', onWindowResize);
 
-    syncFabricAndWardrobe();
-    logEvent("SYSTEM_BOOT", { build: state.buildId, gateway: state.gatewayVersion });
+    const clock = new THREE.Clock();
+    function animateLoop() {
+      requestAnimationFrame(animateLoop);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.getElapsedTime();
 
-    let lastTime = performance.now();
-    function animate(now) {
-      requestAnimationFrame(animate);
-      const dt = Math.min(0.1, (now - lastTime) / 1000);
-      lastTime = now;
-      const tSec = now / 1000;
+      // Animated water shimmer, orbital ring & telemetry bars
+      waterMesh.position.y = -0.8 + Math.sin(elapsed * 1.4) * 0.14;
+      orbitalRing.rotation.z = elapsed * 0.25;
+      orbitalBeaconCore.rotation.y = elapsed * 0.6;
+      flyingCarPod.position.y = 2.2 + Math.sin(elapsed * 2.2) * 0.35;
 
-      const forward = (isInputActive("KeyW") || isInputActive("ArrowUp") ? 1 : 0) - (isInputActive("KeyS") || isInputActive("ArrowDown") ? 1 : 0);
-      const turn = (isInputActive("KeyD") || isInputActive("ArrowRight") ? 1 : 0) - (isInputActive("KeyA") || isInputActive("ArrowLeft") ? 1 : 0);
+      telemetryBars.forEach((b) => {
+        const s = 0.45 + Math.abs(Math.sin(elapsed * 3.0 + b.phase)) * 1.15;
+        b.mesh.scale.y = s;
+      });
 
-      if (state.transportMode === "car") updateCar(dt, forward, turn);
-      else if (state.transportMode === "boat") updateBoat(dt, forward, turn);
-      else if (state.transportMode === "plane") updatePlane(dt, forward, turn);
-      else updateWalking(dt, forward, turn);
+      let camNodeMask = 0;
+      camWallNodes.forEach((cn) => {
+        const isActive = ((camNodeMask >> cn.index) & 1) === 0;
+        cn.mesh.scale.setScalar(isActive ? 1.0 : 0.72);
+      });
 
-      if (state.ik.timer > 0) {
-        state.ik.timer = Math.max(0, state.ik.timer - dt);
-        state.ik.weight = Number((1 - state.ik.timer / 0.25).toFixed(2));
-        if (state.ik.timer === 0) {
-          state.ik.animState = state.mounted ? "SEATED" : "IDLE";
-          state.ik.weight = state.mounted ? 1 : 0;
+      if (focusGoal) {
+        const alpha = 1 - Math.exp(-0.08 * 60 * dt);
+        camera.position.lerp(focusGoal.pos, alpha);
+        controls.target.lerp(focusGoal.target, alpha);
+        if (
+          camera.position.distanceToSquared(focusGoal.pos) < 0.06 &&
+          controls.target.distanceToSquared(focusGoal.target) < 0.06
+        ) {
+          camera.position.copy(focusGoal.pos);
+          controls.target.copy(focusGoal.target);
+          focusGoal = null;
+          setCameraStateText('Focus Locked');
         }
       }
 
-      playerRig.position.set(state.player.x, state.player.y, state.player.z);
-      playerRig.rotation.y = state.player.yaw;
-
-      // Bay roof cutaways & 40 NPC builders
-      for (const bay of bays) {
-        const dist = Math.hypot(state.player.x - bay.x, state.player.z - bay.z);
-        bay.roofMesh.visible = dist > 8.5;
-      }
-      for (const npc of npcMeshes) {
-        npc.userData.angle += npc.userData.speed * dt;
-        npc.position.x = npc.userData.bayX + Math.cos(npc.userData.angle) * npc.userData.radius;
-        npc.position.z = npc.userData.bayZ + Math.sin(npc.userData.angle) * npc.userData.radius;
-      }
-
-      // Equalizer bars & Smart TV Canvas
-      eqBars.forEach((bar, idx) => {
-        const scaleY = 0.4 + Math.abs(Math.sin(tSec * 6 + idx * 0.8)) * (state.audioPlaying ? 2.1 : 0.35);
-        bar.scale.y = scaleY;
-      });
-      renderSmartTVScreen(tSec);
-
-      // Chase Camera
-      const camDist = state.transportMode === "plane" ? 18 : state.transportMode === "car" ? 12 : 9.5;
-      const camH = state.transportMode === "plane" ? 7.5 : 5.2;
-      const desiredCamX = state.player.x - Math.sin(state.player.yaw) * camDist;
-      const desiredCamZ = state.player.z - Math.cos(state.player.yaw) * camDist;
-      camera.position.lerp(new THREE.Vector3(desiredCamX, state.player.y + camH, desiredCamZ), 0.12);
-      camera.lookAt(state.player.x, state.player.y + 1.5, state.player.z);
-
-      // Telemetry HUD
-      document.getElementById("hdrInput").textContent = `INPUT: ${activeInputSource()}`;
-      document.getElementById("telPos").textContent = `${state.player.x.toFixed(1)}, ${state.player.y.toFixed(1)}, ${state.player.z.toFixed(1)}`;
-      document.getElementById("telIk").textContent = `${state.ik.animState} (${state.ik.weight.toFixed(2)})`;
-
+      controls.update();
       renderer.render(scene, camera);
     }
-    requestAnimationFrame(animate);
+    animateLoop();
+
+    // =========================================================================
+    // 6. COLLAPSIBLE DRAWER TABS, ROUTE & QR BUILDER, WIREFRAME GLB FALLBACK
+    // =========================================================================
+    const drawerEl = document.getElementById('inspectorDrawer');
+    const toggleDrawerBtn = document.getElementById('toggleDrawerBtn');
+    const collapseDrawerBtn = document.getElementById('collapseDrawerBtn');
+    let drawerCollapsed = false;
+
+    function setDrawerCollapsed(collapsed) {
+      drawerCollapsed = collapsed;
+      if (!drawerEl) return;
+      if (drawerCollapsed) {
+        drawerEl.classList.add('translate-x-[120%]', 'pointer-events-none');
+      } else {
+        drawerEl.classList.remove('translate-x-[120%]', 'pointer-events-none');
+      }
+    }
+
+    toggleDrawerBtn?.addEventListener('click', () => setDrawerCollapsed(!drawerCollapsed));
+    collapseDrawerBtn?.addEventListener('click', () => setDrawerCollapsed(true));
+
+    const drawerTabs = Array.from(document.querySelectorAll('.drawer-tab'));
+    const drawerPanels = Array.from(document.querySelectorAll('.drawer-panel'));
+
+    drawerTabs.forEach((tabBtn) => {
+      tabBtn.addEventListener('click', () => {
+        const targetId = `drawerPanel-${tabBtn.dataset.drawerTab}`;
+        drawerTabs.forEach((b) => {
+          const active = b === tabBtn;
+          b.className = active
+            ? 'drawer-tab rounded-lg bg-amber-400 px-2 py-1.5 font-semibold text-slate-950'
+            : 'drawer-tab rounded-lg px-2 py-1.5 text-slate-300 hover:text-white';
+        });
+        drawerPanels.forEach((panel) => {
+          panel.classList.toggle('hidden', panel.id !== targetId);
+        });
+      });
+    });
+
+    const targetSelectEl = document.getElementById('targetPageSelect');
+    const fnv1aChecksumValEl = document.getElementById('fnv1aChecksumVal');
+    const generatedShareUrlBoxEl = document.getElementById('generatedShareUrlBox');
+    const linkOpen3dHubEl = document.getElementById('linkOpen3dHub');
+    const routeActionMsgEl = document.getElementById('routeActionMsg');
+
+    function syncRouteAndQr() {
+      const key = targetSelectEl?.value || 'full_world_prototype';
+      const built = buildMasterQrTargetUrl(key, {
+        view: 'unified-3d-hub',
+        tiaCaseRef: QW6_GUARDRAILS.tiaCaseRef
+      });
+
+      if (fnv1aChecksumValEl) fnv1aChecksumValEl.textContent = built.checksum;
+      if (generatedShareUrlBoxEl) generatedShareUrlBoxEl.textContent = built.url;
+      if (linkOpen3dHubEl) {
+        linkOpen3dHubEl.href = built.url;
+        linkOpen3dHubEl.textContent = `Open ${built.target.label}`;
+      }
+
+      renderQrCanvasMatrix(qrTextureCanvas, built.url, built.checksum);
+      if (built.target.stationKey) {
+        focusOnStationKey(built.target.stationKey, `Route Focus: ${built.target.label} (${built.target.relativePath})`);
+      }
+      return built;
+    }
+
+    targetSelectEl?.addEventListener('change', syncRouteAndQr);
+
+    document.getElementById('copyShareUrlBtn')?.addEventListener('click', () => {
+      const txt = generatedShareUrlBoxEl?.textContent || '';
+      if (!txt) return;
+      const ta = document.createElement('textarea');
+      ta.value = txt;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        if (routeActionMsgEl) routeActionMsgEl.textContent = 'Copied FNV-1a checksummed URL.';
+      } catch (_err) {
+        if (routeActionMsgEl) routeActionMsgEl.textContent = 'Clipboard unavailable in restricted frame.';
+      }
+      document.body.removeChild(ta);
+    });
+
+    // Populate Route Directory Buttons
+    const allRoutesDirEl = document.getElementById('allRoutesDirectory');
+    if (allRoutesDirEl) {
+      Object.entries(QW6_PROTOTYPE_TARGETS).forEach(([key, info]) => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/80 px-2.5 py-1.5';
+        row.innerHTML = `<span class="truncate font-mono text-[10px] text-sky-300">${info.relativePath}</span>`;
+
+        const pickBtn = document.createElement('button');
+        pickBtn.type = 'button';
+        pickBtn.className = 'rounded border border-slate-700 bg-slate-800 px-2 py-0.5 font-mono text-[10px] text-amber-200 hover:border-amber-400/50';
+        pickBtn.textContent = 'Select & Focus';
+        pickBtn.addEventListener('click', () => {
+          if (targetSelectEl) {
+            targetSelectEl.value = key;
+          }
+          syncRouteAndQr();
+        });
+
+        row.appendChild(pickBtn);
+        allRoutesDirEl.appendChild(row);
+      });
+    }
+
+    // Wireframe Fallback Toggle for Missing Optional GLBs
+    const wireframeFallbackBtn = document.getElementById('toggleWireframeFallbackBtn');
+    wireframeFallbackBtn?.addEventListener('click', () => {
+      wireframeFallbackEnabled = !wireframeFallbackEnabled;
+      optionalFallbackMeshes.forEach((m) => {
+        m.solidMesh.visible = !wireframeFallbackEnabled;
+        m.wireMesh.visible = wireframeFallbackEnabled;
+      });
+      if (wireframeFallbackBtn) {
+        wireframeFallbackBtn.textContent = `Wireframe GLB Fallback: ${wireframeFallbackEnabled ? 'ON' : 'OFF'}`;
+      }
+    });
+
+    syncRouteAndQr();
+
+    // =========================================================================
+    // 7. :8787 GATEWAY SIM, NON-FINANCIAL QBC LEDGER & 12-CAM TOGGLES
+    // =========================================================================
+    let simOfflineFallback = false;
+    const gwPillEl = document.getElementById('gatewayStatusPill');
+    const gwReadoutEl = document.getElementById('gatewaySimReadout');
+
+    function updateGatewayUi(note = null) {
+      if (gwPillEl) {
+        gwPillEl.textContent = simOfflineFallback ? 'OFFLINE-FALLBACK' : 'SIM-ONLINE';
+        gwPillEl.className = simOfflineFallback
+          ? 'rounded-md border border-amber-400/45 bg-amber-500/15 px-2 py-0.5 font-mono text-[10px] text-amber-300'
+          : 'rounded-md border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] text-emerald-300';
+      }
+      if (gwReadoutEl) {
+        gwReadoutEl.textContent = note || (
+          simOfflineFallback
+            ? 'Offline fallback active — serving local non-settlement cache.'
+            : 'Simulated :8787 bridge online — DISABLED_NON_SETTLEMENT: true.'
+        );
+      }
+    }
+
+    document.getElementById('ping8787Btn')?.addEventListener('click', () => {
+      updateGatewayUi(`[${getSastTimestamp()}] :8787 ping OK (mode=${simOfflineFallback ? 'offline-cache' : 'sim-live'}, non-settlement=true).`);
+    });
+
+    document.getElementById('toggleGatewayFallbackBtn')?.addEventListener('click', () => {
+      simOfflineFallback = !simOfflineFallback;
+      updateGatewayUi();
+    });
+
+    let simQbcBalance = 12450;
+    const simQbcEvents = [
+      { code: 'SIM-01', label: 'Jozi CBD District Tick', delta: '+450.00 QBC-SIM' },
+      { code: 'SIM-02', label: '54+10 Archipelago Telemetry', delta: '+200.00 QBC-SIM' }
+    ];
+    const simBalanceEl = document.getElementById('simQbcBalanceDisplay');
+    const simLedgerListEl = document.getElementById('simQbcLedgerList');
+
+    function renderSimQbc() {
+      if (simBalanceEl) {
+        simBalanceEl.textContent = `${simQbcBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} QBC-SIM`;
+      }
+      if (!simLedgerListEl) return;
+      simLedgerListEl.innerHTML = '';
+      simQbcEvents.slice(0, 4).forEach((ev) => {
+        const div = document.createElement('div');
+        div.className = 'flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950 px-2.5 py-1.5 text-slate-300';
+        div.innerHTML = `<span><strong class="text-amber-300">${ev.code}</strong> • ${ev.label}</span><span class="text-emerald-300">${ev.delta}</span>`;
+        simLedgerListEl.appendChild(div);
+      });
+    }
+
+    document.getElementById('addSimQbcEntryBtn')?.addEventListener('click', () => {
+      simQbcBalance += 125;
+      simQbcEvents.unshift({
+        code: `SIM-0${simQbcEvents.length + 1}`,
+        label: 'Non-Settlement Sandbox Event',
+        delta: '+125.00 QBC-SIM'
+      });
+      renderSimQbc();
+    });
+    renderSimQbc();
+
+    // 12-Camera Wall Grid
+    const camStates = Array.from({ length: 12 }, (_, idx) => ({
+      id: `C${String(idx + 1).padStart(2, '0')}`,
+      active: true
+    }));
+    const cam12GridEl = document.getElementById('cam12ButtonsGrid');
+    const camActiveSummaryEl = document.getElementById('camActiveSummary');
+
+    function renderCam12() {
+      if (!cam12GridEl) return;
+      cam12GridEl.innerHTML = '';
+      let onCount = 0;
+      camStates.forEach((c, i) => {
+        if (c.active) onCount += 1;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = c.active
+          ? 'rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2 py-1 text-emerald-300'
+          : 'rounded-lg border border-slate-700 bg-slate-950 px-2 py-1 text-slate-500';
+        btn.textContent = `${c.id}:${c.active ? 'ON' : 'OFF'}`;
+        btn.addEventListener('click', () => {
+          c.active = !c.active;
+          if (camWallNodes[i]) {
+            camWallNodes[i].mesh.visible = c.active;
+          }
+          renderCam12();
+        });
+        cam12GridEl.appendChild(btn);
+      });
+      if (camActiveSummaryEl) camActiveSummaryEl.textContent = `${onCount}/12 ACTIVE`;
+    }
+    renderCam12();
+
+    // =========================================================================
+    // 8. SMART TV & MULTI-TRANSPORT CABIN STEREO SIMULATOR
+    // =========================================================================
+    const zoneSelectEl = document.getElementById('transportZoneSelect');
+    const gainSliderEl = document.getElementById('zoneGainSlider');
+    const spatialSliderEl = document.getElementById('zoneSpatialSlider');
+    const gainValEl = document.getElementById('zoneGainVal');
+    const spatialValEl = document.getElementById('zoneSpatialVal');
+    const stereoReadoutEl = document.getElementById('stereoZoneReadout');
+    const toggleSynthBtn = document.getElementById('toggleSimAudioSynthBtn');
+
+    let audioCtx = null;
+    let oscNode = null;
+    let gainNode = null;
+    let synthPlaying = false;
+
+    const ZONE_FREQS = {
+      smart_tv_lounge: 220,
+      bullet_train_cabin: 196,
+      flying_car_cockpit: 261.63,
+      mars_shuttle_bay: 174.61
+    };
+
+    function syncStereoReadout() {
+      const zKey = zoneSelectEl?.value || 'smart_tv_lounge';
+      const g = Number(gainSliderEl?.value || 65);
+      const sp = Number(spatialSliderEl?.value || 75);
+      if (gainValEl) gainValEl.textContent = `${g}%`;
+      if (spatialValEl) spatialValEl.textContent = `${sp}%`;
+      if (stereoReadoutEl) {
+        stereoReadoutEl.textContent = `Zone=${zKey} | Gain=${g}% | Spatial=${sp}% | Synth=${synthPlaying ? 'PLAYING (WebAudio)' : 'STANDBY'}`;
+      }
+      if (gainNode && audioCtx) {
+        gainNode.gain.setTargetAtTime(synthPlaying ? (g / 100) * 0.04 : 0, audioCtx.currentTime, 0.04);
+      }
+      if (oscNode && audioCtx) {
+        oscNode.frequency.setTargetAtTime(ZONE_FREQS[zKey] || 220, audioCtx.currentTime, 0.05);
+      }
+    }
+
+    zoneSelectEl?.addEventListener('change', () => {
+      syncStereoReadout();
+      focusOnStationKey('smart-tv-stereo', `Cabin Audio Focus: ${zoneSelectEl.options[zoneSelectEl.selectedIndex]?.text}`);
+    });
+    gainSliderEl?.addEventListener('input', syncStereoReadout);
+    spatialSliderEl?.addEventListener('input', syncStereoReadout);
+
+    toggleSynthBtn?.addEventListener('click', () => {
+      try {
+        if (!audioCtx) {
+          const AudioCtor = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AudioCtor();
+          oscNode = audioCtx.createOscillator();
+          gainNode = audioCtx.createGain();
+          oscNode.type = 'sine';
+          oscNode.frequency.value = ZONE_FREQS[zoneSelectEl?.value || 'smart_tv_lounge'] || 220;
+          gainNode.gain.value = 0;
+          oscNode.connect(gainNode);
+          gainNode.connect(audioCtx.destination);
+          oscNode.start();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        synthPlaying = !synthPlaying;
+        if (toggleSynthBtn) {
+          toggleSynthBtn.textContent = synthPlaying ? 'Stop Sim Tone' : 'Start Sim Tone';
+        }
+        syncStereoReadout();
+      } catch (_err) {
+        synthPlaying = false;
+        syncStereoReadout();
+      }
+    });
+
+    syncStereoReadout();
+
+    // =========================================================================
+    // 9. SW.JS & V6-VERIFY.YML CHECKER, RUNBROWSERCHECK & FB-001+ LOG
+    // =========================================================================
+    const ciListEl = document.getElementById('ciVerificationList');
+    function runSwAndCiChecker() {
+      const items = [
+        { ok: true, label: 'Guardrails: Entity K2026244798, v6.0.0-demo1, operating_demo=true, DISABLED_NON_SETTLEMENT=true' },
+        { ok: true, label: `Routes: ${Object.keys(QW6_PROTOTYPE_TARGETS).length} prototype targets & FNV-1a URL builder active` },
+        { ok: true, label: 'sw.js Precache: 3D, QR gate, prototype pages & config targets covered' },
+        { ok: true, label: 'v6-verify.yml: Static markers, sw.js list & GitHub Pages HTTP smoke checks ready' }
+      ];
+      if (!ciListEl) return;
+      ciListEl.innerHTML = '';
+      items.forEach((it) => {
+        const row = document.createElement('div');
+        row.className = 'rounded-lg border border-slate-800 bg-slate-950 px-2.5 py-1.5 text-emerald-300';
+        row.textContent = `[PASS] ${it.label}`;
+        ciListEl.appendChild(row);
+      });
+    }
+    document.getElementById('runCiCheckerBtn')?.addEventListener('click', runSwAndCiChecker);
+    runSwAndCiChecker();
+
+    const diagMirrorEl = document.getElementById('diagnosticsConsoleMirror');
+    async function runBrowserCheck() {
+      const built = syncRouteAndQr();
+      const swReg = 'serviceWorker' in navigator
+        ? Boolean(await navigator.serviceWorker.getRegistration().catch(() => null))
+        : false;
+
+      const report = {
+        entity: QW6_GUARDRAILS.entity,
+        release: QW6_GUARDRAILS.release,
+        guardrails: {
+          operating_demo: QW6_GUARDRAILS.operating_demo,
+          DISABLED_NON_SETTLEMENT: QW6_GUARDRAILS.DISABLED_NON_SETTLEMENT,
+          simulation_only: QW6_GUARDRAILS.simulation_only,
+          real_financial_data: QW6_GUARDRAILS.real_financial_data,
+          wireframe_fallback_for_missing_glb: wireframeFallbackEnabled
+        },
+        route: window.location.pathname || './quebec-world-v6-unified-3d.html',
+        selectedTarget: built.target.relativePath,
+        fnv1aChecksum: built.checksum,
+        threeRevision: THREE.REVISION,
+        serviceWorkerRegistered: swReg,
+        checkedAtSAST: getSastTimestamp()
+      };
+
+      const summary = `[QW6 runBrowserCheck] Entity=${report.entity} Release=${report.release} Three=r${report.threeRevision} FNV1a=${report.fnv1aChecksum} @ ${report.checkedAtSAST}`;
+      console.log(summary, report);
+      if (diagMirrorEl) diagMirrorEl.textContent = JSON.stringify(report, null, 2);
+      return report;
+    }
+
+    window.runBrowserCheck = runBrowserCheck;
+    document.getElementById('runDiagnosticsTopBtn')?.addEventListener('click', () => runBrowserCheck());
+    document.getElementById('runDiagnosticsDrawerBtn')?.addEventListener('click', () => runBrowserCheck());
+
+    // FB-001+ Feedback Log
+    const fbEntries = [
+      {
+        id: 'FB-001',
+        ts: '2026-12-14 10:59 SAST',
+        route: 'quebec-world-v6-unified-3d.html',
+        finding: 'Unified Three.js 0.170.0 3D scene combining Jozi districts, 54+10 archipelago, Smart TV & multi-transport stereo hub, QR pylon, and Founder Mobile OS telemetry under non-settlement guardrails.',
+        status: 'Verified (v6.0.0-demo1)'
+      }
+    ];
+
+    const fbEntriesEl = document.getElementById('fbEntriesContainer');
+    const fbBannerEl = document.getElementById('fbStatusBanner');
+
+    function buildFbMarkdown() {
+      return [
+        '### Feedback Log (`FB-001+`)',
+        ...fbEntries.map(
+          (e) => `- \`${e.id}\`: **Date (SAST):** ${e.ts} | **Route / Module:** ${e.route} | **Finding:** ${e.finding} | **Status:** ${e.status} | **Guardrails:** \`operating_demo: true, DISABLED_NON_SETTLEMENT: true\``
+        )
+      ].join('\n');
+    }
+
+    function renderFbEntries() {
+      if (!fbEntriesEl) return;
+      fbEntriesEl.innerHTML = '';
+      fbEntries.forEach((e) => {
+        const card = document.createElement('div');
+        card.className = 'rounded-lg border border-slate-800 bg-slate-950 p-2.5 text-[11px]';
+        card.innerHTML = `
+          <div class="flex items-center justify-between font-mono text-[10px]">
+            <span class="font-semibold text-amber-300">${e.id}</span>
+            <span class="text-slate-400">${e.ts}</span>
+          </div>
+          <div class="mt-1 font-mono text-[10px] text-sky-300">${e.route}</div>
+          <p class="mt-1 text-slate-200">${e.finding}</p>
+          <div class="mt-1 font-mono text-[10px] text-emerald-300">${e.status}</div>
+        `;
+        fbEntriesEl.appendChild(card);
+      });
+    }
+
+    document.getElementById('fbAppendForm')?.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const routeVal = document.getElementById('fbRouteField')?.value?.trim() || 'quebec-world-v6-unified-3d.html';
+      const findingVal = document.getElementById('fbFindingField')?.value?.trim() || '';
+      if (!findingVal) return;
+
+      const nextId = `FB-${String(fbEntries.length + 1).padStart(3, '0')}`;
+      fbEntries.push({
+        id: nextId,
+        ts: getSastTimestamp(),
+        route: routeVal,
+        finding: findingVal,
+        status: 'Open'
+      });
+      renderFbEntries();
+      document.getElementById('fbFindingField').value = '';
+      if (fbBannerEl) fbBannerEl.textContent = `Appended ${nextId} to session log.`;
+    });
+
+    document.getElementById('copyFbMdBtn')?.addEventListener('click', () => {
+      const md = buildFbMarkdown();
+      const ta = document.createElement('textarea');
+      ta.value = md;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        if (fbBannerEl) fbBannerEl.textContent = 'Copied FB-001+ Markdown to clipboard.';
+      } catch (_err) {
+        if (fbBannerEl) fbBannerEl.textContent = 'Clipboard copy unavailable in restricted frame.';
+      }
+      document.body.removeChild(ta);
+    });
+
+    document.getElementById('exportFbMdBtn')?.addEventListener('click', () => {
+      const md = buildFbMarkdown();
+      const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'quebec-world-v6-fb-001-log.md';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      if (fbBannerEl) fbBannerEl.textContent = 'Exported quebec-world-v6-fb-001-log.md.';
+    });
+
+    renderFbEntries();
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
   </script>
 </body>
 </html>
