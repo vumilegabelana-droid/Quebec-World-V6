@@ -1002,5 +1002,22 @@ export class QuebecCommsDeviceHub {
     }
 
     this.cssRenderer.render(this.cssScene, this.camera);
+  }const commsHub = new QuebecCommsDeviceHub({
+  scene,
+  camera,
+  webglRenderer: renderer,
+  googleClientId: 'YOUR_GOOGLE_OAUTH_CLIENT_ID.apps.googleusercontent.com',
+  gatewayUrl: 'http://127.0.0.1:8787',
+  registeredBuildingNames: [
+    'Quebec Tower',
+    'Sandton Civic Hub',
+    'Glendale Innovation Bay',
+    'Durban Harbour Terminal',
+    'Pretoria R&D Centre'
+  ],
+  onLoadBuildingAsset: (bldg) => {
+    console.log('[V6 World] Staging registered building:', bldg.name, 'Drive ID:', bldg.id);
+    // Connect to your Drive 3D building loader or WorldLayoutAndNPC placement routine here
   }
+});
 }
