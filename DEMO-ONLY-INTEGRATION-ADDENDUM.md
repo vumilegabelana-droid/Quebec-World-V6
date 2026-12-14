@@ -1492,5 +1492,904 @@ export function bindDeviceInspector(options = {}) {
     renderFeedbackList();
   </script>
 </body>
+</html><!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quebec World V6 — QR Session Gate, Printable Cards &amp; SW/CI Inspector (v6.0.0-demo1)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #060a12;
+      color: #e2e8f0;
+    }
+    code, pre, .font-mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-sheet {
+        box-shadow: none !important;
+        border: none !important;
+        background: #ffffff !important;
+        color: #0f172a !important;
+        padding: 0 !important;
+      }
+      .print-card {
+        break-inside: avoid;
+        page-break-inside: avoid;
+        border-color: #cbd5e1 !important;
+        background: #ffffff !important;
+        color: #0f172a !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-100 antialiased selection:bg-amber-400/20 selection:text-amber-200">
+  <!-- Non-Settlement Guardrails Header -->
+  <header class="no-print sticky top-0 z-30 border-b border-slate-800/90 bg-slate-950/95 backdrop-blur">
+    <div class="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 lg:flex-row lg:items-center lg:justify-between">
+      <div class="space-y-1.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/40 bg-amber-500/10 px-2.5 py-1 font-mono text-xs font-semibold text-amber-300">
+            <span class="h-2 w-2 rounded-full bg-amber-400"></span>
+            Entity: K2026244798
+          </span>
+          <span class="rounded-lg border border-sky-400/30 bg-sky-500/10 px-2.5 py-1 font-mono text-xs font-medium text-sky-300">
+            Release: v6.0.0-demo1
+          </span>
+          <span id="sastClock" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 font-mono text-xs text-slate-300">
+            SAST: --:--:--
+          </span>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5 font-mono text-[11px]">
+          <span class="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-emerald-300">operating_demo: true</span>
+          <span class="rounded-md border border-rose-500/30 bg-rose-500/10 px-2 py-0.5 text-rose-300">DISABLED_NON_SETTLEMENT: true</span>
+          <span class="rounded-md border border-indigo-500/30 bg-indigo-500/10 px-2 py-0.5 text-indigo-300">simulation_only: true</span>
+          <span class="rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 text-slate-300">real_financial_data: false</span>
+          <span class="rounded-md border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 text-cyan-300">wireframe_fallback_for_missing_glb: true</span>
+        </div>
+      </div>
+
+      <!-- Browser Diagnostics Trigger -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          id="runDiagnosticsBtn"
+          class="rounded-xl border border-amber-400/40 bg-amber-400/15 px-3.5 py-2 text-xs font-semibold text-amber-200 transition hover:bg-amber-400/25 disabled:opacity-50"
+        >
+          Diagnostics
+        </button>
+        <span id="diagnosticsStatus" class="max-w-md truncate rounded-xl border border-slate-800 bg-slate-900/90 px-3 py-2 font-mono text-[11px] text-slate-300">
+          Idle — runDiagnostics or window.runBrowserCheck()
+        </span>
+      </div>
+    </div>
+
+    <div class="border-t border-slate-800/70 bg-slate-900/60 px-4 py-1.5 text-center text-[11px] text-slate-400">
+      Quebec World V6 Non-Settlement Demo Gate — Browser-only simulation; no real credentials, settlement balances, or live financial ledger.
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-7xl space-y-6 px-4 py-6">
+    <!-- Section 1 & 2: Master QR Target Builder + Session & Gate Config -->
+    <section class="no-print grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <!-- Left 7 Cols: Target Selector, Session Payload & Checksum -->
+      <div class="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/80 p-5 shadow-xl lg:col-span-7">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+          <div>
+            <h1 class="text-base font-semibold text-white">Master QR Session Gate &amp; Shareable URL Builder</h1>
+            <p class="text-xs text-slate-400">Encodes deterministic non-settlement demo session config with UTF-8 Base64 + FNV-1a checksum.</p>
+          </div>
+          <span class="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 font-mono text-[11px] text-emerald-300">
+            main • v6.0.0-demo1
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label for="targetPageSelect" class="block text-xs font-medium text-slate-300">Target Prototype Page</label>
+            <select
+              id="targetPageSelect"
+              class="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs text-slate-100 focus:border-amber-400 focus:outline-none"
+            >
+              <option value="public_3d_demo">Public 3D demo (index.html)</option>
+              <option value="unified_dashboard_demo">Unified dashboard simulation (unified-dashboard-demo.html)</option>
+              <option value="full_world_prototype" selected>Full-world modular prototype (full-world-prototype.html)</option>
+              <option value="qr_social_entry">QR &amp; Social Entry (qw6-qr-social-entry.html)</option>
+              <option value="founder_mobile">Founder Mobile OS (founder-mobile.html)</option>
+              <option value="world_3d">3D World View (world-3d.html)</option>
+              <option value="district_3d_viewport">District 3D Viewport (district-3d-viewport.html)</option>
+              <option value="smart_tv_stereo">3D Smart TV &amp; Multi-Transport Stereo (smart-tv-multi-transport-stereo.html)</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="gateChannelInput" class="block text-xs font-medium text-slate-300">Gate / Counter Channel Tag</label>
+            <input
+              type="text"
+              id="gateChannelInput"
+              value="jozi-gate-counter-01"
+              class="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 font-mono text-xs text-slate-100 focus:border-amber-400 focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label for="cardLayoutMode" class="block text-xs font-medium text-slate-300">Printable Card Mode</label>
+            <select
+              id="cardLayoutMode"
+              class="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs text-slate-100 focus:border-amber-400 focus:outline-none"
+            >
+              <option value="6-up" selected>6-Up Counter Card Grid (6 slots)</option>
+              <option value="tent">Foldable Table Tent Preview (3 dual-face tents)</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="cardCaptionInput" class="block text-xs font-medium text-slate-300">Counter / Booth Label</label>
+            <input
+              type="text"
+              id="cardCaptionInput"
+              value="Quebec World V6 — Demo Booth"
+              class="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs text-slate-100 focus:border-amber-400 focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <p id="targetNotesBox" class="rounded-xl border border-slate-800/90 bg-slate-950/70 p-3 text-xs text-slate-300"></p>
+
+        <div class="grid grid-cols-1 gap-3 rounded-xl border border-slate-800 bg-slate-950/80 p-3.5 sm:grid-cols-3">
+          <div>
+            <div class="text-[10px] uppercase tracking-wider text-slate-400">FNV-1a Checksum</div>
+            <div id="checksumDisplay" class="mt-1 font-mono text-sm font-semibold text-amber-300">--------</div>
+          </div>
+          <div class="sm:col-span-2">
+            <div class="text-[10px] uppercase tracking-wider text-slate-400">Shareable Target URL</div>
+            <div id="shareUrlDisplay" class="mt-1 break-all font-mono text-[11px] text-sky-300"></div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5 pt-1">
+          <a
+            id="linkOpen3dHub"
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center justify-center rounded-xl bg-amber-400 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-amber-300"
+          >
+            Open Full-world modular prototype
+          </a>
+          <button
+            type="button"
+            id="copyLinkBtn"
+            class="rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-medium text-slate-200 transition hover:border-slate-500"
+          >
+            Copy Link
+          </button>
+          <button
+            type="button"
+            id="printSheetBtn"
+            class="rounded-xl border border-sky-400/40 bg-sky-500/15 px-3.5 py-2 text-xs font-semibold text-sky-200 transition hover:bg-sky-500/25"
+          >
+            Print Cards (@media print)
+          </button>
+        </div>
+        <div id="qrStatusFeedback" class="min-h-[16px] font-mono text-[11px] text-emerald-400"></div>
+      </div>
+
+      <!-- Right 5 Cols: Primary Master QR Canvas & Payload Preview -->
+      <div class="flex flex-col justify-between rounded-2xl border border-slate-800 bg-slate-900/80 p-5 shadow-xl lg:col-span-5">
+        <div class="space-y-3">
+          <h2 class="text-base font-semibold text-white">Primary Master QR Matrix</h2>
+          <p class="text-xs text-slate-400">Rendered deterministically on 2D canvas with finder markers and checksum seed.</p>
+          <div class="flex items-center justify-center rounded-2xl border border-slate-800 bg-slate-950 p-4">
+            <canvas
+              id="masterQrCanvas"
+              width="196"
+              height="196"
+              class="h-[196px] w-[196px] rounded-xl border border-slate-800 bg-white"
+            ></canvas>
+          </div>
+          <div>
+            <div class="text-[10px] uppercase tracking-wider text-slate-400">Encoded Non-Settlement Payload</div>
+            <pre id="encodedPayloadPreview" class="mt-1 max-h-28 overflow-auto rounded-xl border border-slate-800 bg-slate-950 p-2.5 font-mono text-[10px] text-emerald-300"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Printable 6-Up Counter Card & Tent Preview -->
+    <section class="print-sheet rounded-2xl border border-slate-800 bg-slate-900/80 p-5 shadow-xl">
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+        <div>
+          <h2 class="text-base font-semibold text-white">Printable Counter Card &amp; Tent Preview</h2>
+          <p class="text-xs text-slate-400">Matches active layout mode (<span id="activeLayoutBadge" class="font-mono text-amber-300">6-up</span>) and hides non-print controls during print.</p>
+        </div>
+        <div class="no-print font-mono text-[11px] text-slate-400">
+          Entity K2026244798 • v6.0.0-demo1 • Non-Settlement Demo
+        </div>
+      </div>
+
+      <div id="printableCardsGrid" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
+    </section>
+
+    <!-- Section 4: Service Worker (sw.js) & CI/CD (v6-verify.yml) Simulator + Bundle Export -->
+    <section class="no-print grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <!-- Left 6 Cols: sw.js Precache Manifest Inspector -->
+      <div class="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/80 p-5 shadow-xl lg:col-span-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+          <div>
+            <h2 class="text-base font-semibold text-white">Service Worker (<code class="text-sky-300">sw.js</code>) Cache Manifest</h2>
+            <p class="text-xs text-slate-400">Inspect and toggle precache asset coverage for <code class="text-amber-300">quebec-world-v6-v6.0.0-demo1</code>.</p>
+          </div>
+          <span id="swCoverageScore" class="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 font-mono text-xs text-emerald-300">
+            0/0 cached
+          </span>
+        </div>
+
+        <div id="swAssetChecklist" class="grid grid-cols-1 gap-2 sm:grid-cols-2"></div>
+
+        <div class="rounded-xl border border-slate-800 bg-slate-950 p-3">
+          <div class="text-[10px] uppercase tracking-wider text-slate-400">Generated sw.js Precache Array</div>
+          <pre id="swManifestSnippet" class="mt-1.5 max-h-40 overflow-auto font-mono text-[11px] text-sky-300"></pre>
+        </div>
+      </div>
+
+      <!-- Right 6 Cols: .github/workflows/v6-verify.yml Route & Guardrail Runner -->
+      <div class="flex flex-col justify-between space-y-4 rounded-2xl border border-slate-800 bg-slate-900/80 p-5 shadow-xl lg:col-span-6">
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+            <div>
+              <h2 class="text-base font-semibold text-white">CI/CD Simulator (<code class="text-amber-300">.github/workflows/v6-verify.yml</code>)</h2>
+              <p class="text-xs text-slate-400">Simulates static asset, guardrail marker, SW coverage, and GitHub Pages HTTP route checks on <code class="text-slate-200">main</code>.</p>
+            </div>
+            <button
+              type="button"
+              id="runCiSimBtn"
+              class="rounded-xl bg-emerald-400 px-3.5 py-2 text-xs font-semibold text-slate-950 transition hover:bg-emerald-300"
+            >
+              Run Verify Checks
+            </button>
+          </div>
+
+          <div id="ciCheckResults" class="space-y-2 rounded-xl border border-slate-800 bg-slate-950/90 p-3 font-mono text-xs">
+            <div class="text-slate-400">Click "Run Verify Checks" to evaluate guardrails, SW coverage, and route targets.</div>
+          </div>
+        </div>
+
+        <div class="space-y-2.5 border-t border-slate-800 pt-4">
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              id="copyGitPushBtn"
+              class="rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-medium text-slate-200 transition hover:border-amber-400/50 hover:text-amber-200"
+            >
+              Copy Git Push Checklist (main)
+            </button>
+            <button
+              type="button"
+              id="exportBundleBtn"
+              class="rounded-xl border border-sky-400/40 bg-sky-500/15 px-3.5 py-2 text-xs font-semibold text-sky-200 transition hover:bg-sky-500/25"
+            >
+              Export Verified Bundle Report (.json)
+            </button>
+          </div>
+          <div id="ciBundleStatus" class="min-h-[16px] font-mono text-[11px] text-emerald-400"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    // -------------------------------------------------------------------------
+    // 1. NON-SETTLEMENT GUARDRAILS & PROTOTYPE TARGETS
+    // -------------------------------------------------------------------------
+    const QW6_GUARDRAILS = Object.freeze({
+      entity: 'K2026244798',
+      buildId: 'v6.0.0-demo1',
+      operating_demo: true,
+      DISABLED_NON_SETTLEMENT: true,
+      simulation_only: true,
+      real_financial_data: false,
+      wireframe_fallback_for_missing_glb: true
+    });
+
+    export const QW6_PROTOTYPE_TARGETS = Object.freeze({
+      public_3d_demo: {
+        id: 'PUBLIC_3D_DEMO',
+        label: 'Public 3D demo',
+        url: 'https://vumilegabelana-droid.github.io/Quebec-World-V6/',
+        relativePath: './index.html',
+        notes: 'Public 3D preview and GitHub Pages root hub (#home, #founder, #qr).'
+      },
+      unified_dashboard_demo: {
+        id: 'UNIFIED_DASHBOARD_DEMO',
+        label: 'Unified dashboard simulation',
+        url: 'https://vumilegabelana-droid.github.io/Quebec-World-V6/unified-dashboard-demo.html',
+        relativePath: './unified-dashboard-demo.html',
+        notes: 'Client-side unified dashboard simulation (non-settlement demo).'
+      },
+      full_world_prototype: {
+        id: 'FULL_WORLD_PROTOTYPE',
+        label: 'Full-world modular prototype',
+        url: 'https://vumilegabelana-droid.github.io/Quebec-World-V6/full-world-prototype.html',
+        relativePath: './full-world-prototype.html',
+        notes: 'Three.js CDN + modular src/. Founder/Private view is a browser-only simulation; missing GLBs fall back to wireframe placeholders.'
+      },
+      qr_social_entry: {
+        id: 'QR_SOCIAL_ENTRY',
+        label: 'QR & Social Entry',
+        url: 'https://vumilegabelana-droid.github.io/Quebec-World-V6/qw6-qr-social-entry.html',
+        relativePath: './qw6-qr-social-entry.html',
+        notes: 'Master QR generator, share links, 6-up/tent print cards, and bridge config.'
+      },
+      founder_mobile: {
+        id: 'FOUNDER_MOBILE',
+        label: 'Founder Mobile OS',
+        url: 'https://vumilegabelana-droid.github.io/Quebec-World-V6/founder-mobile.html',
+        relativePath: './founder-mobile.html',
+        notes: 'Browser-only simulation telemetry view.'
+      },
+      world_3d: {
+        id: 'WORLD_3D',
+        label: '3D World View',
+        url: 'https://vumilegabelana-droid.github.io/Quebec-World-V6/world-3d.html',
+        relativePath: './world-3d.html',
+        notes: '3D world view with browser diagnostics support.'
+      },
+      district_3d_viewport: {
+        id: 'DISTRICT_3D_VIEWPORT',
+        label: 'District 3D Viewport',
+        url: 'https://vumilegabelana-droid.github.io/Quebec-World-V6/district-3d-viewport.html',
+        relativePath: './district-3d-viewport.html',
+        notes: 'Jozi modular buildings and 54+10 archipelago viewport.'
+      },
+      smart_tv_stereo: {
+        id: 'SMART_TV_STEREO',
+        label: '3D Smart TV & Multi-Transport Stereo',
+        url: 'https://vumilegabelana-droid.github.io/Quebec-World-V6/smart-tv-multi-transport-stereo.html',
+        relativePath: './smart-tv-multi-transport-stereo.html',
+        notes: 'Smart TV and multi-transport stereo preview route.'
+      }
+    });
+
+    export function getPrototypeTarget(targetKey) {
+      return QW6_PROTOTYPE_TARGETS[targetKey] || QW6_PROTOTYPE_TARGETS.full_world_prototype;
+    }
+
+    function fnv1aHex(str) {
+      let hash = 0x811c9dc5;
+      for (let i = 0; i < str.length; i += 1) {
+        hash ^= str.charCodeAt(i);
+        hash = Math.imul(hash, 0x01000193);
+      }
+      return (hash >>> 0).toString(16).padStart(8, '0');
+    }
+
+    function encodeBase64Utf8(jsonStr) {
+      const bytes = new TextEncoder().encode(jsonStr);
+      let binary = '';
+      for (let i = 0; i < bytes.length; i += 1) {
+        binary += String.fromCharCode(bytes[i]);
+      }
+      return btoa(binary);
+    }
+
+    export function buildMasterQrTargetUrl(targetKey, cfg, fnv1aHexFn = fnv1aHex) {
+      const target = getPrototypeTarget(targetKey);
+      const safeCfg = Object.freeze({
+        ...cfg,
+        entity: QW6_GUARDRAILS.entity,
+        buildId: QW6_GUARDRAILS.buildId,
+        operating_demo: QW6_GUARDRAILS.operating_demo,
+        DISABLED_NON_SETTLEMENT: QW6_GUARDRAILS.DISABLED_NON_SETTLEMENT,
+        simulation_only: QW6_GUARDRAILS.simulation_only,
+        real_financial_data: QW6_GUARDRAILS.real_financial_data,
+        wireframe_fallback_for_missing_glb: QW6_GUARDRAILS.wireframe_fallback_for_missing_glb
+      });
+      const json = JSON.stringify(safeCfg);
+      const checksum = fnv1aHexFn(json);
+      const encoded = encodeURIComponent(encodeBase64Utf8(json));
+      const separator = target.url.includes('?') ? '&' : '?';
+      return {
+        target,
+        payload: safeCfg,
+        url: `${target.url}${separator}qw6_qr=${encoded}&fnv1a=${checksum}#qw6=${encoded}`,
+        checksum
+      };
+    }
+
+    // -------------------------------------------------------------------------
+    // 2. LIVE SAST CLOCK
+    // -------------------------------------------------------------------------
+    const sastClockEl = document.getElementById('sastClock');
+    function tickSastClock() {
+      const formatted = new Date().toLocaleString('en-ZA', {
+        timeZone: 'Africa/Johannesburg',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+      });
+      if (sastClockEl) sastClockEl.textContent = `${formatted} SAST`;
+    }
+    tickSastClock();
+    setInterval(tickSastClock, 1000);
+
+    // -------------------------------------------------------------------------
+    // 3. DETERMINISTIC 2D QR MATRIX RENDERER
+    // -------------------------------------------------------------------------
+    function drawQrMatrix(canvas, text, seedHex) {
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      const gridSize = 25;
+      const cell = Math.floor(canvas.width / gridSize);
+      const pad = Math.floor((canvas.width - cell * gridSize) / 2);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      let state = 0x243f6a88;
+      const seedSource = `${text}#${seedHex}`;
+      for (let i = 0; i < seedSource.length; i += 1) {
+        state ^= seedSource.charCodeAt(i);
+        state = Math.imul(state, 0x27d4eb2d);
+      }
+
+      const finderMask = (r, c) => {
+        const boxes = [
+          [0, 0],
+          [0, gridSize - 7],
+          [gridSize - 7, 0]
+        ];
+        for (const [br, bc] of boxes) {
+          if (r >= br && r < br + 7 && c >= bc && c < bc + 7) {
+            const onOuter = r === br || r === br + 6 || c === bc || c === bc + 6;
+            const inCenter = r >= br + 2 && r <= br + 4 && c >= bc + 2 && c <= bc + 4;
+            return onOuter || inCenter;
+          }
+        }
+        return null;
+      };
+
+      ctx.fillStyle = '#090d16';
+      for (let r = 0; r < gridSize; r += 1) {
+        for (let c = 0; c < gridSize; c += 1) {
+          const finderBit = finderMask(r, c);
+          let fillDark = false;
+          if (finderBit !== null) {
+            fillDark = finderBit;
+          } else {
+            state ^= state << 13;
+            state ^= state >>> 17;
+            state ^= state << 5;
+            fillDark = ((state >>> 0) & 1) === 1;
+          }
+          if (fillDark) {
+            ctx.fillRect(pad + c * cell, pad + r * cell, cell, cell);
+          }
+        }
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 4. MASTER QR BUILDER & PRINTABLE 6-UP / TENT CARDS
+    // -------------------------------------------------------------------------
+    const targetSelect = document.getElementById('targetPageSelect');
+    const channelInput = document.getElementById('gateChannelInput');
+    const cardLayoutSelect = document.getElementById('cardLayoutMode');
+    const cardCaptionInput = document.getElementById('cardCaptionInput');
+    const targetNotesBox = document.getElementById('targetNotesBox');
+    const checksumDisplay = document.getElementById('checksumDisplay');
+    const shareUrlDisplay = document.getElementById('shareUrlDisplay');
+    const openLinkEl = document.getElementById('linkOpen3dHub');
+    const masterQrCanvas = document.getElementById('masterQrCanvas');
+    const encodedPayloadPreview = document.getElementById('encodedPayloadPreview');
+    const qrStatusFeedback = document.getElementById('qrStatusFeedback');
+    const printableCardsGrid = document.getElementById('printableCardsGrid');
+    const activeLayoutBadge = document.getElementById('activeLayoutBadge');
+
+    let latestBuiltTarget = null;
+
+    function renderPrintableCards(built, mode, caption) {
+      if (!printableCardsGrid) return;
+      printableCardsGrid.innerHTML = '';
+      if (activeLayoutBadge) activeLayoutBadge.textContent = mode;
+
+      const slotCount = mode === 'tent' ? 3 : 6;
+      for (let idx = 0; idx < slotCount; idx += 1) {
+        const slotTag = mode === 'tent' ? `TENT-PANEL-${idx + 1} (A/B)` : `CARD-0${idx + 1}/06`;
+        const card = document.createElement('article');
+        card.className = 'print-card flex items-center justify-between gap-3 rounded-xl border border-slate-700/90 bg-slate-950/90 p-3.5';
+
+        const infoDiv = document.createElement('div');
+        infoDiv.className = 'min-w-0 flex-1 space-y-1';
+        infoDiv.innerHTML = `
+          <div class="font-mono text-[10px] font-semibold uppercase tracking-wider text-amber-400">${slotTag} • ${QW6_GUARDRAILS.entity}</div>
+          <div class="truncate text-xs font-semibold text-white">${caption || built.target.label}</div>
+          <div class="truncate font-mono text-[11px] text-sky-300">${built.target.relativePath}</div>
+          <div class="font-mono text-[10px] text-slate-400">FNV-1a: ${built.checksum} • DEMO ONLY</div>
+        `;
+
+        const miniCanvas = document.createElement('canvas');
+        miniCanvas.width = 84;
+        miniCanvas.height = 84;
+        miniCanvas.className = 'h-[84px] w-[84px] shrink-0 rounded-lg border border-slate-700 bg-white';
+        drawQrMatrix(miniCanvas, `${built.url}#slot=${idx + 1}`, `${built.checksum}-${idx + 1}`);
+
+        card.appendChild(infoDiv);
+        card.appendChild(miniCanvas);
+        printableCardsGrid.appendChild(card);
+      }
+    }
+
+    function updateMasterQrAndCards() {
+      const targetKey = targetSelect?.value || 'full_world_prototype';
+      const channel = channelInput?.value?.trim() || 'jozi-gate-counter-01';
+      const layoutMode = cardLayoutSelect?.value || '6-up';
+      const caption = cardCaptionInput?.value?.trim() || 'Quebec World V6 — Demo Booth';
+
+      const built = buildMasterQrTargetUrl(
+        targetKey,
+        {
+          channel,
+          layout: layoutMode,
+          caption
+        },
+        fnv1aHex
+      );
+      latestBuiltTarget = built;
+
+      if (targetNotesBox) targetNotesBox.textContent = built.target.notes;
+      if (checksumDisplay) checksumDisplay.textContent = built.checksum;
+      if (shareUrlDisplay) shareUrlDisplay.textContent = built.url;
+      if (openLinkEl) {
+        openLinkEl.href = built.url;
+        openLinkEl.textContent = `Open ${built.target.label}`;
+      }
+      if (encodedPayloadPreview) {
+        encodedPayloadPreview.textContent = JSON.stringify(built.payload, null, 2);
+      }
+
+      drawQrMatrix(masterQrCanvas, built.url, built.checksum);
+      renderPrintableCards(built, layoutMode, caption);
+    }
+
+    [targetSelect, channelInput, cardLayoutSelect, cardCaptionInput].forEach((el) => {
+      el?.addEventListener('input', updateMasterQrAndCards);
+      el?.addEventListener('change', updateMasterQrAndCards);
+    });
+
+    document.getElementById('copyLinkBtn')?.addEventListener('click', () => {
+      const urlText = latestBuiltTarget?.url || '';
+      if (!urlText) return;
+      const ta = document.createElement('textarea');
+      ta.value = urlText;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        if (qrStatusFeedback) qrStatusFeedback.textContent = `Copied link (${latestBuiltTarget.checksum}) to clipboard.`;
+      } catch (_e) {
+        if (qrStatusFeedback) qrStatusFeedback.textContent = 'Clipboard copy unavailable in restricted frame.';
+      }
+      document.body.removeChild(ta);
+    });
+
+    document.getElementById('printSheetBtn')?.addEventListener('click', () => {
+      window.print();
+    });
+
+    updateMasterQrAndCards();
+
+    // -------------------------------------------------------------------------
+    // 5. SERVICE WORKER (sw.js) PRECACHE COVERAGE INSPECTOR
+    // -------------------------------------------------------------------------
+    const SW_ASSETS = [
+      './',
+      './index.html',
+      './world-3d.html',
+      './district-3d-viewport.html',
+      './master-qr-gate.html',
+      './qr-counter-cards.html',
+      './unified-dashboard-demo.html',
+      './full-world-prototype.html',
+      './qw6-qr-social-entry.html',
+      './founder-mobile.html',
+      './src/config/prototype-targets.js',
+      './qw-browser-check.js',
+      './quebec-archipelago-selector.js',
+      './quebec-camera-focus.js'
+    ];
+
+    const includedSet = new Set(SW_ASSETS);
+    const swChecklistEl = document.getElementById('swAssetChecklist');
+    const swScoreEl = document.getElementById('swCoverageScore');
+    const swSnippetEl = document.getElementById('swManifestSnippet');
+
+    function renderSwInspector() {
+      if (!swChecklistEl) return;
+      swChecklistEl.innerHTML = '';
+
+      SW_ASSETS.forEach((assetPath) => {
+        const checked = includedSet.has(assetPath);
+        const label = document.createElement('label');
+        label.className = 'flex cursor-pointer items-center gap-2 rounded-xl border border-slate-800 bg-slate-950/80 px-3 py-2 font-mono text-[11px] text-slate-200 hover:border-slate-700';
+
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = checked;
+        cb.className = 'h-3.5 w-3.5 rounded border-slate-600 bg-slate-900 text-amber-400 focus:ring-0';
+        cb.addEventListener('change', () => {
+          if (cb.checked) {
+            includedSet.add(assetPath);
+          } else {
+            includedSet.delete(assetPath);
+          }
+          renderSwInspector();
+        });
+
+        const span = document.createElement('span');
+        span.className = 'truncate';
+        span.textContent = assetPath;
+
+        label.appendChild(cb);
+        label.appendChild(span);
+        swChecklistEl.appendChild(label);
+      });
+
+      if (swScoreEl) {
+        swScoreEl.textContent = `${includedSet.size}/${SW_ASSETS.length} cached`;
+      }
+
+      if (swSnippetEl) {
+        const arrText = Array.from(includedSet).map((p) => `  '${p}'`).join(',\n');
+        swSnippetEl.textContent = `const QW6_CACHE_NAME = 'quebec-world-v6-${QW6_GUARDRAILS.buildId}';\nconst QW6_CORE_ASSETS = [\n${arrText}\n];`;
+      }
+    }
+
+    renderSwInspector();
+
+    // -------------------------------------------------------------------------
+    // 6. CI/CD SIMULATOR (v6-verify.yml) & BUNDLE / GIT CHECKLIST EXPORT
+    // -------------------------------------------------------------------------
+    const ciResultsEl = document.getElementById('ciCheckResults');
+    const ciBundleStatusEl = document.getElementById('ciBundleStatus');
+    let lastCiRun = null;
+
+    function runCiVerificationSimulation() {
+      const checks = [];
+
+      // Check 1: Non-settlement demo guardrails
+      const guardrailsValid =
+        QW6_GUARDRAILS.entity === 'K2026244798' &&
+        QW6_GUARDRAILS.operating_demo === true &&
+        QW6_GUARDRAILS.DISABLED_NON_SETTLEMENT === true &&
+        QW6_GUARDRAILS.simulation_only === true &&
+        QW6_GUARDRAILS.real_financial_data === false;
+      checks.push({
+        name: 'Guardrails: Entity K2026244798 + non-settlement flags',
+        passed: guardrailsValid,
+        detail: guardrailsValid ? 'operating_demo=true, DISABLED_NON_SETTLEMENT=true' : 'Guardrail mismatch'
+      });
+
+      // Check 2: All 8 prototype targets present in QW6_PROTOTYPE_TARGETS
+      const targetKeys = Object.keys(QW6_PROTOTYPE_TARGETS);
+      checks.push({
+        name: 'Config: QW6_PROTOTYPE_TARGETS route registry',
+        passed: targetKeys.length >= 8,
+        detail: `${targetKeys.length} prototype targets registered`
+      });
+
+      // Check 3: sw.js core precache coverage
+      const swComplete = includedSet.size === SW_ASSETS.length;
+      checks.push({
+        name: 'Service Worker (sw.js): Core asset coverage',
+        passed: swComplete,
+        detail: `${includedSet.size}/${SW_ASSETS.length} assets selected`
+      });
+
+      // Check 4: Master QR URL & FNV-1a checksum integrity
+      const qrValid = Boolean(latestBuiltTarget?.url) && /^[0-9a-f]{8}$/i.test(latestBuiltTarget?.checksum || '');
+      checks.push({
+        name: 'QR Gate: UTF-8 Base64 + FNV-1a checksum URL',
+        passed: qrValid,
+        detail: qrValid ? `fnv1a=${latestBuiltTarget.checksum}` : 'Invalid checksum'
+      });
+
+      // Check 5: GitHub Pages base route structure
+      const pagesRouteValid = Object.values(QW6_PROTOTYPE_TARGETS).every((t) =>
+        t.url.startsWith('https://vumilegabelana-droid.github.io/Quebec-World-V6/')
+      );
+      checks.push({
+        name: 'GitHub Pages: Base route prefix alignment',
+        passed: pagesRouteValid,
+        detail: 'https://vumilegabelana-droid.github.io/Quebec-World-V6/'
+      });
+
+      lastCiRun = {
+        timestampSAST: sastClockEl?.textContent || new Date().toISOString(),
+        entity: QW6_GUARDRAILS.entity,
+        buildId: QW6_GUARDRAILS.buildId,
+        guardrails: QW6_GUARDRAILS,
+        checks,
+        allPassed: checks.every((c) => c.passed)
+      };
+
+      if (ciResultsEl) {
+        ciResultsEl.innerHTML = '';
+        checks.forEach((chk) => {
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between gap-2 rounded-lg border border-slate-800/90 bg-slate-900/70 px-3 py-2';
+          row.innerHTML = `
+            <span class="${chk.passed ? 'text-emerald-300' : 'text-rose-300'}">${chk.passed ? 'PASS' : 'FAIL'} — ${chk.name}</span>
+            <span class="text-[11px] text-slate-400">${chk.detail}</span>
+          `;
+          ciResultsEl.appendChild(row);
+        });
+      }
+    }
+
+    document.getElementById('runCiSimBtn')?.addEventListener('click', runCiVerificationSimulation);
+    runCiVerificationSimulation();
+
+    document.getElementById('copyGitPushBtn')?.addEventListener('click', () => {
+      const checklist = [
+        '# Quebec World V6 (v6.0.0-demo1, Entity K2026244798) — Git Push Checklist (main)',
+        'git checkout main',
+        'git status',
+        'git add quebec-world-v6-qr-ci-inspector.html src/config/prototype-targets.js sw.js .github/workflows/v6-verify.yml',
+        'git commit -m "feat(v6): add QR session gate, printable cards, and SW/CI inspector workbench on main"',
+        'git push origin main'
+      ].join('\n');
+
+      const ta = document.createElement('textarea');
+      ta.value = checklist;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        if (ciBundleStatusEl) ciBundleStatusEl.textContent = 'Copied Git push checklist for main to clipboard.';
+      } catch (_e) {
+        if (ciBundleStatusEl) ciBundleStatusEl.textContent = 'Unable to copy checklist in restricted frame.';
+      }
+      document.body.removeChild(ta);
+    });
+
+    document.getElementById('exportBundleBtn')?.addEventListener('click', () => {
+      const bundle = {
+        ...QW6_GUARDRAILS,
+        exportedAtSAST: sastClockEl?.textContent || new Date().toISOString(),
+        activeTarget: latestBuiltTarget,
+        swCacheAssets: Array.from(includedSet),
+        ciVerification: lastCiRun
+      };
+      const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'qw6-v6.0.0-demo1-verified-bundle.json';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      if (ciBundleStatusEl) ciBundleStatusEl.textContent = 'Exported qw6-v6.0.0-demo1-verified-bundle.json.';
+    });
+
+    // -------------------------------------------------------------------------
+    // 7. BROWSER DIAGNOSTICS RUNNER (window.runBrowserCheck)
+    // -------------------------------------------------------------------------
+    export async function runBrowserCheck({
+      buildId = QW6_GUARDRAILS.buildId,
+      canvasSelector = '#masterQrCanvas',
+      expectedEntity = QW6_GUARDRAILS.entity
+    } = {}) {
+      const canvas = document.querySelector(canvasSelector) || document.querySelector('canvas');
+      const gl2 = canvas?.getContext('webgl2') ?? null;
+      const gl1 = !gl2 && canvas ? (canvas.getContext('webgl') ?? canvas.getContext('experimental-webgl')) : null;
+      const ctx2d = !gl2 && !gl1 && canvas ? canvas.getContext('2d') : null;
+
+      const bodyText = document.body?.innerText || '';
+      const guardrails = {
+        entityPresent: bodyText.includes(expectedEntity),
+        operatingDemoPresent: bodyText.includes('operating_demo: true'),
+        nonSettlementGuardPresent: bodyText.includes('DISABLED_NON_SETTLEMENT: true')
+      };
+
+      const failedResources = performance
+        .getEntriesByType('resource')
+        .filter((entry) => typeof entry.responseStatus === 'number' && entry.responseStatus >= 400)
+        .map((entry) => ({ name: entry.name, status: entry.responseStatus }));
+
+      const swControlled = Boolean(navigator.serviceWorker?.controller);
+      const cacheNames = 'caches' in window ? await caches.keys().catch(() => []) : [];
+
+      const report = {
+        buildId,
+        entity: expectedEntity,
+        timestampSAST: sastClockEl?.textContent || `${new Date().toLocaleString('en-ZA', { timeZone: 'Africa/Johannesburg' })} SAST`,
+        url: window.location.href,
+        userAgent: navigator.userAgent,
+        viewport: {
+          width: window.innerWidth,
+          height: window.innerHeight,
+          devicePixelRatio: window.devicePixelRatio || 1,
+          orientation: screen.orientation?.type || (window.innerWidth > window.innerHeight ? 'landscape' : 'portrait')
+        },
+        canvasContext: {
+          canvasFound: Boolean(canvas),
+          canvasSize: canvas ? `${canvas.width}x${canvas.height}` : '0x0',
+          contextMode: gl2 ? 'webgl2' : gl1 ? 'webgl1' : ctx2d ? '2d' : 'none'
+        },
+        runtime: {
+          serviceWorkerControlled: swControlled,
+          cacheStorageKeys: cacheNames,
+          ...guardrails
+        },
+        failedResourceCount: failedResources.length,
+        failedResources
+      };
+
+      console.table(report.viewport);
+      console.table(report.canvasContext);
+      console.table(report.runtime);
+      if (failedResources.length > 0) {
+        console.warn(`[${buildId}] Failed network resources:`, failedResources);
+      }
+      return report;
+    }
+
+    window.runBrowserCheck = runBrowserCheck;
+
+    const diagBtn = document.getElementById('runDiagnosticsBtn');
+    const diagStatusEl = document.getElementById('diagnosticsStatus');
+
+    diagBtn?.addEventListener('click', async () => {
+      diagBtn.disabled = true;
+      if (diagStatusEl) diagStatusEl.textContent = 'Running browser check...';
+      try {
+        const report = await runBrowserCheck();
+        const guardOk =
+          report.runtime.entityPresent &&
+          report.runtime.operatingDemoPresent &&
+          report.runtime.nonSettlementGuardPresent
+            ? 'guards:OK'
+            : 'guards:WARN';
+        const swFlag = report.runtime.serviceWorkerControlled ? 'SW:active' : 'SW:none';
+        const summary = `[${report.buildId}] ctx:${report.canvasContext.contextMode} (${report.canvasContext.canvasSize}) | ${swFlag} | ${guardOk} | err:${report.failedResourceCount}`;
+        console.info(summary);
+        if (diagStatusEl) diagStatusEl.textContent = summary;
+      } finally {
+        diagBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
 </html>
 =
