@@ -1,329 +1,3043 @@
-import * as THREE from "three";
-import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import {
-  GOVERNANCE_FLAGS,
-  ZONES,
-  VEHICLES_4,
-  ROCKETS_4,
-  getLaunchContext,
-  TelemetryAuditEngine
-} from "../telemetry/runtime-core.js";
-
-const ctx = getLaunchContext();
-const audit = new TelemetryAuditEngine();
-
-const host = document.getElementById("canvas-host");
-const scene = new THREE.Scene();
-scene.background = new THREE.Color("#070b16");
-scene.fog = new THREE.FogExp2("#070b16", 0.0038);
-
-const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.2, 600);
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-host.appendChild(renderer.domElement);
-
-const controls = new OrbitControls(camera, renderer.domElement);
-controls.enableDamping = true;
-controls.maxPolarAngle = Math.PI * 0.48;
-
-scene.add(new THREE.AmbientLight("#94a3b8", 1.1));
-const sun = new THREE.DirectionalLight("#ffffff", 1.6);
-sun.position.set(45, 75, 40);
-scene.add(sun);
-
-// Base ocean & ground grid
-const ground = new THREE.Mesh(
-  new THREE.PlaneGeometry(420, 420),
-  new THREE.MeshStandardMaterial({ color: "#0b172a", roughness: 0.85, metalness: 0.1 })
-);
-ground.rotation.x = -Math.PI / 2;
-ground.position.y = -0.2;
-scene.add(ground);
-
-const grid = new THREE.GridHelper(360, 72, "#1e3a5f", "#112036");
-scene.add(grid);
-
-function addZoneBeacon(zone, colorHex) {
-  const group = new THREE.Group();
-  const zPos = zone.target;
-  group.position.set(zPos[0], 0, zPos[2]);
-
-  const pad = new THREE.Mesh(
-    new THREE.CylinderGeometry(14, 15, 0.6, 24),
-    new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.5, metalness: 0.3 })
-  );
-  pad.position.y = 0.3;
-  group.add(pad);
-
-  // Representative 3D landmarks per world hub
-  if (zone.id === "jozi" || zone.id === "capetown" || zone.id === "durban") {
-    for (let i = 0; i < 5; i++) {
-      const h = 4 + ((i * 3) % 10);
-      const bldg = new THREE.Mesh(
-        new THREE.BoxGeometry(3.2, h, 3.2),
-        new THREE.MeshStandardMaterial({ color: "#1e293b", metalness: 0.4, roughness: 0.4 })
-      );
-      const angle = (i / 5) * Math.PI * 2;
-      bldg.position.set(Math.cos(angle) * 7, h / 2 + 0.5, Math.sin(angle) * 7);
-      group.add(bldg);
-    }
-  } else if (zone.id === "islands10") {
-    for (let i = 0; i < 10; i++) {
-      const a = (i / 10) * Math.PI * 2;
-      const isl = new THREE.Mesh(
-        new THREE.CylinderGeometry(2.4, 3.2, 1.2, 12),
-        new THREE.MeshStandardMaterial({ color: "#10b981", roughness: 0.7 })
-      );
-      isl.position.set(Math.cos(a) * 18, 0.5, Math.sin(a) * 18);
-      group.add(isl);
-    }
-  } else if (zone.id === "states54") {
-    for (let i = 0; i < 54; i++) {
-      const r = Math.floor(i / 9);
-      const c = i % 9;
-      const tile = new THREE.Mesh(
-        new THREE.BoxGeometry(2.2, 0.8 + (i % 3) * 0.4, 2.2),
-        new THREE.MeshStandardMaterial({ color: i % 2 === 0 ? "#334155" : "#475569" })
-      );
-      tile.position.set((c - 4) * 3.2, 0.5, (r - 2.5) * 3.2);
-      group.add(tile);
-    }
-  } else if (zone.id === "labhub") {
-    const core = new THREE.Mesh(
-      new THREE.OctahedronGeometry(4.5, 1),
-      new THREE.MeshStandardMaterial({ color: "#38bdf8", emissive: "#0284c7", emissiveIntensity: 0.4, wireframe: true })
-    );
-    core.position.y = 5.5;
-    group.add(core);
-  }
-  scene.add(group);
-}
-
-ZONES.forEach((z) => addZoneBeacon(z, z.accent));
-
-// 4 Vehicles in 3D
-let activeVehicle = VEHICLES_4[0];
-const vehicleMeshes = VEHICLES_4.map((v, idx) => {
-  const mesh = new THREE.Mesh(
-    new THREE.BoxGeometry(2.2, 1.1, 4.0),
-    new THREE.MeshStandardMaterial({ color: idx === 0 ? "#38bdf8" : "#e2e8f0", metalness: 0.5, roughness: 0.3 })
-  );
-  mesh.position.set(idx * 4 - 6, 0.9, 10);
-  scene.add(mesh);
-  return { data: v, mesh };
-});
-
-// 4 Rockets in 3D
-let activeRocket = ROCKETS_4[0];
-const rocketStates = ROCKETS_4.map((r, idx) => {
-  const group = new THREE.Group();
-  const body = new THREE.Mesh(
-    new THREE.CylinderGeometry(1.1, 1.3, 8, 16),
-    new THREE.MeshStandardMaterial({ color: "#f8fafc", metalness: 0.6, roughness: 0.25 })
-  );
-  body.position.y = 4;
-  const nose = new THREE.Mesh(
-    new THREE.ConeGeometry(1.1, 2.6, 16),
-    new THREE.MeshStandardMaterial({ color: "#fb923c", metalness: 0.4, roughness: 0.3 })
-  );
-  nose.position.y = 9.3;
-  group.add(body, nose);
-  group.position.set(52 + idx * 4.5, 0.5, 14);
-  scene.add(group);
-  return { data: r, group, launched: false, vy: 0 };
-});
-
-// 3D Manufacturing Receipt totem in Lab Hub
-const receiptTotem = new THREE.Mesh(
-  new THREE.BoxGeometry(3.4, 4.8, 0.5),
-  new THREE.MeshStandardMaterial({ color: "#0f172a", emissive: "#10b981", emissiveIntensity: 0.25, metalness: 0.5 })
-);
-receiptTotem.position.set(-85, 3, -64);
-scene.add(receiptTotem);
-
-let labCycles = 1;
-
-function focusZone(zoneId) {
-  const z = ZONES.find((item) => item.id === zoneId) || ZONES[0];
-  camera.position.set(z.pos[0], z.pos[1], z.pos[2]);
-  controls.target.set(z.target[0], z.target[1], z.target[2]);
-  controls.update();
-
-  document.querySelectorAll("#zone-bar button").forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.zone === z.id);
-  });
-  audit.record("ZONE_FOCUS", `Zone=${z.id} QR=${ctx.qr}`);
-  refreshHud();
-}
-
-function refreshHud() {
-  document.getElementById("hud-entity").textContent = `${GOVERNANCE_FLAGS.ENTITY_NAME} (${GOVERNANCE_FLAGS.VERSION})`;
-  document.getElementById("hud-telemetry").textContent =
-    `QR: ${ctx.qr} · Transport: ${audit.transport} · WiFi: ${audit.wifiSignal} · ChainHead: ${audit.entries[audit.entries.length - 1]?.hash || "811c9dc5"}`;
-  document.getElementById("governance-info").innerHTML =
-    `Entity: ${GOVERNANCE_FLAGS.ENTITY_NAME} (Reg ${GOVERNANCE_FLAGS.REG_NUMBER} · CSD ${GOVERNANCE_FLAGS.CSD_NUMBER})<br/>` +
-    `Flags: nonSettlement=${GOVERNANCE_FLAGS.DISABLED_NON_SETTLEMENT}, liveRelease=${GOVERNANCE_FLAGS.live_release}<br/>` +
-    `BizDev: ${GOVERNANCE_FLAGS.BIZDEV_EMAIL}`;
-}
-
-// Build Zone Buttons
-const zoneBar = document.getElementById("zone-bar");
-ZONES.forEach((z) => {
-  const b = document.createElement("button");
-  b.type = "button";
-  b.dataset.zone = z.id;
-  b.textContent = z.label;
-  b.addEventListener("click", () => focusZone(z.id));
-  zoneBar.appendChild(b);
-});
-
-// Build Vehicle Buttons
-const vehList = document.getElementById("vehicle-list");
-VEHICLES_4.forEach((v) => {
-  const b = document.createElement("button");
-  b.type = "button";
-  b.textContent = `${v.name} (${v.speed}u/s)`;
-  if (v.id === activeVehicle.id) b.classList.add("selected");
-  b.addEventListener("click", () => {
-    activeVehicle = v;
-    vehList.querySelectorAll("button").forEach((el) => el.classList.remove("selected"));
-    b.classList.add("selected");
-    audit.record("VEHICLE_SELECT", `${v.id}:${v.name}`);
-    refreshHud();
-  });
-  vehList.appendChild(b);
-});
-
-// Build Rocket Buttons
-const rktList = document.getElementById("rocket-list");
-ROCKETS_4.forEach((r, i) => {
-  const b = document.createElement("button");
-  b.type = "button";
-  b.textContent = `Launch ${r.name}`;
-  if (r.id === activeRocket.id) b.classList.add("selected");
-  b.addEventListener("click", () => {
-    activeRocket = r;
-    rktList.querySelectorAll("button").forEach((el) => el.classList.remove("selected"));
-    b.classList.add("selected");
-    rocketStates[i].launched = true;
-    rocketStates[i].vy = 0.22;
-    audit.record("ROCKET_LAUNCH_SIM", `${r.id}:${r.name} (Non-Settlement Sim)`);
-    refreshHud();
-  });
-  rktList.appendChild(b);
-});
-
-document.getElementById("btn-lab-cycle").addEventListener("click", async () => {
-  labCycles += 1;
-  const entry = await audit.record("LAB_RESEARCH_CYCLE", `Cycle #${labCycles} completed`);
-  document.getElementById("receipt-output").textContent =
-    `Lab Cycle #${labCycles} logged · Hash ${entry.hash} · Mode: NON-SETTLEMENT`;
-  refreshHud();
-});
-
-document.getElementById("btn-mint-receipt").addEventListener("click", async () => {
-  const entry = await audit.record(
-    "MFG_3D_RECEIPT_MINTED",
-    `Vehicle=${activeVehicle.id}, Rocket=${activeRocket.id}, LabCycle=${labCycles}`
-  );
-  receiptTotem.rotation.y += Math.PI / 4;
-  document.getElementById("receipt-output").innerHTML =
-    `<strong>3D MFG RECEIPT (SIMULATION)</strong><br/>` +
-    `Unit: ${activeVehicle.name} + ${activeRocket.name}<br/>` +
-    `Lab Run: #${labCycles} · Audit Hash: ${entry.hash}<br/>` +
-    `Settlement: NONE (operating_demo=true)`;
-  refreshHud();
-});
-
-document.getElementById("btn-toggle-drawer").addEventListener("click", () => {
-  const drawer = document.getElementById("drawer");
-  drawer.style.display = drawer.style.display === "none" ? "block" : "none";
-});
-
-// Keyboard movement for active vehicle
-const keys = new Set();
-window.addEventListener("keydown", (e) => keys.add(e.key.toLowerCase()));
-window.addEventListener("keyup", (e) => keys.delete(e.key.toLowerCase()));
-
-window.addEventListener("resize", () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
-});
-
-function animate() {
-  requestAnimationFrame(animate);
-
-  const vObj = vehicleMeshes.find((m) => m.data.id === activeVehicle.id);
-  if (vObj) {
-    const step = (activeVehicle.speed * 0.016);
-    if (keys.has("w") || keys.has("arrowup")) vObj.mesh.position.z -= step;
-    if (keys.has("s") || keys.has("arrowdown")) vObj.mesh.position.z += step;
-    if (keys.has("a") || keys.has("arrowleft")) vObj.mesh.position.x -= step;
-    if (keys.has("d") || keys.has("arrowright")) vObj.mesh.position.x += step;
-  }
-
-  rocketStates.forEach((rs) => {
-    if (rs.launched) {
-      rs.group.position.y += rs.vy;
-      rs.vy = Math.min(rs.vy * 1.015, 1.4);
-      if (rs.group.position.y > 140) {
-        rs.launched = false;
-        rs.group.position.y = 0.5;
-        rs.vy = 0;
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jupiter — Founder Mobile OS 3D Dashboard (v6.0.0-demo1)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
       }
     }
-  });
+  </script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    :root {
+      color-scheme: dark;
+    }
 
-  controls.update();
-  renderer.render(scene, camera);
-}
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #060911;
+      color: #f1f5f9;
+      overflow-x: hidden;
+    }
 
-focusZone(ctx.zone);
-animate();    <div class="hud-box" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-      <a id="link-founder-mobile" href="./mobile/founder-mobile.html?persona=founder&amp;demo_mode=non-settlement">Founder Mobile</a>
-      <a id="link-jupiter-mobile" href="./mobile/founder-mobile.html?persona=jupiter&amp;demo_mode=non-settlement">Jupiter Mobile</a>
-      <a id="link-qr-studio" href="./qr/qr-studio.html?demo_mode=non-settlement">QR Studio</a>
-      <button id="btn-toggle-drawer" type="button">Controls</button>
-    </div>// Mobile Touch Joystick state (-1 to +1 on X and Z axes)
-let joyX = 0;
-let joyZ = 0;
-const touchPad = document.getElementById("touch-pad");
-const touchKnob = document.getElementById("touch-knob");
-const maxRadius = 34;
-let activePointerId = null;
+    .jupiter-ambient {
+      background-image:
+        radial-gradient(circle at 14% 10%, rgba(56, 189, 248, 0.14), transparent 36%),
+        radial-gradient(circle at 84% 16%, rgba(52, 211, 153, 0.11), transparent 34%),
+        radial-gradient(circle at 50% 90%, rgba(251, 191, 36, 0.08), transparent 40%);
+    }
 
-function setKnobOffset(dx, dy) {
-  const dist = Math.hypot(dx, dy);
-  const clamped = dist > maxRadius ? maxRadius / dist : 1;
-  const rx = dx * clamped;
-  const ry = dy * clamped;
-  touchKnob.style.transform = `translate(${rx.toFixed(1)}px, ${ry.toFixed(1)}px)`;
-  joyX = rx / maxRadius;
-  joyZ = ry / maxRadius;
-}
+    .glass-panel {
+      background: rgba(15, 22, 36, 0.74);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
+    }
 
-if (touchPad && touchKnob) {
-  touchPad.addEventListener("pointerdown", (e) => {
-    activePointerId = e.pointerId;
-    touchPad.setPointerCapture(e.pointerId);
-    const rect = touchPad.getBoundingClientRect();
-    setKnobOffset(e.clientX - (rect.left + rect.width / 2), e.clientY - (rect.top + rect.height / 2));
-  });
+    .glass-card {
+      background: rgba(19, 28, 46, 0.68);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+    }
 
-  touchPad.addEventListener("pointermove", (e) => {
-    if (e.pointerId !== activePointerId) return;
-    const rect = touchPad.getBoundingClientRect();
-    setKnobOffset(e.clientX - (rect.left + rect.width / 2), e.clientY - (rect.top + rect.height / 2));
-  });
+    .device-shell-active {
+      max-width: 430px !important;
+      margin-left: auto !important;
+      margin-right: auto !important;
+      border-radius: 2rem;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      padding: 1rem !important;
+      background: rgba(10, 15, 26, 0.88);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+    }
 
-  const resetKnob = (e) => {
-    if (e.pointerId !== activePointerId) return;
-    activePointerId = null;
-    setKnobOffset(0, 0);
-  };
+    #three-stage-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
 
-  touchPad.addEventListener("pointerup", resetKnob);
-  touchPad.addEventListener("pointercancel", resetKnob);
-}
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.4);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.45);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen jupiter-ambient selection:bg-sky-500/30 selection:text-sky-100">
+  <div id="app" class="min-h-screen flex flex-col">
+    <!-- Top Founder OS Telemetry Bar -->
+    <header class="sticky top-0 z-30 glass-panel border-x-0 border-t-0 px-3 sm:px-6 py-2.5">
+      <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-sky-400/25 to-emerald-400/20 border border-sky-400/40 flex items-center justify-center shrink-0">
+            <span class="w-2.5 h-2.5 rounded-full bg-sky-400 shadow-[0_0_10px_rgba(56,189,248,0.85)]"></span>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-semibold text-sm tracking-tight text-white">JUPITER // FOUNDER OS</span>
+              <span class="font-mono text-[11px] px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-400/30">
+                v6.0.0-demo1
+              </span>
+              <span class="font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/35">
+                DEMO / PITCH
+              </span>
+            </div>
+            <p class="text-[11px] text-slate-400 truncate">
+              Mixed Campus Envelopes · Lighting-Synchronized Tour · Hash Sync · Keys [1-6] [Space] [Esc]
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+          <div class="hidden md:flex items-center gap-3 px-3 py-1.5 rounded-xl glass-card font-mono text-xs text-slate-300">
+            <span>SUN <strong id="top-sun-val" class="text-amber-300 font-semibold">38.0°</strong></span>
+            <span class="text-slate-600">|</span>
+            <span>SOFFIT <strong id="top-soffit-val" class="text-orange-300 font-semibold">1.20</strong></span>
+            <span class="text-slate-600">|</span>
+            <span>FPS <strong id="top-fps-val" class="text-emerald-300 font-semibold">60</strong></span>
+          </div>
+
+          <div class="inline-flex items-center p-1 rounded-xl glass-card border border-slate-700/60" role="group" aria-label="Viewport layout mode">
+            <button
+              id="btn-mode-desktop"
+              type="button"
+              class="px-2.5 py-1 rounded-lg text-xs font-medium transition bg-sky-500/20 text-sky-200 border border-sky-400/40"
+            >
+              Grid
+            </button>
+            <button
+              id="btn-mode-mobile"
+              type="button"
+              class="px-2.5 py-1 rounded-lg text-xs font-medium transition text-slate-400 hover:text-slate-200 border border-transparent"
+            >
+              Mobile Frame
+            </button>
+          </div>
+
+          <div id="top-clock" class="font-mono text-xs text-slate-400 px-2 py-1 rounded-lg bg-slate-900/60 border border-slate-800">
+            --:--:--
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Dashboard -->
+    <main class="flex-1 w-full max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6">
+      <div id="viewport-frame" class="transition-all duration-300 space-y-5">
+        <!-- Live Telemetry Strip -->
+        <section aria-label="Live Telemetry" class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="glass-panel rounded-2xl p-3.5 sm:p-4">
+            <div class="flex items-center justify-between text-xs text-slate-400">
+              <span>Sun Elevation</span>
+              <span class="font-mono text-[11px] text-amber-300/90">SOLAR</span>
+            </div>
+            <div id="metric-sun" class="mt-1.5 font-mono text-xl sm:text-2xl font-semibold text-white">
+              38.0°
+            </div>
+            <div id="metric-sun-sub" class="mt-1 text-[11px] text-slate-400 truncate">
+              Azimuth 42° · Villa Mood
+            </div>
+          </div>
+
+          <div class="glass-panel rounded-2xl p-3.5 sm:p-4">
+            <div class="flex items-center justify-between text-xs text-slate-400">
+              <span>Soffit Glow</span>
+              <span class="font-mono text-[11px] text-orange-300/90">EMISSIVE</span>
+            </div>
+            <div id="metric-soffit" class="mt-1.5 font-mono text-xl sm:text-2xl font-semibold text-white">
+              1.20
+            </div>
+            <div class="mt-1 text-[11px] text-slate-400 truncate">
+              Recessed Overhang Downlights
+            </div>
+          </div>
+
+          <div class="glass-panel rounded-2xl p-3.5 sm:p-4">
+            <div class="flex items-center justify-between text-xs text-slate-400">
+              <span>Active Tour Stop</span>
+              <span id="metric-tour-badge" class="font-mono text-[11px] text-emerald-300">PLAYING</span>
+            </div>
+            <div id="metric-stop" class="mt-1.5 text-base sm:text-lg font-semibold text-white truncate">
+              Luxury Villa Overview
+            </div>
+            <div id="metric-stop-id" class="mt-1 font-mono text-[11px] text-sky-300 truncate">
+              #stop=villa&amp;sheet=ios
+            </div>
+          </div>
+
+          <div class="glass-panel rounded-2xl p-3.5 sm:p-4">
+            <div class="flex items-center justify-between text-xs text-slate-400">
+              <span>Render &amp; Bridge</span>
+              <span id="metric-renderer-badge" class="font-mono text-[11px] text-sky-300">THREE.JS</span>
+            </div>
+            <div id="metric-fps" class="mt-1.5 font-mono text-xl sm:text-2xl font-semibold text-white">
+              60.0 fps
+            </div>
+            <div id="metric-last-event" class="mt-1 text-[11px] text-slate-400 truncate">
+              Events: Ready · 0 dispatches
+            </div>
+          </div>
+        </section>
+
+        <!-- Primary Workspace -->
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+          <!-- Left: Mixed 3D District Stage & Tour Stops (8 cols on XL) -->
+          <section class="xl:col-span-8 glass-panel rounded-2xl p-4 sm:p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base font-semibold text-white">Mixed Architectural District Stage</h2>
+                <p class="text-xs text-slate-400">
+                  Villa, High-Rise District, Industrial Logistics Hub &amp; Commercial Retail Block · Keys <kbd class="px-1.5 py-0.5 text-[10px] font-mono rounded bg-slate-800 text-slate-200 border border-slate-700">1</kbd>–<kbd class="px-1.5 py-0.5 text-[10px] font-mono rounded bg-slate-800 text-slate-200 border border-slate-700">6</kbd> stops · <kbd class="px-1.5 py-0.5 text-[10px] font-mono rounded bg-slate-800 text-slate-200 border border-slate-700">Space</kbd> play/pause · <kbd class="px-1.5 py-0.5 text-[10px] font-mono rounded bg-slate-800 text-slate-200 border border-slate-700">Esc</kbd> close sheet.
+                </p>
+              </div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <button
+                  id="btn-play-pause"
+                  type="button"
+                  class="px-3 py-1.5 rounded-xl text-xs font-semibold transition bg-amber-400/20 hover:bg-amber-400/30 text-amber-200 border border-amber-400/45 active:scale-[0.98]"
+                >
+                  Pause Tour
+                </button>
+                <button
+                  id="btn-prev-stop"
+                  type="button"
+                  class="px-3 py-1.5 rounded-xl text-xs font-semibold transition glass-card hover:border-slate-500 text-slate-200 active:scale-[0.98]"
+                >
+                  ‹ Prev
+                </button>
+                <button
+                  id="btn-next-stop"
+                  type="button"
+                  class="px-3 py-1.5 rounded-xl text-xs font-semibold transition bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-400/45 active:scale-[0.98]"
+                >
+                  Next ›
+                </button>
+              </div>
+            </div>
+
+            <!-- 3D Canvas Stage with Offline / Fallback Canvas Renderer -->
+            <div id="three-stage-wrap" class="relative w-full h-72 sm:h-96 rounded-2xl overflow-hidden border border-slate-700/70 bg-slate-950">
+              <canvas id="three-stage-canvas"></canvas>
+              <canvas id="fallback-2d-canvas" class="hidden w-full h-full block"></canvas>
+
+              <div class="pointer-events-none absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
+                <span id="stage-stop-pill" class="px-2.5 py-1 rounded-lg text-[11px] font-mono bg-slate-950/75 text-sky-200 border border-white/15 backdrop-blur-md">
+                  [1] STOP: VILLA (1/6)
+                </span>
+                <span id="stage-campus-badge" class="hidden sm:inline-block px-2.5 py-1 rounded-lg text-[11px] font-mono bg-slate-950/75 text-slate-200 border border-white/15 backdrop-blur-md">
+                  Villa · High-Rise · Logistics Hub · Retail Block
+                </span>
+              </div>
+
+              <div class="pointer-events-none absolute bottom-0 inset-x-0 h-1 bg-slate-900/80">
+                <div id="dwell-bar" class="h-full w-0 bg-gradient-to-r from-sky-400 via-amber-300 to-emerald-300 transition-[width] duration-100"></div>
+              </div>
+            </div>
+
+            <!-- Tour Stop Buttons (1-6) -->
+            <div id="tour-stops-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2"></div>
+
+            <!-- Roof Archetype Switcher -->
+            <div class="glass-card rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs text-slate-300">
+                <span class="font-semibold text-white">Villa &amp; Envelope Roof Archetype:</span>
+                <span id="roof-archetype-desc" class="text-slate-400 ml-1">Cantilevered Flat Slab + Parapet + Soffit + Solar</span>
+              </div>
+              <div class="inline-flex items-center gap-1.5" role="group" aria-label="Roof archetype">
+                <button type="button" data-roof-type="flat" class="roof-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-sky-500/20 text-sky-200 border border-sky-400/40">Flat</button>
+                <button type="button" data-roof-type="pitched" class="roof-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800/80 text-slate-300 border border-slate-700 hover:border-slate-500">Pitched</button>
+                <button type="button" data-roof-type="hipped" class="roof-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800/80 text-slate-300 border border-slate-700 hover:border-slate-500">Hipped</button>
+              </div>
+            </div>
+
+            <!-- Manual Lighting Fine-Tune Sliders -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="glass-card rounded-xl p-3">
+                <div class="flex items-center justify-between text-xs mb-1.5">
+                  <label for="slider-sun" class="text-slate-300 font-medium">Sun Elevation</label>
+                  <span id="slider-sun-label" class="font-mono text-amber-300">38.0°</span>
+                </div>
+                <input id="slider-sun" type="range" min="6" max="75" step="0.5" value="38" class="w-full accent-amber-400 cursor-pointer" />
+              </div>
+
+              <div class="glass-card rounded-xl p-3">
+                <div class="flex items-center justify-between text-xs mb-1.5">
+                  <label for="slider-soffit" class="text-slate-300 font-medium">Soffit Downlight Glow</label>
+                  <span id="slider-soffit-label" class="font-mono text-orange-300">1.20</span>
+                </div>
+                <input id="slider-soffit" type="range" min="0.2" max="3.5" step="0.05" value="1.2" class="w-full accent-orange-400 cursor-pointer" />
+              </div>
+            </div>
+          </section>
+
+          <!-- Right: Founder Mobile OS HUD Mount & Direct Event Dispatchers (4 cols on XL) -->
+          <section class="xl:col-span-4 space-y-4">
+            <div id="hud-mount" class="space-y-4"></div>
+
+            <!-- Direct Pitch CustomEvent Shortcuts -->
+            <article class="glass-card rounded-2xl p-4 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-white">Direct Pitch Event Dispatch</span>
+                <span class="font-mono text-[10px] text-slate-400">CUSTOM EVENTS</span>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  data-direct-platform="ios"
+                  class="direct-platform-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-sky-500/15 hover:bg-sky-500/25 text-sky-200 border border-sky-400/35 transition"
+                >
+                  Dispatch iOS Event
+                </button>
+                <button
+                  type="button"
+                  data-direct-platform="android"
+                  class="direct-platform-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 border border-emerald-400/35 transition"
+                >
+                  Dispatch Android Event
+                </button>
+              </div>
+            </article>
+          </section>
+        </div>
+
+        <!-- Live Event Log -->
+        <section aria-label="Event Log" class="glass-panel rounded-2xl p-4 sm:p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-sm font-semibold text-white">
+                Live Bridge Event Log (<code class="font-mono text-xs text-sky-300">jupiter:platform-action</code> &amp; <code class="font-mono text-xs text-emerald-300">jupiter:quick-action</code>)
+              </h3>
+              <p class="text-xs text-slate-400">
+                URL hash automatically syncs <code class="font-mono text-slate-300">#stop=...&amp;sheet=...</code> across navigation and reload.
+              </p>
+            </div>
+            <button
+              id="btn-clear-log"
+              type="button"
+              class="px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-800/80 hover:bg-slate-700/80 text-slate-300 border border-slate-700 transition"
+            >
+              Clear Log
+            </button>
+          </div>
+          <div id="event-log" class="font-mono text-xs space-y-1.5 max-h-44 overflow-y-auto bg-slate-950/70 rounded-xl p-3 border border-slate-800/90">
+            <div class="text-slate-500">[BOOT] Jupiter v6.0.0-demo1 (DEMO / PITCH) Founder Mobile OS ready.</div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    const RELEASE_TAG = 'v6.0.0-demo1';
+    const MODE_TAG = 'DEMO / PITCH';
+
+    // =========================================================================
+    // 1. buildArchitecturalEnvelope
+    // =========================================================================
+    function buildArchitecturalEnvelope(opts = {}) {
+      const r = {
+        type: 'flat', // "flat" | "pitched" | "hipped"
+        width: 14,
+        depth: 11,
+        wallHeight: 3.8,
+        slabThickness: 0.34,
+        overhang: 1.5,
+        parapetHeight: 0.56,
+        pitchDeg: 24,
+        ...(opts.roof || {}),
+      };
+
+      const w = {
+        width: 7.2,
+        height: 2.5,
+        cols: 5,
+        rows: 2,
+        frameDepth: 0.12,
+        barWidth: 0.055,
+        glassThickness: 0.02,
+        usePhysicalGlass: true,
+        position: new THREE.Vector3(0, 1.9, 5.52),
+        rotationY: 0,
+        cornerReturn: {
+          enabled: true,
+          returnLength: 2.6,
+          returnCols: 2,
+        },
+        ...(opts.window || {}),
+      };
+
+      const cr = {
+        enabled: false,
+        returnLength: 2.4,
+        returnCols: 2,
+        ...(w.cornerReturn || {}),
+      };
+
+      const b = {
+        enabled: false,
+        width: w.width + 1.0,
+        depth: 1.65,
+        thickness: 0.22,
+        y: -1.35,
+        railHeight: 1.0,
+        glassThickness: 0.018,
+        postSpacing: 1.5,
+        usePhysicalGlass: true,
+        ...(opts.balcony || {}),
+      };
+
+      const sl = {
+        enabled: false,
+        spacingX: 2.1,
+        spacingZ: 2.1,
+        radius: 0.08,
+        emissiveColor: 0xffd296,
+        emissiveIntensity: 1.2,
+        ...(opts.soffitLights || {}),
+      };
+
+      const sa = {
+        enabled: false,
+        panelWidth: 1.55,
+        panelLength: 1.0,
+        tiltDeg: 18,
+        cols: 4,
+        rows: 2,
+        clearanceY: 0.22,
+        ...(opts.solarArray || {}),
+      };
+
+      const slabMat = new THREE.MeshStandardMaterial({
+        color: 0xd8d5ce,
+        roughness: 0.82,
+        metalness: 0.05,
+      });
+
+      const copingMat = new THREE.MeshStandardMaterial({
+        color: 0x262b33,
+        roughness: 0.35,
+        metalness: 0.8,
+      });
+
+      const soffitMat = new THREE.MeshStandardMaterial({
+        color: 0x8b6747,
+        roughness: 0.68,
+        metalness: 0.05,
+      });
+
+      const frameMat = new THREE.MeshStandardMaterial({
+        color: 0x1a1e24,
+        roughness: 0.38,
+        metalness: 0.78,
+      });
+
+      const createGlassMat = (usePhysical, thickness) =>
+        usePhysical && typeof THREE.MeshPhysicalMaterial === 'function'
+          ? new THREE.MeshPhysicalMaterial({
+              color: 0xdff2f0,
+              transmission: 0.65,
+              ior: 1.52,
+              clearcoat: 0.85,
+              clearcoatRoughness: 0.08,
+              thickness,
+              roughness: 0.08,
+              metalness: 0.05,
+              transparent: true,
+              opacity: 0.62,
+            })
+          : new THREE.MeshStandardMaterial({
+              color: 0x8ecae6,
+              roughness: 0.1,
+              metalness: 0.25,
+              transparent: true,
+              opacity: 0.44,
+            });
+
+      const glassMat = createGlassMat(w.usePhysicalGlass, w.glassThickness);
+      const balGlassMat = createGlassMat(b.usePhysicalGlass, b.glassThickness);
+
+      const solarCellMat = new THREE.MeshStandardMaterial({
+        color: 0x142642,
+        roughness: 0.22,
+        metalness: 0.72,
+      });
+
+      const solarFrameMat = new THREE.MeshStandardMaterial({
+        color: 0xc5cdd6,
+        roughness: 0.35,
+        metalness: 0.85,
+      });
+
+      const soffitLensMat = new THREE.MeshStandardMaterial({
+        color: sl.emissiveColor,
+        emissive: sl.emissiveColor,
+        emissiveIntensity: sl.emissiveIntensity,
+        roughness: 0.2,
+        metalness: 0.0,
+      });
+
+      const group = new THREE.Group();
+      group.name = 'ArchitecturalEnvelope';
+
+      const roofGroup = new THREE.Group();
+      roofGroup.name = 'RoofAssembly';
+
+      const totalW = r.width + r.overhang * 2;
+      const totalD = r.depth + r.overhang * 2;
+      const baseY = r.wallHeight + r.slabThickness * 0.5;
+      let solarMountBaseY = r.wallHeight + r.slabThickness;
+
+      if (r.type === 'hipped') {
+        const pitchRad = THREE.MathUtils.degToRad(THREE.MathUtils.clamp(r.pitchDeg, 5, 60));
+        const hw = totalW * 0.5;
+        const hd = totalD * 0.5;
+        const minHalf = Math.min(hw, hd);
+        const rise = Math.tan(pitchRad) * minHalf;
+        const eaveY = baseY;
+        const ridgeY = baseY + rise;
+        const slopeThick = Math.max(0.06, r.slabThickness * 0.35);
+        solarMountBaseY = eaveY + slopeThick * 0.5;
+
+        const buildHipSlopeMesh = (quadXZ, ridgeStartXZ, ridgeEndXZ) => {
+          const ax = ridgeStartXZ[0], az = ridgeStartXZ[1];
+          const bx = ridgeEndXZ[0], bz = ridgeEndXZ[1];
+          const abx = bx - ax, abz = bz - az;
+          const abLenSq = Math.max(1e-6, abx * abx + abz * abz);
+
+          const tForPoint = (px, pz) => {
+            const apx = px - ax, apz = pz - az;
+            const dot = apx * abx + apz * abz;
+            if (abLenSq < 1e-4) {
+              const d = Math.hypot(px - ax, pz - az);
+              return THREE.MathUtils.clamp(1 - d / Math.max(1e-6, minHalf), 0, 1);
+            }
+            const tProj = THREE.MathUtils.clamp(dot / abLenSq, 0, 1);
+            const cx = ax + abx * tProj;
+            const cz = az + abz * tProj;
+            const distToRidge = Math.hypot(px - cx, pz - cz);
+            return THREE.MathUtils.clamp(1 - distToRidge / Math.max(1e-6, minHalf), 0, 1);
+          };
+
+          const yAt = (px, pz) => eaveY + (ridgeY - eaveY) * tForPoint(px, pz);
+          const positions = [];
+          const uvs = [];
+
+          const pushTri = (p0, p1, p2) => {
+            const v0 = new THREE.Vector3(p0[0], yAt(p0[0], p0[1]), p0[1]);
+            const v1 = new THREE.Vector3(p1[0], yAt(p1[0], p1[1]), p1[1]);
+            const v2 = new THREE.Vector3(p2[0], yAt(p2[0], p2[1]), p2[1]);
+            const e1 = new THREE.Vector3().subVectors(v1, v0);
+            const e2 = new THREE.Vector3().subVectors(v2, v0);
+            const n = new THREE.Vector3().crossVectors(e1, e2).normalize();
+            if (n.y < 0) n.negate();
+
+            const topA = v0.clone().addScaledVector(n, slopeThick * 0.5);
+            const topB = v1.clone().addScaledVector(n, slopeThick * 0.5);
+            const topC = v2.clone().addScaledVector(n, slopeThick * 0.5);
+            const botA = v0.clone().addScaledVector(n, -slopeThick * 0.5);
+            const botB = v1.clone().addScaledVector(n, -slopeThick * 0.5);
+            const botC = v2.clone().addScaledVector(n, -slopeThick * 0.5);
+
+            const addFace = (a, b, c) => {
+              positions.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
+              uvs.push(a.x * 0.25, a.z * 0.25, b.x * 0.25, b.z * 0.25, c.x * 0.25, c.z * 0.25);
+            };
+
+            addFace(topA, topB, topC);
+            addFace(botA, botC, botB);
+            addFace(botA, botB, topB);
+            addFace(botA, topB, topA);
+            addFace(botB, botC, topC);
+            addFace(botB, topC, topB);
+            addFace(botC, botA, topA);
+            addFace(botC, topA, topC);
+          };
+
+          pushTri(quadXZ[0], quadXZ[1], quadXZ[2]);
+          pushTri(quadXZ[0], quadXZ[2], quadXZ[3]);
+
+          const geo = new THREE.BufferGeometry();
+          geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+          geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+          geo.computeVertexNormals();
+          const mesh = new THREE.Mesh(geo, slabMat);
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+          return mesh;
+        };
+
+        if (totalD >= totalW) {
+          const rHalf = Math.max(0, hd - hw);
+          const rStart = [0, -rHalf], rEnd = [0, rHalf];
+          roofGroup.add(buildHipSlopeMesh([[-hw, hd], [hw, hd], [0, rHalf], [0, rHalf]], rStart, rEnd));
+          roofGroup.add(buildHipSlopeMesh([[hw, -hd], [-hw, -hd], [0, -rHalf], [0, -rHalf]], rStart, rEnd));
+          roofGroup.add(buildHipSlopeMesh([[hw, hd], [hw, -hd], [0, -rHalf], [0, rHalf]], rStart, rEnd));
+          roofGroup.add(buildHipSlopeMesh([[-hw, -hd], [-hw, hd], [0, rHalf], [0, -rHalf]], rStart, rEnd));
+          if (rHalf > 0.02) {
+            const ridgeBeam = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.11, rHalf * 2 + 0.04), copingMat);
+            ridgeBeam.position.set(0, ridgeY + slopeThick * 0.5 + 0.03, 0);
+            roofGroup.add(ridgeBeam);
+          }
+        } else {
+          const rHalf = Math.max(0, hw - hd);
+          const rStart = [-rHalf, 0], rEnd = [rHalf, 0];
+          roofGroup.add(buildHipSlopeMesh([[-hw, hd], [hw, hd], [rHalf, 0], [-rHalf, 0]], rStart, rEnd));
+          roofGroup.add(buildHipSlopeMesh([[hw, -hd], [-hw, -hd], [-rHalf, 0], [rHalf, 0]], rStart, rEnd));
+          roofGroup.add(buildHipSlopeMesh([[hw, hd], [hw, -hd], [rHalf, 0], [rHalf, 0]], rStart, rEnd));
+          roofGroup.add(buildHipSlopeMesh([[-hw, -hd], [-hw, hd], [-rHalf, 0], [-rHalf, 0]], rStart, rEnd));
+          if (rHalf > 0.02) {
+            const ridgeBeam = new THREE.Mesh(new THREE.BoxGeometry(rHalf * 2 + 0.04, 0.11, 0.22), copingMat);
+            ridgeBeam.position.set(0, ridgeY + slopeThick * 0.5 + 0.03, 0);
+            roofGroup.add(ridgeBeam);
+          }
+        }
+      } else if (r.type === 'pitched') {
+        const pitchRad = THREE.MathUtils.degToRad(THREE.MathUtils.clamp(r.pitchDeg, 5, 60));
+        const halfSpan = totalW * 0.5;
+        const slopeLen = halfSpan / Math.cos(pitchRad);
+        const rise = Math.tan(pitchRad) * halfSpan;
+        const slopeThick = Math.max(0.08, r.slabThickness * 0.45);
+        solarMountBaseY = baseY + slopeThick * 0.5;
+
+        const slopeGeo = new THREE.BoxGeometry(slopeLen, slopeThick, totalD);
+        const leftSlope = new THREE.Mesh(slopeGeo, slabMat);
+        leftSlope.position.set(-halfSpan * 0.5, baseY + rise * 0.5 + slopeThick * 0.5, 0);
+        leftSlope.rotation.z = pitchRad;
+        leftSlope.castShadow = true;
+        leftSlope.receiveShadow = true;
+
+        const rightSlope = new THREE.Mesh(slopeGeo, slabMat);
+        rightSlope.position.set(halfSpan * 0.5, baseY + rise * 0.5 + slopeThick * 0.5, 0);
+        rightSlope.rotation.z = -pitchRad;
+        rightSlope.castShadow = true;
+        rightSlope.receiveShadow = true;
+
+        const ridgeCap = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.12, totalD + 0.04), copingMat);
+        ridgeCap.position.set(0, baseY + rise + slopeThick + 0.03, 0);
+        roofGroup.add(leftSlope, rightSlope, ridgeCap);
+      } else {
+        const deck = new THREE.Mesh(new THREE.BoxGeometry(totalW, r.slabThickness, totalD), slabMat);
+        deck.position.set(0, baseY, 0);
+        deck.castShadow = true;
+        deck.receiveShadow = true;
+
+        const soffitW = Math.max(0.5, totalW - 0.12);
+        const soffitD = Math.max(0.5, totalD - 0.12);
+        const soffit = new THREE.Mesh(new THREE.BoxGeometry(soffitW, 0.03, soffitD), soffitMat);
+        soffit.position.set(0, r.wallHeight - 0.015, 0);
+        soffit.receiveShadow = true;
+        roofGroup.add(deck, soffit);
+
+        if (sl.enabled) {
+          const lightGroup = new THREE.Group();
+          lightGroup.name = 'RecessedSoffitDownlights';
+          const stepX = Math.max(1.0, sl.spacingX);
+          const stepZ = Math.max(1.0, sl.spacingZ);
+          const rad = Math.max(0.035, Math.min(0.18, sl.radius));
+          const trimGeo = new THREE.CylinderGeometry(rad * 1.18, rad * 1.18, 0.014, 14);
+          const lensGeo = new THREE.CylinderGeometry(rad * 0.85, rad * 0.85, 0.016, 14);
+          const xLimit = Math.max(0, soffitW * 0.5 - 0.45);
+          const zLimit = Math.max(0, soffitD * 0.5 - 0.45);
+
+          for (let x = -xLimit; x <= xLimit + 1e-4; x += stepX) {
+            for (let z = -zLimit; z <= zLimit + 1e-4; z += stepZ) {
+              const nearEdgeX = Math.abs(x) >= r.width * 0.5 - 0.25;
+              const nearEdgeZ = Math.abs(z) >= r.depth * 0.5 - 0.25;
+              if (!nearEdgeX && !nearEdgeZ) continue;
+
+              const trimMesh = new THREE.Mesh(trimGeo, frameMat);
+              trimMesh.position.set(x, r.wallHeight - 0.035, z);
+              const lensMesh = new THREE.Mesh(lensGeo, soffitLensMat);
+              lensMesh.position.set(x, r.wallHeight - 0.038, z);
+              lightGroup.add(trimMesh, lensMesh);
+            }
+          }
+          roofGroup.add(lightGroup);
+        }
+
+        const pThick = 0.22;
+        const pH = Math.max(0.2, r.parapetHeight);
+        const deckTopY = r.wallHeight + r.slabThickness;
+        const pCenterY = deckTopY + pH * 0.5;
+        const copingH = 0.05;
+        const copingOverhang = 0.03;
+
+        const addParapetSide = (lenX, lenZ, x, z) => {
+          const wall = new THREE.Mesh(new THREE.BoxGeometry(lenX, pH, lenZ), slabMat);
+          wall.position.set(x, pCenterY, z);
+          wall.castShadow = true;
+          wall.receiveShadow = true;
+
+          const cap = new THREE.Mesh(
+            new THREE.BoxGeometry(
+              lenX + (lenX > lenZ ? 0 : copingOverhang * 2),
+              copingH,
+              lenZ + (lenZ > lenX ? 0 : copingOverhang * 2)
+            ),
+            copingMat
+          );
+          cap.position.set(x, deckTopY + pH + copingH * 0.5, z);
+          roofGroup.add(wall, cap);
+        };
+
+        const innerD = totalD - pThick * 2;
+        addParapetSide(totalW, pThick, 0, totalD * 0.5 - pThick * 0.5);
+        addParapetSide(totalW, pThick, 0, -totalD * 0.5 + pThick * 0.5);
+        addParapetSide(pThick, innerD, -totalW * 0.5 + pThick * 0.5, 0);
+        addParapetSide(pThick, innerD, totalW * 0.5 - pThick * 0.5, 0);
+      }
+
+      if (sa.enabled) {
+        const solarGroup = new THREE.Group();
+        solarGroup.name = 'RoofSolarArray';
+        const tiltRad = THREE.MathUtils.degToRad(THREE.MathUtils.clamp(sa.tiltDeg, 0, 45));
+        const cols = Math.max(1, sa.cols);
+        const rows = Math.max(1, sa.rows);
+        const pw = Math.max(0.5, sa.panelWidth);
+        const pl = Math.max(0.5, sa.panelLength);
+        const gapX = 0.14;
+        const gapZ = 0.35;
+        const totalArrayW = cols * pw + (cols - 1) * gapX;
+        const totalArrayD = rows * pl + (rows - 1) * gapZ;
+        const scaleFit = Math.min(1, Math.max(1, r.width - 1.2) / totalArrayW, Math.max(1, r.depth - 1.2) / totalArrayD);
+        const strutClearance = Math.max(0.14, sa.clearanceY);
+
+        for (let row = 0; row < rows; row++) {
+          const zCenter = (-totalArrayD * 0.5 + pl * 0.5 + row * (pl + gapZ)) * scaleFit;
+          const tiltLift = Math.sin(tiltRad) * pl * 0.5 * scaleFit;
+          const panelY = solarMountBaseY + strutClearance + tiltLift;
+
+          for (let col = 0; col < cols; col++) {
+            const xCenter = (-totalArrayW * 0.5 + pw * 0.5 + col * (pw + gapX)) * scaleFit;
+            const unit = new THREE.Group();
+            unit.position.set(xCenter, panelY, zCenter);
+            unit.rotation.x = -tiltRad;
+
+            const frameBox = new THREE.Mesh(
+              new THREE.BoxGeometry(pw * scaleFit, 0.04, pl * scaleFit),
+              solarFrameMat
+            );
+            frameBox.castShadow = true;
+
+            const cellFace = new THREE.Mesh(
+              new THREE.BoxGeometry(pw * scaleFit * 0.94, 0.012, pl * scaleFit * 0.94),
+              solarCellMat
+            );
+            cellFace.position.y = 0.024;
+            unit.add(frameBox, cellFace);
+            solarGroup.add(unit);
+
+            const strutH = Math.max(0.08, panelY - solarMountBaseY);
+            const strutGeo = new THREE.CylinderGeometry(0.022, 0.022, strutH, 8);
+            for (const sx of [-0.32, 0.32]) {
+              const strut = new THREE.Mesh(strutGeo, frameMat);
+              strut.position.set(xCenter + sx * pw * scaleFit, solarMountBaseY + strutH * 0.5, zCenter);
+              solarGroup.add(strut);
+            }
+          }
+        }
+        roofGroup.add(solarGroup);
+      }
+
+      group.add(roofGroup);
+
+      const windowGroup = new THREE.Group();
+      windowGroup.name = 'GlazedMullionWindow';
+      windowGroup.position.copy(w.position);
+      windowGroup.rotation.y = w.rotationY;
+
+      const halfW = w.width * 0.5;
+      const halfH = w.height * 0.5;
+      const barW = w.barWidth;
+      const fDepth = w.frameDepth;
+      const retEnabled = Boolean(cr.enabled);
+      const retLen = retEnabled ? Math.max(0.4, cr.returnLength) : 0;
+      const retCols = retEnabled ? Math.max(1, cr.returnCols) : 1;
+
+      const frontStartX = retEnabled ? -halfW + barW : -halfW;
+      const frontSpanX = w.width - (retEnabled ? barW : 0);
+      const frontCenterX = frontStartX + frontSpanX * 0.5;
+
+      const topBar = new THREE.Mesh(new THREE.BoxGeometry(frontSpanX, barW, fDepth), frameMat);
+      topBar.position.set(frontCenterX, halfH - barW * 0.5, 0);
+
+      const sillBar = new THREE.Mesh(
+        new THREE.BoxGeometry(frontSpanX + (retEnabled ? 0.03 : 0.06), barW * 1.1, fDepth + 0.03),
+        copingMat
+      );
+      sillBar.position.set(frontCenterX + (retEnabled ? 0.015 : 0), -halfH + barW * 0.5, 0.015);
+      sillBar.rotation.x = 0.08;
+      windowGroup.add(topBar, sillBar);
+
+      const innerH = Math.max(0.1, w.height - barW * 2);
+      const mullionDepth = fDepth * 0.85;
+
+      if (retEnabled) {
+        const cornerPost = new THREE.Mesh(new THREE.BoxGeometry(barW, w.height, barW), frameMat);
+        cornerPost.position.set(-halfW + barW * 0.5, 0, -barW * 0.5);
+        windowGroup.add(cornerPost);
+
+        const rightBar = new THREE.Mesh(new THREE.BoxGeometry(barW, innerH, fDepth), frameMat);
+        rightBar.position.set(halfW - barW * 0.5, 0, 0);
+        windowGroup.add(rightBar);
+
+        const frontGlassW = Math.max(0.1, w.width - barW * 2);
+        const frontGlassCenterX = -halfW + barW + frontGlassW * 0.5;
+
+        for (let c = 1; c < w.cols; c++) {
+          const mx = -halfW + barW + (frontGlassW * c) / w.cols;
+          const mullion = new THREE.Mesh(new THREE.BoxGeometry(barW * 0.78, innerH, mullionDepth), frameMat);
+          mullion.position.set(mx, 0, 0);
+          windowGroup.add(mullion);
+        }
+
+        for (let rIdx = 1; rIdx < w.rows; rIdx++) {
+          const my = -innerH * 0.5 + (innerH * rIdx) / w.rows;
+          const transom = new THREE.Mesh(new THREE.BoxGeometry(frontGlassW, barW * 0.78, mullionDepth), frameMat);
+          transom.position.set(frontGlassCenterX, my, 0);
+          windowGroup.add(transom);
+        }
+
+        const frontGlass = new THREE.Mesh(new THREE.BoxGeometry(frontGlassW, innerH, w.glassThickness), glassMat);
+        frontGlass.position.set(frontGlassCenterX, 0, -0.015);
+        windowGroup.add(frontGlass);
+
+        const retSpanZ = Math.max(0.2, retLen - barW);
+        const retCenterZ = -barW - retSpanZ * 0.5;
+        const retPlaneX = -halfW + barW * 0.5;
+
+        const retTopBar = new THREE.Mesh(new THREE.BoxGeometry(fDepth, barW, retSpanZ), frameMat);
+        retTopBar.position.set(retPlaneX, halfH - barW * 0.5, retCenterZ);
+
+        const retSillBar = new THREE.Mesh(new THREE.BoxGeometry(fDepth + 0.03, barW * 1.1, retSpanZ + 0.03), copingMat);
+        retSillBar.position.set(retPlaneX - 0.015, -halfH + barW * 0.5, retCenterZ - 0.015);
+        retSillBar.rotation.z = -0.08;
+
+        const retEndJamb = new THREE.Mesh(new THREE.BoxGeometry(fDepth, innerH, barW), frameMat);
+        retEndJamb.position.set(retPlaneX, 0, -retLen + barW * 0.5);
+        windowGroup.add(retTopBar, retSillBar, retEndJamb);
+
+        const retGlassD = Math.max(0.1, retLen - barW * 2);
+        const retGlassCenterZ = -barW - retGlassD * 0.5;
+
+        for (let c = 1; c < retCols; c++) {
+          const mz = -barW - (retGlassD * c) / retCols;
+          const retMullion = new THREE.Mesh(new THREE.BoxGeometry(mullionDepth, innerH, barW * 0.78), frameMat);
+          retMullion.position.set(retPlaneX, 0, mz);
+          windowGroup.add(retMullion);
+        }
+
+        const retGlass = new THREE.Mesh(new THREE.BoxGeometry(w.glassThickness, innerH, retGlassD), glassMat);
+        retGlass.position.set(retPlaneX + 0.015, 0, retGlassCenterZ);
+        windowGroup.add(retGlass);
+      } else {
+        const leftBar = new THREE.Mesh(new THREE.BoxGeometry(barW, innerH, fDepth), frameMat);
+        leftBar.position.set(-halfW + barW * 0.5, 0, 0);
+        const rightBar = new THREE.Mesh(new THREE.BoxGeometry(barW, innerH, fDepth), frameMat);
+        rightBar.position.set(halfW - barW * 0.5, 0, 0);
+        windowGroup.add(leftBar, rightBar);
+
+        const innerW = Math.max(0.1, w.width - barW * 2);
+        for (let c = 1; c < w.cols; c++) {
+          const x = -innerW * 0.5 + (innerW * c) / w.cols;
+          const mullion = new THREE.Mesh(new THREE.BoxGeometry(barW * 0.78, innerH, mullionDepth), frameMat);
+          mullion.position.set(x, 0, 0);
+          windowGroup.add(mullion);
+        }
+
+        const glassPane = new THREE.Mesh(new THREE.BoxGeometry(innerW, innerH, w.glassThickness), glassMat);
+        glassPane.position.set(0, 0, -0.015);
+        windowGroup.add(glassPane);
+      }
+
+      group.add(windowGroup);
+
+      const balconyGroup = new THREE.Group();
+      balconyGroup.name = 'CantileveredBalconyAssembly';
+
+      if (b.enabled) {
+        const maxRailTopWorldY = r.wallHeight - 0.14;
+        const desiredSlabTopWorldY = w.position.y + b.y;
+        const clampedSlabTopLocalY =
+          Math.min(desiredSlabTopWorldY, maxRailTopWorldY - Math.max(0.6, b.railHeight)) - w.position.y;
+
+        const balW = Math.max(0.8, b.width);
+        const balD = Math.max(0.5, b.depth);
+        const balThick = Math.max(0.1, b.thickness);
+        const railH = Math.max(0.6, b.railHeight);
+        const balCenterZ = balD * 0.5 + fDepth * 0.5;
+        const balCenterY = clampedSlabTopLocalY - balThick * 0.5;
+
+        const slabMesh = new THREE.Mesh(new THREE.BoxGeometry(balW, balThick, balD), slabMat);
+        slabMesh.position.set(0, balCenterY, balCenterZ);
+        slabMesh.castShadow = true;
+        slabMesh.receiveShadow = true;
+
+        const frontFascia = new THREE.Mesh(new THREE.BoxGeometry(balW + 0.03, balThick + 0.01, 0.025), copingMat);
+        frontFascia.position.set(0, balCenterY, balCenterZ + balD * 0.5 + 0.0125);
+        balconyGroup.add(slabMesh, frontFascia);
+
+        const deckTopY = clampedSlabTopLocalY;
+        const shoeH = 0.05;
+        const railBarH = 0.04;
+        const frontEdgeZ = balCenterZ + balD * 0.5 - 0.025;
+
+        const shoe = new THREE.Mesh(new THREE.BoxGeometry(balW, shoeH, 0.05), frameMat);
+        shoe.position.set(0, deckTopY + shoeH * 0.5, frontEdgeZ);
+
+        const topRail = new THREE.Mesh(new THREE.BoxGeometry(balW + 0.02, railBarH, 0.055), copingMat);
+        topRail.position.set(0, deckTopY + railH - railBarH * 0.5, frontEdgeZ);
+
+        const glassH = Math.max(0.1, railH - shoeH - railBarH - 0.01);
+        const balGlass = new THREE.Mesh(new THREE.BoxGeometry(balW - 0.1, glassH, b.glassThickness), balGlassMat);
+        balGlass.position.set(0, deckTopY + shoeH + glassH * 0.5 + 0.005, frontEdgeZ + 0.006);
+
+        balconyGroup.add(shoe, topRail, balGlass);
+
+        const postCount = Math.max(2, Math.round(balW / Math.max(0.6, b.postSpacing)) + 1);
+        for (let i = 0; i < postCount; i++) {
+          const px = -balW * 0.5 + 0.03 + (i / (postCount - 1)) * Math.max(0.05, balW - 0.06);
+          const post = new THREE.Mesh(new THREE.BoxGeometry(0.045, railH, 0.045), frameMat);
+          post.position.set(px, deckTopY + railH * 0.5, frontEdgeZ);
+          balconyGroup.add(post);
+        }
+
+        balconyGroup.position.copy(w.position);
+        balconyGroup.rotation.y = w.rotationY;
+      }
+
+      group.add(balconyGroup);
+
+      return { group, roofGroup, windowGroup, balconyGroup, soffitLensMat };
+    }
+
+    // =========================================================================
+    // 2. createArchitecturalPresets (Villa, District, Logistics Hub, Retail)
+    // =========================================================================
+    function createArchitecturalPresets(sharedOpts = {}) {
+      const wallMat = new THREE.MeshStandardMaterial({ color: 0xe6e2d8, roughness: 0.78, metalness: 0.04 });
+      const industrialCladdingMat = new THREE.MeshStandardMaterial({ color: 0x38414e, roughness: 0.48, metalness: 0.58 });
+      const retailFacadeMat = new THREE.MeshStandardMaterial({ color: 0xd9d2c5, roughness: 0.62, metalness: 0.12 });
+      const darkStoneMat = new THREE.MeshStandardMaterial({ color: 0x2a2f37, roughness: 0.55, metalness: 0.25 });
+      const slabEdgeMat = new THREE.MeshStandardMaterial({ color: 0xc9c4b8, roughness: 0.84, metalness: 0.04 });
+      const dockApronMat = new THREE.MeshStandardMaterial({ color: 0x4b525c, roughness: 0.88, metalness: 0.05 });
+
+      const presets = {
+        luxuryVilla: {
+          name: 'LuxuryVillaEnvelope',
+          width: 16,
+          depth: 13,
+          wallHeight: 3.9,
+          roof: {
+            type: 'flat',
+            width: 16,
+            depth: 13,
+            wallHeight: 3.9,
+            slabThickness: 0.34,
+            overhang: 1.85,
+            parapetHeight: 0.58,
+            pitchDeg: 24,
+          },
+          window: {
+            width: 8.4,
+            height: 2.7,
+            cols: 6,
+            rows: 2,
+            frameDepth: 0.13,
+            barWidth: 0.055,
+            glassThickness: 0.022,
+            usePhysicalGlass: true,
+            position: new THREE.Vector3(0, 2.0, 6.52),
+            rotationY: 0,
+            cornerReturn: { enabled: true, returnLength: 3.0, returnCols: 2 },
+          },
+          balcony: {
+            enabled: true,
+            width: 9.6,
+            depth: 1.7,
+            thickness: 0.24,
+            y: -1.3,
+            railHeight: 1.05,
+            glassThickness: 0.018,
+            postSpacing: 1.6,
+            usePhysicalGlass: true,
+          },
+          soffitLights: {
+            enabled: true,
+            spacingX: 2.2,
+            spacingZ: 2.2,
+            radius: 0.085,
+            emissiveColor: 0xffd296,
+            emissiveIntensity: 1.8,
+          },
+          solarArray: {
+            enabled: true,
+            panelWidth: 1.65,
+            panelLength: 1.05,
+            tiltDeg: 18,
+            cols: 5,
+            rows: 3,
+            clearanceY: 0.24,
+          },
+        },
+        highRiseDistrict: {
+          name: 'HighRiseDistrictEnvelope',
+          towerCount: 3,
+          towerSpacingX: 28,
+          floorsPerTower: 5,
+          floorHeight: 4.0,
+          width: 14,
+          depth: 12,
+          roof: {
+            type: 'flat',
+            width: 14,
+            depth: 12,
+            wallHeight: 4.0,
+            slabThickness: 0.36,
+            overhang: 0.75,
+            parapetHeight: 0.75,
+            pitchDeg: 20,
+          },
+          soffitLights: {
+            enabled: true,
+            spacingX: 2.4,
+            spacingZ: 2.4,
+            radius: 0.08,
+            emissiveColor: 0xffe0b5,
+            emissiveIntensity: 1.5,
+          },
+          solarArray: {
+            enabled: true,
+            panelWidth: 1.65,
+            panelLength: 1.05,
+            tiltDeg: 15,
+            cols: 4,
+            rows: 2,
+            clearanceY: 0.24,
+          },
+        },
+        industrialLogisticsHub: {
+          name: 'IndustrialLogisticsHubEnvelope',
+          width: 24,
+          depth: 16,
+          wallHeight: 6.2,
+          bayCount: 4,
+          roof: {
+            type: 'pitched',
+            width: 24,
+            depth: 16,
+            wallHeight: 6.2,
+            slabThickness: 0.34,
+            overhang: 1.25,
+            parapetHeight: 0.4,
+            pitchDeg: 14,
+          },
+          window: {
+            width: 5.2,
+            height: 1.8,
+            cols: 4,
+            rows: 1,
+            frameDepth: 0.12,
+            barWidth: 0.05,
+            glassThickness: 0.02,
+            usePhysicalGlass: false,
+            position: new THREE.Vector3(-7.5, 4.3, 8.04),
+            rotationY: 0,
+            cornerReturn: { enabled: false },
+          },
+          solarArray: {
+            enabled: true,
+            panelWidth: 1.7,
+            panelLength: 1.1,
+            tiltDeg: 14,
+            cols: 5,
+            rows: 3,
+            clearanceY: 0.25,
+          },
+        },
+        commercialRetailBlock: {
+          name: 'CommercialRetailBlockEnvelope',
+          width: 20,
+          depth: 12,
+          wallHeight: 4.0,
+          levels: 2,
+          roof: {
+            type: 'flat',
+            width: 20,
+            depth: 12,
+            wallHeight: 8.0,
+            slabThickness: 0.36,
+            overhang: 1.45,
+            parapetHeight: 0.65,
+            pitchDeg: 18,
+          },
+          window: {
+            width: 13.0,
+            height: 2.5,
+            cols: 6,
+            rows: 1,
+            frameDepth: 0.13,
+            barWidth: 0.05,
+            glassThickness: 0.02,
+            usePhysicalGlass: true,
+            position: new THREE.Vector3(0, 1.7, 6.04),
+            rotationY: 0,
+            cornerReturn: { enabled: false },
+          },
+          balcony: {
+            enabled: true,
+            width: 14.4,
+            depth: 1.45,
+            thickness: 0.24,
+            y: 2.1,
+            railHeight: 1.05,
+            glassThickness: 0.018,
+            postSpacing: 1.8,
+            usePhysicalGlass: true,
+          },
+          soffitLights: {
+            enabled: true,
+            spacingX: 2.1,
+            spacingZ: 2.1,
+            radius: 0.085,
+            emissiveColor: 0xffd7a3,
+            emissiveIntensity: 1.75,
+          },
+          solarArray: {
+            enabled: true,
+            panelWidth: 1.65,
+            panelLength: 1.05,
+            tiltDeg: 16,
+            cols: 5,
+            rows: 2,
+            clearanceY: 0.24,
+          },
+        },
+      };
+
+      function buildLuxuryVilla(overrides = {}) {
+        const base = presets.luxuryVilla;
+        const s = sharedOpts.luxuryVilla || {};
+        const cfg = {
+          ...base,
+          ...s,
+          ...overrides,
+          roof: { ...base.roof, ...(s.roof || {}), ...(overrides.roof || {}) },
+          window: { ...base.window, ...(s.window || {}), ...(overrides.window || {}) },
+          balcony: { ...base.balcony, ...(s.balcony || {}), ...(overrides.balcony || {}) },
+          soffitLights: { ...base.soffitLights, ...(s.soffitLights || {}), ...(overrides.soffitLights || {}) },
+          solarArray: { ...base.solarArray, ...(s.solarArray || {}), ...(overrides.solarArray || {}) },
+        };
+
+        const group = new THREE.Group();
+        group.name = cfg.name;
+        const { width: w, depth: d, wallHeight: h } = cfg;
+        const wallT = 0.32;
+
+        const plinth = new THREE.Mesh(new THREE.BoxGeometry(w + 0.8, 0.25, d + 0.8), darkStoneMat);
+        plinth.position.set(0, -0.125, 0);
+        plinth.receiveShadow = true;
+
+        const backWall = new THREE.Mesh(new THREE.BoxGeometry(w, h, wallT), wallMat);
+        backWall.position.set(0, h * 0.5, -d * 0.5 + wallT * 0.5);
+        backWall.castShadow = true;
+        backWall.receiveShadow = true;
+
+        const rightWall = new THREE.Mesh(new THREE.BoxGeometry(wallT, h, d - wallT), wallMat);
+        rightWall.position.set(w * 0.5 - wallT * 0.5, h * 0.5, wallT * 0.5);
+        rightWall.castShadow = true;
+        rightWall.receiveShadow = true;
+
+        const retLen = cfg.window.cornerReturn?.enabled ? cfg.window.cornerReturn.returnLength : 0;
+        const leftRearLen = Math.max(1.2, d - wallT - retLen);
+        const leftRearWall = new THREE.Mesh(new THREE.BoxGeometry(wallT, h, leftRearLen), wallMat);
+        leftRearWall.position.set(-w * 0.5 + wallT * 0.5, h * 0.5, -d * 0.5 + wallT + leftRearLen * 0.5);
+        leftRearWall.castShadow = true;
+        leftRearWall.receiveShadow = true;
+
+        group.add(plinth, backWall, rightWall, leftRearWall);
+
+        const winHalfW = cfg.window.width * 0.5;
+        const pierW = Math.max(0.4, (w - cfg.window.width) * 0.5);
+        for (const dirX of [-1, 1]) {
+          const pier = new THREE.Mesh(new THREE.BoxGeometry(pierW, h, wallT), wallMat);
+          pier.position.set(dirX * (winHalfW + pierW * 0.5), h * 0.5, d * 0.5 - wallT * 0.5);
+          pier.castShadow = true;
+          pier.receiveShadow = true;
+          group.add(pier);
+        }
+
+        const env = buildArchitecturalEnvelope({
+          roof: {
+            ...cfg.roof,
+            width: w,
+            depth: d,
+            wallHeight: h,
+            overhang: cfg.roof.type === 'flat' ? cfg.roof.overhang : Math.min(cfg.roof.overhang, 0.9),
+          },
+          window: { ...cfg.window, position: new THREE.Vector3(0, h * 0.5, d * 0.5 + 0.02) },
+          balcony: cfg.balcony,
+          soffitLights: { ...cfg.soffitLights, enabled: cfg.roof.type === 'flat' && cfg.soffitLights.enabled },
+          solarArray: cfg.solarArray,
+        });
+        group.add(env.group);
+        return group;
+      }
+
+      function buildHighRiseDistrict(overrides = {}) {
+        const base = presets.highRiseDistrict;
+        const s = sharedOpts.highRiseDistrict || {};
+        const cfg = {
+          ...base,
+          ...s,
+          ...overrides,
+          roof: { ...base.roof, ...(s.roof || {}), ...(overrides.roof || {}) },
+          soffitLights: { ...base.soffitLights, ...(s.soffitLights || {}), ...(overrides.soffitLights || {}) },
+          solarArray: { ...base.solarArray, ...(s.solarArray || {}), ...(overrides.solarArray || {}) },
+        };
+
+        const districtGroup = new THREE.Group();
+        districtGroup.name = cfg.name;
+        const towerCount = Math.max(1, cfg.towerCount);
+        const floors = Math.max(1, cfg.floorsPerTower);
+        const fh = cfg.floorHeight;
+        const { width: w, depth: d } = cfg;
+        const slabH = cfg.roof.slabThickness || 0.36;
+        const centerOffset = ((towerCount - 1) * cfg.towerSpacingX) * 0.5;
+
+        for (let t = 0; t < towerCount; t++) {
+          const tower = new THREE.Group();
+          tower.name = `DistrictTower_${t + 1}`;
+          tower.position.set(t * cfg.towerSpacingX - centerOffset, 0, 0);
+
+          const totalH = floors * fh;
+          const core = new THREE.Mesh(new THREE.BoxGeometry(w * 0.34, totalH, d * 0.34), darkStoneMat);
+          core.position.set(0, totalH * 0.5, 0);
+          core.castShadow = true;
+          core.receiveShadow = true;
+          tower.add(core);
+
+          for (let f = 0; f < floors; f++) {
+            const fy = f * fh;
+            const plate = new THREE.Mesh(new THREE.BoxGeometry(w, slabH, d), slabEdgeMat);
+            plate.position.set(0, fy + slabH * 0.5, 0);
+            plate.castShadow = true;
+            plate.receiveShadow = true;
+            tower.add(plate);
+
+            const glazingH = Math.max(1.2, fh - slabH - 0.3);
+            const glazingY = fy + slabH + glazingH * 0.5;
+
+            for (const dirZ of [-1, 1]) {
+              const { windowGroup: zWin } = buildArchitecturalEnvelope({
+                roof: { ...cfg.roof, width: w, depth: d, wallHeight: fh },
+                window: {
+                  width: w - 1.2,
+                  height: glazingH,
+                  cols: 5,
+                  rows: 1,
+                  frameDepth: 0.12,
+                  barWidth: 0.05,
+                  glassThickness: 0.02,
+                  usePhysicalGlass: f === 0 && t === 0,
+                  position: new THREE.Vector3(0, glazingY, dirZ * (d * 0.5 - 0.04)),
+                  rotationY: dirZ > 0 ? 0 : Math.PI,
+                  cornerReturn: { enabled: false },
+                },
+                balcony: { enabled: false },
+                soffitLights: { enabled: false },
+                solarArray: { enabled: false },
+              });
+              zWin.parent?.remove(zWin);
+              tower.add(zWin);
+            }
+          }
+
+          const crown = buildArchitecturalEnvelope({
+            roof: { ...cfg.roof, width: w, depth: d, wallHeight: totalH },
+            window: {
+              width: w - 1.6,
+              height: Math.max(1.4, fh - 0.6),
+              cols: 5,
+              rows: 1,
+              usePhysicalGlass: t === 0,
+              position: new THREE.Vector3(0, totalH - fh * 0.5, d * 0.5 - 0.04),
+              cornerReturn: { enabled: false },
+            },
+            balcony: { enabled: false },
+            soffitLights: cfg.soffitLights,
+            solarArray: { ...cfg.solarArray, enabled: t % 2 === 0 && cfg.solarArray.enabled },
+          });
+          tower.add(crown.group);
+          districtGroup.add(tower);
+        }
+
+        return districtGroup;
+      }
+
+      function buildIndustrialLogisticsHub(overrides = {}) {
+        const base = presets.industrialLogisticsHub;
+        const s = sharedOpts.industrialLogisticsHub || {};
+        const cfg = {
+          ...base,
+          ...s,
+          ...overrides,
+          roof: { ...base.roof, ...(s.roof || {}), ...(overrides.roof || {}) },
+          window: { ...base.window, ...(s.window || {}), ...(overrides.window || {}) },
+          solarArray: { ...base.solarArray, ...(s.solarArray || {}), ...(overrides.solarArray || {}) },
+        };
+
+        const hubGroup = new THREE.Group();
+        hubGroup.name = cfg.name;
+        const { width: w, depth: d, wallHeight: h } = cfg;
+        const wallT = 0.34;
+        const bays = Math.max(2, cfg.bayCount);
+        const apronDepth = 5.0;
+
+        const apron = new THREE.Mesh(new THREE.BoxGeometry(w + 1.8, 0.16, d + apronDepth), dockApronMat);
+        apron.position.set(0, -0.08, apronDepth * 0.5);
+        apron.receiveShadow = true;
+        hubGroup.add(apron);
+
+        const backWall = new THREE.Mesh(new THREE.BoxGeometry(w, h, wallT), industrialCladdingMat);
+        backWall.position.set(0, h * 0.5, -d * 0.5 + wallT * 0.5);
+        backWall.castShadow = true;
+        backWall.receiveShadow = true;
+
+        const leftWall = new THREE.Mesh(new THREE.BoxGeometry(wallT, h, d - wallT), industrialCladdingMat);
+        leftWall.position.set(-w * 0.5 + wallT * 0.5, h * 0.5, wallT * 0.5);
+        leftWall.castShadow = true;
+        leftWall.receiveShadow = true;
+
+        const rightWall = new THREE.Mesh(new THREE.BoxGeometry(wallT, h, d - wallT), industrialCladdingMat);
+        rightWall.position.set(w * 0.5 - wallT * 0.5, h * 0.5, wallT * 0.5);
+        rightWall.castShadow = true;
+        rightWall.receiveShadow = true;
+
+        hubGroup.add(backWall, leftWall, rightWall);
+
+        const doorW = 3.0;
+        const doorH = 4.0;
+        const spanStep = w / bays;
+        for (let bIdx = 0; bIdx < bays; bIdx++) {
+          const bayX = -w * 0.5 + spanStep * (bIdx + 0.5);
+          const bayDoor = new THREE.Mesh(new THREE.BoxGeometry(doorW, doorH, 0.16), darkStoneMat);
+          bayDoor.position.set(bayX, doorH * 0.5, d * 0.5 - 0.08);
+          bayDoor.castShadow = true;
+          bayDoor.receiveShadow = true;
+
+          const lintelH = Math.max(0.6, h - doorH);
+          const lintel = new THREE.Mesh(new THREE.BoxGeometry(spanStep, lintelH, wallT), industrialCladdingMat);
+          lintel.position.set(bayX, doorH + lintelH * 0.5, d * 0.5 - wallT * 0.5);
+          lintel.castShadow = true;
+          hubGroup.add(bayDoor, lintel);
+        }
+
+        for (let pIdx = 0; pIdx <= bays; pIdx++) {
+          const px = -w * 0.5 + spanStep * pIdx;
+          const pier = new THREE.Mesh(new THREE.BoxGeometry(0.42, h, 0.42), slabEdgeMat);
+          pier.position.set(px, h * 0.5, d * 0.5 - 0.15);
+          pier.castShadow = true;
+          hubGroup.add(pier);
+        }
+
+        const env = buildArchitecturalEnvelope({
+          roof: { ...cfg.roof, width: w, depth: d, wallHeight: h },
+          window: { ...cfg.window, cornerReturn: { enabled: false } },
+          balcony: { enabled: false },
+          soffitLights: { enabled: false },
+          solarArray: cfg.solarArray,
+        });
+        hubGroup.add(env.group);
+        return hubGroup;
+      }
+
+      function buildCommercialRetailBlock(overrides = {}) {
+        const base = presets.commercialRetailBlock;
+        const s = sharedOpts.commercialRetailBlock || {};
+        const cfg = {
+          ...base,
+          ...s,
+          ...overrides,
+          roof: { ...base.roof, ...(s.roof || {}), ...(overrides.roof || {}) },
+          window: { ...base.window, ...(s.window || {}), ...(overrides.window || {}) },
+          balcony: { ...base.balcony, ...(s.balcony || {}), ...(overrides.balcony || {}) },
+          soffitLights: { ...base.soffitLights, ...(s.soffitLights || {}), ...(overrides.soffitLights || {}) },
+          solarArray: { ...base.solarArray, ...(s.solarArray || {}), ...(overrides.solarArray || {}) },
+        };
+
+        const retailGroup = new THREE.Group();
+        retailGroup.name = cfg.name;
+        const { width: w, depth: d, wallHeight: levelH, levels = 2 } = cfg;
+        const totalH = levelH * Math.max(2, levels);
+        const wallT = 0.34;
+        const slabH = cfg.roof.slabThickness || 0.36;
+
+        const plinth = new THREE.Mesh(new THREE.BoxGeometry(w + 1.2, 0.2, d + 2.2), darkStoneMat);
+        plinth.position.set(0, -0.1, 0.5);
+        plinth.receiveShadow = true;
+
+        const backWall = new THREE.Mesh(new THREE.BoxGeometry(w, totalH, wallT), retailFacadeMat);
+        backWall.position.set(0, totalH * 0.5, -d * 0.5 + wallT * 0.5);
+        backWall.castShadow = true;
+        backWall.receiveShadow = true;
+
+        const leftWall = new THREE.Mesh(new THREE.BoxGeometry(wallT, totalH, d - wallT), retailFacadeMat);
+        leftWall.position.set(-w * 0.5 + wallT * 0.5, totalH * 0.5, wallT * 0.5);
+        leftWall.castShadow = true;
+        leftWall.receiveShadow = true;
+
+        const rightWall = leftWall.clone();
+        rightWall.position.x = w * 0.5 - wallT * 0.5;
+
+        const midSlab = new THREE.Mesh(new THREE.BoxGeometry(w, slabH, d), slabEdgeMat);
+        midSlab.position.set(0, levelH, 0);
+        midSlab.castShadow = true;
+        midSlab.receiveShadow = true;
+
+        const upperWall = new THREE.Mesh(new THREE.BoxGeometry(w - wallT * 2, levelH - slabH, wallT), retailFacadeMat);
+        upperWall.position.set(0, levelH + slabH * 0.5 + (levelH - slabH) * 0.5, d * 0.5 - wallT * 0.5);
+        upperWall.castShadow = true;
+        upperWall.receiveShadow = true;
+
+        retailGroup.add(plinth, backWall, leftWall, rightWall, midSlab, upperWall);
+
+        const winHalfW = cfg.window.width * 0.5;
+        const pierW = Math.max(0.5, (w - cfg.window.width) * 0.5);
+        for (const dirX of [-1, 1]) {
+          const pier = new THREE.Mesh(new THREE.BoxGeometry(pierW, levelH, wallT), retailFacadeMat);
+          pier.position.set(dirX * (winHalfW + pierW * 0.5), levelH * 0.5, d * 0.5 - wallT * 0.5);
+          pier.castShadow = true;
+          pier.receiveShadow = true;
+          retailGroup.add(pier);
+        }
+
+        const env = buildArchitecturalEnvelope({
+          roof: { ...cfg.roof, width: w, depth: d, wallHeight: totalH },
+          window: { ...cfg.window, cornerReturn: { enabled: false } },
+          balcony: cfg.balcony,
+          soffitLights: { ...cfg.soffitLights, enabled: cfg.roof.type === 'flat' && cfg.soffitLights.enabled },
+          solarArray: cfg.solarArray,
+        });
+        retailGroup.add(env.group);
+        return retailGroup;
+      }
+
+      function buildMixedDistrict(layout = {}) {
+        const campus = new THREE.Group();
+        campus.name = 'MixedArchitecturalCampus';
+
+        // Non-overlapping coordinates across campus quadrants:
+        // Villa: (-28, 0, 22) | Retail: (6, 0, 22) | Logistics Hub: (-28, 0, -24) | High-Rise District: (22, 0, -24)
+        const villa = buildLuxuryVilla(layout.luxuryVilla);
+        villa.position.set(-28, 0, 22);
+
+        const retail = buildCommercialRetailBlock(layout.commercialRetailBlock);
+        retail.position.set(6, 0, 22);
+
+        const hub = buildIndustrialLogisticsHub(layout.industrialLogisticsHub);
+        hub.position.set(-28, 0, -24);
+
+        const district = buildHighRiseDistrict(layout.highRiseDistrict);
+        district.position.set(22, 0, -24);
+
+        campus.add(villa, retail, hub, district);
+
+        return {
+          group: campus,
+          parts: { villa, retail, hub, district },
+        };
+      }
+
+      return {
+        buildLuxuryVilla,
+        buildHighRiseDistrict,
+        buildIndustrialLogisticsHub,
+        buildCommercialRetailBlock,
+        buildMixedDistrict,
+        presets,
+      };
+    }
+
+    // =========================================================================
+    // 3. frameObjectInView
+    // =========================================================================
+    function frameObjectInView({
+      targetObject,
+      camera,
+      controls = null,
+      viewDir = new THREE.Vector3(0.65, 0.42, 0.64),
+      padding = 1.24,
+      duration = 0.85,
+      onComplete = null,
+    }) {
+      if (!targetObject || !camera) return null;
+
+      targetObject.updateWorldMatrix(true, true);
+      const box = new THREE.Box3().setFromObject(targetObject);
+      const center = new THREE.Vector3();
+      const size = new THREE.Vector3();
+
+      if (box.isEmpty()) {
+        targetObject.getWorldPosition(center);
+        size.set(4, 4, 4);
+      } else {
+        box.getCenter(center);
+        box.getSize(size);
+      }
+
+      const sphere = new THREE.Sphere();
+      box.getBoundingSphere(sphere);
+      const radius = Math.max(0.5, sphere.radius || size.length() * 0.5);
+
+      const vFov = THREE.MathUtils.degToRad(camera.fov || 44);
+      const tanV = Math.tan(vFov * 0.5);
+      const tanH = tanV * Math.max(0.3, camera.aspect || 16 / 9);
+
+      const dir = viewDir.clone().normalize();
+      const forward = dir.clone().negate().normalize();
+      const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0));
+      if (right.lengthSq() < 1e-6) right.set(1, 0, 0);
+      right.normalize();
+      const up = new THREE.Vector3().crossVectors(right, forward).normalize();
+
+      const projW =
+        Math.abs(right.x) * size.x * 0.5 +
+        Math.abs(right.y) * size.y * 0.5 +
+        Math.abs(right.z) * size.z * 0.5;
+      const projH =
+        Math.abs(up.x) * size.x * 0.5 +
+        Math.abs(up.y) * size.y * 0.5 +
+        Math.abs(up.z) * size.z * 0.5;
+      const projD =
+        Math.abs(forward.x) * size.x * 0.5 +
+        Math.abs(forward.y) * size.y * 0.5 +
+        Math.abs(forward.z) * size.z * 0.5;
+
+      const dist =
+        Math.max(projH / Math.max(0.05, tanV), projW / Math.max(0.05, tanH), radius * 0.9) * padding +
+        projD;
+
+      const goalPos = center.clone().addScaledVector(dir, dist);
+      const startPos = camera.position.clone();
+      const startTarget = controls ? controls.target.clone() : center.clone();
+
+      let cancelled = false;
+      let rafId = null;
+
+      const applyState = (t) => {
+        const eased = 1 - Math.pow(1 - t, 3);
+        camera.position.lerpVectors(startPos, goalPos, eased);
+        if (controls) {
+          controls.target.lerpVectors(startTarget, center, eased);
+          controls.update();
+        } else {
+          camera.lookAt(center);
+        }
+      };
+
+      if (!duration || duration <= 0 || typeof requestAnimationFrame !== 'function') {
+        applyState(1);
+        if (typeof onComplete === 'function') onComplete();
+        return { cancel: () => { cancelled = true; } };
+      }
+
+      const startTime = performance.now();
+      const totalMs = duration * 1000;
+
+      const tick = (now) => {
+        if (cancelled) return;
+        const t = Math.min(1, Math.max(0, (now - startTime) / totalMs));
+        applyState(t);
+        if (t < 1) {
+          rafId = requestAnimationFrame(tick);
+        } else if (typeof onComplete === 'function') {
+          onComplete();
+        }
+      };
+
+      rafId = requestAnimationFrame(tick);
+
+      return {
+        cancel: () => {
+          cancelled = true;
+          if (rafId !== null) {
+            cancelAnimationFrame(rafId);
+            rafId = null;
+          }
+        },
+      };
+    }
+
+    // =========================================================================
+    // 4. createCameraTourController
+    // =========================================================================
+    function findSubGroup(rootObject, candidateNames = []) {
+      if (!rootObject) return null;
+      const targets = new Set(candidateNames);
+      let matched = null;
+      rootObject.traverse((node) => {
+        if (!matched && targets.has(node.name)) {
+          matched = node;
+        }
+      });
+      return matched || rootObject;
+    }
+
+    function collectSoffitMaterials(roots = []) {
+      const materials = new Set();
+      roots.forEach((root) => {
+        if (!root) return;
+        root.traverse((node) => {
+          if (!node.isMesh || !node.material) return;
+          const isSoffit =
+            node.name.toLowerCase().includes('soffit') ||
+            (node.parent && node.parent.name === 'RecessedSoffitDownlights');
+          const mats = Array.isArray(node.material) ? node.material : [node.material];
+          mats.forEach((mat) => {
+            if (mat && mat.isMeshStandardMaterial && (isSoffit || mat.emissiveIntensity > 0)) {
+              materials.add(mat);
+            }
+          });
+        });
+      });
+      return Array.from(materials);
+    }
+
+    function sunAnglesToPosition(elevationDeg, azimuthDeg, distance = 85) {
+      const phi = THREE.MathUtils.degToRad(90 - THREE.MathUtils.clamp(elevationDeg, 2, 85));
+      const theta = THREE.MathUtils.degToRad(azimuthDeg);
+      return new THREE.Vector3().setFromSphericalCoords(distance, phi, theta);
+    }
+
+    function createCameraTourController({
+      camera,
+      controls = null,
+      scene = null,
+      sunLight = null,
+      hemiLight = null,
+      villaObject = null,
+      districtObject = null,
+      logisticsHubObject = null,
+      retailBlockObject = null,
+      dwellMs = 3600,
+      transitionSec = 0.85,
+      pauseOnUserInput = true,
+      onStopChange = null,
+      onStateTick = null,
+    }) {
+      const solarGroup = villaObject
+        ? findSubGroup(villaObject, ['RoofSolarArray', 'RoofAssembly'])
+        : null;
+      const balconyGroup = villaObject
+        ? findSubGroup(villaObject, ['CantileveredBalconyAssembly', 'GlazedMullionWindow'])
+        : null;
+
+      const soffitMaterials = collectSoffitMaterials([
+        villaObject,
+        districtObject,
+        logisticsHubObject,
+        retailBlockObject,
+      ]);
+
+      const rawStops = [
+        {
+          id: 'villa',
+          shortLabel: 'Villa',
+          label: 'Luxury Villa Overview',
+          object: villaObject,
+          viewDir: new THREE.Vector3(0.68, 0.42, 0.6).normalize(),
+          padding: 1.24,
+          mood: {
+            sunElevationDeg: 38.0,
+            sunAzimuthDeg: 42,
+            sunColor: 0xfff3de,
+            sunIntensity: 2.8,
+            skyColor: 0xbfd9f2,
+            fogColor: 0xcbe0f2,
+            soffitIntensity: 1.2,
+          },
+        },
+        {
+          id: 'district',
+          shortLabel: 'District',
+          label: 'High-Rise District Overview',
+          object: districtObject,
+          viewDir: new THREE.Vector3(0.75, 0.36, 0.55).normalize(),
+          padding: 1.22,
+          mood: {
+            sunElevationDeg: 54.0,
+            sunAzimuthDeg: 18,
+            sunColor: 0xffffff,
+            sunIntensity: 3.1,
+            skyColor: 0xa7ccf0,
+            fogColor: 0xb9d6f0,
+            soffitIntensity: 0.9,
+          },
+        },
+        {
+          id: 'logistics_hub',
+          shortLabel: 'Logistics',
+          label: 'Industrial Logistics Hub',
+          object: logisticsHubObject,
+          viewDir: new THREE.Vector3(0.64, 0.38, 0.67).normalize(),
+          padding: 1.24,
+          mood: {
+            sunElevationDeg: 46.0,
+            sunAzimuthDeg: 62,
+            sunColor: 0xfff6e5,
+            sunIntensity: 3.0,
+            skyColor: 0xb6d2ec,
+            fogColor: 0xc5dcef,
+            soffitIntensity: 0.7,
+          },
+        },
+        {
+          id: 'retail_block',
+          shortLabel: 'Retail',
+          label: 'Commercial Retail Block',
+          object: retailBlockObject,
+          viewDir: new THREE.Vector3(0.56, 0.34, 0.75).normalize(),
+          padding: 1.24,
+          mood: {
+            sunElevationDeg: 22.0,
+            sunAzimuthDeg: 88,
+            sunColor: 0xffd8a8,
+            sunIntensity: 2.4,
+            skyColor: 0xcfb99c,
+            fogColor: 0xd9c6ad,
+            soffitIntensity: 1.95,
+          },
+        },
+        {
+          id: 'solar_closeup',
+          shortLabel: 'Solar',
+          label: 'Roof Solar Array Close-Up',
+          object: solarGroup,
+          viewDir: new THREE.Vector3(0.52, 0.68, 0.52).normalize(),
+          padding: 1.38,
+          mood: {
+            sunElevationDeg: 28.0,
+            sunAzimuthDeg: 76,
+            sunColor: 0xffdfb0,
+            sunIntensity: 2.6,
+            skyColor: 0xd8c3a5,
+            fogColor: 0xdecbb0,
+            soffitIntensity: 1.65,
+          },
+        },
+        {
+          id: 'balcony_closeup',
+          shortLabel: 'Balcony',
+          label: 'Cantilevered Balcony Close-Up',
+          object: balconyGroup,
+          viewDir: new THREE.Vector3(0.45, 0.25, 0.85).normalize(),
+          padding: 1.35,
+          mood: {
+            sunElevationDeg: 9.0,
+            sunAzimuthDeg: 108,
+            sunColor: 0xffb273,
+            sunIntensity: 2.0,
+            skyColor: 0x3b4d78,
+            fogColor: 0x4b5c82,
+            soffitIntensity: 2.6,
+          },
+        },
+      ];
+
+      const stops = rawStops.filter((s) => {
+        if (!s.object) return false;
+        if ((s.id === 'solar_closeup' || s.id === 'balcony_closeup') && !villaObject) {
+          return false;
+        }
+        return true;
+      });
+
+      const sunDist = sunLight ? Math.max(20, sunLight.position.length()) : 85;
+
+      const moodState = {
+        elevationDeg: 38.0,
+        azimuthDeg: 42.0,
+        sunColor: new THREE.Color(sunLight ? sunLight.color : 0xfff3de),
+        sunIntensity: sunLight ? sunLight.intensity : 2.8,
+        skyColor: new THREE.Color(
+          scene && scene.background && scene.background.isColor ? scene.background : 0xbfd9f2
+        ),
+        fogColor: new THREE.Color(
+          scene && scene.fog && scene.fog.color ? scene.fog.color : 0xcbe0f2
+        ),
+        soffitIntensity:
+          soffitMaterials.length > 0 ? soffitMaterials[0].emissiveIntensity : 1.2,
+      };
+
+      let currentIndex = -1;
+      let running = false;
+      let paused = false;
+      let dwellElapsedMs = 0;
+      let dwellTimerId = null;
+      let dwellIntervalId = null;
+      let activeFrameHandle = null;
+      let moodRafId = null;
+
+      const applyMood = (m) => {
+        if (sunLight) {
+          sunLight.position.copy(sunAnglesToPosition(m.elevationDeg, m.azimuthDeg, sunDist));
+          sunLight.color.copy(m.sunColor);
+          sunLight.intensity = m.sunIntensity;
+        }
+        if (hemiLight) {
+          hemiLight.intensity = THREE.MathUtils.clamp(m.sunIntensity * 0.28, 0.35, 1.1);
+        }
+        if (scene) {
+          if (!scene.background || scene.background.isColor) {
+            scene.background = m.skyColor.clone();
+          }
+          if (scene.fog && scene.fog.color) {
+            scene.fog.color.copy(m.fogColor);
+          }
+        }
+        for (let i = 0; i < soffitMaterials.length; i++) {
+          soffitMaterials[i].emissiveIntensity = m.soffitIntensity;
+        }
+      };
+
+      const emitTick = () => {
+        if (typeof onStateTick === 'function') {
+          onStateTick({
+            running,
+            paused,
+            currentIndex,
+            currentStop: currentIndex >= 0 ? stops[currentIndex] : null,
+            dwellElapsedMs,
+            dwellMs,
+            mood: {
+              elevationDeg: moodState.elevationDeg,
+              azimuthDeg: moodState.azimuthDeg,
+              sunIntensity: moodState.sunIntensity,
+              soffitIntensity: moodState.soffitIntensity,
+              skyHex: `#${moodState.skyColor.getHexString()}`,
+            },
+          });
+        }
+      };
+
+      const transitionMood = (targetMood, sec) => {
+        if (!targetMood) return;
+        if (moodRafId !== null) {
+          cancelAnimationFrame(moodRafId);
+          moodRafId = null;
+        }
+
+        const startElev = moodState.elevationDeg;
+        const startAzim = moodState.azimuthDeg;
+        const startSunCol = moodState.sunColor.clone();
+        const startSunInt = moodState.sunIntensity;
+        const startSkyCol = moodState.skyColor.clone();
+        const startFogCol = moodState.fogColor.clone();
+        const startSoffitInt = moodState.soffitIntensity;
+
+        const goalElev = targetMood.sunElevationDeg ?? startElev;
+        const goalAzim = targetMood.sunAzimuthDeg ?? startAzim;
+        const goalSunCol = new THREE.Color(targetMood.sunColor ?? startSunCol);
+        const goalSunInt = targetMood.sunIntensity ?? startSunInt;
+        const goalSkyCol = new THREE.Color(targetMood.skyColor ?? startSkyCol);
+        const goalFogCol = new THREE.Color(targetMood.fogColor ?? startFogCol);
+        const goalSoffitInt = targetMood.soffitIntensity ?? startSoffitInt;
+
+        const setAt = (t) => {
+          moodState.elevationDeg = THREE.MathUtils.lerp(startElev, goalElev, t);
+          moodState.azimuthDeg = THREE.MathUtils.lerp(startAzim, goalAzim, t);
+          moodState.sunColor.copy(startSunCol).lerp(goalSunCol, t);
+          moodState.sunIntensity = THREE.MathUtils.lerp(startSunInt, goalSunInt, t);
+          moodState.skyColor.copy(startSkyCol).lerp(goalSkyCol, t);
+          moodState.fogColor.copy(startFogCol).lerp(goalFogCol, t);
+          moodState.soffitIntensity = THREE.MathUtils.lerp(startSoffitInt, goalSoffitInt, t);
+          applyMood(moodState);
+          emitTick();
+        };
+
+        if (!sec || sec <= 0 || typeof requestAnimationFrame !== 'function') {
+          setAt(1);
+          return;
+        }
+
+        const startTime = performance.now();
+        const totalMs = sec * 1000;
+        const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+        const step = (now) => {
+          const rawT = Math.min(1, Math.max(0, (now - startTime) / totalMs));
+          setAt(ease(rawT));
+          if (rawT < 1) {
+            moodRafId = requestAnimationFrame(step);
+          } else {
+            moodRafId = null;
+          }
+        };
+        moodRafId = requestAnimationFrame(step);
+      };
+
+      const clearDwellTimers = () => {
+        if (dwellTimerId !== null) {
+          clearTimeout(dwellTimerId);
+          dwellTimerId = null;
+        }
+        if (dwellIntervalId !== null) {
+          clearInterval(dwellIntervalId);
+          dwellIntervalId = null;
+        }
+      };
+
+      const clearAllTimers = () => {
+        clearDwellTimers();
+        if (activeFrameHandle && typeof activeFrameHandle.cancel === 'function') {
+          activeFrameHandle.cancel();
+          activeFrameHandle = null;
+        }
+        if (moodRafId !== null) {
+          cancelAnimationFrame(moodRafId);
+          moodRafId = null;
+        }
+      };
+
+      const scheduleNext = () => {
+        clearDwellTimers();
+        if (!running || paused || stops.length <= 1) return;
+
+        const sliceMs = 80;
+        dwellIntervalId = setInterval(() => {
+          if (!running || paused) return;
+          dwellElapsedMs = Math.min(dwellMs, dwellElapsedMs + sliceMs);
+          emitTick();
+        }, sliceMs);
+
+        dwellTimerId = setTimeout(() => {
+          if (!running || paused) return;
+          const nextIdx = (currentIndex + 1) % stops.length;
+          goTo(nextIdx);
+        }, Math.max(600, dwellMs));
+      };
+
+      const goTo = (indexOrId, opts = {}) => {
+        if (stops.length === 0) return null;
+
+        let resolved = -1;
+        if (typeof indexOrId === 'string') {
+          resolved = stops.findIndex((s) => s.id === indexOrId);
+        } else if (typeof indexOrId === 'number') {
+          resolved = ((indexOrId % stops.length) + stops.length) % stops.length;
+        }
+        if (resolved < 0) return null;
+
+        clearAllTimers();
+        currentIndex = resolved;
+        dwellElapsedMs = 0;
+        const stop = stops[currentIndex];
+        const glideSec = typeof opts.duration === 'number' ? opts.duration : transitionSec;
+
+        if (camera && stop.object) {
+          activeFrameHandle = frameObjectInView({
+            targetObject: stop.object,
+            camera,
+            controls,
+            viewDir: stop.viewDir,
+            padding: stop.padding,
+            duration: glideSec,
+          });
+        }
+
+        transitionMood(stop.mood, glideSec);
+
+        if (typeof onStopChange === 'function') {
+          onStopChange(stop, currentIndex, stops.length);
+        }
+        emitTick();
+
+        if (running && !paused) {
+          scheduleNext();
+        }
+        return stop;
+      };
+
+      const handleControlsStart = () => {
+        if (!running || !pauseOnUserInput) return;
+        paused = true;
+        clearDwellTimers();
+        emitTick();
+      };
+
+      if (controls && pauseOnUserInput && typeof controls.addEventListener === 'function') {
+        controls.addEventListener('start', handleControlsStart);
+      }
+
+      const start = (startIndex = 0) => {
+        if (stops.length === 0) return;
+        running = true;
+        paused = false;
+        const idx = typeof startIndex === 'string'
+          ? Math.max(0, stops.findIndex((s) => s.id === startIndex))
+          : startIndex;
+        goTo(idx);
+      };
+
+      const pause = () => {
+        paused = true;
+        clearDwellTimers();
+        emitTick();
+      };
+
+      const resume = () => {
+        if (!running) {
+          start(currentIndex >= 0 ? currentIndex : 0);
+          return;
+        }
+        paused = false;
+        scheduleNext();
+        emitTick();
+      };
+
+      const toggle = () => {
+        if (running && !paused) pause();
+        else resume();
+      };
+
+      const stop = () => {
+        running = false;
+        paused = false;
+        dwellElapsedMs = 0;
+        clearAllTimers();
+        emitTick();
+      };
+
+      const next = () => {
+        if (stops.length === 0) return null;
+        return goTo((currentIndex >= 0 ? currentIndex : -1) + 1);
+      };
+
+      const prev = () => {
+        if (stops.length === 0) return null;
+        return goTo((currentIndex >= 0 ? currentIndex : 1) - 1);
+      };
+
+      const setLightingOverride = ({ sunElevationDeg, soffitIntensity }) => {
+        if (moodRafId !== null) {
+          cancelAnimationFrame(moodRafId);
+          moodRafId = null;
+        }
+        if (typeof sunElevationDeg === 'number') moodState.elevationDeg = sunElevationDeg;
+        if (typeof soffitIntensity === 'number') moodState.soffitIntensity = soffitIntensity;
+        applyMood(moodState);
+        emitTick();
+      };
+
+      const refreshSoffitMaterials = (roots = []) => {
+        soffitMaterials.length = 0;
+        collectSoffitMaterials(roots).forEach((m) => soffitMaterials.push(m));
+        applyMood(moodState);
+      };
+
+      const dispose = () => {
+        stop();
+        if (controls && pauseOnUserInput && typeof controls.removeEventListener === 'function') {
+          controls.removeEventListener('start', handleControlsStart);
+        }
+      };
+
+      return {
+        start,
+        stop,
+        pause,
+        resume,
+        toggle,
+        next,
+        prev,
+        goTo,
+        setLightingOverride,
+        refreshSoffitMaterials,
+        dispose,
+        getStops: () => stops.map(({ id, shortLabel, label, padding, mood }) => ({ id, shortLabel, label, padding, mood })),
+        getState: () => ({
+          running,
+          paused,
+          currentIndex,
+          currentStop: currentIndex >= 0 ? stops[currentIndex] : null,
+          dwellElapsedMs,
+          dwellMs,
+          mood: {
+            elevationDeg: moodState.elevationDeg,
+            azimuthDeg: moodState.azimuthDeg,
+            sunIntensity: moodState.sunIntensity,
+            soffitIntensity: moodState.soffitIntensity,
+            skyHex: `#${moodState.skyColor.getHexString()}`,
+          },
+        }),
+      };
+    }
+
+    // =========================================================================
+    // 5. createCameraTourHud
+    // =========================================================================
+    function createCameraTourHud({
+      tour,
+      container = document.body,
+      pollIntervalMs = 140,
+      onIosClick = null,
+      onAndroidClick = null,
+      onQuickAction = null,
+      onSheetStateChange = null,
+      quickActions = null,
+      platformInfo = null,
+    }) {
+      const defaultPlatformMeta = {
+        ios: {
+          title: 'iOS Build & Device Sheet',
+          channel: `${RELEASE_TAG} · ${MODE_TAG}`,
+          status: 'TestFlight / Xcode Bridge Ready',
+          runtime: 'WebGL + Touch/Gamepad',
+          accent: '#60a5fa',
+        },
+        android: {
+          title: 'Android Build & Device Sheet',
+          channel: `${RELEASE_TAG} · ${MODE_TAG}`,
+          status: 'APK / Native Bridge Ready',
+          runtime: 'WebGL + Touch/Gamepad',
+          accent: '#34d399',
+        },
+      };
+
+      const getPlatformMeta = (platform) => ({
+        ...defaultPlatformMeta[platform],
+        ...(platformInfo?.[platform] || {}),
+      });
+
+      const defaultQuickActions = [
+        { id: 'focus_villa', label: 'Villa View' },
+        { id: 'focus_district', label: 'District View' },
+        { id: 'focus_logistics', label: 'Logistics View' },
+        { id: 'focus_retail', label: 'Retail View' },
+        { id: 'toggle_tour', label: 'Toggle Tour' },
+        { id: 'ping_device', label: 'Ping Device' },
+      ];
+
+      const resolvedQuickActions =
+        Array.isArray(quickActions) && quickActions.length > 0
+          ? quickActions
+          : defaultQuickActions;
+
+      const host = document.createElement('div');
+      host.setAttribute('data-tour-hud', 'true');
+      host.className = 'glass-panel rounded-2xl p-3.5 space-y-3 relative';
+
+      const sheet = document.createElement('div');
+      sheet.setAttribute('data-platform-sheet', 'true');
+      sheet.className = 'hidden glass-panel rounded-2xl p-4 border border-sky-400/35 space-y-3';
+      sheet.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <div data-sheet-title class="text-xs font-bold text-sky-300">iOS Build &amp; Device Sheet</div>
+            <div data-sheet-channel class="text-[11px] text-slate-400">${RELEASE_TAG} · ${MODE_TAG}</div>
+          </div>
+          <button
+            type="button"
+            data-sheet-close
+            aria-label="Close build sheet"
+            class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition"
+          >✕</button>
+        </div>
+        <dl class="grid grid-cols-2 gap-2 text-[11px] font-mono bg-slate-950/65 rounded-xl p-2.5 border border-slate-800/80">
+          <div>
+            <dt class="text-[10px] text-slate-500 uppercase">Status</dt>
+            <dd data-sheet-status class="text-slate-100 mt-0.5 truncate">--</dd>
+          </div>
+          <div>
+            <dt class="text-[10px] text-slate-500 uppercase">Target</dt>
+            <dd data-sheet-runtime class="text-slate-100 mt-0.5 truncate">--</dd>
+          </div>
+          <div>
+            <dt class="text-[10px] text-slate-500 uppercase">Active View</dt>
+            <dd data-sheet-view class="text-sky-300 mt-0.5 truncate">--</dd>
+          </div>
+          <div>
+            <dt class="text-[10px] text-slate-500 uppercase">Last Action</dt>
+            <dd data-sheet-last class="text-emerald-300 mt-0.5 truncate">--</dd>
+          </div>
+        </dl>
+        <div>
+          <div class="text-[10px] font-mono uppercase tracking-wider text-slate-400 mb-1.5">Quick Actions</div>
+          <div data-sheet-actions class="grid grid-cols-2 gap-1.5"></div>
+        </div>
+      `;
+
+      const topRow = document.createElement('div');
+      topRow.className = 'flex flex-wrap items-center justify-between gap-2';
+
+      const platformGroup = document.createElement('div');
+      platformGroup.className = 'flex items-center gap-2';
+
+      const iosBtn = document.createElement('button');
+      iosBtn.type = 'button';
+      iosBtn.setAttribute('data-platform', 'ios');
+      iosBtn.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-500/15 hover:bg-sky-500/25 text-sky-200 border border-sky-400/40 transition';
+      iosBtn.textContent = 'iOS';
+
+      const androidBtn = document.createElement('button');
+      androidBtn.type = 'button';
+      androidBtn.setAttribute('data-platform', 'android');
+      androidBtn.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 border border-emerald-400/40 transition';
+      androidBtn.textContent = 'Android';
+
+      platformGroup.appendChild(iosBtn);
+      platformGroup.appendChild(androidBtn);
+
+      const transportGroup = document.createElement('div');
+      transportGroup.className = 'flex items-center gap-1.5';
+
+      const playBtn = document.createElement('button');
+      playBtn.type = 'button';
+      playBtn.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-400/15 hover:bg-amber-400/25 text-amber-200 border border-amber-400/40 transition';
+      playBtn.textContent = 'Pause';
+
+      const nextBtn = document.createElement('button');
+      nextBtn.type = 'button';
+      nextBtn.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800/85 hover:bg-slate-700 text-slate-200 border border-slate-700 transition';
+      nextBtn.textContent = 'Next ›';
+
+      transportGroup.appendChild(playBtn);
+      transportGroup.appendChild(nextBtn);
+      topRow.appendChild(platformGroup);
+      topRow.appendChild(transportGroup);
+
+      const stopsWrap = document.createElement('div');
+      stopsWrap.className = 'grid grid-cols-3 gap-1.5';
+      const stopButtons = new Map();
+      const stops = typeof tour.getStops === 'function' ? tour.getStops() : [];
+
+      stops.forEach((s) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'px-2 py-1.5 rounded-lg text-[11px] font-medium bg-slate-800/75 hover:bg-slate-700/80 text-slate-300 border border-slate-700/80 transition truncate';
+        b.textContent = s.shortLabel || s.label;
+        b.title = `${s.label} (Sun ${s.mood?.sunElevationDeg ?? '-'}°)`;
+        b.addEventListener('click', () => {
+          tour.goTo(s.id);
+          update();
+        });
+        stopButtons.set(s.id, b);
+        stopsWrap.appendChild(b);
+      });
+
+      const readoutBar = document.createElement('div');
+      readoutBar.className = 'flex items-center justify-between gap-2 pt-1 border-t border-slate-800/80 font-mono text-[11px] text-slate-300';
+      const sunReadout = document.createElement('span');
+      sunReadout.textContent = 'Sun: --°';
+      const soffitReadout = document.createElement('span');
+      soffitReadout.textContent = 'Soffit: --';
+      const sheetBadge = document.createElement('span');
+      sheetBadge.className = 'text-sky-300 font-semibold';
+      sheetBadge.textContent = 'iOS Sheet';
+      readoutBar.appendChild(sunReadout);
+      readoutBar.appendChild(soffitReadout);
+      readoutBar.appendChild(sheetBadge);
+
+      host.appendChild(topRow);
+      host.appendChild(stopsWrap);
+      host.appendChild(readoutBar);
+
+      const sheetTitleEl = sheet.querySelector('[data-sheet-title]');
+      const sheetChannelEl = sheet.querySelector('[data-sheet-channel]');
+      const sheetStatusEl = sheet.querySelector('[data-sheet-status]');
+      const sheetRuntimeEl = sheet.querySelector('[data-sheet-runtime]');
+      const sheetViewEl = sheet.querySelector('[data-sheet-view]');
+      const sheetLastEl = sheet.querySelector('[data-sheet-last]');
+      const sheetActionsEl = sheet.querySelector('[data-sheet-actions]');
+      const closeBtn = sheet.querySelector('[data-sheet-close]');
+
+      let activePlatform = 'ios';
+      let sheetVisible = true;
+      let lastActionText = 'Sheet ready';
+
+      const fireQuickAction = (action) => {
+        const state = typeof tour.getState === 'function' ? tour.getState() : null;
+        if (action.id === 'focus_villa') tour.goTo('villa');
+        else if (action.id === 'focus_district') tour.goTo('district');
+        else if (action.id === 'focus_logistics') tour.goTo('logistics_hub');
+        else if (action.id === 'focus_retail') tour.goTo('retail_block');
+        else if (action.id === 'toggle_tour') {
+          if (state && state.running && !state.paused) tour.pause();
+          else tour.resume();
+        }
+
+        lastActionText = `${action.label} (${(activePlatform || 'device').toUpperCase()})`;
+        const detail = {
+          release: RELEASE_TAG,
+          mode: MODE_TAG,
+          actionId: action.id,
+          actionLabel: action.label,
+          platform: activePlatform,
+          stop: state?.currentStop || null,
+          mood: state?.mood || null,
+          timestamp: Date.now(),
+        };
+
+        window.dispatchEvent(new CustomEvent('jupiter:quick-action', { detail }));
+        if (typeof action.onSelect === 'function') action.onSelect(detail);
+        if (typeof onQuickAction === 'function') onQuickAction(detail);
+        update();
+      };
+
+      const actionListeners = [];
+      resolvedQuickActions.forEach((act, i) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.setAttribute('data-quick-action', act.id || `act_${i}`);
+        btn.className = 'px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-slate-800/90 hover:bg-slate-700 text-slate-100 border border-slate-700 transition text-left truncate';
+        btn.textContent = act.label;
+        const fn = () => fireQuickAction(act);
+        btn.addEventListener('click', fn);
+        actionListeners.push({ btn, fn });
+        sheetActionsEl.appendChild(btn);
+      });
+
+      const renderSheet = () => {
+        if (!sheetVisible || !activePlatform) {
+          sheet.classList.add('hidden');
+          sheetBadge.textContent = 'Sheet Closed';
+          return;
+        }
+        sheet.classList.remove('hidden');
+        const meta = getPlatformMeta(activePlatform);
+        const state = typeof tour.getState === 'function' ? tour.getState() : null;
+        const elev = state?.mood?.elevationDeg;
+
+        sheet.className = `glass-panel rounded-2xl p-4 border ${
+          activePlatform === 'ios' ? 'border-sky-400/40' : 'border-emerald-400/40'
+        } space-y-3`;
+        sheetTitleEl.textContent = meta.title;
+        sheetTitleEl.style.color = meta.accent;
+        sheetChannelEl.textContent = meta.channel;
+        sheetStatusEl.textContent = meta.status;
+        sheetRuntimeEl.textContent = meta.runtime;
+        sheetViewEl.textContent =
+          (state?.currentStop?.id || 'villa') +
+          (typeof elev === 'number' ? ` (${elev.toFixed(1)}°)` : '');
+        sheetLastEl.textContent = lastActionText;
+        sheetBadge.textContent = `${activePlatform.toUpperCase()} Sheet`;
+        sheetBadge.style.color = meta.accent;
+      };
+
+      const setSheet = (platform, { emit = true } = {}) => {
+        if (platform === 'none' || !platform) {
+          activePlatform = 'none';
+          sheetVisible = false;
+          lastActionText = 'Closed sheet';
+          renderSheet();
+          if (typeof onSheetStateChange === 'function') onSheetStateChange('none');
+          return;
+        }
+
+        activePlatform = platform === 'android' ? 'android' : 'ios';
+        sheetVisible = true;
+        lastActionText = `Opened ${activePlatform.toUpperCase()} sheet`;
+        renderSheet();
+
+        const state = typeof tour.getState === 'function' ? tour.getState() : null;
+        const payload = {
+          release: RELEASE_TAG,
+          mode: MODE_TAG,
+          platform: activePlatform,
+          sheetOpen: true,
+          meta: getPlatformMeta(activePlatform),
+          stop: state?.currentStop || null,
+          mood: state?.mood || null,
+          timestamp: Date.now(),
+        };
+
+        if (emit) {
+          window.dispatchEvent(new CustomEvent('jupiter:platform-action', { detail: payload }));
+        }
+        const cb = activePlatform === 'ios' ? onIosClick : onAndroidClick;
+        if (typeof cb === 'function') cb(payload);
+        if (typeof onSheetStateChange === 'function') onSheetStateChange(activePlatform);
+      };
+
+      const togglePlatformSheet = (platform) => {
+        if (sheetVisible && activePlatform === platform) {
+          setSheet('none', { emit: false });
+        } else {
+          setSheet(platform, { emit: true });
+        }
+      };
+
+      const onIosHandler = () => togglePlatformSheet('ios');
+      const onAndroidHandler = () => togglePlatformSheet('android');
+      const onCloseHandler = () => setSheet('none', { emit: false });
+      const onPlayHandler = () => {
+        const st = typeof tour.getState === 'function' ? tour.getState() : null;
+        if (st && st.running && !st.paused) tour.pause();
+        else tour.resume();
+        update();
+      };
+      const onNextHandler = () => {
+        tour.next();
+        update();
+      };
+
+      const onEscKey = (e) => {
+        if (e.key === 'Escape' && sheetVisible) {
+          setSheet('none', { emit: false });
+        }
+      };
+
+      window.addEventListener('keydown', onEscKey);
+      iosBtn.addEventListener('click', onIosHandler);
+      androidBtn.addEventListener('click', onAndroidHandler);
+      closeBtn.addEventListener('click', onCloseHandler);
+      playBtn.addEventListener('click', onPlayHandler);
+      nextBtn.addEventListener('click', onNextHandler);
+
+      const update = () => {
+        const st = typeof tour.getState === 'function' ? tour.getState() : null;
+        const isPlaying = Boolean(st && st.running && !st.paused);
+        playBtn.textContent = isPlaying ? 'Pause' : 'Play';
+
+        const activeId = st?.currentStop?.id || null;
+        stopButtons.forEach((btn, id) => {
+          const active = id === activeId;
+          btn.className = active
+            ? 'px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-sky-500/25 text-white border border-sky-400/55 transition truncate'
+            : 'px-2 py-1.5 rounded-lg text-[11px] font-medium bg-slate-800/75 hover:bg-slate-700/80 text-slate-300 border border-slate-700/80 transition truncate';
+        });
+
+        const elev = st?.mood?.elevationDeg;
+        const soffit = st?.mood?.soffitIntensity;
+        sunReadout.textContent = typeof elev === 'number' ? `Sun: ${elev.toFixed(1)}°` : 'Sun: --°';
+        soffitReadout.textContent = typeof soffit === 'number' ? `Soffit: ${soffit.toFixed(2)}` : 'Soffit: --';
+        renderSheet();
+      };
+
+      container.appendChild(sheet);
+      container.appendChild(host);
+      update();
+
+      const pollTimer = setInterval(update, Math.max(60, pollIntervalMs));
+
+      const destroy = () => {
+        clearInterval(pollTimer);
+        window.removeEventListener('keydown', onEscKey);
+        iosBtn.removeEventListener('click', onIosHandler);
+        androidBtn.removeEventListener('click', onAndroidHandler);
+        closeBtn.removeEventListener('click', onCloseHandler);
+        playBtn.removeEventListener('click', onPlayHandler);
+        nextBtn.removeEventListener('click', onNextHandler);
+        actionListeners.forEach(({ btn, fn }) => btn.removeEventListener('click', fn));
+        sheet.remove();
+        host.remove();
+      };
+
+      return {
+        element: host,
+        sheetElement: sheet,
+        update,
+        setSheet,
+        getSheetState: () => (sheetVisible ? activePlatform : 'none'),
+        destroy,
+      };
+    }
+
+    // =========================================================================
+    // 6. SCENE SETUP (WITH OFFLINE / RESTRICTED FALLBACK) & APP SHELL
+    // =========================================================================
+    const threeCanvas = document.getElementById('three-stage-canvas');
+    const fallback2dCanvas = document.getElementById('fallback-2d-canvas');
+    const stageWrap = document.getElementById('three-stage-wrap');
+    const eventLogEl = document.getElementById('event-log');
+
+    let renderer = null;
+    let scene = null;
+    let camera = null;
+    let controls = null;
+    let sunLight = null;
+    let hemiLight = null;
+    let factory = null;
+    let campusParts = null;
+    let currentRoofType = 'flat';
+    let usingWebGL = false;
+    let eventDispatchCount = 0;
+    let fpsEstimate = 60.0;
+
+    function logEvent(eventName, detail) {
+      eventDispatchCount += 1;
+      const ts = new Date().toLocaleTimeString([], { hour12: false });
+      const summary = `${eventName} · ${detail.platform || 'system'} · ${detail.actionId || detail.stop?.id || 'sheet'}`;
+      document.getElementById('metric-last-event').textContent = `Events: ${summary} (${eventDispatchCount})`;
+
+      const item = document.createElement('div');
+      item.className = 'text-slate-300 border-b border-slate-800/60 pb-1';
+      const badgeColor = eventName === 'jupiter:platform-action' ? 'text-sky-300' : 'text-emerald-300';
+      const escaped = JSON.stringify(detail).replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      item.innerHTML = `<span class="text-slate-500">[${ts}]</span> <span class="${badgeColor} font-semibold">${eventName}</span> ${escaped}`;
+      eventLogEl.prepend(item);
+    }
+
+    window.addEventListener('jupiter:platform-action', (e) => {
+      if (e?.detail) logEvent('jupiter:platform-action', e.detail);
+    });
+    window.addEventListener('jupiter:quick-action', (e) => {
+      if (e?.detail) logEvent('jupiter:quick-action', e.detail);
+    });
+
+    try {
+      renderer = new THREE.WebGLRenderer({ canvas: threeCanvas, antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0xbfd9f2);
+      scene.fog = new THREE.FogExp2(0xcbe0f2, 0.0038);
+
+      camera = new THREE.PerspectiveCamera(44, 16 / 9, 0.1, 500);
+      camera.position.set(22, 16, 36);
+
+      controls = new OrbitControls(camera, threeCanvas);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.maxPolarAngle = Math.PI * 0.485;
+
+      sunLight = new THREE.DirectionalLight(0xfff3de, 2.8);
+      sunLight.position.set(42, 56, 42);
+      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.set(1024, 1024);
+      scene.add(sunLight);
+
+      hemiLight = new THREE.HemisphereLight(0xdceeff, 0x334155, 0.8);
+      scene.add(hemiLight);
+
+      const ground = new THREE.Mesh(
+        new THREE.PlaneGeometry(320, 320),
+        new THREE.MeshStandardMaterial({ color: 0x151f30, roughness: 0.9, metalness: 0.05 })
+      );
+      ground.rotation.x = -Math.PI / 2;
+      ground.receiveShadow = true;
+      scene.add(ground);
+
+      const grid = new THREE.GridHelper(180, 36, 0x334155, 0x1e293b);
+      grid.position.y = 0.01;
+      scene.add(grid);
+
+      factory = createArchitecturalPresets();
+      const built = factory.buildMixedDistrict({
+        luxuryVilla: { roof: { type: currentRoofType } },
+      });
+      campusParts = built.parts;
+      scene.add(built.group);
+
+      usingWebGL = true;
+      threeCanvas.classList.remove('hidden');
+      fallback2dCanvas.classList.add('hidden');
+      document.getElementById('metric-renderer-badge').textContent = 'THREE.JS';
+    } catch (_err) {
+      usingWebGL = false;
+      threeCanvas.classList.add('hidden');
+      fallback2dCanvas.classList.remove('hidden');
+      document.getElementById('metric-renderer-badge').textContent = '2D FALLBACK';
+    }
+
+    const FALLBACK_STOPS = [
+      { id: 'villa', shortLabel: 'Villa', label: 'Luxury Villa Overview', mood: { sunElevationDeg: 38, sunAzimuthDeg: 42, soffitIntensity: 1.2 } },
+      { id: 'district', shortLabel: 'District', label: 'High-Rise District Overview', mood: { sunElevationDeg: 54, sunAzimuthDeg: 18, soffitIntensity: 0.9 } },
+      { id: 'logistics_hub', shortLabel: 'Logistics', label: 'Industrial Logistics Hub', mood: { sunElevationDeg: 46, sunAzimuthDeg: 62, soffitIntensity: 0.7 } },
+      { id: 'retail_block', shortLabel: 'Retail', label: 'Commercial Retail Block', mood: { sunElevationDeg: 22, sunAzimuthDeg: 88, soffitIntensity: 1.95 } },
+      { id: 'solar_closeup', shortLabel: 'Solar', label: 'Roof Solar Array Close-Up', mood: { sunElevationDeg: 28, sunAzimuthDeg: 76, soffitIntensity: 1.65 } },
+      { id: 'balcony_closeup', shortLabel: 'Balcony', label: 'Cantilevered Balcony Close-Up', mood: { sunElevationDeg: 9, sunAzimuthDeg: 108, soffitIntensity: 2.6 } },
+    ];
+
+    function createFallbackTour(onStopChange, onStateTick) {
+      let idx = 0;
+      let running = true;
+      let paused = false;
+      let dwellElapsedMs = 0;
+      const dwellMs = 3600;
+      let elev = 38;
+      let azim = 42;
+      let soffit = 1.2;
+
+      const emit = () => {
+        if (typeof onStateTick === 'function') {
+          onStateTick({
+            running,
+            paused,
+            currentIndex: idx,
+            currentStop: FALLBACK_STOPS[idx],
+            dwellElapsedMs,
+            dwellMs,
+            mood: { elevationDeg: elev, azimuthDeg: azim, soffitIntensity: soffit },
+          });
+        }
+      };
+
+      const goTo = (iOrId) => {
+        if (typeof iOrId === 'string') {
+          const found = FALLBACK_STOPS.findIndex((s) => s.id === iOrId);
+          idx = found >= 0 ? found : 0;
+        } else {
+          idx = ((iOrId % FALLBACK_STOPS.length) + FALLBACK_STOPS.length) % FALLBACK_STOPS.length;
+        }
+        dwellElapsedMs = 0;
+        const stop = FALLBACK_STOPS[idx];
+        elev = stop.mood.sunElevationDeg;
+        azim = stop.mood.sunAzimuthDeg;
+        soffit = stop.mood.soffitIntensity;
+        if (typeof onStopChange === 'function') onStopChange(stop, idx, FALLBACK_STOPS.length);
+        emit();
+        return stop;
+      };
+
+      const timer = setInterval(() => {
+        if (running && !paused) {
+          dwellElapsedMs += 100;
+          if (dwellElapsedMs >= dwellMs) goTo(idx + 1);
+          else emit();
+        }
+      }, 100);
+
+      return {
+        start: (s = 0) => { running = true; paused = false; goTo(s); },
+        stop: () => { running = false; paused = false; dwellElapsedMs = 0; emit(); },
+        pause: () => { paused = true; emit(); },
+        resume: () => { running = true; paused = false; emit(); },
+        toggle: () => { if (running && !paused) paused = true; else { running = true; paused = false; } emit(); },
+        next: () => goTo(idx + 1),
+        prev: () => goTo(idx - 1),
+        goTo,
+        setLightingOverride: ({ sunElevationDeg, soffitIntensity }) => {
+          if (typeof sunElevationDeg === 'number') elev = sunElevationDeg;
+          if (typeof soffitIntensity === 'number') soffit = soffitIntensity;
+          emit();
+        },
+        refreshSoffitMaterials: () => {},
+        dispose: () => clearInterval(timer),
+        getStops: () => FALLBACK_STOPS,
+        getState: () => ({
+          running,
+          paused,
+          currentIndex: idx,
+          currentStop: FALLBACK_STOPS[idx],
+          dwellElapsedMs,
+          dwellMs,
+          mood: { elevationDeg: elev, azimuthDeg: azim, soffitIntensity: soffit },
+        }),
+      };
+    }
+
+    const VALID_STOP_IDS = new Set([
+      'villa',
+      'district',
+      'logistics_hub',
+      'retail_block',
+      'solar_closeup',
+      'balcony_closeup',
+    ]);
+    const VALID_SHEETS = new Set(['ios', 'android', 'none']);
+
+    function parseHash() {
+      const params = new URLSearchParams((window.location.hash || '').replace(/^#/, ''));
+      const stop = params.get('stop');
+      const sheet = params.get('sheet');
+      return {
+        stopId: VALID_STOP_IDS.has(stop) ? stop : 'villa',
+        sheet: VALID_SHEETS.has(sheet) ? sheet : 'ios',
+      };
+    }
+
+    const bootHash = parseHash();
+    let hud = null;
+
+    function syncHash() {
+      if (!tour || !hud) return;
+      const st = tour.getState();
+      const stopId = st?.currentStop?.id || 'villa';
+      const sheetVal = hud.getSheetState();
+      const next = `#stop=${encodeURIComponent(stopId)}&sheet=${encodeURIComponent(sheetVal)}`;
+      if (window.location.hash !== next) {
+        history.replaceState(null, '', next);
+      }
+      document.getElementById('metric-stop-id').textContent = next;
+    }
+
+    function renderStopGrid() {
+      const grid = document.getElementById('tour-stops-grid');
+      grid.innerHTML = '';
+      const stops = tour.getStops();
+      const st = tour.getState();
+
+      stops.forEach((s, i) => {
+        const active = i === st.currentIndex;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = active
+          ? 'p-2.5 rounded-xl text-left transition bg-sky-500/20 border border-sky-400/55 text-white shadow-[0_0_16px_rgba(56,189,248,0.14)]'
+          : 'p-2.5 rounded-xl text-left transition glass-card hover:border-slate-500/60 text-slate-300';
+        btn.innerHTML = `
+          <div class="flex items-center justify-between text-xs font-semibold">
+            <span class="truncate">${s.shortLabel || s.label}</span>
+            <span class="font-mono text-[10px] text-slate-400">[${i + 1}]</span>
+          </div>
+          <div class="font-mono text-[10px] text-slate-400 mt-0.5 truncate">${s.mood.sunElevationDeg.toFixed(0)}° · S${s.mood.soffitIntensity.toFixed(1)}</div>
+        `;
+        btn.addEventListener('click', () => {
+          tour.goTo(s.id);
+          syncHash();
+        });
+        grid.appendChild(btn);
+      });
+    }
+
+    function syncDashboard(st) {
+      const elev = st.mood?.elevationDeg ?? 38;
+      const azim = st.mood?.azimuthDeg ?? 42;
+      const soffit = st.mood?.soffitIntensity ?? 1.2;
+      const stop = st.currentStop || FALLBACK_STOPS[0];
+
+      const sunStr = `${elev.toFixed(1)}°`;
+      const soffitStr = soffit.toFixed(2);
+
+      document.getElementById('top-sun-val').textContent = sunStr;
+      document.getElementById('top-soffit-val').textContent = soffitStr;
+      document.getElementById('top-fps-val').textContent = `${Math.round(fpsEstimate)}`;
+
+      document.getElementById('metric-sun').textContent = sunStr;
+      document.getElementById('metric-sun-sub').textContent = `Azimuth ${Math.round(azim)}° · ${stop.shortLabel || stop.id}`;
+      document.getElementById('metric-soffit').textContent = soffitStr;
+      document.getElementById('metric-stop').textContent = stop.label;
+      document.getElementById('metric-fps').textContent = `${fpsEstimate.toFixed(1)} fps`;
+
+      const isPlaying = Boolean(st.running && !st.paused);
+      const badge = document.getElementById('metric-tour-badge');
+      const playBtn = document.getElementById('btn-play-pause');
+      if (isPlaying) {
+        badge.textContent = 'PLAYING';
+        badge.className = 'font-mono text-[11px] text-emerald-300';
+        playBtn.textContent = 'Pause Tour';
+      } else {
+        badge.textContent = 'PAUSED';
+        badge.className = 'font-mono text-[11px] text-amber-300';
+        playBtn.textContent = 'Resume Tour';
+      }
+
+      const totalStops = tour.getStops().length || 6;
+      const humanIdx = Math.max(0, st.currentIndex) + 1;
+      document.getElementById('stage-stop-pill').textContent =
+        `[${humanIdx}] STOP: ${stop.id.toUpperCase()} (${humanIdx}/${totalStops})`;
+
+      document.getElementById('slider-sun').value = String(elev);
+      document.getElementById('slider-sun-label').textContent = sunStr;
+      document.getElementById('slider-soffit').value = String(soffit);
+      document.getElementById('slider-soffit-label').textContent = soffitStr;
+
+      const pct = Math.min(100, Math.max(0, Math.round((st.dwellElapsedMs / Math.max(1, st.dwellMs)) * 100)));
+      document.getElementById('dwell-bar').style.width = `${pct}%`;
+
+      renderStopGrid();
+      hud?.update();
+      syncHash();
+    }
+
+    const tour = usingWebGL
+      ? createCameraTourController({
+          camera,
+          controls,
+          scene,
+          sunLight,
+          hemiLight,
+          villaObject: campusParts.villa,
+          districtObject: campusParts.district,
+          logisticsHubObject: campusParts.hub,
+          retailBlockObject: campusParts.retail,
+          dwellMs: 3600,
+          transitionSec: 0.85,
+          pauseOnUserInput: true,
+          onStopChange: () => syncHash(),
+          onStateTick: (st) => syncDashboard(st),
+        })
+      : createFallbackTour(
+          () => syncHash(),
+          (st) => syncDashboard(st)
+        );
+
+    hud = createCameraTourHud({
+      tour,
+      container: document.getElementById('hud-mount'),
+      onSheetStateChange: () => syncHash(),
+    });
+    hud.setSheet(bootHash.sheet, { emit: false });
+
+    document.getElementById('btn-play-pause').addEventListener('click', () => tour.toggle());
+    document.getElementById('btn-prev-stop').addEventListener('click', () => tour.prev());
+    document.getElementById('btn-next-stop').addEventListener('click', () => tour.next());
+
+    document.getElementById('slider-sun').addEventListener('input', (e) => {
+      tour.setLightingOverride({ sunElevationDeg: parseFloat(e.target.value) });
+    });
+
+    document.getElementById('slider-soffit').addEventListener('input', (e) => {
+      tour.setLightingOverride({ soffitIntensity: parseFloat(e.target.value) });
+    });
+
+    // Roof archetype switcher rebuilding the Villa & refreshing soffit glow targets
+    document.querySelectorAll('.roof-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextType = btn.getAttribute('data-roof-type');
+        if (!nextType || nextType === currentRoofType) return;
+        currentRoofType = nextType;
+
+        if (usingWebGL && factory && scene && campusParts?.villa) {
+          const oldVilla = campusParts.villa;
+          const prevPos = oldVilla.position.clone();
+          scene.remove(oldVilla);
+          const rebuiltVilla = factory.buildLuxuryVilla({ roof: { type: currentRoofType } });
+          rebuiltVilla.position.copy(prevPos);
+          scene.add(rebuiltVilla);
+          campusParts.villa = rebuiltVilla;
+          tour.refreshSoffitMaterials([
+            campusParts.villa,
+            campusParts.district,
+            campusParts.hub,
+            campusParts.retail,
+          ]);
+        }
+
+        document.querySelectorAll('.roof-btn').forEach((b) => {
+          const isSel = b.getAttribute('data-roof-type') === currentRoofType;
+          b.className = isSel
+            ? 'roof-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-sky-500/20 text-sky-200 border border-sky-400/40'
+            : 'roof-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800/80 text-slate-300 border border-slate-700 hover:border-slate-500';
+        });
+
+        const descMap = {
+          flat: 'Cantilevered Flat Slab + Parapet + Soffit + Solar',
+          pitched: 'Gable Pitched Roof + Ridge + Solar Array',
+          hipped: 'Four-Way Hipped Roof + Ridge + Solar Array',
+        };
+        document.getElementById('roof-archetype-desc').textContent = descMap[currentRoofType] || '';
+      });
+    });
+
+    // Direct platform CustomEvent buttons
+    document.querySelectorAll('.direct-platform-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const platform = btn.getAttribute('data-direct-platform');
+        hud.setSheet(platform, { emit: true });
+        syncHash();
+      });
+    });
+
+    document.getElementById('btn-clear-log').addEventListener('click', () => {
+      eventLogEl.innerHTML = '<div class="text-slate-500">[LOG CLEARED] Ready for Jupiter events.</div>';
+    });
+
+    // Keyboard shortcuts: 1-6 (or 1-4) select tour stops, Space toggles Play/Pause, Esc closes sheet
+    window.addEventListener('keydown', (e) => {
+      const target = e.target;
+      const tag = target && target.tagName ? target.tagName.toUpperCase() : '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) return;
+
+      if (e.key === 'Escape') {
+        if (hud.getSheetState() !== 'none') {
+          hud.setSheet('none', { emit: false });
+          syncHash();
+        }
+        return;
+      }
+
+      if (e.key === ' ' || e.code === 'Space') {
+        e.preventDefault();
+        tour.toggle();
+        return;
+      }
+
+      if (['1', '2', '3', '4', '5', '6'].includes(e.key)) {
+        const stops = tour.getStops();
+        const idx = parseInt(e.key, 10) - 1;
+        if (idx >= 0 && idx < stops.length) {
+          tour.goTo(stops[idx].id);
+          syncHash();
+        }
+      }
+    });
+
+    // Hash state sync on external hashchange
+    window.addEventListener('hashchange', () => {
+      const parsed = parseHash();
+      const currentStopId = tour.getState().currentStop?.id;
+      if (parsed.stopId !== currentStopId) {
+        tour.goTo(parsed.stopId);
+      }
+      if (parsed.sheet !== hud.getSheetState()) {
+        hud.setSheet(parsed.sheet, { emit: false });
+      }
+    });
+
+    // Responsive Grid / Mobile Frame toggle
+    const frameEl = document.getElementById('viewport-frame');
+    const btnGrid = document.getElementById('btn-mode-desktop');
+    const btnMobile = document.getElementById('btn-mode-mobile');
+
+    function resizeStage() {
+      const w = stageWrap.clientWidth || 640;
+      const h = stageWrap.clientHeight || 360;
+      if (usingWebGL && renderer && camera) {
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h, false);
+      } else {
+        fallback2dCanvas.width = w;
+        fallback2dCanvas.height = h;
+      }
+    }
+
+    function setLayoutMode(mobile) {
+      frameEl.classList.toggle('device-shell-active', mobile);
+      if (mobile) {
+        btnMobile.className = 'px-2.5 py-1 rounded-lg text-xs font-medium transition bg-sky-500/20 text-sky-200 border border-sky-400/40';
+        btnGrid.className = 'px-2.5 py-1 rounded-lg text-xs font-medium transition text-slate-400 hover:text-slate-200 border border-transparent';
+      } else {
+        btnGrid.className = 'px-2.5 py-1 rounded-lg text-xs font-medium transition bg-sky-500/20 text-sky-200 border border-sky-400/40';
+        btnMobile.className = 'px-2.5 py-1 rounded-lg text-xs font-medium transition text-slate-400 hover:text-slate-200 border border-transparent';
+      }
+      resizeStage();
+    }
+
+    btnGrid.addEventListener('click', () => setLayoutMode(false));
+    btnMobile.addEventListener('click', () => setLayoutMode(true));
+    window.addEventListener('resize', resizeStage);
+
+    // Clock
+    const clockEl = document.getElementById('top-clock');
+    const updateClock = () => {
+      clockEl.textContent = new Date().toLocaleTimeString([], { hour12: false });
+    };
+    const clockInterval = setInterval(updateClock, 1000);
+    updateClock();
+
+    function drawFallback2d() {
+      const ctx = fallback2dCanvas.getContext('2d');
+      if (!ctx) return;
+      const w = fallback2dCanvas.width;
+      const h = fallback2dCanvas.height;
+      const st = tour.getState();
+
+      ctx.fillStyle = '#090d16';
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x < w; x += 36) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+      }
+      for (let y = 0; y < h; y += 36) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      }
+
+      const blocks = [
+        { id: 'villa', label: 'Villa', x: w * 0.28, y: h * 0.62, bw: 96, bh: 54, color: '#38bdf8' },
+        { id: 'retail_block', label: 'Retail', x: w * 0.62, y: h * 0.62, bw: 112, bh: 58, color: '#fbbf24' },
+        { id: 'logistics_hub', label: 'Logistics', x: w * 0.28, y: h * 0.30, bw: 120, bh: 52, color: '#34d399' },
+        { id: 'district', label: 'High-Rise', x: w * 0.65, y: h * 0.28, bw: 90, bh: 74, color: '#a78bfa' },
+      ];
+
+      blocks.forEach((b) => {
+        const active = st.currentStop?.id === b.id;
+        ctx.fillStyle = active ? 'rgba(56, 189, 248, 0.24)' : 'rgba(30, 41, 59, 0.75)';
+        ctx.strokeStyle = active ? b.color : 'rgba(148, 163, 184, 0.35)';
+        ctx.lineWidth = active ? 2.5 : 1.25;
+        ctx.fillRect(b.x - b.bw * 0.5, b.y - b.bh * 0.5, b.bw, b.bh);
+        ctx.strokeRect(b.x - b.bw * 0.5, b.y - b.bh * 0.5, b.bw, b.bh);
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '600 12px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(b.label, b.x, b.y + 4);
+      });
+    }
+
+    // Main render loop & full cleanup
+    let rafId = null;
+    let lastNow = performance.now();
+    let fpsFrames = 0;
+    let fpsStart = performance.now();
+
+    function renderLoop(now) {
+      const dt = Math.min(250, now - lastNow);
+      lastNow = now;
+      fpsFrames += 1;
+
+      if (now - fpsStart >= 500) {
+        fpsEstimate = Math.min(120, Math.max(24, (fpsFrames * 1000) / (now - fpsStart)));
+        fpsFrames = 0;
+        fpsStart = now;
+      }
+
+      if (usingWebGL && renderer && scene && camera) {
+        if (controls) controls.update();
+        renderer.render(scene, camera);
+      } else {
+        drawFallback2d();
+      }
+
+      rafId = requestAnimationFrame(renderLoop);
+    }
+
+    function cleanupAll() {
+      if (rafId !== null) cancelAnimationFrame(rafId);
+      clearInterval(clockInterval);
+      tour.dispose();
+      hud.destroy();
+      if (controls && typeof controls.dispose === 'function') controls.dispose();
+      if (renderer && typeof renderer.dispose === 'function') renderer.dispose();
+    }
+
+    window.addEventListener('beforeunload', cleanupAll);
+
+    // Start tour from URL hash stop
+    resizeStage();
+    tour.start(bootHash.stopId);
+    syncHash();
+    rafId = requestAnimationFrame(renderLoop);
+  </script>
+</body>
+</html>
