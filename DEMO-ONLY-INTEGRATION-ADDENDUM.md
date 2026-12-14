@@ -3257,5 +3257,103 @@ git push origin main</pre>
     });
   </script>
 </body>
-</html>
+</html>bash -c 'set -e; git checkout main >/dev/null; mkdir -p src/config .github/workflows; cat << "EOF" > src/config/prototype-targets.js
+export const QW6_PROTOTYPE_TARGETS = Object.freeze({
+  public_3d_demo: {
+    id: "PUBLIC_3D_DEMO",
+    label: "Public 3D demo",
+    url: "https://vumilegabelana-droid.github.io/Quebec-World-V6/",
+    relativePath: "./index.html",
+    notes: "Master GitHub Home (#home, #founder, #qr) and public 3D demo."
+  },
+  unified_dashboard_demo: {
+    id: "UNIFIED_DASHBOARD_DEMO",
+    label: "Unified dashboard simulation",
+    url: "https://vumilegabelana-droid.github.io/Quebec-World-V6/unified-dashboard-demo.html",
+    relativePath: "./unified-dashboard-demo.html",
+    notes: "Client-side unified dashboard simulation."
+  },
+  full_world_prototype: {
+    id: "FULL_WORLD_PROTOTYPE",
+    label: "Full-world modular prototype",
+    url: "https://vumilegabelana-droid.github.io/Quebec-World-V6/full-world-prototype.html",
+    relativePath: "./full-world-prototype.html",
+    notes: "Uses Three.js from a CDN and modular source under src/. Browser-only simulation; missing GLBs use wireframe placeholders."
+  },
+  qr_social_entry: {
+    id: "QR_SOCIAL_ENTRY",
+    label: "QR & Social Entry",
+    url: "https://vumilegabelana-droid.github.io/Quebec-World-V6/qw6-qr-social-entry.html",
+    relativePath: "./qw6-qr-social-entry.html",
+    notes: "QR registration, share links, printable cards, and gateway bridge."
+  },
+  founder_mobile: {
+    id: "FOUNDER_MOBILE",
+    label: "Founder Mobile OS",
+    url: "https://vumilegabelana-droid.github.io/Quebec-World-V6/founder-mobile.html",
+    relativePath: "./founder-mobile.html",
+    notes: "Browser-only founder telemetry and simulation console."
+  },
+  world_3d: {
+    id: "WORLD_3D",
+    label: "3D World View",
+    url: "https://vumilegabelana-droid.github.io/Quebec-World-V6/world-3d.html",
+    relativePath: "./world-3d.html",
+    notes: "3D world view with browser diagnostics."
+  },
+  district_3d_viewport: {
+    id: "DISTRICT_3D_VIEWPORT",
+    label: "District 3D Viewport",
+    url: "https://vumilegabelana-droid.github.io/Quebec-World-V6/district-3d-viewport.html",
+    relativePath: "./district-3d-viewport.html",
+    notes: "Jozi modular buildings and 54+10 archipelago viewport."
+  },
+  smart_tv_stereo: {
+    id: "SMART_TV_STEREO",
+    label: "3D Smart TV & Multi-Transport Stereo",
+    url: "https://vumilegabelana-droid.github.io/Quebec-World-V6/smart-tv-multi-transport-stereo.html",
+    relativePath: "./smart-tv-multi-transport-stereo.html",
+    notes: "Smart TV and multi-transport stereo hub."
+  }
+});
+
+export function getPrototypeTarget(targetKey) {
+  return QW6_PROTOTYPE_TARGETS[targetKey] || QW6_PROTOTYPE_TARGETS.full_world_prototype;
+}
+
+export function encodeBase64Utf8(jsonStr) {
+  const bytes = new TextEncoder().encode(jsonStr);
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 1) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary);
+}
+
+export function buildMasterQrTargetUrl(targetKey, cfg, fnv1aHexFn) {
+  const target = getPrototypeTarget(targetKey);
+  const safeCfg = Object.freeze({
+    ...cfg,
+    entity: cfg?.entity || "K2026244798",
+    buildId: cfg?.buildId || "v6.0.0-demo1",
+    operating_demo: true,
+    DISABLED_NON_SETTLEMENT: true,
+    simulation_only: true,
+    real_financial_data: false,
+    wireframe_fallback_for_missing_glb: true
+  });
+  const json = JSON.stringify(safeCfg);
+  const checksum = fnv1aHexFn(json);
+  const encoded = encodeURIComponent(encodeBase64Utf8(json));
+  const separator = target.url.includes("?") ? "&" : "?";
+  return {
+    target,
+    url: `${target.url}${separator}qw6_qr=${encoded}&fnv1a=${checksum}#qw6=${encoded}`,
+    checksum
+  };
+}
+EOF
+git add src/config/prototype-targets.js
+git commit -m "feat(v6): add synced prototype-targets config for v6.0.0-demo1 on main"
+git push origin main'
 =
