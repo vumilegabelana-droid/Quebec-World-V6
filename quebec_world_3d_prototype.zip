@@ -36,4 +36,402 @@ Quebec-World-V6/
 │
 └── docs/
     ├── ARCHITECTURE.md                   # System architecture, entity K2026244798 scope & demo boundaries
-    └── LAUNCH_COMMUNICATION_PLAN.md      # Operating demo & release comms plan
+    └── LAUNCH_COMMUNICATION_PLAN.md      # Operating demo & release comms plan// QUEBEC WORLD V6 — Manual Copy-and-Paste Internal Smart TV, Laptop, Smartphone & Gaming Console Builder
+// Guardrails: operating_demo: true | live_release: false | manual_review_required: true
+// Note: Non-settlement 3D interactive internal hardware suite with live CanvasTexture displays; zero PII.
+
+export const INTERNAL_HARDWARE_DEVICES = Object.freeze([
+  Object.freeze({
+    deviceId: "INTERNAL-SMART-TV-01",
+    deviceType: "SMART_TV",
+    title: "Quebec 5-Star Smart TV Hub",
+    channels: Object.freeze(["YouTube", "Spotify", "Apple Music", "SABC TV", "Netflix", "DStv"]),
+    powerDrawKwSim: 0.18
+  }),
+  Object.freeze({
+    deviceId: "INTERNAL-LAPTOP-01",
+    deviceType: "LAPTOP",
+    title: "Architect & Telemetry Workstation Laptop",
+    channels: Object.freeze(["MW-54 Blueprint", "Subsea TBM Grid", "Gateway 8787 Monitor", "YouTube"]),
+    powerDrawKwSim: 0.09
+  }),
+  Object.freeze({
+    deviceId: "INTERNAL-SMARTPHONE-01",
+    deviceType: "SMARTPHONE",
+    title: "Jupiter Founder Mobile OS Smartphone",
+    channels: Object.freeze(["Founder Mobile OS", "Quantum Airport Pass", "Spotify", "Apple Music"]),
+    powerDrawKwSim: 0.02
+  }),
+  Object.freeze({
+    deviceId: "INTERNAL-CONSOLE-01",
+    deviceType: "GAMING_CONSOLE",
+    title: "Quebec V6 3D Simulation Gaming Console",
+    channels: Object.freeze(["Mars 54-Island Sim", "10-Island Flight", "Subsea Bore Cam", "DStv"]),
+    powerDrawKwSim: 0.22
+  })
+]);
+
+export function createInternalDeviceHardwareSuite({
+  THREE = null,
+  anchorPos = { x: 0, y: 0, z: 0 }
+} = {}) {
+  const simMeta = {
+    operating_demo: true,
+    live_release: false,
+    manual_review_required: true,
+    readOnlyVault: true,
+    readOnlyBaseScene: true,
+    fin_res_v6_read_only: true,
+    reserve_buffer_rule: "minReserveM3 + foundationReserveBufferM3",
+    canGeneratePropulsionEnergy: false,
+    piiIncluded: false
+  };
+
+  const stateByType = new Map(
+    INTERNAL_HARDWARE_DEVICES.map((d) => [
+      d.deviceType,
+      {
+        ...d,
+        poweredOn: true,
+        activeChannelIndex: 0,
+        activeChannel: d.channels[0],
+        screenCanvas: null,
+        screenTexture: null,
+        meshGroup: null
+      }
+    ])
+  );
+
+  let focusedDeviceType = "SMART_TV";
+  let suiteGroup = null;
+
+  function createScreenTexture(deviceState, width = 512, height = 288) {
+    if (!THREE || typeof document === "undefined") return null;
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    deviceState.screenCanvas = canvas;
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.needsUpdate = true;
+    deviceState.screenTexture = tex;
+    paintDeviceScreen(deviceState);
+    return tex;
+  }
+
+  function paintDeviceScreen(deviceState) {
+    const canvas = deviceState?.screenCanvas;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    if (!deviceState.poweredOn) {
+      ctx.fillStyle = "#05070b";
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = "#475569";
+      ctx.font = "bold 20px sans-serif";
+      ctx.fillText(`${deviceState.deviceType} — STANDBY`, 24, h * 0.5);
+      if (deviceState.screenTexture) deviceState.screenTexture.needsUpdate = true;
+      return;
+    }
+
+    const grad = ctx.createLinearGradient(0, 0, w, h);
+    grad.addColorStop(0, "#0f172a");
+    grad.addColorStop(1, "#1e293b");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+
+    // Top bar
+    ctx.fillStyle = "#0284c7";
+    ctx.fillRect(0, 0, w, 38);
+    ctx.fillStyle = "#f8fafc";
+    ctx.font = "bold 16px monospace";
+    ctx.fillText(`QUEBEC WORLD V6 | ${deviceState.deviceType}`, 16, 25);
+
+    // Active Channel Card
+    ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+    ctx.fillRect(18, 56, w - 36, h - 110);
+    ctx.strokeStyle = "#38bdf8";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(18, 56, w - 36, h - 110);
+
+    ctx.fillStyle = "#38bdf8";
+    ctx.font = "bold 14px monospace";
+    ctx.fillText("ACTIVE STREAM / WORKSPACE", 34, 86);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 26px sans-serif";
+    ctx.fillText(deviceState.activeChannel, 34, 124);
+
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "13px monospace";
+    ctx.fillText(`ID: ${deviceState.deviceId} | DEMO SANDBOX`, 34, 154);
+
+    // Bottom channel pills
+    const pillW = Math.floor((w - 36) / deviceState.channels.length) - 6;
+    deviceState.channels.forEach((ch, idx) => {
+      const px = 18 + idx * (pillW + 6);
+      const py = h - 40;
+      ctx.fillStyle = idx === deviceState.activeChannelIndex ? "#f59e0b" : "#334155";
+      ctx.fillRect(px, py, pillW, 24);
+      ctx.fillStyle = idx === deviceState.activeChannelIndex ? "#0f172a" : "#e2e8f0";
+      ctx.font = "bold 11px sans-serif";
+      ctx.fillText(ch.slice(0, 10), px + 6, py + 16);
+    });
+
+    if (deviceState.screenTexture) {
+      deviceState.screenTexture.needsUpdate = true;
+    }
+  }
+
+  function buildSmartTvMesh(deviceState) {
+    const group = new THREE.Group();
+    group.name = deviceState.deviceId;
+
+    const bezelMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.7 });
+    const bezel = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.85, 0.1), bezelMat);
+    bezel.position.set(0, 1.75, 0);
+    group.add(bezel);
+
+    const tex = createScreenTexture(deviceState, 640, 360);
+    const screenMat = tex
+      ? new THREE.MeshBasicMaterial({ map: tex })
+      : new THREE.MeshStandardMaterial({ color: 0x0284c7, emissive: 0x0284c7, emissiveIntensity: 0.6 });
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(3.04, 1.7), screenMat);
+    screen.position.set(0, 1.75, 0.055);
+    group.add(screen);
+
+    // Soundbar beneath Smart TV
+    const soundbar = new THREE.Mesh(
+      new THREE.BoxGeometry(1.9, 0.12, 0.14),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.5 })
+    );
+    soundbar.position.set(0, 0.72, 0.04);
+    group.add(soundbar);
+
+    return group;
+  }
+
+  function buildLaptopMesh(deviceState) {
+    const group = new THREE.Group();
+    group.name = deviceState.deviceId;
+
+    const bodyMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.3, metalness: 0.8 });
+    const keyMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 });
+
+    // Base chassis + keyboard recess
+    const base = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.03, 0.5), bodyMat);
+    base.position.set(0, 0.78, 0);
+    group.add(base);
+
+    const keyboard = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.01, 0.24), keyMat);
+    keyboard.position.set(0, 0.8, -0.05);
+    group.add(keyboard);
+
+    // Hinged lid
+    const lidPivot = new THREE.Group();
+    lidPivot.position.set(0, 0.8, -0.24);
+    lidPivot.rotation.x = -0.32;
+
+    const lid = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.46, 0.02), bodyMat);
+    lid.position.set(0, 0.23, 0);
+    lidPivot.add(lid);
+
+    const tex = createScreenTexture(deviceState, 512, 320);
+    const screenMat = tex
+      ? new THREE.MeshBasicMaterial({ map: tex })
+      : new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.5 });
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.67, 0.41), screenMat);
+    screen.position.set(0, 0.23, 0.012);
+    lidPivot.add(screen);
+
+    group.add(lidPivot);
+    return group;
+  }
+
+  function buildSmartphoneMesh(deviceState) {
+    const group = new THREE.Group();
+    group.name = deviceState.deviceId;
+
+    const frameMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.25, metalness: 0.85 });
+    const phoneBody = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.44, 0.025), frameMat);
+    phoneBody.position.set(0, 1.0, 0);
+    phoneBody.rotation.x = -0.22;
+    group.add(phoneBody);
+
+    const tex = createScreenTexture(deviceState, 280, 520);
+    const screenMat = tex
+      ? new THREE.MeshBasicMaterial({ map: tex })
+      : new THREE.MeshStandardMaterial({ color: 0x34d399, emissive: 0x059669, emissiveIntensity: 0.6 });
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.195, 0.41), screenMat);
+    screen.position.set(0, 1.0, 0.015);
+    screen.rotation.x = -0.22;
+    group.add(screen);
+
+    return group;
+  }
+
+  function buildGamingConsoleMesh(deviceState) {
+    const group = new THREE.Group();
+    group.name = deviceState.deviceId;
+
+    const shellMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.6 });
+    const ledMat = new THREE.MeshStandardMaterial({
+      color: 0x38bdf8,
+      emissive: 0x38bdf8,
+      emissiveIntensity: 0.9
+    });
+
+    // Vertical next-gen console tower
+    const tower = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.68, 0.46), shellMat);
+    tower.position.set(0, 1.1, 0);
+    group.add(tower);
+
+    const ledStrip = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.62, 0.02), ledMat);
+    ledStrip.position.set(0.115, 1.1, 0.225);
+    group.add(ledStrip);
+
+    // Wireless dual-analog gamepad controller beside tower
+    const padBody = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.07, 0.2), shellMat);
+    padBody.position.set(0.36, 0.8, 0.14);
+    group.add(padBody);
+
+    return group;
+  }
+
+  function syncHardwareSuiteToScene(scene) {
+    if (!scene || !THREE) return;
+    if (suiteGroup) {
+      scene.remove(suiteGroup);
+    }
+
+    suiteGroup = new THREE.Group();
+    suiteGroup.name = "QW_INTERNAL_HARDWARE_SUITE";
+    suiteGroup.position.set(
+      Number(anchorPos?.x) || 0,
+      Number(anchorPos?.y) || 0,
+      Number(anchorPos?.z) || 0
+    );
+
+    // Workstation & media console credenza table
+    const desk = new THREE.Mesh(
+      new THREE.BoxGeometry(4.4, 0.76, 1.2),
+      new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.65, metalness: 0.2 })
+    );
+    desk.position.set(0, 0.38, 0);
+    suiteGroup.add(desk);
+
+    const tvState = stateByType.get("SMART_TV");
+    const tvMesh = buildSmartTvMesh(tvState);
+    tvMesh.position.set(0, 0, -0.35);
+    tvState.meshGroup = tvMesh;
+    suiteGroup.add(tvMesh);
+
+    const laptopState = stateByType.get("LAPTOP");
+    const laptopMesh = buildLaptopMesh(laptopState);
+    laptopMesh.position.set(-1.15, 0, 0.18);
+    laptopState.meshGroup = laptopMesh;
+    suiteGroup.add(laptopMesh);
+
+    const phoneState = stateByType.get("SMARTPHONE");
+    const phoneMesh = buildSmartphoneMesh(phoneState);
+    phoneMesh.position.set(-0.48, 0, 0.28);
+    phoneState.meshGroup = phoneMesh;
+    suiteGroup.add(phoneMesh);
+
+    const consoleState = stateByType.get("GAMING_CONSOLE");
+    const consoleMesh = buildGamingConsoleMesh(consoleState);
+    consoleMesh.position.set(1.22, 0, 0.12);
+    consoleState.meshGroup = consoleMesh;
+    suiteGroup.add(consoleMesh);
+
+    scene.add(suiteGroup);
+  }
+
+  function switchDeviceChannel(deviceType = "SMART_TV", channelOrStep = 1) {
+    const cleanType = String(deviceType || "SMART_TV").toUpperCase();
+    const st = stateByType.get(cleanType);
+    if (!st) {
+      return { ...simMeta, ok: false, reason: "UNKNOWN_INTERNAL_DEVICE", deviceType: cleanType };
+    }
+
+    focusedDeviceType = cleanType;
+    if (typeof channelOrStep === "string") {
+      const idx = st.channels.findIndex((c) => c.toLowerCase() === channelOrStep.toLowerCase());
+      if (idx >= 0) st.activeChannelIndex = idx;
+    } else {
+      const step = Number(channelOrStep) || 1;
+      st.activeChannelIndex =
+        (st.activeChannelIndex + step + st.channels.length) % st.channels.length;
+    }
+
+    st.activeChannel = st.channels[st.activeChannelIndex];
+    paintDeviceScreen(st);
+
+    return {
+      ...simMeta,
+      ok: true,
+      deviceType: st.deviceType,
+      deviceId: st.deviceId,
+      activeChannel: st.activeChannel
+    };
+  }
+
+  function toggleDevicePower(deviceType = "SMART_TV") {
+    const cleanType = String(deviceType || "SMART_TV").toUpperCase();
+    const st = stateByType.get(cleanType);
+    if (!st) {
+      return { ...simMeta, ok: false, reason: "UNKNOWN_INTERNAL_DEVICE", deviceType: cleanType };
+    }
+
+    focusedDeviceType = cleanType;
+    st.poweredOn = !st.poweredOn;
+    paintDeviceScreen(st);
+
+    return {
+      ...simMeta,
+      ok: true,
+      deviceType: st.deviceType,
+      poweredOn: st.poweredOn
+    };
+  }
+
+  function getSnapshot() {
+    const devices = Array.from(stateByType.values()).map((st) => ({
+      deviceId: st.deviceId,
+      deviceType: st.deviceType,
+      title: st.title,
+      poweredOn: st.poweredOn,
+      activeChannel: st.activeChannel,
+      channels: [...st.channels],
+      powerDrawKwSim: st.poweredOn ? st.powerDrawKwSim : 0,
+      canGeneratePropulsionEnergy: false,
+      piiIncluded: false
+    }));
+
+    const totalPowerDrawKwSim = Number(
+      devices.reduce((sum, d) => sum + d.powerDrawKwSim, 0).toFixed(2)
+    );
+
+    return {
+      ...simMeta,
+      suiteId: "QW-V6-INTERNAL-HARDWARE-SUITE-01",
+      focusedDeviceType,
+      deviceCount: devices.length,
+      totalPowerDrawKwSim,
+      devices,
+      canGeneratePropulsionEnergy: false,
+      piiIncluded: false
+    };
+  }
+
+  return {
+    syncHardwareSuiteToScene,
+    switchDeviceChannel,
+    toggleDevicePower,
+    getSnapshot
+  };
+}
