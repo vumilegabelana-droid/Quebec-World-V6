@@ -427,5 +427,135 @@ export function buildQuebecArchipelagoGroup({
 </script>git checkout main
 git add quebec-archipelago-selector.js district-3d-viewport.html
 git commit -m "feat(v6): wire 54+10 island group and configurable raycast selector into district-3d-viewport"
-git push origin main
+git push origin main/**
+ * Quebec World V6 — 3D Viewport Raycaster for 54 Islands (ISL-01 .. ISL-54)
+ * Clicks an island mesh (or pin) in the Three.js canvas and syncs it with
+ * QW_54_ISLANDS and the mini-map selector (QW_54_ISLANDS_OVERLAY_API).
+ */
+(() => {
+  if (window.__QW_54_ISLANDS_RAYCASTER__) return;
+  window.__QW_54_ISLANDS_RAYCASTER__ = true;
+
+  const RAY_CONFIG = {
+    maxDragDistancePx: 6,
+    islandPattern: /\b(ISL-(?:0[1-9]|[1-4][0-9]|5[0-4]))\b/i,
+  };
+
+  function getCanvas() {
+    return (
+      document.getElementById("world-canvas") ||
+      document.getElementById("three-canvas") ||
+      document.querySelector("#scene-wrapper canvas, #three-viewport-wrap canvas, canvas")
+    );
+  }
+
+  function getSceneAndCamera() {
+    const scene = window.scene || window.QW_ENGINE?.scene || null;
+    const camera = window.camera || window.QW_ENGINE?.camera || null;
+    return { scene, camera };
+  }
+
+  function getTargetObjects(scene) {
+    const group =
+      scene.getObjectByName("qw-54-islands-group") ||
+      window.QW_54_ISLANDS_STATE?.meshes;
+
+    if (group && typeof group.values === "function") {
+      return Array.from(group.values()).filter(Boolean);
+    }
+    if (group && Array.isArray(group.children)) {
+      return group.children;
+    }
+    return scene.children || [];
+  }
+
+  function extractIslandId(obj) {
+    let cur = obj;
+    while (cur) {
+      const dataId = cur.userData?.islandId || cur.userData?.pinId;
+      if (dataId && RAY_CONFIG.islandPattern.test(String(dataId))) {
+        return String(dataId).toUpperCase().match(RAY_CONFIG.islandPattern)[1].toUpperCase();
+      }
+      if (cur.name && RAY_CONFIG.islandPattern.test(String(cur.name))) {
+        return String(cur.name).toUpperCase().match(RAY_CONFIG.islandPattern)[1].toUpperCase();
+      }
+      cur = cur.parent;
+    }
+    return null;
+  }
+
+  function syncSelection(islandId, hitPoint = null) {
+    const id = String(islandId).toUpperCase();
+
+    if (window.QW_54_ISLANDS_OVERLAY_API && typeof window.QW_54_ISLANDS_OVERLAY_API.select === "function") {
+      window.QW_54_ISLANDS_OVERLAY_API.select(id);
+    } else if (window.QW_54_ISLANDS && typeof window.QW_54_ISLANDS.focus === "function") {
+      window.QW_54_ISLANDS.focus(id);
+    }
+
+    window.dispatchEvent(
+      new CustomEvent("qw:island-3d-clicked", {
+        detail: { islandId: id, point: hitPoint || null },
+      })
+    );
+  }
+
+  function bindRaycaster() {
+    const THREE = window.THREE;
+    const canvas = getCanvas();
+    if (!THREE || !canvas) return false;
+
+    const raycaster = new THREE.Raycaster();
+    const pointerNdc = new THREE.Vector2();
+    let downPos = null;
+
+    canvas.addEventListener("pointerdown", (e) => {
+      downPos = { x: e.clientX, y: e.clientY };
+    });
+
+    canvas.addEventListener("pointerup", (e) => {
+      if (!downPos) return;
+      const moved = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
+      downPos = null;
+      if (moved > RAY_CONFIG.maxDragDistancePx) return; // Ignore camera orbit/drag
+
+      const { scene, camera } = getSceneAndCamera();
+      if (!scene || !camera) return;
+
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+
+      pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+      raycaster.setFromCamera(pointerNdc, camera);
+      const targets = getTargetObjects(scene);
+      const hits = raycaster.intersectObjects(targets, true);
+
+      for (const hit of hits) {
+        const islandId = extractIslandId(hit.object);
+        if (islandId) {
+          syncSelection(islandId, hit.point);
+          break;
+        }
+      }
+    });
+
+    return true;
+  }
+
+  // Retry briefly if Three.js / canvas initializes slightly after script load
+  if (!bindRaycaster()) {
+    let tries = 0;
+    const poll = setInterval(() => {
+      tries += 1;
+      if (bindRaycaster() || tries >= 40) clearInterval(poll);
+    }, 250);
+  }
+
+  window.QW_54_ISLANDS_RAYCASTER_API = {
+    bind: bindRaycaster,
+    select: syncSelection,
+  };
+})();
 }
