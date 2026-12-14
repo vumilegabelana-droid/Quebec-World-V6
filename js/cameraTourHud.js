@@ -538,5 +538,57 @@ export function createCameraTourHud({
     }
   };
 
-  return { element: host, update, openSheet, closeSheet, destroy };
+  return { element: host, update, openSheet, closeSheet, destroy };import { createMobileJoystick } from "./mobile-controls.js";
+import { createOrbitCameraController } from "./camera-orbit.js";
+
+// Inside initThreeGame(container) after creating `player` and `camera`:
+const moveSpeed = 8.5;
+const isMobile = session.device === "mobile";
+
+const joystick = isMobile ? createMobileJoystick({ container }) : null;
+const cameraOrbit = createOrbitCameraController(camera, {
+  container,
+  distance: isMobile ? 6.8 : 6.0,
+  heightOffset: isMobile ? 2.4 : 2.1,
+  lookAtHeight: 1.25,
+  enableTouchDrag: isMobile
+});
+cameraOrbit.snapTo(player);
+
+const camForward = new THREE.Vector3();
+const camRight = new THREE.Vector3();
+const moveDir = new THREE.Vector3();
+
+const clock = new THREE.Clock();
+let rafId = 0;
+
+function animate() {
+  rafId = requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+
+  if (joystick) {
+    const stick = joystick.getInput(); // x: [-1..1], y: [-1..1]
+    if (stick.lengthSq() > 0) {
+      cameraOrbit.getFlatBasis(camForward, camRight);
+
+      moveDir
+        .set(0, 0, 0)
+        .addScaledVector(camForward, stick.y)
+        .addScaledVector(camRight, stick.x);
+
+      if (moveDir.lengthSq() > 0) {
+        moveDir.normalize();
+        const mag = Math.min(stick.length(), 1);
+
+        player.position.x += moveDir.x * moveSpeed * mag * dt;
+        player.position.z += moveDir.z * moveSpeed * mag * dt;
+        player.rotation.y = Math.atan2(moveDir.x, moveDir.z);
+      }
+    }
+  }
+
+  cameraOrbit.update(player, dt);
+  renderer.render(scene, camera);
+}
+animate();
 }
