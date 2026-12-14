@@ -1019,5 +1019,359 @@ export class QuebecCommsDeviceHub {
     console.log('[V6 World] Staging registered building:', bldg.name, 'Drive ID:', bldg.id);
     // Connect to your Drive 3D building loader or WorldLayoutAndNPC placement routine here
   }
-});
+});/**
+ * QUEBEC WORLD V6 — INTERNAL AI APPS SUITE FOR 3D DEVICES
+ * File: QuebecInternalAIApps.js
+ * Scope: v6.0.0-demo1 / v6.0.0-demo2-pilot (Demo Operating Gate)
+ *
+ * Provides native internal AI applications for:
+ *  - Smart TV:        QW Broadcast AI
+ *  - Laptop:          QW Architect & Ops AI
+ *  - Cellphone:       QW PocketComms & Guard AI
+ *  - Tablet:          QW Atelier & Blueprint AI (Paid AI Wardrobe + Building Notes)
+ *  - Gaming Console:  QW Arcade & Sim AI
+ */
+
+export class QuebecInternalAIApps {
+  constructor(options = {}) {
+    this.gatewayUrl = options.gatewayUrl || 'http://127.0.0.1:8787';
+    this.releaseGate = options.releaseGate || 'v6.0.0-demo1';
+
+    this.state = {
+      player: {
+        playerId: options.playerId || 'QW-DEMO-OP-01',
+        displayName: options.displayName || 'Vumile Vincent Gabelana',
+        role: options.role || 'CEO / Founder / 3D Architecture',
+        walletQbc: typeof options.walletQbc === 'number' ? options.walletQbc : 2500,
+        authorizedSession: true,
+        duplicateAccountFlag: false
+      },
+      tvChannel: 'Quebec Civic & District Feed',
+      districts: [
+        'Jozi CBD',
+        'Sandton',
+        'Glendale',
+        'Durban',
+        'Pretoria'
+      ],
+      selectedDistrict: 'Sandton',
+      registeredBuildings: Array.isArray(options.registeredBuildings) && options.registeredBuildings.length
+        ? options.registeredBuildings.map((name) => this.normalizeBuildingName(name))
+        : [
+            'Quebec Tower',
+            'Sandton Civic Hub',
+            'Glendale Innovation Bay',
+            'Durban Harbour Terminal',
+            'Pretoria R&D Centre'
+          ],
+      selectedBuilding: 'Quebec Tower',
+      rdTracks: [
+        'QW-V6-RD11 Energy Grids',
+        'QW-V6-RD12 Li/Na Storage',
+        'QW-V6-RD13 Composites',
+        'QW-V6-RD14 Radiative Cooling',
+        'QW-V6-RD15 Humanoid Robotics',
+        'QW-V6-RD16 Autonomous Freight',
+        'QW-V6-RD17 Orbital Compute',
+        'QW-V6-RD18 Precision Fermentation',
+        'QW-V6-RD19 Quantum Simulation'
+      ],
+      // Paid AI-brand wardrobe items (players must purchase to unlock/own)
+      wardrobeCatalog: [
+        { id: 'AURA-01', aiBrand: 'VelaKora AI', itemName: 'VelaKora Meridian Coat', priceQbc: 450, owned: false },
+        { id: 'AURA-02', aiBrand: 'KoraPulse AI', itemName: 'KoraPulse Field Jacket', priceQbc: 320, owned: true },
+        { id: 'AURA-03', aiBrand: 'ZuriTech AI', itemName: 'ZuriTech Studio Trousers', priceQbc: 280, owned: false },
+        { id: 'AURA-04', aiBrand: 'NalediForm AI', itemName: 'NalediForm Slate Boots', priceQbc: 240, owned: false }
+      ],
+      equippedWardrobeId: 'AURA-02',
+      consoleScenario: 'Demo Sandbox — Multi-Modal Transit & NPC Flow',
+      securityAlerts: []
+    };
+
+    this.onAction = typeof options.onAction === 'function' ? options.onAction : null;
+  }
+
+  /**
+   * Standard building names only — strips grid/sector labels.
+   */
+  normalizeBuildingName(rawName = '') {
+    return String(rawName)
+      .replace(/[_-]+/g, ' ')
+      .replace(/\b(grid|tile|sector|coord|x\d+|y\d+|z\d+)\b/gi, '')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+  }
+
+  updatePlayer(patch = {}) {
+    this.state.player = { ...this.state.player, ...patch };
+    this._emit('PLAYER_UPDATED', this.state.player);
+  }
+
+  setRegisteredBuildings(list = []) {
+    this.state.registeredBuildings = list.map((n) => this.normalizeBuildingName(n)).filter(Boolean);
+    if (!this.state.registeredBuildings.includes(this.state.selectedBuilding)) {
+      this.state.selectedBuilding = this.state.registeredBuildings[0] || 'Quebec Tower';
+    }
+    this._emit('BUILDINGS_UPDATED', this.state.registeredBuildings);
+  }
+
+  /**
+   * Fraud & unauthorized / duplicated account check across connected games
+   */
+  runAccountFraudScan(candidateAccount = {}) {
+    const { playerId, email, activeSessionsCount = 1, isAuthorized = true } = candidateAccount;
+    const isDuplicate = activeSessionsCount > 1;
+    const unauthorized = !isAuthorized || !playerId;
+
+    this.state.player.duplicateAccountFlag = isDuplicate;
+    this.state.player.authorizedSession = !unauthorized;
+
+    const status = unauthorized
+      ? 'ALERT: Unauthorized user/account detected'
+      : isDuplicate
+        ? `ALERT: Duplicated active account (${activeSessionsCount} sessions)`
+        : 'VERIFIED: Single authorized player account';
+
+    const logEntry = {
+      time: new Date().toLocaleTimeString(),
+      playerId: playerId || this.state.player.playerId,
+      email: email || 'unassigned',
+      status
+    };
+    this.state.securityAlerts.unshift(logEntry);
+    this._sendTelemetry('FRAUD_ACCOUNT_SCAN', logEntry);
+    this._emit('FRAUD_SCAN_COMPLETE', logEntry);
+    return logEntry;
+  }
+
+  /**
+   * Paid wardrobe purchase & equip logic (items require QbC purchase first)
+   */
+  buyWardrobeItem(itemId) {
+    const item = this.state.wardrobeCatalog.find((w) => w.id === itemId);
+    if (!item) return { ok: false, message: 'Item not found' };
+    if (item.owned) return { ok: true, message: `${item.itemName} already purchased` };
+    if (this.state.player.walletQbc < item.priceQbc) {
+      return { ok: false, message: `Insufficient QbC (${item.priceQbc} QbC required)` };
+    }
+
+    this.state.player.walletQbc -= item.priceQbc;
+    item.owned = true;
+    this._sendTelemetry('WARDROBE_PURCHASE', { itemId: item.id, priceQbc: item.priceQbc });
+    this._emit('WARDROBE_PURCHASED', item);
+    return { ok: true, message: `Purchased ${item.itemName} (${item.aiBrand}) for ${item.priceQbc} QbC` };
+  }
+
+  equipWardrobeItem(itemId) {
+    const item = this.state.wardrobeCatalog.find((w) => w.id === itemId);
+    if (!item) return { ok: false, message: 'Item not found' };
+    if (!item.owned) {
+      return { ok: false, message: `Purchase required: ${item.itemName} costs ${item.priceQbc} QbC` };
+    }
+    this.state.equippedWardrobeId = item.id;
+    this._sendTelemetry('WARDROBE_EQUIPPED', { itemId: item.id, aiBrand: item.aiBrand });
+    this._emit('WARDROBE_EQUIPPED', item);
+    return { ok: true, message: `Equipped ${item.itemName}` };
+  }
+
+  /**
+   * Render internal AI app HTML for a target device ('tv' | 'laptop' | 'cellphone' | 'tablet' | 'console')
+   */
+  renderDeviceInternalApp(deviceType, containerEl, onSwitchToExternal = null) {
+    if (!containerEl) return;
+
+    const p = this.state.player;
+    const topBar = `
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:#0f172a;border-bottom:1px solid #1e293b;font-size:12px;">
+        <span style="color:#38bdf8;font-weight:700;">QUEBEC INTERNAL AI • ${this.releaseGate}</span>
+        <span>${p.displayName} • <b>${p.walletQbc} QbC</b></span>
+        ${onSwitchToExternal ? `<button id="qw-ext-toggle-${deviceType}" style="padding:3px 8px;background:#1e293b;color:#f8fafc;border:1px solid #475569;border-radius:4px;cursor:pointer;font-size:11px;">External Portal ↗</button>` : ''}
+      </div>
+    `;
+
+    let bodyHtml = '';
+
+    if (deviceType === 'tv') {
+      const districtButtons = this.state.districts.map((d) => `
+        <button data-dist="${d}" class="qw-tv-dist" style="padding:5px 10px;border-radius:4px;border:1px solid ${this.state.selectedDistrict === d ? '#38bdf8' : '#334155'};background:${this.state.selectedDistrict === d ? '#0369a1' : '#1e293b'};color:#fff;font-size:12px;cursor:pointer;">${d}</button>
+      `).join('');
+
+      bodyHtml = `
+        <div style="padding:16px;flex:1;overflow-y:auto;">
+          <div style="font-size:11px;color:#38bdf8;text-transform:uppercase;">QW Broadcast AI</div>
+          <h2 style="margin:4px 0 10px;color:#fff;">District Live Briefing — ${this.state.selectedDistrict}</h2>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">${districtButtons}</div>
+          <div style="padding:14px;background:#1e293b;border-radius:8px;border-left:4px solid #38bdf8;">
+            <div style="font-size:13px;font-weight:600;color:#f8fafc;">Active Feed: ${this.state.tvChannel}</div>
+            <p style="margin:6px 0 0;color:#cbd5e1;font-size:13px;">
+              District ${this.state.selectedDistrict} operating in Demo Mode (${this.releaseGate}). Focus building: <b>${this.state.selectedBuilding}</b>.
+            </p>
+          </div>
+        </div>
+      `;
+    } else if (deviceType === 'laptop') {
+      const bldgOptions = this.state.registeredBuildings.map((b) => `
+        <option value="${b}" ${this.state.selectedBuilding === b ? 'selected' : ''}>${b}</option>
+      `).join('');
+
+      const rdItems = this.state.rdTracks.map((track) => `
+        <div style="padding:6px 10px;background:#0f172a;border:1px solid #1e293b;border-radius:5px;font-size:12px;color:#cbd5e1;">${track}</div>
+      `).join('');
+
+      bodyHtml = `
+        <div style="padding:14px;flex:1;overflow-y:auto;">
+          <div style="font-size:11px;color:#38bdf8;text-transform:uppercase;">QW Architect & Ops AI</div>
+          <h3 style="margin:4px 0 12px;color:#fff;">3D Building Registry & R&D Blueprints</h3>
+          <div style="display:flex;gap:10px;align-items:center;margin-bottom:14px;">
+            <label style="font-size:12px;color:#94a3b8;">Registered Building:</label>
+            <select id="qw-lap-bldg" style="padding:6px 10px;background:#020617;color:#fff;border:1px solid #334155;border-radius:5px;font-size:12px;">${bldgOptions}</select>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px;">${rdItems}</div>
+        </div>
+      `;
+    } else if (deviceType === 'cellphone') {
+      const latestAlert = this.state.securityAlerts[0]?.status || 'VERIFIED: Single authorized player account';
+      bodyHtml = `
+        <div style="padding:14px;flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;">
+          <div style="font-size:11px;color:#38bdf8;text-transform:uppercase;">QW PocketComms & Guard AI</div>
+          <div style="padding:10px;background:#1e293b;border-radius:8px;font-size:12px;">
+            <div><b>Player ID:</b> ${p.playerId}</div>
+            <div><b>Role:</b> ${p.role}</div>
+            <div style="margin-top:6px;color:${p.duplicateAccountFlag || !p.authorizedSession ? '#f87171' : '#4ade80'};"><b>Guard Status:</b> ${latestAlert}</div>
+          </div>
+          <button id="qw-phone-scan" style="padding:8px 12px;background:#2563eb;color:#fff;border:none;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;">
+            Run Duplicate / Unauthorized Account Check
+          </button>
+        </div>
+      `;
+    } else if (deviceType === 'tablet') {
+      const wardrobeRows = this.state.wardrobeCatalog.map((w) => {
+        const isEquipped = this.state.equippedWardrobeId === w.id;
+        return `
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:#1e293b;border-radius:6px;border:1px solid ${isEquipped ? '#38bdf8' : '#334155'};font-size:12px;">
+            <div>
+              <div style="font-weight:700;color:#fff;">${w.itemName}</div>
+              <div style="font-size:11px;color:#94a3b8;">AI Brand: ${w.aiBrand} • ${w.priceQbc} QbC</div>
+            </div>
+            <div>
+              ${!w.owned
+                ? `<button data-buy="${w.id}" class="qw-wardrobe-buy" style="padding:5px 10px;background:#16a34a;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:11px;font-weight:600;">Buy (${w.priceQbc} QbC)</button>`
+                : `<button data-eq="${w.id}" class="qw-wardrobe-eq" style="padding:5px 10px;background:${isEquipped ? '#0284c7' : '#334155'};color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:11px;">${isEquipped ? 'Equipped' : 'Equip'}</button>`
+              }
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      bodyHtml = `
+        <div style="padding:12px;flex:1;overflow-y:auto;">
+          <div style="font-size:11px;color:#38bdf8;text-transform:uppercase;">QW Atelier & Blueprint AI</div>
+          <h3 style="margin:4px 0 10px;color:#fff;">AI Wardrobe Store (Purchase Required)</h3>
+          <div id="qw-wardrobe-msg" style="font-size:11px;color:#facc15;margin-bottom:8px;min-height:14px;"></div>
+          <div style="display:flex;flex-direction:column;gap:8px;">${wardrobeRows}</div>
+        </div>
+      `;
+    } else if (deviceType === 'console') {
+      bodyHtml = `
+        <div style="padding:14px;flex:1;overflow-y:auto;">
+          <div style="font-size:11px;color:#38bdf8;text-transform:uppercase;">QW Arcade & Sim AI</div>
+          <h3 style="margin:4px 0 8px;color:#fff;">Demo Simulation & Controller Hub</h3>
+          <p style="font-size:12px;color:#cbd5e1;margin:0 0 12px;">Active Scenario: <b>${this.state.consoleScenario}</b></p>
+          <button id="qw-con-ping" style="padding:8px 14px;background:#7c3aed;color:#fff;border:none;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;">
+            Send Demo Telemetry Ping (:8787)
+          </button>
+          <span id="qw-con-status" style="margin-left:10px;font-size:12px;color:#4ade80;"></span>
+        </div>
+      `;
+    }
+
+    containerEl.innerHTML = `${topBar}${bodyHtml}`;
+
+    // Bind events
+    if (onSwitchToExternal) {
+      const extBtn = containerEl.querySelector(`#qw-ext-toggle-${deviceType}`);
+      if (extBtn) extBtn.onclick = onSwitchToExternal;
+    }
+
+    containerEl.querySelectorAll('.qw-tv-dist').forEach((btn) => {
+      btn.onclick = () => {
+        this.state.selectedDistrict = btn.getAttribute('data-dist');
+        this.renderDeviceInternalApp(deviceType, containerEl, onSwitchToExternal);
+      };
+    });
+
+    const bldgSel = containerEl.querySelector('#qw-lap-bldg');
+    if (bldgSel) {
+      bldgSel.onchange = (e) => {
+        this.state.selectedBuilding = e.target.value;
+        this.renderDeviceInternalApp(deviceType, containerEl, onSwitchToExternal);
+      };
+    }
+
+    const scanBtn = containerEl.querySelector('#qw-phone-scan');
+    if (scanBtn) {
+      scanBtn.onclick = () => {
+        this.runAccountFraudScan({
+          playerId: p.playerId,
+          email: p.email,
+          activeSessionsCount: 1,
+          isAuthorized: true
+        });
+        this.renderDeviceInternalApp(deviceType, containerEl, onSwitchToExternal);
+      };
+    }
+
+    const msgEl = containerEl.querySelector('#qw-wardrobe-msg');
+    containerEl.querySelectorAll('.qw-wardrobe-buy').forEach((btn) => {
+      btn.onclick = () => {
+        const res = this.buyWardrobeItem(btn.getAttribute('data-buy'));
+        this.renderDeviceInternalApp(deviceType, containerEl, onSwitchToExternal);
+        const updatedMsg = containerEl.querySelector('#qw-wardrobe-msg');
+        if (updatedMsg) updatedMsg.textContent = res.message;
+      };
+    });
+
+    containerEl.querySelectorAll('.qw-wardrobe-eq').forEach((btn) => {
+      btn.onclick = () => {
+        const res = this.equipWardrobeItem(btn.getAttribute('data-eq'));
+        this.renderDeviceInternalApp(deviceType, containerEl, onSwitchToExternal);
+        const updatedMsg = containerEl.querySelector('#qw-wardrobe-msg');
+        if (updatedMsg) updatedMsg.textContent = res.message;
+      };
+    });
+
+    const pingBtn = containerEl.querySelector('#qw-con-ping');
+    if (pingBtn) {
+      pingBtn.onclick = async () => {
+        await this._sendTelemetry('CONSOLE_SIM_PING', { scenario: this.state.consoleScenario });
+        const st = containerEl.querySelector('#qw-con-status');
+        if (st) st.textContent = 'Telemetry dispatched';
+      };
+    }
+  }
+
+  _emit(eventName, payload) {
+    if (this.onAction) {
+      this.onAction(eventName, payload, this.state);
+    }
+  }
+
+  async _sendTelemetry(eventType, details = {}) {
+    try {
+      await fetch(`${this.gatewayUrl}/api/v6/comms-telemetry`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          event: eventType,
+          releaseGate: this.releaseGate,
+          playerId: this.state.player.playerId,
+          details,
+          timestamp: new Date().toISOString()
+        })
+      });
+    } catch (_) {
+      // Offline-safe when gateway :8787 is not running
+    }
+  }
+}
 }
