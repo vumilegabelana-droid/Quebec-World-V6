@@ -1,4 +1,952 @@
-<!DOCTYPE html><!DOCTYPE html>
+<!DOCTYPE html><!DOCTYPE html><!-- ... existing code ... -->
+      .scan-line {
+        animation: scanSweep 2.4s ease-in-out infinite;
+      }
+      @keyframes scanSweep {
+        0%, 100% { transform: translateY(0%); opacity: 0.35; }
+        50% { transform: translateY(180px); opacity: 1; }
+      }
+      @media print {
+        body > :not(#printablePassSheetModal) {
+          display: none !important;
+        }
+        #printablePassSheetModal {
+          position: static !important;
+          display: block !important;
+          background: #ffffff !important;
+          padding: 0 !important;
+          overflow: visible !important;
+        }
+        .no-print {
+          display: none !important;
+        }
+        .print-card-grid {
+          display: grid !important;
+          gap: 12px !important;
+          break-inside: avoid;
+        }
+        .print-card-item {
+          break-inside: avoid;
+          page-break-inside: avoid;
+          border: 1px solid #cbd5e1 !important;
+          background: #ffffff !important;
+          color: #0f172a !important;
+        }
+      }
+    </style>
+  </head>
+<!-- ... existing code ... -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <span class="text-[11px] text-slate-400">
+                No ID requested here &middot; Stored in local/memory demo state only
+              </span>
+              <button
+                id="submitRegistrationBtn"
+                type="submit"
+                class="rounded-xl bg-emerald-500 px-4 py-2 text-xs sm:text-sm font-semibold text-slate-950 hover:bg-emerald-400 transition"
+              >
+                Complete QR Registration (Level 1 Faction)
+              </button>
+            </div>
+          </form>
+
+          <!-- Active Demo Session & Registered Level 1 Faction Roster (5 cols) -->
+          <div class="lg:col-span-5 rounded-2xl border border-slate-800 bg-slate-950/75 p-4 flex flex-col justify-between space-y-3">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-semibold text-white">Active Demo Session &amp; Faction Status</h3>
+                <span id="factionLevelBadge" class="rounded-full bg-cyan-500/20 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-cyan-300 border border-cyan-500/35">
+                  FACTION LEVEL 1
+                </span>
+              </div>
+
+              <div id="activeRegisteredProfileCard" class="rounded-xl border border-slate-800 bg-slate-900/90 p-3 text-xs text-slate-300 space-y-1">
+                <div class="text-slate-400">No registration completed yet in this session.</div>
+                <div class="text-[11px] text-slate-500">Simulate or scan a QR pass and submit the form to enter at Faction Level 1.</div>
+              </div>
+
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between text-[11px]">
+                  <span class="font-semibold text-slate-300">Demo Faction Roster (Level 1)</span>
+                  <span id="rosterCountLabel" class="font-mono text-cyan-300">0 members</span>
+                </div>
+                <div id="factionRosterList" class="max-h-40 overflow-y-auto space-y-1.5 pr-1">
+                  <div class="rounded-lg border border-slate-800/80 bg-slate-900/50 px-3 py-2 text-[11px] text-slate-500">
+                    Registered demo characters appear here with Faction Level 1 status.
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="pt-2 border-t border-slate-800 flex items-center justify-between gap-2 text-[11px] text-slate-400">
+              <span>QR URL remains PII-free</span>
+              <button
+                id="clearDemoProfilesBtn"
+                type="button"
+                class="font-mono text-rose-300 hover:text-rose-200"
+              >
+                Clear Local Profiles
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 2C: In-Game Bank Account & Rental Gate Simulator (Level 1 Faction) -->
+      <section id="bankRentalGateSection" class="rounded-2xl border border-amber-500/30 bg-slate-900/85 p-5 shadow-xl space-y-5">
+        <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-base sm:text-lg font-semibold text-white">
+                2C. In-Game Bank Account &amp; Rental Gate Simulator
+              </h2>
+              <span class="rounded-full bg-amber-500/15 px-3 py-0.5 font-mono text-xs font-semibold text-amber-300 border border-amber-500/30">
+                NON-SETTLEMENT DEMO SIMULATION
+              </span>
+            </div>
+            <p class="text-xs text-slate-400 mt-0.5">
+              QR entry and Level 1 Faction registration did <strong>not</strong> require ID. Opening a simulated in-game bank account—required before renting in-game property—gates on a simulated demo ID verification step.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              id="openPrintPassSheetBtn"
+              type="button"
+              class="rounded-xl border border-cyan-500/40 bg-cyan-500/15 px-3.5 py-2 text-xs sm:text-sm font-semibold text-cyan-200 hover:bg-cyan-500/25 transition"
+            >
+              Printable Pass &amp; Counter Sheet
+            </button>
+            <button
+              id="exportSessionAuditJsonBtn"
+              type="button"
+              class="rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-2 text-xs sm:text-sm font-semibold text-emerald-200 hover:bg-emerald-500/25 transition"
+            >
+              Export Sanitized JSON Snapshot
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-5 lg:grid-cols-12">
+          <!-- Left Controls: Citizen Selector, Bank Branch, Rental Listing & ID Gate (7 cols) -->
+          <div class="lg:col-span-7 rounded-2xl border border-slate-800 bg-slate-950/75 p-4 space-y-4">
+            <!-- Active Citizen Switcher / Quick Registration Prompt -->
+            <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-b border-slate-800 pb-3">
+              <div class="space-y-1 flex-1">
+                <label for="bankCitizenSelect" class="block text-xs font-medium text-slate-300">
+                  Active Faction Level 1 Citizen Profile
+                </label>
+                <select
+                  id="bankCitizenSelect"
+                  class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white focus:border-cyan-400 focus:outline-none"
+                >
+                  <option value="">No registered Level 1 citizen selected</option>
+                </select>
+              </div>
+              <button
+                id="bankQuickRegisterBtn"
+                type="button"
+                class="sm:mt-5 shrink-0 rounded-xl bg-cyan-500/20 px-3 py-2 text-xs font-semibold text-cyan-200 border border-cyan-500/35 hover:bg-cyan-500/30 transition"
+              >
+                Register Citizen First
+              </button>
+            </div>
+
+            <!-- In-Game Bank Branch & Rental Listing Selection -->
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label for="bankBranchSelect" class="block text-xs font-medium text-slate-300 mb-1">
+                  In-Game Bank Branch (Simulated)
+                </label>
+                <select
+                  id="bankBranchSelect"
+                  class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white focus:border-cyan-400 focus:outline-none"
+                >
+                  <option value="QCL-01" data-branch="Quebec Central Ledger" data-code="QCL-L1">
+                    Quebec Central Ledger (QCL-L1)
+                  </option>
+                  <option value="FGV-02" data-branch="Faction Guild Vault" data-code="FGV-L1">
+                    Faction Guild Vault (FGV-L1)
+                  </option>
+                  <option value="DHB-03" data-branch="District Housing Bank" data-code="DHB-L1">
+                    District Housing Bank (DHB-L1)
+                  </option>
+                </select>
+              </div>
+
+              <div>
+                <label for="rentalListingSelect" class="block text-xs font-medium text-slate-300 mb-1">
+                  In-Game Rental Listing (Demo Credits)
+                </label>
+                <select
+                  id="rentalListingSelect"
+                  class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white focus:border-cyan-400 focus:outline-none"
+                >
+                  <option value="APT-L1" data-title="Level 1 District Apartment" data-rent="450 SIM-CR / cycle" data-deposit="900 SIM-CR (Demo)">
+                    Level 1 District Apartment — 450 SIM-CR/cycle
+                  </option>
+                  <option value="WSB-L1" data-title="Workshop Bay" data-rent="680 SIM-CR / cycle" data-deposit="1,360 SIM-CR (Demo)">
+                    Workshop Bay — 680 SIM-CR/cycle
+                  </option>
+                  <option value="MKT-L1" data-title="Market Stall" data-rent="320 SIM-CR / cycle" data-deposit="640 SIM-CR (Demo)">
+                    Market Stall — 320 SIM-CR/cycle
+                  </option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Simulated Rental & Demo Credit Terms Card -->
+            <div id="rentalListingSummary" class="rounded-xl border border-slate-800 bg-slate-900/85 p-3 text-xs text-slate-300 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="font-semibold text-white" id="rentalSummaryTitle">Level 1 District Apartment</div>
+                <div class="font-mono text-[11px] text-cyan-300" id="rentalSummaryTerms">
+                  Demo Rent: 450 SIM-CR / cycle &middot; Demo Deposit: 900 SIM-CR (Demo)
+                </div>
+              </div>
+              <span class="rounded-full bg-amber-500/15 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-amber-300 border border-amber-500/30">
+                NO REAL ZAR / NO SETTLEMENT
+              </span>
+            </div>
+
+            <!-- In-Game Bank ID Gate Toggle & Simulated Demo ID Reference -->
+            <div class="rounded-xl border border-amber-500/30 bg-amber-950/20 p-3.5 space-y-3">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <div class="text-xs font-semibold text-amber-200">
+                    In-Game Bank Account ID Gate (Required for Bank Account &amp; Rental Lease)
+                  </div>
+                  <p class="text-[11px] text-amber-100/80 mt-0.5">
+                    Initial QR entry did not require ID. Toggle demo ID check below to open a simulated in-game bank account and issue a rental lease pass. Do not enter real-world banking credentials or sensitive secrets.
+                  </p>
+                </div>
+                <label class="inline-flex items-center gap-2 cursor-pointer shrink-0">
+                  <input id="demoIdGateToggle" type="checkbox" class="h-4 w-4 rounded accent-emerald-400" />
+                  <span class="text-xs font-semibold text-emerald-300">Verify Demo ID</span>
+                </label>
+              </div>
+
+              <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <div>
+                  <label for="demoIdRefInput" class="block text-[11px] font-medium text-slate-300 mb-1">
+                    Simulated In-Game ID Ref (Demo Token Only)
+                  </label>
+                  <input
+                    id="demoIdRefInput"
+                    type="text"
+                    value="DEMO-ID-L1-QW600"
+                    class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 font-mono text-xs text-white focus:border-cyan-400 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label for="demoIdCheckStatusSelect" class="block text-[11px] font-medium text-slate-300 mb-1">
+                    Simulated Verification Outcome
+                  </label>
+                  <select
+                    id="demoIdCheckStatusSelect"
+                    class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 font-mono text-xs text-white focus:border-cyan-400 focus:outline-none"
+                  >
+                    <option value="VERIFIED_DEMO_ID">VERIFIED_DEMO_ID (Pass Gate)</option>
+                    <option value="PENDING_DEMO_ID">PENDING_DEMO_ID (Hold Gate)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <!-- Action Buttons for In-Game Bank Account & Rental Lease -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <button
+                id="openGameBankAccountBtn"
+                type="button"
+                class="rounded-xl bg-cyan-500 px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-950 hover:bg-cyan-400 transition"
+              >
+                Open In-Game Bank Account
+              </button>
+              <button
+                id="issueRentalLeasePassBtn"
+                type="button"
+                class="rounded-xl bg-emerald-500 px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-950 hover:bg-emerald-400 transition"
+              >
+                Authorize Rental Lease Pass
+              </button>
+            </div>
+          </div>
+
+          <!-- Right Status: Simulated Bank Account, Rental Lease Pass & Snapshot Preview (5 cols) -->
+          <div class="lg:col-span-5 rounded-2xl border border-slate-800 bg-slate-950/75 p-4 flex flex-col justify-between space-y-3">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-semibold text-white">In-Game Bank &amp; Lease Pass Status</h3>
+                <span id="bankGateBadge" class="rounded-full bg-slate-800 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-slate-300 border border-slate-700">
+                  ID GATE: UNVERIFIED
+                </span>
+              </div>
+
+              <div id="gameBankAccountCard" class="rounded-xl border border-slate-800 bg-slate-900/90 p-3 text-xs text-slate-300 space-y-1">
+                <div class="text-slate-400">No simulated in-game bank account opened yet.</div>
+                <div class="text-[11px] text-slate-500">Select a Level 1 citizen, verify demo ID, and open a bank branch account.</div>
+              </div>
+
+              <div id="rentalLeasePassCard" class="rounded-xl border border-slate-800 bg-slate-900/90 p-3 text-xs text-slate-300 space-y-1">
+                <div class="text-slate-400">No rental lease pass issued yet.</div>
+                <div class="text-[11px] text-slate-500">An active simulated in-game bank account is required before leasing a rental unit.</div>
+              </div>
+            </div>
+
+            <div id="sessionSnapshotExportStatus" class="rounded-xl border border-slate-800 bg-slate-900/70 p-2.5 font-mono text-[11px] text-slate-400">
+              Sanitized JSON export includes FNV-1a chain head, non-settlement flags, masked/non-PII session metadata &amp; audit entries.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Printable Pass & Counter Card Sheet Modal (6-Up & Counter Tent Mode) -->
+      <div
+        id="printablePassSheetModal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="printablePassSheetTitle"
+        class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-950/85 backdrop-blur-sm p-4"
+      >
+        <div class="mx-auto max-w-5xl rounded-2xl border border-cyan-500/35 bg-slate-900 p-5 shadow-2xl space-y-5">
+          <div class="no-print flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-slate-800 pb-4">
+            <div>
+              <h3 id="printablePassSheetTitle" class="text-base sm:text-lg font-semibold text-white">
+                Printable Pass &amp; Counter Card Sheet (6-Up / Counter Tent)
+              </h3>
+              <p class="text-xs text-slate-400">
+                Displays ISO/IEC 18004 QR code, Faction Level 1 badge, pass status &amp; NON-SETTLEMENT DEMO guardrails
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button
+                id="printSheetMode6UpBtn"
+                type="button"
+                class="rounded-xl border border-cyan-500/40 bg-cyan-500/20 px-3 py-1.5 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/30 transition"
+              >
+                6-Up Pass Grid
+              </button>
+              <button
+                id="printSheetModeTentBtn"
+                type="button"
+                class="rounded-xl border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700 transition"
+              >
+                Counter Tent Card
+              </button>
+              <button
+                id="triggerPrintSheetBtn"
+                type="button"
+                class="rounded-xl bg-emerald-500 px-3.5 py-1.5 text-xs font-semibold text-slate-950 hover:bg-emerald-400 transition"
+              >
+                Print Sheet (window.print)
+              </button>
+              <button
+                id="closePrintPassSheetBtn"
+                type="button"
+                class="rounded-xl border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-700 transition"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+
+          <div id="printableSheetCardsContainer" class="print-card-grid grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
+        </div>
+      </div>
+
+      <!-- Interactive Modal Prompt Triggered When Scanning/Opening QR -->
+<!-- ... existing code ... -->
+        registeredProfiles: [],
+        activeSession: null,
+        pendingScanContext: null,
+        demoIdVerified: false,
+        demoIdRef: 'DEMO-ID-L1-QW600',
+        demoIdStatus: 'VERIFIED_DEMO_ID',
+        selectedBankBranchId: 'QCL-01',
+        selectedRentalId: 'APT-L1',
+        gameBankAccounts: [],
+        rentalLeases: [],
+        printSheetMode: '6up',
+        cameraStream: null,
+        cameraRafId: null,
+        securityBlocked: false
+      };
+
+      // DOM References
+      const dom = {
+// ... existing code ...
+        modalRegistrationForm: document.getElementById('modalRegistrationForm'),
+        modalFullName: document.getElementById('modalFullName'),
+        modalCharacterName: document.getElementById('modalCharacterName'),
+        modalAge: document.getElementById('modalAge'),
+        modalCellphone: document.getElementById('modalCellphone'),
+        modalEmail: document.getElementById('modalEmail'),
+        modalRegErrorBox: document.getElementById('modalRegErrorBox'),
+        // In-Game Bank & Rental Gate DOM
+        bankCitizenSelect: document.getElementById('bankCitizenSelect'),
+        bankQuickRegisterBtn: document.getElementById('bankQuickRegisterBtn'),
+        bankBranchSelect: document.getElementById('bankBranchSelect'),
+        rentalListingSelect: document.getElementById('rentalListingSelect'),
+        rentalSummaryTitle: document.getElementById('rentalSummaryTitle'),
+        rentalSummaryTerms: document.getElementById('rentalSummaryTerms'),
+        demoIdGateToggle: document.getElementById('demoIdGateToggle'),
+        demoIdRefInput: document.getElementById('demoIdRefInput'),
+        demoIdCheckStatusSelect: document.getElementById('demoIdCheckStatusSelect'),
+        openGameBankAccountBtn: document.getElementById('openGameBankAccountBtn'),
+        issueRentalLeasePassBtn: document.getElementById('issueRentalLeasePassBtn'),
+        bankGateBadge: document.getElementById('bankGateBadge'),
+        gameBankAccountCard: document.getElementById('gameBankAccountCard'),
+        rentalLeasePassCard: document.getElementById('rentalLeasePassCard'),
+        sessionSnapshotExportStatus: document.getElementById('sessionSnapshotExportStatus'),
+        exportSessionAuditJsonBtn: document.getElementById('exportSessionAuditJsonBtn'),
+        // Printable Pass & Counter Card Sheet DOM
+        openPrintPassSheetBtn: document.getElementById('openPrintPassSheetBtn'),
+        printablePassSheetModal: document.getElementById('printablePassSheetModal'),
+        closePrintPassSheetBtn: document.getElementById('closePrintPassSheetBtn'),
+        printSheetMode6UpBtn: document.getElementById('printSheetMode6UpBtn'),
+        printSheetModeTentBtn: document.getElementById('printSheetModeTentBtn'),
+        triggerPrintSheetBtn: document.getElementById('triggerPrintSheetBtn'),
+        printableSheetCardsContainer: document.getElementById('printableSheetCardsContainer')
+      };
+
+      const DEMO_PROFILES_STORAGE_KEY = 'qw_v6_demo_faction_level1_profiles';
+      const DEMO_BANK_RENTAL_STORAGE_KEY = 'qw_v6_demo_bank_rental_state';
+
+      function loadPersistedDemoProfiles() {
+        try {
+          const raw = localStorage.getItem(DEMO_PROFILES_STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed.profiles)) {
+              state.registeredProfiles = parsed.profiles;
+            }
+            if (parsed.activeSession) {
+              state.activeSession = parsed.activeSession;
+            }
+          }
+        } catch (_) {}
+
+        try {
+          const rawBank = localStorage.getItem(DEMO_BANK_RENTAL_STORAGE_KEY);
+          if (rawBank) {
+            const parsedBank = JSON.parse(rawBank);
+            if (Array.isArray(parsedBank.gameBankAccounts)) {
+              state.gameBankAccounts = parsedBank.gameBankAccounts;
+            }
+            if (Array.isArray(parsedBank.rentalLeases)) {
+              state.rentalLeases = parsedBank.rentalLeases;
+            }
+            if (typeof parsedBank.demoIdVerified === 'boolean') {
+              state.demoIdVerified = parsedBank.demoIdVerified;
+            }
+            if (parsedBank.demoIdRef) {
+              state.demoIdRef = String(parsedBank.demoIdRef);
+            }
+            if (parsedBank.demoIdStatus) {
+              state.demoIdStatus = String(parsedBank.demoIdStatus);
+            }
+          }
+        } catch (_) {}
+      }
+
+      function persistDemoProfiles() {
+        try {
+          localStorage.setItem(
+            DEMO_PROFILES_STORAGE_KEY,
+            JSON.stringify({
+              profiles: state.registeredProfiles,
+              activeSession: state.activeSession
+            })
+          );
+        } catch (_) {}
+
+        try {
+          localStorage.setItem(
+            DEMO_BANK_RENTAL_STORAGE_KEY,
+            JSON.stringify({
+              gameBankAccounts: state.gameBankAccounts,
+              rentalLeases: state.rentalLeases,
+              demoIdVerified: state.demoIdVerified,
+              demoIdRef: state.demoIdRef,
+              demoIdStatus: state.demoIdStatus
+            })
+          );
+        } catch (_) {}
+      }
+// ... existing code ...
+        dom.factionRosterList.innerHTML = state.registeredProfiles
+          .slice(0, 20)
+          .map(
+            (p) => `
+              <div class="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-900/80 px-3 py-2 text-[11px]">
+                <div class="min-w-0">
+                  <div class="font-semibold text-white truncate">${p.characterName} <span class="font-normal text-slate-400">(${p.fullName})</span></div>
+                  <div class="font-mono text-[10px] text-slate-400 truncate">${p.passId} &middot; ${p.zone}</div>
+                </div>
+                <span class="shrink-0 rounded-full bg-cyan-500/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-cyan-300 border border-cyan-500/30">
+                  LVL ${p.factionLevel}
+                </span>
+              </div>
+            `
+          )
+          .join('');
+
+        renderBankRentalSimulator();
+      }
+
+      function getSelectedBankBranchMeta() {
+        const opt = dom.bankBranchSelect.selectedOptions[0];
+        return {
+          id: dom.bankBranchSelect.value || 'QCL-01',
+          branchName: (opt && opt.dataset.branch) || 'Quebec Central Ledger',
+          branchCode: (opt && opt.dataset.code) || 'QCL-L1'
+        };
+      }
+
+      function getSelectedRentalMeta() {
+        const opt = dom.rentalListingSelect.selectedOptions[0];
+        return {
+          id: dom.rentalListingSelect.value || 'APT-L1',
+          title: (opt && opt.dataset.title) || 'Level 1 District Apartment',
+          rent: (opt && opt.dataset.rent) || '450 SIM-CR / cycle',
+          deposit: (opt && opt.dataset.deposit) || '900 SIM-CR (Demo)'
+        };
+      }
+
+      function getActiveOrSelectedCitizen() {
+        const chosenSessionId = dom.bankCitizenSelect.value;
+        if (chosenSessionId) {
+          const found = state.registeredProfiles.find((p) => p.sessionId === chosenSessionId);
+          if (found) return found;
+        }
+        return state.activeSession || null;
+      }
+
+      function renderBankRentalSimulator() {
+        const currentOptions = state.registeredProfiles.map((p) => {
+          const selected = state.activeSession && state.activeSession.sessionId === p.sessionId ? 'selected' : '';
+          return `<option value="${p.sessionId}" ${selected}>${p.characterName} — ${p.fullName} (Faction Lvl ${p.factionLevel})</option>`;
+        });
+
+        dom.bankCitizenSelect.innerHTML = currentOptions.length
+          ? currentOptions.join('')
+          : `<option value="">No registered Level 1 citizen selected</option>`;
+
+        dom.demoIdGateToggle.checked = Boolean(state.demoIdVerified);
+        dom.demoIdRefInput.value = state.demoIdRef || 'DEMO-ID-L1-QW600';
+        dom.demoIdCheckStatusSelect.value = state.demoIdStatus || 'VERIFIED_DEMO_ID';
+
+        const rentalMeta = getSelectedRentalMeta();
+        dom.rentalSummaryTitle.textContent = rentalMeta.title;
+        dom.rentalSummaryTerms.textContent = `Demo Rent: ${rentalMeta.rent} · Demo Deposit: ${rentalMeta.deposit}`;
+
+        const idGateReady = state.demoIdVerified && state.demoIdStatus === 'VERIFIED_DEMO_ID' && String(state.demoIdRef || '').trim().length >= 4;
+        dom.bankGateBadge.textContent = idGateReady ? 'ID GATE: VERIFIED (DEMO)' : 'ID GATE: UNVERIFIED';
+        dom.bankGateBadge.className = idGateReady
+          ? 'rounded-full bg-emerald-500/20 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-300 border border-emerald-500/35'
+          : 'rounded-full bg-amber-500/15 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-amber-300 border border-amber-500/30';
+
+        const citizen = getActiveOrSelectedCitizen();
+        const citizenAccount = citizen
+          ? state.gameBankAccounts.find((a) => a.sessionId === citizen.sessionId)
+          : null;
+
+        if (!citizenAccount) {
+          dom.gameBankAccountCard.innerHTML = `
+            <div class="text-slate-400">No simulated in-game bank account opened yet.</div>
+            <div class="text-[11px] text-slate-500">Select a Level 1 citizen, verify demo ID, and open a bank branch account.</div>
+          `;
+        } else {
+          dom.gameBankAccountCard.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-semibold text-white">${citizenAccount.branchName} (${citizenAccount.branchCode})</span>
+              <span class="rounded-full bg-emerald-500/20 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-300">
+                SIM-ACTIVE
+              </span>
+            </div>
+            <div class="font-mono text-[11px] text-cyan-300">Acct: ${citizenAccount.accountRef} &middot; Holder: ${citizenAccount.characterName} (Lvl ${citizenAccount.factionLevel})</div>
+            <div class="font-mono text-[11px] text-slate-300">Demo Balance: ${citizenAccount.demoBalance} &middot; ID Ref: ${citizenAccount.demoIdRef}</div>
+            <div class="text-[10px] text-amber-300">Non-Settlement Demo Simulation Only (No Real Bank Settlement)</div>
+          `;
+        }
+
+        const citizenLease = citizen
+          ? state.rentalLeases.find((l) => l.sessionId === citizen.sessionId)
+          : null;
+
+        if (!citizenLease) {
+          dom.rentalLeasePassCard.innerHTML = `
+            <div class="text-slate-400">No rental lease pass issued yet.</div>
+            <div class="text-[11px] text-slate-500">An active simulated in-game bank account is required before leasing a rental unit.</div>
+          `;
+        } else {
+          dom.rentalLeasePassCard.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-semibold text-white">${citizenLease.rentalTitle}</span>
+              <span class="rounded-full bg-cyan-500/20 px-2 py-0.5 font-mono text-[10px] font-semibold text-cyan-300">
+                LEASE PASS ISSUED
+              </span>
+            </div>
+            <div class="font-mono text-[11px] text-emerald-300">Pass: ${citizenLease.leasePassId} &middot; Bank: ${citizenLease.branchCode}</div>
+            <div class="font-mono text-[11px] text-slate-300">Terms: ${citizenLease.rent} &middot; Deposit: ${citizenLease.deposit}</div>
+            <div class="text-[10px] text-amber-300">Simulated Lease Pass &middot; Faction Level 1 &middot; Non-Settlement Demo</div>
+          `;
+        }
+      }
+
+      async function handleOpenGameBankAccount() {
+        const citizen = getActiveOrSelectedCitizen();
+        if (!citizen) {
+          showToast('Register or select a Level 1 Faction citizen first', 'warn');
+          return;
+        }
+
+        state.demoIdRef = String(dom.demoIdRefInput.value || '').trim();
+        state.demoIdStatus = dom.demoIdCheckStatusSelect.value;
+
+        if (!state.demoIdVerified || state.demoIdStatus !== 'VERIFIED_DEMO_ID' || state.demoIdRef.length < 4) {
+          dom.gameBankAccountCard.innerHTML = `
+            <div class="text-rose-300 font-semibold">IN-GAME BANK GATE BLOCKED — DEMO ID NOT VERIFIED</div>
+            <div class="text-[11px] text-slate-300">QR entry did not require ID, but opening an in-game bank account requires toggling "Verify Demo ID" with a valid demo ID reference.</div>
+          `;
+          await recordTelemetryEvent('GAME_BANK_ID_GATE_HELD', {
+            summary: `Held bank account for ${citizen.characterName} (${state.demoIdStatus})`
+          });
+          showToast('Verify Demo ID first to open an in-game bank account', 'warn');
+          return;
+        }
+
+        const branch = getSelectedBankBranchMeta();
+        const accountRef = 'SIM-ACCT-' + fnv1a32(`${citizen.sessionId}|${branch.id}|${state.demoIdRef}`, '811c9dc5').slice(0, 8).toUpperCase();
+
+        const newAccount = {
+          accountRef,
+          sessionId: citizen.sessionId,
+          characterName: citizen.characterName,
+          factionLevel: citizen.factionLevel,
+          branchId: branch.id,
+          branchName: branch.branchName,
+          branchCode: branch.branchCode,
+          demoIdRef: state.demoIdRef,
+          demoIdStatus: state.demoIdStatus,
+          demoBalance: '2,500 SIM-CR (Non-Settlement)',
+          nonSettlement: true,
+          openedAt: nowSastString()
+        };
+
+        state.gameBankAccounts = [
+          newAccount,
+          ...state.gameBankAccounts.filter((a) => a.sessionId !== citizen.sessionId)
+        ];
+        persistDemoProfiles();
+        renderBankRentalSimulator();
+
+        await recordTelemetryEvent('GAME_BANK_ID_VERIFIED', {
+          summary: `Demo ID ${state.demoIdRef} verified for ${citizen.characterName}`
+        });
+        await recordTelemetryEvent('GAME_BANK_ACCOUNT_OPENED', {
+          summary: `Opened ${branch.branchCode} (${accountRef}) for ${citizen.characterName}`
+        });
+        showToast(`Opened ${branch.branchCode} simulated account for ${citizen.characterName}`, 'success');
+      }
+
+      async function handleIssueRentalLeasePass() {
+        const citizen = getActiveOrSelectedCitizen();
+        if (!citizen) {
+          showToast('Register or select a Level 1 Faction citizen first', 'warn');
+          return;
+        }
+
+        const account = state.gameBankAccounts.find((a) => a.sessionId === citizen.sessionId);
+        if (!account) {
+          dom.rentalLeasePassCard.innerHTML = `
+            <div class="text-rose-300 font-semibold">RENTAL LEASE GATE BLOCKED — NO IN-GAME BANK ACCOUNT</div>
+            <div class="text-[11px] text-slate-300">Open a simulated in-game bank account (with verified demo ID) before issuing a rental lease pass.</div>
+          `;
+          await recordTelemetryEvent('RENTAL_LEASE_GATE_BLOCKED', {
+            summary: `Blocked rental lease for ${citizen.characterName} (missing bank account)`
+          });
+          showToast('Open an in-game bank account first before renting', 'warn');
+          return;
+        }
+
+        const rental = getSelectedRentalMeta();
+        const leasePassId = 'LEASE-L1-' + fnv1a32(`${account.accountRef}|${rental.id}|${Date.now()}`, '811c9dc5').slice(0, 8).toUpperCase();
+
+        const newLease = {
+          leasePassId,
+          sessionId: citizen.sessionId,
+          characterName: citizen.characterName,
+          factionLevel: citizen.factionLevel,
+          accountRef: account.accountRef,
+          branchCode: account.branchCode,
+          rentalId: rental.id,
+          rentalTitle: rental.title,
+          rent: rental.rent,
+          deposit: rental.deposit,
+          nonSettlement: true,
+          issuedAt: nowSastString()
+        };
+
+        state.rentalLeases = [
+          newLease,
+          ...state.rentalLeases.filter((l) => l.sessionId !== citizen.sessionId)
+        ];
+        persistDemoProfiles();
+        renderBankRentalSimulator();
+
+        await recordTelemetryEvent('RENTAL_LEASE_PASS_ISSUED', {
+          summary: `Issued ${leasePassId} (${rental.title}) for ${citizen.characterName}`
+        });
+        showToast(`Issued rental lease pass ${leasePassId} for ${rental.title}`, 'success');
+      }
+
+      function buildSanitizedSessionSnapshot() {
+        const citizen = getActiveOrSelectedCitizen();
+        const sanitizedProfiles = state.registeredProfiles.map((p) => ({
+          sessionId: p.sessionId,
+          characterName: p.characterName,
+          ageRange: p.age >= 18 ? '18+' : '13-17',
+          factionLevel: p.factionLevel,
+          passId: p.passId,
+          zone: p.zone,
+          idRequiredAtRegistration: false,
+          nonSettlement: true,
+          registeredAt: p.registeredAt
+        }));
+
+        return {
+          schema: 'QUEBEC-WORLD-V6-SANITIZED-SNAPSHOT',
+          exportedAt: new Date().toISOString(),
+          governance: {
+            entity: GUARDRAILS.entity,
+            reg: GUARDRAILS.reg,
+            csd: GUARDRAILS.csd,
+            DISABLED_NON_SETTLEMENT: GUARDRAILS.DISABLED_NON_SETTLEMENT,
+            SETTLEMENT_REMOVED: GUARDRAILS.SETTLEMENT_REMOVED,
+            operating_demo: GUARDRAILS.operating_demo,
+            live_release: GUARDRAILS.live_release
+          },
+          passState: {
+            passId: state.passId,
+            zone: state.zone,
+            payloadUrl: state.payloadUrl,
+            ecc: state.ecc,
+            quietZone: state.quietZone,
+            passActive: state.passActive,
+            rotationCount: state.rotationCount
+          },
+          activeCitizenSummary: citizen
+            ? {
+                sessionId: citizen.sessionId,
+                characterName: citizen.characterName,
+                factionLevel: citizen.factionLevel,
+                zone: citizen.zone
+              }
+            : null,
+          sanitizedProfilesCount: sanitizedProfiles.length,
+          sanitizedProfiles,
+          gameBankAccounts: state.gameBankAccounts,
+          rentalLeases: state.rentalLeases,
+          auditChainHead: state.chainHead,
+          auditEntries: state.auditEntries
+        };
+      }
+
+      async function handleExportSanitizedSnapshot() {
+        const snapshot = buildSanitizedSessionSnapshot();
+        const jsonText = JSON.stringify(snapshot, null, 2);
+        try {
+          const blob = new Blob([jsonText], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `${state.passId.toLowerCase()}-sanitized-session-audit.json`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        } catch (_) {}
+
+        dom.sessionSnapshotExportStatus.textContent = `Exported ${snapshot.auditEntries.length} audit events & ${snapshot.sanitizedProfilesCount} sanitized profiles (FNV-1a head: ${state.chainHead}).`;
+        await recordTelemetryEvent('SESSION_AUDIT_SNAPSHOT_EXPORTED', {
+          summary: `Exported sanitized JSON snapshot (head ${state.chainHead})`
+        });
+        showToast('Exported sanitized session & audit JSON snapshot', 'success');
+      }
+
+      function renderPrintablePassSheet() {
+        const isTent = state.printSheetMode === 'tent';
+        dom.printableSheetCardsContainer.className = isTent
+          ? 'print-card-grid grid grid-cols-1 gap-5 md:grid-cols-2'
+          : 'print-card-grid grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3';
+
+        dom.printSheetMode6UpBtn.className = !isTent
+          ? 'rounded-xl border border-cyan-500/40 bg-cyan-500/20 px-3 py-1.5 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/30 transition'
+          : 'rounded-xl border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700 transition';
+
+        dom.printSheetModeTentBtn.className = isTent
+          ? 'rounded-xl border border-cyan-500/40 bg-cyan-500/20 px-3 py-1.5 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/30 transition'
+          : 'rounded-xl border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700 transition';
+
+        const cardCount = isTent ? 2 : 6;
+        const statusLabel = state.passActive ? 'PASS ACTIVE' : 'PASS DISABLED';
+        const svgMarkup = renderQrSvg(state.payloadUrl, state.ecc, state.quietZone, isTent ? 220 : 150);
+
+        const cardsHtml = Array.from({ length: cardCount }, (_, idx) => {
+          return `
+            <div class="print-card-item rounded-2xl border border-slate-700 bg-slate-950 p-4 flex flex-col justify-between gap-3 ${isTent ? 'min-h-[320px]' : ''}">
+              <div class="flex items-center justify-between gap-2 border-b border-slate-800 pb-2">
+                <span class="font-mono text-[10px] font-bold text-cyan-300">${state.passId} #${idx + 1}</span>
+                <span class="rounded-full bg-amber-500/15 px-2 py-0.5 font-mono text-[9px] font-bold text-amber-300 border border-amber-500/30">
+                  NON-SETTLEMENT DEMO
+                </span>
+              </div>
+
+              <div class="flex flex-col items-center justify-center gap-2 py-1">
+                <div class="rounded-xl bg-white p-2 shadow-inner">
+                  ${svgMarkup}
+                </div>
+                <div class="text-center">
+                  <div class="text-xs font-bold text-white">${isTent ? 'COUNTER TENT PASS' : 'WALLET / COUNTER PASS'}</div>
+                  <div class="font-mono text-[10px] text-cyan-300">Zone: ${state.zone} &middot; FACTION LEVEL 1 ENTRY</div>
+                </div>
+              </div>
+
+              <div class="border-t border-slate-800 pt-2 flex items-center justify-between text-[10px] font-mono text-slate-400">
+                <span>${statusLabel} &middot; ECC ${state.ecc}</span>
+                <span class="truncate max-w-[140px]">${state.payloadUrl}</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        dom.printableSheetCardsContainer.innerHTML = cardsHtml;
+      }
+
+      async function openPrintablePassSheet(mode = '6up') {
+        state.printSheetMode = mode;
+        renderPrintablePassSheet();
+        dom.printablePassSheetModal.classList.remove('hidden');
+        await recordTelemetryEvent('PRINT_PASS_SHEET_OPENED', {
+          summary: `Opened ${mode.toUpperCase()} printable pass sheet for ${state.passId}`
+        });
+      }
+
+      function closePrintablePassSheet() {
+        dom.printablePassSheetModal.classList.add('hidden');
+      }
+
+      async function completeQrRegistration(rawFields, originLabel = 'FORM') {
+// ... existing code ...
+        state.registeredProfiles.unshift(profile);
+        state.activeSession = profile;
+        state.pendingScanContext = null;
+        persistDemoProfiles();
+        renderFactionRosterAndSession();
+        renderBankRentalSimulator();
+
+        dom.scanResultBox.innerHTML = `
+// ... existing code ...
+        dom.clearDemoProfilesBtn.addEventListener('click', async () => {
+          state.registeredProfiles = [];
+          state.activeSession = null;
+          state.gameBankAccounts = [];
+          state.rentalLeases = [];
+          persistDemoProfiles();
+          renderFactionRosterAndSession();
+          renderBankRentalSimulator();
+          await recordTelemetryEvent('DEMO_PROFILES_CLEARED', {
+            summary: 'Cleared local Level 1 demo registration, bank & lease profiles'
+          });
+          showToast('Cleared local demo registration profiles', 'info');
+        });
+
+        // In-Game Bank Account & Rental Gate Simulator Events
+        dom.bankCitizenSelect.addEventListener('change', () => {
+          const chosen = state.registeredProfiles.find((p) => p.sessionId === dom.bankCitizenSelect.value);
+          if (chosen) {
+            state.activeSession = chosen;
+            persistDemoProfiles();
+            renderFactionRosterAndSession();
+          }
+          renderBankRentalSimulator();
+        });
+
+        dom.bankQuickRegisterBtn.addEventListener('click', () => {
+          openScanRegistrationModal(state.payloadUrl, state.passId, state.zone, 'BANK_RENTAL_GATE');
+        });
+
+        dom.rentalListingSelect.addEventListener('change', () => {
+          state.selectedRentalId = dom.rentalListingSelect.value;
+          renderBankRentalSimulator();
+        });
+
+        dom.bankBranchSelect.addEventListener('change', () => {
+          state.selectedBankBranchId = dom.bankBranchSelect.value;
+        });
+
+        dom.demoIdGateToggle.addEventListener('change', async () => {
+          state.demoIdVerified = dom.demoIdGateToggle.checked;
+          state.demoIdRef = String(dom.demoIdRefInput.value || 'DEMO-ID-L1-QW600').trim();
+          state.demoIdStatus = dom.demoIdCheckStatusSelect.value;
+          persistDemoProfiles();
+          renderBankRentalSimulator();
+          await recordTelemetryEvent('GAME_BANK_ID_TOGGLED', {
+            summary: `Demo ID gate ${state.demoIdVerified ? 'ON' : 'OFF'} (${state.demoIdRef})`
+          });
+        });
+
+        dom.demoIdRefInput.addEventListener('change', () => {
+          state.demoIdRef = String(dom.demoIdRefInput.value || '').trim();
+          persistDemoProfiles();
+          renderBankRentalSimulator();
+        });
+
+        dom.demoIdCheckStatusSelect.addEventListener('change', () => {
+          state.demoIdStatus = dom.demoIdCheckStatusSelect.value;
+          persistDemoProfiles();
+          renderBankRentalSimulator();
+        });
+
+        dom.openGameBankAccountBtn.addEventListener('click', handleOpenGameBankAccount);
+        dom.issueRentalLeasePassBtn.addEventListener('click', handleIssueRentalLeasePass);
+        dom.exportSessionAuditJsonBtn.addEventListener('click', handleExportSanitizedSnapshot);
+
+        // Printable Pass & Counter Card Sheet Events
+        dom.openPrintPassSheetBtn.addEventListener('click', () => openPrintablePassSheet('6up'));
+        dom.closePrintPassSheetBtn.addEventListener('click', closePrintablePassSheet);
+        dom.printablePassSheetModal.addEventListener('click', (e) => {
+          if (e.target === dom.printablePassSheetModal) {
+            closePrintablePassSheet();
+          }
+        });
+        dom.printSheetMode6UpBtn.addEventListener('click', () => openPrintablePassSheet('6up'));
+        dom.printSheetModeTentBtn.addEventListener('click', () => openPrintablePassSheet('tent'));
+        dom.triggerPrintSheetBtn.addEventListener('click', async () => {
+          await recordTelemetryEvent('PRINT_PASS_SHEET_TRIGGERED', {
+            summary: `Triggered print (${state.printSheetMode.toUpperCase()}) for ${state.passId}`
+          });
+          window.print();
+        });
+
+        dom.qrImageUpload.addEventListener('change', (e) => {
+// ... existing code ...
+      // Initialize Application
+      window.addEventListener('DOMContentLoaded', async () => {
+        loadPersistedDemoProfiles();
+        bindEvents();
+        syncStateFromInputs({ rebuildFromParts: true, logChange: false });
+        renderFactionRosterAndSession();
+        renderBankRentalSimulator();
+        renderAuditLog();
+        await recordTelemetryEvent('STUDIO_INITIALIZED', {
+          summary: `Initialized ${state.passId} (non-settlement demo · Faction Level 1 gate)`
+        });
+        // Non-blocking background probe to :8787
+        probeGateway().catch(() => {});
+      });
+    </script>
+  </body>
+</html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
