@@ -1,4 +1,113 @@
-<!DOCTYPE html>
+<!DOCTYPE html>      // === LOCAL NODE.JS GATEWAY (PORT 8787) BRIDGE WITH OFFLINE FALLBACK ===
+      (function wireGateway8787() {
+        const GATEWAY_BASE = "http://127.0.0.1:8787";
+        const busBadge = document.getElementById("busStatusPill");
+        const regBtn = document.getElementById("btnRegisterUnlock");
+        const lockBtn = document.getElementById("btnLockGate");
+        const resetBtn = document.getElementById("btnResetHub");
+
+        function setBusLabel(text, ok) {
+          if (!busBadge) return;
+          busBadge.textContent = text;
+          busBadge.className = ok ? "pill pill-emerald mono" : "pill mono";
+        }
+
+        async function postGateway(path, body) {
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => ctrl.abort(), 1200);
+          try {
+            const resp = await fetch(`${GATEWAY_BASE}${path}`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(body || {}),
+              signal: ctrl.signal
+            });
+            clearTimeout(timer);
+            if (!resp.ok) return null;
+            return await resp.json();
+          } catch (_err) {
+            clearTimeout(timer);
+            return null;
+          }
+        }
+
+        async function checkGatewayHealth() {
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => ctrl.abort(), 1200);
+          try {
+            const resp = await fetch(`${GATEWAY_BASE}/health`, { signal: ctrl.signal });
+            clearTimeout(timer);
+            if (!resp.ok) {
+              setBusLabel("Bus: Ready (Offline)", false);
+              return false;
+            }
+            setBusLabel("Bus: 8787 Live", true);
+            return true;
+          } catch (_err) {
+            clearTimeout(timer);
+            setBusLabel("Bus: Ready (Offline)", false);
+            return false;
+          }
+        }
+
+        if (regBtn) {
+          regBtn.addEventListener("click", async () => {
+            const data = await postGateway("/api/qr/register", { config: state.config });
+            if (data && data.ok && data.session) {
+              state.gateUnlocked = true;
+              state.session = data.session;
+              saveState({ kind: "GATEWAY_8787_UNLOCKED", token: data.session.token });
+              renderAll();
+              setBusLabel("Bus: 8787 Synced", true);
+              showToast(`Synced with 8787: ${data.session.token}`);
+            }
+          });
+        }
+
+        if (lockBtn) {
+          lockBtn.addEventListener("click", async () => {
+            const data = await postGateway("/api/qr/lock", {});
+            if (data && data.ok) {
+              setBusLabel("Bus: 8787 Locked", true);
+            }
+          });
+        }
+
+        if (resetBtn) {
+          resetBtn.addEventListener("click", async () => {
+            const data = await postGateway("/api/qr/reset", {});
+            if (data && data.ok) {
+              setBusLabel("Bus: 8787 Reset", true);
+            }
+          });
+        }
+
+        checkGatewayHealth().then((online) => {
+          if (!online || typeof EventSource === "undefined") return;
+          try {
+            const es = new EventSource(`${GATEWAY_BASE}/api/qr/stream`);
+            es.addEventListener("qr_update", (ev) => {
+              try {
+                const payload = JSON.parse(ev.data);
+                if (typeof payload.gate_unlocked === "boolean") {
+                  state.gateUnlocked = payload.gate_unlocked;
+                }
+                if (payload.session !== undefined) {
+                  state.session = payload.session;
+                }
+                saveState({ kind: "SSE_8787_UPDATE" });
+                renderAll();
+                setBusLabel("Bus: 8787 SSE Live", true);
+              } catch (_e) {
+                // Ignore malformed SSE frame
+              }
+            });
+            es.onerror = () => setBusLabel("Bus: Ready (Offline)", false);
+          } catch (_err) {
+            setBusLabel("Bus: Ready (Offline)", false);
+          }
+        });
+      })();
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
