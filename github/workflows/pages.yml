@@ -1022,6 +1022,325 @@ export function resolveFactionDescriptor(step, lang = "en-ZA", speechMode = "PLA
     lang: QW6_SUPPORTED_LANGUAGES.includes(lang) ? lang : "en-ZA",
     speechMode: speechMode === "AUTO_NPC" ? "AUTO_NPC" : "PLAYER_DECIDED"
   };
+import { fnv1aHex } from "../session/audit-chain.js";
+
+export function drawQrMatrix(canvas, text) {
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  const size = 27;
+  const cell = Math.floor(canvas.width / size);
+  const pad = Math.floor((canvas.width - cell * size) / 2);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  const grid = Array.from({ length: size }, () => Array(size).fill(0));
+  const fixed = Array.from({ length: size }, () => Array(size).fill(false));
+
+  function finder(r0, c0) {
+    for (let r = -1; r <= 7; r++) {
+      for (let c = -1; c <= 7; c++) {
+        const rr = r0 + r;
+        const cc = c0 + c;
+        if (rr < 0 || rr >= size || cc < 0 || cc >= size) continue;
+        fixed[rr][cc] = true;
+        const border = r === 0 || r === 6 || c === 0 || c === 6;
+        const center = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+        grid[rr][cc] = (border || center) ? 1 : 0;
+      }
+    }
+  }
+
+  finder(0, 0);
+  finder(0, size - 7);
+  finder(size - 7, 0);
+
+  for (let i = 8; i < size - 8; i++) {
+    fixed[6][i] = fixed[i][6] = true;
+    grid[6][i] = grid[i][6] = (i % 2 === 0) ? 1 : 0;
+  }
+
+  const sig = fnv1aHex(text) + fnv1aHex(text.split("").reverse().join(""));
+  const bits = [];
+  for (let i = 0; i < text.length; i++) {
+    const ch = text.charCodeAt(i);
+    for (let b = 7; b >= 0; b--) bits.push((ch >> b) & 1);
+  }
+  for (let i = 0; i < sig.length; i++) {
+    const n = parseInt(sig[i], 16);
+    for (let b = 3; b >= 0; b--) bits.push((n >> b) & 1);
+  }
+
+  let k = 0;
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+      if (fixed[r][c]) continue;
+      const bit = bits.length ? bits[k % bits.length] : 0;
+      k++;
+      grid[r][c] = bit ^ (((r + c) % 2 === 0) ? 1 : 0);
+    }
+  }
+
+  ctx.fillStyle = "#050b14";
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+      if (grid[r][c]) {
+        ctx.fillRect(pad + c * cell, pad + r * cell, cell, cell);
+      }
+    }
+  }
+import { drawQrMatrix } from "./qr-canvas.js";
+
+export function renderPrintableCards({ gridEl, tentEl, cfg, shareUrl, checksum }) {
+  if (!gridEl || !tentEl) return;
+  const saCode = "SA-" + String(cfg.faction_step).padStart(2, "0");
+  gridEl.innerHTML = "";
+
+  for (let i = 1; i <= 6; i++) {
+    const card = document.createElement("div");
+    card.className = "print-card";
+
+    const info = document.createElement("div");
+    const title = document.createElement("div");
+    title.className = "print-title";
+    title.textContent = `Quebec World V6 • Card #${i}`;
+
+    const meta = document.createElement("div");
+    meta.className = "print-meta";
+    meta.textContent = `K2026244798 | v6.0.0-demo1 | ${cfg.district} | ${saCode} | ${cfg.speech_mode} | ${cfg.lang} | FNV-1a:${checksum} | DEMO ONLY`;
+
+    info.appendChild(title);
+    info.appendChild(meta);
+
+    const miniCanvas = document.createElement("canvas");
+    miniCanvas.width = 72;
+    miniCanvas.height = 72;
+    drawQrMatrix(miniCanvas, shareUrl);
+
+    card.appendChild(info);
+    card.appendChild(miniCanvas);
+    gridEl.appendChild(card);
+  }
+
+  tentEl.innerHTML = "";
+  const tentHead = document.createElement("div");
+  tentHead.className = "print-title";
+  tentHead.textContent = "COUNTER TENT CARD — QUEBEC WORLD V6 (v6.0.0-demo1)";
+
+  const tentSub = document.createElement("div");
+  tentSub.className = "print-meta";
+  tentSub.textContent = "Entity K2026244798 • Operating Demo Only • Non-Settlement Locked • 0 QBC Floor Rent • Zero-PII";
+
+  const tentSplit = document.createElement("div");
+  tentSplit.className = "print-tent-grid";
+
+  const tentDetails = document.createElement("div");
+  tentDetails.className = "print-meta";
+  tentDetails.textContent = `Handle: ${cfg.handle} | Pass: ${cfg.pass_level} | Hub: ${cfg.district} | Faction: ${saCode} | Speech: ${cfg.speech_mode} | Lang: ${cfg.lang} | FNV-1a: ${checksum}`;
+
+  const tentCanvas = document.createElement("canvas");
+  tentCanvas.width = 112;
+  tentCanvas.height = 112;
+  drawQrMatrix(tentCanvas, shareUrl);
+
+  tentSplit.appendChild(tentDetails);
+  tentSplit.appendChild(tentCanvas);
+  tentEl.appendChild(tentHead);
+  tentEl.appendChild(tentSub);
+  tentEl.appendChild(tentSplit);
+export function buildDefaultSocialCaption(cfg) {
+  const saCode = "SA-" + String(cfg.faction_step).padStart(2, "0");
+  return `Quebec World V6 (v6.0.0-demo1 • Operating Demo) — ${cfg.district} | ${saCode} | ${cfg.speech_mode} | ${cfg.lang}. Zero-PII non-settlement demo.`;
+}
+
+export function syncSocialShareTargets({ captionEl, cfg, shareUrl, links }) {
+  const defaultText = buildDefaultSocialCaption(cfg);
+  if (captionEl && !captionEl.dataset.userEdited) {
+    captionEl.value = defaultText;
+  }
+  const text = (captionEl ? captionEl.value.trim() : "") || defaultText;
+  const encUrl = encodeURIComponent(shareUrl);
+  const encText = encodeURIComponent(text);
+
+  if (links.whatsapp) links.whatsapp.href = `https://wa.me/?text=${encodeURIComponent(text + " " + shareUrl)}`;
+  if (links.x) links.x.href = `https://twitter.com/intent/tweet?text=${encText}&url=${encUrl}`;
+  if (links.facebook) links.facebook.href = `https://www.facebook.com/sharer/sharer.php?u=${encUrl}`;
+  if (links.linkedin) links.linkedin.href = `https://www.linkedin.com/sharing/share-offsite/?url=${encUrl}`;
+  if (links.telegram) links.telegram.href = `https://t.me/share/url?url=${encUrl}&text=${encText}`;
+  return text;
+
+}export const QW6_FORBES_V6_BRIEF = Object.freeze({
+  headline: "Quebec World V6: Browser-Native 3D Worlds, Multi-Island Grids & Autonomous R&D",
+  release: "v6.0.0-demo1",
+  entity: "K2026244798",
+  ceoScope: "System Architecture & 3D Development",
+  highlights: [
+    "10-Island & 54-Island archipelagos paired with Jozi and SADC district presets",
+    "4-vehicle fleet (ground, aero, OceanSort AI-01, RiverGuard AI) & 4-rocket orbital/deep-space pads",
+    "Zero-PII operating demo posture with 0 QBC floor rent and chained FNV-1a audit logs"
+  ]
+});
+
+export function renderForbesV6Spotlight(targetEl) {
+  if (!targetEl) return;
+  const itemsHtml = QW6_FORBES_V6_BRIEF.highlights
+    .map((line) => `<li>${line}</li>`)
+    .join("");
+
+  targetEl.innerHTML = `
+    <article style="background:#0c1627;border:1px solid #233a5c;border-radius:14px;padding:14px;color:#f1f5f9;">
+      <div style="font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:#d6b36a;font-weight:700;">
+        V6 Executive &amp; 3D Architecture Brief • ${QW6_FORBES_V6_BRIEF.release}
+      </div>
+      <h3 style="margin:6px 0 8px;font-size:15px;line-height:1.35;">
+        ${QW6_FORBES_V6_BRIEF.headline}
+      </h3>
+      <ul style="margin:0 0 8px 18px;padding:0;font-size:12.5px;color:#cbd5e1;line-height:1.5;">
+        ${itemsHtml}
+      </ul>
+      <div style="font-size:11px;color:#94a3b8;font-family:ui-monospace,monospace;">
+        Entity ${QW6_FORBES_V6_BRIEF.entity} • ${QW6_FORBES_V6_BRIEF.ceoScope} • Operating Demo Only
+      </div>
+    </article>
+
+  `;
+}import http from "node:http";
+import crypto from "node:crypto";
+
+const PORT = 8787;
+const GENESIS_SEED = "0x811c9dc5";
+
+function fnv1aHex(str) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0).toString(16).padStart(8, "0");
+}
+
+const auditEntries = [
+  {
+    seq: 1,
+    ts: new Date().toISOString(),
+    type: "GATEWAY_8787_GENESIS",
+    detail: "Quebec World V6 v6.0.0-demo1 QR bridge initialized (Entity K2026244798)",
+    prevHash: GENESIS_SEED,
+    hash: fnv1aHex(`${GENESIS_SEED}|1|GATEWAY_8787_GENESIS|v6.0.0-demo1`)
+  }
+];
+
+function appendAudit(type, detail) {
+  const prev = auditEntries[auditEntries.length - 1];
+  const prevHash = prev ? prev.hash : GENESIS_SEED;
+  const seq = (prev ? prev.seq : 0) + 1;
+  const ts = new Date().toISOString();
+  const hash = fnv1aHex(`${prevHash}|${seq}|${ts}|${type}|${detail}`);
+  const entry = { seq, ts, type, detail, prevHash, hash };
+  auditEntries.push(entry);
+  if (auditEntries.length > 500) auditEntries.shift();
+  return entry;
+}
+
+function sendJson(res, status, payload) {
+  res.writeHead(status, {
+    "Content-Type": "application/json; charset=utf-8",
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type"
+  });
+  res.end(JSON.stringify(payload, null, 2));
+}
+
+const server = http.createServer((req, res) => {
+  const url = new URL(req.url || "/", `http://127.0.0.1:${PORT}`);
+
+  if (req.method === "OPTIONS") {
+    res.writeHead(204, {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type"
+    });
+    return res.end();
+  }
+
+  if (req.method === "GET" && url.pathname === "/health") {
+    return sendJson(res, 200, {
+      ok: true,
+      service: "QUEBEC_SUPERCOMPUTER_GATEWAY_8787",
+      release: "v6.0.0-demo1",
+      entity: "K2026244798",
+      operating_demo: true,
+      DISABLED_NON_SETTLEMENT: true,
+      SETTLEMENT_REMOVED: true,
+      manual_review_required: true,
+      rent_qbc_floor: 0,
+      zero_pii: true,
+      ts: new Date().toISOString()
+    });
+  }
+
+  if (req.method === "GET" && url.pathname === "/api/qr/audit") {
+    return sendJson(res, 200, {
+      ok: true,
+      genesis_seed: GENESIS_SEED,
+      length: auditEntries.length,
+      latest_hash: auditEntries[auditEntries.length - 1]?.hash || GENESIS_SEED,
+      entries: auditEntries
+    });
+  }
+
+  if (req.method === "POST" && url.pathname === "/api/qr/register") {
+    let body = "";
+    req.on("data", (chunk) => {
+      body += chunk.toString("utf8");
+      if (body.length > 64_000) req.destroy();
+    });
+    req.on("end", () => {
+      try {
+        const parsed = body ? JSON.parse(body) : {};
+        const cfg = parsed.config || {};
+        const handle = String(cfg.handle || "QW6-SOCIAL-01").slice(0, 32);
+        const district = String(cfg.district || "JHB-SANDTON-CORE");
+        const step = Number(cfg.factionStep || 5);
+        const token = "QW6-SES-" + crypto.randomBytes(4).toString("hex").toUpperCase();
+
+        const entry = appendAudit(
+          "QR_SESSION_REGISTERED",
+          `token=${token} | handle=${handle} | district=${district} | step=${step}`
+        );
+
+        return sendJson(res, 200, {
+          ok: true,
+          operating_demo: true,
+          DISABLED_NON_SETTLEMENT: true,
+          SETTLEMENT_REMOVED: true,
+          manual_review_required: true,
+          session: {
+            token,
+            handle,
+            district,
+            factionStep: step,
+            issued_at: entry.ts,
+            audit_hash: entry.hash
+          }
+        });
+      } catch (_err) {
+        return sendJson(res, 400, { ok: false, error: "Invalid JSON payload" });
+      }
+    });
+    return;
+  }
+
+  return sendJson(res, 404, { ok: false, error: "Not found" });
+});
+
+server.listen(PORT, "127.0.0.1", () => {
+  console.log(`QW6 Port 8787 Bridge listening on http://127.0.0.1:${PORT}`);
+});
+
+}
+}
 }
 }
 }
