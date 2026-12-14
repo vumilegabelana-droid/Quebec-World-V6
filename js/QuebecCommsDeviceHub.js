@@ -2044,7 +2044,211 @@ export class QuebecCommsDeviceHub {
     }
 
     this.cssRenderer.render(this.cssScene, this.camera);
+  /**
+ * QUEBEC WORLD V6 — POCKET CELLPHONE HUD TOGGLE
+ * File: QuebecPocketCellphoneHUD.js
+ * Scope: v6.0.0-demo1 / v6.0.0-demo2-pilot (Demo Operating Gate)
+ *
+ * Provides a screen toggle button and slide-up pocket cellphone overlay that:
+ *  - Opens the internal AI app ('cellphone' -> QW PocketComms & Guard AI)
+ *  - Switches active devices ('tv' | 'laptop' | 'cellphone' | 'tablet' | 'console')
+ *  - Toggles a chosen device between 'internal' AI mode and 'portal' mode
+ */
+
+export class QuebecPocketCellphoneHUD {
+  constructor(options = {}) {
+    this.commsHub = options.commsHub;
+    this.internalAI = options.internalAI || (this.commsHub ? this.commsHub.internalAI : null);
+    this.container = options.container || document.body;
+    this.releaseGate = options.releaseGate || 'v6.0.0-demo1';
+
+    this.isOpen = false;
+    this.tab = 'ai'; // 'ai' | 'devices'
+    this.selectedTargetDevice = this.commsHub?.playerProfile?.activeDevice || 'cellphone';
+
+    this.deviceLabels = {
+      tv: 'Smart TV',
+      laptop: 'Laptop',
+      cellphone: 'Cellphone',
+      tablet: 'Tablet',
+      console: 'Gaming Console'
+    };
+
+    this.toggleBtn = null;
+    this.hudPanel = null;
+
+    this._buildDOM();
+    this.render();
   }
+
+  _buildDOM() {
+    if (document.getElementById('qw-pocket-phone-root')) return;
+
+    const root = document.createElement('div');
+    root.id = 'qw-pocket-phone-root';
+    root.style.cssText = 'position:fixed;right:18px;bottom:18px;z-index:25;font-family:system-ui,-apple-system,sans-serif;pointer-events:none;';
+
+    this.toggleBtn = document.createElement('button');
+    this.toggleBtn.type = 'button';
+    this.toggleBtn.style.cssText = [
+      'pointer-events:auto;',
+      'padding:10px 16px;',
+      'background:#0f172a;',
+      'color:#38bdf8;',
+      'border:1.5px solid #38bdf8;',
+      'border-radius:999px;',
+      'font-size:13px;',
+      'font-weight:700;',
+      'cursor:pointer;',
+      'box-shadow:0 8px 24px rgba(0,0,0,0.45);'
+    ].join('');
+    this.toggleBtn.onclick = () => this.toggle();
+
+    this.hudPanel = document.createElement('div');
+    this.hudPanel.style.cssText = [
+      'pointer-events:auto;',
+      'display:none;',
+      'width:340px;',
+      'max-height:540px;',
+      'margin-bottom:10px;',
+      'background:#090d16;',
+      'color:#e2e8f0;',
+      'border:2px solid #38bdf8;',
+      'border-radius:16px;',
+      'overflow:hidden;',
+      'box-shadow:0 16px 40px rgba(0,0,0,0.65);',
+      'flex-direction:column;'
+    ].join('');
+
+    root.appendChild(this.hudPanel);
+    root.appendChild(this.toggleBtn);
+    this.container.appendChild(root);
+  }
+
+  toggle(forceState = null) {
+    this.isOpen = typeof forceState === 'boolean' ? forceState : !this.isOpen;
+    this.hudPanel.style.display = this.isOpen ? 'flex' : 'none';
+    if (this.isOpen) {
+      this.render();
+    }
+  }
+
+  openInternalAIApp() {
+    this.tab = 'ai';
+    this.selectedTargetDevice = 'cellphone';
+    if (this.commsHub) {
+      this.commsHub.setDeviceMode('cellphone', 'internal');
+    }
+    this.toggle(true);
+  }
+
+  switchToDevice(deviceType, mode = null) {
+    this.selectedTargetDevice = deviceType;
+    if (this.commsHub) {
+      if (mode) {
+        this.commsHub.setDeviceMode(deviceType, mode);
+      } else {
+        this.commsHub.playerProfile.activeDevice = deviceType;
+        this.commsHub._syncAllDeviceScreens();
+      }
+    }
+    this.render();
+  }
+
+  toggleDeviceMode(deviceType) {
+    if (!this.commsHub) return;
+    const currentMode = this.commsHub.playerProfile.deviceModes[deviceType] || 'internal';
+    const nextMode = currentMode === 'internal' ? 'portal' : 'internal';
+    this.commsHub.setDeviceMode(deviceType, nextMode);
+    this.render();
+  }
+
+  render() {
+    if (!this.toggleBtn || !this.hudPanel) return;
+
+    this.toggleBtn.textContent = this.isOpen
+      ? '✕ Hide Pocket Phone'
+      : `📱 Pocket Phone (${this.releaseGate})`;
+
+    if (!this.isOpen) return;
+
+    const navBar = `
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:#0f172a;border-bottom:1px solid #1e293b;font-size:12px;">
+        <strong style="color:#38bdf8;">QW POCKET HUD</strong>
+        <div style="display:flex;gap:6px;">
+          <button id="qw-hud-tab-ai" style="padding:4px 9px;border-radius:5px;border:1px solid ${this.tab === 'ai' ? '#38bdf8' : '#334155'};background:${this.tab === 'ai' ? '#0369a1' : '#1e293b'};color:#fff;font-size:11px;cursor:pointer;">Internal AI</button>
+          <button id="qw-hud-tab-dev" style="padding:4px 9px;border-radius:5px;border:1px solid ${this.tab === 'devices' ? '#38bdf8' : '#334155'};background:${this.tab === 'devices' ? '#0369a1' : '#1e293b'};color:#fff;font-size:11px;cursor:pointer;">Devices</button>
+        </div>
+      </div>
+    `;
+
+    if (this.tab === 'ai') {
+      const bodyMount = document.createElement('div');
+      bodyMount.style.cssText = 'flex:1;overflow-y:auto;display:flex;flex-direction:column;';
+
+      this.hudPanel.innerHTML = navBar;
+      this.hudPanel.appendChild(bodyMount);
+
+      if (this.internalAI) {
+        this.internalAI.renderDeviceInternalApp('cellphone', bodyMount, () => {
+          this.switchToDevice('cellphone', 'portal');
+        });
+      } else {
+        bodyMount.innerHTML = '<div style="padding:14px;font-size:12px;color:#94a3b8;">Internal AI module not attached.</div>';
+      }
+    } else {
+      const activeDev = this.commsHub?.playerProfile?.activeDevice || this.selectedTargetDevice;
+      const rows = Object.keys(this.deviceLabels).map((devKey) => {
+        const label = this.deviceLabels[devKey];
+        const mode = this.commsHub?.playerProfile?.deviceModes?.[devKey] || 'internal';
+        const isSelected = activeDev === devKey;
+
+        return `
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:9px 10px;background:#1e293b;border-radius:8px;border:1px solid ${isSelected ? '#38bdf8' : '#334155'};font-size:12px;">
+            <div>
+              <div style="font-weight:700;color:#fff;">${label}</div>
+              <div style="font-size:11px;color:#94a3b8;">Mode: <b>${mode === 'internal' ? 'Internal AI' : 'Portal / Drive'}</b></div>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button data-focus="${devKey}" class="qw-hud-focus" style="padding:5px 8px;background:${isSelected ? '#2563eb' : '#0f172a'};color:#fff;border:1px solid #475569;border-radius:5px;font-size:11px;cursor:pointer;">Focus</button>
+              <button data-mode="${devKey}" class="qw-hud-mode" style="padding:5px 8px;background:#334155;color:#38bdf8;border:none;border-radius:5px;font-size:11px;cursor:pointer;">${mode === 'internal' ? 'Portal' : 'AI App'}</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      this.hudPanel.innerHTML = `
+        ${navBar}
+        <div style="padding:12px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;">
+          <div style="font-size:11px;color:#94a3b8;">Active Device: <b style="color:#fff;">${this.deviceLabels[activeDev] || activeDev}</b></div>
+          ${rows}
+        </div>
+      `;
+
+      this.hudPanel.querySelectorAll('.qw-hud-focus').forEach((btn) => {
+        btn.onclick = () => this.switchToDevice(btn.getAttribute('data-focus'));
+      });
+      this.hudPanel.querySelectorAll('.qw-hud-mode').forEach((btn) => {
+        btn.onclick = () => this.toggleDeviceMode(btn.getAttribute('data-mode'));
+      });
+    }
+
+    const aiTabBtn = this.hudPanel.querySelector('#qw-hud-tab-ai');
+    const devTabBtn = this.hudPanel.querySelector('#qw-hud-tab-dev');
+    if (aiTabBtn) {
+      aiTabBtn.onclick = () => {
+        this.tab = 'ai';
+        this.render();
+      };
+    }
+    if (devTabBtn) {
+      devTabBtn.onclick = () => {
+        this.tab = 'devices';
+        this.render();
+      };
+    }
+  }
+}
 }
 }
 }
