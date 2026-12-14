@@ -868,4 +868,160 @@ export function createQw6SessionController(options = {}) {
     applySession: applyToScene,
     destroy: () => window.removeEventListener("qw6:session-ready", handleReadyEvent)
   };
+import * as THREE from "three";
+
+export function initQw6Scene(container, initialFogHex = 0x071224) {
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(initialFogHex);
+  scene.fog = new THREE.FogExp2(initialFogHex, 0.0032);
+
+  const width = container?.clientWidth || window.innerWidth || 1280;
+  const height = container?.clientHeight || window.innerHeight || 720;
+
+  const camera = new THREE.PerspectiveCamera(60, width / height, 0.2, 2000);
+  camera.position.set(0, 8, 42);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(width, height);
+
+  if (container) {
+    container.innerHTML = "";
+    container.appendChild(renderer.domElement);
+  }
+
+  const hemiLight = new THREE.HemisphereLight(0x93c5fd, 0x0f172a, 1.1);
+  scene.add(hemiLight);
+
+  const dirLight = new THREE.DirectionalLight(0xd6b36a, 1.4);
+  dirLight.position.set(45, 80, 35);
+  scene.add(dirLight);
+
+  const seaGeo = new THREE.PlaneGeometry(2400, 2400);
+  const seaMat = new THREE.MeshStandardMaterial({
+    color: 0x082032,
+    roughness: 0.45,
+    metalness: 0.25
+  });
+  const sea = new THREE.Mesh(seaGeo, seaMat);
+  sea.rotation.x = -Math.PI / 2;
+  scene.add(sea);
+
+  function onResize() {
+    const w = container?.clientWidth || window.innerWidth;
+    const h = container?.clientHeight || window.innerHeight;
+    camera.aspect = w / Math.max(1, h);
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h);
+  }
+
+  window.addEventListener("resize", onResize);
+
+  return {
+    scene,
+    camera,
+    renderer,
+    dispose() {
+      window.removeEventListener("resize", onResize);
+      renderer.dispose();
+    }
+  };
+}import * as THREE from "three";
+import { QW6_ARCHIPELAGOS } from "../config/archipelagos.js";
+
+export function buildArchipelagoGroup(mode = "ten_island") {
+  const group = new THREE.Group();
+  group.name = `QW6_ARCHIPELAGO_${mode.toUpperCase()}`;
+
+  const dataset = mode === "fifty_four_island"
+    ? QW6_ARCHIPELAGOS.fifty_four_island
+    : QW6_ARCHIPELAGOS.ten_island;
+
+  const mat = new THREE.MeshStandardMaterial({
+    color: mode === "fifty_four_island" ? 0x164e63 : 0x1e3a5f,
+    roughness: 0.7,
+    metalness: 0.15
+  });
+
+  for (const isl of dataset.islands) {
+    const geo = new THREE.CylinderGeometry(isl.radius * 0.85, isl.radius, 4.5, 12);
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(isl.position[0], 1.5, isl.position[2]);
+    mesh.userData = { islandCode: isl.code, sector: isl.sector };
+    group.add(mesh);
+  }
+
+  return group;
+import * as THREE from "three";
+import { QW6_VEHICLES } from "../config/fleet-and-space.js";
+
+export function buildVehiclesRig() {
+  const group = new THREE.Group();
+  group.name = "QW6_VEHICLES_RIG";
+
+  const bodyGeo = new THREE.BoxGeometry(2.4, 1.1, 4.8);
+  for (const veh of QW6_VEHICLES) {
+    const color = veh.category === "flying-car"
+      ? 0x38bdf8
+      : veh.category === "marine-robotics"
+        ? 0x34d399
+        : veh.category === "river-robotics"
+          ? 0x2dd4bf
+          : 0xd6b36a;
+    const mesh = new THREE.Mesh(bodyGeo, new THREE.MeshStandardMaterial({ color, roughness: 0.35, metalness: 0.5 }));
+    mesh.position.set(veh.spawn[0], veh.spawn[1], veh.spawn[2]);
+    mesh.userData = { ...veh };
+    group.add(mesh);
+  }
+
+  return group;
+
+}import * as THREE from "three";
+import { QW6_ROCKETS } from "../config/fleet-and-space.js";
+
+export function buildRocketsRig() {
+  const group = new THREE.Group();
+  group.name = "QW6_ROCKETS_RIG";
+
+  const hullGeo = new THREE.CylinderGeometry(1.1, 1.5, 11, 16);
+  const noseGeo = new THREE.ConeGeometry(1.1, 3.2, 16);
+  const hullMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.3, metalness: 0.6 });
+  const noseMat = new THREE.MeshStandardMaterial({ color: 0xd6b36a, roughness: 0.35, metalness: 0.5 });
+
+  for (const rkt of QW6_ROCKETS) {
+    const stack = new THREE.Group();
+    const hull = new THREE.Mesh(hullGeo, hullMat);
+    hull.position.y = 5.5;
+    const nose = new THREE.Mesh(noseGeo, noseMat);
+    nose.position.y = 12.6;
+    stack.add(hull, nose);
+    stack.position.set(rkt.pad[0], rkt.pad[1], rkt.pad[2]);
+    stack.userData = { ...rkt };
+    group.add(stack);
+  }
+
+  return group;
+
+}export const QW6_FACTION_STEPS = Object.freeze(
+  Array.from({ length: 20 }, (_, i) => ({
+    step: i + 1,
+    code: `SA-${String(i + 1).padStart(2, "0")}`,
+    label: `Faction Department Step ${String(i + 1).padStart(2, "0")}`
+  }))
+);
+
+export const QW6_SUPPORTED_LANGUAGES = Object.freeze([
+  "en-ZA", "zu-ZA", "xh-ZA", "st-ZA", "tn-ZA", "af-ZA", "sw-KE", "pt-PT", "fr-FR"
+]);
+
+export function resolveFactionDescriptor(step, lang = "en-ZA", speechMode = "PLAYER_DECIDED") {
+  const clamped = Math.min(20, Math.max(1, Number(step || 5)));
+  const entry = QW6_FACTION_STEPS[clamped - 1];
+  return {
+    ...entry,
+    lang: QW6_SUPPORTED_LANGUAGES.includes(lang) ? lang : "en-ZA",
+    speechMode: speechMode === "AUTO_NPC" ? "AUTO_NPC" : "PLAYER_DECIDED"
+  };
+}
+}
 }
