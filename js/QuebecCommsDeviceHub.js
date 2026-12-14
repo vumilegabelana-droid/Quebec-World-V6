@@ -2836,7 +2836,249 @@ server.listen(PORT, HOST, () => {
   console.log(
     `[QUEBEC WORLD V6 COMMS] Listening on http://${HOST}:${PORT} (WS: ws://${HOST}:${PORT}/ws/quebec-v6)`
   );
-});
+});// QUEBEC WORLD V6 — Manual Copy-and-Paste World Communications Client (Browser & Three.js)
+// Guardrails: operating_demo: true | live_release: false | manual_review_required: true
+// Note: Non-settlement real-time WebSocket + HTTP gateway communications client; zero PII.
+
+export function createQuebecV6WorldCommsClient({
+  gatewayHost = typeof window !== "undefined" && window.location?.hostname
+    ? window.location.hostname
+    : "127.0.0.1",
+  gatewayPort = 8787,
+  useTls = typeof window !== "undefined" && window.location?.protocol === "https:",
+  roomId = "QW-V6-MRQA-QUANTUM-SYNC-ROOM",
+  deviceType = "LAPTOP",
+  islandId = "AF-ISL-01",
+  roleCode = "FOUNDER_ARCHITECT_SIM",
+  onMessage = null,
+  onStatusChange = null
+} = {}) {
+  const simMeta = {
+    operating_demo: true,
+    live_release: false,
+    manual_review_required: true,
+    readOnlyVault: true,
+    readOnlyBaseScene: true,
+    fin_res_v6_read_only: true,
+    reserve_buffer_rule: "minReserveM3 + foundationReserveBufferM3",
+    canGeneratePropulsionEnergy: false,
+    piiIncluded: false
+  };
+
+  const httpProto = useTls ? "https" : "http";
+  const wsProto = useTls ? "wss" : "ws";
+  const baseHttpUrl = `${httpProto}://${gatewayHost}:${gatewayPort}`;
+  const wsUrl = `${wsProto}://${gatewayHost}:${gatewayPort}/ws/quebec-v6`;
+
+  let socket = null;
+  let connectionState = "DISCONNECTED";
+  let clientId = null;
+  let connectedClients = 0;
+  let reconnectAttempts = 0;
+  let reconnectTimer = null;
+  let heartbeatTimer = null;
+  let manuallyClosed = false;
+  const recentMessages = [];
+
+  function setStatus(nextState) {
+    connectionState = nextState;
+    if (typeof onStatusChange === "function") {
+      onStatusChange(getSnapshot());
+    }
+  }
+
+  function sanitizeOutbound(payload) {
+    if (!payload || typeof payload !== "object") return { ...simMeta };
+    const forbidden = new Set([
+      "email",
+      "phone",
+      "phoneNumber",
+      "fullName",
+      "realName",
+      "address",
+      "password",
+      "token"
+    ]);
+    const clean = {};
+    for (const [key, val] of Object.entries(payload)) {
+      if (forbidden.has(key)) continue;
+      clean[key] = val;
+    }
+    return {
+      ...clean,
+      ...simMeta,
+      roomId,
+      deviceType,
+      islandId,
+      roleCode,
+      canGeneratePropulsionEnergy: false,
+      piiIncluded: false
+    };
+  }
+
+  function startHeartbeat() {
+    stopHeartbeat();
+    heartbeatTimer = setInterval(() => {
+      if (socket && socket.readyState === WebSocket.OPEN) {
+        socket.send(JSON.stringify(sanitizeOutbound({ type: "HEARTBEAT" })));
+      }
+    }, 20000);
+  }
+
+  function stopHeartbeat() {
+    if (heartbeatTimer) {
+      clearInterval(heartbeatTimer);
+      heartbeatTimer = null;
+    }
+  }
+
+  function scheduleReconnect() {
+    if (manuallyClosed || reconnectTimer) return;
+    const delayMs = Math.min(15000, 1000 * Math.pow(2, reconnectAttempts));
+    reconnectAttempts += 1;
+    reconnectTimer = setTimeout(() => {
+      reconnectTimer = null;
+      connect();
+    }, delayMs);
+  }
+
+  function connect() {
+    if (typeof WebSocket === "undefined") {
+      setStatus("WS_UNAVAILABLE");
+      return getSnapshot();
+    }
+    if (socket && (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING)) {
+      return getSnapshot();
+    }
+
+    manuallyClosed = false;
+    setStatus("CONNECTING");
+
+    try {
+      socket = new WebSocket(wsUrl);
+    } catch {
+      setStatus("ERROR");
+      scheduleReconnect();
+      return getSnapshot();
+    }
+
+    socket.onopen = () => {
+      reconnectAttempts = 0;
+      setStatus("CONNECTED");
+      startHeartbeat();
+      sendPacket({
+        type: "SYNC_PLAYER_PRESENCE",
+        status: "ONLINE_SIM"
+      });
+    };
+
+    socket.onmessage = (event) => {
+      try {
+        const data = JSON.parse(String(event.data || "{}"));
+        if (data.clientId) clientId = data.clientId;
+        if (typeof data.connectedClients === "number") {
+          connectedClients = data.connectedClients;
+        }
+        if (Array.isArray(data.recentComms)) {
+          recentMessages.splice(0, recentMessages.length, ...data.recentComms.slice(-25));
+        } else if (data.type && data.type !== "HEARTBEAT_ACK") {
+          recentMessages.push(data);
+          if (recentMessages.length > 25) recentMessages.shift();
+        }
+        if (typeof onMessage === "function") {
+          onMessage(data, getSnapshot());
+        }
+      } catch {
+        // Ignore malformed non-JSON frame
+      }
+    };
+
+    socket.onclose = () => {
+      stopHeartbeat();
+      setStatus("DISCONNECTED");
+      scheduleReconnect();
+    };
+
+    socket.onerror = () => {
+      setStatus("ERROR");
+    };
+
+    return getSnapshot();
+  }
+
+  function sendPacket(payload = {}) {
+    const packet = sanitizeOutbound(payload);
+    if (!socket || socket.readyState !== WebSocket.OPEN) {
+      return { ...simMeta, ok: false, reason: "SOCKET_NOT_OPEN", connectionState };
+    }
+    socket.send(JSON.stringify(packet));
+    return { ...simMeta, ok: true, packet };
+  }
+
+  function sendChannelRadioMessage({
+    channel = "QUANTUM_AIRPORT_OPS",
+    messageCode = "STATUS_NOMINAL",
+    note = ""
+  } = {}) {
+    return sendPacket({
+      type: "DISPATCH_COMMS",
+      channel: String(channel || "QUANTUM_AIRPORT_OPS"),
+      messageCode: String(messageCode || "STATUS_NOMINAL"),
+      note: String(note || "").slice(0, 240)
+    });
+  }
+
+  function syncDeviceState({ targetDeviceType = deviceType, activeChannel = "YouTube" } = {}) {
+    return sendPacket({
+      type: "DEVICE_CHANNEL_SYNC",
+      targetDeviceType: String(targetDeviceType || deviceType),
+      activeChannel: String(activeChannel || "YouTube")
+    });
+  }
+
+  function disconnect() {
+    manuallyClosed = true;
+    stopHeartbeat();
+    if (reconnectTimer) {
+      clearTimeout(reconnectTimer);
+      reconnectTimer = null;
+    }
+    if (socket) {
+      socket.close();
+      socket = null;
+    }
+    setStatus("DISCONNECTED");
+  }
+
+  function getSnapshot() {
+    return {
+      ...simMeta,
+      commsId: "QW-V6-WORLD-COMMS-01",
+      baseHttpUrl,
+      wsUrl,
+      roomId,
+      clientId,
+      deviceType,
+      islandId,
+      roleCode,
+      connectionState,
+      connectedClients,
+      recentMessageCount: recentMessages.length,
+      recentMessages: recentMessages.map((m) => ({ ...m })),
+      canGeneratePropulsionEnergy: false,
+      piiIncluded: false
+    };
+  }
+
+  return {
+    connect,
+    disconnect,
+    sendPacket,
+    sendChannelRadioMessage,
+    syncDeviceState,
+    getSnapshot
+  };
+}
 }
 }
 }
