@@ -2391,5 +2391,871 @@ export function bindDeviceInspector(options = {}) {
     });
   </script>
 </body>
+</html><!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quebec World V6 — Founder Mobile OS, Telemetry &amp; Governance Console (v6.0.0-demo1)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #060a12;
+      color: #e2e8f0;
+    }
+    code, pre, .font-mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-100 antialiased selection:bg-amber-400/25 selection:text-amber-200">
+  <!-- Executive Top Bar: Entity, Release, Non-Settlement Guardrails & Live SAST Clock -->
+  <header class="sticky top-0 z-30 border-b border-slate-800/90 bg-slate-950/95 backdrop-blur">
+    <div class="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 lg:flex-row lg:items-center lg:justify-between">
+      <div class="space-y-1.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/45 bg-amber-500/10 px-2.5 py-1 font-mono text-xs font-semibold text-amber-300">
+            <span class="h-2 w-2 rounded-full bg-amber-400"></span>
+            Entity K2026244798
+          </span>
+          <span class="rounded-xl border border-sky-400/35 bg-sky-500/10 px-2.5 py-1 font-mono text-xs font-medium text-sky-300">
+            v6.0.0-demo1
+          </span>
+          <span id="sastClockDisplay" class="rounded-xl border border-slate-700 bg-slate-900 px-2.5 py-1 font-mono text-xs text-amber-200">
+            SAST: --:--:--
+          </span>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5 font-mono text-[11px]">
+          <span class="rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2 py-0.5 text-emerald-300">operating_demo: true</span>
+          <span class="rounded-lg border border-rose-500/35 bg-rose-500/10 px-2 py-0.5 text-rose-300">DISABLED_NON_SETTLEMENT: true</span>
+          <span class="rounded-lg border border-amber-500/25 bg-amber-500/10 px-2 py-0.5 text-amber-200">NON-FINANCIAL SIMULATION ONLY</span>
+        </div>
+      </div>
+
+      <!-- Primary View Switcher -->
+      <nav aria-label="Founder Mobile OS Views" class="flex flex-wrap items-center gap-1.5">
+        <button
+          type="button"
+          data-tab="telemetry"
+          id="tabBtnTelemetry"
+          class="tab-btn rounded-xl border border-amber-400 bg-amber-400 px-3.5 py-2 text-xs font-semibold text-slate-950 transition"
+        >
+          1. Telemetry &amp; Gateway
+        </button>
+        <button
+          type="button"
+          data-tab="governance"
+          id="tabBtnGovernance"
+          class="tab-btn rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-medium text-slate-200 transition hover:border-amber-400/50 hover:text-amber-200"
+        >
+          2. Governance &amp; Delegation
+        </button>
+        <button
+          type="button"
+          data-tab="runbook"
+          id="tabBtnRunbook"
+          class="tab-btn rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-medium text-slate-200 transition hover:border-amber-400/50 hover:text-amber-200"
+        >
+          3. Release &amp; Push Runbook
+        </button>
+      </nav>
+    </div>
+
+    <div class="border-t border-slate-800/80 bg-slate-900/70 px-4 py-1.5 text-center text-[11px] text-slate-400">
+      Browser-only simulation for Quebec World V6 (<span class="font-mono text-amber-300">operating_demo: true</span>, <span class="font-mono text-rose-300">DISABLED_NON_SETTLEMENT: true</span>). Zero real financial balances, settlement claims, or live authentication.
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-7xl space-y-6 px-4 py-6">
+    <!-- =====================================================================
+         TAB 1: FOUNDER MOBILE TELEMETRY & GATEWAY (:8787 + 12 CAMS + QBC SIM)
+         ===================================================================== -->
+    <section id="tabPanelTelemetry" class="tab-panel space-y-6">
+      <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <!-- Gateway :8787 Simulation & Offline Fallback -->
+        <div class="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/85 p-5 shadow-xl lg:col-span-5">
+          <div class="flex items-center justify-between gap-2 border-b border-slate-800 pb-3">
+            <div>
+              <h1 class="text-base font-semibold text-white">Gateway :8787 Simulation &amp; Fallback</h1>
+              <p class="text-xs text-slate-400">Local simulation bridge with automatic offline/sandbox fallback.</p>
+            </div>
+            <span id="gatewayModeBadge" class="rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1 font-mono text-[11px] text-emerald-300">
+              :8787 SIM-ONLINE
+            </span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 rounded-xl border border-slate-800 bg-slate-950/80 p-3.5 font-mono text-xs">
+            <div>
+              <div class="text-[10px] uppercase tracking-wider text-slate-400">Bridge Endpoint</div>
+              <div id="gatewayEndpointText" class="mt-1 text-amber-300">http://127.0.0.1:8787/sim</div>
+            </div>
+            <div>
+              <div class="text-[10px] uppercase tracking-wider text-slate-400">Simulated Latency</div>
+              <div id="gatewayLatencyText" class="mt-1 text-sky-300">14 ms (mock)</div>
+            </div>
+            <div>
+              <div class="text-[10px] uppercase tracking-wider text-slate-400">Offline Fallback</div>
+              <div id="offlineFallbackState" class="mt-1 text-emerald-300">Armed (Local Cache)</div>
+            </div>
+            <div>
+              <div class="text-[10px] uppercase tracking-wider text-slate-400">Settlement Guard</div>
+              <div class="mt-1 text-rose-300">DISABLED_NON_SETTLEMENT</div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              id="pingGatewayBtn"
+              class="rounded-xl bg-amber-400 px-3.5 py-2 text-xs font-semibold text-slate-950 transition hover:bg-amber-300"
+            >
+              Ping :8787 Sim
+            </button>
+            <button
+              type="button"
+              id="toggleOfflineFallbackBtn"
+              class="rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-medium text-slate-200 transition hover:border-amber-400/50 hover:text-amber-200"
+            >
+              Simulate Offline Fallback
+            </button>
+          </div>
+          <div id="gatewayActionLog" class="min-h-[18px] font-mono text-[11px] text-emerald-400"></div>
+        </div>
+
+        <!-- Simulated QBC Non-Settlement Ledger -->
+        <div class="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/85 p-5 shadow-xl lg:col-span-7">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+            <div>
+              <h2 class="text-base font-semibold text-white">Simulated QBC Non-Settlement Ledger</h2>
+              <p class="text-xs text-slate-400">Strictly non-financial simulation units; zero real-world monetary value or settlement.</p>
+            </div>
+            <span class="rounded-xl border border-amber-400/40 bg-amber-500/10 px-2.5 py-1 font-mono text-[11px] text-amber-300">
+              NON-FINANCIAL SIMULATION ONLY
+            </span>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/20 bg-slate-950/90 p-3.5">
+            <div>
+              <div class="text-[10px] uppercase tracking-wider text-slate-400">Simulated QBC Demo Balance (Non-Financial)</div>
+              <div id="simQbcBalance" class="mt-1 font-mono text-xl font-bold text-amber-300">12,450.00 QBC (SIM)</div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                id="appendSimQbcTxBtn"
+                class="rounded-xl border border-amber-400/40 bg-amber-400/15 px-3 py-2 text-xs font-semibold text-amber-200 transition hover:bg-amber-400/25"
+              >
+                + Record Sim QBC Event
+              </button>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto rounded-xl border border-slate-800 bg-slate-950/70">
+            <table class="w-full text-left font-mono text-xs">
+              <thead class="border-b border-slate-800 bg-slate-900/90 text-[11px] uppercase text-slate-400">
+                <tr>
+                  <th class="px-3 py-2">Sim TX ID</th>
+                  <th class="px-3 py-2">District / Event</th>
+                  <th class="px-3 py-2">Sim Delta (QBC-SIM)</th>
+                  <th class="px-3 py-2">Guardrail Tag</th>
+                </tr>
+              </thead>
+              <tbody id="simLedgerBody" class="divide-y divide-slate-800/70 text-slate-200"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- 12-Camera Telemetry Grid Toggles -->
+      <div class="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/85 p-5 shadow-xl">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+          <div>
+            <h2 class="text-base font-semibold text-white">12-Camera Telemetry Grid Toggles</h2>
+            <p class="text-xs text-slate-400">Toggle active/standby state across Jozi modular, 54-island cluster, and 10-atoll simulation feeds.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="activeCamCountBadge" class="rounded-xl border border-sky-400/35 bg-sky-500/10 px-2.5 py-1 font-mono text-xs text-sky-300">
+              0/12 CAMS ACTIVE
+            </span>
+            <button
+              type="button"
+              id="toggleAllCamsBtn"
+              class="rounded-xl border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-amber-400/50 hover:text-amber-200"
+            >
+              Toggle All Cams
+            </button>
+          </div>
+        </div>
+
+        <div id="cameraGrid12" class="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4"></div>
+      </div>
+
+      <!-- Chained FNV-1a Audit Log -->
+      <div class="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/85 p-5 shadow-xl">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+          <div>
+            <h2 class="text-base font-semibold text-white">Chained FNV-1a Audit Log</h2>
+            <p class="text-xs text-slate-400">Each entry hashes <code class="text-amber-300">prevHash + payload + timestampSAST</code> via FNV-1a 32-bit hex.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="auditChainStatus" class="rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1 font-mono text-xs text-emerald-300">
+              CHAIN VERIFIED
+            </span>
+            <button
+              type="button"
+              id="appendAuditCheckpointBtn"
+              class="rounded-xl border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-amber-400/50 hover:text-amber-200"
+            >
+              + Append Checkpoint
+            </button>
+          </div>
+        </div>
+
+        <div id="chainedAuditList" class="space-y-2 font-mono text-xs"></div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         TAB 2: GOVERNANCE & DUTY DELEGATION MATRIX
+         ===================================================================== -->
+    <section id="tabPanelGovernance" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <!-- CEO vs BizDev Duty Delegation -->
+        <div class="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/85 p-5 shadow-xl lg:col-span-7">
+          <div class="border-b border-slate-800 pb-3">
+            <h2 class="text-base font-semibold text-white">Governance &amp; Duty Delegation Matrix</h2>
+            <p class="text-xs text-slate-400">Clear functional separation for Entity <span class="font-mono text-amber-300">K2026244798</span> (<span class="font-mono text-sky-300">v6.0.0-demo1</span>).</p>
+          </div>
+
+          <div class="space-y-3">
+            <div class="rounded-xl border border-amber-400/30 bg-slate-950/85 p-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="font-mono text-xs font-semibold uppercase tracking-wider text-amber-300">CEO Mandate — Architecture &amp; 3D</span>
+                <span class="rounded-md border border-amber-400/30 bg-amber-500/10 px-2 py-0.5 font-mono text-[10px] text-amber-200">TECHNICAL &amp; 3D SCOPE</span>
+              </div>
+              <p class="mt-2 text-xs leading-relaxed text-slate-300">
+                Owns 3D world architecture, Jozi modular district layout, 54+10 archipelago scene geometry, camera focus/raycast modules, Three.js viewport rendering, browser diagnostics, and non-settlement simulation guardrails.
+              </p>
+            </div>
+
+            <div class="rounded-xl border border-sky-400/30 bg-slate-950/85 p-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="font-mono text-xs font-semibold uppercase tracking-wider text-sky-300">Delegated Commercial, Licensing, Tax &amp; BizDev</span>
+                <span class="font-mono text-xs text-amber-300">junior.gcaba@gmail.com</span>
+              </div>
+              <p class="mt-2 text-xs leading-relaxed text-slate-300">
+                Delegated authority and coordination for commercial partnerships, licensing structures, tax compliance alignment, and business development workflows under <span class="font-mono text-emerald-300">operating_demo: true</span> and <span class="font-mono text-rose-300">DISABLED_NON_SETTLEMENT: true</span>.
+              </p>
+            </div>
+
+            <div class="rounded-xl border border-emerald-400/30 bg-slate-950/85 p-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="font-mono text-xs font-semibold uppercase tracking-wider text-emerald-300">Shareholder Disclosure Routing</span>
+                <span class="rounded-md border border-emerald-400/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] text-emerald-200">DUAL RECIPIENT ROUTING</span>
+              </div>
+              <div class="mt-2 space-y-1.5 font-mono text-xs text-slate-200">
+                <div class="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-900/80 px-3 py-2">
+                  <span>Primary Shareholder / BizDev Route</span>
+                  <span class="text-amber-300">junior.gcaba@gmail.com</span>
+                </div>
+                <div class="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-900/80 px-3 py-2">
+                  <span>Secondary Shareholder Disclosure Route</span>
+                  <span class="text-sky-300">skyndaba1212@gmail.com</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TIA Case Ref 1-44436 & Compliance Checklist -->
+        <div class="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/85 p-5 shadow-xl lg:col-span-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+            <div>
+              <h2 class="text-base font-semibold text-white">TIA Case Ref &amp; Compliance Checklist</h2>
+              <p class="text-xs text-slate-400">Reference tracking and non-settlement verification items.</p>
+            </div>
+            <span class="rounded-xl border border-amber-400/40 bg-amber-500/10 px-2.5 py-1 font-mono text-xs font-semibold text-amber-300">
+              TIA Ref: 1-44436
+            </span>
+          </div>
+
+          <div id="complianceChecklistContainer" class="space-y-2.5"></div>
+          <div id="complianceScoreSummary" class="rounded-xl border border-slate-800 bg-slate-950/90 p-3 font-mono text-xs text-emerald-300"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         TAB 3: RELEASE & PUSH RUNBOOK + DIAGNOSTICS
+         ===================================================================== -->
+    <section id="tabPanelRunbook" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <!-- Git Commands & Browser Diagnostics Runner -->
+        <div class="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/85 p-5 shadow-xl lg:col-span-6">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+            <div>
+              <h2 class="text-base font-semibold text-white">Release &amp; Push Commands (<code class="text-amber-300">main</code>)</h2>
+              <p class="text-xs text-slate-400">Copyable workflow commands for <code class="text-sky-300">v6.0.0-demo1</code> on <code class="text-slate-200">main</code>.</p>
+            </div>
+            <button
+              type="button"
+              id="copyGitRunbookBtn"
+              class="rounded-xl bg-amber-400 px-3.5 py-2 text-xs font-semibold text-slate-950 transition hover:bg-amber-300"
+            >
+              Copy Git Commands
+            </button>
+          </div>
+
+          <pre id="gitRunbookCommands" class="overflow-x-auto rounded-xl border border-slate-800 bg-slate-950 p-3.5 font-mono text-xs leading-relaxed text-emerald-300">git checkout main
+git add .
+git commit -m "release(v6): finalize v6.0.0-demo1 founder OS, governance, and diagnostics on main"
+git push origin main</pre>
+          <div id="runbookCopyStatus" class="min-h-[16px] font-mono text-[11px] text-emerald-400"></div>
+
+          <!-- Diagnostics Button + Console + Status Summary -->
+          <div class="space-y-3 rounded-xl border border-slate-800 bg-slate-950/85 p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-semibold text-white">Browser Diagnostics (<code class="text-amber-300">window.runBrowserCheck</code>)</h3>
+                <p class="text-xs text-slate-400">Logs structured telemetry table &amp; summary to console and updates status readout.</p>
+              </div>
+              <button
+                type="button"
+                id="runbookDiagnosticsBtn"
+                class="rounded-xl border border-amber-400/45 bg-amber-400/15 px-3.5 py-2 text-xs font-semibold text-amber-200 transition hover:bg-amber-400/25 disabled:opacity-50"
+              >
+                Run Diagnostics
+              </button>
+            </div>
+            <div id="runbookDiagnosticsStatus" class="rounded-lg border border-slate-800 bg-slate-900 px-3 py-2 font-mono text-[11px] text-slate-300">
+              Diagnostics not yet executed in this session.
+            </div>
+            <pre id="runbookDiagnosticsJson" class="max-h-44 overflow-auto rounded-lg border border-slate-800 bg-slate-950 p-2.5 font-mono text-[10px] text-sky-300">{}</pre>
+          </div>
+        </div>
+
+        <!-- Route Matrix -->
+        <div class="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/85 p-5 shadow-xl lg:col-span-6">
+          <div class="border-b border-slate-800 pb-3">
+            <h2 class="text-base font-semibold text-white">Quebec World V6 Route Matrix</h2>
+            <p class="text-xs text-slate-400">Verified routes and modules on <code class="text-amber-300">main</code> (<span class="font-mono text-sky-300">https://vumilegabelana-droid.github.io/Quebec-World-V6/</span>).</p>
+          </div>
+
+          <div class="overflow-x-auto rounded-xl border border-slate-800 bg-slate-950/70">
+            <table class="w-full text-left text-xs">
+              <thead class="border-b border-slate-800 bg-slate-900 text-[11px] uppercase text-slate-400">
+                <tr>
+                  <th class="px-3 py-2">Route / File</th>
+                  <th class="px-3 py-2">Role</th>
+                  <th class="px-3 py-2">Mode</th>
+                </tr>
+              </thead>
+              <tbody id="routeMatrixTbody" class="divide-y divide-slate-800/70 font-mono text-[11px]"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    // -------------------------------------------------------------------------
+    // 1. NON-SETTLEMENT GUARDRAILS & GOVERNANCE CONSTANTS
+    // -------------------------------------------------------------------------
+    const FOUNDER_OS_CONFIG = Object.freeze({
+      entity: 'K2026244798',
+      release: 'v6.0.0-demo1',
+      operating_demo: true,
+      DISABLED_NON_SETTLEMENT: true,
+      simulation_only: true,
+      real_financial_data: false,
+      tiaCaseRef: '1-44436',
+      bizDevDelegate: 'junior.gcaba@gmail.com',
+      shareholderDisclosure: [
+        'junior.gcaba@gmail.com',
+        'skyndaba1212@gmail.com'
+      ]
+    });
+
+    // -------------------------------------------------------------------------
+    // 2. LIVE SAST CLOCK
+    // -------------------------------------------------------------------------
+    const sastClockEl = document.getElementById('sastClockDisplay');
+    function updateSastClock() {
+      const nowStr = new Date().toLocaleString('en-ZA', {
+        timeZone: 'Africa/Johannesburg',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+      });
+      if (sastClockEl) {
+        sastClockEl.textContent = `${nowStr} SAST`;
+      }
+    }
+    updateSastClock();
+    setInterval(updateSastClock, 1000);
+
+    // -------------------------------------------------------------------------
+    // 3. TAB SWITCHING CONTROLLER
+    // -------------------------------------------------------------------------
+    const tabButtons = Array.from(document.querySelectorAll('.tab-btn'));
+    const tabPanels = {
+      telemetry: document.getElementById('tabPanelTelemetry'),
+      governance: document.getElementById('tabPanelGovernance'),
+      runbook: document.getElementById('tabPanelRunbook')
+    };
+
+    function activateTab(tabName) {
+      tabButtons.forEach((btn) => {
+        const isActive = btn.dataset.tab === tabName;
+        btn.className = isActive
+          ? 'tab-btn rounded-xl border border-amber-400 bg-amber-400 px-3.5 py-2 text-xs font-semibold text-slate-950 transition'
+          : 'tab-btn rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-medium text-slate-200 transition hover:border-amber-400/50 hover:text-amber-200';
+      });
+      Object.entries(tabPanels).forEach(([key, panel]) => {
+        if (!panel) return;
+        panel.classList.toggle('hidden', key !== tabName);
+      });
+    }
+
+    tabButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (btn.dataset.tab) activateTab(btn.dataset.tab);
+      });
+    });
+
+    // -------------------------------------------------------------------------
+    // 4. FNV-1a 32-BIT CHECKSUM & CHAINED AUDIT LOG
+    // -------------------------------------------------------------------------
+    function fnv1aHex(str) {
+      let hash = 0x811c9dc5;
+      for (let i = 0; i < str.length; i += 1) {
+        hash ^= str.charCodeAt(i);
+        hash = Math.imul(hash, 0x01000193);
+      }
+      return (hash >>> 0).toString(16).padStart(8, '0');
+    }
+
+    const auditChain = [];
+    const auditListEl = document.getElementById('chainedAuditList');
+
+    function appendAuditEntry(eventLabel, detailText) {
+      const prevHash = auditChain.length > 0 ? auditChain[auditChain.length - 1].hash : '00000000';
+      const ts = sastClockEl?.textContent || `${new Date().toLocaleString('en-ZA', { timeZone: 'Africa/Johannesburg' })} SAST`;
+      const payload = `${prevHash}|${FOUNDER_OS_CONFIG.entity}|${FOUNDER_OS_CONFIG.release}|${eventLabel}|${detailText}|${ts}`;
+      const hash = fnv1aHex(payload);
+
+      auditChain.push({
+        seq: auditChain.length + 1,
+        ts,
+        eventLabel,
+        detailText,
+        prevHash,
+        hash
+      });
+      renderAuditChain();
+    }
+
+    function renderAuditChain() {
+      if (!auditListEl) return;
+      auditListEl.innerHTML = '';
+      auditChain.slice().reverse().forEach((item) => {
+        const row = document.createElement('div');
+        row.className = 'rounded-xl border border-slate-800 bg-slate-950/90 p-3';
+        row.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-amber-300">#${String(item.seq).padStart(3, '0')} • ${item.eventLabel}</span>
+            <span class="text-[11px] text-slate-400">${item.ts}</span>
+          </div>
+          <div class="mt-1 text-[11px] text-slate-200">${item.detailText}</div>
+          <div class="mt-1.5 flex flex-wrap gap-3 text-[10px] text-sky-300">
+            <span>prev: ${item.prevHash}</span>
+            <span class="text-emerald-300">fnv1a: ${item.hash}</span>
+          </div>
+        `;
+        auditListEl.appendChild(row);
+      });
+    }
+
+    appendAuditEntry('BOOT_SIM', 'Founder Mobile OS initialized in non-settlement simulation mode (operating_demo: true).');
+    appendAuditEntry('TIA_REF_BIND', 'Bound TIA Case Ref 1-44436 and shareholder disclosure routes.');
+
+    document.getElementById('appendAuditCheckpointBtn')?.addEventListener('click', () => {
+      appendAuditEntry('MANUAL_CHECKPOINT', 'Founder verified telemetry & non-settlement guardrails.');
+    });
+
+    // -------------------------------------------------------------------------
+    // 5. GATEWAY :8787 SIMULATION & OFFLINE FALLBACK
+    // -------------------------------------------------------------------------
+    let offlineFallbackActive = false;
+    const gatewayBadgeEl = document.getElementById('gatewayModeBadge');
+    const gatewayLatencyEl = document.getElementById('gatewayLatencyText');
+    const offlineStateEl = document.getElementById('offlineFallbackState');
+    const gatewayLogEl = document.getElementById('gatewayActionLog');
+
+    function syncGatewayBadge() {
+      if (offlineFallbackActive) {
+        if (gatewayBadgeEl) {
+          gatewayBadgeEl.textContent = ':8787 OFFLINE-FALLBACK';
+          gatewayBadgeEl.className = 'rounded-xl border border-amber-400/45 bg-amber-500/15 px-2.5 py-1 font-mono text-[11px] text-amber-300';
+        }
+        if (offlineStateEl) {
+          offlineStateEl.textContent = 'ACTIVE (Local Cache)';
+          offlineStateEl.className = 'mt-1 text-amber-300';
+        }
+        if (gatewayLatencyEl) {
+          gatewayLatencyEl.textContent = '0 ms (local fallback)';
+        }
+      } else {
+        if (gatewayBadgeEl) {
+          gatewayBadgeEl.textContent = ':8787 SIM-ONLINE';
+          gatewayBadgeEl.className = 'rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1 font-mono text-[11px] text-emerald-300';
+        }
+        if (offlineStateEl) {
+          offlineStateEl.textContent = 'Armed (Local Cache)';
+          offlineStateEl.className = 'mt-1 text-emerald-300';
+        }
+        if (gatewayLatencyEl) {
+          gatewayLatencyEl.textContent = '14 ms (mock)';
+        }
+      }
+    }
+
+    syncGatewayBadge();
+
+    document.getElementById('pingGatewayBtn')?.addEventListener('click', () => {
+      const modeLabel = offlineFallbackActive ? 'OFFLINE_FALLBACK' : 'GATEWAY_8787_SIM';
+      const msg = `[${modeLabel}] Simulated heartbeat OK — DISABLED_NON_SETTLEMENT: true`;
+      if (gatewayLogEl) gatewayLogEl.textContent = msg;
+      appendAuditEntry('GATEWAY_PING', msg);
+    });
+
+    document.getElementById('toggleOfflineFallbackBtn')?.addEventListener('click', () => {
+      offlineFallbackActive = !offlineFallbackActive;
+      syncGatewayBadge();
+      const msg = offlineFallbackActive
+        ? 'Switched :8787 bridge to simulated offline fallback cache.'
+        : 'Restored :8787 simulated online bridge mode.';
+      if (gatewayLogEl) gatewayLogEl.textContent = msg;
+      appendAuditEntry('OFFLINE_FALLBACK_TOGGLE', msg);
+    });
+
+    // -------------------------------------------------------------------------
+    // 6. SIMULATED QBC NON-SETTLEMENT LEDGER (STRICTLY NON-FINANCIAL)
+    // -------------------------------------------------------------------------
+    let simQbcBalance = 12450.0;
+    const simLedgerRows = [
+      { id: 'SIM-QBC-101', event: 'Jozi Modular District Demo Tick', delta: '+450.00 QBC-SIM', tag: 'NON-SETTLEMENT SIM' },
+      { id: 'SIM-QBC-102', event: '54+10 Archipelago Node Telemetry', delta: '+200.00 QBC-SIM', tag: 'NON-SETTLEMENT SIM' }
+    ];
+
+    const simBalanceEl = document.getElementById('simQbcBalance');
+    const simLedgerBodyEl = document.getElementById('simLedgerBody');
+
+    function renderSimLedger() {
+      if (simBalanceEl) {
+        simBalanceEl.textContent = `${simQbcBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} QBC (SIM)`;
+      }
+      if (!simLedgerBodyEl) return;
+      simLedgerBodyEl.innerHTML = '';
+      simLedgerRows.forEach((row) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="px-3 py-2 text-amber-300">${row.id}</td>
+          <td class="px-3 py-2 font-sans text-xs text-slate-200">${row.event}</td>
+          <td class="px-3 py-2 text-emerald-300">${row.delta}</td>
+          <td class="px-3 py-2 text-[10px] text-rose-300">${row.tag}</td>
+        `;
+        simLedgerBodyEl.appendChild(tr);
+      });
+    }
+
+    renderSimLedger();
+
+    document.getElementById('appendSimQbcTxBtn')?.addEventListener('click', () => {
+      const increment = 125.0;
+      simQbcBalance += increment;
+      const nextId = `SIM-QBC-${101 + simLedgerRows.length}`;
+      simLedgerRows.unshift({
+        id: nextId,
+        event: 'Founder Simulation Sandbox Increment',
+        delta: `+${increment.toFixed(2)} QBC-SIM`,
+        tag: 'NON-SETTLEMENT SIM'
+      });
+      renderSimLedger();
+      appendAuditEntry('SIM_QBC_EVENT', `Recorded non-financial ${nextId} (+125.00 QBC-SIM).`);
+    });
+
+    // -------------------------------------------------------------------------
+    // 7. 12-CAMERA TELEMETRY GRID TOGGLES
+    // -------------------------------------------------------------------------
+    const cameras12 = Array.from({ length: 12 }, (_, i) => {
+      const num = String(i + 1).padStart(2, '0');
+      const zone = i < 4 ? 'Jozi Modular' : i < 8 ? '54-Cluster' : '10-Atoll';
+      return {
+        id: `CAM-${num}`,
+        label: `Cam ${num} • ${zone}`,
+        zone,
+        active: i < 8
+      };
+    });
+
+    const camGridEl = document.getElementById('cameraGrid12');
+    const camCountBadgeEl = document.getElementById('activeCamCountBadge');
+
+    function renderCameraGrid() {
+      if (!camGridEl) return;
+      camGridEl.innerHTML = '';
+      let activeCount = 0;
+
+      cameras12.forEach((cam) => {
+        if (cam.active) activeCount += 1;
+        const card = document.createElement('div');
+        card.className = `flex items-center justify-between rounded-xl border p-3 transition ${
+          cam.active
+            ? 'border-emerald-500/35 bg-slate-950/90'
+            : 'border-slate-800 bg-slate-950/50 opacity-75'
+        }`;
+
+        card.innerHTML = `
+          <div>
+            <div class="font-mono text-xs font-semibold text-white">${cam.id}</div>
+            <div class="text-[11px] text-slate-400">${cam.zone}</div>
+          </div>
+          <button
+            type="button"
+            class="rounded-lg border px-2.5 py-1 font-mono text-[10px] font-semibold transition ${
+              cam.active
+                ? 'border-emerald-400/50 bg-emerald-500/15 text-emerald-300'
+                : 'border-slate-700 bg-slate-900 text-slate-400'
+            }"
+          >
+            ${cam.active ? 'ACTIVE' : 'STANDBY'}
+          </button>
+        `;
+
+        card.querySelector('button')?.addEventListener('click', () => {
+          cam.active = !cam.active;
+          renderCameraGrid();
+          appendAuditEntry('CAM_TOGGLE', `${cam.id} set to ${cam.active ? 'ACTIVE' : 'STANDBY'}.`);
+        });
+
+        camGridEl.appendChild(card);
+      });
+
+      if (camCountBadgeEl) {
+        camCountBadgeEl.textContent = `${activeCount}/12 CAMS ACTIVE`;
+      }
+    }
+
+    renderCameraGrid();
+
+    document.getElementById('toggleAllCamsBtn')?.addEventListener('click', () => {
+      const anyActive = cameras12.some((c) => c.active);
+      cameras12.forEach((c) => {
+        c.active = !anyActive;
+      });
+      renderCameraGrid();
+      appendAuditEntry('CAM_BULK_TOGGLE', `Set all 12 cameras to ${!anyActive ? 'ACTIVE' : 'STANDBY'}.`);
+    });
+
+    // -------------------------------------------------------------------------
+    // 8. COMPLIANCE CHECKLIST (TIA CASE REF 1-44436)
+    // -------------------------------------------------------------------------
+    const complianceItems = [
+      { id: 'tia-ref', label: 'TIA Case Ref 1-44436 logged on governance record', checked: true },
+      { id: 'non-settlement', label: 'operating_demo: true & DISABLED_NON_SETTLEMENT: true enforced', checked: true },
+      { id: 'ceo-3d-scope', label: 'CEO mandate scoped to Architecture & 3D simulation', checked: true },
+      { id: 'bizdev-delegate', label: 'Commercial, licensing, tax & BizDev delegated to junior.gcaba@gmail.com', checked: true },
+      { id: 'shareholder-route', label: 'Shareholder disclosure routed to junior.gcaba@gmail.com & skyndaba1212@gmail.com', checked: true }
+    ];
+
+    const complianceContainerEl = document.getElementById('complianceChecklistContainer');
+    const complianceScoreEl = document.getElementById('complianceScoreSummary');
+
+    function renderComplianceChecklist() {
+      if (!complianceContainerEl) return;
+      complianceContainerEl.innerHTML = '';
+      let done = 0;
+
+      complianceItems.forEach((item) => {
+        if (item.checked) done += 1;
+        const row = document.createElement('label');
+        row.className = 'flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-800 bg-slate-950/80 p-3 text-xs text-slate-200 hover:border-slate-700';
+
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = item.checked;
+        cb.className = 'mt-0.5 h-4 w-4 rounded border-slate-600 bg-slate-900 text-amber-400 focus:ring-0';
+        cb.addEventListener('change', () => {
+          item.checked = cb.checked;
+          renderComplianceChecklist();
+          appendAuditEntry('COMPLIANCE_CHECK', `${item.id}: ${item.checked ? 'CHECKED' : 'UNCHECKED'}`);
+        });
+
+        const text = document.createElement('span');
+        text.textContent = item.label;
+
+        row.appendChild(cb);
+        row.appendChild(text);
+        complianceContainerEl.appendChild(row);
+      });
+
+      if (complianceScoreEl) {
+        complianceScoreEl.textContent = `TIA Case Ref ${FOUNDER_OS_CONFIG.tiaCaseRef} Checklist: ${done}/${complianceItems.length} verified`;
+      }
+    }
+
+    renderComplianceChecklist();
+
+    // -------------------------------------------------------------------------
+    // 9. ROUTE MATRIX & RUNBOOK DIAGNOSTICS (window.runBrowserCheck)
+    // -------------------------------------------------------------------------
+    const ROUTE_MATRIX = [
+      { path: './index.html', role: 'Master GitHub Home (#home, #founder, #qr)', mode: 'demo-guardrailed' },
+      { path: './world-3d.html', role: '3D World View + Diagnostics', mode: 'demo-guardrailed' },
+      { path: './district-3d-viewport.html', role: 'District 3D Viewport + Camera Focus', mode: 'demo-guardrailed' },
+      { path: './master-qr-gate.html', role: 'Master QR Gate & Session Entry', mode: 'demo-guardrailed' },
+      { path: './qr-counter-cards.html', role: 'Printable 6-Up Counter Cards', mode: 'demo-guardrailed' },
+      { path: './unified-dashboard-demo.html', role: 'Unified Dashboard Simulation', mode: 'sim-only' },
+      { path: './full-world-prototype.html', role: 'Full-World Modular 3D Prototype', mode: 'sim-only' },
+      { path: './qw6-qr-social-entry.html', role: 'QR & Social Entry + Target Selector', mode: 'sim-only' },
+      { path: './founder-mobile.html', role: 'Founder Mobile OS Telemetry', mode: 'sim-only' }
+    ];
+
+    const routeTbodyEl = document.getElementById('routeMatrixTbody');
+    if (routeTbodyEl) {
+      ROUTE_MATRIX.forEach((r) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="px-3 py-2 text-sky-300">${r.path}</td>
+          <td class="px-3 py-2 font-sans text-xs text-slate-200">${r.role}</td>
+          <td class="px-3 py-2 text-amber-300">${r.mode}</td>
+        `;
+        routeTbodyEl.appendChild(tr);
+      });
+    }
+
+    export async function runBrowserCheck({
+      buildId = FOUNDER_OS_CONFIG.release,
+      canvasSelector = 'canvas',
+      expectedEntity = FOUNDER_OS_CONFIG.entity
+    } = {}) {
+      const canvas = document.querySelector(canvasSelector);
+      const gl2 = canvas?.getContext('webgl2') ?? null;
+      const gl1 = !gl2 && canvas ? (canvas.getContext('webgl') ?? canvas.getContext('experimental-webgl')) : null;
+      const ctx2d = !gl2 && !gl1 && canvas ? canvas.getContext('2d') : null;
+
+      const bodyText = document.body?.innerText || '';
+      const guardrails = {
+        entityPresent: bodyText.includes(expectedEntity),
+        operatingDemoPresent: bodyText.includes('operating_demo: true'),
+        nonSettlementGuardPresent: bodyText.includes('DISABLED_NON_SETTLEMENT: true')
+      };
+
+      const failedResources = performance
+        .getEntriesByType('resource')
+        .filter((entry) => typeof entry.responseStatus === 'number' && entry.responseStatus >= 400)
+        .map((entry) => ({ name: entry.name, status: entry.responseStatus }));
+
+      const swControlled = Boolean(navigator.serviceWorker?.controller);
+      const cacheNames = 'caches' in window ? await caches.keys().catch(() => []) : [];
+
+      const report = {
+        buildId,
+        entity: expectedEntity,
+        tiaCaseRef: FOUNDER_OS_CONFIG.tiaCaseRef,
+        timestampSAST: sastClockEl?.textContent || `${new Date().toLocaleString('en-ZA', { timeZone: 'Africa/Johannesburg' })} SAST`,
+        url: window.location.href,
+        userAgent: navigator.userAgent,
+        viewport: {
+          width: window.innerWidth,
+          height: window.innerHeight,
+          devicePixelRatio: window.devicePixelRatio || 1,
+          orientation: screen.orientation?.type || (window.innerWidth > window.innerHeight ? 'landscape' : 'portrait')
+        },
+        canvasContext: {
+          canvasFound: Boolean(canvas),
+          canvasSize: canvas ? `${canvas.width}x${canvas.height}` : '0x0',
+          contextMode: gl2 ? 'webgl2' : gl1 ? 'webgl1' : ctx2d ? '2d' : 'none'
+        },
+        runtime: {
+          serviceWorkerControlled: swControlled,
+          cacheStorageKeys: cacheNames,
+          ...guardrails
+        },
+        failedResourceCount: failedResources.length,
+        failedResources
+      };
+
+      console.table(report.viewport);
+      console.table(report.canvasContext);
+      console.table(report.runtime);
+      if (failedResources.length > 0) {
+        console.warn(`[${buildId}] Failed network resources:`, failedResources);
+      }
+      return report;
+    }
+
+    window.runBrowserCheck = runBrowserCheck;
+
+    const runbookDiagBtn = document.getElementById('runbookDiagnosticsBtn');
+    const runbookDiagStatusEl = document.getElementById('runbookDiagnosticsStatus');
+    const runbookDiagJsonEl = document.getElementById('runbookDiagnosticsJson');
+
+    runbookDiagBtn?.addEventListener('click', async () => {
+      runbookDiagBtn.disabled = true;
+      if (runbookDiagStatusEl) runbookDiagStatusEl.textContent = 'Running browser check...';
+      try {
+        const report = await runBrowserCheck();
+        const guardOk =
+          report.runtime.entityPresent &&
+          report.runtime.operatingDemoPresent &&
+          report.runtime.nonSettlementGuardPresent
+            ? 'guards:OK'
+            : 'guards:WARN';
+        const swFlag = report.runtime.serviceWorkerControlled ? 'SW:active' : 'SW:none';
+        const summary = `[${report.buildId}] ${guardOk} | ${swFlag} | err:${report.failedResourceCount} @ ${report.timestampSAST}`;
+        console.info(summary);
+        if (runbookDiagStatusEl) runbookDiagStatusEl.textContent = summary;
+        if (runbookDiagJsonEl) runbookDiagJsonEl.textContent = JSON.stringify(report, null, 2);
+        appendAuditEntry('BROWSER_DIAGNOSTICS', summary);
+      } finally {
+        runbookDiagBtn.disabled = false;
+      }
+    });
+
+    const copyRunbookBtn = document.getElementById('copyGitRunbookBtn');
+    const runbookCopyStatusEl = document.getElementById('runbookCopyStatus');
+    copyRunbookBtn?.addEventListener('click', () => {
+      const cmdText = document.getElementById('gitRunbookCommands')?.textContent || '';
+      if (!cmdText) return;
+      const ta = document.createElement('textarea');
+      ta.value = cmdText;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        if (runbookCopyStatusEl) runbookCopyStatusEl.textContent = 'Copied main release & push commands to clipboard.';
+      } catch (_err) {
+        if (runbookCopyStatusEl) runbookCopyStatusEl.textContent = 'Clipboard copy unavailable in restricted frame.';
+      }
+      document.body.removeChild(ta);
+    });
+  </script>
+</body>
 </html>
 =
