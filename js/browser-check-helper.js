@@ -549,6 +549,265 @@ export function renderRegistrationCloudServerSelector(container, options = {}) {
   selectEl?.addEventListener("change", syncSelection);
   customUrlInput?.addEventListener("input", syncSelection);
 
-  return syncSelection();
+  return syncSelection();// QUEBEC WORLD V6 — Manual Copy-and-Paste Multi-Device Hub (Smart TV, Cellphone, Laptop, Tablet, Gaming Console)
+// Guardrails: operating_demo: true | live_release: false | manual_review_required: true
+// Note: Non-settlement 5-star interior device provisioning across 54 Mars islands & 10-island network; zero PII.
+
+export const SUPPORTED_INTERIOR_DEVICES = Object.freeze([
+  Object.freeze({
+    deviceType: "SMART_TV",
+    label: "5-Star Smart TV Hub",
+    inputProfile: "REMOTE_DPAD_HUB",
+    streamingAppsSim: Object.freeze(["YouTube", "Spotify", "Apple Music", "SABC TV", "Netflix", "DStv"]),
+    powerDrawKwSim: 0.18
+  }),
+  Object.freeze({
+    deviceType: "CELLPHONE",
+    label: "Founder Mobile OS Cellphone",
+    inputProfile: "TOUCH_DUAL_THUMBSTICK",
+    streamingAppsSim: Object.freeze(["YouTube", "Spotify", "Apple Music"]),
+    powerDrawKwSim: 0.02
+  }),
+  Object.freeze({
+    deviceType: "LAPTOP",
+    label: "5-Star Workstation Laptop",
+    inputProfile: "KEYBOARD_TRACKPAD",
+    streamingAppsSim: Object.freeze(["YouTube", "Spotify", "Apple Music"]),
+    powerDrawKwSim: 0.09
+  }),
+  Object.freeze({
+    deviceType: "TABLET",
+    label: "Learner & Architect Tablet",
+    inputProfile: "MULTI_TOUCH_READONLY",
+    streamingAppsSim: Object.freeze(["YouTube", "Spotify", "Apple Music", "SABC TV"]),
+    powerDrawKwSim: 0.04
+  }),
+  Object.freeze({
+    deviceType: "GAMING_CONSOLE",
+    label: "3D Simulation Gaming Console",
+    inputProfile: "GAMEPAD_DUAL_TOUCHPAD",
+    streamingAppsSim: Object.freeze(["YouTube", "Spotify", "Netflix", "DStv"]),
+    powerDrawKwSim: 0.22
+  })
+]);
+
+export function createMultiDeviceConsoleHub({
+  marsSeaArchipelago = null,
+  af54Nicknames = null,
+  fiveStarInteriors = null,
+  THREE = null
+} = {}) {
+  const simMeta = {
+    operating_demo: true,
+    live_release: false,
+    manual_review_required: true,
+    readOnlyVault: true,
+    readOnlyBaseScene: true,
+    fin_res_v6_read_only: true,
+    reserve_buffer_rule: "minReserveM3 + foundationReserveBufferM3",
+    canGeneratePropulsionEnergy: false,
+    piiIncluded: false
+  };
+
+  let activeDeviceType = "SMART_TV";
+  let activeChannelSim = "YouTube";
+  let activeIslandId = "AF-ISL-01";
+  let deviceGroup = null;
+
+  function resolveTargetIslands() {
+    const seaSnap =
+      marsSeaArchipelago && typeof marsSeaArchipelago.getSnapshot === "function"
+        ? marsSeaArchipelago.getSnapshot()
+        : null;
+    const nickSnap =
+      af54Nicknames && typeof af54Nicknames.getSnapshot === "function"
+        ? af54Nicknames.getSnapshot()
+        : null;
+
+    const baseIslands = Array.isArray(seaSnap?.islands) ? seaSnap.islands : [];
+    const nickMap = new Map(
+      (Array.isArray(nickSnap?.nicknames) ? nickSnap.nicknames : []).map((n) => [
+        n.islandId,
+        n.originalNickname
+      ])
+    );
+
+    if (baseIslands.length > 0) {
+      return baseIslands.map((isl, idx) => {
+        const code = String(idx + 1).padStart(2, "0");
+        const id = isl.islandId || `AF-ISL-${code}`;
+        return {
+          islandId: id,
+          originalNickname: nickMap.get(id) || `Sector Island ${code}`,
+          x: Number(isl.x) || 0,
+          y: Number(isl.y) || 0,
+          z: Number(isl.z) || 0
+        };
+      });
+    }
+
+    return Array.from({ length: 54 }, (_, idx) => {
+      const code = String(idx + 1).padStart(2, "0");
+      const id = `AF-ISL-${code}`;
+      return {
+        islandId: id,
+        originalNickname: nickMap.get(id) || `Sector Island ${code}`,
+        x: 0,
+        y: 0,
+        z: 0
+      };
+    });
+  }
+
+  function buildIslandDeviceSuites() {
+    const islands = resolveTargetIslands();
+    const fSnap =
+      fiveStarInteriors && typeof fiveStarInteriors.getSnapshot === "function"
+        ? fiveStarInteriors.getSnapshot()
+        : null;
+    const totalFiveStarSuites = Number(fSnap?.interiorSuiteCount) || islands.length;
+
+    const suites = islands.map((isl) => {
+      const devices = SUPPORTED_INTERIOR_DEVICES.map((dev) => ({
+        deviceId: `${dev.deviceType}-${isl.islandId}`,
+        deviceType: dev.deviceType,
+        label: dev.label,
+        islandId: isl.islandId,
+        originalNickname: isl.originalNickname,
+        inputProfile: dev.inputProfile,
+        poweredSim: true,
+        readOnlyInventory: true,
+        starRating: 5,
+        activeMediaChannelSim:
+          isl.islandId === activeIslandId && dev.deviceType === activeDeviceType
+            ? activeChannelSim
+            : dev.streamingAppsSim[0],
+        powerDrawKwSim: dev.powerDrawKwSim,
+        canGeneratePropulsionEnergy: false,
+        piiIncluded: false
+      }));
+
+      return {
+        islandId: isl.islandId,
+        originalNickname: isl.originalNickname,
+        starRating: 5,
+        marsDesignIdentical: true,
+        usesRealCountryNames: false,
+        deviceCount: devices.length,
+        devices,
+        pos: { x: isl.x, y: isl.y, z: isl.z },
+        canGeneratePropulsionEnergy: false,
+        piiIncluded: false
+      };
+    });
+
+    return { suites, linkedFiveStarSuiteCount: totalFiveStarSuites };
+  }
+
+  function selectActiveDevice({
+    islandId = "AF-ISL-01",
+    deviceType = "SMART_TV",
+    mediaChannelSim = "YouTube"
+  } = {}) {
+    const cleanDevice = String(deviceType || "SMART_TV").toUpperCase();
+    const matchedDev = SUPPORTED_INTERIOR_DEVICES.find((d) => d.deviceType === cleanDevice);
+    if (!matchedDev) {
+      return { ...simMeta, ok: false, reason: "UNSUPPORTED_DEVICE_TYPE", deviceType: cleanDevice };
+    }
+
+    activeIslandId = String(islandId || "AF-ISL-01").toUpperCase();
+    activeDeviceType = matchedDev.deviceType;
+    activeChannelSim = matchedDev.streamingAppsSim.includes(mediaChannelSim)
+      ? mediaChannelSim
+      : matchedDev.streamingAppsSim[0];
+
+    return {
+      ...simMeta,
+      ok: true,
+      activeIslandId,
+      activeDeviceType,
+      activeChannelSim,
+      inputProfile: matchedDev.inputProfile
+    };
+  }
+
+  function syncDevicesToScene(scene) {
+    if (!scene || !THREE) return;
+    if (deviceGroup) {
+      scene.remove(deviceGroup);
+    }
+
+    deviceGroup = new THREE.Group();
+    deviceGroup.name = "QW_MULTI_DEVICE_5STAR_HUB";
+
+    const screenMat = new THREE.MeshStandardMaterial({
+      color: 0x38bdf8,
+      emissive: 0x0284c7,
+      emissiveIntensity: 0.55,
+      roughness: 0.2
+    });
+    const consoleMat = new THREE.MeshStandardMaterial({
+      color: 0x1e293b,
+      roughness: 0.35,
+      metalness: 0.6
+    });
+
+    const islands = resolveTargetIslands();
+    for (const isl of islands) {
+      // Compact 5-star Smart TV + Gaming Console beacon inside each island dome
+      const tvPanel = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.65, 0.08), screenMat);
+      tvPanel.position.set(isl.x, isl.y + 1.35, isl.z - 0.6);
+      tvPanel.name = `SMART_TV_${isl.islandId}`;
+      deviceGroup.add(tvPanel);
+
+      const consoleUnit = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.14, 0.35), consoleMat);
+      consoleUnit.position.set(isl.x + 0.4, isl.y + 0.95, isl.z - 0.45);
+      consoleUnit.name = `GAMING_CONSOLE_${isl.islandId}`;
+      deviceGroup.add(consoleUnit);
+    }
+
+    scene.add(deviceGroup);
+  }
+
+  function getSnapshot() {
+    const { suites, linkedFiveStarSuiteCount } = buildIslandDeviceSuites();
+    const totalDevicesProvisioned = suites.reduce((sum, s) => sum + s.deviceCount, 0);
+    const totalPowerDrawKwSim = Number(
+      suites
+        .reduce(
+          (sum, s) => sum + s.devices.reduce((dSum, d) => dSum + d.powerDrawKwSim, 0),
+          0
+        )
+        .toFixed(2)
+    );
+
+    return {
+      ...simMeta,
+      hubId: "QW-V6-MULTI-DEVICE-HUB-01",
+      deviceCategories: SUPPORTED_INTERIOR_DEVICES.map((d) => d.deviceType),
+      devicesPerIsland: SUPPORTED_INTERIOR_DEVICES.length,
+      islandSuiteCount: suites.length,
+      linkedFiveStarSuiteCount,
+      totalDevicesProvisioned,
+      totalPowerDrawKwSim,
+      activeIslandId,
+      activeDeviceType,
+      activeChannelSim,
+      jupiterLearnerFreeAccess: true,
+      jupiterLearnerAccessFee: 0,
+      usesRealCountryNames: false,
+      readOnlyInventory: true,
+      islandDeviceSuites: suites,
+      canGeneratePropulsionEnergy: false,
+      piiIncluded: false
+    };
+  }
+
+  return {
+    selectActiveDevice,
+    syncDevicesToScene,
+    getSnapshot
+  };
+}
 }
 }
