@@ -1339,6 +1339,108 @@ server.listen(PORT, "127.0.0.1", () => {
   console.log(`QW6 Port 8787 Bridge listening on http://127.0.0.1:${PORT}`);
 });
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quebec World V6 — 3D Hub (v6.0.0-demo1)</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.170.0/build/three.module.js"
+      }
+    }
+  </script>
+  <style>
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #050b14; color: #f1f5f9; font-family: Inter, sans-serif; }
+    #hub-canvas { position: fixed; inset: 0; }
+    #hud { position: fixed; top: 12px; left: 12px; background: rgba(12, 22, 39, 0.85); border: 1px solid #233a5c; border-radius: 12px; padding: 10px 14px; font-size: 12px; z-index: 10; }
+    #hud a { color: #38bdf8; text-decoration: none; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div id="hub-canvas"></div>
+  <div id="hud">
+    <div><strong>Quebec World V6</strong> • <span id="hud-session">Loading session...</span></div>
+    <div style="margin-top:4px;"><a href="./qw6-qr-social-entry.html">QR &amp; Social Entry</a> • <a href="./founder-mobile.html">Founder Mobile OS</a></div>
+  </div>
+
+  <script src="./src/session/qw6-3d-hub-receiver.js"></script>
+  <script type="module">
+    import { initQw6Scene } from "./src/world/scene-init.js";
+    import { buildArchipelagoGroup } from "./src/world/terrain-islands.js";
+    import { buildVehiclesRig } from "./src/world/vehicles-rig.js";
+    import { buildRocketsRig } from "./src/world/rockets-rig.js";
+    import { createQw6SessionController } from "./src/session/qw6-threejs-session-bridge.js";
+
+    const container = document.getElementById("hub-canvas");
+    const hudSession = document.getElementById("hud-session");
+    const { scene, camera, renderer } = initQw6Scene(container);
+
+    const tenIslands = buildArchipelagoGroup("ten_island");
+    const fiftyFourIslands = buildArchipelagoGroup("fifty_four_island");
+    const vehicles = buildVehiclesRig();
+    const rockets = buildRocketsRig();
+    scene.add(tenIslands, fiftyFourIslands, vehicles, rockets);
+
+    createQw6SessionController({
+      scene,
+      camera,
+      onSessionChange(session) {
+        hudSession.textContent = `${session.handle} • ${session.district} • ${session.faction_code} • ${session.lang} • 0 QBC Floor Rent`;
+      }
+    });
+
+    function animate() {
+      requestAnimationFrame(animate);
+      renderer.render(scene, camera);
+    }
+    animate();
+  </script>
+</body>
+</html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quebec World V6 — Jupiter Founder Mobile OS (v6.0.0-demo1)</title>
+  <style>
+    body { margin: 0; padding: 16px; background: #050b14; color: #f1f5f9; font-family: Inter, sans-serif; }
+    .card { max-width: 680px; margin: 0 auto 14px; background: #0c1627; border: 1px solid #233a5c; border-radius: 14px; padding: 14px; }
+    pre { background: #050b14; border: 1px solid #233a5c; border-radius: 10px; padding: 10px; overflow: auto; font-size: 11.5px; color: #38bdf8; }
+    a { color: #d6b36a; text-decoration: none; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Jupiter Founder Mobile OS — Session &amp; Guardrails</h2>
+    <p>Entity <strong>K2026244798</strong> • Release <strong>v6.0.0-demo1</strong> • Operating Demo Only</p>
+    <p><a href="./index.html">3D Hub</a> • <a href="./qw6-qr-social-entry.html">QR &amp; Social Entry</a></p>
+    <pre id="sessionDump">Loading...</pre>
+  </div>
+  <script src="./src/session/qw6-3d-hub-receiver.js"></script>
+  <script>
+    document.getElementById("sessionDump").textContent = JSON.stringify(window.QW6_HUB_SESSION || {}, null, 2);
+  </script>
+</body>
+</html>
+# Quebec World V6 Architecture (`v6.0.0-demo1`)
+
+- **Entity:** `K2026244798` (Operating Demo Only; CEO scope focused on architecture and 3D).
+- **Guardrails:** `operating_demo: true`, `DISABLED_NON_SETTLEMENT: true`, `SETTLEMENT_REMOVED: true`, `manual_review_required: true`, `rent_qbc_floor: 0`, `zero_pii: true`.
+- **Layers:**
+  - `src/config/`: Guardrails, districts, 10-island & 54-island constellations, 4 vehicles, and 4 rockets.
+  - `src/session/`: URL/hash hydration (`?qw6_qr=` / `#qw6=`), Three.js scene/camera bridge, and chained FNV-1a audit log (`0x811c9dc5`).
+  - `src/world/`: Three.js scene initialization, island builders, vehicle/rocket rigs, and 20 faction steps (`SA-01..SA-20`).
+  - `src/ui/`: Live QR matrix canvas, 6-up & counter tent printable sheets, social share helpers, and V6 spotlight card.
+  - `gateway/server-8787.mjs`: Local Node.js bridge on `127.0.0.1:8787`.
+# Quebec World V6 Launch Communication Plan (`v6.0.0-demo1`)
+
+- **Release Posture:** Operating demo only (`v6.0.0-demo1`) with non-settlement locks and zero-PII session handling.
+- **Entry Channels:** GitHub Pages 3D hub (`index.html`), QR & social entry (`qw6-qr-social-entry.html`), 6-up & counter tent cards, and Jupiter Founder Mobile OS (`founder-mobile.html`).
+- **Verification:** Confirm GitHub Actions Pages workflow succeeds on `main` and QR links hydrate session parameters cleanly across devices.
 }
 }
 }
