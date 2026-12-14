@@ -714,5 +714,303 @@ export function buildMasterQrTargetUrl(targetKey, cfg = {}, checksumFn = fnv1aHe
     }
   </script>
 </body>
-</html>
+</html><!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quebec World V6 — Printable QR Cards (v6.0.0-demo1)</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: #0f172a;
+      --panel-2: #13203a;
+      --border: #253656;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.4;
+    }
+    .guardrail-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      background: #0e1729;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.8rem;
+    }
+    .badges { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid #2d4368;
+      background: #080f1c;
+      color: #cbd5e1;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.74rem;
+    }
+    .badge.ok { border-color: rgba(34, 197, 94, 0.45); color: #86efac; }
+    .badge.sim { border-color: rgba(245, 158, 11, 0.45); color: #fcd34d; }
+    .nav-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 10px 14px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-bar a {
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 0.85rem;
+      padding: 4px 9px;
+      border-radius: 6px;
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+    }
+    .wrap {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .card-panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+    h1 { margin: 0 0 6px; font-size: 1.2rem; }
+    h2 { margin: 0 0 8px; font-size: 1rem; }
+    .muted { color: var(--muted); font-size: 0.84rem; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.74rem; }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+      align-items: center;
+    }
+    select, input, button {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid #334b73;
+      border-radius: 7px;
+      padding: 7px 11px;
+      font-size: 0.85rem;
+    }
+    button { cursor: pointer; }
+    button.primary {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: var(--accent);
+      color: #bae6fd;
+      font-weight: 600;
+    }
+    .six-up-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    @media (max-width: 860px) {
+      .six-up-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 560px) {
+      .six-up-grid { grid-template-columns: 1fr; }
+    }
+    .qr-card {
+      background: #09101f;
+      border: 1px dashed #3b5582;
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 6px;
+    }
+    .qr-card canvas {
+      background: #ffffff;
+      border-radius: 4px;
+      image-rendering: pixelated;
+    }
+    .tent-card {
+      margin-top: 10px;
+      background: #09101f;
+      border: 1px solid #334b73;
+      border-radius: 10px;
+      padding: 14px;
+      display: grid;
+      grid-template-columns: 140px minmax(0, 1fr);
+      gap: 14px;
+      align-items: center;
+    }
+    @media (max-width: 640px) {
+      .tent-card { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+    }
+    .tent-card canvas {
+      background: #ffffff;
+      border-radius: 6px;
+      image-rendering: pixelated;
+    }
+    pre {
+      margin: 8px 0 0;
+      padding: 10px;
+      border-radius: 8px;
+      background: #060911;
+      border: 1px solid #1d2c46;
+      color: #cbd5e1;
+      font-size: 0.76rem;
+      max-height: 180px;
+      overflow: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    @media print {
+      .guardrail-bar, .nav-bar, .no-print { display: none !important; }
+      body { background: #ffffff; color: #000000; }
+      .card-panel, .qr-card, .tent-card {
+        background: #ffffff !important;
+        color: #000000 !important;
+        border-color: #333333 !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="guardrail-bar">
+    <div class="badges">
+      <span class="badge ok">Entity: K2026244798</span>
+      <span class="badge">Release: v6.0.0-demo1</span>
+      <span class="badge sim">operating_demo: true</span>
+      <span class="badge sim">DISABLED_NON_SETTLEMENT: true</span>
+    </div>
+    <div class="mono" id="sast-clock">SAST: --:--:--</div>
+  </header>
+
+  <nav class="nav-bar" aria-label="Cards Navigation">
+    <a href="../index.html">Hub Home</a>
+    <a href="./gate.html">QR Gate</a>
+    <a href="./cards.html">Printable Cards</a>
+    <a href="../3d/world.html">3D World</a>
+    <a href="../3d/stereo.html">Smart TV Stereo</a>
+    <a href="../os/founder-mobile.html">Founder Mobile OS</a>
+  </nav>
+
+  <main class="wrap">
+    <section class="card-panel no-print">
+      <h1>Quebec World V6 — Printable 6-Up &amp; Counter Tent QR Cards</h1>
+      <p class="muted">
+        Generates deterministic QR cards for browser-only non-settlement simulation (<code>operating_demo: true</code>, <code>DISABLED_NON_SETTLEMENT: true</code>).
+      </p>
+
+      <div class="controls">
+        <label for="cardTargetSelect" class="muted">Card Target:</label>
+        <select id="cardTargetSelect">
+          <option value="world_3d" selected>3D World &amp; Archipelago (../3d/world.html)</option>
+          <option value="hub_home">Hub QR &amp; Game Entry (../index.html)</option>
+          <option value="qr_gate">Master QR Gate (./gate.html)</option>
+          <option value="stereo_3d">Smart TV &amp; Multi-Transport Stereo (../3d/stereo.html)</option>
+          <option value="founder_mobile">Founder Mobile OS (../os/founder-mobile.html)</option>
+        </select>
+
+        <label for="cardBatchInput" class="muted">Batch Label:</label>
+        <input id="cardBatchInput" type="text" value="QW6-DEMO-01" maxlength="24" />
+
+        <button class="primary" id="btn-refresh-cards" type="button">Refresh Cards</button>
+        <button id="btn-print-cards" type="button">Print Sheet</button>
+        <button id="btn-diagnostics" type="button">Diagnostics</button>
+      </div>
+
+      <pre id="diag-output">Click "Diagnostics" or run window.runBrowserCheck().</pre>
+    </section>
+
+    <section class="card-panel">
+      <h2>6-Up Counter Cards</h2>
+      <div class="six-up-grid" id="six-up-container"></div>
+    </section>
+
+    <section class="card-panel">
+      <h2>Foldable Counter Tent Card</h2>
+      <div class="tent-card" id="tent-container"></div>
+    </section>
+  </main>
+
+  <script type="module">
+    import {
+      QW6_GUARDRAILS,
+      fnv1aHex,
+      buildMasterQrTargetUrl
+    } from "../config/prototype-targets.js";
+
+    const clockEl = document.getElementById("sast-clock");
+    function tickSast() {
+      const formatted = new Intl.DateTimeFormat("en-ZA", {
+        timeZone: "Africa/Johannesburg",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false
+      }).format(new Date());
+      clockEl.textContent = `SAST: ${formatted}`;
+    }
+    tickSast();
+    setInterval(tickSast, 1000);
+
+    function renderQrToCanvas(canvas, seedText) {
+      const ctx = canvas.getContext("2d");
+      const size = 25;
+      const pad = 2;
+      const total = size + pad * 2;
+      const cell = Math.floor(canvas.width / total);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#070b14";
+
+      const isFinder = (r, c, r0, c0) => r >= r0 && r < r0 + 7 && c >= c0 && c < c0 + 7;
+      const finderFilled = (r, c, r0, c0) => {
+        const dr = r - r0;
+        const dc = c - c0;
+        return dr === 0 || dr === 6 || dc === 0 || dc === 6 || (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4);
+      };
+
+      let state = Number.parseInt(fnv1aHex(seedText), 16) >>> 0;
+      const nextBit = () => {
+        state ^= state << 13;
+        state >>>= 0;
+        state ^= state >>> 17;
+        state >>>= 0;
+        state ^= state << 5;
+        state >>>= 0;
+        return (state & 1) === 1;
+      };
+
+      for (let r = 0; r < size; r += 1) {
+        for (let c = 0; c < size; c += 1) {
+          let dark = false;
+          if (isFinder(r, c, 0, 0)) dark = finderFilled(r, c, 0, 0);
+          else if (isFinder(r, c, 0, size - 7)) dark = finderFilled(r, c, 0, size - 7);
+          else if (isFinder(r, c, size - 7, 0)) dark = finderFilled(r, c, size - 7, 0);
+          else if (r === 6 || c === 6) dark = (r + c) % 2 === 0;
+          else dark = nextBit();
+          if (dark) {
+            ctx.fillRect((c + pad) * cell, (r + pad) * cell, cell,
 }
