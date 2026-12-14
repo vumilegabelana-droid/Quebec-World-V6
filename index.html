@@ -1,4 +1,317 @@
-<!DOCTYPE html>
+<!DOCTYPE html>import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import {
+  GOVERNANCE_FLAGS,
+  VEHICLES_4,
+  ROCKETS_4,
+  getLaunchContext,
+  TelemetryAuditEngine
+} from "../telemetry/runtime-core.js";
+import { WORLD_HUBS } from "./zones-catalog.js";
+import { createInitialFleetState, buildManufacturingReceipt } from "../entities/fleet-and-lab.js";
+
+const ctx = getLaunchContext();
+const audit = new TelemetryAuditEngine();
+const fleetState = createInitialFleetState();
+
+let activeZoneId = ctx.zone;
+let activeVehicle = VEHICLES_4.find((v) => v.zone === activeZoneId) || VEHICLES_4[0];
+fleetState.selectedVehicleId = activeVehicle.id;
+let activeRocketId = ROCKETS_4[0].id;
+fleetState.selectedRocketId = activeRocketId;
+
+// HUD & Governance initialization
+document.getElementById("hud-entity").textContent =
+  `${GOVERNANCE_FLAGS.ENTITY_NAME} (${GOVERNANCE_FLAGS.VERSION})`;
+document.getElementById("governance-info").textContent =
+  `Reg ${GOVERNANCE_FLAGS.REG_NUMBER} · CSD ${GOVERNANCE_FLAGS.CSD_NUMBER} · ` +
+  `DISABLED_NON_SETTLEMENT=${GOVERNANCE_FLAGS.DISABLED_NON_SETTLEMENT}, ` +
+  `operating_demo=${GOVERNANCE_FLAGS.operating_demo}, live_release=${GOVERNANCE_FLAGS.live_release} · ` +
+  `BizDev: ${GOVERNANCE_FLAGS.BIZDEV_EMAIL}`;
+
+function refreshHudTelemetry() {
+  const last = audit.entries[audit.entries.length - 1];
+  document.getElementById("hud-telemetry").textContent =
+    `Zone: ${activeZoneId} · Transport: ${audit.transport} · ${audit.wifiSignal} · ` +
+    `Audit #${last ? last.seq : 0} [${last ? last.hash : "811c9dc5"}]`;
+}
+refreshHudTelemetry();
+
+// Three.js Scene Setup
+const host = document.getElementById("canvas-host");
+const scene = new THREE.Scene();
+scene.background = new THREE.Color("#070b16");
+scene.fog = new THREE.FogExp2("#070b16", 0.0045);
+
+const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.2, 600);
+const startHub = WORLD_HUBS.find((z) => z.id === activeZoneId) || WORLD_HUBS[0];
+camera.position.set(...startHub.pos);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+host.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.target.set(...startHub.target);
+
+scene.add(new THREE.AmbientLight("#dbeafe", 0.7));
+const dirLight = new THREE.DirectionalLight("#ffffff", 1.1);
+dirLight.position.set(35, 60, 40);
+scene.add(dirLight);
+
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(320, 320),
+  new THREE.MeshStandardMaterial({ color: "#0c1428", roughness: 0.9, metalness: 0.1 })
+);
+ground.rotation.x = -Math.PI / 2;
+scene.add(ground);
+
+const grid = new THREE.GridHelper(320, 64, "#1e3a5f", "#132238");
+grid.position.y = 0.02;
+scene.add(grid);
+
+// Zone Markers
+WORLD_HUBS.forEach((hub) => {
+  const beacon = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.4, 1.4, 6, 16),
+    new THREE.MeshStandardMaterial({ color: hub.accent, emissive: hub.accent, emissiveIntensity: 0.25 })
+  );
+  beacon.position.set(hub.target[0], 3, hub.target[2]);
+  scene.add(beacon);
+});
+
+// 4 Vehicles
+const vehicleMeshes = VEHICLES_4.map((v, idx) => {
+  const mesh = new THREE.Mesh(
+    new THREE.BoxGeometry(2.2, 1.1, 3.8),
+    new THREE.MeshStandardMaterial({ color: idx % 2 === 0 ? "#38bdf8" : "#2dd4bf" })
+  );
+  mesh.position.set(idx * 5 - 7, 0.6, 6);
+  scene.add(mesh);
+  return { data: v, mesh };
+});
+
+// 4 Rockets
+const rocketMeshes = ROCKETS_4.map((r, idx) => {
+  const mesh = new THREE.Mesh(
+    new THREE.ConeGeometry(1.1, 5.5, 16),
+    new THREE.MeshStandardMaterial({ color: "#fb923c" })
+  );
+  mesh.position.set(55 + idx * 5, 2.8, -12);
+  scene.add(mesh);
+  return { data: r, mesh, launching: false };
+});
+
+// Zone Bar & Fast Travel
+const zoneBar = document.getElementById("zone-bar");
+zoneBar.innerHTML = "";
+let followVehicle = true;
+let lastVehiclePos = null;
+
+controls.addEventListener("start", () => {
+  followVehicle = false;
+});
+
+async function focusZone(zoneId) {
+  const hub = WORLD_HUBS.find((z) => z.id === zoneId) || WORLD_HUBS[0];
+  activeZoneId = hub.id;
+  lastVehiclePos = null;
+  followVehicle = false;
+
+  zoneBar.querySelectorAll("button").forEach((b) => {
+    b.classList.toggle("active", b.dataset.zone === hub.id);
+  });
+
+  camera.position.set(...hub.pos);
+  controls.target.set(...hub.target);
+  controls.update();
+
+  await audit.record("ZONE_FOCUS", `${hub.id} (${hub.label})`);
+  refreshHudTelemetry();
+}
+
+WORLD_HUBS.forEach((hub) => {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.dataset.zone = hub.id;
+  btn.textContent = hub.label;
+  btn.classList.toggle("active", hub.id === activeZoneId);
+  btn.addEventListener("click", () => focusZone(hub.id));
+  zoneBar.appendChild(btn);
+});
+
+// Drawer: Vehicles, Rockets, Lab & Receipt
+const vList = document.getElementById("vehicle-list");
+vList.innerHTML = "";
+VEHICLES_4.forEach((v) => {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.textContent = `${v.name} (${v.speed})`;
+  b.classList.toggle("selected", v.id === activeVehicle.id);
+  b.addEventListener("click", async () => {
+    activeVehicle = v;
+    fleetState.selectedVehicleId = v.id;
+    followVehicle = true;
+    vList.querySelectorAll("button").forEach((x) => x.classList.remove("selected"));
+    b.classList.add("selected");
+    await audit.record("VEHICLE_SELECT", `${v.id}:${v.name}`);
+    refreshHudTelemetry();
+  });
+  vList.appendChild(b);
+});
+
+const rList = document.getElementById("rocket-list");
+rList.innerHTML = "";
+ROCKETS_4.forEach((r) => {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.textContent = `${r.name} (${r.altitudeKm}km)`;
+  b.classList.toggle("selected", r.id === activeRocketId);
+  b.addEventListener("click", async () => {
+    activeRocketId = r.id;
+    fleetState.selectedRocketId = r.id;
+    rList.querySelectorAll("button").forEach((x) => x.classList.remove("selected"));
+    b.classList.add("selected");
+    const targetObj = rocketMeshes.find((m) => m.data.id === r.id);
+    if (targetObj) targetObj.launching = true;
+    await audit.record("ROCKET_LAUNCH_SIM", `${r.id}:${r.name}`);
+    refreshHudTelemetry();
+  });
+  rList.appendChild(b);
+});
+
+document.getElementById("btn-lab-cycle").addEventListener("click", async () => {
+  fleetState.labCycle += 1;
+  await audit.record("LAB_RESEARCH_CYCLE", `Cycle #${fleetState.labCycle}`);
+  refreshHudTelemetry();
+});
+
+document.getElementById("btn-mint-receipt").addEventListener("click", async () => {
+  const prevHash = audit.entries[audit.entries.length - 1]?.hash || "811c9dc5";
+  const receipt = buildManufacturingReceipt({
+    vehicleId: activeVehicle.id,
+    rocketId: activeRocketId,
+    labCycle: fleetState.labCycle,
+    zoneId: activeZoneId,
+    prevHash
+  });
+  await audit.record("MFG_3D_RECEIPT", `${receipt.receiptId} · Cycle #${fleetState.labCycle}`);
+  document.getElementById("receipt-output").textContent = JSON.stringify(receipt, null, 2);
+  refreshHudTelemetry();
+});
+
+document.getElementById("btn-toggle-drawer").addEventListener("click", () => {
+  const drawer = document.getElementById("drawer");
+  drawer.style.display = drawer.style.display === "none" ? "block" : "none";
+});
+
+// Keyboard & Mobile Touch Joystick Input
+const keys = new Set();
+window.addEventListener("keydown", (e) => keys.add(e.key.toLowerCase()));
+window.addEventListener("keyup", (e) => keys.delete(e.key.toLowerCase()));
+
+let joyX = 0;
+let joyZ = 0;
+const touchPad = document.getElementById("touch-pad");
+const touchKnob = document.getElementById("touch-knob");
+const maxRadius = 34;
+let activePointerId = null;
+
+function setKnobOffset(dx, dy) {
+  const dist = Math.hypot(dx, dy);
+  const clamped = dist > maxRadius ? maxRadius / dist : 1;
+  const rx = dx * clamped;
+  const ry = dy * clamped;
+  if (touchKnob) touchKnob.style.transform = `translate(${rx.toFixed(1)}px, ${ry.toFixed(1)}px)`;
+  joyX = rx / maxRadius;
+  joyZ = ry / maxRadius;
+}
+
+if (touchPad) {
+  touchPad.addEventListener("pointerdown", (e) => {
+    activePointerId = e.pointerId;
+    touchPad.setPointerCapture(e.pointerId);
+    const rect = touchPad.getBoundingClientRect();
+    setKnobOffset(e.clientX - (rect.left + rect.width / 2), e.clientY - (rect.top + rect.height / 2));
+  });
+  touchPad.addEventListener("pointermove", (e) => {
+    if (e.pointerId !== activePointerId) return;
+    const rect = touchPad.getBoundingClientRect();
+    setKnobOffset(e.clientX - (rect.left + rect.width / 2), e.clientY - (rect.top + rect.height / 2));
+  });
+  const releasePad = (e) => {
+    if (e.pointerId !== activePointerId) return;
+    activePointerId = null;
+    setKnobOffset(0, 0);
+  };
+  touchPad.addEventListener("pointerup", releasePad);
+  touchPad.addEventListener("pointercancel", releasePad);
+}
+
+window.addEventListener("resize", () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+function animate() {
+  requestAnimationFrame(animate);
+
+  const vObj = vehicleMeshes.find((m) => m.data.id === activeVehicle.id);
+  if (vObj) {
+    let moveX = joyX;
+    let moveZ = joyZ;
+    if (keys.has("w") || keys.has("arrowup")) moveZ -= 1;
+    if (keys.has("s") || keys.has("arrowdown")) moveZ += 1;
+    if (keys.has("a") || keys.has("arrowleft")) moveX -= 1;
+    if (keys.has("d") || keys.has("arrowright")) moveX += 1;
+
+    const len = Math.hypot(moveX, moveZ);
+    if (len > 1) {
+      moveX /= len;
+      moveZ /= len;
+    }
+
+    const step = activeVehicle.speed * 0.016;
+    vObj.mesh.position.x += moveX * step;
+    vObj.mesh.position.z += moveZ * step;
+    if (len > 0.05) {
+      vObj.mesh.rotation.y = Math.atan2(moveX, moveZ);
+      followVehicle = true;
+    }
+
+    const cur = vObj.mesh.position;
+    if (lastVehiclePos && followVehicle) {
+      const dx = cur.x - lastVehiclePos.x;
+      const dy = cur.y - lastVehiclePos.y;
+      const dz = cur.z - lastVehiclePos.z;
+      camera.position.x += dx;
+      camera.position.y += dy;
+      camera.position.z += dz;
+      controls.target.x += dx;
+      controls.target.y += dy;
+      controls.target.z += dz;
+    }
+    lastVehiclePos = cur.clone();
+  }
+
+  rocketMeshes.forEach((r) => {
+    if (r.launching) {
+      r.mesh.position.y += 0.45;
+      if (r.mesh.position.y > 75) {
+        r.mesh.position.y = 2.8;
+        r.launching = false;
+      }
+    }
+  });
+
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+animate();
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
