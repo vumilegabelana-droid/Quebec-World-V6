@@ -1901,4 +1901,1155 @@
     animate();
   </script>
 </body>
+</html><!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Quebec World V6 — Apt Smart TV & Stereo Media Deck</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #0b101b; font-family: system-ui, -apple-system, sans-serif; color: #f8fafc; }
+    #scene-canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+
+    /* Top Hub & Stereo Bar */
+    .hud-top {
+      position: fixed; top: 12px; left: 12px; right: 12px; z-index: 10;
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
+      pointer-events: none;
+    }
+    .hub-pills { display: flex; flex-wrap: wrap; gap: 6px; pointer-events: auto; }
+    .hub-btn {
+      background: rgba(15, 23, 42, 0.84); border: 1px solid rgba(148, 163, 184, 0.35);
+      color: #e2e8f0; padding: 7px 11px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      cursor: pointer; backdrop-filter: blur(8px);
+    }
+    .hub-btn.active { background: #eab308; color: #0f172a; border-color: #facc15; }
+    .hud-right { display: flex; flex-wrap: wrap; gap: 6px; pointer-events: auto; }
+    .status-chip {
+      background: rgba(15, 23, 42, 0.86); border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 7px 12px; border-radius: 999px; font-size: 12px; color: #bae6fd;
+    }
+    .stereo-chip {
+      background: rgba(15, 23, 42, 0.86); border: 1px solid rgba(244, 114, 182, 0.45);
+      padding: 7px 12px; border-radius: 999px; font-size: 12px; color: #fbcfe8; cursor: pointer;
+    }
+
+    /* Hub & Smart TV Drawer Card */
+    #hub-card {
+      position: fixed; left: 50%; bottom: 124px; transform: translateX(-50%); z-index: 20;
+      width: min(95vw, 520px); max-height: 68vh; overflow-y: auto;
+      background: rgba(15, 23, 42, 0.96); border: 1px solid rgba(250, 204, 21, 0.5);
+      border-radius: 16px; padding: 14px 16px; display: none; box-shadow: 0 14px 36px rgba(0,0,0,0.6);
+    }
+    #hub-card.open { display: block; }
+    #hub-card h2 { font-size: 15px; color: #facc15; margin-bottom: 4px; }
+    #hub-card p { font-size: 12.5px; color: #cbd5e1; line-height: 1.4; margin-bottom: 10px; }
+
+    .media-section {
+      border-top: 1px solid rgba(148, 163, 184, 0.25);
+      padding-top: 10px; margin-bottom: 10px;
+    }
+    .section-label {
+      font-size: 11px; font-weight: 800; letter-spacing: 0.04em;
+      color: #38bdf8; text-transform: uppercase; margin-bottom: 6px;
+    }
+    #tv-deck { display: none; }
+    #tv-deck.active { display: block; }
+    .deck-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
+    .mini-btn {
+      background: #1e293b; border: 1px solid rgba(148, 163, 184, 0.35);
+      color: #f1f5f9; padding: 6px 10px; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+    }
+    .mini-btn.selected { background: #38bdf8; color: #082f49; border-color: #7dd3fc; }
+    .mini-btn.power-off { background: #7f1d1d; border-color: #f87171; color: #fecaca; }
+    .vol-wrap { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: #cbd5e1; flex: 1; min-width: 140px; }
+    .vol-wrap input { width: 100%; accent-color: #facc15; }
+
+    .url-input {
+      flex: 1; min-width: 160px; background: #0b101b; color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.35); border-radius: 8px;
+      padding: 6px 9px; font-size: 11.5px;
+    }
+    .file-label {
+      background: #1e293b; border: 1px dashed rgba(56, 189, 248, 0.6);
+      color: #bae6fd; padding: 6px 10px; border-radius: 8px; font-size: 11.5px;
+      font-weight: 700; cursor: pointer;
+    }
+    .file-input { display: none; }
+    .media-note { font-size: 11px; color: #94a3b8; margin-bottom: 6px; word-break: break-all; }
+
+    .card-actions { display: flex; gap: 8px; justify-content: flex-end; }
+    .action-btn {
+      padding: 8px 14px; border-radius: 10px; border: none; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .primary-action { background: #38bdf8; color: #082f49; }
+    .secondary-action { background: #334155; color: #f1f5f9; }
+
+    /* Controls */
+    .touch-controls {
+      position: fixed; left: 16px; right: 16px; bottom: 16px; z-index: 10;
+      display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none;
+    }
+    .dpad {
+      display: grid; grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(2, 44px);
+      gap: 6px; pointer-events: auto; touch-action: none;
+    }
+    .pad-btn {
+      background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(148, 163, 184, 0.35);
+      color: #f8fafc; border-radius: 12px; font-size: 14px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center; user-select: none; touch-action: none;
+    }
+    .pad-btn.pressed { background: rgba(56, 189, 248, 0.45); border-color: #38bdf8; }
+    .interact-cluster { display: flex; flex-wrap: wrap; gap: 6px; max-width: 66vw; justify-content: flex-end; pointer-events: auto; }
+    .interact-btn {
+      height: 44px; padding: 0 12px; border-radius: 12px;
+      background: rgba(234, 179, 8, 0.92); color: #0f172a; border: none;
+      font-size: 12px; font-weight: 800; cursor: pointer; touch-action: none;
+    }
+    .secondary-btn {
+      background: rgba(30, 41, 59, 0.92); color: #e2e8f0; border: 1px solid rgba(148, 163, 184, 0.4);
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.170.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="scene-canvas"></canvas>
+  <video id="tv-video-el" crossorigin="anonymous" playsinline loop style="display:none;"></video>
+  <audio id="stereo-audio-el" crossorigin="anonymous" loop style="display:none;"></audio>
+
+  <div class="hud-top">
+    <div class="hub-pills" id="hub-pills"></div>
+    <div class="hud-right">
+      <div class="stereo-chip" id="stereo-chip" title="Toggle Auto-Follow Zone">Stereo: apartment • Apt Speaker</div>
+      <div class="status-chip" id="status-chip">Mode: WALK • Cam: CHASE • (0, 0)</div>
+    </div>
+  </div>
+
+  <div id="hub-card">
+    <h2 id="card-title">Hub Title</h2>
+    <p id="card-desc">Hub description</p>
+
+    <div id="tv-deck" class="media-section">
+      <div class="section-label">65" Smart TV & Stream Source</div>
+      <div class="deck-row">
+        <button class="mini-btn" id="tv-power-btn">TV: ON</button>
+        <button class="mini-btn" id="tv-play-btn">PLAYING</button>
+        <button class="mini-btn" id="tv-focus-btn">TV CAM (T)</button>
+        <div class="vol-wrap">
+          <span>VOL</span>
+          <input type="range" id="tv-vol-slider" min="0" max="100" value="75" />
+          <span id="tv-vol-label">75%</span>
+        </div>
+      </div>
+      <div class="deck-row" id="tv-channel-row"></div>
+      <div class="deck-row" id="tv-service-row"></div>
+      <div class="deck-row">
+        <label class="file-label" for="tv-file-input">Upload Video</label>
+        <input class="file-input" type="file" id="tv-file-input" accept="video/*" />
+        <input class="url-input" type="url" id="tv-url-input" placeholder="https://.../video.mp4 or stream URL" />
+        <button class="mini-btn" id="tv-load-url-btn">Load TV</button>
+      </div>
+      <div class="media-note" id="tv-source-status">TV Feed: Canvas Channel 1 (Ready for local file or URL)</div>
+    </div>
+
+    <div class="media-section" id="stereo-deck">
+      <div class="section-label">Stereo Zone Audio (File / Stream URL)</div>
+      <div class="deck-row">
+        <label class="file-label" for="audio-file-input">Upload Audio</label>
+        <input class="file-input" type="file" id="audio-file-input" accept="audio/*" />
+        <input class="url-input" type="url" id="audio-url-input" placeholder="https://.../track.mp3 or audio stream URL" />
+        <button class="mini-btn" id="audio-load-url-btn">Load Audio</button>
+        <button class="mini-btn" id="audio-reset-synth-btn">Synth Mode</button>
+      </div>
+      <div class="media-note" id="audio-source-status">Stereo Source: Procedural Zone Synth</div>
+    </div>
+
+    <div class="card-actions">
+      <button class="action-btn secondary-action" id="close-card">Close</button>
+      <button class="action-btn primary-action" id="enter-hub">Launch Hub Action</button>
+    </div>
+  </div>
+
+  <div class="touch-controls">
+    <div class="dpad">
+      <div></div>
+      <button class="pad-btn" data-key="KeyW">W</button>
+      <div></div>
+      <button class="pad-btn" data-key="KeyA">A</button>
+      <button class="pad-btn" data-key="KeyS">S</button>
+      <button class="pad-btn" data-key="KeyD">D</button>
+    </div>
+    <div class="interact-cluster">
+      <button class="interact-btn secondary-btn" id="audio-btn">AUDIO OFF (M)</button>
+      <button class="interact-btn secondary-btn" id="cam-btn">CAM: CHASE (C)</button>
+      <button class="interact-btn secondary-btn" id="board-btn">BOARD (F)</button>
+      <button class="interact-btn" id="interact-btn">HUB (E)</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+
+    const HUBS = [
+      { id: 'jhb-cbd', name: 'Jozi CBD Hub', x: 0, z: -24, color: 0xfacc15, desc: 'Central command tower, civic transit plaza, and district status feed.' },
+      { id: 'sandton', name: 'Sandton Hub', x: 26, z: 10, color: 0x38bdf8, desc: 'Commercial towers, leasing terminals, and high-rise district grid.' },
+      { id: 'glendale', name: 'Glendale Works Hub', x: -24, z: 14, color: 0x34d399, desc: 'Refinery & fabrication zone for machines, engines, and nodes.' },
+      { id: 'apt-tv', name: 'Apt Media Hub', x: 10, z: 22, color: 0xf472b6, desc: 'Living lounge media & 65" Smart TV stereo routing hub.' }
+    ];
+
+    const TV_CHANNELS = [
+      { id: 1, label: 'CH 1 • Jozi Telemetry' },
+      { id: 2, label: 'CH 2 • Harbor & Air' },
+      { id: 3, label: 'CH 3 • Stereo EQ' },
+      { id: 4, label: 'CH 4 • Media Deck' }
+    ];
+
+    const TV_SERVICES = ['Spotify', 'YouTube', 'Apple Music', 'SABC TV', 'Netflix', 'DStv'];
+
+    const STEREO_PROFILES = {
+      apartment: { zone: 'apartment', label: 'Apt Speaker (Warm Lounge • Bass +3dB)', bassGain: 3.5, masterGain: 0.16, freq: 110 },
+      car: { zone: 'car', label: 'Car Cabin Stereo (Cabin Punch • Tight Bass)', bassGain: 5.0, masterGain: 0.19, freq: 130.81 },
+      boat: { zone: 'boat', label: 'Boat Helm Stereo (Marine Open-Air • Crisp Mids)', bassGain: 1.5, masterGain: 0.17, freq: 146.83 },
+      plane: { zone: 'plane', label: 'Plane Cockpit Stereo (Avionics • Clear Vocals)', bassGain: -2.0, masterGain: 0.14, freq: 164.81 }
+    };
+
+    const CAM_MODES = ['CHASE', 'HOOD', 'OVERVIEW', 'TV_FOCUS'];
+
+    const canvas = document.getElementById('scene-canvas');
+    const tvVideoEl = document.getElementById('tv-video-el');
+    const stereoAudioEl = document.getElementById('stereo-audio-el');
+
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0b101b);
+    scene.fog = new THREE.FogExp2(0x0b101b, 0.0065);
+
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 420);
+
+    scene.add(new THREE.HemisphereLight(0x93c5fd, 0x1e293b, 1.15));
+    const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.45);
+    dirLight.position.set(45, 70, 35);
+    scene.add(dirLight);
+
+    // Terrain & Harbor Basin
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(340, 340),
+      new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.9 })
+    );
+    ground.rotation.x = -Math.PI / 2;
+    scene.add(ground);
+    scene.add(new THREE.GridHelper(240, 48, 0x334155, 0x1e293b));
+
+    const water = new THREE.Mesh(
+      new THREE.PlaneGeometry(110, 110),
+      new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.25, metalness: 0.55, transparent: true, opacity: 0.85 })
+    );
+    water.rotation.x = -Math.PI / 2;
+    water.position.set(-45, 0.12, -45);
+    scene.add(water);
+
+    // City Blocks
+    const towerGeo = new THREE.BoxGeometry(1, 1, 1);
+    const towerMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.25, roughness: 0.65 });
+    for (let gx = -80; gx <= 80; gx += 20) {
+      for (let gz = -80; gz <= 80; gz += 20) {
+        const inHarbor = gx < 4 && gz < 4;
+        const nearHub = HUBS.some(h => Math.hypot(h.x - gx, h.z - gz) < 13);
+        const nearSpawn = (Math.abs(gx) < 10 && Math.abs(gz) < 10) || (gx > 20 && gz < -20);
+        if (inHarbor || nearHub || nearSpawn) continue;
+        const h = 8 + ((Math.abs(gx * 7 + gz * 13) % 5) * 7);
+        const mesh = new THREE.Mesh(towerGeo, towerMat);
+        mesh.scale.set(9, h, 9);
+        mesh.position.set(gx, h / 2, gz);
+        scene.add(mesh);
+      }
+    }
+
+    // Hub Landmarks
+    const hubBeacons = [];
+    for (const hub of HUBS) {
+      const group = new THREE.Group();
+      group.position.set(hub.x, 0, hub.z);
+      const pylon = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.4, 1.8, 7, 16),
+        new THREE.MeshStandardMaterial({ color: hub.color, emissive: hub.color, emissiveIntensity: 0.25 })
+      );
+      pylon.position.y = 3.5;
+      group.add(pylon);
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(3.2, 3.8, 32),
+        new THREE.MeshBasicMaterial({ color: hub.color, side: THREE.DoubleSide })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 0.08;
+      group.add(ring);
+      scene.add(group);
+      hubBeacons.push({ hub, ring });
+    }
+
+    // 65" Smart TV & Stereo Towers inside Apt Media Hub (x: 10, z: 22)
+    const tvHubGroup = new THREE.Group();
+    tvHubGroup.position.set(10, 0, 22);
+
+    const tvBezel = new THREE.Mesh(
+      new THREE.BoxGeometry(1.52, 0.9, 0.08),
+      new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.6, roughness: 0.25 })
+    );
+    tvBezel.position.set(0, 2.25, -2.4);
+    tvHubGroup.add(tvBezel);
+
+    const tvCanvas = document.createElement('canvas');
+    tvCanvas.width = 640;
+    tvCanvas.height = 360;
+    const tvCtx = tvCanvas.getContext('2d');
+    const tvCanvasTex = new THREE.CanvasTexture(tvCanvas);
+    tvCanvasTex.colorSpace = THREE.SRGBColorSpace;
+
+    const tvVideoTex = new THREE.VideoTexture(tvVideoEl);
+    tvVideoTex.colorSpace = THREE.SRGBColorSpace;
+
+    const tvScreenMat = new THREE.MeshBasicMaterial({ map: tvCanvasTex });
+    const tvScreen = new THREE.Mesh(new THREE.PlaneGeometry(1.45, 0.82), tvScreenMat);
+    tvScreen.position.set(0, 2.25, -2.355);
+    tvHubGroup.add(tvScreen);
+
+    const tvStand = new THREE.Mesh(
+      new THREE.BoxGeometry(0.14, 1.85, 0.14),
+      new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.5, roughness: 0.4 })
+    );
+    tvStand.position.set(0, 0.925, -2.4);
+    tvHubGroup.add(tvStand);
+
+    const towerGeo = new THREE.BoxGeometry(0.32, 1.5, 0.34);
+    const towerSpeakerMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 });
+    const leftTower = new THREE.Mesh(towerGeo, towerSpeakerMat);
+    leftTower.position.set(-1.15, 0.75, -2.3);
+    const rightTower = new THREE.Mesh(towerGeo, towerSpeakerMat);
+    rightTower.position.set(1.15, 0.75, -2.3);
+    tvHubGroup.add(leftTower, rightTower);
+    scene.add(tvHubGroup);
+
+    // 1. Car
+    const carGroup = new THREE.Group();
+    carGroup.position.set(6, 0, 4);
+    const carBody = new THREE.Mesh(
+      new THREE.BoxGeometry(2.1, 0.75, 4.2),
+      new THREE.MeshStandardMaterial({ color: 0xef4444, metalness: 0.45, roughness: 0.35 })
+    );
+    carBody.position.y = 0.75;
+    carGroup.add(carBody);
+    const carCabin = new THREE.Mesh(
+      new THREE.BoxGeometry(1.7, 0.55, 2.0),
+      new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.6, roughness: 0.2 })
+    );
+    carCabin.position.set(0, 1.3, -0.15);
+    carGroup.add(carCabin);
+    const wheelGeo = new THREE.CylinderGeometry(0.45, 0.45, 0.35, 16);
+    wheelGeo.rotateZ(Math.PI / 2);
+    const wheelMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.8 });
+    const wheels = [[-1.12, 0.45, 1.35], [1.12, 0.45, 1.35], [-1.12, 0.45, -1.35], [1.12, 0.45, -1.35]].map(([x, y, z], idx) => {
+      const pivot = new THREE.Group();
+      pivot.position.set(x, y, z);
+      const mesh = new THREE.Mesh(wheelGeo, wheelMat);
+      pivot.add(mesh);
+      carGroup.add(pivot);
+      return { pivot, mesh, isFront: idx < 2 };
+    });
+    scene.add(carGroup);
+
+    // 2. Boat
+    const boatGroup = new THREE.Group();
+    boatGroup.position.set(-36, 0.2, -34);
+    const hull = new THREE.Mesh(
+      new THREE.BoxGeometry(2.4, 0.85, 5.4),
+      new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.2, roughness: 0.4 })
+    );
+    hull.position.y = 0.45;
+    boatGroup.add(hull);
+    const helm = new THREE.Mesh(
+      new THREE.BoxGeometry(1.6, 0.7, 1.6),
+      new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.4 })
+    );
+    helm.position.set(0, 1.15, -0.4);
+    boatGroup.add(helm);
+    const boatProp = new THREE.Mesh(
+      new THREE.BoxGeometry(0.7, 0.14, 0.2),
+      new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.7, roughness: 0.2 })
+    );
+    boatProp.position.set(0, 0.15, -2.85);
+    boatGroup.add(boatProp);
+    scene.add(boatGroup);
+
+    // 3. Aircraft
+    const planeGroup = new THREE.Group();
+    planeGroup.position.set(42, 0, -42);
+    const fuselage = new THREE.Mesh(
+      new THREE.BoxGeometry(1.4, 1.3, 6.2),
+      new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.5, roughness: 0.3 })
+    );
+    fuselage.position.y = 1.1;
+    planeGroup.add(fuselage);
+    const wing = new THREE.Mesh(
+      new THREE.BoxGeometry(10.5, 0.18, 1.7),
+      new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.4, roughness: 0.35 })
+    );
+    wing.position.set(0, 1.45, 0.4);
+    planeGroup.add(wing);
+    const tail = new THREE.Mesh(
+      new THREE.BoxGeometry(3.6, 0.15, 1.1),
+      new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.4, roughness: 0.35 })
+    );
+    tail.position.set(0, 1.3, -2.7);
+    planeGroup.add(tail);
+    const planeProp = new THREE.Mesh(
+      new THREE.BoxGeometry(2.2, 0.16, 0.12),
+      new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.7, roughness: 0.2 })
+    );
+    planeProp.position.set(0, 1.1, 3.25);
+    planeGroup.add(planeProp);
+    scene.add(planeGroup);
+
+    // Player Rig
+    const player = new THREE.Group();
+    const playerBody = new THREE.Mesh(
+      new THREE.CapsuleGeometry(0.45, 1.0, 6, 12),
+      new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 })
+    );
+    playerBody.position.y = 0.95;
+    player.add(playerBody);
+    scene.add(player);
+
+    // Smart TV & Web Audio Stereo Graph
+    const tvState = {
+      power: true,
+      paused: false,
+      channel: 1,
+      service: 'Spotify',
+      volume: 0.75,
+      videoActive: false,
+      videoLabel: '',
+      objectUrl: null,
+      get duckMusic() { return this.power && !this.paused; }
+    };
+
+    let audioCtx = null;
+    let bassFilter = null;
+    let masterGainNode = null;
+    let oscNode = null;
+    let audioElementSource = null;
+    let audioEnabled = false;
+    let autoFollowZone = true;
+    let currentZone = 'apartment';
+    let externalAudioActive = false;
+    let audioObjectUrl = null;
+
+    function getEffectiveGain(baseGain) {
+      if (!audioEnabled) return 0.0001;
+      const duckFactor = tvState.duckMusic ? 0.35 : 1.0;
+      return Math.max(0.0001, baseGain * duckFactor);
+    }
+
+    function ensureAudioGraph() {
+      if (audioCtx) return;
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new Ctx();
+      bassFilter = audioCtx.createBiquadFilter();
+      bassFilter.type = 'lowshelf';
+      bassFilter.frequency.value = 180;
+
+      masterGainNode = audioCtx.createGain();
+      masterGainNode.gain.value = 0.0001;
+
+      oscNode = audioCtx.createOscillator();
+      oscNode.type = 'triangle';
+      oscNode.frequency.value = STEREO_PROFILES[currentZone].freq;
+
+      try {
+        audioElementSource = audioCtx.createMediaElementSource(stereoAudioEl);
+        audioElementSource.connect(bassFilter);
+      } catch (_) {
+        audioElementSource = null;
+      }
+
+      oscNode.connect(bassFilter);
+      bassFilter.connect(masterGainNode);
+      masterGainNode.connect(audioCtx.destination);
+      oscNode.start();
+    }
+
+    function syncMediaPlaybackState() {
+      const prof = STEREO_PROFILES[currentZone];
+      const duckFactor = tvState.duckMusic ? 0.35 : 1.0;
+
+      tvVideoEl.volume = THREE.MathUtils.clamp(tvState.volume, 0, 1);
+      tvVideoEl.muted = !tvState.power;
+      if (tvState.videoActive && tvState.power && !tvState.paused) {
+        tvVideoEl.play().catch(() => {});
+      } else {
+        tvVideoEl.pause();
+      }
+
+      const targetMap = tvScreenMat.map;
+      const shouldUseVideo = tvState.power && tvState.videoActive && tvVideoEl.readyState >= 2;
+      const nextMap = shouldUseVideo ? tvVideoTex : tvCanvasTex;
+      if (targetMap !== nextMap) {
+        tvScreenMat.map = nextMap;
+        tvScreenMat.needsUpdate = true;
+      }
+
+      if (audioEnabled && externalAudioActive) {
+        stereoAudioEl.volume = THREE.MathUtils.clamp(prof.masterGain * 4.5 * duckFactor, 0, 1);
+        stereoAudioEl.play().catch(() => {});
+      } else {
+        stereoAudioEl.pause();
+      }
+
+      if (audioCtx && bassFilter && masterGainNode && oscNode) {
+        const now = audioCtx.currentTime;
+        bassFilter.gain.setTargetAtTime(prof.bassGain, now, 0.08);
+        const synthGain = !audioEnabled || externalAudioActive ? 0.0001 : getEffectiveGain(prof.masterGain);
+        masterGainNode.gain.setTargetAtTime(synthGain, now, 0.08);
+        oscNode.frequency.setTargetAtTime(prof.freq, now, 0.12);
+      }
+    }
+
+    function applyStereoZone(zoneKey) {
+      currentZone = STEREO_PROFILES[zoneKey] ? zoneKey : 'apartment';
+      const prof = STEREO_PROFILES[currentZone];
+      const duckNote = tvState.duckMusic ? ' [Ducked 35%]' : '';
+      const modeNote = externalAudioActive ? ' [Stream/File]' : ' [Synth]';
+      stereoChipEl.textContent = `Stereo: ${currentZone} • ${prof.label}${modeNote}${duckNote}${autoFollowZone ? '' : ' [LOCKED]'}`;
+      syncMediaPlaybackState();
+    }
+
+    function toggleAudio() {
+      ensureAudioGraph();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      audioEnabled = !audioEnabled;
+      audioBtnEl.textContent = audioEnabled ? 'AUDIO ON (M)' : 'AUDIO OFF (M)';
+      applyStereoZone(currentZone);
+    }
+
+    // State & UI
+    const pillsEl = document.getElementById('hub-pills');
+    const cardEl = document.getElementById('hub-card');
+    const cardTitleEl = document.getElementById('card-title');
+    const cardDescEl = document.getElementById('card-desc');
+    const tvDeckEl = document.getElementById('tv-deck');
+    const tvPowerBtn = document.getElementById('tv-power-btn');
+    const tvPlayBtn = document.getElementById('tv-play-btn');
+    const tvFocusBtn = document.getElementById('tv-focus-btn');
+    const tvVolSlider = document.getElementById('tv-vol-slider');
+    const tvVolLabel = document.getElementById('tv-vol-label');
+    const tvChannelRow = document.getElementById('tv-channel-row');
+    const tvServiceRow = document.getElementById('tv-service-row');
+    const tvFileInput = document.getElementById('tv-file-input');
+    const tvUrlInput = document.getElementById('tv-url-input');
+    const tvLoadUrlBtn = document.getElementById('tv-load-url-btn');
+    const tvSourceStatus = document.getElementById('tv-source-status');
+
+    const audioFileInput = document.getElementById('audio-file-input');
+    const audioUrlInput = document.getElementById('audio-url-input');
+    const audioLoadUrlBtn = document.getElementById('audio-load-url-btn');
+    const audioResetSynthBtn = document.getElementById('audio-reset-synth-btn');
+    const audioSourceStatus = document.getElementById('audio-source-status');
+
+    const statusChipEl = document.getElementById('status-chip');
+    const stereoChipEl = document.getElementById('stereo-chip');
+    const boardBtnEl = document.getElementById('board-btn');
+    const camBtnEl = document.getElementById('cam-btn');
+    const audioBtnEl = document.getElementById('audio-btn');
+
+    let activeHub = HUBS[0];
+    let nearestHub = null;
+    let lastAutoOpenedHubId = null;
+    let mode = 'WALK';
+    let carSpeed = 0;
+    let steerAngle = 0;
+    let boatSpeed = 0;
+    let boatRudder = 0;
+    let planeSpeed = 0;
+    let planePitch = 0;
+    let planeRoll = 0;
+    let camIndex = 0;
+
+    function loadTvMediaSource(src, label, isObjectUrl = false) {
+      if (!src) return;
+      if (tvState.objectUrl) {
+        URL.revokeObjectURL(tvState.objectUrl);
+        tvState.objectUrl = null;
+      }
+      if (isObjectUrl) tvState.objectUrl = src;
+      tvState.power = true;
+      tvState.paused = false;
+      tvState.videoActive = true;
+      tvState.videoLabel = label;
+      tvVideoEl.src = src;
+      tvVideoEl.load();
+      tvSourceStatus.textContent = `TV Feed: Video (${label})`;
+      syncTvControlsUI();
+    }
+
+    function loadStereoAudioSource(src, label, isObjectUrl = false) {
+      if (!src) return;
+      if (audioObjectUrl) {
+        URL.revokeObjectURL(audioObjectUrl);
+        audioObjectUrl = null;
+      }
+      if (isObjectUrl) audioObjectUrl = src;
+      externalAudioActive = true;
+      stereoAudioEl.src = src;
+      stereoAudioEl.load();
+      audioSourceStatus.textContent = `Stereo Source: ${label}`;
+      if (!audioEnabled) toggleAudio();
+      else applyStereoZone(currentZone);
+    }
+
+    tvFileInput.addEventListener('change', e => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      loadTvMediaSource(URL.createObjectURL(file), file.name, true);
+      e.target.value = '';
+    });
+
+    tvLoadUrlBtn.addEventListener('click', () => {
+      const url = tvUrlInput.value.trim();
+      if (!url) return;
+      loadTvMediaSource(url, url, false);
+    });
+
+    tvVideoEl.addEventListener('error', () => {
+      if (!tvState.videoActive) return;
+      tvState.videoActive = false;
+      tvSourceStatus.textContent = `TV Feed: Fallback to Canvas CH ${tvState.channel} (Stream blocked or unsupported)`;
+      syncMediaPlaybackState();
+    });
+
+    audioFileInput.addEventListener('change', e => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      loadStereoAudioSource(URL.createObjectURL(file), file.name, true);
+      e.target.value = '';
+    });
+
+    audioLoadUrlBtn.addEventListener('click', () => {
+      const url = audioUrlInput.value.trim();
+      if (!url) return;
+      loadStereoAudioSource(url, url, false);
+    });
+
+    audioResetSynthBtn.addEventListener('click', () => {
+      externalAudioActive = false;
+      stereoAudioEl.pause();
+      audioSourceStatus.textContent = 'Stereo Source: Procedural Zone Synth';
+      applyStereoZone(currentZone);
+    });
+
+    function syncTvControlsUI() {
+      tvPowerBtn.textContent = tvState.power ? 'TV: ON' : 'TV: OFF';
+      tvPowerBtn.classList.toggle('power-off', !tvState.power);
+      tvPlayBtn.textContent = tvState.paused ? 'PAUSED' : 'PLAYING';
+      tvPlayBtn.classList.toggle('selected', !tvState.paused && tvState.power);
+      tvVolSlider.value = Math.round(tvState.volume * 100);
+      tvVolLabel.textContent = `${Math.round(tvState.volume * 100)}%`;
+
+      tvChannelRow.querySelectorAll('button').forEach(btn => {
+        btn.classList.toggle('selected', !tvState.videoActive && Number(btn.dataset.ch) === tvState.channel);
+      });
+      tvServiceRow.querySelectorAll('button').forEach(btn => {
+        btn.classList.toggle('selected', btn.dataset.srv === tvState.service);
+      });
+      if (!tvState.videoActive) {
+        tvSourceStatus.textContent = `TV Feed: Canvas CH ${tvState.channel} • ${tvState.service}`;
+      }
+      applyStereoZone(currentZone);
+    }
+
+    for (const ch of TV_CHANNELS) {
+      const btn = document.createElement('button');
+      btn.className = 'mini-btn';
+      btn.dataset.ch = ch.id;
+      btn.textContent = ch.label;
+      btn.addEventListener('click', () => {
+        tvState.channel = ch.id;
+        tvState.videoActive = false;
+        tvState.power = true;
+        syncTvControlsUI();
+      });
+      tvChannelRow.appendChild(btn);
+    }
+
+    for (const srv of TV_SERVICES) {
+      const btn = document.createElement('button');
+      btn.className = 'mini-btn';
+      btn.dataset.srv = srv;
+      btn.textContent = srv;
+      btn.addEventListener('click', () => {
+        tvState.service = srv;
+        tvState.power = true;
+        syncTvControlsUI();
+      });
+      tvServiceRow.appendChild(btn);
+    }
+
+    tvPowerBtn.addEventListener('click', () => {
+      tvState.power = !tvState.power;
+      syncTvControlsUI();
+    });
+    tvPlayBtn.addEventListener('click', () => {
+      tvState.paused = !tvState.paused;
+      syncTvControlsUI();
+    });
+    tvFocusBtn.addEventListener('click', () => {
+      camIndex = CAM_MODES.indexOf('TV_FOCUS');
+      camBtnEl.textContent = `CAM: ${CAM_MODES[camIndex]} (C)`;
+    });
+    tvVolSlider.addEventListener('input', e => {
+      tvState.volume = Number(e.target.value) / 100;
+      syncTvControlsUI();
+    });
+    syncTvControlsUI();
+
+    function drawSmartTvCanvas(elapsed) {
+      tvCtx.fillStyle = '#070c16';
+      tvCtx.fillRect(0, 0, tvCanvas.width, tvCanvas.height);
+
+      if (!tvState.power) {
+        tvCtx.fillStyle = '#334155';
+        tvCtx.font = 'bold 22px system-ui, sans-serif';
+        tvCtx.textAlign = 'center';
+        tvCtx.fillText('65" SMART TV • STANDBY', tvCanvas.width / 2, tvCanvas.height / 2);
+        tvCanvasTex.needsUpdate = true;
+        return;
+      }
+
+      tvCtx.fillStyle = '#111827';
+      tvCtx.fillRect(0, 0, tvCanvas.width, 52);
+      tvCtx.fillStyle = '#facc15';
+      tvCtx.font = 'bold 18px system-ui, sans-serif';
+      tvCtx.textAlign = 'left';
+      tvCtx.fillText(`APT SMART TV • CH ${tvState.channel} • ${tvState.service.toUpperCase()}`, 20, 33);
+
+      tvCtx.fillStyle = tvState.paused ? '#fbbf24' : '#34d399';
+      tvCtx.textAlign = 'right';
+      tvCtx.fillText(`${tvState.paused ? 'PAUSED' : 'LIVE'} • VOL ${Math.round(tvState.volume * 100)}%`, tvCanvas.width - 20, 33);
+
+      if (tvState.channel === 1) {
+        tvCtx.fillStyle = '#1e293b';
+        tvCtx.fillRect(24, 72, 380, 210);
+        tvCtx.fillStyle = '#38bdf8';
+        tvCtx.font = 'bold 20px system-ui, sans-serif';
+        tvCtx.textAlign = 'left';
+        tvCtx.fillText('JOZI / SANDTON / GLENDALE GRID', 40, 108);
+        tvCtx.fillStyle = '#cbd5e1';
+        tvCtx.font = '15px system-ui, sans-serif';
+        tvCtx.fillText('Active Districts: JHB CBD, Sandton, Glendale', 40, 144);
+        tvCtx.fillText(`Stereo Zone: ${currentZone} (${externalAudioActive ? 'Stream/File' : 'Synth'})`, 40, 174);
+        tvCtx.fillText(`Music Ducking: ${tvState.duckMusic ? 'Active (35%)' : 'Off (100%)'}`, 40, 204);
+      } else if (tvState.channel === 2) {
+        tvCtx.fillStyle = '#0c4a6e';
+        tvCtx.fillRect(24, 72, 380, 210);
+        const sweep = Math.sin(elapsed * 2.2) * 140 + 214;
+        tvCtx.fillStyle = '#38bdf8';
+        tvCtx.fillRect(sweep, 90, 10, 175);
+        tvCtx.fillStyle = '#f8fafc';
+        tvCtx.font = 'bold 18px system-ui, sans-serif';
+        tvCtx.textAlign = 'left';
+        tvCtx.fillText('HARBOR BASIN & AIRFIELD TELEMETRY', 40, 106);
+      } else if (tvState.channel === 3) {
+        for (let i = 0; i < 16; i++) {
+          const amp = tvState.paused ? 22 : (30 + Math.abs(Math.sin(elapsed * 5 + i * 0.6)) * 155 * tvState.volume);
+          tvCtx.fillStyle = i % 2 === 0 ? '#f472b6' : '#38bdf8';
+          tvCtx.fillRect(36 + i * 22, 275 - amp, 14, amp);
+        }
+      } else {
+        tvCtx.fillStyle = '#1e1b4b';
+        tvCtx.fillRect(24, 72, 380, 210);
+        tvCtx.fillStyle = '#f472b6';
+        tvCtx.font = 'bold 22px system-ui, sans-serif';
+        tvCtx.textAlign = 'left';
+        tvCtx.fillText(`SOURCE: ${tvState.service}`, 40, 114);
+        tvCtx.fillStyle = '#e2e8f0';
+        tvCtx.font = '15px system-ui, sans-serif';
+        tvCtx.fillText('Upload local media or paste stream URL below', 40, 152);
+      }
+
+      tvCtx.fillStyle = '#111827';
+      tvCtx.fillRect(424, 72, 192, 210);
+      for (let b = 0; b < 8; b++) {
+        const h = tvState.paused ? 16 : (18 + Math.abs(Math.cos(elapsed * 4.2 + b)) * 120 * tvState.volume);
+        tvCtx.fillStyle = '#facc15';
+        tvCtx.fillRect(442 + b * 20, 255 - h, 12, h);
+      }
+
+      tvCtx.fillStyle = '#94a3b8';
+      tvCtx.font = '13px system-ui, sans-serif';
+      tvCtx.textAlign = 'left';
+      tvCtx.fillText('Press E for Hub • T for TV Cam', 24, 326);
+
+      tvCanvasTex.needsUpdate = true;
+    }
+
+    function getNearestCraft() {
+      const candidates = [
+        { type: 'CAR', obj: carGroup, radius: 7.5 },
+        { type: 'BOAT', obj: boatGroup, radius: 9.0 },
+        { type: 'PLANE', obj: planeGroup, radius: 10.5 }
+      ];
+      let best = null;
+      for (const c of candidates) {
+        const d = Math.hypot(player.position.x - c.obj.position.x, player.position.z - c.obj.position.z);
+        if (d <= c.radius && (!best || d < best.dist)) best = { ...c, dist: d };
+      }
+      return best;
+    }
+
+    function syncBoardButton() {
+      if (mode !== 'WALK') {
+        boardBtnEl.textContent = `EXIT ${mode} (F)`;
+        boardBtnEl.disabled = false;
+        return;
+      }
+      const near = getNearestCraft();
+      if (near) {
+        boardBtnEl.textContent = `BOARD ${near.type} (F)`;
+        boardBtnEl.disabled = false;
+      } else {
+        boardBtnEl.textContent = 'NO CRAFT NEAR';
+        boardBtnEl.disabled = true;
+      }
+    }
+
+    function setTransportMode(nextMode) {
+      mode = nextMode;
+      if (autoFollowZone) {
+        const zoneMap = { WALK: 'apartment', CAR: 'car', BOAT: 'boat', PLANE: 'plane' };
+        applyStereoZone(zoneMap[mode] || 'apartment');
+      }
+      syncBoardButton();
+    }
+
+    function toggleBoard() {
+      if (mode === 'WALK') {
+        const near = getNearestCraft();
+        if (!near) return;
+        player.visible = false;
+        setTransportMode(near.type);
+        return;
+      }
+      if (mode === 'CAR' && Math.abs(carSpeed) < 8) {
+        carSpeed = 0;
+        const offset = new THREE.Vector3(-2.4, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), carGroup.rotation.y);
+        player.position.set(carGroup.position.x + offset.x, 0, carGroup.position.z + offset.z);
+        player.visible = true;
+        setTransportMode('WALK');
+      } else if (mode === 'BOAT' && Math.abs(boatSpeed) < 6) {
+        boatSpeed = 0;
+        const offset = new THREE.Vector3(-2.8, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), boatGroup.rotation.y);
+        player.position.set(THREE.MathUtils.clamp(boatGroup.position.x + offset.x, 4, 110), 0, boatGroup.position.z + offset.z);
+        player.visible = true;
+        setTransportMode('WALK');
+      } else if (mode === 'PLANE' && planeGroup.position.y <= 0.8 && Math.abs(planeSpeed) < 8) {
+        planeSpeed = 0;
+        planePitch = 0;
+        planeRoll = 0;
+        planeGroup.position.y = 0;
+        planeGroup.rotation.x = 0;
+        planeGroup.rotation.z = 0;
+        const offset = new THREE.Vector3(-4.5, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), planeGroup.rotation.y);
+        player.position.set(planeGroup.position.x + offset.x, 0, planeGroup.position.z + offset.z);
+        player.visible = true;
+        setTransportMode('WALK');
+      } else {
+        cardTitleEl.textContent = 'Safe Exit Required';
+        cardDescEl.textContent = 'Land/slow down to a safe speed before stepping out.';
+        tvDeckEl.classList.remove('active');
+        cardEl.classList.add('open');
+      }
+    }
+
+    function cycleCamera() {
+      camIndex = (camIndex + 1) % CAM_MODES.length;
+      camBtnEl.textContent = `CAM: ${CAM_MODES[camIndex]} (C)`;
+    }
+
+    function openHubCard(hub, autoEntered = false) {
+      if (!hub) return;
+      activeHub = hub;
+      cardTitleEl.textContent = hub.name;
+      cardDescEl.textContent = `${hub.desc} Coordinates: (${hub.x}, ${hub.z}).`;
+      tvDeckEl.classList.toggle('active', hub.id === 'apt-tv');
+      if (!autoEntered || hub.id === 'apt-tv') {
+        cardEl.classList.add('open');
+      }
+    }
+
+    function warpToHub(hub) {
+      activeHub = hub;
+      if (mode === 'WALK') {
+        player.position.set(hub.x, 0, hub.z + 4.2);
+      } else if (mode === 'CAR') {
+        carGroup.position.set(hub.x, 0, hub.z + 6.5);
+        carSpeed = 0;
+        player.position.copy(carGroup.position);
+      } else if (mode === 'BOAT') {
+        boatGroup.position.set(-36, 0.2, -34);
+        boatSpeed = 0;
+        player.position.copy(boatGroup.position);
+      } else if (mode === 'PLANE') {
+        planeGroup.position.set(hub.x, 12, hub.z + 18);
+        player.position.copy(planeGroup.position);
+      }
+      document.querySelectorAll('.hub-btn').forEach(b => b.classList.toggle('active', b.dataset.id === hub.id));
+      openHubCard(hub, true);
+      syncBoardButton();
+    }
+
+    for (const hub of HUBS) {
+      const btn = document.createElement('button');
+      btn.className = 'hub-btn' + (hub.id === activeHub.id ? ' active' : '');
+      btn.dataset.id = hub.id;
+      btn.textContent = hub.name;
+      btn.addEventListener('click', () => warpToHub(hub));
+      pillsEl.appendChild(btn);
+    }
+
+    stereoChipEl.addEventListener('click', () => {
+      autoFollowZone = !autoFollowZone;
+      if (autoFollowZone) {
+        const zoneMap = { WALK: 'apartment', CAR: 'car', BOAT: 'boat', PLANE: 'plane' };
+        applyStereoZone(zoneMap[mode] || 'apartment');
+      } else {
+        const order = ['apartment', 'car', 'boat', 'plane'];
+        applyStereoZone(order[(order.indexOf(currentZone) + 1) % order.length]);
+      }
+    });
+
+    document.getElementById('close-card').addEventListener('click', () => cardEl.classList.remove('open'));
+    document.getElementById('enter-hub').addEventListener('click', () => {
+      if (activeHub.id === 'apt-tv') {
+        cardDescEl.textContent = `Apt Media Hub active — ${tvState.videoActive ? tvState.videoLabel : 'CH ' + tvState.channel} routed to ${currentZone}.`;
+      } else {
+        cardDescEl.textContent = `Connected to ${cardTitleEl.textContent} — hub workspace ready for customization.`;
+      }
+    });
+    document.getElementById('interact-btn').addEventListener('click', () => openHubCard(nearestHub || activeHub, false));
+    boardBtnEl.addEventListener('click', toggleBoard);
+    camBtnEl.addEventListener('click', cycleCamera);
+    audioBtnEl.addEventListener('click', toggleAudio);
+
+    // Input Handling
+    const keys = {};
+    window.addEventListener('keydown', e => {
+      keys[e.code] = true;
+      if (e.code === 'KeyE') openHubCard(nearestHub || activeHub, false);
+      if (e.code === 'KeyF') toggleBoard();
+      if (e.code === 'KeyC') cycleCamera();
+      if (e.code === 'KeyM') toggleAudio();
+      if (e.code === 'KeyT') {
+        camIndex = CAM_MODES.indexOf('TV_FOCUS');
+        camBtnEl.textContent = `CAM: ${CAM_MODES[camIndex]} (C)`;
+      }
+      if (e.code === 'Escape') cardEl.classList.remove('open');
+    });
+    window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+    document.querySelectorAll('.pad-btn').forEach(btn => {
+      const code = btn.dataset.key;
+      const press = e => { e.preventDefault(); keys[code] = true; btn.classList.add('pressed'); };
+      const release = e => { e.preventDefault(); keys[code] = false; btn.classList.remove('pressed'); };
+      btn.addEventListener('pointerdown', press);
+      btn.addEventListener('pointerup', release);
+      btn.addEventListener('pointercancel', release);
+      btn.addEventListener('pointerleave', release);
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    const clock = new THREE.Clock();
+    const desiredCamPos = new THREE.Vector3();
+    const desiredLookAt = new THREE.Vector3();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.getElapsedTime();
+
+      const throttle = (keys['KeyW'] || keys['ArrowUp'] ? 1 : 0) - (keys['KeyS'] || keys['ArrowDown'] ? 1 : 0);
+      const turnInput = (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0) - (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0);
+      const climbInput = (keys['KeyQ'] ? 1 : 0) - (keys['KeyR'] ? 1 : 0);
+
+      water.position.y = 0.12 + Math.sin(elapsed * 2.0) * 0.06;
+      if (mode !== 'BOAT') {
+        boatGroup.position.y = 0.2 + Math.sin(elapsed * 2.2) * 0.08;
+        boatGroup.rotation.z = Math.sin(elapsed * 1.7) * 0.03;
+      }
+
+      if (mode === 'WALK') {
+        if (throttle !== 0 || turnInput !== 0) {
+          const len = Math.hypot(turnInput, throttle) || 1;
+          const mx = -turnInput / len;
+          const mz = -throttle / len;
+          const walkSpeed = 13;
+          player.position.x = THREE.MathUtils.clamp(player.position.x + mx * walkSpeed * dt, -140, 140);
+          player.position.z = THREE.MathUtils.clamp(player.position.z + mz * walkSpeed * dt, -140, 140);
+          player.rotation.y = Math.atan2(mx, mz);
+        }
+        syncBoardButton();
+      } else if (mode === 'CAR') {
+        if (throttle !== 0) {
+          carSpeed = THREE.MathUtils.clamp(carSpeed + throttle * 26 * dt, -14, 34);
+        } else {
+          carSpeed *= Math.pow(0.18, dt);
+          if (Math.abs(carSpeed) < 0.08) carSpeed = 0;
+        }
+        steerAngle = THREE.MathUtils.lerp(steerAngle, turnInput * 0.42, Math.min(1, dt * 10));
+        if (Math.abs(carSpeed) > 0.1) {
+          const dir = carSpeed >= 0 ? 1 : -1;
+          carGroup.rotation.y += steerAngle * dir * (Math.min(Math.abs(carSpeed), 22) / 10) * dt;
+        }
+        const fwd = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), carGroup.rotation.y);
+        carGroup.position.x = THREE.MathUtils.clamp(carGroup.position.x + fwd.x * carSpeed * dt, -140, 140);
+        carGroup.position.z = THREE.MathUtils.clamp(carGroup.position.z + fwd.z * carSpeed * dt, -140, 140);
+        player.position.copy(carGroup.position);
+
+        for (const w of wheels) {
+          if (w.isFront) w.pivot.rotation.y = steerAngle;
+          w.mesh.rotation.x += (carSpeed * dt) / 0.45;
+        }
+      } else if (mode === 'BOAT') {
+        if (throttle !== 0) {
+          boatSpeed = THREE.MathUtils.clamp(boatSpeed + throttle * 18 * dt, -8, 28);
+        } else {
+          boatSpeed *= Math.pow(0.28, dt);
+          if (Math.abs(boatSpeed) < 0.06) boatSpeed = 0;
+        }
+        boatRudder = THREE.MathUtils.lerp(boatRudder, turnInput * 0.5, Math.min(1, dt * 7));
+        if (Math.abs(boatSpeed) > 0.05) {
+          boatGroup.rotation.y += boatRudder * (boatSpeed >= 0 ? 1 : -1) * 1.15 * dt;
+        }
+        const fwd = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), boatGroup.rotation.y);
+        boatGroup.position.x = THREE.MathUtils.clamp(boatGroup.position.x + fwd.x * boatSpeed * dt, -96, 8);
+        boatGroup.position.z = THREE.MathUtils.clamp(boatGroup.position.z + fwd.z * boatSpeed * dt, -96, 8);
+        boatGroup.position.y = 0.2 + Math.sin(elapsed * 2.6 + boatGroup.position.x * 0.2) * 0.1;
+        boatGroup.rotation.z = -boatRudder * 0.08 + Math.sin(elapsed * 2.0) * 0.03;
+        boatProp.rotation.z += (12 + Math.abs(boatSpeed) * 2.5) * dt;
+        player.position.copy(boatGroup.position);
+      } else if (mode === 'PLANE') {
+        const thrustInput = throttle > 0 ? 1 : (throttle < 0 ? -0.5 : 0);
+        if (thrustInput !== 0) {
+          planeSpeed = THREE.MathUtils.clamp(planeSpeed + thrustInput * 28 * dt, 0, 56);
+        } else {
+          planeSpeed = Math.max(0, planeSpeed - 7 * dt);
+        }
+        planeRoll = THREE.MathUtils.lerp(planeRoll, -turnInput * 0.48, Math.min(1, dt * 6));
+        planeGroup.rotation.z = planeRoll;
+        if (planeSpeed > 1) {
+          planeGroup.rotation.y += -turnInput * 1.1 * dt;
+        }
+        const targetPitch = climbInput !== 0
+          ? climbInput * 0.28
+          : (planeSpeed > 18 && planeGroup.position.y > 0.2 ? throttle * 0.12 : 0);
+        planePitch = THREE.MathUtils.lerp(planePitch, targetPitch, Math.min(1, dt * 5));
+        planeGroup.rotation.x = -planePitch;
+
+        const fwd = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), planeGroup.rotation.y);
+        planeGroup.position.x = THREE.MathUtils.clamp(planeGroup.position.x + fwd.x * planeSpeed * dt, -155, 155);
+        planeGroup.position.z = THREE.MathUtils.clamp(planeGroup.position.z + fwd.z * planeSpeed * dt, -155, 155);
+
+        const liftForce = planeSpeed > 16 ? (planeSpeed - 16) * 0.42 : -4.5;
+        const vertRate = climbInput !== 0 ? climbInput * 14 : (planeGroup.position.y > 0 ? liftForce * 0.35 : Math.max(0, liftForce * 0.25));
+        planeGroup.position.y = THREE.MathUtils.clamp(planeGroup.position.y + vertRate * dt, 0, 95);
+        if (planeGroup.position.y <= 0.01) {
+          planeGroup.position.y = 0;
+          planeGroup.rotation.x = 0;
+        }
+        planeProp.rotation.z += (18 + planeSpeed * 1.6) * dt;
+        player.position.copy(planeGroup.position);
+      }
+
+      nearestHub = null;
+      let bestDist = 7.5;
+      for (const item of hubBeacons) {
+        item.ring.rotation.z = elapsed * 0.8;
+        const d = Math.hypot(player.position.x - item.hub.x, player.position.z - item.hub.z);
+        if (d < bestDist) {
+          bestDist = d;
+          nearestHub = item.hub;
+        }
+      }
+
+      if (nearestHub && nearestHub.id === 'apt-tv' && lastAutoOpenedHubId !== 'apt-tv') {
+        lastAutoOpenedHubId = 'apt-tv';
+        openHubCard(nearestHub, true);
+      } else if (!nearestHub || nearestHub.id !== 'apt-tv') {
+        lastAutoOpenedHubId = null;
+      }
+
+      drawSmartTvCanvas(elapsed);
+      syncMediaPlaybackState();
+
+      const activeObj = mode === 'CAR' ? carGroup : mode === 'BOAT' ? boatGroup : mode === 'PLANE' ? planeGroup : player;
+      const heading = activeObj.rotation.y;
+      const camMode = CAM_MODES[camIndex];
+
+      if (camMode === 'TV_FOCUS') {
+        desiredCamPos.set(10, 2.35, 22.8);
+        desiredLookAt.set(10, 2.25, 19.6);
+      } else if (camMode === 'HOOD') {
+        const fwd = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), heading);
+        desiredCamPos.set(
+          activeObj.position.x + fwd.x * 0.6,
+          activeObj.position.y + (mode === 'PLANE' ? 2.4 : 2.1),
+          activeObj.position.z + fwd.z * 0.6
+        );
+        desiredLookAt.set(
+          activeObj.position.x + fwd.x * 20,
+          activeObj.position.y + (mode === 'PLANE' ? 1.5 : 1.3),
+          activeObj.position.z + fwd.z * 20
+        );
+      } else if (camMode === 'OVERVIEW') {
+        desiredCamPos.set(activeObj.position.x, activeObj.position.y + 28, activeObj.position.z + 22);
+        desiredLookAt.set(activeObj.position.x, activeObj.position.y + 1, activeObj.position.z - 3);
+      } else {
+        const back = new THREE.Vector3(0, 0, -1).applyAxisAngle(new THREE.Vector3(0, 1, 0), heading);
+        const distBack = mode === 'PLANE' ? 16 : mode === 'BOAT' ? 13 : mode === 'CAR' ? 11 : 14;
+        const height = mode === 'PLANE' ? 7.5 : mode === 'BOAT' ? 6.5 : mode === 'CAR' ? 6.2 : 10.5;
+        desiredCamPos.set(
+          activeObj.position.x + back.x * distBack,
+          activeObj.position.y + height,
+          activeObj.position.z + back.z * distBack
+        );
+        desiredLookAt.set(activeObj.position.x, activeObj.position.y + 1.6, activeObj.position.z);
+      }
+
+      camera.position.lerp(desiredCamPos, Math.min(1, dt * 8));
+      camera.lookAt(desiredLookAt);
+
+      const px = Math.round(activeObj.position.x);
+      const pz = Math.round(activeObj.position.z);
+      const altText = mode === 'PLANE' ? ` • Alt ${activeObj.position.y.toFixed(0)}m` : '';
+      const spdVal = mode === 'CAR' ? carSpeed : mode === 'BOAT' ? boatSpeed : mode === 'PLANE' ? planeSpeed : 0;
+      const spdText = mode !== 'WALK' ? ` • ${Math.abs(spdVal).toFixed(0)} u/s` : '';
+      statusChipEl.textContent = `Mode: ${mode}${spdText}${altText} • Cam: ${camMode} • (${px}, ${pz})`;
+
+      renderer.render(scene, camera);
+    }
+    animate();
+  </script>
+</body>
 </html>
