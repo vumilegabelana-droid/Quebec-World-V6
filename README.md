@@ -21199,3 +21199,1282 @@ Please note that Quebec World V6 release v6.0.0-demo1 is now verified and tagged
   </script>
 </body>
 </html>
+import http from "node:http";
+import crypto from "node:crypto";
+
+const PORT = Number(process.env.QW6_GATEWAY_PORT || 8787);
+const HOST = process.env.QW6_GATEWAY_HOST || "0.0.0.0";
+const GENESIS_SEED = "0x811c9dc5";
+
+const GUARDRAILS = Object.freeze({
+  entity: "K2026244798",
+  release: "v6.0.0-demo1",
+  operating_demo: true,
+  live_release: false,
+  DISABLED_NON_SETTLEMENT: true,
+  SETTLEMENT_REMOVED: true,
+  manual_review_required: true,
+  rent_qbc_floor: 0,
+  zero_pii: true
+});
+
+function fnv1aHex(input) {
+  let hash = 0x811c9dc5;
+  const str = String(input);
+  for (let i = 0; i < str.length; i++) {
+    hash ^= str.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0).toString(16).padStart(8, "0");
+}
+
+function sanitizeHandle(raw) {
+  const cleaned = String(raw || "").trim().replace(/[^A-Za-z0-9._-]/g, "").slice(0, 32);
+  return cleaned || "QW6-CITIZEN-01";
+}
+
+const gatewayState = {
+  started_at: new Date().toISOString(),
+  gate_unlocked: false,
+  active_session: null,
+  latest_config: null,
+  audit_chain: [
+    {
+      seq: 1,
+      ts: new Date().toISOString(),
+      type: "GATEWAY_8787_GENESIS",
+      detail: "Initialized v6.0.0-demo1 One Master QR gateway on port 8787",
+      prevHash: GENESIS_SEED,
+      hash: fnv1aHex(`${GENESIS_SEED}|1|GATEWAY_8787_GENESIS|8787`)
+    }
+  ]
+};
+
+const sseClients = new Set();
+
+function appendGatewayAudit(type, detail) {
+  const prev = gatewayState.audit_chain[gatewayState.audit_chain.length - 1];
+  const prevHash = prev ? prev.hash : GENESIS_SEED;
+  const seq = (prev ? prev.seq : 0) + 1;
+  const ts = new Date().toISOString();
+  const hash = fnv1aHex(`${prevHash}|${seq}|${ts}|${type}|${detail}`);
+  const entry = { seq, ts, type, detail, prevHash, hash };
+  gatewayState.audit_chain.push(entry);
+  if (gatewayState.audit_chain.length > 200) {
+    gatewayState.audit_chain = gatewayState.audit_chain.slice(-200);
+  }
+  return entry;
+}
+
+function broadcastSse(eventName, payload) {
+  const frame = `event: ${eventName}\ndata: ${JSON.stringify(payload)}\n\n`;
+  for (const res of sseClients) {
+    try {
+      res.write(frame);
+    } catch (_err) {
+      sseClients.delete(res);
+    }
+  }
+}
+
+function sendJson(res, statusCode, body) {
+  res.writeHead(statusCode, {
+    "Content-Type": "application/json; charset=utf-8",
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type"
+  });
+  res.end(JSON.stringify(body));
+}
+
+function readJsonBody(req) {
+  return new Promise((resolve, reject) => {
+    let raw = "";
+    req.on("data", (chunk) => {
+      raw += chunk;
+      if (raw.length > 256_000) {
+        reject(new Error("Payload too large"));
+        req.destroy();
+      }
+    });
+    req.on("end", () => {
+      if (!raw) return resolve({});
+      try {
+        resolve(JSON.parse(raw));
+      } catch (err) {
+        reject(err);
+      }
+    });
+    req.on("error", reject);
+  });
+}
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url || "/", `http://${req.headers.host || `127.0.0.1:${PORT}`}`);
+
+  if (req.method === "OPTIONS") {
+    res.writeHead(204, {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type"
+    });
+    return res.end();
+  }
+
+  // Server-Sent Events stream for live dashboard / mobile sync
+  if (req.method === "GET" && url.pathname === "/api/qr/stream") {
+    res.writeHead(200, {
+      "Content-Type": "text/event-stream; charset=utf-8",
+      "Cache-Control": "no-cache",
+      Connection: "keep-alive",
+      "Access-Control-Allow-Origin": "*"
+    });
+    res.write(`event: connected\ndata: ${JSON.stringify({ guardrails: GUARDRAILS, state: gatewayState })}\n\n`);
+    sseClients.add(res);
+    req.on("close", () => sseClients.delete(res));
+    return;
+  }
+
+  if (req.method === "GET" && (url.pathname === "/health" || url.pathname === "/api/qr/status")) {
+    return sendJson(res, 200, {
+      ok: true,
+      gateway: "QUEBEC_SUPERCOMPUTER_GATEWAY_8787",
+      port: PORT,
+      guardrails: GUARDRAILS,
+      gate_unlocked: gatewayState.gate_unlocked,
+      active_session: gatewayState.active_session,
+      audit_length: gatewayState.audit_chain.length,
+      latest_hash: gatewayState.audit_chain[gatewayState.audit_chain.length - 1]?.hash || GENESIS_SEED
+    });
+  }
+
+  if (req.method === "GET" && url.pathname === "/api/qr/audit") {
+    return sendJson(res, 200, {
+      ok: true,
+      genesis_seed: GENESIS_SEED,
+      audit_chain: gatewayState.audit_chain
+    });
+  }
+
+  if (req.method === "POST" && url.pathname === "/api/qr/register") {
+    try {
+      const body = await readJsonBody(req);
+      const cfg = body.config || {};
+      const handle = sanitizeHandle(cfg.handle);
+      const passLevel = String(cfg.passLevel || "ARCHITECT_STEWARD|T4").split("|")[0];
+      const district = String(cfg.district || "JHB-SANDTON-CORE");
+      const endpoint = String(cfg.endpoint || "MOBILE-TABLET-IOS-ANDROID");
+      const speechMode = cfg.speechMode === "AUTO_NPC" ? "AUTO_NPC" : "PLAYER_DECIDED";
+      const lang = String(cfg.language || "en-ZA");
+      const factionStep = Math.min(20, Math.max(1, Number(cfg.factionStep || 1)));
+      const capability = String(cfg.capability || "FULL_3D_BAY_AUDIT");
+
+      const digest = fnv1aHex(JSON.stringify({ handle, passLevel, district, endpoint, speechMode, lang, factionStep, capability }));
+      const nonce = crypto.randomBytes(3).toString("hex").toUpperCase();
+      const token = `QW6-8787-${digest.toUpperCase()}-${nonce}`;
+
+      gatewayState.latest_config = {
+        handle,
+        passLevel,
+        district,
+        endpoint,
+        speechMode,
+        language: lang,
+        factionStep,
+        capability
+      };
+      gatewayState.gate_unlocked = true;
+      gatewayState.active_session = {
+        token,
+        issued_at: new Date().toISOString(),
+        handle,
+        pass_level: passLevel,
+        district,
+        endpoint,
+        speech_mode: speechMode,
+        lang,
+        faction_step: factionStep,
+        faction_leader: `SA-${String(factionStep).padStart(2, "0")}`,
+        capability,
+        ...GUARDRAILS
+      };
+
+      const entry = appendGatewayAudit(
+        "GATEWAY_8787_REGISTER_UNLOCK",
+        `token=${token} | handle=${handle} | step=${factionStep} | speech=${speechMode}`
+      );
+      broadcastSse("qr_update", { gate_unlocked: true, session: gatewayState.active_session, audit: entry });
+
+      return sendJson(res, 200, {
+        ok: true,
+        guardrails: GUARDRAILS,
+        gate_unlocked: true,
+        session: gatewayState.active_session,
+        audit: entry
+      });
+    } catch (err) {
+      return sendJson(res, 400, { ok: false, error: err.message || "Invalid JSON body" });
+    }
+  }
+
+  if (req.method === "POST" && url.pathname === "/api/qr/lock") {
+    gatewayState.gate_unlocked = false;
+    const entry = appendGatewayAudit("GATEWAY_8787_GATE_LOCKED", "Session gate locked via gateway");
+    broadcastSse("qr_update", { gate_unlocked: false, audit: entry });
+    return sendJson(res, 200, { ok: true, gate_unlocked: false, audit: entry });
+  }
+
+  if (req.method === "POST" && url.pathname === "/api/qr/reset") {
+    gatewayState.gate_unlocked = false;
+    gatewayState.active_session = null;
+    gatewayState.latest_config = null;
+    const entry = appendGatewayAudit("GATEWAY_8787_HUB_RESET", "Reset One Master QR state to v6.0.0-demo1 defaults");
+    broadcastSse("qr_update", { gate_unlocked: false, session: null, audit: entry });
+    return sendJson(res, 200, { ok: true, gate_unlocked: false, session: null, audit: entry });
+  }
+
+  return sendJson(res, 404, { ok: false, error: "Not Found" });
+});
+
+server.listen(PORT, HOST, () => {
+  console.log(`[QW6-8787] One Master QR Gateway listening on http://127.0.0.1:${PORT} (v6.0.0-demo1, non-settlement locked)`);
+}); 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quebec World V6 — QR, Social, Print Cards &amp; 8787 Bridge Entry (v6.0.0-demo1)</title>
+  <meta name="description" content="Quebec World V6 (v6.0.0-demo1) single-QR, social, printable cards &amp; port 8787 entry hub for Entity K2026244798. Operating demo only; non-settlement locked." />
+  <meta property="og:title" content="Quebec World V6 — One Master QR Entry" />
+  <meta property="og:description" content="Launch your zero-PII v6.0.0-demo1 session, choose speech mode &amp; SADC audio language, share on social media, print store/tent cards, and sync with port 8787." />
+  <meta property="og:type" content="website" />
+  <style>
+    :root {
+      --bg: #050b14;
+      --card: #0c1627;
+      --card-2: #122038;
+      --border: #233a5c;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --gold: #d6b36a;
+      --gold-bg: rgba(214, 179, 106, 0.14);
+      --cyan: #38bdf8;
+      --cyan-bg: rgba(56, 189, 248, 0.14);
+      --emerald: #34d399;
+      --emerald-bg: rgba(52, 211, 153, 0.14);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+      background:
+        radial-gradient(circle at 15% 5%, rgba(56, 189, 248, 0.12), transparent 40%),
+        radial-gradient(circle at 85% 12%, rgba(214, 179, 106, 0.12), transparent 42%),
+        var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.45;
+    }
+
+    .mono { font-family: var(--mono); }
+
+    .wrap {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 16px 14px 48px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.42);
+    }
+
+    .top-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(214, 179, 106, 0.25), rgba(56, 189, 248, 0.22));
+      border: 1px solid rgba(214, 179, 106, 0.5);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      color: var(--gold);
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+    }
+
+    h2 {
+      margin: 0 0 10px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--gold);
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .tag {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--cyan);
+    }
+
+    .tag.gold {
+      color: var(--gold);
+      background: var(--gold-bg);
+      border-color: rgba(214, 179, 106, 0.45);
+    }
+
+    .tag.green {
+      color: var(--emerald);
+      background: var(--emerald-bg);
+      border-color: rgba(52, 211, 153, 0.45);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 520px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    label {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      color: #cbd5e1;
+      margin-bottom: 4px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 10px;
+      font-size: 13px;
+      font-family: inherit;
+    }
+
+    textarea {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      min-height: 76px;
+      resize: vertical;
+    }
+
+    .qr-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 10px;
+    }
+
+    .qr-box {
+      background: #ffffff;
+      padding: 10px;
+      border-radius: 12px;
+      border: 3px solid var(--gold);
+    }
+
+    canvas {
+      display: block;
+      image-rendering: pixelated;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    button, a.btn-link {
+      appearance: none;
+      text-decoration: none;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      border-radius: 10px;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    button:hover, a.btn-link:hover {
+      border-color: var(--gold);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #d6b36a, #b48836);
+      color: #070d18;
+      border-color: #e6c684;
+      font-weight: 800;
+    }
+
+    .btn-cyan {
+      background: var(--cyan-bg);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: #7dd3fc;
+    }
+
+    .btn-emerald {
+      background: var(--emerald-bg);
+      border-color: rgba(52, 211, 153, 0.55);
+      color: #6ee7b7;
+      font-weight: 700;
+    }
+
+    .share-url {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--cyan);
+      word-break: break-all;
+      margin-top: 8px;
+    }
+
+    .print-sheet {
+      display: none;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%) translateY(10px);
+      background: var(--card-2);
+      border: 1px solid var(--gold);
+      color: var(--text);
+      padding: 9px 14px;
+      border-radius: 999px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 99;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+      }
+      .no-print, .toast {
+        display: none !important;
+      }
+      .print-sheet {
+        display: block !important;
+        padding: 8mm;
+      }
+      .print-6up {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 6mm;
+      }
+      .print-card {
+        border: 1.5px solid #1e293b;
+        border-radius: 8px;
+        padding: 6mm;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 4mm;
+        break-inside: avoid;
+      }
+      .print-tent {
+        margin-top: 8mm;
+        border: 2px dashed #334155;
+        border-radius: 10px;
+        padding: 8mm;
+        text-align: center;
+        break-inside: avoid;
+      }
+      .print-tent-grid {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 6mm;
+        align-items: center;
+        margin-top: 4mm;
+        text-align: left;
+      }
+      .print-title {
+        font-size: 13px;
+        font-weight: 800;
+        color: #0f172a;
+      }
+      .print-meta {
+        font-family: var(--mono);
+        font-size: 9.5px;
+        color: #334155;
+        margin-top: 2px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap no-print">
+    <!-- HEADER & GUARDRAILS -->
+    <section class="card">
+      <div class="top-head">
+        <div class="logo">QW6</div>
+        <div>
+          <h1>QUEBEC WORLD V6 — QR &amp; SOCIAL ENTRY</h1>
+          <div class="muted">
+            <span class="mono">v6.0.0-demo1</span> • Entity <strong class="mono">K2026244798</strong> • CEO Architecture &amp; 3D
+          </div>
+        </div>
+      </div>
+
+      <div class="tags">
+        <span class="tag gold">operating_demo: true</span>
+        <span class="tag">DISABLED_NON_SETTLEMENT: true</span>
+        <span class="tag">SETTLEMENT_REMOVED: true</span>
+        <span class="tag">manual_review_required: true</span>
+        <span class="tag green">0 QBC FLOOR RENT</span>
+        <span class="tag">ZERO-PII</span>
+        <span id="gatewayStatusTag" class="tag mono">8787: OFFLINE FALLBACK</span>
+      </div>
+    </section>
+
+    <!-- QUICK SESSION CONFIG -->
+    <section class="card">
+      <h2>1. Session Pass &amp; Hub Config</h2>
+      <div class="grid-2">
+        <div>
+          <label for="handleInput">Citizen / Tester Alias</label>
+          <input id="handleInput" type="text" maxlength="32" value="QW6-SOCIAL-01" />
+        </div>
+
+        <div>
+          <label for="passSelect">Pass Tier</label>
+          <select id="passSelect">
+            <option value="GUEST_VISITOR">GUEST_VISITOR (Tier 1)</option>
+            <option value="CITIZEN_RESIDENT">CITIZEN_RESIDENT (Tier 2)</option>
+            <option value="RESEARCH_SANDBOX" selected>RESEARCH_SANDBOX (Tier 3)</option>
+            <option value="ARCHITECT_STEWARD">ARCHITECT_STEWARD (Tier 4)</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="districtSelect">District / Hub</label>
+          <select id="districtSelect">
+            <option value="JHB-SANDTON-CORE" selected>Johannesburg — Sandton Core</option>
+            <option value="JHB-CBD-TOWERS">Johannesburg — CBD Towers</option>
+            <option value="CPT-WATERFRONT-SOLAR">Cape Town — Waterfront &amp; Solar Atoll</option>
+            <option value="DBN-COASTAL-MARINE">Durban — Coastal &amp; Marine Hub</option>
+            <option value="RD-OCEANSORT-RIVERGUARD">R&amp;D Lab — OceanSort AI-01 / RiverGuard AI</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="speechSelect">NPC Speech Mode</label>
+          <select id="speechSelect">
+            <option value="PLAYER_DECIDED" selected>PLAYER_DECIDED (On-Demand)</option>
+            <option value="AUTO_NPC">AUTO_NPC (Auto Speak)</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="langSelect">Audio Reply Language</label>
+          <select id="langSelect">
+            <option value="en-ZA" selected>English (en-ZA)</option>
+            <option value="zu-ZA">isiZulu (zu-ZA)</option>
+            <option value="xh-ZA">isiXhosa (xh-ZA)</option>
+            <option value="st-ZA">Sesotho (st-ZA)</option>
+            <option value="tn-ZA">Setswana (tn-ZA)</option>
+            <option value="af-ZA">Afrikaans (af-ZA)</option>
+            <option value="sw-KE">kiSwahili (sw-KE)</option>
+            <option value="pt-PT">Portuguese (pt-PT)</option>
+            <option value="fr-FR">French (fr-FR)</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="factionSelect">Faction Step (SA-01..SA-20)</label>
+          <select id="factionSelect"></select>
+        </div>
+      </div>
+
+      <div style="margin-top:10px;">
+        <label for="gatewayUrlInput">Optional Local / LAN Node.js Gateway (Port 8787)</label>
+        <input id="gatewayUrlInput" type="text" value="http://127.0.0.1:8787" class="mono" />
+      </div>
+
+      <div class="btn-row">
+        <button id="btnActivatePass" type="button" class="btn-primary">Activate &amp; Sync Pass</button>
+        <a id="linkOpen3dHub" href="https://vumilegabelana-droid.github.io/Quebec-World-V6/" class="btn-link btn-emerald" target="_blank" rel="noopener noreferrer">Open in Full 3D Hub</a>
+        <button id="btnCopyUrl" type="button" class="btn-cyan">Copy Shareable Link</button>
+        <button id="btnDownloadQr" type="button">Download QR PNG</button>
+        <button id="btnExportJsonAudit" type="button">JSON / Audit Export</button>
+        <button id="btnPrintCards" type="button">Print 6-Up &amp; Tent Cards</button>
+      </div>
+
+      <div id="passStatus" class="muted" style="margin-top:8px;">
+        Ready in zero-PII operating demo mode (non-settlement locked).
+      </div>
+    </section>
+
+    <!-- LIVE QR MATRIX FOR THIS SHARE LINK -->
+    <section class="card">
+      <h2>2. Live QR Matrix for Current Link</h2>
+      <div class="qr-center">
+        <div class="qr-box">
+          <canvas id="qrCanvas" width="196" height="196" aria-label="Quebec World V6 QR Code"></canvas>
+        </div>
+        <div id="fnvBadge" class="tag gold mono">FNV-1a: 00000000</div>
+        <div id="shareUrlBox" class="share-url" style="width:100%; text-align:left;"></div>
+      </div>
+    </section>
+
+    <!-- SOCIAL MEDIA SHARE & CAPTION -->
+    <section class="card">
+      <h2>3. Share on Social Media</h2>
+      <label for="socialCaption">Post Caption</label>
+      <textarea id="socialCaption"></textarea>
+
+      <div class="btn-row">
+        <button id="btnNativeShare" type="button" class="btn-primary">Share via Device</button>
+        <a id="linkWhatsApp" class="btn-link btn-cyan" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+        <a id="linkX" class="btn-link" target="_blank" rel="noopener noreferrer">X / Post</a>
+        <a id="linkFacebook" class="btn-link" target="_blank" rel="noopener noreferrer">Facebook</a>
+        <a id="linkLinkedIn" class="btn-link" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+        <a id="linkTelegram" class="btn-link" target="_blank" rel="noopener noreferrer">Telegram</a>
+        <button id="btnCopyCaption" type="button">Copy Caption + Link</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- PRINTABLE 6-UP CARDS & COUNTER TENT CARD -->
+  <section class="print-sheet" aria-hidden="true">
+    <div id="print6UpGrid" class="print-6up"></div>
+    <div id="printTentCard" class="print-tent"></div>
+  </section>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const STORAGE_KEY = "QW6_QR_SOCIAL_ENTRY_V6_0_0_DEMO1";
+      const AUDIT_STORAGE_KEY = "QW6_QR_SOCIAL_AUDIT_CHAIN_V6_0_0_DEMO1";
+      const GENESIS_SEED = "0x811c9dc5";
+      const FULL_3D_HUB_BASE = "https://vumilegabelana-droid.github.io/Quebec-World-V6/";
+
+      function fnv1aHex(str) {
+        let h = 0x811c9dc5;
+        for (let i = 0; i < str.length; i++) {
+          h ^= str.charCodeAt(i);
+          h = Math.imul(h, 0x01000193);
+        }
+        return (h >>> 0).toString(16).padStart(8, "0");
+      }
+
+      function cleanAlias(raw) {
+        const s = String(raw || "").trim().replace(/[^A-Za-z0-9._-]/g, "").slice(0, 32);
+        return s || "QW6-SOCIAL-01";
+      }
+
+      function cleanGatewayBase(raw) {
+        const val = String(raw || "").trim().replace(/\/+$/, "");
+        return val || "http://127.0.0.1:8787";
+      }
+
+      function toast(msg) {
+        const el = document.getElementById("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(toast._t);
+        toast._t = setTimeout(() => el.classList.remove("show"), 2200);
+      }
+
+      function loadAuditChain() {
+        try {
+          const raw = localStorage.getItem(AUDIT_STORAGE_KEY);
+          const parsed = raw ? JSON.parse(raw) : null;
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            return parsed;
+          }
+        } catch (_e) {}
+        return [
+          {
+            seq: 1,
+            ts: new Date().toISOString(),
+            type: "QR_SOCIAL_ENTRY_GENESIS",
+            detail: "Initialized v6.0.0-demo1 zero-PII QR & Social entry audit chain",
+            prevHash: GENESIS_SEED,
+            hash: fnv1aHex(`${GENESIS_SEED}|1|QR_SOCIAL_ENTRY_GENESIS|v6.0.0-demo1`)
+          }
+        ];
+      }
+
+      let auditChain = loadAuditChain();
+
+      function saveAuditChain() {
+        try {
+          localStorage.setItem(AUDIT_STORAGE_KEY, JSON.stringify(auditChain.slice(-200)));
+        } catch (_e) {}
+      }
+
+      function appendAuditEvent(type, detail) {
+        const prev = auditChain[auditChain.length - 1];
+        const prevHash = prev ? prev.hash : GENESIS_SEED;
+        const seq = (prev ? prev.seq : 0) + 1;
+        const ts = new Date().toISOString();
+        const hash = fnv1aHex(`${prevHash}|${seq}|${ts}|${type}|${detail}`);
+        const entry = { seq, ts, type, detail, prevHash, hash };
+        auditChain.push(entry);
+        if (auditChain.length > 200) {
+          auditChain = auditChain.slice(-200);
+        }
+        saveAuditChain();
+        return entry;
+      }
+
+      function populateFactions() {
+        const sel = document.getElementById("factionSelect");
+        for (let i = 1; i <= 20; i++) {
+          const code = "SA-" + String(i).padStart(2, "0");
+          const opt = document.createElement("option");
+          opt.value = String(i);
+          opt.textContent = `Step ${String(i).padStart(2, "0")} • ${code}`;
+          if (i === 5) opt.selected = true;
+          sel.appendChild(opt);
+        }
+      }
+
+      function readIncomingParams() {
+        const url = new URL(window.location.href);
+        const qParam = url.searchParams.get("qw6_qr");
+        const hashRaw = window.location.hash && window.location.hash.startsWith("#qw6=")
+          ? window.location.hash.slice(5)
+          : "";
+        const encoded = qParam || hashRaw;
+        if (!encoded) return null;
+
+        try {
+          const jsonStr = decodeURIComponent(escape(atob(decodeURIComponent(encoded))));
+          const obj = JSON.parse(jsonStr);
+          if (!obj || typeof obj !== "object") return null;
+          return {
+            handle: cleanAlias(obj.handle),
+            pass_level: String(obj.pass_level || "RESEARCH_SANDBOX"),
+            district: String(obj.district || "JHB-SANDTON-CORE"),
+            speech_mode: obj.speech_mode === "AUTO_NPC" ? "AUTO_NPC" : "PLAYER_DECIDED",
+            lang: String(obj.lang || "en-ZA"),
+            faction_step: Math.min(20, Math.max(1, Number(obj.faction_step || 5)))
+          };
+        } catch (_e) {
+          return null;
+        }
+      }
+
+      function getFormConfig() {
+        return {
+          v: "v6.0.0-demo1",
+          entity: "K2026244798",
+          operating_demo: true,
+          DISABLED_NON_SETTLEMENT: true,
+          SETTLEMENT_REMOVED: true,
+          manual_review_required: true,
+          rent_qbc_floor: 0,
+          handle: cleanAlias(document.getElementById("handleInput").value),
+          pass_level: document.getElementById("passSelect").value,
+          district: document.getElementById("districtSelect").value,
+          speech_mode: document.getElementById("speechSelect").value,
+          lang: document.getElementById("langSelect").value,
+          faction_step: Number(document.getElementById("factionSelect").value)
+        };
+      }
+
+      function encodeConfigPayload(cfg) {
+        const json = JSON.stringify(cfg);
+        const checksum = fnv1aHex(json);
+        const encoded = encodeURIComponent(btoa(unescape(encodeURIComponent(json))));
+        return { json, checksum, encoded };
+      }
+
+      function buildShareableUrl(cfg) {
+        const { checksum, encoded } = encodeConfigPayload(cfg);
+        const base = `${window.location.origin}${window.location.pathname}`;
+        const originBase = base.startsWith("http")
+          ? base
+          : "https://vumilegabelana-droid.github.io/Quebec-World-V6/qw6-qr-social-entry.html";
+        return {
+          url: `${originBase}?qw6_qr=${encoded}&fnv1a=${checksum}#qw6=${encoded}`,
+          checksum
+        };
+      }
+
+      function buildFull3dHubUrl(cfg) {
+        const { checksum, encoded } = encodeConfigPayload(cfg);
+        const sep = FULL_3D_HUB_BASE.includes("?") ? "&" : "?";
+        return `${FULL_3D_HUB_BASE}${sep}qw6_qr=${encoded}&fnv1a=${checksum}#qw6=${encoded}`;
+      }
+
+      function drawQr(canvas, text) {
+        const ctx = canvas.getContext("2d");
+        const size = 27;
+        const cell = Math.floor(canvas.width / size);
+        const pad = Math.floor((canvas.width - cell * size) / 2);
+
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        const grid = Array.from({ length: size }, () => Array(size).fill(0));
+        const fixed = Array.from({ length: size }, () => Array(size).fill(false));
+
+        function finder(r0, c0) {
+          for (let r = -1; r <= 7; r++) {
+            for (let c = -1; c <= 7; c++) {
+              const rr = r0 + r;
+              const cc = c0 + c;
+              if (rr < 0 || rr >= size || cc < 0 || cc >= size) continue;
+              fixed[rr][cc] = true;
+              const border = r === 0 || r === 6 || c === 0 || c === 6;
+              const center = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+              grid[rr][cc] = (border || center) ? 1 : 0;
+            }
+          }
+        }
+
+        finder(0, 0);
+        finder(0, size - 7);
+        finder(size - 7, 0);
+
+        for (let i = 8; i < size - 8; i++) {
+          fixed[6][i] = fixed[i][6] = true;
+          grid[6][i] = grid[i][6] = (i % 2 === 0) ? 1 : 0;
+        }
+
+        const sig = fnv1aHex(text) + fnv1aHex(text.split("").reverse().join(""));
+        const bits = [];
+        for (let i = 0; i < text.length; i++) {
+          const ch = text.charCodeAt(i);
+          for (let b = 7; b >= 0; b--) bits.push((ch >> b) & 1);
+        }
+        for (let i = 0; i < sig.length; i++) {
+          const n = parseInt(sig[i], 16);
+          for (let b = 3; b >= 0; b--) bits.push((n >> b) & 1);
+        }
+
+        let k = 0;
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            if (fixed[r][c]) continue;
+            const bit = bits.length ? bits[k % bits.length] : 0;
+            k++;
+            grid[r][c] = bit ^ (((r + c) % 2 === 0) ? 1 : 0);
+          }
+        }
+
+        ctx.fillStyle = "#050b14";
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            if (grid[r][c]) {
+              ctx.fillRect(pad + c * cell, pad + r * cell, cell, cell);
+            }
+          }
+        }
+      }
+
+      function renderPrintSheets(cfg, shareUrl, checksum) {
+        const saCode = "SA-" + String(cfg.faction_step).padStart(2, "0");
+        const gridEl = document.getElementById("print6UpGrid");
+        const tentEl = document.getElementById("printTentCard");
+        gridEl.innerHTML = "";
+
+        for (let i = 1; i <= 6; i++) {
+          const card = document.createElement("div");
+          card.className = "print-card";
+
+          const info = document.createElement("div");
+          const title = document.createElement("div");
+          title.className = "print-title";
+          title.textContent = `Quebec World V6 • Card #${i}`;
+
+          const meta = document.createElement("div");
+          meta.className = "print-meta";
+          meta.textContent = `K2026244798 | v6.0.0-demo1 | ${cfg.district} | ${saCode} | ${cfg.speech_mode} | ${cfg.lang} | FNV-1a:${checksum} | DEMO ONLY`;
+
+          info.appendChild(title);
+          info.appendChild(meta);
+
+          const miniCanvas = document.createElement("canvas");
+          miniCanvas.width = 72;
+          miniCanvas.height = 72;
+          drawQr(miniCanvas, shareUrl);
+
+          card.appendChild(info);
+          card.appendChild(miniCanvas);
+          gridEl.appendChild(card);
+        }
+
+        tentEl.innerHTML = "";
+        const tentHead = document.createElement("div");
+        tentHead.className = "print-title";
+        tentHead.textContent = "COUNTER TENT CARD — QUEBEC WORLD V6 (v6.0.0-demo1)";
+
+        const tentSub = document.createElement("div");
+        tentSub.className = "print-meta";
+        tentSub.textContent = "Entity K2026244798 • Operating Demo Only • Non-Settlement Locked • 0 QBC Floor Rent • Zero-PII";
+
+        const tentSplit = document.createElement("div");
+        tentSplit.className = "print-tent-grid";
+
+        const tentDetails = document.createElement("div");
+        tentDetails.className = "print-meta";
+        tentDetails.textContent = `Handle: ${cfg.handle} | Pass: ${cfg.pass_level} | Hub: ${cfg.district} | Faction: ${saCode} | Speech: ${cfg.speech_mode} | Lang: ${cfg.lang} | FNV-1a: ${checksum}`;
+
+        const tentCanvas = document.createElement("canvas");
+        tentCanvas.width = 112;
+        tentCanvas.height = 112;
+        drawQr(tentCanvas, shareUrl);
+
+        tentSplit.appendChild(tentDetails);
+        tentSplit.appendChild(tentCanvas);
+        tentEl.appendChild(tentHead);
+        tentEl.appendChild(tentSub);
+        tentEl.appendChild(tentSplit);
+      }
+
+      function updateSocialLinks(cfg, shareUrl) {
+        const saCode = "SA-" + String(cfg.faction_step).padStart(2, "0");
+        const captionEl = document.getElementById("socialCaption");
+        const defaultText = `Quebec World V6 (v6.0.0-demo1 • Operating Demo) — ${cfg.district} | ${saCode} | ${cfg.speech_mode} | ${cfg.lang}. Zero-PII non-settlement demo.`;
+        if (!captionEl.dataset.userEdited) {
+          captionEl.value = defaultText;
+        }
+        const text = captionEl.value.trim() || defaultText;
+        const encUrl = encodeURIComponent(shareUrl);
+        const encText = encodeURIComponent(text);
+
+        document.getElementById("linkWhatsApp").href = `https://wa.me/?text=${encodeURIComponent(text + " " + shareUrl)}`;
+        document.getElementById("linkX").href = `https://twitter.com/intent/tweet?text=${encText}&url=${encUrl}`;
+        document.getElementById("linkFacebook").href = `https://www.facebook.com/sharer/sharer.php?u=${encUrl}`;
+        document.getElementById("linkLinkedIn").href = `https://www.linkedin.com/sharing/share-offsite/?url=${encUrl}`;
+        document.getElementById("linkTelegram").href = `https://t.me/share/url?url=${encUrl}&text=${encText}`;
+      }
+
+      function setGatewayTag(label, ok) {
+        const el = document.getElementById("gatewayStatusTag");
+        if (!el) return;
+        el.textContent = label;
+        el.className = ok ? "tag green mono" : "tag mono";
+      }
+
+      async function pingGateway8787() {
+        const base = cleanGatewayBase(document.getElementById("gatewayUrlInput").value);
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), 900);
+        try {
+          const r = await fetch(`${base}/health`, { signal: ctrl.signal });
+          clearTimeout(t);
+          if (!r.ok) {
+            setGatewayTag("8787: OFFLINE FALLBACK", false);
+            return false;
+          }
+          setGatewayTag("8787: ONLINE", true);
+          return true;
+        } catch (_e) {
+          clearTimeout(t);
+          setGatewayTag("8787: OFFLINE FALLBACK", false);
+          return false;
+        }
+      }
+
+      async function tryRegisterGateway8787(cfg) {
+        const base = cleanGatewayBase(document.getElementById("gatewayUrlInput").value);
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), 1100);
+        try {
+          const r = await fetch(`${base}/api/qr/register`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              config: {
+                handle: cfg.handle,
+                passLevel: cfg.pass_level,
+                district: cfg.district,
+                endpoint: "QR-SOCIAL-ENTRY",
+                speechMode: cfg.speech_mode,
+                language: cfg.lang,
+                factionStep: cfg.faction_step,
+                capability: "QR_SOCIAL_DEMO_ENTRY"
+              }
+            }),
+            signal: ctrl.signal
+          });
+          clearTimeout(t);
+          if (!r.ok) return null;
+          return await r.json();
+        } catch (_e) {
+          clearTimeout(t);
+          return null;
+        }
+      }
+
+      async function tryFetchGatewayAudit8787() {
+        const base = cleanGatewayBase(document.getElementById("gatewayUrlInput").value);
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), 1100);
+        try {
+          const r = await fetch(`${base}/api/qr/audit`, { signal: ctrl.signal });
+          clearTimeout(t);
+          if (!r.ok) return null;
+          return await r.json();
+        } catch (_e) {
+          clearTimeout(t);
+          return null;
+        }
+      }
+
+      function refresh() {
+        const cfg = getFormConfig();
+        const { url, checksum } = buildShareableUrl(cfg);
+        document.getElementById("linkOpen3dHub").href = buildFull3dHubUrl(cfg);
+        document.getElementById("fnvBadge").textContent = `FNV-1a: ${checksum}`;
+        document.getElementById("shareUrlBox").textContent = url;
+        drawQr(document.getElementById("qrCanvas"), url);
+        renderPrintSheets(cfg, url, checksum);
+        updateSocialLinks(cfg, url);
+      }
+
+      function copyText(str, msg) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(str).then(() => toast(msg), () => toast("Copied"));
+        } else {
+          toast("Select & copy from box");
+        }
+      }
+
+      populateFactions();
+
+      const incoming = readIncomingParams();
+      if (incoming) {
+        document.getElementById("handleInput").value = incoming.handle;
+        document.getElementById("passSelect").value = incoming.pass_level;
+        document.getElementById("districtSelect").value = incoming.district;
+        document.getElementById("speechSelect").value = incoming.speech_mode;
+        document.getElementById("langSelect").value = incoming.lang;
+        document.getElementById("factionSelect").value = String(incoming.faction_step);
+        document.getElementById("passStatus").textContent = `Hydrated from QR/link for ${incoming.handle} (${incoming.district}).`;
+        appendAuditEvent("QR_LINK_HYDRATED", `handle=${incoming.handle} | district=${incoming.district} | step=${incoming.faction_step}`);
+      }
+
+      ["handleInput", "passSelect", "districtSelect", "speechSelect", "langSelect", "factionSelect"].forEach((id) => {
+        document.getElementById(id).addEventListener("change", refresh);
+      });
+
+      document.getElementById("gatewayUrlInput").addEventListener("change", () => {
+        pingGateway8787();
+      });
+
+      document.getElementById("socialCaption").addEventListener("input", function () {
+        this.dataset.userEdited = "1";
+        const { url } = buildShareableUrl(getFormConfig());
+        updateSocialLinks(getFormConfig(), url);
+      });
+
+      document.getElementById("btnActivatePass").addEventListener("click", async () => {
+        const cfg = getFormConfig();
+        const { checksum } = buildShareableUrl(cfg);
+        const localPass = {
+          pass_id: `QW6-PASS-${checksum.toUpperCase()}`,
+          activated_at: new Date().toISOString(),
+          config: cfg
+        };
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(localPass));
+        } catch (_e) {}
+        appendAuditEvent("DEMO_PASS_ACTIVATED", `pass=${localPass.pass_id} | handle=${cfg.handle} | step=${cfg.faction_step}`);
+
+        const gw = await tryRegisterGateway8787(cfg);
+        if (gw && gw.ok && gw.session && gw.session.token) {
+          setGatewayTag("8787: SYNCED", true);
+          document.getElementById("passStatus").textContent = `Active & synced with 8787: ${gw.session.token} (non-settlement locked).`;
+          toast(`Synced: ${gw.session.token}`);
+        } else {
+          setGatewayTag("8787: OFFLINE FALLBACK", false);
+          document.getElementById("passStatus").textContent = `Local demo pass active: ${localPass.pass_id} (offline fallback; non-settlement locked).`;
+          toast(`Active: ${localPass.pass_id}`);
+        }
+      });
+
+      document.getElementById("linkOpen3dHub").addEventListener("click", () => {
+        const cfg = getFormConfig();
+        const { checksum } = buildShareableUrl(cfg);
+        const localPass = {
+          pass_id: `QW6-PASS-${checksum.toUpperCase()}`,
+          activated_at: new Date().toISOString(),
+          config: cfg
+        };
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(localPass));
+        } catch (_e) {}
+        appendAuditEvent("FULL_3D_HUB_LAUNCHED", `pass=${localPass.pass_id} | district=${cfg.district}`);
+        toast("Launching Full 3D Hub with session parameters");
+      });
+
+      document.getElementById("btnCopyUrl").addEventListener("click", () => {
+        const { url, checksum } = buildShareableUrl(getFormConfig());
+        appendAuditEvent("QR_LINK_COPIED", `fnv1a=${checksum}`);
+        copyText(url, "Shareable QR link copied");
+      });
+
+      document.getElementById("btnDownloadQr").addEventListener("click", () => {
+        const { checksum } = buildShareableUrl(getFormConfig());
+        const a = document.createElement("a");
+        a.download = `quebec-world-v6-qr-${checksum}.png`;
+        a.href = document.getElementById("qrCanvas").toDataURL("image/png");
+        a.click();
+        appendAuditEvent("QR_PNG_EXPORTED", `fnv1a=${checksum}`);
+        toast("QR PNG downloaded");
+      });
+
+      document.getElementById("btnExportJsonAudit").addEventListener("click", async () => {
+        const cfg = getFormConfig();
+        const { url, checksum } = buildShareableUrl(cfg);
+        const caption = document.getElementById("socialCaption").value.trim();
+        appendAuditEvent("JSON_AUDIT_EXPORTED", `handle=${cfg.handle} | fnv1a=${checksum}`);
+
+        let storedPass = null;
+        try {
+          const rawPass = localStorage.getItem(STORAGE_KEY);
+          storedPass = rawPass ? JSON.parse(rawPass) : null;
+        } catch (_e) {}
+
+        const gwAudit = await tryFetchGatewayAudit8787();
+        const exportBundle = {
+          schema: "QW6-QR-SOCIAL-AUDIT-EXPORT-V1",
+          exported_at: new Date().toISOString(),
+          guardrails: {
+            entity: "K2026244798",
+            release: "v6.0.0-demo1",
+            operating_demo: true,
+            DISABLED_NON_SETTLEMENT: true,
+            SETTLEMENT_REMOVED: true,
+            manual_review_required: true,
+            rent_qbc_floor: 0,
+            zero_pii: true
+          },
+          config: cfg,
+          share_url: url,
+          config_fnv1a: checksum,
+          social_caption: caption,
+          active_local_pass: storedPass,
+          local_audit_chain: {
+            genesis_seed: GENESIS_SEED,
+            length: auditChain.length,
+            latest_hash: auditChain[auditChain.length - 1]?.hash || GENESIS_SEED,
+            entries: auditChain
+          },
+          gateway_8787_audit: gwAudit || { reachable: false, fallback: "local_only" }
+        };
+
+        const blob = new Blob([JSON.stringify(exportBundle, null, 2)], { type: "application/json;charset=utf-8" });
+        const objectUrl = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.download = `quebec-world-v6-audit-${cfg.handle}-${checksum}.json`;
+        a.href = objectUrl;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
+        toast(`Exported JSON + Audit (${auditChain.length} entries)`);
+      });
+
+      document.getElementById("btnPrintCards").addEventListener("click", () => {
+        const { checksum } = buildShareableUrl(getFormConfig());
+        appendAuditEvent("PRINT_6UP_TENT_CARDS", `fnv1a=${checksum}`);
+        window.print();
+      });
+
+      document.getElementById("btnCopyCaption").addEventListener("click", () => {
+        const { url, checksum } = buildShareableUrl(getFormConfig());
+        const caption = document.getElementById("socialCaption").value.trim();
+        appendAuditEvent("SOCIAL_CAPTION_COPIED", `fnv1a=${checksum}`);
+        copyText(`${caption}\n${url}`, "Caption + link copied");
+      });
+
+      document.getElementById("btnNativeShare").addEventListener("click", async () => {
+        const { url, checksum } = buildShareableUrl(getFormConfig());
+        const text = document.getElementById("socialCaption").value.trim();
+        appendAuditEvent("NATIVE_SHARE_TRIGGERED", `fnv1a=${checksum}`);
+        if (navigator.share) {
+          try {
+            await navigator.share({
+              title: "Quebec World V6 — One Master QR Entry",
+              text,
+              url
+            });
+            toast("Shared");
+          } catch (_e) {
+            toast("Share cancelled");
+          }
+        } else {
+          copyText(`${text}\n${url}`, "Share sheet unavailable — copied caption + link");
+        }
+      });
+
+      refresh();
+      pingGateway8787();
+    })();
+  </script>
+</body>
+</html>
