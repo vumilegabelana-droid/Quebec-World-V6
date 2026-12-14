@@ -1372,6 +1372,679 @@ export class QuebecInternalAIApps {
     } catch (_) {
       // Offline-safe when gateway :8787 is not running
     }
+  }/**
+ * QUEBEC WORLD V6 — VIRTUAL COMMUNICATIONS & HARDWARE DEVICE HUB
+ * File: QuebecCommsDeviceHub.js
+ * Scope: v6.0.0-demo1 / v6.0.0-demo2-pilot (Demo Operating Gate)
+ *
+ * Boots QuebecInternalAIApps as the default startup screen on all 5 3D devices
+ * (Smart TV, Laptop, Cellphone, Tablet, Gaming Console) before opening the
+ * Google Drive Client Portal or external real-world app streams.
+ */
+
+import * as THREE from 'three';
+import { CSS3DRenderer, CSS3DObject } from 'three/addons/renderers/CSS3DRenderer.js';
+import { QuebecInternalAIApps } from './QuebecInternalAIApps.js';
+
+export class QuebecCommsDeviceHub {
+  constructor(options = {}) {
+    this.scene = options.scene;
+    this.camera = options.camera;
+    this.webglRenderer = options.webglRenderer;
+    this.container = options.container || document.body;
+
+    // Google Cloud OAuth 2.0 Client ID & Local Gateway URL
+    this.googleClientId = options.googleClientId || 'YOUR_GOOGLE_OAUTH_CLIENT_ID.apps.googleusercontent.com';
+    this.gatewayUrl = options.gatewayUrl || 'http://127.0.0.1:8787';
+    this.releaseGate = options.releaseGate || 'v6.0.0-demo1';
+
+    // Optional explicit registered building names (standard building names only)
+    this.registeredBuildingNames = Array.isArray(options.registeredBuildingNames)
+      ? options.registeredBuildingNames
+      : [];
+
+    this.onLoadBuildingAsset = typeof options.onLoadBuildingAsset === 'function'
+      ? options.onLoadBuildingAsset
+      : null;
+
+    // Internal AI Apps Suite (Default Startup Screen across all 5 devices)
+    this.internalAI = options.internalAI instanceof QuebecInternalAIApps
+      ? options.internalAI
+      : new QuebecInternalAIApps({
+          gatewayUrl: this.gatewayUrl,
+          releaseGate: this.releaseGate,
+          playerId: options.playerId || 'QW-DEMO-OP-01',
+          displayName: options.displayName || 'Vumile Vincent Gabelana',
+          registeredBuildings: this.registeredBuildingNames,
+          onAction: (eventName, payload, state) => {
+            this.playerProfile.displayName = state.player.displayName;
+            if (state.player.playerId) this.playerProfile.playerId = state.player.playerId;
+            if (eventName === 'BUILDINGS_UPDATED' && Array.isArray(payload)) {
+              this.registeredBuildingNames = payload;
+            }
+          }
+        });
+
+    // Cached Drive building folders & drill-down state
+    this.registeredBuildingFolders = [];
+    this.activeBuildingFolderId = null;
+    this.activeBuildingFolderName = null;
+    this.activeBuildingSubFiles = [];
+    this.buildingSearchFilter = '';
+
+    // Active Player Profile & Device Routing State
+    this.playerProfile = {
+      playerId: this.internalAI.state.player.playerId,
+      displayName: this.internalAI.state.player.displayName,
+      email: null,
+      sessionToken: null,
+      activeDevice: 'cellphone',
+      driveAccessToken: null,
+      driveConnected: false,
+      // Each device starts in 'internal' mode (Internal AI App) before 'portal' (Drive / External App)
+      deviceModes: {
+        tv: 'internal',
+        laptop: 'internal',
+        cellphone: 'internal',
+        tablet: 'internal',
+        console: 'internal'
+      },
+      boundAppSources: {
+        tv: 'https://www.youtube.com/embed/jfKfPfyJRdk?autoplay=0&rel=0',
+        laptop: 'drive://buildings',
+        cellphone: 'https://open.spotify.com/embed/playlist/37i9dQZF1DXcBWIGoYBM5M',
+        tablet: 'drive://buildings',
+        console: 'https://vumilegabelana-droid.github.io/Quebec-World-V6/'
+      }
+    };
+
+    // Device Registry (3D Mesh + CSS3D Screen + Hole-Punch Plane)
+    this.devices = new Map();
+    this.cssScene = new THREE.Scene();
+    this.cssRenderer = null;
+    this.tokenClient = null;
+
+    this._initCSS3DLayer();
+    this._initGoogleDriveOAuth();
   }
+
+  /**
+   * 1. DUAL-RENDERER SETUP (WebGL + CSS3D Live Interactive Screens)
+   */
+  _initCSS3DLayer() {
+    this.cssRenderer = new CSS3DRenderer();
+    this.cssRenderer.setSize(window.innerWidth, window.innerHeight);
+    this.cssRenderer.domElement.style.position = 'absolute';
+    this.cssRenderer.domElement.style.top = '0';
+    this.cssRenderer.domElement.style.left = '0';
+    this.cssRenderer.domElement.style.pointerEvents = 'none';
+    this.cssRenderer.domElement.style.zIndex = '5';
+    this.container.appendChild(this.cssRenderer.domElement);
+
+    window.addEventListener('resize', () => {
+      this.cssRenderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  }
+
+  /**
+   * 2. GOOGLE DRIVE CLOUD PORTAL (OAuth 2.0 Client Login)
+   */
+  _initGoogleDriveOAuth() {
+    if (document.getElementById('gis-client-script')) return;
+
+    const script = document.createElement('script');
+    script.id = 'gis-client-script';
+    script.src = 'https://accounts.google.com/gsi/client';
+    script.async = true;
+    script.defer = true;
+    script.onload = () => {
+      if (window.google && window.google.accounts) {
+        this.tokenClient = window.google.accounts.oauth2.initTokenClient({
+          client_id: this.googleClientId,
+          scope: 'https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email',
+          callback: async (tokenResponse) => {
+            if (tokenResponse && tokenResponse.access_token) {
+              this.playerProfile.driveAccessToken = tokenResponse.access_token;
+              this.playerProfile.driveConnected = true;
+              await this._syncGoogleUserProfile();
+              await this.loadRegisteredBuildingFoldersFromDrive();
+              await this._refreshPortalScreens();
+              this._reportSessionToGateway('DRIVE_PORTAL_CONNECTED');
+            }
+          }
+        });
+      }
+    };
+    document.head.appendChild(script);
+  }
+
+  loginDrivePortal() {
+    if (!this.tokenClient) {
+      console.warn('[QuebecCommsDeviceHub] Google Identity Services still loading...');
+      return;
+    }
+    this.tokenClient.requestAccessToken({ prompt: 'consent' });
+  }
+
+  logoutDrivePortal() {
+    if (this.playerProfile.driveAccessToken && window.google) {
+      window.google.accounts.oauth2.revoke(this.playerProfile.driveAccessToken, () => {});
+    }
+    this.playerProfile.driveAccessToken = null;
+    this.playerProfile.driveConnected = false;
+    this.playerProfile.email = null;
+    this.registeredBuildingFolders = [];
+    this.activeBuildingFolderId = null;
+    this.activeBuildingFolderName = null;
+    this.activeBuildingSubFiles = [];
+    this._refreshPortalScreens();
+  }
+
+  async _syncGoogleUserProfile() {
+    try {
+      const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+        headers: { Authorization: `Bearer ${this.playerProfile.driveAccessToken}` }
+      });
+      const profile = await res.json();
+      this.playerProfile.playerId = profile.sub || this.playerProfile.playerId;
+      this.playerProfile.displayName = profile.name || this.playerProfile.displayName;
+      this.playerProfile.email = profile.email;
+
+      this.internalAI.updatePlayer({
+        playerId: this.playerProfile.playerId,
+        displayName: this.playerProfile.displayName
+      });
+    } catch (err) {
+      console.error('[QuebecCommsDeviceHub] Profile fetch failed:', err);
+    }
+  }
+
+  /**
+   * 3. REGISTERED 3D BUILDING FOLDER DISCOVERY & STANDARD NAMING
+   */
+  formatStandardBuildingName(rawName = '') {
+    return String(rawName)
+      .replace(/[_-]+/g, ' ')
+      .replace(/\b(grid|tile|sector|coord|x\d+|y\d+|z\d+)\b/gi, '')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+  }
+
+  _isRegisteredBuildingFolder(folderName) {
+    const clean = this.formatStandardBuildingName(folderName).toLowerCase();
+    if (!clean) return false;
+
+    if (this.registeredBuildingNames.length > 0) {
+      const matchedExplicit = this.registeredBuildingNames.some(
+        (reg) => clean.includes(this.formatStandardBuildingName(reg).toLowerCase())
+      );
+      if (matchedExplicit) return true;
+    }
+
+    const buildingKeywords = [
+      'building', 'tower', 'hall', 'bay', 'hub', 'station', 'centre', 'center',
+      'complex', 'civic', 'quebec', 'sandton', 'jozi', 'johannesburg',
+      'glendale', 'durban', 'pretoria', 'architect', '3d model', '3d building',
+      'residence', 'studio', 'pavilion', 'terminal', 'vault'
+    ];
+    return buildingKeywords.some((kw) => clean.includes(kw));
+  }
+
+  async loadRegisteredBuildingFoldersFromDrive() {
+    if (!this.playerProfile.driveAccessToken) return [];
+
+    const q = "mimeType = 'application/vnd.google-apps.folder' and trashed = false";
+    const params = new URLSearchParams({
+      pageSize: '100',
+      orderBy: 'name',
+      q,
+      fields: 'files(id, name, webViewLink, modifiedTime, parents)'
+    });
+
+    const res = await fetch(`https://www.googleapis.com/drive/v3/files?${params.toString()}`, {
+      headers: { Authorization: `Bearer ${this.playerProfile.driveAccessToken}` }
+    });
+    const data = await res.json();
+    const folders = data.files || [];
+
+    this.registeredBuildingFolders = folders
+      .filter((f) => this._isRegisteredBuildingFolder(f.name))
+      .map((f) => ({
+        id: f.id,
+        rawName: f.name,
+        standardName: this.formatStandardBuildingName(f.name),
+        webViewLink: f.webViewLink,
+        modifiedTime: f.modifiedTime
+      }));
+
+    if (this.registeredBuildingFolders.length > 0) {
+      this.internalAI.setRegisteredBuildings(
+        this.registeredBuildingFolders.map((f) => f.standardName)
+      );
+    }
+
+    return this.registeredBuildingFolders;
+  }
+
+  async openBuildingFolder(folderId, standardName) {
+    if (!this.playerProfile.driveAccessToken || !folderId) return [];
+
+    this.activeBuildingFolderId = folderId;
+    this.activeBuildingFolderName = this.formatStandardBuildingName(standardName);
+
+    const q = `'${folderId}' in parents and trashed = false`;
+    const params = new URLSearchParams({
+      pageSize: '50',
+      orderBy: 'name',
+      q,
+      fields: 'files(id, name, mimeType, size, webViewLink, iconLink, modifiedTime)'
+    });
+
+    const res = await fetch(`https://www.googleapis.com/drive/v3/files?${params.toString()}`, {
+      headers: { Authorization: `Bearer ${this.playerProfile.driveAccessToken}` }
+    });
+    const data = await res.json();
+    this.activeBuildingSubFiles = (data.files || []).map((file) => ({
+      ...file,
+      standardName: this.formatStandardBuildingName(file.name),
+      is3DMesh: /\.(glb|gltf|obj|fbx|json|bin|zip)$/i.test(file.name || '')
+    }));
+
+    await this._refreshBuildingDevices();
+    return this.activeBuildingSubFiles;
+  }
+
+  async backToBuildingFolders() {
+    this.activeBuildingFolderId = null;
+    this.activeBuildingFolderName = null;
+    this.activeBuildingSubFiles = [];
+    await this._refreshBuildingDevices();
+  }
+
+  async triggerLoadBuildingIntoWorld(fileOrFolder) {
+    const cleanName = this.formatStandardBuildingName(fileOrFolder.standardName || fileOrFolder.name);
+    this.internalAI.state.selectedBuilding = cleanName;
+    this._reportSessionToGateway('BUILDING_ASSET_SELECTED', {
+      buildingName: cleanName,
+      driveFileId: fileOrFolder.id
+    });
+
+    if (this.onLoadBuildingAsset) {
+      this.onLoadBuildingAsset({
+        id: fileOrFolder.id,
+        name: cleanName,
+        rawName: fileOrFolder.name,
+        mimeType: fileOrFolder.mimeType || 'application/vnd.google-apps.folder',
+        webViewLink: fileOrFolder.webViewLink,
+        accessToken: this.playerProfile.driveAccessToken
+      });
+    }
+  }
+
+  /**
+   * 4. PLAYER PROFILE & DEVICE MODE ('internal' default startup vs 'portal')
+   */
+  bindPlayerProfile(profileData) {
+    this.playerProfile = {
+      ...this.playerProfile,
+      ...profileData,
+      sessionToken: profileData.sessionToken || `QW-SESS-${Date.now()}`
+    };
+    this.internalAI.updatePlayer({
+      playerId: this.playerProfile.playerId,
+      displayName: this.playerProfile.displayName
+    });
+    this._reportSessionToGateway('PLAYER_PROFILE_BOUND');
+    this._syncAllDeviceScreens();
+  }
+
+  setDeviceMode(deviceType, mode = 'internal') {
+    this.playerProfile.activeDevice = deviceType;
+    this.playerProfile.deviceModes[deviceType] = mode;
+    this._updateSingleScreen(deviceType);
+  }
+
+  openPortalOnDevice(deviceType, targetSource = null) {
+    if (targetSource) {
+      this.playerProfile.boundAppSources[deviceType] = targetSource;
+    }
+    this.setDeviceMode(deviceType, 'portal');
+  }
+
+  returnToInternalAI(deviceType) {
+    this.setDeviceMode(deviceType, 'internal');
+  }
+
+  setDeviceSource(deviceType, appUrlOrCommand) {
+    this.playerProfile.activeDevice = deviceType;
+    this.playerProfile.boundAppSources[deviceType] = appUrlOrCommand;
+    this.playerProfile.deviceModes[deviceType] = 'portal';
+    this._updateSingleScreen(deviceType);
+  }
+
+  /**
+   * 5. SPAWN 3D HARDWARE DEVICES IN THE WORLD
+   * Defaults to 'internal' mode so QuebecInternalAIApps renders at startup.
+   */
+  spawnHardwareDevice(deviceType, transform = {}) {
+    const specs = {
+      tv:        { w: 3.2,  h: 1.8,  d: 0.12, pxW: 1280, pxH: 720,  label: 'QW SMART TV 8K' },
+      laptop:    { w: 0.42, h: 0.27, d: 0.02, pxW: 1024, pxH: 660,  label: 'QW STUDIO LAPTOP' },
+      cellphone: { w: 0.11, h: 0.22, d: 0.01, pxW: 390,  pxH: 780,  label: 'QW MOBILE OS' },
+      tablet:    { w: 0.30, h: 0.21, d: 0.015,pxW: 820,  pxH: 580,  label: 'QW ARCHITECT SLATE' },
+      console:   { w: 0.45, h: 0.14, d: 0.32, pxW: 960,  pxH: 540,  label: 'QW NEXUS CONSOLE' }
+    };
+
+    const cfg = specs[deviceType];
+    if (!cfg) throw new Error(`Unknown deviceType: ${deviceType}`);
+
+    const group = new THREE.Group();
+    group.name = `QW_Device_${deviceType}`;
+    group.position.set(...(transform.position || [0, 1.5, 0]));
+    group.rotation.set(...(transform.rotation || [0, 0, 0]));
+
+    const bezelMat = new THREE.MeshStandardMaterial({
+      color: 0x111622,
+      metalness: 0.75,
+      roughness: 0.25
+    });
+    const bezelMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(cfg.w + 0.04, cfg.h + 0.04, cfg.d),
+      bezelMat
+    );
+    group.add(bezelMesh);
+
+    const holeMat = new THREE.MeshBasicMaterial({
+      color: 0x000000,
+      opacity: 0,
+      transparent: false,
+      blending: THREE.NoBlending
+    });
+    const holeMesh = new THREE.Mesh(new THREE.PlaneGeometry(cfg.w, cfg.h), holeMat);
+    holeMesh.position.z = cfg.d / 2 + 0.002;
+    group.add(holeMesh);
+
+    const screenEl = document.createElement('div');
+    screenEl.style.width = `${cfg.pxW}px`;
+    screenEl.style.height = `${cfg.pxH}px`;
+    screenEl.style.background = '#090d16';
+    screenEl.style.color = '#e2e8f0';
+    screenEl.style.fontFamily = 'system-ui, -apple-system, sans-serif';
+    screenEl.style.border = '2px solid #38bdf8';
+    screenEl.style.borderRadius = '10px';
+    screenEl.style.overflow = 'hidden';
+    screenEl.style.display = 'flex';
+    screenEl.style.flexDirection = 'column';
+    screenEl.style.pointerEvents = 'auto';
+
+    const cssObj = new CSS3DObject(screenEl);
+    cssObj.scale.set(cfg.w / cfg.pxW, cfg.h / cfg.pxH, 1);
+
+    this.scene.add(group);
+    this.cssScene.add(cssObj);
+
+    this.playerProfile.deviceModes[deviceType] = transform.initialMode || 'internal';
+    this.devices.set(deviceType, { cfg, group, holeMesh, screenEl, cssObj });
+    this._updateSingleScreen(deviceType);
+
+    return group;
+  }
+
+  /**
+   * Renders Internal AI App by default; switches to Drive Portal / External App on demand.
+   */
+  async _updateSingleScreen(deviceType) {
+    const entry = this.devices.get(deviceType);
+    if (!entry) return;
+
+    const { cfg, screenEl } = entry;
+    const mode = this.playerProfile.deviceModes[deviceType] || 'internal';
+
+    // DEFAULT STARTUP SCREEN: Internal AI Apps
+    if (mode === 'internal') {
+      this.internalAI.renderDeviceInternalApp(deviceType, screenEl, () => {
+        this.openPortalOnDevice(deviceType);
+      });
+      return;
+    }
+
+    // PORTAL / EXTERNAL APP VIEW
+    const source = this.playerProfile.boundAppSources[deviceType];
+
+    const headerHtml = `
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 14px;background:#0f172a;border-bottom:1px solid #1e293b;font-size:13px;">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button id="btn-back-ai-${deviceType}" style="padding:3px 8px;background:#1e293b;color:#38bdf8;border:1px solid #38bdf8;border-radius:4px;cursor:pointer;font-size:11px;">← Internal AI</button>
+          <strong style="color:#38bdf8;">${cfg.label}</strong>
+        </div>
+        <span>Player: <b>${this.playerProfile.displayName}</b></span>
+        <span style="color:${this.playerProfile.driveConnected ? '#4ade80' : '#facc15'};">
+          ${this.playerProfile.driveConnected ? '● Drive Cloud Active' : '○ Drive Login Required'}
+        </span>
+      </div>
+    `;
+
+    // Registered 3D Building Folders View (Laptop & Tablet)
+    if ((deviceType === 'laptop' || deviceType === 'tablet') && source && source.startsWith('drive://')) {
+      if (!this.playerProfile.driveConnected) {
+        screenEl.innerHTML = `
+          ${headerHtml}
+          <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;">
+            <h2 style="margin:0 0 8px;color:#fff;">Registered 3D Building Folders — Drive Portal</h2>
+            <p style="margin:0 0 18px;color:#94a3b8;max-width:460px;">
+              Sign in with your Google Client Login to filter and load your registered 3D building folders onto this ${deviceType}.
+            </p>
+            <button id="btn-bldg-login-${deviceType}" style="padding:12px 22px;background:#2563eb;color:#fff;border:none;border-radius:6px;font-weight:600;cursor:pointer;font-size:15px;">
+              Sign In & Filter 3D Buildings
+            </button>
+          </div>
+        `;
+        screenEl.querySelector(`#btn-back-ai-${deviceType}`).onclick = () => this.returnToInternalAI(deviceType);
+        const btn = screenEl.querySelector(`#btn-bldg-login-${deviceType}`);
+        if (btn) btn.onclick = () => this.loginDrivePortal();
+        return;
+      }
+
+      if (this.registeredBuildingFolders.length === 0) {
+        await this.loadRegisteredBuildingFoldersFromDrive();
+      }
+
+      if (this.activeBuildingFolderId) {
+        const subRows = this.activeBuildingSubFiles.map((file, idx) => `
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:#1e293b;border-radius:6px;border:1px solid #334155;">
+            <div style="overflow:hidden;">
+              <div style="font-weight:600;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${file.standardName || file.name}</div>
+              <div style="font-size:11px;color:#94a3b8;">${file.is3DMesh ? '3D Building Asset' : file.mimeType}</div>
+            </div>
+            <div style="display:flex;gap:8px;flex-shrink:0;">
+              <button data-sub-idx="${idx}" class="qw-load-sub-btn" style="padding:5px 10px;background:#0284c7;color:#fff;border:none;border-radius:4px;font-size:12px;cursor:pointer;">Load into V6</button>
+              ${file.webViewLink ? `<a href="${file.webViewLink}" target="_blank" rel="noopener" style="padding:5px 8px;background:#334155;color:#e2e8f0;border-radius:4px;font-size:12px;text-decoration:none;">Drive ↗</a>` : ''}
+            </div>
+          </div>
+        `).join('');
+
+        screenEl.innerHTML = `
+          ${headerHtml}
+          <div style="padding:12px 14px;flex:1;overflow-y:auto;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+              <button id="btn-back-buildings-${deviceType}" style="padding:6px 12px;background:#1e293b;color:#38bdf8;border:1px solid #38bdf8;border-radius:5px;cursor:pointer;font-size:12px;">← All Registered Buildings</button>
+              <strong style="color:#fff;">Building: ${this.activeBuildingFolderName}</strong>
+              <button id="btn-load-folder-${deviceType}" style="padding:6px 12px;background:#16a34a;color:#fff;border:none;border-radius:5px;cursor:pointer;font-size:12px;font-weight:600;">Load Folder into World</button>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              ${subRows || '<p style="color:#94a3b8;">No files inside this building folder.</p>'}
+            </div>
+          </div>
+        `;
+
+        screenEl.querySelector(`#btn-back-ai-${deviceType}`).onclick = () => this.returnToInternalAI(deviceType);
+        screenEl.querySelector(`#btn-back-buildings-${deviceType}`).onclick = () => this.backToBuildingFolders();
+        screenEl.querySelector(`#btn-load-folder-${deviceType}`).onclick = () => this.triggerLoadBuildingIntoWorld({
+          id: this.activeBuildingFolderId,
+          standardName: this.activeBuildingFolderName,
+          name: this.activeBuildingFolderName
+        });
+        screenEl.querySelectorAll('.qw-load-sub-btn').forEach((btn) => {
+          btn.onclick = () => {
+            const idx = Number(btn.getAttribute('data-sub-idx'));
+            const chosen = this.activeBuildingSubFiles[idx];
+            if (chosen) this.triggerLoadBuildingIntoWorld(chosen);
+          };
+        });
+        return;
+      }
+
+      const filterTerm = this.buildingSearchFilter.trim().toLowerCase();
+      const filteredFolders = this.registeredBuildingFolders.filter((f) =>
+        !filterTerm || f.standardName.toLowerCase().includes(filterTerm)
+      );
+
+      const folderCards = filteredFolders.map((folder, idx) => `
+        <div style="display:flex;flex-direction:column;justify-content:space-between;padding:12px;background:#1e293b;border-radius:8px;border:1px solid #334155;gap:10px;">
+          <div>
+            <div style="font-size:11px;color:#38bdf8;text-transform:uppercase;letter-spacing:0.04em;">Registered 3D Building</div>
+            <div style="font-size:15px;font-weight:700;color:#f8fafc;margin-top:2px;">${folder.standardName}</div>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button data-folder-idx="${idx}" class="qw-open-folder-btn" style="flex:1;padding:6px 10px;background:#0f172a;color:#e2e8f0;border:1px solid #475569;border-radius:5px;cursor:pointer;font-size:12px;">Inspect Folder</button>
+            <button data-stage-idx="${idx}" class="qw-stage-bldg-btn" style="flex:1;padding:6px 10px;background:#2563eb;color:#fff;border:none;border-radius:5px;cursor:pointer;font-size:12px;font-weight:600;">Load in 3D</button>
+          </div>
+        </div>
+      `).join('');
+
+      screenEl.innerHTML = `
+        ${headerHtml}
+        <div style="padding:12px 14px;flex:1;overflow-y:auto;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap;">
+            <div>
+              <span style="font-size:14px;font-weight:700;color:#fff;">Registered 3D Buildings (${filteredFolders.length})</span>
+              <span style="display:block;font-size:11px;color:#94a3b8;">Account: ${this.playerProfile.email}</span>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <input id="input-bldg-filter-${deviceType}" type="text" placeholder="Filter building name..." value="${this.buildingSearchFilter}"
+                style="padding:6px 10px;background:#020617;color:#f8fafc;border:1px solid #334155;border-radius:5px;font-size:12px;" />
+              <button id="btn-refresh-bldgs-${deviceType}" style="padding:6px 10px;background:#1e293b;color:#38bdf8;border:1px solid #38bdf8;border-radius:5px;cursor:pointer;font-size:12px;">Rescan Drive</button>
+              <button id="btn-bldg-logout-${deviceType}" style="padding:6px 10px;background:#334155;color:#fff;border:none;border-radius:5px;cursor:pointer;font-size:12px;">Sign Out</button>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;">
+            ${folderCards || '<p style="color:#94a3b8;">No matching registered 3D building folders found in Google Drive.</p>'}
+          </div>
+        </div>
+      `;
+
+      screenEl.querySelector(`#btn-back-ai-${deviceType}`).onclick = () => this.returnToInternalAI(deviceType);
+      const filterInput = screenEl.querySelector(`#input-bldg-filter-${deviceType}`);
+      if (filterInput) {
+        filterInput.oninput = async (e) => {
+          this.buildingSearchFilter = e.target.value;
+          await this._refreshBuildingDevices();
+        };
+      }
+      screenEl.querySelector(`#btn-refresh-bldgs-${deviceType}`).onclick = async () => {
+        await this.loadRegisteredBuildingFoldersFromDrive();
+        await this._refreshBuildingDevices();
+      };
+      screenEl.querySelector(`#btn-bldg-logout-${deviceType}`).onclick = () => this.logoutDrivePortal();
+
+      screenEl.querySelectorAll('.qw-open-folder-btn').forEach((btn) => {
+        btn.onclick = () => {
+          const folder = filteredFolders[Number(btn.getAttribute('data-folder-idx'))];
+          if (folder) this.openBuildingFolder(folder.id, folder.standardName);
+        };
+      });
+      screenEl.querySelectorAll('.qw-stage-bldg-btn').forEach((btn) => {
+        btn.onclick = () => {
+          const folder = filteredFolders[Number(btn.getAttribute('data-stage-idx'))];
+          if (folder) this.triggerLoadBuildingIntoWorld(folder);
+        };
+      });
+      return;
+    }
+
+    // External App Stream View (TV, Cellphone, Console)
+    screenEl.innerHTML = `
+      ${headerHtml}
+      <div style="display:flex;gap:6px;padding:6px 12px;background:#020617;border-bottom:1px solid #1e293b;">
+        <button data-src="https://www.youtube.com/embed/jfKfPfyJRdk" class="qw-app-btn">YouTube</button>
+        <button data-src="https://open.spotify.com/embed/playlist/37i9dQZF1DXcBWIGoYBM5M" class="qw-app-btn">Spotify</button>
+        <button data-src="https://embed.music.apple.com/za/playlist/todays-hits/pl.f4d106fed2bd41149aaacabb233eb5eb" class="qw-app-btn">Apple Music</button>
+        <button data-src="drive://buildings" class="qw-app-btn">3D Buildings</button>
+      </div>
+      <iframe
+        src="${source}"
+        style="flex:1;width:100%;border:none;background:#000;"
+        allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+        referrerpolicy="strict-origin-when-cross-origin">
+      </iframe>
+    `;
+
+    screenEl.querySelector(`#btn-back-ai-${deviceType}`).onclick = () => this.returnToInternalAI(deviceType);
+    screenEl.querySelectorAll('.qw-app-btn').forEach((btn) => {
+      btn.style.cssText = 'padding:4px 10px;background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:4px;font-size:12px;cursor:pointer;';
+      btn.onclick = () => this.setDeviceSource(deviceType, btn.getAttribute('data-src'));
+    });
+  }
+
+  async _refreshBuildingDevices() {
+    for (const deviceType of ['laptop', 'tablet']) {
+      if (this.devices.has(deviceType) && this.playerProfile.deviceModes[deviceType] === 'portal') {
+        await this._updateSingleScreen(deviceType);
+      }
+    }
+  }
+
+  async _refreshPortalScreens() {
+    for (const [deviceType] of this.devices) {
+      if (this.playerProfile.deviceModes[deviceType] === 'portal') {
+        await this._updateSingleScreen(deviceType);
+      }
+    }
+  }
+
+  _syncAllDeviceScreens() {
+    for (const [deviceType] of this.devices) {
+      this._updateSingleScreen(deviceType);
+    }
+  }
+
+  /**
+   * 6. SUPERCOMPUTER GATEWAY TELEMETRY (:8787)
+   */
+  async _reportSessionToGateway(eventType, extra = {}) {
+    try {
+      await fetch(`${this.gatewayUrl}/api/v6/comms-telemetry`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          event: eventType,
+          releaseGate: this.releaseGate,
+          playerId: this.playerProfile.playerId,
+          email: this.playerProfile.email,
+          sessionToken: this.playerProfile.sessionToken,
+          activeDevice: this.playerProfile.activeDevice,
+          ...extra,
+          timestamp: new Date().toISOString()
+        })
+      });
+    } catch (_) {
+      // Offline-safe fallback when :8787 gateway is not running
+    }
+  }
+
+  update() {
+    const worldPos = new THREE.Vector3();
+    const worldQuat = new THREE.Quaternion();
+
+    for (const [, entry] of this.devices) {
+      entry.holeMesh.getWorldPosition(worldPos);
+      entry.holeMesh.getWorldQuaternion(worldQuat);
+      entry.cssObj.position.copy(worldPos);
+      entry.cssObj.quaternion.copy(worldQuat);
+    }
+
+    this.cssRenderer.render(this.cssScene, this.camera);
+  }
+}
 }
 }
