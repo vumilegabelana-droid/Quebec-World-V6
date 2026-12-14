@@ -1,0 +1,156 @@
+(function () {
+  "use strict";
+
+  const STORAGE_KEY = "QW6_QR_SOCIAL_ENTRY_V6_0_0_DEMO1";
+  const AUDIT_STORAGE_KEY = "QW6_QR_SOCIAL_AUDIT_CHAIN_V6_0_0_DEMO1";
+  const GENESIS_SEED = "0x811c9dc5";
+
+  function fnv1aHex(str) {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 0x01000193);
+    }
+    return (h >>> 0).toString(16).padStart(8, "0");
+  }
+
+  function cleanAlias(raw) {
+    const s = String(raw || "").trim().replace(/[^A-Za-z0-9._-]/g, "").slice(0, 32);
+    return s || "QW6-3D-HUB-01";
+  }
+
+  function appendHubAudit(type, detail) {
+    let chain = [];
+    try {
+      const raw = localStorage.getItem(AUDIT_STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : null;
+      if (Array.isArray(parsed) && parsed.length > 0) chain = parsed;
+    } catch (_e) {}
+
+    if (!chain.length) {
+      chain.push({
+        seq: 1,
+        ts: new Date().toISOString(),
+        type: "QR_SOCIAL_ENTRY_GENESIS",
+        detail: "Initialized v6.0.0-demo1 zero-PII audit chain",
+        prevHash: GENESIS_SEED,
+        hash: fnv1aHex(`${GENESIS_SEED}|1|QR_SOCIAL_ENTRY_GENESIS|v6.0.0-demo1`)
+      });
+    }
+
+    const prev = chain[chain.length - 1];
+    const seq = (prev ? prev.seq : 0) + 1;
+    const ts = new Date().toISOString();
+    const prevHash = prev ? prev.hash : GENESIS_SEED;
+    const hash = fnv1aHex(`${prevHash}|${seq}|${ts}|${type}|${detail}`);
+    chain.push({ seq, ts, type, detail, prevHash, hash });
+    if (chain.length > 200) chain = chain.slice(-200);
+
+    try {
+      localStorage.setItem(AUDIT_STORAGE_KEY, JSON.stringify(chain));
+    } catch (_e) {}
+    return hash;
+  }
+
+  function parseQw6FromLocation() {
+    const url = new URL(window.location.href);
+    const qParam = url.searchParams.get("qw6_qr");
+    const fnvParam = (url.searchParams.get("fnv1a") || "").toLowerCase();
+    const hashRaw = window.location.hash && window.location.hash.startsWith("#qw6=")
+      ? window.location.hash.slice(5)
+      : "";
+    const encoded = qParam || hashRaw;
+    if (!encoded) return null;
+
+    try {
+      const jsonStr = decodeURIComponent(escape(atob(decodeURIComponent(encoded))));
+      const actualFnv = fnv1aHex(jsonStr);
+      const verified = fnvParam ? fnvParam === actualFnv : true;
+      const obj = JSON.parse(jsonStr);
+      if (!obj || typeof obj !== "object") return null;
+
+      return {
+        verified,
+        checksum: actualFnv,
+        config: {
+          v: String(obj.v || "v6.0.0-demo1"),
+          entity: "K2026244798",
+          operating_demo: true,
+          DISABLED_NON_SETTLEMENT: true,
+          SETTLEMENT_REMOVED: true,
+          manual_review_required: true,
+          rent_qbc_floor: 0,
+          handle: cleanAlias(obj.handle),
+          pass_level: String(obj.pass_level || "RESEARCH_SANDBOX"),
+          district: String(obj.district || "JHB-SANDTON-CORE"),
+          speech_mode: obj.speech_mode === "AUTO_NPC" ? "AUTO_NPC" : "PLAYER_DECIDED",
+          lang: String(obj.lang || "en-ZA"),
+          faction_step: Math.min(20, Math.max(1, Number(obj.faction_step || 5)))
+        }
+      };
+    } catch (_e) {
+      return null;
+    }
+  }
+
+  function loadStoredPass() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : null;
+      if (parsed && parsed.config) {
+        return {
+          verified: true,
+          checksum: fnv1aHex(JSON.stringify(parsed.config)),
+          config: parsed.config
+        };
+      }
+    } catch (_e) {}
+    return null;
+  }
+
+  const incoming = parseQw6FromLocation() || loadStoredPass();
+  const activeSession = incoming || {
+    verified: true,
+    checksum: fnv1aHex("v6.0.0-demo1-default"),
+    config: {
+      v: "v6.0.0-demo1",
+      entity: "K2026244798",
+      operating_demo: true,
+      DISABLED_NON_SETTLEMENT: true,
+      SETTLEMENT_REMOVED: true,
+      manual_review_required: true,
+      rent_qbc_floor: 0,
+      handle: "QW6-3D-HUB-01",
+      pass_level: "RESEARCH_SANDBOX",
+      district: "JHB-SANDTON-CORE",
+      speech_mode: "PLAYER_DECIDED",
+      lang: "en-ZA",
+      faction_step: 5
+    }
+  };
+
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      pass_id: `QW6-PASS-${activeSession.checksum.toUpperCase()}`,
+      activated_at: new Date().toISOString(),
+      config: activeSession.config
+    }));
+  } catch (_e) {}
+
+  const auditHash = appendHubAudit(
+    "3D_HUB_SESSION_HYDRATED",
+    `handle=${activeSession.config.handle} | district=${activeSession.config.district} | step=${activeSession.config.faction_step} | verified=${activeSession.verified}`
+  );
+
+  window.QW6_HUB_SESSION = Object.freeze({
+    ...activeSession.config,
+    checksum: activeSession.checksum,
+    checksum_verified: activeSession.verified,
+    audit_hash: auditHash,
+    faction_code: "SA-" + String(activeSession.config.faction_step).padStart(2, "0")
+  });
+
+  window.dispatchEvent(new CustomEvent("qw6:session-ready", {
+    detail: window.QW6_HUB_SESSION
+  }));
+})();
