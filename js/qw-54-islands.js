@@ -1297,4 +1297,372 @@
     },
     getDenials: () => clearanceState.denialHistory.slice(0, 50),
   };
+})();/**
+ * Quebec World V6 — Country-of-Birth Clearance for 54 Islands & Land Zones + Table Printer
+ * Evaluates clearance across ISL-01..ISL-54 and land zones, and provides
+ * printClearanceTable(countryOfBirth) + getClearanceMatrix(countryOfBirth).
+ */
+(() => {
+  if (window.__QW_54_ISLANDS_LAND_CLEARANCE__) return;
+  window.__QW_54_ISLANDS_LAND_CLEARANCE__ = true;
+
+  const LAND_ZONES = ["sandton", "cbd", "glendale", "jozi", "durban", "pretoria"];
+
+  const CLEARANCE_TIERS = {
+    TIER_A_CORE: {
+      tierId: "TIER_A_CORE",
+      label: "Tier A · Full Island & Land Clearance",
+      allowedRegions: ["sandton", "cbd", "glendale", "jozi", "durban", "pretoria"],
+      allowLandZones: true,
+      badgeColor: "#10b981",
+    },
+    TIER_B_REGIONAL: {
+      tierId: "TIER_B_REGIONAL",
+      label: "Tier B · Regional Island & Land Clearance",
+      allowedRegions: ["sandton", "cbd", "jozi", "durban"],
+      allowLandZones: true,
+      badgeColor: "#38bdf8",
+    },
+    TIER_C_SANDBOX: {
+      tierId: "TIER_C_SANDBOX",
+      label: "Tier C · Civic & Coastal Sandbox Clearance",
+      allowedRegions: ["sandton", "cbd", "durban"],
+      allowLandZones: true,
+      badgeColor: "#f59e0b",
+    },
+    NO_CLEARANCE: {
+      tierId: "NO_CLEARANCE",
+      label: "No Clearance · Restricted",
+      allowedRegions: [],
+      allowLandZones: false,
+      badgeColor: "#f43f5e",
+    },
+  };
+
+  const COUNTRY_TIER_MAP = {
+    "South Africa": "TIER_A_CORE",
+    "Botswana": "TIER_B_REGIONAL",
+    "Eswatini": "TIER_B_REGIONAL",
+    "Lesotho": "TIER_B_REGIONAL",
+    "Mozambique": "TIER_B_REGIONAL",
+    "Namibia": "TIER_B_REGIONAL",
+    "Zimbabwe": "TIER_B_REGIONAL",
+    "Zambia": "TIER_B_REGIONAL",
+    "Malawi": "TIER_B_REGIONAL",
+    "Angola": "TIER_B_REGIONAL",
+    "Democratic Republic of the Congo": "TIER_B_REGIONAL",
+    "Tanzania": "TIER_B_REGIONAL",
+    "Madagascar": "TIER_B_REGIONAL",
+    "Mauritius": "TIER_B_REGIONAL",
+    "Seychelles": "TIER_B_REGIONAL",
+    "Comoros": "TIER_B_REGIONAL",
+    "Kenya": "TIER_C_SANDBOX",
+    "Nigeria": "TIER_C_SANDBOX",
+    "Ghana": "TIER_C_SANDBOX",
+    "United Kingdom": "TIER_C_SANDBOX",
+    "United States": "TIER_C_SANDBOX",
+    "Canada": "TIER_C_SANDBOX",
+    "France": "TIER_C_SANDBOX",
+    "Germany": "TIER_C_SANDBOX",
+    "India": "TIER_C_SANDBOX",
+    "China": "TIER_C_SANDBOX",
+    "Brazil": "TIER_C_SANDBOX",
+    "Australia": "TIER_C_SANDBOX",
+    "Other / Listed Sovereign State": "TIER_C_SANDBOX",
+  };
+
+  const clearanceState = {
+    denialHistory: [],
+    guardrails: {
+      operatingDemo: true,
+      liveRelease: false,
+      manualReviewRequired: true,
+      disabledNonSettlement: true,
+    },
+  };
+
+  window.QW_54_CLEARANCE_STATE = clearanceState;
+
+  function getCountryTier(countryOfBirth) {
+    const clean = String(countryOfBirth || "").trim();
+    if (!clean) return CLEARANCE_TIERS.NO_CLEARANCE;
+    const tierKey = COUNTRY_TIER_MAP[clean] || "TIER_C_SANDBOX";
+    return CLEARANCE_TIERS[tierKey] || CLEARANCE_TIERS.NO_CLEARANCE;
+  }
+
+  function normalizeRegion(regionHint) {
+    const q = String(regionHint || "sandton").toLowerCase();
+    for (const r of LAND_ZONES) {
+      if (q.includes(r)) return r;
+    }
+    return "sandton";
+  }
+
+  function getAll54IslandIds() {
+    if (window.QW_54_ISLANDS?.getAll) {
+      const list = window.QW_54_ISLANDS.getAll();
+      if (Array.isArray(list) && list.length) {
+        return list.map((i) => i.id);
+      }
+    }
+    return Array.from({ length: 54 }, (_, idx) => `ISL-${String(idx + 1).padStart(2, "0")}`);
+  }
+
+  function getPermittedIslandsForCountry(countryOfBirth) {
+    const tier = getCountryTier(countryOfBirth);
+    const all = window.QW_54_ISLANDS?.getAll ? window.QW_54_ISLANDS.getAll() : [];
+    const allowedSet = new Set(tier.allowedRegions);
+    return all.filter((isl) => allowedSet.has(isl.regionKey));
+  }
+
+  function getPermittedLandRegionsForCountry(countryOfBirth) {
+    const tier = getCountryTier(countryOfBirth);
+    if (!tier.allowLandZones) return [];
+    return [...tier.allowedRegions];
+  }
+
+  function evaluateAccess(targetIdOrRegion, options = {}) {
+    const auth = options.authOverride || window.QW_54_ISLANDS_AUTH_STATE || {};
+    const effectiveCountry = options.countryOfBirth || auth.countryOfBirth || "";
+    const isAuthorized = options.ignoreAuth ? Boolean(effectiveCountry) : Boolean(auth.authorized && effectiveCountry);
+
+    const raw = String(targetIdOrRegion || "").trim();
+    const upper = raw.toUpperCase();
+
+    if (!isAuthorized) {
+      return {
+        allowed: false,
+        code: "NO_AUTHORISATION",
+        domain: upper.startsWith("ISL-") ? "ISLAND" : "LAND",
+        reason: "No authorisation: Log in with ID or Passport and select Country of Birth.",
+        target: raw,
+        countryOfBirth: effectiveCountry || null,
+        tier: CLEARANCE_TIERS.NO_CLEARANCE,
+      };
+    }
+
+    const tier = getCountryTier(effectiveCountry);
+    const isIsland = /^ISL-(?:0[1-9]|[1-4][0-9]|5[0-4])$/.test(upper);
+
+    if (isIsland) {
+      const isl = window.QW_54_ISLANDS?.getIsland ? window.QW_54_ISLANDS.getIsland(upper) : null;
+      const regionKey = isl?.regionKey || LAND_ZONES[(parseInt(upper.slice(4), 10) - 1) % LAND_ZONES.length];
+      const permitted = tier.allowedRegions.includes(regionKey);
+
+      return {
+        allowed: permitted,
+        code: permitted ? "CLEARANCE_GRANTED" : "CLEARANCE_DENIED_ARCHIPELAGO",
+        domain: "ISLAND",
+        reason: permitted
+          ? `Permitted on ${upper} (${regionKey}) under ${tier.tierId}.`
+          : `Denied on ${upper} (${regionKey}): outside ${tier.tierId} regions.`,
+        target: upper,
+        regionKey,
+        regionName: isl?.regionName || regionKey.toUpperCase(),
+        countryOfBirth: effectiveCountry,
+        tier,
+      };
+    }
+
+    const regionKey = normalizeRegion(options.region || raw);
+    const landAllowed = Boolean(tier.allowLandZones) && tier.allowedRegions.includes(regionKey);
+
+    return {
+      allowed: landAllowed,
+      code: landAllowed ? "LAND_CLEARANCE_GRANTED" : "CLEARANCE_DENIED_LAND_ZONE",
+      domain: "LAND",
+      reason: landAllowed
+        ? `Land permitted in ${regionKey.toUpperCase()} under ${tier.tierId}.`
+        : `Land denied in ${regionKey.toUpperCase()}: outside ${tier.tierId} zones.`,
+      target: raw.startsWith("LAND-") ? upper : `LAND-${regionKey.toUpperCase()}`,
+      regionKey,
+      regionName: `${regionKey.toUpperCase()} Land Zone`,
+      countryOfBirth: effectiveCountry,
+      tier,
+    };
+  }
+
+  /**
+   * Builds clearance matrix across all 54 islands (ISL-01..ISL-54) and all 6 land zones.
+   */
+  function getClearanceMatrix(countryOfBirth) {
+    const auth = window.QW_54_ISLANDS_AUTH_STATE || {};
+    const country = String(countryOfBirth || auth.countryOfBirth || "").trim();
+    const useAuthSession = !countryOfBirth && Boolean(auth.authorized && auth.countryOfBirth);
+
+    const rows = [];
+
+    for (const islId of getAll54IslandIds()) {
+      const res = evaluateAccess(islId, {
+        countryOfBirth: country,
+        ignoreAuth: !useAuthSession && Boolean(country),
+      });
+      rows.push({
+        target: res.target,
+        domain: "ISLAND",
+        region: res.regionKey || "unknown",
+        status: res.allowed ? "ALLOWED" : "DENIED",
+        tier: res.tier?.tierId || "NO_CLEARANCE",
+        code: res.code,
+        reason: res.reason,
+      });
+    }
+
+    for (const lz of LAND_ZONES) {
+      const res = evaluateAccess(`LAND-${lz.toUpperCase()}`, {
+        region: lz,
+        countryOfBirth: country,
+        ignoreAuth: !useAuthSession && Boolean(country),
+      });
+      rows.push({
+        target: res.target,
+        domain: "LAND",
+        region: lz,
+        status: res.allowed ? "ALLOWED" : "DENIED",
+        tier: res.tier?.tierId || "NO_CLEARANCE",
+        code: res.code,
+        reason: res.reason,
+      });
+    }
+
+    return rows;
+  }
+
+  /**
+   * Prints the country-of-birth clearance table across all 54 islands and land zones to console.
+   */
+  function printClearanceTable(countryOfBirth) {
+    const auth = window.QW_54_ISLANDS_AUTH_STATE || {};
+    const country = String(countryOfBirth || auth.countryOfBirth || "").trim();
+    const tier = getCountryTier(country);
+    const matrix = getClearanceMatrix(country);
+
+    const allowedIslands = matrix.filter((r) => r.domain === "ISLAND" && r.status === "ALLOWED").length;
+    const allowedLand = matrix.filter((r) => r.domain === "LAND" && r.status === "ALLOWED").length;
+
+    console.group(
+      `[QW-V6 CLEARANCE MATRIX] Country of Birth: ${country || "(UNSELECTED)"} | Tier: ${tier.tierId} | Islands: ${allowedIslands}/54 | Land Zones: ${allowedLand}/${LAND_ZONES.length}`
+    );
+    console.table(matrix);
+    console.groupEnd();
+
+    return matrix;
+  }
+
+  function recordDenial(decision) {
+    const entry = { ...decision, at: new Date().toISOString() };
+    clearanceState.denialHistory.unshift(entry);
+    if (clearanceState.denialHistory.length > 100) clearanceState.denialHistory.length = 100;
+    if (typeof window.showToast === "function") window.showToast(decision.reason, "🚧");
+    window.dispatchEvent(new CustomEvent("qw:clearance-denied", { detail: entry }));
+  }
+
+  function enforceClearanceOnApis() {
+    if (window.QW_54_ISLANDS && !window.QW_54_ISLANDS.__landClearanceWrapped) {
+      const origFocus = window.QW_54_ISLANDS.focus.bind(window.QW_54_ISLANDS);
+      window.QW_54_ISLANDS.focus = (islandId, patch = {}) => {
+        const target = patch.terrainType === "land" && patch.regionKey ? patch.regionKey : islandId;
+        const decision = evaluateAccess(target, { region: patch.regionKey });
+        if (!decision.allowed) {
+          recordDenial(decision);
+          return {
+            ok: false,
+            authorized: decision.code !== "NO_AUTHORISATION",
+            clearanceAllowed: false,
+            reason: decision.code,
+            message: decision.reason,
+          };
+        }
+        return origFocus(islandId, patch);
+      };
+      window.QW_54_ISLANDS.__landClearanceWrapped = true;
+    }
+
+    if (window.QW_54_ISLANDS_OVERLAY_API && !window.QW_54_ISLANDS_OVERLAY_API.__landClearanceWrapped) {
+      const origSelect = window.QW_54_ISLANDS_OVERLAY_API.select.bind(window.QW_54_ISLANDS_OVERLAY_API);
+      window.QW_54_ISLANDS_OVERLAY_API.select = (islandId) => {
+        const decision = evaluateAccess(islandId);
+        if (!decision.allowed) {
+          recordDenial(decision);
+          return;
+        }
+        return origSelect(islandId);
+      };
+      window.QW_54_ISLANDS_OVERLAY_API.__landClearanceWrapped = true;
+    }
+
+    if (window.QW_54_ISLANDS_RAYCASTER_API && !window.QW_54_ISLANDS_RAYCASTER_API.__landClearanceWrapped) {
+      const origRaySelect = window.QW_54_ISLANDS_RAYCASTER_API.select.bind(window.QW_54_ISLANDS_RAYCASTER_API);
+      window.QW_54_ISLANDS_RAYCASTER_API.select = (islandId, hitPoint, hitMesh) => {
+        const decision = evaluateAccess(islandId);
+        if (!decision.allowed) {
+          recordDenial(decision);
+          return;
+        }
+        return origRaySelect(islandId, hitPoint, hitMesh);
+      };
+      window.QW_54_ISLANDS_RAYCASTER_API.__landClearanceWrapped = true;
+    }
+  }
+
+  function renderClearanceBadge() {
+    const auth = window.QW_54_ISLANDS_AUTH_STATE || {};
+    const tier = auth.authorized ? getCountryTier(auth.countryOfBirth) : CLEARANCE_TIERS.NO_CLEARANCE;
+    const permittedIslands = auth.authorized ? getPermittedIslandsForCountry(auth.countryOfBirth).length : 0;
+    const permittedLand = auth.authorized ? getPermittedLandRegionsForCountry(auth.countryOfBirth).length : 0;
+
+    let badge = document.getElementById("qw-54-clearance-badge");
+    if (!badge) {
+      badge = document.createElement("div");
+      badge.id = "qw-54-clearance-badge";
+      badge.style.cssText = `
+        position: fixed; top: 44px; right: 12px; z-index: 60;
+        background: rgba(12, 18, 32, 0.92); border: 1px solid #263859;
+        border-radius: 9999px; padding: 4px 11px; font-size: 10px;
+        font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+        color: #e2e8f0; box-shadow: 0 8px 20px rgba(0,0,0,0.35);
+      `;
+      document.body.appendChild(badge);
+    }
+
+    badge.innerHTML = auth.authorized
+      ? `<span style="color:${tier.badgeColor};font-weight:700;">${tier.tierId}</span> · ${permittedIslands}/54 Isles · ${permittedLand}/6 Land Zones`
+      : `<span style="color:#fda4af;font-weight:700;">TIER LOCKED</span> · 0/54 Isles · 0 Land`;
+  }
+
+  function initClearance() {
+    enforceClearanceOnApis();
+    renderClearanceBadge();
+    setTimeout(enforceClearanceOnApis, 300);
+    setTimeout(enforceClearanceOnApis, 1200);
+  }
+
+  window.addEventListener("qw:54-islands-authorized", renderClearanceBadge);
+  window.addEventListener("qw:54-islands-auth-revoked", renderClearanceBadge);
+  window.addEventListener("qw:54-islands-auth-denied", renderClearanceBadge);
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initClearance);
+  } else {
+    initClearance();
+  }
+
+  window.QW_54_CLEARANCE = {
+    tiers: CLEARANCE_TIERS,
+    countryTierMap: COUNTRY_TIER_MAP,
+    landZones: LAND_ZONES,
+    getTierForCountry: getCountryTier,
+    getPermittedIslands: getPermittedIslandsForCountry,
+    getPermittedLandRegions: getPermittedLandRegionsForCountry,
+    evaluateAccess,
+    getClearanceMatrix,
+    printClearanceTable,
+    setCountryTier: (countryName, tierId) => {
+      if (!CLEARANCE_TIERS[tierId]) return false;
+      COUNTRY_TIER_MAP[String(countryName).trim()] = tierId;
+      renderClearanceBadge();
+      return true;
+    },
+    getDenials: () => clearanceState.denialHistory.slice(0, 50),
+  };
 })();
