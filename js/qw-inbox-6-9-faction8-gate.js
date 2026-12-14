@@ -479,4 +479,27 @@
     }),
     stopSweep: () => clearInterval(sweepTimer),
   };
-})();
+})();// 1. Ingest a Level 6 notification -> auto-delegates Faction 8 & auto-suns (6 -> 7, then 7 -> 8 on next sweep/sunNow)
+const n = window.QW_INBOX_F8.ingest({
+  id: "NTF-601",
+  title: "Bay 03 Thermal & Gateway Telemetry Alert",
+  level: 6,
+  district: "SANDTON CORE",
+  infraTarget: "192.168.1.50:4096 / Gateway :8787"
+});
+console.log("After ingest & first sun:", window.QW_INBOX_F8.getSnapshot().inbox);
+
+// 2. Advance toward Level 9 -> hits Level 10 gate and holds at L9 until Faction 8 due diligence passes
+window.QW_INBOX_F8.sunNow("NTF-601");
+window.QW_INBOX_F8.sunNow("NTF-601");
+console.log("Blocked at L9 before Faction 8 due diligence:", window.QW_INBOX_F8.getSnapshot().blockedLevel10);
+
+// 3. Faction 8 runs real-world infra check and leader signs off -> unlocks Level 10
+await window.QW_INBOX_F8.probeInfra("NTF-601", {
+  reachable: true,
+  thermalOrLoadSafe: true,
+  evidenceRef: "INFRA-CHECK-2026-12-12-01",
+  notes: "Real-world infra reachability, thermal limits, and demo guardrails verified."
+});
+window.QW_INBOX_F8.signOffFaction8DueDiligence("NTF-601", "F8-LEAD-01");
+console.log("Promoted to Level 10 after F8 verification:", window.QW_INBOX_F8.getSnapshot().promotedLevel10);
