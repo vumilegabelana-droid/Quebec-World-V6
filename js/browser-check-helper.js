@@ -82,4 +82,105 @@ export async function runBrowserCheck({
   return report;
 }
 
-window.runBrowserCheck = runBrowserCheck;
+window.runBrowserCheck = runBrowserCheck;/**
+ * Returns available cloud server / hosting targets during client registration.
+ * Tailored for web/GitHub access flows and mobile/iOS (iPhone) clients.
+ */
+export function getCloudServerOptions() {
+  return [
+    {
+      id: "za-jhb-demo-01",
+      label: "Africa South (Johannesburg) — Demo & Gateway Node",
+      region: "ZA-JNB",
+      transport: "HTTPS + WebSocket",
+      deviceHint: "Recommended for South Africa • Low latency on iPhone & mobile data",
+      recommendedForIos: true
+    },
+    {
+      id: "eu-west-relay-01",
+      label: "Europe West — Global Relay & GitHub Sync Node",
+      region: "EU-WEST",
+      transport: "HTTPS + WebSocket",
+      deviceHint: "Good fallback for international GitHub / OAuth & iOS Safari sessions",
+      recommendedForIos: true
+    },
+    {
+      id: "us-east-edge-01",
+      label: "US East — Edge Sandbox & Test Node",
+      region: "US-EAST",
+      transport: "HTTPS + WebSocket",
+      deviceHint: "General global edge node for cross-region testing",
+      recommendedForIos: false
+    },
+    {
+      id: "local-lan-gateway",
+      label: "Local Gateway (127.0.0.1:8787 / LAN) — Offline or Lab Test",
+      region: "LOCAL-LAB",
+      transport: "Local HTTP / WS",
+      deviceHint: "For local workstation or lab testing only (not for remote iPhones)",
+      recommendedForIos: false
+    }
+  ];
+}
+
+/**
+ * Detects whether the client is on an iPhone / iOS device and picks a sensible default cloud server.
+ *
+ * @param {string} [userAgent]
+ * @returns {{ isIos: boolean, devicePlatform: string, defaultServerId: string }}
+ */
+export function detectClientDeviceAndDefaultServer(userAgent) {
+  const ua = String(
+    userAgent || (typeof navigator !== "undefined" ? navigator.userAgent : "")
+  );
+  const isIos = /iPhone|iPad|iPod/i.test(ua);
+  const isAndroid = /Android/i.test(ua);
+
+  const devicePlatform = isIos
+    ? "iOS (iPhone/iPad)"
+    : isAndroid
+    ? "Android"
+    : "Desktop / Web";
+
+  return {
+    isIos,
+    devicePlatform,
+    defaultServerId: isIos ? "za-jhb-demo-01" : "za-jhb-demo-01"
+  };
+}
+
+/**
+ * Resolves the selected cloud server object and builds a clean registration record.
+ *
+ * @param {Object} input
+ * @param {string} [input.githubHandle]
+ * @param {string} [input.cloudServerId]
+ * @param {string} [input.userAgent]
+ * @param {boolean} [input.zeroPiiOnly=true]
+ */
+export function buildClientRegistrationServerSelection(input = {}) {
+  const options = getCloudServerOptions();
+  const detected = detectClientDeviceAndDefaultServer(input.userAgent);
+  const chosenId = input.cloudServerId || detected.defaultServerId;
+  const server = options.find((opt) => opt.id === chosenId) || options[0];
+
+  const cleanHandle = String(input.githubHandle || "")
+    .trim()
+    .replace(/^@+/, "");
+
+  return {
+    githubHandle: cleanHandle || null,
+    devicePlatform: detected.devicePlatform,
+    isIos: detected.isIos,
+    cloudServer: {
+      id: server.id,
+      label: server.label,
+      region: server.region,
+      transport: server.transport
+    },
+    sandboxAlias: input.zeroPiiOnly !== false ? "Learner-01" : null,
+    operatingDemo: true,
+    liveRelease: false,
+    registeredAt: new Date().toISOString()
+  };
+}
