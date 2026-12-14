@@ -1,0 +1,62 @@
+import { randomUUID } from 'node:crypto';
+
+const VALID_TRACKS = new Set([
+  'QW-V6-RD11', 'QW-V6-RD12', 'QW-V6-RD13',
+  'QW-V6-RD14', 'QW-V6-RD15', 'QW-V6-RD16',
+  'QW-V6-RD17', 'QW-V6-RD18', 'QW-V6-RD19'
+]);
+
+function clampNum(val, min, max, fallback) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, n));
+}
+
+export function handleExportResearchRecipe(data, broadcastFn) {
+  const vehicleId = String(data.vehicleId || 'VEH-101');
+  const track = VALID_TRACKS.has(data.track) ? data.track : 'QW-V6-RD13';
+  const platform = ['ios', 'android', 'console', 'web_lan'].includes(data.platform)
+    ? data.platform
+    : 'web_lan';
+
+  const ironUpgradeTier = Math.round(clampNum(data.ironUpgradeTier, 0, 4, 1));
+  const addedIronMassKg = Number(clampNum(data.addedIronMassKg, 0, 2500, 25).toFixed(2));
+  const wearAmount = Number(clampNum(data.wearAmount, 0, 1, 0.1).toFixed(3));
+  const rustMaskStrength = Number(clampNum(data.rustMaskStrength, 0, 1, 0.05).toFixed(3));
+  const energyStorageKwh = Number(clampNum(data.energyStorageKwh, 0, 500, 18).toFixed(2));
+
+  const suffix = randomUUID().replace(/-/g, '').slice(0, 8).toUpperCase();
+  const receiptId = `QW-V6-MFGR-${suffix}`;
+
+  const recipe = {
+    type: 'RESEARCH_RECIPE_EXPORTED',
+    receiptId,
+    vehicleId,
+    track,
+    platform,
+    researchTelemetry: {
+      zone: data.zone || 'OPEN_WORLD',
+      topSpeedMps: Number(clampNum(data.topSpeedMps, 0, 250, 0).toFixed(2)),
+      bestLapSec: data.bestLapSec != null ? Number(clampNum(data.bestLapSec, 1, 9999, 0).toFixed(3)) : null,
+      peakThermalLoad: Number(clampNum(data.peakThermalLoad, 0, 1, 0.15).toFixed(3))
+    },
+    buildSpec: {
+      ironUpgradeTier,
+      addedIronMassKg,
+      wearAmount,
+      rustMaskStrength,
+      energyStorageKwh
+    },
+    manufacturingPipeline: {
+      stage: 'SIM_RESEARCH_VERIFIED',
+      realWorldReviewRequired: true,
+      note: 'Requires engineering/CAD/safety validation prior to any physical prototype or manufacturing build.'
+    },
+    exportedAt: new Date().toISOString()
+  };
+
+  if (typeof broadcastFn === 'function') {
+    broadcastFn(recipe);
+  }
+  return recipe;
+}
