@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quebec World V6 — Founder & Jupiter Mobile Console</title>
+  <style>
+    :root {
+      --bg: #070b16;
+      --card: #101930;
+      --line: #23345c;
+      --ink: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #34d399;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      padding: 14px;
+    }
+    .wrap { max-width: 780px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .top-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+    .pill {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(52, 211, 153, 0.16);
+      color: var(--ok);
+    }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    button, a.btn {
+      background: #0b1224;
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 12px;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    button.active { background: var(--accent); color: #051120; font-weight: 700; border-color: var(--accent); }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: var(--muted); }
+    .audit-list {
+      max-height: 240px;
+      overflow-y: auto;
+      background: #060a14;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px;
+      margin-top: 8px;
+    }
+    .audit-item { padding: 5px 0; border-bottom: 1px solid rgba(148, 163, 184, 0.12); font-size: 11px; }
+    .audit-item:last-child { border-bottom: none; }
+    input {
+      width: 100%;
+      margin-top: 6px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: #060a14;
+      color: var(--ink);
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <div class="top-bar">
+        <div>
+          <strong id="console-title">QUEBEC WORLD V6 — MOBILE MANAGEMENT</strong>
+          <div class="mono" id="entity-line"></div>
+        </div>
+        <span class="pill">NON-SETTLEMENT DEMO</span>
+      </div>
+      <div class="btn-row">
+        <button id="mode-founder" type="button">Founder Mobile</button>
+        <button id="mode-jupiter" type="button">Jupiter Mobile</button>
+        <a class="btn" id="open-world-link" href="../index.html?demo_mode=non-settlement">Open Unified 3D World</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <strong>Governance & Commercial Boundary</strong>
+      <p class="mono" id="boundary-copy" style="margin:6px 0 0;line-height:1.5;"></p>
+    </div>
+
+    <div class="card">
+      <strong>Social QR Launch Link & Telemetry Actions</strong>
+      <input id="qr-launch-url" type="text" readonly />
+      <div class="btn-row">
+        <button id="btn-copy-url" type="button">Copy QR Launch URL</button>
+        <button id="btn-ping-audit" type="button">Log Checkpoint (FNV-1a)</button>
+        <button id="btn-export-audit" type="button">Download Audit JSON</button>
+      </div>
+      <div class="mono" id="transport-status" style="margin-top:8px;"></div>
+      <div class="audit-list" id="audit-feed"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import {
+      GOVERNANCE_FLAGS,
+      getLaunchContext,
+      TelemetryAuditEngine
+    } from "../telemetry/runtime-core.js";
+
+    const ctx = getLaunchContext();
+    const audit = new TelemetryAuditEngine();
+    let currentPersona = ctx.persona;
+
+    function renderPersona() {
+      const isJupiter = currentPersona === "jupiter";
+      document.getElementById("mode-founder").classList.toggle("active", !isJupiter);
+      document.getElementById("mode-jupiter").classList.toggle("active", isJupiter);
+      document.getElementById("console-title").textContent = isJupiter
+        ? "JUPITER MOBILE — TELEMETRY & WORLD COMMAND"
+        : "FOUNDER MOBILE — MANAGEMENT CENTER";
+
+      document.getElementById("entity-line").textContent =
+        `${GOVERNANCE_FLAGS.ENTITY_NAME} · Reg ${GOVERNANCE_FLAGS.REG_NUMBER} · CSD ${GOVERNANCE_FLAGS.CSD_NUMBER} · ${GOVERNANCE_FLAGS.VERSION}`;
+
+      document.getElementById("boundary-copy").textContent =
+        `Simulation guardrails: DISABLED_NON_SETTLEMENT=${GOVERNANCE_FLAGS.DISABLED_NON_SETTLEMENT}, ` +
+        `SETTLEMENT_REMOVED=${GOVERNANCE_FLAGS.SETTLEMENT_REMOVED}, operating_demo=${GOVERNANCE_FLAGS.operating_demo}, ` +
+        `live_release=${GOVERNANCE_FLAGS.live_release}. Commercial & licensing coordination: ${GOVERNANCE_FLAGS.BIZDEV_EMAIL}.`;
+
+      const launchUrl = `${GOVERNANCE_FLAGS.REPO_BASE}?qr=${encodeURIComponent(ctx.qr)}&zone=${encodeURIComponent(ctx.zone)}&persona=${currentPersona}&demo_mode=non-settlement`;
+      document.getElementById("qr-launch-url").value = launchUrl;
+      document.getElementById("open-world-link").href =
+        `../index.html?qr=${encodeURIComponent(ctx.qr)}&zone=${encodeURIComponent(ctx.zone)}&persona=${currentPersona}&demo_mode=non-settlement`;
+
+      document.getElementById("transport-status").textContent =
+        `Transport: ${audit.transport} · WiFi: ${audit.wifiSignal} · Entries: ${audit.entries.length}`;
+
+      const feed = document.getElementById("audit-feed");
+      feed.innerHTML = audit.entries
+        .slice()
+        .reverse()
+        .map((e) => `<div class="audit-item"><strong>#${e.seq} ${e.event}</strong> · <span class="mono">${e.hash}</span><br/><span class="mono">${e.detail}</span></div>`)
+        .join("");
+    }
+
+    document.getElementById("mode-founder").addEventListener("click", async () => {
+      currentPersona = "founder";
+      await audit.record("PERSONA_SWITCH", "Switched to Founder Mobile");
+      renderPersona();
+    });
+
+    document.getElementById("mode-jupiter").addEventListener("click", async () => {
+      currentPersona = "jupiter";
+      await audit.record("PERSONA_SWITCH", "Switched to Jupiter Mobile");
+      renderPersona();
+    });
+
+    document.getElementById("btn-copy-url").addEventListener("click", async () => {
+      const val = document.getElementById("qr-launch-url").value;
+      if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(val);
+      await audit.record("QR_LINK_COPIED", val);
+      renderPersona();
+    });
+
+    document.getElementById("btn-ping-audit").addEventListener("click", async () => {
+      await audit.record("MOBILE_CHECKPOINT", `Persona=${currentPersona} Zone=${ctx.zone}`);
+      renderPersona();
+    });
+
+    document.getElementById("btn-export-audit").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify({ governance: GOVERNANCE_FLAGS, chain: audit.entries }, null, 2)], {
+        type: "application/json"
+      });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "quebec-world-v6-audit-log.json";
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    audit.record("MOBILE_CONSOLE_OPEN", `Persona=${currentPersona} QR=${ctx.qr}`).then(renderPersona);
+  </script>
+</body>
+</html>
