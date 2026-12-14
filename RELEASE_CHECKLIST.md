@@ -5,9 +5,11 @@
 * **Repository:** `vumilegabelana-droid/Quebec-World-V6`
 * **Branch:** `main`
 * **Build ID:** `v6.0.0-demo1`
+* **Entity:** `K2026244798` (CEO scope focused on system architecture and 3D development; commercial/licensing/tax compliance delegated to `junior.gcaba@gmail.com`; shareholder disclosures to `junior.gcaba@gmail.com` and `skyndaba1212@gmail.com`)
 * **Preview:** https://vumilegabelana-droid.github.io/Quebec-World-V6/founder-mobile.html
-* **Release type:** Demo / 3D test preview, evaluation only
-* **Commercial/storefront status:** **HOLD** — no live checkout, storefront activation, or retail launch
+* **Companion Entry & World Pages:** `index.html`, `qw6-qr-social-entry.html`, `world-3d.html`, `operations-demo.html`, `full-world-prototype.html`, `unified-dashboard-demo.html`
+* **Release type:** Demo / 3D test preview, evaluation only (`operating_demo: true`, `simulation_only: true`, `zero_pii: true`, `0` QBC floor rent)
+* **Commercial/storefront status:** **HOLD** — no live checkout, storefront activation, or retail launch (`DISABLED_NON_SETTLEMENT: true`, `SETTLEMENT_REMOVED: true`, `real_financial_data: false`)
 * **Prior candidate reference:** `161fdf80803d2e76af2590eba440dce79891b848` — not independently confirmed as deployed
 * **Jozi scene integration commit:** `ad7cd4c59d69bc973eebc34ba6037577e4d322e3`
 * **Chief Engineer demo-scope sign-off:** Vumile Vincent Gabelana, Founder and CEO / Chief Engineer
@@ -22,13 +24,14 @@
 - [x] Chief Engineer sign-off details recorded.
 - [x] Assurance receipt recorded as N/A for demo-only scope.
 - [ ] Confirm and create/verify Git tag `v6.0.0-demo1`.
-- [ ] Verify the commit deployed to GitHub Pages for `founder-mobile.html`.
+- [ ] Verify the commit deployed to GitHub Pages for `founder-mobile.html` (and companion pages via `.github/workflows/pages.yml`).
 - [ ] Confirm the deployed page contains the intended build and no unexpected commercial/checkout flow.
 - [ ] Confirm demo mode and live checkout/real-money settlement remain disabled.
-- [ ] Independently verify Jozi raycast integration and scene behavior on commit `ad7cd4c`.
-- [ ] Wire and test horizontal collision and interior/mode/device interactions.
+- [ ] Independently verify Jozi raycast integration, 10-island/54-island archipelagos, 4-vehicle/4-rocket rigs, and scene behavior on commit `ad7cd4c`.
+- [ ] Wire and test `src/demo-integration.js` (`resolveHorizontalMovement` X/Z sliding, camera presets `exterior`, `interior`, `sandton`, `jozi_start`, `world_overview`, and `#devicePanel` inspector) across target entry points.
 - [x] Owner-reported desktop and mobile checks for the Jozi-integrated commit recorded below; not independently reproduced.
-- [ ] Record 48-hour and 72-hour watch observations and `FB-001+` feedback.
+- [ ] Record 48-hour (`2026-12-04`) and 72-hour (`2026-12-05`) watch observations and `FB-001+` feedback.
+- [ ] Complete Unity / Phase 2 (`QuebecWorld.Buildings.Indoor`, `QW-AST-001`, `ZN-...`, `BLD-...`, `RM-...`) implementation and compile verification.
 
 ## Gate 5 — Mobile & Desktop Verification Log (`ad7cd4c` on `main`)
 
