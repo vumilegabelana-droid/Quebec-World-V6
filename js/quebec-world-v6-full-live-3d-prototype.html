@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Quebec World V6 — Full Live 3D Prototype</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #060b16;
+      color: #f8fafc;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      touch-action: none;
+    }
+    #canvas-host { position: fixed; inset: 0; }
+
+    /* Login Gate */
+    #login-gate {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      background: radial-gradient(circle at top, rgba(14, 116, 144, 0.36), rgba(6, 11, 22, 0.95));
+      backdrop-filter: blur(6px);
+      overflow-y: auto;
+    }
+    #login-gate.hidden { display: none; }
+    .login-card {
+      width: 100%;
+      max-width: 430px;
+      background: rgba(15, 23, 42, 0.96);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+    .login-card h1 { font-size: 18px; color: #38bdf8; margin-bottom: 4px; }
+    .login-card p.sub { font-size: 12px; color: #94a3b8; margin-bottom: 14px; }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 11px; color: #cbd5e1; margin-bottom: 4px; font-weight: 600; }
+    .field input, .field select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #0b1220;
+      color: #f8fafc;
+      font-size: 13px;
+    }
+    .btn-primary {
+      width: 100%;
+      padding: 10px;
+      border: none;
+      border-radius: 9px;
+      background: linear-gradient(90deg, #0284c7, #0ea5e9);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      margin-top: 4px;
+    }
+    .guardrail-bar {
+      margin-top: 10px;
+      font-size: 10px;
+      color: #94a3b8;
+      font-family: ui-monospace, monospace;
+      line-height: 1.35;
+    }
+
+    /* HUD */
+    .hud-top {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      z-index: 15;
+      display: none;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .hud-box {
+      pointer-events: auto;
+      background: rgba(15, 23, 42, 0.86);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 11px;
+      font-family: ui-monospace, monospace;
+    }
+    .hud-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .hud-btn {
+      padding: 5px 8px;
+      border-radius: 6px;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      background: rgba(2, 132, 199, 0.25);
+      color: #e0f2fe;
+      font-size: 11px;
+      font-family: ui-monospace, monospace;
+      cursor: pointer;
+    }
+
+    .hud-bottom-right {
+      position: fixed;
+      right: 10px;
+      bottom: 10px;
+      z-index: 15;
+      display: none;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+      max-width: 340px;
+      pointer-events: none;
+    }
+    .hud-card {
+      pointer-events: auto;
+      width: 100%;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 11px;
+      font-family: ui-monospace, monospace;
+      line-height: 1.4;
+    }
+    .qr-drawer {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 1px solid rgba(148, 163, 184, 0.25);
+    }
+    .qr-drawer.open { display: flex; }
+    #qr-canvas { width: 92px; height: 92px; border-radius: 6px; background: #fff; flex-shrink: 0; }
+    .qr-meta { font-size: 10px; color: #cbd5e1; word-break: break-all; }
+
+    /* Mobile Touch Pad */
+    #touch-pad {
+      position: fixed;
+      left: 14px;
+      bottom: 14px;
+      z-index: 16;
+      display: none;
+      grid-template-columns: repeat(3, 42px);
+      grid-template-rows: repeat(2, 42px);
+      gap: 5px;
+    }
+    .pad-btn {
+      border-radius: 8px;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      background: rgba(15, 23, 42, 0.86);
+      color: #f8fafc;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-host"></div>
+
+  <div id="login-gate">
+    <form class="login-card" id="join-form">
+      <h1>Quebec World V6 — Live 3D World</h1>
+      <p class="sub">Non-PII sandbox login for the 54-island Mars sea, subsea TBMs, internal hardware suite &amp; portal.</p>
+
+      <div class="field">
+        <label for="callsign-input">Sandbox Callsign (Non-PII Alias)</label>
+        <input id="callsign-input" type="text" maxlength="24" placeholder="e.g. EXPLORER-409" />
+      </div>
+
+      <div class="field">
+        <label for="role-select">Role</label>
+        <select id="role-select">
+          <option value="JUPITER_LEARNER">JUPITER_LEARNER (Free Sandbox Pass)</option>
+          <option value="OPEN_WORLD_EXPLORER">OPEN_WORLD_EXPLORER</option>
+          <option value="WORLD_ARCHITECT">WORLD_ARCHITECT</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="spawn-select">Spawn Sector</label>
+        <select id="spawn-select">
+          <option value="PORTAL">PORTAL (MRQA-QUANTUM-PORTAL-01)</option>
+          <option value="SOUTH_ISLAND">SOUTH_ISLAND (AF-ISL-47)</option>
+          <option value="NORTH_ISLAND">NORTH_ISLAND (AF-ISL-01)</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="gateway-input">Gateway Host (:8787)</label>
+        <input id="gateway-input" type="text" placeholder="127.0.0.1 or LAN IP" />
+      </div>
+
+      <button type="submit" class="btn-primary">Enter Live 3D World</button>
+      <div class="guardrail-bar">
+        operating_demo=true | live_release=false | manual_review_required=true | canGeneratePropulsionEnergy=false | piiIncluded=false
+      </div>
+    </form>
+  </div>
+
+  <div class="hud-top" id="hud-top">
+    <div class="hud-box" id="hud-player">Callsign: - | Pos: (0, 0, 0) | Players: 1</div>
+    <div class="hud-actions">
+      <button class="hud-btn" id="btn-ping" type="button">Ping</button>
+      <button class="hud-btn" id="btn-channel" type="button">Cycle TV/Device</button>
+      <button class="hud-btn" id="btn-cam" type="button">Cam: Follow</button>
+      <button class="hud-btn" id="btn-qr" type="button">QR Release</button>
+      <button class="hud-btn" id="btn-relogin" type="button">Login</button>
+    </div>
+  </div>
+
+  <div id="touch-pad">
+    <div></div>
+    <button class="pad-btn" data-dir="fwd" type="button">▲</button>
+    <div></div>
+    <button class="pad-btn" data-dir="left" type="button">◀</button>
+    <button class="pad-btn" data-dir="back" type="button">▼</button>
+    <button class="pad-btn" data-dir="right" type="button">▶</button>
+  </div>
+
+  <div class="hud-bottom-right" id="hud-bottom-right">
+    <div class="hud-card" id="hud-comms-card">
+      <div><strong>LINK:</strong> <span id="hud-link">LOCAL_SANDBOX</span> | <strong>NODES:</strong> <span id="hud-nodes">1</span></div>
+      <div><strong>PACKET:</strong> <span id="hud-packet">READY</span></div>
+      <div><strong>DEVICES:</strong> <span id="hud-devices">SMART_TV:YouTube</span> | <strong>SYNC:</strong> <span id="hud-sync">IDLE</span></div>
+      <div class="qr-drawer" id="qr-drawer">
+        <canvas id="qr-canvas" width="92" height="92"></canvas>
+        <div class="qr-meta">
+          <label style="display:flex;align-items:center;gap:4px;margin-bottom:4px;cursor:pointer;">
+            <input type="checkbox" id="qr-autojoin-toggle" /> autoJoin=1
+          </label>
+          <div id="qr-url-text"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from "https://unpkg.com/three@0.170.0/build/three.module.js";
+
+    const SIM_META = Object.freeze({
+      operating_demo: true,
+      live_release: false,
+      manual_review_required: true,
+      readOnlyVault: true,
+      readOnlyBaseScene: true,
+      fin_res_v6_read_only: true,
+      reserve_buffer_rule: "minReserveM3 + foundationReserveBufferM3",
+      canGeneratePropulsionEnergy: false,
+      piiIncluded: false
+    });
+
+    const NICKNAMES_54 = [
+      "Kemet Cradle", "Numidia Ridge", "Carthage Bay", "Maghreb Crest", "Sahel Horizon", "Wagadu Citadel",
+      "Songhai Reach", "Dahomey Terrace", "Yoruba Basin", "Hausa Plain", "Bight Mangrove", "Volta Crown",
+      "Ashanti Mesa", "Kaabu Shore", "Senegambia Delta", "Fouta Highlands", "Bijagos Reef", "Cape Verde Atoll",
+      "Chad Basin", "Ubangi Canopy", "Kongo Riverbend", "Nzadi Cataract", "Luba Plateau", "Lunda Savanna",
+      "Gabon Emerald", "Rio Muni Cove", "Sao Tome Peak", "Buganda Heights", "Rift Valley Spire", "Tanganyika Shore",
+      "Zanzibar Spice Isle", "Kinyarwanda Hills", "Urundi Ridge", "Aksum Plateau", "Danakil Saltpan", "Red Sea Escarpment",
+      "Nile Source Basin", "Nubia Sandstone", "Nyasaland Lakefront", "Zambezi Mist", "Matopos Granite", "Kalahari Red Dune",
+      "Okavango Delta", "Namib Copper Coast", "Basutoland Summit", "Swazi Highland", "Azania Southern Cape", "Sofala Trade Bay",
+      "Malagasy Red Isle", "Comoros Moon Isles", "Mascarene Basalt", "Seychelles Granite", "Horn Beacon", "Archipelago South Star"
+    ];
+
+    function buildSeaSeparated54Islands(radius = 220, gap = 14) {
+      const islands = [];
+      const baseR = 5.2;
+      for (let i = 0; i < 1600 && islands.length < 54; i += 1) {
+        const t = (i + 0.5) / 1600;
+        const rad = Math.sqrt(t);
+        const ang = i * 2.399963229728653;
+        const nx = Math.cos(ang) * rad * 0.85 - 0.03;
+        const nz = Math.sin(ang) * rad * 0.94;
+        const x = Number((nx * radius * 0.65).toFixed(1));
+        const z = Number((nz * radius * 0.72).toFixed(1));
+
+        let blocked = false;
+        for (const ex of islands) {
+          if (Math.hypot(x - ex.x, z - ex.z) < ex.radius + baseR + gap) {
+            blocked = true;
+            break;
+          }
+        }
+        if (blocked) continue;
+
+        const idx = islands.length;
+        const code = String(idx + 1).padStart(2, "0");
+        islands.push({
+          islandId: `AF-ISL-${code}`,
+          nickname: NICKNAMES_54[idx] || `Sector Island ${code}`,
+          x,
+          y: 0,
+          z,
+          radius: baseR
+        });
+      }
+      return islands;
+    }
+
+    // 1. Live Three.js Scene
+    const host = document.getElementById("canvas-host");
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x060b16);
+    scene.fog = new THREE.FogExp2(0x060b16, 0.002);
+
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1400);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    host.appendChild(renderer.domElement);
+
+    scene.add(new THREE.HemisphereLight(0x93c5fd, 0x7c2d12, 1.15));
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1.35);
+    dirLight.position.set(60, 110, 50);
+    scene.add(dirLight);
+
+    // Sea at y = -1.6
+    const seaMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(280, 280, 0.8, 48),
+      new THREE.MeshStandardMaterial({ color: 0x0f2942, roughness: 0.45, metalness: 0.25 })
+    );
+    seaMesh.position.y = -1.6;
+    scene.add(seaMesh);
+
+    // 54 Sea-Separated Mars Islands
+    const regolithMat = new THREE.MeshStandardMaterial({ color: 0xc2410c, roughness: 0.85 });
+    const domeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.3, metalness: 0.35 });
+    const islands54 = buildSeaSeparated54Islands(220, 14);
+    for (const isl of islands54) {
+      const g = new THREE.Group();
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(isl.radius * 0.85, isl.radius, 2.2, 16), regolithMat);
+      base.position.y = -0.4;
+      const dome = new THREE.Mesh(
+        new THREE.SphereGeometry(isl.radius * 0.35, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.5),
+        domeMat
+      );
+      dome.position.y = 0.7;
+      g.add(base, dome);
+      g.position.set(isl.x, 0, isl.z);
+      scene.add(g);
+    }
+
+    // Subsea Boring Corridors & Animated TBMs below sea level (y = -4.5 < -1.6)
+    const subseaMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.4, metalness: 0.5 });
+    const tbmMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xb45309, emissiveIntensity: 0.45 });
+    const subseaBores = [];
+    for (let i = 0; i < Math.min(4, islands54.length - 1); i += 1) {
+      const a = islands54[i];
+      const b = islands54[i + 1];
+      const dx = b.x - a.x;
+      const dz = b.z - a.z;
+      const len = Math.max(4, Math.hypot(dx, dz));
+      const bore = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, len, 10), subseaMat);
+      bore.rotation.x = Math.PI / 2;
+      bore.rotation.z = -Math.atan2(dx, dz);
+      bore.position.set((a.x + b.x) / 2, -4.5, (a.z + b.z) / 2);
+      scene.add(bore);
+
+      const tbm = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.9, 1.5), tbmMat);
+      tbm.position.set(a.x, -4.5, a.z);
+      scene.add(tbm);
+      subseaBores.push({ id: `SUBSEA-TBM-0${i + 1}`, a, b, tbm, progress: i * 0.25 });
+    }
+
+    // MRQA-QUANTUM-PORTAL-01 Hub at Origin
+    const portalRing = new THREE.Mesh(
+      new THREE.TorusGeometry(4.2, 0.25, 12, 32),
+      new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.85 })
+    );
+    portalRing.rotation.x = Math.PI / 2;
+    portalRing.position.set(0, 1.4, 0);
+    scene.add(portalRing);
+
+    // 2. Internal 3D Hardware Suite (SMART_TV, LAPTOP, SMARTPHONE, GAMING_CONSOLE)
+    const internalDevices = [
+      { deviceId: "INTERNAL-SMART-TV-01", deviceType: "SMART_TV", channels: ["YouTube", "Spotify", "Apple Music", "SABC TV", "Netflix", "DStv"], idx: 0, canvas: null, tex: null },
+      { deviceId: "INTERNAL-LAPTOP-01", deviceType: "LAPTOP", channels: ["MW-54 Blueprint", "Subsea TBM Grid", "Gateway 8787"], idx: 0, canvas: null, tex: null },
+      { deviceId: "INTERNAL-SMARTPHONE-01", deviceType: "SMARTPHONE", channels: ["Founder Mobile OS", "Quantum Pass", "Spotify"], idx: 0, canvas: null, tex: null },
+      { deviceId: "INTERNAL-CONSOLE-01", deviceType: "GAMING_CONSOLE", channels: ["Mars 54-Island Sim", "10-Island Flight", "DStv"], idx: 0, canvas: null, tex: null }
+    ];
+    let focusedDeviceIdx = 0;
+
+    function paintInternalScreen(dev) {
+      if (!dev.canvas) return;
+      const ctx = dev.canvas.getContext("2d");
+      const ch = dev.channels[dev.idx];
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(0, 0, dev.canvas.width, dev.canvas.height);
+      ctx.fillStyle = "#0284c7";
+      ctx.fillRect(0, 0, dev.canvas.width, 32);
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "bold 13px monospace";
+      ctx.fillText(`QW-V6 | ${dev.deviceType}`, 10, 21);
+      ctx.fillStyle = "#38bdf8";
+      ctx.font = "bold 18px sans-serif";
+      ctx.fillText(ch, 10, 68);
+      if (dev.tex) dev.tex.needsUpdate = true;
+    }
+
+    const hwGroup = new THREE.Group();
+    hwGroup.position.set(0, 0, -6.5);
+    const desk = new THREE.Mesh(
+      new THREE.BoxGeometry(3.8, 0.72, 1.0),
+      new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.65 })
+    );
+    desk.position.y = 0.36;
+    hwGroup.add(desk);
+
+    const offsetsX = [0, -1.1, -0.45, 1.15];
+    const screenSizes = [[2.2, 1.2], [0.55, 0.36], [0.18, 0.34], [0.22, 0.52]];
+    internalDevices.forEach((dev, i) => {
+      const c = document.createElement("canvas");
+      c.width = 256;
+      c.height = 128;
+      dev.canvas = c;
+      dev.tex = new THREE.CanvasTexture(c);
+      paintInternalScreen(dev);
+
+      const [w, h] = screenSizes[i];
+      const mesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(w, h),
+        new THREE.MeshBasicMaterial({ map: dev.tex })
+      );
+      mesh.position.set(offsetsX[i], i === 0 ? 1.55 : 0.96, i === 0 ? -0.25 : 0.12);
+      hwGroup.add(mesh);
+    });
+    scene.add(hwGroup);
+
+    // 3. Local & Remote Avatars
+    const localMesh = new THREE.Group();
+    const localBody = new THREE.Mesh(
+      new THREE.CapsuleGeometry(0.45, 1.1, 6, 12),
+      new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0369a1, emissiveIntensity: 0.35 })
+    );
+    localBody.position.y = 1.0;
+    localMesh.add(localBody);
+    scene.add(localMesh);
+
+    const remoteMeshes = new Map();
+    const remoteState = new Map();
+
+    // 4. Session, QR Params, Gateway Snapshot & Auto-Push
+    const session = {
+      active: false,
+      callsign: "EXPLORER-01",
+      role: "JUPITER_LEARNER",
+      clientId: "LOCAL-" + Math.random().toString(36).slice(2, 6).toUpperCase(),
+      pos: { x: 0, y: 0, z: 8 },
+      yaw: 0,
+      camOverhead: false,
+      ws: null,
+      commsState: "LOCAL_SANDBOX",
+      connectedNodes: 1,
+      latestPacket: "READY",
+      recentMessages: [],
+      lastSyncIso: null
+    };
+
+    function sanitizeCallsign(raw) {
+      const cleaned = String(raw || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 24);
+      return cleaned || `RUNNER-${Math.floor(1000 + Math.random() * 9000)}`;
+    }
+
+    function parseQrParams(searchStr = window.location.search) {
+      const p = new URLSearchParams(searchStr || "");
+      const roles = new Set(["JUPITER_LEARNER", "OPEN_WORLD_EXPLORER", "WORLD_ARCHITECT"]);
+      const spawns = new Set(["PORTAL", "SOUTH_ISLAND", "NORTH_ISLAND"]);
+      const r = String(p.get("role") || "").toUpperCase();
+      const s = String(p.get("spawn") || "").toUpperCase();
+      return {
+        role: roles.has(r) ? r : "JUPITER_LEARNER",
+        spawn: spawns.has(s) ? s : "PORTAL",
+        gw: String(p.get("gw") || "").replace(/[^A-Za-z0-9.:-]/g, "").slice(0, 64),
+        islandId: String(p.get("island") || "").replace(/[^A-Z0-9_-]/g, "").slice(0, 24),
+        alias: String(p.get("alias") || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 24),
+        autoJoin: p.get("autoJoin") === "1"
+      };
+    }
+
+    function resolveSpawn(spawn, islandId) {
+      if (islandId) {
+        const match = islands54.find((i) => i.islandId === islandId);
+        if (match) return { x: match.x, y: 0, z: match.z };
+      }
+      if (spawn === "SOUTH_ISLAND") {
+        const south = islands54.find((i) => i.islandId === "AF-ISL-47") || islands54[0];
+        return south ? { x: south.x, y: 0, z: south.z } : { x: 0, y: 0, z: 24 };
+      }
+      if (spawn === "NORTH_ISLAND") {
+        const north = islands54[0];
+        return north ? { x: north.x, y: 0, z: north.z } : { x: 0, y: 0, z: -24 };
+      }
+      return { x: 0, y: 0, z: 8 };
+    }
+
+    function buildQrReleaseUrl(autoJoin = false) {
+      const gwHost = document.getElementById("gateway-input").value.trim();
+      const roleVal = document.getElementById("role-select").value;
+      const spawnVal = document.getElementById("spawn-select").value;
+      const url = new URL(window.location.href);
+      url.search = "";
+      url.searchParams.set("role", roleVal);
+      url.searchParams.set("spawn", spawnVal);
+      url.searchParams.set("demo", "1");
+      if (gwHost) url.searchParams.set("gw", gwHost);
+      if (autoJoin) url.searchParams.set("autoJoin", "1");
+      return url.toString();
+    }
+
+    function renderQrBadge() {
+      const autoJoin = document.getElementById("qr-autojoin-toggle").checked;
+      const releaseUrl = buildQrReleaseUrl(autoJoin);
+      document.getElementById("qr-url-text").textContent = releaseUrl;
+      const canvas = document.getElementById("qr-canvas");
+      const ctx = canvas.getContext("2d");
+      const size = 92;
+      const modules = 21;
+      const cell = Math.floor((size - 12) / modules);
+      const ox = Math.floor((size - cell * modules) / 2);
+      const oy = ox;
+
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, size, size);
+      let h = 2166136261;
+      for (let i = 0; i < releaseUrl.length; i += 1) {
+        h ^= releaseUrl.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      ctx.fillStyle = "#090d16";
+      for (let r = 0; r < modules; r += 1) {
+        for (let c = 0; c < modules; c += 1) {
+          const finder = (r < 5 && c < 5) || (r < 5 && c >= modules - 5) || (r >= modules - 5 && c < 5);
+          const mix = (h ^ Math.imul(r + 1, 2654435761) ^ Math.imul(c + 1, 2246822519)) >>> 0;
+          if (finder || (mix % 3) === 0) {
+            ctx.fillRect(ox + c * cell, oy + r * cell, cell, cell);
+          }
+        }
+      }
+      return { releaseUrl, autoJoin };
+    }
+
+    function buildGatewaySnapshot() {
+      const qrInfo = renderQrBadge();
+      const activeDev = internalDevices[focusedDeviceIdx];
+      return {
+        ...SIM_META,
+        syncedAtIso: new Date().toISOString(),
+        openWorldLobbyTelemetry: {
+          lobbyId: "QW-V6-OPEN-WORLD-LOBBY-01",
+          sessionActive: session.active,
+          sessionId: session.clientId,
+          callsign: session.callsign,
+          role: session.role,
+          commsState: session.commsState,
+          activePlayerCount: (session.active ? 1 : 0) + remoteState.size,
+          localPlayerCount: session.active ? 1 : 0,
+          remotePlayerCount: remoteState.size,
+          localPos: {
+            x: Number(session.pos.x.toFixed(2)),
+            y: Number(session.pos.y.toFixed(2)),
+            z: Number(session.pos.z.toFixed(2))
+          },
+          piiIncluded: false
+        },
+        internalDeviceTelemetry: {
+          suiteId: "QW-V6-INTERNAL-HARDWARE-SUITE-01",
+          focusedDeviceType: activeDev.deviceType,
+          deviceCount: internalDevices.length,
+          devices: internalDevices.map((d) => ({
+            deviceId: d.deviceId,
+            deviceType: d.deviceType,
+            activeChannel: d.channels[d.idx],
+            piiIncluded: false
+          })),
+          canGeneratePropulsionEnergy: false,
+          piiIncluded: false
+        },
+        worldCommsTelemetry: {
+          commsId: "QW-V6-WORLD-COMMS-01",
+          roomId: "QW-V6-MRQA-QUANTUM-SYNC-ROOM",
+          connectionState: session.commsState,
+          connectedClients: session.connectedNodes,
+          recentMessages: session.recentMessages.slice(-10),
+          canGeneratePropulsionEnergy: false,
+          piiIncluded: false
+        },
+        qrReleaseTelemetry: {
+          releaseFormat: "QR_CODE_WEB_LINK",
+          autoJoin: qrInfo.autoJoin,
+          releaseUrl: qrInfo.releaseUrl,
+          canGeneratePropulsionEnergy: false,
+          piiIncluded: false
+        },
+        marsSea54ArchipelagoTelemetry: {
+          archipelagoId: "ZA-MARS-54-SEA-ARCHIPELAGO",
+          islandCount: islands54.length,
+          seaLevelY: -1.6,
+          subseaBoreY: -4.5,
+          minSeaGapClearanceSim: 14,
+          usesRealCountryNames: false,
+          piiIncluded: false
+        }
+      };
+    }
+
+    async function pushSnapshot(reason = "EVENT") {
+      const gwHost = document.getElementById("gateway-input").value.trim() || window.location.hostname || "127.0.0.1";
+      const proto = window.location.protocol === "https:" ? "https" : "http";
+      const url = `${proto}://${gwHost}:8787/api/quebec/mars-ai-sync`;
+      const snap = buildGatewaySnapshot();
+      try {
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(snap)
+        });
+        session.lastSyncIso = new Date().toISOString();
+        document.getElementById("hud-sync").textContent = res.ok ? `OK:${reason}` : `ERR:${res.status}`;
+      } catch {
+        session.lastSyncIso = new Date().toISOString();
+        document.getElementById("hud-sync").textContent = `LOCAL:${reason}`;
+      }
+    }
+
+    function sendWs(payload) {
+      const pkt = {
+        ...payload,
+        ...SIM_META,
+        callsign: session.callsign,
+        role: session.role,
+        senderClientId: session.clientId,
+        x: Number(session.pos.x.toFixed(2)),
+        y: Number(session.pos.y.toFixed(2)),
+        z: Number(session.pos.z.toFixed(2))
+      };
+      if (pkt.type === "DISPATCH_COMMS") {
+        session.recentMessages.push(pkt);
+        if (session.recentMessages.length > 20) session.recentMessages.shift();
+      }
+      if (session.ws && session.ws.readyState === WebSocket.OPEN) {
+        session.ws.send(JSON.stringify(pkt));
+      }
+    }
+
+    function connectGateway(customHost) {
+      if (session.ws) {
+        try { session.ws.close(); } catch {}
+      }
+      const hostName = customHost || window.location.hostname || "127.0.0.1";
+      const wsProto = window.location.protocol === "https:" ? "wss" : "ws";
+      const url = `${wsProto}://${hostName}:8787/ws/quebec-v6`;
+      session.commsState = "CONNECTING";
+      document.getElementById("hud-link").textContent = "CONNECTING";
+
+      try {
+        const ws = new WebSocket(url);
+        session.ws = ws;
+        ws.onopen = () => {
+          session.commsState = "CONNECTED";
+          document.getElementById("hud-link").textContent = "CONNECTED";
+          sendWs({ type: "SYNC_PLAYER_PRESENCE", status: "ONLINE" });
+        };
+        ws.onmessage = (ev) => {
+          try {
+            const msg = JSON.parse(String(ev.data || "{}"));
+            if (typeof msg.connectedClients === "number") {
+              session.connectedNodes = msg.connectedClients;
+              document.getElementById("hud-nodes").textContent = String(msg.connectedClients);
+            }
+            if (msg.senderClientId && msg.senderClientId !== session.clientId && (msg.type === "SYNC_PLAYER_PRESENCE" || msg.type === "PLAYER_MOVE")) {
+              remoteState.set(msg.senderClientId, { x: Number(msg.x) || 0, y: Number(msg.y) || 0, z: Number(msg.z) || 0 });
+              let rm = remoteMeshes.get(msg.senderClientId);
+              if (!rm) {
+                rm = new THREE.Mesh(
+                  new THREE.CapsuleGeometry(0.42, 1.05, 6, 12),
+                  new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xb45309, emissiveIntensity: 0.3 })
+                );
+                scene.add(rm);
+                remoteMeshes.set(msg.senderClientId, rm);
+              }
+              rm.position.set(Number(msg.x) || 0, (Number(msg.y) || 0) + 1.0, Number(msg.z) || 0);
+            }
+            if (msg.type && msg.type !== "HEARTBEAT_ACK") {
+              session.recentMessages.push(msg);
+              if (session.recentMessages.length > 20) session.recentMessages.shift();
+              const label = msg.messageCode ? `[${msg.channel || "COMMS"}] ${msg.messageCode}` : msg.type;
+              session.latestPacket = label;
+              document.getElementById("hud-packet").textContent = label;
+            }
+          } catch {}
+        };
+        ws.onclose = ws.onerror = () => {
+          session.commsState = "LOCAL_SANDBOX";
+          document.getElementById("hud-link").textContent = "LOCAL_SANDBOX";
+        };
+      } catch {
+        session.commsState = "LOCAL_SANDBOX";
+      }
+    }
+
+    function enterWorld({ callsign, role, spawn, islandId, gwHost }) {
+      session.callsign = sanitizeCallsign(callsign);
+      session.role = role;
+      session.pos = resolveSpawn(spawn, islandId);
+      session.active = true;
+
+      document.getElementById("login-gate").classList.add("hidden");
+      document.getElementById("hud-top").style.display = "flex";
+      document.getElementById("touch-pad").style.display = "grid";
+      document.getElementById("hud-bottom-right").style.display = "flex";
+
+      renderQrBadge();
+      connectGateway(gwHost);
+      void pushSnapshot("PLAYER_JOINED");
+    }
+
+    // Apply QR URL Params on Startup
+    const qrInit = parseQrParams(window.location.search);
+    document.getElementById("role-select").value = qrInit.role;
+    document.getElementById("spawn-select").value = qrInit.spawn;
+    if (qrInit.gw) document.getElementById("gateway-input").value = qrInit.gw;
+    document.getElementById("qr-autojoin-toggle").checked = qrInit.autoJoin;
+    renderQrBadge();
+
+    if (qrInit.autoJoin) {
+      enterWorld({
+        callsign: qrInit.alias || document.getElementById("callsign-input").value,
+        role: qrInit.role,
+        spawn: qrInit.spawn,
+        islandId: qrInit.islandId,
+        gwHost: qrInit.gw
+      });
+    }
+
+    // UI Listeners
+    document.getElementById("join-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      enterWorld({
+        callsign: document.getElementById("callsign-input").value,
+        role: document.getElementById("role-select").value,
+        spawn: document.getElementById("spawn-select").value,
+        islandId: qrInit.islandId,
+        gwHost: document.getElementById("gateway-input").value.trim()
+      });
+    });
+
+    document.getElementById("btn-ping").addEventListener("click", () => {
+      const code = `PING_${session.callsign}`;
+      session.latestPacket = `[OPEN_WORLD] ${code}`;
+      document.getElementById("hud-packet").textContent = session.latestPacket;
+      sendWs({ type: "DISPATCH_COMMS", channel: "OPEN_WORLD", messageCode: code, note: "Active in 3D scene" });
+      void pushSnapshot("PLAYER_PING");
+    });
+
+    document.getElementById("btn-channel").addEventListener("click", () => {
+      const dev = internalDevices[focusedDeviceIdx];
+      dev.idx = (dev.idx + 1) % dev.channels.length;
+      paintInternalScreen(dev);
+      const label = `${dev.deviceType}:${dev.channels[dev.idx]}`;
+      document.getElementById("hud-devices").textContent = label;
+      focusedDeviceIdx = (focusedDeviceIdx + 1) % internalDevices.length;
+      void pushSnapshot("DEVICE_CHANNEL");
+    });
+
+    document.getElementById("btn-cam").addEventListener("click", () => {
+      session.camOverhead = !session.camOverhead;
+      document.getElementById("btn-cam").textContent = session.camOverhead ? "Cam: Orbit" : "Cam: Follow";
+    });
+
+    document.getElementById("btn-qr").addEventListener("click", () => {
+      document.getElementById("qr-drawer").classList.toggle("open");
+      renderQrBadge();
+    });
+
+    document.getElementById("qr-autojoin-toggle").addEventListener("change", () => {
+      renderQrBadge();
+      void pushSnapshot("QR_AUTOJOIN_TOGGLE");
+    });
+
+    document.getElementById("btn-relogin").addEventListener("click", () => {
+      session.active = false;
+      document.getElementById("login-gate").classList.remove("hidden");
+    });
+
+    // Movement Controls
+    const keys = new Set();
+    const touchDirs = { fwd: false, back: false, left: false, right: false };
+    window.addEventListener("keydown", (e) => keys.add(e.key.toLowerCase()));
+    window.addEventListener("keyup", (e) => keys.delete(e.key.toLowerCase()));
+    document.querySelectorAll("#touch-pad .pad-btn").forEach((btn) => {
+      const dir = btn.dataset.dir;
+      const set = (v) => { touchDirs[dir] = v; };
+      btn.addEventListener("pointerdown", (ev) => { ev.preventDefault(); set(true); });
+      btn.addEventListener("pointerup", () => set(false));
+      btn.addEventListener("pointerleave", () => set(false));
+      btn.addEventListener("pointercancel", () => set(false));
+    });
+
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    let lastNow = performance.now();
+    let moveSyncAccum = 0;
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, (now - lastNow) / 1000);
+      lastNow = now;
+
+      for (const b of subseaBores) {
+        b.progress = (b.progress + dt * 0.08) % 1;
+        b.tbm.position.set(
+          b.a.x + (b.b.x - b.a.x) * b.progress,
+          -4.5,
+          b.a.z + (b.b.z - b.a.z) * b.progress
+        );
+      }
+
+      const fwd = keys.has("w") || keys.has("arrowup") || touchDirs.fwd;
+      const back = keys.has("s") || keys.has("arrowdown") || touchDirs.back;
+      const left = keys.has("a") || keys.has("arrowleft") || touchDirs.left;
+      const right = keys.has("d") || keys.has("arrowright") || touchDirs.right;
+
+      if (session.active) {
+        if (left) session.yaw += 2.2 * dt;
+        if (right) session.yaw -= 2.2 * dt;
+        const moveDir = (fwd ? 1 : 0) - (back ? 1 : 0);
+        if (moveDir !== 0) {
+          session.pos.x += Math.sin(session.yaw) * moveDir * 14 * dt;
+          session.pos.z += Math.cos(session.yaw) * moveDir * 14 * dt;
+        }
+        moveSyncAccum += dt;
+        if (moveSyncAccum >= 0.25) {
+          moveSyncAccum = 0;
+          sendWs({ type: "PLAYER_MOVE" });
+        }
+      }
+
+      localMesh.position.set(session.pos.x, session.pos.y, session.pos.z);
+      localMesh.rotation.y = session.yaw;
+
+      if (session.camOverhead) {
+        camera.position.set(session.pos.x, session.pos.y + 42, session.pos.z + 36);
+      } else {
+        camera.position.set(
+          session.pos.x - Math.sin(session.yaw) * 10,
+          session.pos.y + 5.5,
+          session.pos.z - Math.cos(session.yaw) * 10
+        );
+      }
+      camera.lookAt(session.pos.x, session.pos.y + 1.5, session.pos.z);
+
+      const playersCount = (session.active ? 1 : 0) + remoteState.size;
+      document.getElementById("hud-player").textContent =
+        `${session.callsign} (${session.role}) | Pos: (${session.pos.x.toFixed(0)}, ${session.pos.z.toFixed(0)}) | Players: ${playersCount}`;
+
+      renderer.render(scene, camera);
+    }
+
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
