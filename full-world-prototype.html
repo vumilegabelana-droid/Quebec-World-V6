@@ -1522,4 +1522,44 @@
     }
   </script>
 </body>
-</html>
+</html>// Mobile Touch Joystick state (-1 to +1 on X and Z axes)
+let joyX = 0;
+let joyZ = 0;
+const touchPad = document.getElementById("touch-pad");
+const touchKnob = document.getElementById("touch-knob");
+const maxRadius = 34;
+let activePointerId = null;
+
+function setKnobOffset(dx, dy) {
+  const dist = Math.hypot(dx, dy);
+  const clamped = dist > maxRadius ? maxRadius / dist : 1;
+  const rx = dx * clamped;
+  const ry = dy * clamped;
+  touchKnob.style.transform = `translate(${rx.toFixed(1)}px, ${ry.toFixed(1)}px)`;
+  joyX = rx / maxRadius;
+  joyZ = ry / maxRadius;
+}
+
+if (touchPad && touchKnob) {
+  touchPad.addEventListener("pointerdown", (e) => {
+    activePointerId = e.pointerId;
+    touchPad.setPointerCapture(e.pointerId);
+    const rect = touchPad.getBoundingClientRect();
+    setKnobOffset(e.clientX - (rect.left + rect.width / 2), e.clientY - (rect.top + rect.height / 2));
+  });
+
+  touchPad.addEventListener("pointermove", (e) => {
+    if (e.pointerId !== activePointerId) return;
+    const rect = touchPad.getBoundingClientRect();
+    setKnobOffset(e.clientX - (rect.left + rect.width / 2), e.clientY - (rect.top + rect.height / 2));
+  });
+
+  const resetKnob = (e) => {
+    if (e.pointerId !== activePointerId) return;
+    activePointerId = null;
+    setKnobOffset(0, 0);
+  };
+
+  touchPad.addEventListener("pointerup", resetKnob);
+  touchPad.addEventListener("pointercancel", resetKnob);
+}
