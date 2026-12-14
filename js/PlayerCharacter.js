@@ -356,6 +356,191 @@ export function initQuebecWorldCharacters(scene, selectedGender = 'female') {
 
   const npcs = [founder, opsDirector, concierge, femalePatrol];
 
-  return { player, npcs };
+  return { player, npcs };  /**
+   * Parses a scanned QR string (URL, JSON string, or object) into { playerId, qrCodeId, token, sessionId }.
+   */
+  parseScannedPayload(scannedInput) {
+    if (!scannedInput) return null;
+
+    if (typeof scannedInput === 'object') {
+      return {
+        playerId: String(scannedInput.playerId || '').trim(),
+        qrCodeId: String(scannedInput.qrCodeId || '').trim(),
+        token: String(scannedInput.token || '').trim(),
+        sessionId: String(scannedInput.sessionId || '').trim()
+      };
+    }
+
+    const raw = String(scannedInput).trim();
+    if (!raw) return null;
+
+    // 1. Try URL query parameters (?playerId=...&qrCodeId=...&token=...)
+    try {
+      const url = new URL(raw);
+      return {
+        playerId: String(url.searchParams.get('playerId') || '').trim(),
+        qrCodeId: String(url.searchParams.get('qrCodeId') || '').trim(),
+        token: String(url.searchParams.get('token') || '').trim(),
+        sessionId: String(url.searchParams.get('session') || '').trim()
+      };
+    } catch (_) {}
+
+    // 2. Try JSON string payload
+    try {
+      const obj = JSON.parse(raw);
+      if (obj && typeof obj === 'object') {
+        return {
+          playerId: String(obj.playerId || '').trim(),
+          qrCodeId: String(obj.qrCodeId || '').trim(),
+          token: String(obj.token || '').trim(),
+          sessionId: String(obj.sessionId || '').trim()
+        };
+      }
+    } catch (_) {}
+
+    return null;
+  }
+
+  /**
+   * Verifies a scanned QR code's playerId, qrCodeId, and token for:
+   *  - Missing / malformed / unknown / revoked / mismatched credentials (UNAUTHORIZED)
+   *  - Concurrent or repeated active sessions for the same playerId (DUPLICATED_SESSION)
+   *
+   * @param {string|Object} scannedInput
+   * @param {Object} [opts]
+   * @param {string} [opts.deviceId] - Optional physical/virtual device identifier
+   * @param {boolean} [opts.allowDuplicateAlert=true] - Keep record flagged while returning DUPLICATED_SESSION
+   * @returns {{ valid: boolean, status: string, reason: string, record: Object|null, parsed: Object|null }}
+   */
+  verifyScannedQR(scannedInput, opts = {}) {
+    const parsed = this.parseScannedPayload(scannedInput);
+    const deviceId = opts.deviceId || 'default-device';
+    const checkedAt = new Date().toISOString();
+
+    if (!parsed || !parsed.playerId || !parsed.qrCodeId || !parsed.token) {
+      return this._recordScanResult({
+        valid: false,
+        status: 'UNAUTHORIZED',
+        reason: 'Missing or malformed playerId, qrCodeId, or token',
+        record: null,
+        parsed,
+        deviceId,
+        checkedAt
+      });
+    }
+
+    const issued = this.batchMap.get(parsed.playerId);
+    if (!issued) {
+      return this._recordScanResult({
+        valid: false,
+        status: 'UNAUTHORIZED',
+        reason: `Unregistered or unknown playerId: ${parsed.playerId}`,
+        record: null,
+        parsed,
+        deviceId,
+        checkedAt
+      });
+    }
+
+    if (issued.active === false) {
+      return this._recordScanResult({
+        valid: false,
+        status: 'UNAUTHORIZED',
+        reason: `QR code ${parsed.qrCodeId} has been deactivated`,
+        record: issued,
+        parsed,
+        deviceId,
+        checkedAt
+      });
+    }
+
+    if (issued.qrCodeId !== parsed.qrCodeId || issued.token !== parsed.token) {
+      return this._recordScanResult({
+        valid: false,
+        status: 'UNAUTHORIZED',
+        reason: `Token or qrCodeId mismatch for player ${parsed.playerId}`,
+        record: issued,
+        parsed,
+        deviceId,
+        checkedAt
+      });
+    }
+
+    // Check for duplicated player session across active sessions
+    const existingSession = this.activePlayerSessions.get(parsed.playerId);
+    if (existingSession) {
+      const isSameDevice = existingSession.deviceId === deviceId;
+      const reason = isSameDevice
+        ? `Duplicate scan on already active session for player ${parsed.playerId}`
+        : `Duplicated player session detected: ${parsed.playerId} already active on ${existingSession.deviceId}`;
+
+      return this._recordScanResult({
+        valid: false,
+        status: 'DUPLICATED_SESSION',
+        reason,
+        record: issued,
+        parsed,
+        deviceId,
+        checkedAt,
+        existingSession
+      });
+    }
+
+    // Register first authorized active session for this playerId
+    const sessionEntry = {
+      playerId: parsed.playerId,
+      qrCodeId: parsed.qrCodeId,
+      sessionId: parsed.sessionId || issued.sessionId,
+      deviceId,
+      startedAt: checkedAt
+    };
+    this.activePlayerSessions.set(parsed.playerId, sessionEntry);
+
+    return this._recordScanResult({
+      valid: true,
+      status: 'AUTHORIZED',
+      reason: 'Player QR verified and session activated',
+      record: issued,
+      parsed,
+      deviceId,
+      checkedAt,
+      session: sessionEntry
+    });
+  }
+
+  releasePlayerSession(playerId) {
+    return this.activePlayerSessions.delete(playerId);
+  }
+
+  revokePlayerQR(playerId) {
+    const rec = this.batchMap.get(playerId);
+    if (!rec) return false;
+    rec.active = false;
+    this.activePlayerSessions.delete(playerId);
+    return true;
+  }
+
+  _recordScanResult(result) {
+    this.scanAuditLog.unshift(result);
+
+    if (!result.valid && this.gatewayUrl) {
+      fetch(`${this.gatewayUrl}/api/v6/comms-telemetry`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          event: 'QR_SCAN_FRAUD_FLAG',
+          releaseGate: this.releaseGate,
+          status: result.status,
+          reason: result.reason,
+          playerId: result.parsed?.playerId || null,
+          qrCodeId: result.parsed?.qrCodeId || null,
+          deviceId: result.deviceId,
+          timestamp: result.checkedAt
+        })
+      }).catch(() => {});
+    }
+
+    return result;
+  }
 }
 }
