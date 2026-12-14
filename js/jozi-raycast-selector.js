@@ -557,5 +557,396 @@ git push origin main/**
     bind: bindRaycaster,
     select: syncSelection,
   };
+})();/**
+ * Quebec World V6 — 3D Viewport Raycaster with Hover Highlight, Cursor Feedback & Persistent Selection Ring
+ * Supports ISL-01 .. ISL-54 meshes, pointer hover highlight, cursor state,
+ * temporary 3D hover ring, persistent 3D selection ring, tap-vs-drag click, and mini-map sync.
+ */
+(() => {
+  if (window.__QW_54_ISLANDS_RAYCASTER__) return;
+  window.__QW_54_ISLANDS_RAYCASTER__ = true;
+
+  const RAY_CONFIG = {
+    maxDragDistancePx: 6,
+    islandPattern: /\b(ISL-(?:0[1-9]|[1-4][0-9]|5[0-4]))\b/i,
+    hoverEmissiveHex: 0x38bdf8,
+    hoverEmissiveIntensity: 0.65,
+    hoverScaleBoost: 1.08,
+    hoverRingColor: 0x38bdf8,
+    selectedRingColor: 0xf59e0b,
+  };
+
+  const rayState = {
+    selectedId: window.QW_54_ISLANDS_STATE?.activeIslandId || "ISL-01",
+    hoveredId: null,
+    hoveredMesh: null,
+    savedMaterial: new Map(), // mesh.uuid -> { emissiveHex, emissiveIntensity, scale }
+    hoverRing: null,
+    selectedRing: null,
+    isPointerDown: false,
+    downPos: null,
+  };
+
+  function getCanvas() {
+    return (
+      document.getElementById("world-canvas") ||
+      document.getElementById("three-canvas") ||
+      document.querySelector("#scene-wrapper canvas, #three-viewport-wrap canvas, canvas")
+    );
+  }
+
+  function getSceneAndCamera() {
+    const scene = window.scene || window.QW_ENGINE?.scene || null;
+    const camera = window.camera || window.QW_ENGINE?.camera || null;
+    return { scene, camera };
+  }
+
+  function getTargetObjects(scene) {
+    const group =
+      scene.getObjectByName("qw-54-islands-group") ||
+      window.QW_54_ISLANDS_STATE?.meshes;
+
+    if (group && typeof group.values === "function") {
+      return Array.from(group.values()).filter(Boolean);
+    }
+    if (group && Array.isArray(group.children)) {
+      return group.children;
+    }
+    return scene.children || [];
+  }
+
+  function extractIslandId(obj) {
+    let cur = obj;
+    while (cur) {
+      const dataId = cur.userData?.islandId || cur.userData?.pinId;
+      if (dataId && RAY_CONFIG.islandPattern.test(String(dataId))) {
+        return String(dataId).toUpperCase().match(RAY_CONFIG.islandPattern)[1].toUpperCase();
+      }
+      if (cur.name && RAY_CONFIG.islandPattern.test(String(cur.name))) {
+        return String(cur.name).toUpperCase().match(RAY_CONFIG.islandPattern)[1].toUpperCase();
+      }
+      cur = cur.parent;
+    }
+    return null;
+  }
+
+  function resolveIslandCoords(islandId, fallbackMesh = null) {
+    const id = String(islandId || "").toUpperCase();
+    const record = window.QW_54_ISLANDS?.getIsland ? window.QW_54_ISLANDS.getIsland(id) : null;
+    if (record && record.position) {
+      return {
+        x: record.position.x,
+        y: 0.25,
+        z: record.position.z,
+        radius: record.dimensions?.radius || 1.6,
+      };
+    }
+    const mesh =
+      fallbackMesh ||
+      window.QW_54_ISLANDS_STATE?.meshes?.get(id) ||
+      null;
+    if (mesh && mesh.position) {
+      return {
+        x: mesh.position.x,
+        y: 0.25,
+        z: mesh.position.z,
+        radius: 1.6,
+      };
+    }
+    return null;
+  }
+
+  function ensureRing(existingRef, name, innerR, outerR, colorHex, opacity, scene) {
+    const THREE = window.THREE;
+    if (!THREE || !scene) return null;
+    if (existingRef) {
+      if (!existingRef.parent) scene.add(existingRef);
+      return existingRef;
+    }
+    const geom = new THREE.RingGeometry(innerR, outerR, 32);
+    geom.rotateX(-Math.PI / 2);
+    const mat = new THREE.MeshBasicMaterial({
+      color: colorHex,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity,
+    });
+    const ring = new THREE.Mesh(geom, mat);
+    ring.name = name;
+    ring.visible = false;
+    scene.add(ring);
+    return ring;
+  }
+
+  function ensureHoverRing(scene) {
+    rayState.hoverRing = ensureRing(
+      rayState.hoverRing,
+      "qw-island-hover-ring",
+      1.55,
+      1.95,
+      RAY_CONFIG.hoverRingColor,
+      0.85,
+      scene
+    );
+    return rayState.hoverRing;
+  }
+
+  function ensureSelectedRing(scene) {
+    rayState.selectedRing = ensureRing(
+      rayState.selectedRing,
+      "qw-island-selected-ring",
+      1.85,
+      2.35,
+      RAY_CONFIG.selectedRingColor,
+      0.95,
+      scene
+    );
+    return rayState.selectedRing;
+  }
+
+  /**
+   * Keeps the persistent selection ring locked onto the currently selected ISL-01..ISL-54 island
+   * even after pointer hover leaves or moves elsewhere.
+   */
+  function updatePersistentSelectionRing(islandId, fallbackMesh = null) {
+    const { scene } = getSceneAndCamera();
+    if (!scene) return;
+
+    const id = String(islandId || rayState.selectedId || "").toUpperCase();
+    const ring = ensureSelectedRing(scene);
+    if (!ring) return;
+
+    if (!id) {
+      ring.visible = false;
+      return;
+    }
+
+    const coords = resolveIslandCoords(id, fallbackMesh);
+    if (!coords) {
+      ring.visible = false;
+      return;
+    }
+
+    const scaleFactor = Math.max(0.75, coords.radius / 1.6);
+    ring.position.set(coords.x, coords.y, coords.z);
+    ring.scale.set(scaleFactor, 1, scaleFactor);
+    ring.visible = true;
+  }
+
+  function restoreMeshVisual(mesh) {
+    if (!mesh) return;
+    const prev = rayState.savedMaterial.get(mesh.uuid);
+    if (prev) {
+      if (mesh.material && mesh.material.emissive) {
+        mesh.material.emissive.setHex(prev.emissiveHex);
+        if ("emissiveIntensity" in mesh.material) {
+          mesh.material.emissiveIntensity = prev.emissiveIntensity;
+        }
+      }
+      mesh.scale.set(prev.scale.x, prev.scale.y, prev.scale.z);
+    }
+  }
+
+  function applyHoverVisual(mesh, scene, islandId) {
+    if (!mesh) return;
+    if (!rayState.savedMaterial.has(mesh.uuid)) {
+      rayState.savedMaterial.set(mesh.uuid, {
+        emissiveHex: mesh.material?.emissive ? mesh.material.emissive.getHex() : 0x000000,
+        emissiveIntensity:
+          mesh.material && "emissiveIntensity" in mesh.material
+            ? mesh.material.emissiveIntensity
+            : 0,
+        scale: { x: mesh.scale.x, y: mesh.scale.y, z: mesh.scale.z },
+      });
+    }
+
+    if (mesh.material && mesh.material.emissive) {
+      mesh.material.emissive.setHex(RAY_CONFIG.hoverEmissiveHex);
+      if ("emissiveIntensity" in mesh.material) {
+        mesh.material.emissiveIntensity = RAY_CONFIG.hoverEmissiveIntensity;
+      }
+    }
+
+    const base = rayState.savedMaterial.get(mesh.uuid).scale;
+    mesh.scale.set(
+      base.x * RAY_CONFIG.hoverScaleBoost,
+      base.y,
+      base.z * RAY_CONFIG.hoverScaleBoost
+    );
+
+    const ring = ensureHoverRing(scene);
+    if (ring) {
+      if (islandId && islandId === rayState.selectedId) {
+        ring.visible = false;
+      } else {
+        ring.position.set(mesh.position.x, Math.max(0.25, mesh.position.y * 0.25), mesh.position.z);
+        ring.visible = true;
+      }
+    }
+  }
+
+  function updateCursor(canvas, isOverIsland) {
+    if (!canvas) return;
+    if (rayState.isPointerDown && !isOverIsland) {
+      canvas.style.cursor = "grabbing";
+    } else if (isOverIsland) {
+      canvas.style.cursor = "pointer";
+    } else {
+      canvas.style.cursor = "grab";
+    }
+  }
+
+  function setHoveredIsland(islandId, mesh, scene, canvas) {
+    if (rayState.hoveredId === islandId) {
+      if (rayState.hoverRing && islandId) {
+        rayState.hoverRing.visible = islandId !== rayState.selectedId;
+      }
+      updateCursor(canvas, Boolean(islandId));
+      return;
+    }
+
+    if (rayState.hoveredMesh) {
+      restoreMeshVisual(rayState.hoveredMesh);
+    }
+
+    rayState.hoveredId = islandId || null;
+    rayState.hoveredMesh = islandId ? mesh : null;
+
+    if (rayState.hoveredMesh) {
+      applyHoverVisual(rayState.hoveredMesh, scene, rayState.hoveredId);
+    } else if (rayState.hoverRing) {
+      rayState.hoverRing.visible = false;
+    }
+
+    // Re-assert persistent selection ring so it always stays locked on the selected island
+    updatePersistentSelectionRing(rayState.selectedId);
+    updateCursor(canvas, Boolean(rayState.hoveredId));
+
+    window.dispatchEvent(
+      new CustomEvent("qw:island-3d-hover", {
+        detail: { islandId: rayState.hoveredId },
+      })
+    );
+  }
+
+  function raycastAtPointer(clientX, clientY, canvas, scene, camera) {
+    const THREE = window.THREE;
+    const rect = canvas.getBoundingClientRect();
+    if (!THREE || !scene || !camera || !rect.width || !rect.height) return null;
+
+    const pointerNdc = new THREE.Vector2(
+      ((clientX - rect.left) / rect.width) * 2 - 1,
+      -((clientY - rect.top) / rect.height) * 2 + 1
+    );
+
+    const raycaster = new THREE.Raycaster();
+    raycaster.setFromCamera(pointerNdc, camera);
+    const targets = getTargetObjects(scene);
+    const hits = raycaster.intersectObjects(targets, true);
+
+    for (const hit of hits) {
+      const islandId = extractIslandId(hit.object);
+      if (islandId) {
+        return { islandId, mesh: hit.object, point: hit.point };
+      }
+    }
+    return null;
+  }
+
+  function syncSelection(islandId, hitPoint = null, hitMesh = null) {
+    const id = String(islandId).toUpperCase();
+    rayState.selectedId = id;
+    updatePersistentSelectionRing(id, hitMesh);
+
+    if (rayState.hoverRing && rayState.hoveredId === id) {
+      rayState.hoverRing.visible = false;
+    }
+
+    if (window.QW_54_ISLANDS_OVERLAY_API && typeof window.QW_54_ISLANDS_OVERLAY_API.select === "function") {
+      window.QW_54_ISLANDS_OVERLAY_API.select(id);
+    } else if (window.QW_54_ISLANDS && typeof window.QW_54_ISLANDS.focus === "function") {
+      window.QW_54_ISLANDS.focus(id);
+    }
+
+    window.dispatchEvent(
+      new CustomEvent("qw:island-3d-clicked", {
+        detail: { islandId: id, point: hitPoint || null },
+      })
+    );
+  }
+
+  window.addEventListener("qw:island-focused", (ev) => {
+    const isl = ev.detail;
+    if (isl?.id) {
+      rayState.selectedId = String(isl.id).toUpperCase();
+      updatePersistentSelectionRing(rayState.selectedId);
+    }
+  });
+
+  function bindRaycaster() {
+    const THREE = window.THREE;
+    const canvas = getCanvas();
+    if (!THREE || !canvas) return false;
+
+    updatePersistentSelectionRing(rayState.selectedId);
+
+    canvas.addEventListener("pointermove", (e) => {
+      const { scene, camera } = getSceneAndCamera();
+      const match = raycastAtPointer(e.clientX, e.clientY, canvas, scene, camera);
+      if (match) {
+        setHoveredIsland(match.islandId, match.mesh, scene, canvas);
+      } else {
+        setHoveredIsland(null, null, scene, canvas);
+      }
+    });
+
+    canvas.addEventListener("pointerleave", () => {
+      const { scene } = getSceneAndCamera();
+      rayState.isPointerDown = false;
+      setHoveredIsland(null, null, scene, canvas);
+      updatePersistentSelectionRing(rayState.selectedId);
+    });
+
+    canvas.addEventListener("pointerdown", (e) => {
+      rayState.isPointerDown = true;
+      rayState.downPos = { x: e.clientX, y: e.clientY };
+      updateCursor(canvas, Boolean(rayState.hoveredId));
+    });
+
+    canvas.addEventListener("pointerup", (e) => {
+      const moved = rayState.downPos
+        ? Math.hypot(e.clientX - rayState.downPos.x, e.clientY - rayState.downPos.y)
+        : Infinity;
+      rayState.isPointerDown = false;
+      rayState.downPos = null;
+
+      const { scene, camera } = getSceneAndCamera();
+      const match = raycastAtPointer(e.clientX, e.clientY, canvas, scene, camera);
+      updateCursor(canvas, Boolean(match));
+
+      if (moved > RAY_CONFIG.maxDragDistancePx) return;
+      if (match && match.islandId) {
+        syncSelection(match.islandId, match.point, match.mesh);
+      }
+    });
+
+    return true;
+  }
+
+  if (!bindRaycaster()) {
+    let tries = 0;
+    const poll = setInterval(() => {
+      tries += 1;
+      if (bindRaycaster() || tries >= 40) clearInterval(poll);
+    }, 250);
+  }
+
+  window.QW_54_ISLANDS_RAYCASTER_API = {
+    bind: bindRaycaster,
+    select: syncSelection,
+    refreshSelectionRing: () => updatePersistentSelectionRing(rayState.selectedId),
+    getSelected: () => rayState.selectedId,
+    getHovered: () => rayState.hoveredId,
+  };
 })();
 }
