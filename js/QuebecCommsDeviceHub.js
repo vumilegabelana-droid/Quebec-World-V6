@@ -2480,7 +2480,363 @@ export class QuebecPocketCellphoneHUD {
     },
     guardrails: REG_CONFIG.guardrails,
   };
-})();
+})();// QUEBEC WORLD V6 — Manual Copy-and-Paste World Communications Gateway Server (Node.js built-ins only)
+// Guardrails: operating_demo: true | live_release: false | manual_review_required: true
+// Note: Non-settlement LAN + localhost HTTP/WebSocket relay on 0.0.0.0:8787; zero PII enforced.
+
+import http from "node:http";
+import crypto from "node:crypto";
+
+const PORT = Number(process.env.QW_GATEWAY_PORT || 8787);
+const HOST = process.env.QW_GATEWAY_HOST || "0.0.0.0";
+const DEFAULT_ROOM_ID = "QW-V6-MRQA-QUANTUM-SYNC-ROOM";
+
+const SIM_META = Object.freeze({
+  operating_demo: true,
+  live_release: false,
+  manual_review_required: true,
+  readOnlyVault: true,
+  readOnlyBaseScene: true,
+  fin_res_v6_read_only: true,
+  reserve_buffer_rule: "minReserveM3 + foundationReserveBufferM3",
+  canGeneratePropulsionEnergy: false,
+  piiIncluded: false
+});
+
+let latestGatewaySnapshot = {
+  ...SIM_META,
+  syncedAtIso: null,
+  status: "AWAITING_FIRST_SNAPSHOT"
+};
+
+const activeSockets = new Map();
+const commsHistory = [];
+const MAX_COMMS_HISTORY = 50;
+
+function stripPotentialPii(obj) {
+  if (!obj || typeof obj !== "object") return obj;
+  if (Array.isArray(obj)) return obj.map(stripPotentialPii);
+  const blockedKeys = new Set([
+    "email",
+    "phone",
+    "phoneNumber",
+    "fullName",
+    "realName",
+    "address",
+    "street",
+    "password",
+    "token",
+    "ipAddress"
+  ]);
+  const clean = {};
+  for (const [k, v] of Object.entries(obj)) {
+    if (blockedKeys.has(k)) continue;
+    clean[k] = stripPotentialPii(v);
+  }
+  clean.piiIncluded = false;
+  clean.canGeneratePropulsionEnergy = false;
+  return clean;
+}
+
+function encodeWsTextFrame(text) {
+  const payload = Buffer.from(String(text), "utf8");
+  const len = payload.length;
+  if (len < 126) {
+    return Buffer.concat([Buffer.from([0x81, len]), payload]);
+  }
+  if (len < 65536) {
+    const header = Buffer.alloc(4);
+    header[0] = 0x81;
+    header[1] = 126;
+    header.writeUInt16BE(len, 2);
+    return Buffer.concat([header, payload]);
+  }
+  const header = Buffer.alloc(10);
+  header[0] = 0x81;
+  header[1] = 127;
+  header.writeBigUInt64BE(BigInt(len), 2);
+  return Buffer.concat([header, payload]);
+}
+
+function decodeWsFrames(buffer) {
+  const messages = [];
+  let offset = 0;
+
+  while (offset + 2 <= buffer.length) {
+    const firstByte = buffer[offset];
+    const secondByte = buffer[offset + 1];
+    const opcode = firstByte & 0x0f;
+    const isMasked = (secondByte & 0x80) !== 0;
+    let payloadLen = secondByte & 0x7f;
+    let cursor = offset + 2;
+
+    if (payloadLen === 126) {
+      if (cursor + 2 > buffer.length) break;
+      payloadLen = buffer.readUInt16BE(cursor);
+      cursor += 2;
+    } else if (payloadLen === 127) {
+      if (cursor + 8 > buffer.length) break;
+      payloadLen = Number(buffer.readBigUInt64BE(cursor));
+      cursor += 8;
+    }
+
+    const maskBytes = isMasked ? 4 : 0;
+    if (cursor + maskBytes + payloadLen > buffer.length) break;
+
+    let payload = buffer.subarray(cursor + maskBytes, cursor + maskBytes + payloadLen);
+    if (isMasked) {
+      const mask = buffer.subarray(cursor, cursor + 4);
+      const unmasked = Buffer.alloc(payloadLen);
+      for (let i = 0; i < payloadLen; i += 1) {
+        unmasked[i] = payload[i] ^ mask[i % 4];
+      }
+      payload = unmasked;
+    }
+
+    messages.push({ opcode, payload });
+    offset = cursor + maskBytes + payloadLen;
+  }
+
+  return { messages, remaining: buffer.subarray(offset) };
+}
+
+function broadcastJson(envelope, excludeClientId = null) {
+  const safeEnvelope = stripPotentialPii({
+    ...SIM_META,
+    ...envelope,
+    serverTimestampIso: new Date().toISOString()
+  });
+  const frame = encodeWsTextFrame(JSON.stringify(safeEnvelope));
+
+  for (const [clientId, client] of activeSockets.entries()) {
+    if (excludeClientId && clientId === excludeClientId) continue;
+    if (!client.socket.destroyed && client.socket.writable) {
+      client.socket.write(frame);
+    }
+  }
+}
+
+function setCorsHeaders(res) {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, X-Quebec-Role");
+}
+
+const server = http.createServer((req, res) => {
+  setCorsHeaders(res);
+
+  if (req.method === "OPTIONS") {
+    res.writeHead(204);
+    res.end();
+    return;
+  }
+
+  const url = new URL(req.url || "/", `http://${req.headers.host || "127.0.0.1"}`);
+
+  if (url.pathname === "/health" || url.pathname === "/api/quebec/comms-status") {
+    res.writeHead(200, { "Content-Type": "application/json" });
+    res.end(
+      JSON.stringify({
+        ...SIM_META,
+        ok: true,
+        service: "QUEBEC_SUPERCOMPUTER_GATEWAY_COMMS_V6",
+        roomId: DEFAULT_ROOM_ID,
+        connectedClients: activeSockets.size,
+        commsHistoryCount: commsHistory.length,
+        hasSnapshot: Boolean(latestGatewaySnapshot.syncedAtIso)
+      })
+    );
+    return;
+  }
+
+  if (url.pathname === "/api/quebec/mars-ai-sync" && req.method === "GET") {
+    res.writeHead(200, { "Content-Type": "application/json" });
+    res.end(JSON.stringify(latestGatewaySnapshot));
+    return;
+  }
+
+  if (url.pathname === "/api/quebec/mars-ai-sync" && req.method === "POST") {
+    let rawBody = "";
+    req.on("data", (chunk) => {
+      rawBody += chunk;
+      if (rawBody.length > 5_000_000) req.destroy();
+    });
+    req.on("end", () => {
+      try {
+        const parsed = rawBody ? JSON.parse(rawBody) : {};
+        latestGatewaySnapshot = stripPotentialPii({
+          ...parsed,
+          ...SIM_META,
+          gatewayReceivedAtIso: new Date().toISOString()
+        });
+
+        broadcastJson({
+          type: "SNAPSHOT_BROADCAST",
+          roomId: DEFAULT_ROOM_ID,
+          syncedAtIso: latestGatewaySnapshot.syncedAtIso || latestGatewaySnapshot.gatewayReceivedAtIso
+        });
+
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(
+          JSON.stringify({
+            ...SIM_META,
+            ok: true,
+            connectedClients: activeSockets.size,
+            receivedAtIso: latestGatewaySnapshot.gatewayReceivedAtIso
+          })
+        );
+      } catch (err) {
+        res.writeHead(400, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ ...SIM_META, ok: false, error: "INVALID_JSON_PAYLOAD" }));
+      }
+    });
+    return;
+  }
+
+  res.writeHead(404, { "Content-Type": "application/json" });
+  res.end(JSON.stringify({ ...SIM_META, ok: false, error: "ROUTE_NOT_FOUND" }));
+});
+
+server.on("upgrade", (req, socket) => {
+  const wsKey = req.headers["sec-websocket-key"];
+  if (!wsKey) {
+    socket.destroy();
+    return;
+  }
+
+  const acceptKey = crypto
+    .createHash("sha1")
+    .update(`${wsKey}258EAFA5-E914-47DA-95CA-C5AB0DC85B11`)
+    .digest("base64");
+
+  socket.write(
+    [
+      "HTTP/1.1 101 Switching Protocols",
+      "Upgrade: websocket",
+      "Connection: Upgrade",
+      `Sec-WebSocket-Accept: ${acceptKey}`,
+      "\r\n"
+    ].join("\r\n")
+  );
+
+  const clientId = `QW-NODE-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
+  const clientRecord = {
+    clientId,
+    roomId: DEFAULT_ROOM_ID,
+    deviceType: "UNKNOWN_TERMINAL",
+    islandId: "AF-ISL-01",
+    socket,
+    rxBuffer: Buffer.alloc(0)
+  };
+  activeSockets.set(clientId, clientRecord);
+
+  socket.write(
+    encodeWsTextFrame(
+      JSON.stringify({
+        ...SIM_META,
+        type: "WELCOME_ACK",
+        clientId,
+        roomId: DEFAULT_ROOM_ID,
+        connectedClients: activeSockets.size,
+        recentComms: commsHistory.slice(-15)
+      })
+    )
+  );
+
+  broadcastJson(
+    {
+      type: "NODE_JOINED",
+      roomId: DEFAULT_ROOM_ID,
+      clientId,
+      connectedClients: activeSockets.size
+    },
+    clientId
+  );
+
+  socket.on("data", (chunk) => {
+    clientRecord.rxBuffer = Buffer.concat([clientRecord.rxBuffer, chunk]);
+    const { messages, remaining } = decodeWsFrames(clientRecord.rxBuffer);
+    clientRecord.rxBuffer = remaining;
+
+    for (const msg of messages) {
+      if (msg.opcode === 0x8) {
+        socket.end();
+        return;
+      }
+      if (msg.opcode === 0x9) {
+        socket.write(Buffer.from([0x8a, 0x00]));
+        continue;
+      }
+      if (msg.opcode !== 0x1) continue;
+
+      try {
+        const incoming = stripPotentialPii(JSON.parse(msg.payload.toString("utf8")));
+        const msgType = String(incoming.type || "DISPATCH_COMMS").toUpperCase();
+
+        if (incoming.deviceType) clientRecord.deviceType = String(incoming.deviceType);
+        if (incoming.islandId) clientRecord.islandId = String(incoming.islandId);
+
+        if (msgType === "HEARTBEAT") {
+          socket.write(
+            encodeWsTextFrame(
+              JSON.stringify({
+                ...SIM_META,
+                type: "HEARTBEAT_ACK",
+                clientId,
+                connectedClients: activeSockets.size
+              })
+            )
+          );
+          continue;
+        }
+
+        const relayPacket = {
+          ...incoming,
+          ...SIM_META,
+          type: msgType,
+          senderClientId: clientId,
+          roomId: incoming.roomId || DEFAULT_ROOM_ID,
+          deviceType: clientRecord.deviceType,
+          islandId: clientRecord.islandId,
+          relayedAtIso: new Date().toISOString()
+        };
+
+        if (msgType === "DISPATCH_COMMS") {
+          commsHistory.push(relayPacket);
+          if (commsHistory.length > MAX_COMMS_HISTORY) commsHistory.shift();
+        }
+
+        broadcastJson(relayPacket, clientId);
+      } catch {
+        socket.write(
+          encodeWsTextFrame(
+            JSON.stringify({ ...SIM_META, type: "COMMS_ERROR", reason: "INVALID_JSON_FRAME" })
+          )
+        );
+      }
+    }
+  });
+
+  const cleanup = () => {
+    if (!activeSockets.has(clientId)) return;
+    activeSockets.delete(clientId);
+    broadcastJson({
+      type: "NODE_LEFT",
+      roomId: DEFAULT_ROOM_ID,
+      clientId,
+      connectedClients: activeSockets.size
+    });
+  };
+
+  socket.on("close", cleanup);
+  socket.on("error", cleanup);
+});
+
+server.listen(PORT, HOST, () => {
+  console.log(
+    `[QUEBEC WORLD V6 COMMS] Listening on http://${HOST}:${PORT} (WS: ws://${HOST}:${PORT}/ws/quebec-v6)`
+  );
+});
 }
 }
 }
