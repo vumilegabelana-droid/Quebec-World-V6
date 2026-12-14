@@ -1,4 +1,219 @@
-// QUEBEC WORLD V6 — Manual Copy-and-Paste Master System Blueprint & Runtime Assembler
+//// QUEBEC WORLD V6 — Manual Copy-and-Paste Expanded Master Blueprint
+// Includes: Jozi Blueprint + 54 Mars Sea Islands + 4 Rockets (RKT-01..04) + 4 Vehicles (VEH-01..04)
+// Guardrails: operating_demo: true | live_release: false | manual_review_required: true
+// Note: Non-settlement pedagogical simulation blueprint; zero PII, no real propulsion energy.
+
+export const ROCKET_FLEET_IDS = Object.freeze(["RKT-01", "RKT-02", "RKT-03", "RKT-04"]);
+export const VEHICLE_FLEET_IDS = Object.freeze(["VEH-01", "VEH-02", "VEH-03", "VEH-04"]);
+
+export const JOZI_DISTRICT_BLUEPRINT = Object.freeze([
+  {
+    districtId: "JOZI-CBD-01",
+    name: "Johannesburg Central Hub",
+    sectorRole: "CIVIC_TRANSIT_CORE",
+    tunnelLinked: true,
+    pos: { x: 0, y: 0, z: 0 }
+  },
+  {
+    districtId: "JOZI-SANDTON-02",
+    name: "Sandton High-Grid Corridor",
+    sectorRole: "SMART_GRID_COMMERCE",
+    tunnelLinked: true,
+    pos: { x: 28, y: 0, z: -22 }
+  },
+  {
+    districtId: "JOZI-GLENDALE-03",
+    name: "Glendale Outpost Sector",
+    sectorRole: "REGOLITH_LOGISTICS",
+    tunnelLinked: true,
+    pos: { x: -26, y: 0, z: -18 }
+  },
+  {
+    districtId: "JOZI-DURBAN-LINK-04",
+    name: "Coastal Rail & Sea Link",
+    sectorRole: "ARCHIPELAGO_GATEWAY",
+    tunnelLinked: true,
+    pos: { x: 24, y: 0, z: 30 }
+  }
+]);
+
+export const QUEBEC_WORLD_V6_EXPANDED_BLUEPRINT = Object.freeze({
+  blueprintId: "QW-V6-MASTER-BLUEPRINT-2026-JOZI-54-R4-V4",
+  version: "V6.4-JOZI-54-FLEET",
+  guardrails: Object.freeze({
+    operating_demo: true,
+    live_release: false,
+    manual_review_required: true,
+    readOnlyVault: true,
+    readOnlyBaseScene: true,
+    fin_res_v6_read_only: true,
+    reserve_buffer_rule: "minReserveM3 + foundationReserveBufferM3",
+    canGeneratePropulsionEnergy: false,
+    piiIncluded: false
+  }),
+  joziBlueprint: Object.freeze({
+    blueprintCode: "JOZI-BLUEPRINT-V6",
+    districts: JOZI_DISTRICT_BLUEPRINT,
+    districtCount: JOZI_DISTRICT_BLUEPRINT.length,
+    usesRealCountryNames: false,
+    canGeneratePropulsionEnergy: false,
+    piiIncluded: false
+  }),
+  archipelago54: Object.freeze({
+    archipelagoId: "ZA-MARS-54-SEA-ARCHIPELAGO",
+    islandRange: "AF-ISL-01..AF-ISL-54",
+    islandCount: 54,
+    seaLevelY: -1.6,
+    subseaBoreY: -4.5,
+    minSeaGapClearanceSim: 14,
+    marsDesignIdenticalAcrossAllIslands: true,
+    usesRealCountryNames: false,
+    anonymousSectorNamingOnly: true
+  }),
+  fleets: Object.freeze({
+    rocketCount: 4,
+    rocketIds: ROCKET_FLEET_IDS,
+    vehicleCount: 4,
+    vehicleIds: VEHICLE_FLEET_IDS
+  }),
+  portal: Object.freeze({
+    portalId: "MRQA-QUANTUM-PORTAL-01",
+    roomId: "QW-V6-MRQA-QUANTUM-SYNC-ROOM",
+    jupiterLearnerFreeTravel: true,
+    jupiterLearnerFee: 0
+  })
+});
+
+export function createExpandedBlueprintAssembler({
+  gatewaySync = null,
+  worldComms = null,
+  commsHud = null,
+  autoGatewayPusher = null,
+  qrRelease = null,
+  openWorldLobby = null,
+  roverTransit = null,
+  rocketSim = null,
+  marsSeaArchipelago = null,
+  smartCityLandscape = null
+} = {}) {
+  const simMeta = { ...QUEBEC_WORLD_V6_EXPANDED_BLUEPRINT.guardrails };
+
+  function safeCall(obj, fnName) {
+    if (!obj || typeof obj[fnName] !== "function") return null;
+    try {
+      return obj[fnName]();
+    } catch {
+      return null;
+    }
+  }
+
+  function collectFourRockets() {
+    const rSnap = safeCall(rocketSim, "getSnapshot");
+    const rawList = Array.isArray(rSnap?.rockets) ? rSnap.rockets : [];
+    const byId = new Map(rawList.filter(Boolean).map((r) => [String(r.id || "").toUpperCase(), r]));
+
+    return ROCKET_FLEET_IDS.map((id, idx) => {
+      const item = byId.get(id) || {};
+      return {
+        rocketId: id,
+        presentInSim: byId.has(id),
+        padCode: item.padCode || `PAD-0${idx + 1}`,
+        state: item.state || "PREFLIGHT_SIM_READY",
+        flightProgress: Number((Number(item.flightProgress) || 0).toFixed(3)),
+        altitudeKmSim: Number((Number(item.altitudeKmSim) || 0).toFixed(1)),
+        targetSector: item.targetSector || "MRQA-QUANTUM-PORTAL-01",
+        canGeneratePropulsionEnergy: false,
+        piiIncluded: false
+      };
+    });
+  }
+
+  function collectFourVehicles() {
+    const tSnap = safeCall(roverTransit, "getSnapshot");
+    const rawList = Array.isArray(tSnap?.rovers) ? tSnap.rovers : [];
+    const byId = new Map(rawList.filter(Boolean).map((v) => [String(v.id || "").toUpperCase(), v]));
+
+    return VEHICLE_FLEET_IDS.map((id, idx) => {
+      const item = byId.get(id) || {};
+      return {
+        vehicleId: id,
+        presentInSim: byId.has(id),
+        corridorId: item.corridorId || `CORRIDOR-0${idx + 1}`,
+        targetMachineId: item.targetMachineId || null,
+        state: item.state || "STANDBY_SIM",
+        waypointIndex: Number(item.waypointIndex) || 0,
+        reassignmentCount: Number(item.reassignmentCount) || 0,
+        canGeneratePropulsionEnergy: false,
+        piiIncluded: false
+      };
+    });
+  }
+
+  function getExpandedBlueprintSnapshot() {
+    const rockets4 = collectFourRockets();
+    const vehicles4 = collectFourVehicles();
+    const sea54Snap = safeCall(marsSeaArchipelago, "getSnapshot");
+    const joziSnap = safeCall(smartCityLandscape, "getSnapshot");
+    const lobbySnap = safeCall(openWorldLobby, "getSnapshot");
+    const commsSnap = safeCall(worldComms, "getSnapshot");
+    const qrSnap = safeCall(qrRelease, "getSnapshot");
+    const gwSnap = safeCall(gatewaySync, "buildGatewaySnapshot");
+
+    return {
+      ...simMeta,
+      ...QUEBEC_WORLD_V6_EXPANDED_BLUEPRINT,
+      generatedAtIso: new Date().toISOString(),
+      joziBlueprintLive: {
+        ...QUEBEC_WORLD_V6_EXPANDED_BLUEPRINT.joziBlueprint,
+        linkedLandscapeSnap: joziSnap
+      },
+      archipelago54Live: sea54Snap || {
+        ...QUEBEC_WORLD_V6_EXPANDED_BLUEPRINT.archipelago54,
+        islands: []
+      },
+      fourRockets: {
+        rocketCount: rockets4.length,
+        rockets: rockets4,
+        canGeneratePropulsionEnergy: false,
+        piiIncluded: false
+      },
+      fourVehicles: {
+        vehicleCount: vehicles4.length,
+        vehicles: vehicles4,
+        canGeneratePropulsionEnergy: false,
+        piiIncluded: false
+      },
+      subsystems: {
+        openWorldLobby: lobbySnap,
+        worldComms: commsSnap,
+        qrRelease: qrSnap,
+        gatewaySnapshotSyncedAtIso: gwSnap?.syncedAtIso || null
+      },
+      canGeneratePropulsionEnergy: false,
+      piiIncluded: false
+    };
+  }
+
+  async function syncExpandedSnapshot(reason = "EXPANDED_BLUEPRINT_SYNC") {
+    if (commsHud && typeof commsHud.renderCommsHud === "function") {
+      const source = safeCall(gatewaySync, "buildGatewaySnapshot") || safeCall(worldComms, "getSnapshot");
+      if (source) commsHud.renderCommsHud(source);
+    }
+    if (autoGatewayPusher && typeof autoGatewayPusher.pushNow === "function") {
+      await autoGatewayPusher.pushNow(reason);
+    } else if (gatewaySync && typeof gatewaySync.pushSnapshotToGateway === "function") {
+      await gatewaySync.pushSnapshotToGateway();
+    }
+    return getExpandedBlueprintSnapshot();
+  }
+
+  return {
+    collectFourRockets,
+    collectFourVehicles,
+    getExpandedBlueprintSnapshot,
+    syncExpandedSnapshot
+  };
+}QUEBEC WORLD V6 — Manual Copy-and-Paste Master System Blueprint & Runtime Assembler
 // Guardrails: operating_demo: true | live_release: false | manual_review_required: true
 // Note: Non-settlement master blueprint unifying Milky Way, 54 Mars sea islands, subsea TBMs,
 //       Quantum Airport, internal/island devices, open-world lobby, and comms gateway; zero PII.
