@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quebec World V6 — 54-Island 5-Level Master Inbox Cascade Testbed</title>
+  <style>
+    :root {
+      --bg: #070d18;
+      --panel: rgba(11, 20, 36, 0.92);
+      --panel-border: rgba(148, 163, 184, 0.22);
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #eab308;
+      --lvl: #c084fc;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+    }
+    #scene-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+    #scene-canvas:active { cursor: grabbing; }
+
+    .hud-top {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+      z-index: 10;
+    }
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      pointer-events: auto;
+    }
+    .pill {
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(8px);
+      padding: 5px 9px;
+      border-radius: 8px;
+      font-size: 11.5px;
+      line-height: 1.25;
+    }
+    .pill strong { color: var(--accent); }
+    .pill.flag { border-color: rgba(234, 179, 8, 0.5); color: #fde047; }
+    .pill.cap { border-color: rgba(192, 132, 252, 0.55); color: #e9d5ff; }
+
+    .panel-left, .panel-right {
+      position: fixed;
+      top: 58px;
+      bottom: 10px;
+      width: 348px;
+      max-width: calc(100vw - 20px);
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      backdrop-filter: blur(10px);
+      padding: 12px;
+      overflow-y: auto;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .panel-left { left: 10px; }
+    .panel-right { right: 10px; }
+
+    @media (max-width: 1040px) {
+      .panel-left, .panel-right {
+        top: auto;
+        bottom: 10px;
+        max-height: 45vh;
+        width: calc(50vw - 15px);
+      }
+    }
+
+    h2 {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      margin-bottom: 5px;
+    }
+    .card {
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 8px;
+      padding: 9px;
+      font-size: 11.5px;
+      line-height: 1.38;
+    }
+    .meta-line { color: var(--muted); font-size: 10.8px; margin-top: 2px; }
+    label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.2px;
+      margin-bottom: 3px;
+      color: var(--text);
+    }
+    select, button, input[type="range"] {
+      width: 100%;
+      font-family: inherit;
+    }
+    select {
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid var(--panel-border);
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 11px;
+      margin-bottom: 6px;
+    }
+    input[type="range"] {
+      accent-color: var(--accent);
+      margin-bottom: 6px;
+    }
+    .lvl-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+      margin-top: 6px;
+    }
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    button {
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--text);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 6px;
+      padding: 6px 6px;
+      font-size: 10.8px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { background: rgba(56, 189, 248, 0.28); }
+    button.lvl-btn {
+      background: rgba(192, 132, 252, 0.18);
+      border-color: rgba(192, 132, 252, 0.5);
+    }
+    button.lvl-btn:hover { background: rgba(192, 132, 252, 0.32); }
+    button.primary {
+      background: rgba(34, 197, 94, 0.22);
+      border-color: rgba(34, 197, 94, 0.55);
+    }
+    button.primary:hover { background: rgba(34, 197, 94, 0.34); }
+    .queue-list {
+      max-height: 150px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-top: 6px;
+    }
+    .queue-item {
+      background: rgba(2, 6, 23, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 10.5px;
+    }
+    .status-ok { color: var(--ok); font-weight: 600; }
+    .status-warn { color: var(--warn); font-weight: 600; }
+    .status-lvl { color: var(--lvl); font-weight: 600; }
+  </style>
+</head>
+<body>
+  <canvas id="scene-canvas"></canvas>
+
+  <div class="hud-top">
+    <div class="badge-row">
+      <div class="pill">Mode: <strong>OPERATING DEMO</strong> (Live Release: OFF)</div>
+      <div class="pill flag">Manual Review: <strong>FLAGGED (REQUIRED)</strong></div>
+      <div class="pill cap">Master Notifications: <strong id="hud-notifs">0 / 10</strong></div>
+      <div class="pill">Unity Score: <strong id="hud-unity">50.0</strong></div>
+    </div>
+    <div class="badge-row">
+      <div class="pill">Staged: <strong id="hud-staged">0</strong> · Approved: <strong id="hud-approved">0</strong> · Applied: <strong id="hud-applied">0</strong></div>
+    </div>
+  </div>
+
+  <!-- Left Panel: 5-Level Master Inbox -> All Universities (Cap 10 Notifications) -->
+  <aside class="panel-left">
+    <div>
+      <h2>54 Anonymous Sectors</h2>
+      <label for="sector-select">Select State / Sector (AF-ISL-01..54)</label>
+      <select id="sector-select"></select>
+
+      <div class="card">
+        <div id="sec-title"><strong>Sector 01 — Unity Assembly Hall</strong></div>
+        <div class="meta-line" id="sec-tracks">Routes across ECON, AMB, QBC, PILLAR, STAT, RES, TVET &amp; TBM</div>
+      </div>
+    </div>
+
+    <div>
+      <h2>Master Inbox Levels 1..5 → All Universities</h2>
+      <div class="card">
+        <div class="meta-line" id="level-cap-status">Notifications received: 0 / 10 · Cap active at 10 notifications</div>
+        <div class="lvl-grid">
+          <button class="lvl-btn" data-level="1">Lvl 1</button>
+          <button class="lvl-btn" data-level="2">Lvl 2</button>
+          <button class="lvl-btn" data-level="3">Lvl 3</button>
+          <button class="lvl-btn" data-level="4">Lvl 4</button>
+          <button class="lvl-btn" data-level="5">Lvl 5</button>
+        </div>
+        <div class="btn-row">
+          <button id="btn-run-cascade">Cascade L1..L5 (to 10)</button>
+          <button id="btn-reset-notifs">Reset 10-Notif Counter</button>
+        </div>
+        <div class="queue-list" id="master-notif-list"></div>
+      </div>
+    </div>
+
+    <div>
+      <h2>Manual Review Queue &amp; Live Sync</h2>
+      <div class="card">
+        <label for="filter-review-status">Filter Review Status</label>
+        <select id="filter-review-status">
+          <option value="ALL">All Review Statuses</option>
+          <option value="PENDING_MANUAL_REVIEW">PENDING_MANUAL_REVIEW</option>
+          <option value="APPROVED_FOR_DEMO_SYNC">APPROVED_FOR_DEMO_SYNC</option>
+        </select>
+
+        <div class="btn-row">
+          <button id="btn-approve-filtered">Approve Filtered</button>
+          <button class="primary" id="btn-apply-live">Apply Approved Live</button>
+        </div>
+        <div class="queue-list" id="staged-queue-list"></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Right Panel: Live Telemetry & Manual Review Log -->
+  <aside class="panel-right">
+    <div>
+      <h2>Live Continental Telemetry</h2>
+      <div class="card">
+        <label><span>Corridor Throughput</span><span id="val-corridor">54</span></label>
+        <input id="sl-corridor" type="range" min="0" max="100" value="54" />
+
+        <label><span>Border Clearance Speed</span><span id="val-border">48</span></label>
+        <input id="sl-border" type="range" min="0" max="100" value="48" />
+
+        <label><span>Grid &amp; Telemetry Reliability</span><span id="val-grid">52</span></label>
+        <input id="sl-grid" type="range" min="0" max="100" value="52" />
+
+        <label><span>Local Value Addition Ratio</span><span id="val-value">41</span></label>
+        <input id="sl-value" type="range" min="0" max="100" value="41" />
+
+        <label><span>Governance Execution</span><span id="val-gov">56</span></label>
+        <input id="sl-gov" type="range" min="0" max="100" value="56" />
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Master Inbox Audit Log</h2>
+      <div class="meta-line" id="audit-log">Click Level 1..5 to route to all universities until Master receives 10 notifications for manual review.</div>
+    </div>
+  </aside>
+
+  <script type="module">
+    import * as THREE from "https://unpkg.com/three@0.169.0/build/three.module.js";
+
+    const MAX_MASTER_NOTIFICATIONS = 10;
+
+    const ALL_UNI_TRACKS = [
+      { trackCode: "ECON", label: "Economy Uni", metricKey: "corridorThroughputIndex", slot: 1 },
+      { trackCode: "AMB", label: "Ambassador Uni", metricKey: "governanceExecutionIndex", slot: 5 },
+      { trackCode: "QBC", label: "QbC Uni", metricKey: "borderClearanceSpeedIndex", slot: 2 },
+      { trackCode: "PILLAR", label: "Pillar Uni", metricKey: "valueAdditionRatioIndex", slot: 4 },
+      { trackCode: "STAT", label: "Statistics Uni", metricKey: "gridReliabilityIndex", slot: 3 },
+      { trackCode: "RES", label: "Resource Uni", metricKey: "governanceExecutionIndex", slot: 5 },
+      { trackCode: "TVET", label: "TVET Uni", metricKey: "valueAdditionRatioIndex", slot: 4 },
+      { trackCode: "TBM", label: "Subsea TBM Uni", metricKey: "corridorThroughputIndex", slot: 1 }
+    ];
+
+    const DRIVE_BUILDINGS = [
+      "Unity Assembly Hall",
+      "Corridor Dispatch Tower",
+      "Trade & Customs Hall",
+      "Grid Relay Station",
+      "Value Processing Pavilion"
+    ];
+
+    const state = {
+      selectedIslandId: "AF-ISL-01",
+      currentLevel: 1,
+      reviewStatusFilter: "ALL",
+      metrics: {
+        corridorThroughputIndex: 54,
+        borderClearanceSpeedIndex: 48,
+        gridReliabilityIndex: 52,
+        valueAdditionRatioIndex: 41,
+        governanceExecutionIndex: 56
+      },
+      islands: [],
+      masterNotifications: [],
+      stagedQueue: [],
+      appliedCount: 0,
+      lastAuditNote: "Click Level 1..5 to route to all universities until Master receives 10 notifications for manual review."
+    };
+
+    let notifSeq = 0;
+
+    for (let i = 0; i < 54; i++) {
+      const slot = i + 1;
+      const code = String(slot).padStart(2, "0");
+      const ring = i < 12 ? 0 : i < 30 ? 1 : 2;
+      const ringCaps = [12, 18, 24];
+      const ringRadii = [26, 48, 70];
+      const idxInRing = ring === 0 ? i : ring === 1 ? i - 12 : i - 30;
+      const angle = (idxInRing / ringCaps[ring]) * Math.PI * 2 + ring * 0.2;
+      const r = ringRadii[ring];
+      const buildingName = DRIVE_BUILDINGS[i % DRIVE_BUILDINGS.length];
+
+      state.islands.push({
+        slot,
+        islandId: `AF-ISL-${code}`,
+        buildingName,
+        sectorLabel: `Sector ${code} — ${buildingName}`,
+        pos: { x: Math.cos(angle) * r, y: 0, z: Math.sin(angle) * r }
+      });
+    }
+
+    function dispatchLevelToAllUniversities(levelNum) {
+      const safeLevel = Math.max(1, Math.min(5, Number(levelNum) || 1));
+      state.currentLevel = safeLevel;
+
+      if (state.masterNotifications.length >= MAX_MASTER_NOTIFICATIONS) {
+        state.lastAuditNote =
+          `Master Inbox already holds ${MAX_MASTER_NOTIFICATIONS}/${MAX_MASTER_NOTIFICATIONS} notifications. Reset counter or review/apply staged entries.`;
+        renderUI();
+        return;
+      }
+
+      const islandId = state.selectedIslandId;
+      let addedThisClick = 0;
+
+      for (const trk of ALL_UNI_TRACKS) {
+        if (state.masterNotifications.length >= MAX_MASTER_NOTIFICATIONS) break;
+
+        notifSeq += 1;
+        const notifId = `MNOTIF-${String(notifSeq).padStart(4, "0")}`;
+        const notif = {
+          notificationId: notifId,
+          masterLevel: safeLevel,
+          islandId,
+          universityId: `${islandId}-${trk.trackCode}-0${trk.slot}`,
+          trackCode: trk.trackCode,
+          trackLabel: trk.label,
+          uniSlot: trk.slot,
+          metricKey: trk.metricKey,
+          proposedDelta: 2,
+          manual_review_required: true,
+          reviewStatus: "PENDING_MANUAL_REVIEW",
+          appliedToBridge: false,
+          jupiterLearnerFreeTravel: true,
+          jupiterLearnerFee: 0
+        };
+
+        state.masterNotifications.unshift(notif);
+        state.stagedQueue.unshift({
+          ...notif,
+          findingTitle: `L${safeLevel} ${trk.label} Brief`
+        });
+        addedThisClick += 1;
+      }
+
+      const reachedCap = state.masterNotifications.length >= MAX_MASTER_NOTIFICATIONS;
+      state.lastAuditNote = reachedCap
+        ? `Level ${safeLevel} routed (+${addedThisClick} notif). Master Inbox reached ${MAX_MASTER_NOTIFICATIONS}/${MAX_MASTER_NOTIFICATIONS} notifications for manual review.`
+        : `Level ${safeLevel} routed (+${addedThisClick} notif) across university tracks. Master Inbox: ${state.masterNotifications.length}/${MAX_MASTER_NOTIFICATIONS} notifications.`;
+
+      renderUI();
+    }
+
+    // Three.js Scene
+    const canvas = document.getElementById("scene-canvas");
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x060c17);
+    scene.fog = new THREE.FogExp2(0x060c17, 0.0042);
+
+    const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 400);
+    let camTheta = 0.65;
+    let camPhi = 0.85;
+    let camRadius = 115;
+    const camTarget = new THREE.Vector3(0, 2, 0);
+
+    function updateCamera() {
+      const clampedPhi = Math.max(0.22, Math.min(1.38, camPhi));
+      camera.position.set(
+        camTarget.x + camRadius * Math.sin(clampedPhi) * Math.cos(camTheta),
+        camTarget.y + camRadius * Math.cos(clampedPhi),
+        camTarget.z + camRadius * Math.sin(clampedPhi) * Math.sin(camTheta)
+      );
+      camera.lookAt(camTarget);
+    }
+    updateCamera();
+
+    scene.add(new THREE.AmbientLight(0x94a3b8, 1.15));
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1.5);
+    dirLight.position.set(60, 95, 50);
+    scene.add(dirLight);
+
+    const seaMesh = new THREE.Mesh(
+      new THREE.CircleGeometry(140, 64),
+      new THREE.MeshStandardMaterial({ color: 0x0b2239, roughness: 0.45, metalness: 0.25 })
+    );
+    seaMesh.rotation.x = -Math.PI / 2;
+    seaMesh.position.y = -1.6;
+    scene.add(seaMesh);
+
+    const hubRingMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0c4a6e });
+    const hubRing = new THREE.Mesh(new THREE.TorusGeometry(11, 0.45, 16, 64), hubRingMat);
+    hubRing.rotation.x = Math.PI / 2;
+    hubRing.position.y = 0.5;
+    scene.add(hubRing);
+
+    const islandMeshMap = new Map();
+    const pickables = [];
+    const islGeo = new THREE.CylinderGeometry(4.6, 5.4, 1.6, 18);
+
+    for (const isl of state.islands) {
+      const mesh = new THREE.Mesh(
+        islGeo,
+        new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.65, metalness: 0.15 })
+      );
+      mesh.position.set(isl.pos.x, -0.4, isl.pos.z);
+      mesh.userData.islandId = isl.islandId;
+      scene.add(mesh);
+      islandMeshMap.set(isl.islandId, mesh);
+      pickables.push(mesh);
+    }
+
+    let dragging = false;
+    let movedWhileDrag = false;
+    let prevX = 0;
+    let prevY = 0;
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+
+    canvas.addEventListener("pointerdown", (e) => {
+      dragging = true;
+      movedWhileDrag = false;
+      prevX = e.clientX;
+      prevY = e.clientY;
+    });
+
+    window.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - prevX;
+      const dy = e.clientY - prevY;
+      if (Math.abs(dx) + Math.abs(dy) > 3) movedWhileDrag = true;
+      prevX = e.clientX;
+      prevY = e.clientY;
+      camTheta -= dx * 0.007;
+      camPhi -= dy * 0.007;
+      updateCamera();
+    });
+
+    window.addEventListener("pointerup", (e) => {
+      if (!dragging) return;
+      dragging = false;
+      if (!movedWhileDrag) {
+        const rect = canvas.getBoundingClientRect();
+        pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+        const hits = raycaster.intersectObjects(pickables, false);
+        if (hits.length > 0 && hits[0].object.userData.islandId) {
+          state.selectedIslandId = hits[0].object.userData.islandId;
+          renderUI();
+        }
+      }
+    });
+
+    canvas.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      camRadius = Math.max(32, Math.min(210, camRadius + e.deltaY * 0.08));
+      updateCamera();
+    }, { passive: false });
+
+    const sectorSelect = document.getElementById("sector-select");
+    const filterReviewStatus = document.getElementById("filter-review-status");
+
+    for (const isl of state.islands) {
+      const opt = document.createElement("option");
+      opt.value = isl.islandId;
+      opt.textContent = `${isl.islandId} · ${isl.sectorLabel}`;
+      sectorSelect.appendChild(opt);
+    }
+
+    function computeUnityScore() {
+      const m = state.metrics;
+      const tradeScore = m.borderClearanceSpeedIndex * 0.6 + m.valueAdditionRatioIndex * 0.4;
+      const score =
+        m.corridorThroughputIndex * 0.3 +
+        m.gridReliabilityIndex * 0.25 +
+        tradeScore * 0.25 +
+        m.governanceExecutionIndex * 0.2;
+      return Math.round(score * 10) / 10;
+    }
+
+    function getFilteredStaged() {
+      return state.stagedQueue.filter((rec) => {
+        if (rec.appliedToBridge) return false;
+        if (state.reviewStatusFilter !== "ALL" && rec.reviewStatus !== state.reviewStatusFilter) return false;
+        return true;
+      });
+    }
+
+    function renderUI() {
+      sectorSelect.value = state.selectedIslandId;
+      const unity = computeUnityScore();
+      const notifCount = state.masterNotifications.length;
+      const reachedCap = notifCount >= MAX_MASTER_NOTIFICATIONS;
+      const unapplied = state.stagedQueue.filter((q) => !q.appliedToBridge);
+      const approvedCount = unapplied.filter((q) => q.reviewStatus === "APPROVED_FOR_DEMO_SYNC").length;
+      const selected = state.islands.find((i) => i.islandId === state.selectedIslandId) || state.islands[0];
+
+      document.getElementById("hud-unity").textContent = unity.toFixed(1);
+      document.getElementById("hud-notifs").textContent = `${notifCount} / ${MAX_MASTER_NOTIFICATIONS}`;
+      document.getElementById("hud-staged").textContent = String(unapplied.length);
+      document.getElementById("hud-approved").textContent = String(approvedCount);
+      document.getElementById("hud-applied").textContent = String(state.appliedCount);
+
+      document.getElementById("sec-title").innerHTML = `<strong>${selected.sectorLabel}</strong>`;
+      document.getElementById("level-cap-status").textContent = reachedCap
+        ? `Master received ${MAX_MASTER_NOTIFICATIONS}/${MAX_MASTER_NOTIFICATIONS} notifications (CAP REACHED) · Manual review required`
+        : `Notifications received: ${notifCount} / ${MAX_MASTER_NOTIFICATIONS} · Active Level: L${state.currentLevel}`;
+
+      const notifListEl = document.getElementById("master-notif-list");
+      notifListEl.innerHTML = "";
+      for (const n of state.masterNotifications.slice(0, 10)) {
+        const div = document.createElement("div");
+        div.className = "queue-item";
+        div.innerHTML =
+          `<div><strong>${n.notificationId}</strong> · <span class="status-lvl">Level ${n.masterLevel}</span> · ${n.trackCode} (${n.islandId})</div>` +
+          `<div class="meta-line">+${n.proposedDelta} ${n.metricKey} · manual_review_required: true</div>`;
+        notifListEl.appendChild(div);
+      }
+
+      const filtered = getFilteredStaged();
+      const stagedListEl = document.getElementById("staged-queue-list");
+      stagedListEl.innerHTML = "";
+      for (const rec of filtered.slice(0, 12)) {
+        const div = document.createElement("div");
+        div.className = "queue-item";
+        const cls = rec.reviewStatus === "APPROVED_FOR_DEMO_SYNC" ? "status-ok" : "status-warn";
+        div.innerHTML =
+          `<div><strong>${rec.notificationId}</strong> · L${rec.masterLevel} ${rec.trackCode} · <strong>+${rec.proposedDelta}</strong></div>` +
+          `<div class="meta-line"><span class="${cls}">${rec.reviewStatus}</span> · Free Learner (Fee: 0)</div>`;
+        stagedListEl.appendChild(div);
+      }
+
+      const sliderMap = [
+        ["corridor", "corridorThroughputIndex"],
+        ["border", "borderClearanceSpeedIndex"],
+        ["grid", "gridReliabilityIndex"],
+        ["value", "valueAdditionRatioIndex"],
+        ["gov", "governanceExecutionIndex"]
+      ];
+      for (const [k, mKey] of sliderMap) {
+        const v = state.metrics[mKey];
+        document.getElementById(`sl-${k}`).value = v;
+        document.getElementById(`val-${k}`).textContent = String(v);
+      }
+
+      document.getElementById("audit-log").textContent = state.lastAuditNote;
+
+      const notifiedSectors = new Set(state.masterNotifications.map((n) => n.islandId));
+      for (const isl of state.islands) {
+        const mesh = islandMeshMap.get(isl.islandId);
+        if (!mesh) continue;
+        if (isl.islandId === selected.islandId) {
+          mesh.material.color.setHex(0x38bdf8);
+        } else if (notifiedSectors.has(isl.islandId)) {
+          mesh.material.color.setHex(0xc084fc);
+        } else {
+          mesh.material.color.setHex(0x334155);
+        }
+      }
+    }
+
+    sectorSelect.addEventListener("change", (e) => {
+      state.selectedIslandId = e.target.value;
+      renderUI();
+    });
+
+    filterReviewStatus.addEventListener("change", (e) => {
+      state.reviewStatusFilter = e.target.value;
+      renderUI();
+    });
+
+    document.querySelectorAll("button.lvl-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        dispatchLevelToAllUniversities(Number(btn.dataset.level));
+      });
+    });
+
+    document.getElementById("btn-run-cascade").addEventListener("click", () => {
+      for (let lvl = 1; lvl <= 5; lvl++) {
+        if (state.masterNotifications.length >= MAX_MASTER_NOTIFICATIONS) break;
+        dispatchLevelToAllUniversities(lvl);
+      }
+    });
+
+    document.getElementById("btn-reset-notifs").addEventListener("click", () => {
+      state.masterNotifications = [];
+      notifSeq = 0;
+      state.lastAuditNote = "Reset 10-notification counter to 0/10. Ready for Levels 1..5 routing.";
+      renderUI();
+    });
+
+    document.getElementById("btn-approve-filtered").addEventListener("click", () => {
+      const matches = getFilteredStaged();
+      for (const rec of matches) {
+        rec.reviewStatus = "APPROVED_FOR_DEMO_SYNC";
+        rec.manual_review_required = true;
+      }
+      state.lastAuditNote = `Approved ${matches.length} staged entries for demo sync. manual_review_required remains TRUE.`;
+      renderUI();
+    });
+
+    document.getElementById("btn-apply-live").addEventListener("click", () => {
+      const approved = state.stagedQueue.filter(
+        (rec) => !rec.appliedToBridge && rec.reviewStatus === "APPROVED_FOR_DEMO_SYNC"
+      );
+      if (approved.length === 0) {
+        state.lastAuditNote = "No APPROVED_FOR_DEMO_SYNC entries ready. Approve staged entries first.";
+        renderUI();
+        return;
+      }
+
+      for (const rec of approved) {
+        const cur = Number(state.metrics[rec.metricKey] ?? 50);
+        state.metrics[rec.metricKey] = Math.max(0, Math.min(100, Math.round((cur + Number(rec.proposedDelta || 0)) * 100) / 100));
+        rec.appliedToBridge = true;
+        rec.manual_review_required = true;
+        state.appliedCount += 1;
+      }
+
+      state.lastAuditNote =
+        `Applied ${approved.length} approved notification(s) to live demo telemetry. operating_demo: true, live_release: false, manual_review_required: true.`;
+      renderUI();
+    });
+
+    const sliderBindings = [
+      ["sl-corridor", "corridorThroughputIndex"],
+      ["sl-border", "borderClearanceSpeedIndex"],
+      ["sl-grid", "gridReliabilityIndex"],
+      ["sl-value", "valueAdditionRatioIndex"],
+      ["sl-gov", "governanceExecutionIndex"]
+    ];
+    for (const [elId, mKey] of sliderBindings) {
+      document.getElementById(elId).addEventListener("input", (e) => {
+        state.metrics[mKey] = Number(e.target.value);
+        renderUI();
+      });
+    }
+
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    renderUI();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      hubRing.rotation.z += 0.004;
+      renderer.render(scene, camera);
+    }
+    animate();
+  </script>
+</body>
+</html>
