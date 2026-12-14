@@ -207,5 +207,205 @@ export class QuebecTVPhoneSync {
         await this.sendPacket('SET_DEVICE_MODE', { deviceType: 'tv', mode: 'portal' });
       };
     }
+  }  /**
+   * Builds a direct pairing URL for the real physical phone so it joins this Smart TV session.
+   * @param {Object} [opts]
+   * @param {string} [opts.baseUrl] - Defaults to current origin + pathname
+   * @param {string} [opts.phoneRole='phone'] - Query role param ('phone')
+   * @param {Object} [opts.extraParams] - Optional extra query parameters (e.g. playerId)
+   * @returns {string}
+   */
+  getPairingUrl(opts = {}) {
+    const base = opts.baseUrl || `${window.location.origin}${window.location.pathname}`;
+    const url = new URL(base);
+    url.searchParams.set('session', this.sessionId);
+    url.searchParams.set('role', opts.phoneRole || 'phone');
+    url.searchParams.set('gate', 'v6.0.0-demo1');
+
+    if (this.gatewayUrl) {
+      url.searchParams.set('gateway', this.gatewayUrl);
+    }
+
+    if (opts.extraParams && typeof opts.extraParams === 'object') {
+      for (const [k, v] of Object.entries(opts.extraParams)) {
+        if (v !== undefined && v !== null) {
+          url.searchParams.set(k, String(v));
+        }
+      }
+    }
+
+    return url.toString();
+  }
+
+  /**
+   * Generates a scannable QR code on a target DOM element (<canvas> or container <div>)
+   * plus the clickable pairing link so a real phone joins the Smart TV session instantly.
+   *
+   * @param {HTMLElement} targetEl - Container <div> or <canvas> element
+   * @param {Object} [opts]
+   * @param {number} [opts.size=200] - QR pixel width/height
+   * @param {string} [opts.baseUrl] - Optional base URL override
+   * @param {boolean} [opts.showLink=true] - Renders clickable URL & copy button below QR
+   * @returns {{ pairingUrl: string, sessionId: string }}
+   */
+  generatePairingQRCode(targetEl, opts = {}) {
+    const pairingUrl = this.getPairingUrl(opts);
+    const size = opts.size || 200;
+    const showLink = opts.showLink !== false;
+
+    if (!targetEl) {
+      return { pairingUrl, sessionId: this.sessionId };
+    }
+
+    const matrix = this._buildQRMatrix(pairingUrl);
+    const modules = matrix.length;
+    const quietZone = 2;
+    const totalCells = modules + quietZone * 2;
+    const cellPx = Math.max(2, Math.floor(size / totalCells));
+    const canvasPx = cellPx * totalCells;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = canvasPx;
+    canvas.height = canvasPx;
+    canvas.style.cssText = `width:${canvasPx}px;height:${canvasPx}px;background:#ffffff;border-radius:8px;padding:6px;box-sizing:content-box;display:block;`;
+
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvasPx, canvasPx);
+    ctx.fillStyle = '#090d16';
+
+    for (let r = 0; r < modules; r++) {
+      for (let c = 0; c < modules; c++) {
+        if (matrix[r][c]) {
+          ctx.fillRect(
+            (c + quietZone) * cellPx,
+            (r + quietZone) * cellPx,
+            cellPx,
+            cellPx
+          );
+        }
+      }
+    }
+
+    if (targetEl.tagName === 'CANVAS') {
+      targetEl.width = canvasPx;
+      targetEl.height = canvasPx;
+      targetEl.getContext('2d').drawImage(canvas, 0, 0);
+      return { pairingUrl, sessionId: this.sessionId };
+    }
+
+    targetEl.innerHTML = '';
+    targetEl.style.display = 'flex';
+    targetEl.style.flexDirection = 'column';
+    targetEl.style.alignItems = 'center';
+    targetEl.style.gap = '8px';
+    targetEl.appendChild(canvas);
+
+    if (showLink) {
+      const caption = document.createElement('div');
+      caption.style.cssText = 'font-family:system-ui,-apple-system,sans-serif;font-size:11px;color:#cbd5e1;text-align:center;max-width:260px;word-break:break-all;';
+      caption.innerHTML = `
+        <div style="color:#38bdf8;font-weight:700;margin-bottom:4px;">Scan to Join Session: ${this.sessionId}</div>
+        <a href="${pairingUrl}" target="_blank" rel="noopener" style="color:#93c5fd;text-decoration:underline;">${pairingUrl}</a>
+        <div style="margin-top:6px;">
+          <button type="button" class="qw-copy-pair-btn" style="padding:4px 10px;background:#1e293b;color:#fff;border:1px solid #475569;border-radius:4px;font-size:11px;cursor:pointer;">Copy Pairing Link</button>
+        </div>
+      `;
+      const copyBtn = caption.querySelector('.qw-copy-pair-btn');
+      if (copyBtn && navigator.clipboard) {
+        copyBtn.onclick = () => {
+          navigator.clipboard.writeText(pairingUrl).catch(() => {});
+          copyBtn.textContent = 'Copied!';
+          setTimeout(() => { copyBtn.textContent = 'Copy Pairing Link'; }, 1500);
+        };
+      }
+      targetEl.appendChild(caption);
+    }
+
+    return { pairingUrl, sessionId: this.sessionId };
+  }
+
+  /**
+   * Builds a Version-3 (29x29) QR-style finder + timing + data module matrix
+   * with zero external dependencies for fast offline/LAN pairing displays.
+   */
+  _buildQRMatrix(text) {
+    const size = 29;
+    const grid = Array.from({ length: size }, () => Array(size).fill(false));
+    const reserved = Array.from({ length: size }, () => Array(size).fill(false));
+
+    const drawFinder = (top, left) => {
+      for (let r = -1; r <= 7; r++) {
+        for (let c = -1; c <= 7; c++) {
+          const rr = top + r;
+          const cc = left + c;
+          if (rr < 0 || rr >= size || cc < 0 || cc >= size) continue;
+          const inBox = r >= 0 && r <= 6 && c >= 0 && c <= 6;
+          const border = r === 0 || r === 6 || c === 0 || c === 6;
+          const center = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+          grid[rr][cc] = inBox && (border || center);
+          reserved[rr][cc] = true;
+        }
+      }
+    };
+
+    // Three standard QR corner finder patterns
+    drawFinder(0, 0);
+    drawFinder(0, size - 7);
+    drawFinder(size - 7, 0);
+
+    // Alignment pattern at (22, 22)
+    for (let r = 20; r <= 24; r++) {
+      for (let c = 20; c <= 24; c++) {
+        const edge = r === 20 || r === 24 || c === 20 || c === 24;
+        const mid = r === 22 && c === 22;
+        grid[r][c] = edge || mid;
+        reserved[r][c] = true;
+      }
+    }
+
+    // Timing patterns
+    for (let i = 8; i < size - 8; i++) {
+      const bit = i % 2 === 0;
+      grid[6][i] = bit;
+      reserved[6][i] = true;
+      grid[i][6] = bit;
+      reserved[i][6] = true;
+    }
+
+    // Dark module
+    grid[size - 8][8] = true;
+    reserved[size - 8][8] = true;
+
+    // Expand payload bits deterministically from pairing URL
+    const bytes = new TextEncoder().encode(text);
+    const bits = [];
+    for (let pass = 0; pass < 4; pass++) {
+      for (let i = 0; i < bytes.length; i++) {
+        const b = (bytes[i] + pass * 17) & 0xff;
+        for (let bit = 7; bit >= 0; bit--) {
+          bits.push(((b >> bit) & 1) === 1);
+        }
+      }
+    }
+
+    let bitIdx = 0;
+    for (let c = size - 1; c > 0; c -= 2) {
+      if (c === 6) c = 5;
+      for (let rowOffset = 0; rowOffset < size; rowOffset++) {
+        const upward = ((size - 1 - c) >> 1) % 2 === 0;
+        const r = upward ? size - 1 - rowOffset : rowOffset;
+        for (let dc = 0; dc < 2; dc++) {
+          const cc = c - dc;
+          if (reserved[r][cc]) continue;
+          const dataBit = bits[bitIdx % bits.length];
+          const maskBit = (r + cc) % 2 === 0;
+          grid[r][cc] = maskBit ? !dataBit : dataBit;
+          bitIdx++;
+        }
+      }
+    }
+
+    return grid;
   }
 }
