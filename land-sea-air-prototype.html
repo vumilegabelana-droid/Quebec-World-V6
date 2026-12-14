@@ -1,423 +1,284 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Quebec World V6 — Land, Sea, Water, Air, Sectors &amp; Air Tour Prototype</title>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      background: #071426;
-      color: #f5f7fb;
-      font: 13px/1.4 system-ui, -apple-system, sans-serif;
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import {
+  GOVERNANCE_FLAGS,
+  ZONES,
+  VEHICLES_4,
+  ROCKETS_4,
+  getLaunchContext,
+  TelemetryAuditEngine
+} from "../telemetry/runtime-core.js";
+
+const ctx = getLaunchContext();
+const audit = new TelemetryAuditEngine();
+
+const host = document.getElementById("canvas-host");
+const scene = new THREE.Scene();
+scene.background = new THREE.Color("#070b16");
+scene.fog = new THREE.FogExp2("#070b16", 0.0038);
+
+const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.2, 600);
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+host.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.maxPolarAngle = Math.PI * 0.48;
+
+scene.add(new THREE.AmbientLight("#94a3b8", 1.1));
+const sun = new THREE.DirectionalLight("#ffffff", 1.6);
+sun.position.set(45, 75, 40);
+scene.add(sun);
+
+// Base ocean & ground grid
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(420, 420),
+  new THREE.MeshStandardMaterial({ color: "#0b172a", roughness: 0.85, metalness: 0.1 })
+);
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = -0.2;
+scene.add(ground);
+
+const grid = new THREE.GridHelper(360, 72, "#1e3a5f", "#112036");
+scene.add(grid);
+
+function addZoneBeacon(zone, colorHex) {
+  const group = new THREE.Group();
+  const zPos = zone.target;
+  group.position.set(zPos[0], 0, zPos[2]);
+
+  const pad = new THREE.Mesh(
+    new THREE.CylinderGeometry(14, 15, 0.6, 24),
+    new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.5, metalness: 0.3 })
+  );
+  pad.position.y = 0.3;
+  group.add(pad);
+
+  // Representative 3D landmarks per world hub
+  if (zone.id === "jozi" || zone.id === "capetown" || zone.id === "durban") {
+    for (let i = 0; i < 5; i++) {
+      const h = 4 + ((i * 3) % 10);
+      const bldg = new THREE.Mesh(
+        new THREE.BoxGeometry(3.2, h, 3.2),
+        new THREE.MeshStandardMaterial({ color: "#1e293b", metalness: 0.4, roughness: 0.4 })
+      );
+      const angle = (i / 5) * Math.PI * 2;
+      bldg.position.set(Math.cos(angle) * 7, h / 2 + 0.5, Math.sin(angle) * 7);
+      group.add(bldg);
     }
-    .banner {
-      background: #2c200b;
-      border-bottom: 1px solid #8a6424;
-      color: #f6dfad;
-      padding: 6px 12px;
-      font-size: 12px;
+  } else if (zone.id === "islands10") {
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2;
+      const isl = new THREE.Mesh(
+        new THREE.CylinderGeometry(2.4, 3.2, 1.2, 12),
+        new THREE.MeshStandardMaterial({ color: "#10b981", roughness: 0.7 })
+      );
+      isl.position.set(Math.cos(a) * 18, 0.5, Math.sin(a) * 18);
+      group.add(isl);
     }
-    .toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      padding: 8px 12px;
-      background: #091a2d;
-      border-bottom: 1px solid #294561;
-      align-items: center;
+  } else if (zone.id === "states54") {
+    for (let i = 0; i < 54; i++) {
+      const r = Math.floor(i / 9);
+      const c = i % 9;
+      const tile = new THREE.Mesh(
+        new THREE.BoxGeometry(2.2, 0.8 + (i % 3) * 0.4, 2.2),
+        new THREE.MeshStandardMaterial({ color: i % 2 === 0 ? "#334155" : "#475569" })
+      );
+      tile.position.set((c - 4) * 3.2, 0.5, (r - 2.5) * 3.2);
+      group.add(tile);
     }
-    .status {
-      margin-left: auto;
-      color: #93c5fd;
-      font-size: 12px;
-    }
-    button {
-      font: inherit;
-      background: #17314e;
-      color: #f5f7fb;
-      border: 1px solid #294561;
-      border-radius: 6px;
-      padding: 5px 10px;
-      cursor: pointer;
-    }
-    button.active {
-      background: #d8b765;
-      color: #071426;
-      border-color: #d8b765;
-      font-weight: 700;
-    }
-    #stage {
-      width: 100vw;
-      height: calc(100vh - 78px);
-      display: block;
-    }
-  </style>
-  <script type="importmap">
-  {
-    "imports": {
-      "three": "https://unpkg.com/three@0.168.0/build/three.module.js",
-      "three/addons/": "https://unpkg.com/three@0.168.0/examples/jsm/"
-    }
+  } else if (zone.id === "labhub") {
+    const core = new THREE.Mesh(
+      new THREE.OctahedronGeometry(4.5, 1),
+      new THREE.MeshStandardMaterial({ color: "#38bdf8", emissive: "#0284c7", emissiveIntensity: 0.4, wireframe: true })
+    );
+    core.position.y = 5.5;
+    group.add(core);
   }
-  </script>
-</head>
-<body>
-  <div class="banner">
-    <strong>SIMULATION / DEMO ONLY:</strong> v6.0.0-demo1 prototype — Commercial/storefront launch on Hold; QBC internal units separated from ZAR/USD.
-  </div>
-  <div class="toolbar">
-    <button id="btn-scale" type="button">Grid: 5120×5120 (8×8)</button>
-    <button data-beach="narrow" type="button">Beach: Narrow</button>
-    <button data-beach="default" class="active" type="button">Beach: Default</button>
-    <button data-beach="wide" type="button">Beach: Wide</button>
-    <button id="btn-scope" type="button">Preview Scope: Public</button>
-    <button id="btn-air-tour" type="button">Air Tour: Next Stop</button>
-    <span id="status-text" class="status">Ready</span>
-  </div>
-  <canvas id="stage"></canvas>
+  scene.add(group);
+}
 
-  <script type="module">
-    import * as THREE from 'three';
-    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+ZONES.forEach((z) => addZoneBeacon(z, z.accent));
 
-    const WORLD_SCALE = {
-      totalSize: 5120,
-      regionsPerSide: 8,
-      regionSize: 640,
-      demoGridSize: 50
-    };
+// 4 Vehicles in 3D
+let activeVehicle = VEHICLES_4[0];
+const vehicleMeshes = VEHICLES_4.map((v, idx) => {
+  const mesh = new THREE.Mesh(
+    new THREE.BoxGeometry(2.2, 1.1, 4.0),
+    new THREE.MeshStandardMaterial({ color: idx === 0 ? "#38bdf8" : "#e2e8f0", metalness: 0.5, roughness: 0.3 })
+  );
+  mesh.position.set(idx * 4 - 6, 0.9, 10);
+  scene.add(mesh);
+  return { data: v, mesh };
+});
 
-    const BEACH_PRESETS = {
-      narrow: { sandHeight: 1.0, submergedSandDepth: 0.35, lakeShoreMultiplier: 1.05, grassStartRatio: 0.88, grassMaxHeight: 13, rockMaxHeight: 25, beachTerraceBand: 2.2, beachTerraceStrength: 0.35 },
-      default: { sandHeight: 2.2, submergedSandDepth: 0.6, lakeShoreMultiplier: 1.25, grassStartRatio: 0.75, grassMaxHeight: 14, rockMaxHeight: 26, beachTerraceBand: 5.5, beachTerraceStrength: 0.78 },
-      wide: { sandHeight: 4.6, submergedSandDepth: 1.2, lakeShoreMultiplier: 1.6, grassStartRatio: 0.65, grassMaxHeight: 15.5, rockMaxHeight: 27, beachTerraceBand: 10.5, beachTerraceStrength: 0.9 }
-    };
+// 4 Rockets in 3D
+let activeRocket = ROCKETS_4[0];
+const rocketStates = ROCKETS_4.map((r, idx) => {
+  const group = new THREE.Group();
+  const body = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.1, 1.3, 8, 16),
+    new THREE.MeshStandardMaterial({ color: "#f8fafc", metalness: 0.6, roughness: 0.25 })
+  );
+  body.position.y = 4;
+  const nose = new THREE.Mesh(
+    new THREE.ConeGeometry(1.1, 2.6, 16),
+    new THREE.MeshStandardMaterial({ color: "#fb923c", metalness: 0.4, roughness: 0.3 })
+  );
+  nose.position.y = 9.3;
+  group.add(body, nose);
+  group.position.set(52 + idx * 4.5, 0.5, 14);
+  scene.add(group);
+  return { data: r, group, launched: false, vy: 0 };
+});
 
-    const SECTORS = [
-      { id: 'alpha', label: 'Sector Alpha (Fabrication)', scope: 'private', color: 0x38bdf8, worldPos: [-960, 0, -960], demoPos: [-12, 0, -12] },
-      { id: 'beta', label: 'Sector Beta (Pilot Assembly)', scope: 'private', color: 0x34d399, worldPos: [960, 0, -960], demoPos: [12, 0, -12] },
-      { id: 'gamma', label: 'Sector Gamma (Prototyping/Testing)', scope: 'private', color: 0xfbbf24, worldPos: [-960, 0, 960], demoPos: [-12, 0, 12] },
-      { id: 'delta', label: 'Sector Delta (Logistics)', scope: 'private', color: 0xf472b6, worldPos: [960, 0, 960], demoPos: [12, 0, 12] }
-    ];
+// 3D Manufacturing Receipt totem in Lab Hub
+const receiptTotem = new THREE.Mesh(
+  new THREE.BoxGeometry(3.4, 4.8, 0.5),
+  new THREE.MeshStandardMaterial({ color: "#0f172a", emissive: "#10b981", emissiveIntensity: 0.25, metalness: 0.5 })
+);
+receiptTotem.position.set(-85, 3, -64);
+scene.add(receiptTotem);
 
-    const AIR_WAYPOINTS = [
-      { title: 'Air: Sea & Shoreline', visibility: 'public', worldCam: [0, 520, 2100], worldTarget: [0, 0, 900], demoCam: [0, 14, 24], demoTarget: [0, 0, 8] },
-      { title: 'Air: Inland Lake & River', visibility: 'public', worldCam: [620, 460, 1250], worldTarget: [0, 0, 320], demoCam: [8, 12, 16], demoTarget: [0, 0, 5] },
-      { title: 'Air: Sectors Alpha & Beta', visibility: 'private', worldCam: [0, 920, -2100], worldTarget: [0, 0, -960], demoCam: [0, 20, -22], demoTarget: [0, 0, -12] },
-      { title: 'Air: Sectors Gamma & Delta', visibility: 'private', worldCam: [0, 960, 2250], worldTarget: [0, 0, 960], demoCam: [0, 22, 24], demoTarget: [0, 0, 12] }
-    ];
+let labCycles = 1;
 
-    function getHydrology(isFullWorld) {
-      const scale = isFullWorld ? 1 : WORLD_SCALE.demoGridSize / WORLD_SCALE.totalSize;
-      return {
-        scale,
-        seaLevel: -4 * scale,
-        lakeCenterX: 0,
-        lakeCenterZ: 420 * scale,
-        lakeRadius: 240 * scale,
-        lakeDepth: 11 * scale,
-        lakeWaterY: -1.5 * scale,
-        riverDepth: 8 * scale,
-        riverHalfWidth: 55 * scale,
-        riverBankBlend: 140 * scale,
-        riverWaterY: -2.0 * scale
-      };
-    }
+function focusZone(zoneId) {
+  const z = ZONES.find((item) => item.id === zoneId) || ZONES[0];
+  camera.position.set(z.pos[0], z.pos[1], z.pos[2]);
+  controls.target.set(z.target[0], z.target[1], z.target[2]);
+  controls.update();
 
-    function getRiverCenterZ(x, isFullWorld) {
-      const s = isFullWorld ? 1 : WORLD_SCALE.demoGridSize / WORLD_SCALE.totalSize;
-      const amp = 260 * s;
-      const freq = isFullWorld ? 0.0022 : 0.0022 / s;
-      return 220 * s + Math.sin(x * freq) * amp + Math.cos(x * freq * 0.5) * (amp * 0.35);
-    }
+  document.querySelectorAll("#zone-bar button").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.zone === z.id);
+  });
+  audit.record("ZONE_FOCUS", `Zone=${z.id} QR=${ctx.qr}`);
+  refreshHud();
+}
 
-    function getLakeFactor(x, z, cfg) {
-      return 1 - THREE.MathUtils.smoothstep(Math.hypot(x - cfg.lakeCenterX, z - cfg.lakeCenterZ), cfg.lakeRadius * 0.65, cfg.lakeRadius * 1.35);
-    }
+function refreshHud() {
+  document.getElementById("hud-entity").textContent = `${GOVERNANCE_FLAGS.ENTITY_NAME} (${GOVERNANCE_FLAGS.VERSION})`;
+  document.getElementById("hud-telemetry").textContent =
+    `QR: ${ctx.qr} · Transport: ${audit.transport} · WiFi: ${audit.wifiSignal} · ChainHead: ${audit.entries[audit.entries.length - 1]?.hash || "811c9dc5"}`;
+  document.getElementById("governance-info").innerHTML =
+    `Entity: ${GOVERNANCE_FLAGS.ENTITY_NAME} (Reg ${GOVERNANCE_FLAGS.REG_NUMBER} · CSD ${GOVERNANCE_FLAGS.CSD_NUMBER})<br/>` +
+    `Flags: nonSettlement=${GOVERNANCE_FLAGS.DISABLED_NON_SETTLEMENT}, liveRelease=${GOVERNANCE_FLAGS.live_release}<br/>` +
+    `BizDev: ${GOVERNANCE_FLAGS.BIZDEV_EMAIL}`;
+}
 
-    function getRiverFactor(x, z, isFullWorld, cfg) {
-      return 1 - THREE.MathUtils.smoothstep(Math.abs(z - getRiverCenterZ(x, isFullWorld)), cfg.riverHalfWidth, cfg.riverHalfWidth + cfg.riverBankBlend);
-    }
+// Build Zone Buttons
+const zoneBar = document.getElementById("zone-bar");
+ZONES.forEach((z) => {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.dataset.zone = z.id;
+  b.textContent = z.label;
+  b.addEventListener("click", () => focusZone(z.id));
+  zoneBar.appendChild(b);
+});
 
-    function getLocalWaterY(x, z, isFullWorld, cfg) {
-      const lf = getLakeFactor(x, z, cfg);
-      const rf = getRiverFactor(x, z, isFullWorld, cfg);
-      if (lf > 0.25 && lf >= rf) return cfg.lakeWaterY;
-      if (rf > 0.25) return cfg.riverWaterY;
-      return cfg.seaLevel;
-    }
+// Build Vehicle Buttons
+const vehList = document.getElementById("vehicle-list");
+VEHICLES_4.forEach((v) => {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.textContent = `${v.name} (${v.speed}u/s)`;
+  if (v.id === activeVehicle.id) b.classList.add("selected");
+  b.addEventListener("click", () => {
+    activeVehicle = v;
+    vehList.querySelectorAll("button").forEach((el) => el.classList.remove("selected"));
+    b.classList.add("selected");
+    audit.record("VEHICLE_SELECT", `${v.id}:${v.name}`);
+    refreshHud();
+  });
+  vehList.appendChild(b);
+});
 
-    function flattenTerrace(h, waterY, halfBand, strength) {
-      const diff = h - waterY;
-      const absDiff = Math.abs(diff);
-      if (halfBand <= 0 || strength <= 0 || absDiff >= halfBand) return h;
-      const closeness = 1 - THREE.MathUtils.smoothstep(absDiff, 0, halfBand);
-      return THREE.MathUtils.lerp(h, waterY + diff * 0.15, closeness * strength);
-    }
+// Build Rocket Buttons
+const rktList = document.getElementById("rocket-list");
+ROCKETS_4.forEach((r, i) => {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.textContent = `Launch ${r.name}`;
+  if (r.id === activeRocket.id) b.classList.add("selected");
+  b.addEventListener("click", () => {
+    activeRocket = r;
+    rktList.querySelectorAll("button").forEach((el) => el.classList.remove("selected"));
+    b.classList.add("selected");
+    rocketStates[i].launched = true;
+    rocketStates[i].vy = 0.22;
+    audit.record("ROCKET_LAUNCH_SIM", `${r.id}:${r.name} (Non-Settlement Sim)`);
+    refreshHud();
+  });
+  rktList.appendChild(b);
+});
 
-    function sampleTerrainY(x, z, isFullWorld, preset) {
-      const cfg = getHydrology(isFullWorld);
-      const s = cfg.scale;
-      let h = (Math.sin(x * 0.0045) * Math.cos(z * 0.0045) * 28 + Math.sin((x + z) * 0.011) * 4.2) * s;
-      h *= THREE.MathUtils.smoothstep(Math.hypot(x, z), 220 * s, 484 * s);
+document.getElementById("btn-lab-cycle").addEventListener("click", async () => {
+  labCycles += 1;
+  const entry = await audit.record("LAB_RESEARCH_CYCLE", `Cycle #${labCycles} completed`);
+  document.getElementById("receipt-output").textContent =
+    `Lab Cycle #${labCycles} logged · Hash ${entry.hash} · Mode: NON-SETTLEMENT`;
+  refreshHud();
+});
 
-      const lf = getLakeFactor(x, z, cfg);
-      const band = preset.beachTerraceBand * s;
-      if (lf > 0.1) {
-        h = THREE.MathUtils.lerp(h, flattenTerrace(h, cfg.lakeWaterY, band * preset.lakeShoreMultiplier, preset.beachTerraceStrength), lf);
-      } else {
-        h = flattenTerrace(h, cfg.seaLevel, band, preset.beachTerraceStrength);
-      }
-      if (lf > 0) h = THREE.MathUtils.lerp(h, cfg.lakeWaterY - cfg.lakeDepth, lf);
+document.getElementById("btn-mint-receipt").addEventListener("click", async () => {
+  const entry = await audit.record(
+    "MFG_3D_RECEIPT_MINTED",
+    `Vehicle=${activeVehicle.id}, Rocket=${activeRocket.id}, LabCycle=${labCycles}`
+  );
+  receiptTotem.rotation.y += Math.PI / 4;
+  document.getElementById("receipt-output").innerHTML =
+    `<strong>3D MFG RECEIPT (SIMULATION)</strong><br/>` +
+    `Unit: ${activeVehicle.name} + ${activeRocket.name}<br/>` +
+    `Lab Run: #${labCycles} · Audit Hash: ${entry.hash}<br/>` +
+    `Settlement: NONE (operating_demo=true)`;
+  refreshHud();
+});
 
-      const rf = getRiverFactor(x, z, isFullWorld, cfg);
-      if (rf > 0) h = THREE.MathUtils.lerp(h, cfg.riverWaterY - cfg.riverDepth, rf);
-      return h;
-    }
+document.getElementById("btn-toggle-drawer").addEventListener("click", () => {
+  const drawer = document.getElementById("drawer");
+  drawer.style.display = drawer.style.display === "none" ? "block" : "none";
+});
 
-    function sampleVertexColor(x, z, y, ny, isFullWorld, preset, cfg) {
-      const s = cfg.scale;
-      const waterY = getLocalWaterY(x, z, isFullWorld, cfg);
-      const deltaY = y - waterY;
-      const nearLake = getLakeFactor(x, z, cfg) > 0.1;
-      const sandTopY = preset.sandHeight * s * (nearLake ? preset.lakeShoreMultiplier : 1);
-      const sandBottomY = -preset.submergedSandDepth * s;
-      const grassStartY = sandTopY * preset.grassStartRatio;
-      const grassEndY = preset.grassMaxHeight * s;
-      const rockEndY = preset.rockMaxHeight * s;
+// Keyboard movement for active vehicle
+const keys = new Set();
+window.addEventListener("keydown", (e) => keys.add(e.key.toLowerCase()));
+window.addEventListener("keyup", (e) => keys.delete(e.key.toLowerCase()));
 
-      const cBed = new THREE.Color(0x163847);
-      const cSand = new THREE.Color(0xd6c28b);
-      const cGrass = new THREE.Color(0x2d6a3e);
-      const cRock = new THREE.Color(0x5c6773);
+window.addEventListener("resize", () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
 
-      let base;
-      if (deltaY < sandBottomY) {
-        base = cBed.clone().lerp(cSand, THREE.MathUtils.smoothstep(deltaY, -4 * s, sandBottomY) * 0.45);
-      } else if (deltaY <= sandTopY) {
-        base = cSand.clone().lerp(cGrass, THREE.MathUtils.smoothstep(deltaY, grassStartY, sandTopY));
-      } else if (deltaY <= grassEndY) {
-        base = cGrass.clone();
-      } else {
-        base = cGrass.clone().lerp(cRock, THREE.MathUtils.smoothstep(deltaY, grassEndY * 0.85, rockEndY));
-      }
+function animate() {
+  requestAnimationFrame(animate);
 
-      const steepness = 1 - THREE.MathUtils.clamp(ny, 0, 1);
-      const slopeRock = THREE.MathUtils.smoothstep(steepness, 0.22, 0.48) * 0.9;
-      const beachGuard = THREE.MathUtils.smoothstep(deltaY, -preset.sandHeight * s * 0.6, preset.sandHeight * s * 1.45);
-      return base.lerp(cRock, slopeRock * beachGuard);
-    }
+  const vObj = vehicleMeshes.find((m) => m.data.id === activeVehicle.id);
+  if (vObj) {
+    const step = (activeVehicle.speed * 0.016);
+    if (keys.has("w") || keys.has("arrowup")) vObj.mesh.position.z -= step;
+    if (keys.has("s") || keys.has("arrowdown")) vObj.mesh.position.z += step;
+    if (keys.has("a") || keys.has("arrowleft")) vObj.mesh.position.x -= step;
+    if (keys.has("d") || keys.has("arrowright")) vObj.mesh.position.x += step;
+  }
 
-    const canvas = document.getElementById('stage');
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0b1d33);
-
-    const camera = new THREE.PerspectiveCamera(55, 1, 0.2, 16000);
-    camera.position.set(0, 420, 1450);
-
-    const controls = new OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true;
-    controls.target.set(0, 0, 200);
-
-    scene.add(new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 1.1));
-    const dirLight = new THREE.DirectionalLight(0xffffff, 1.3);
-    dirLight.position.set(700, 1000, 600);
-    scene.add(dirLight);
-
-    const worldGroup = new THREE.Group();
-    const sectorGroup = new THREE.Group();
-    const airGroup = new THREE.Group();
-    scene.add(worldGroup, sectorGroup, airGroup);
-
-    let isFullWorld = true;
-    let beachId = 'default';
-    let canViewPrivate = false;
-    let tourIndex = 0;
-    let flight = null;
-    let seaMesh = null;
-
-    function clearGroup(grp) {
-      while (grp.children.length > 0) {
-        const obj = grp.children[0];
-        grp.remove(obj);
-        obj.traverse((child) => {
-          if (child.isMesh) {
-            child.geometry?.dispose();
-            if (Array.isArray(child.material)) child.material.forEach((m) => m.dispose());
-            else child.material?.dispose();
-          }
-        });
+  rocketStates.forEach((rs) => {
+    if (rs.launched) {
+      rs.group.position.y += rs.vy;
+      rs.vy = Math.min(rs.vy * 1.015, 1.4);
+      if (rs.group.position.y > 140) {
+        rs.launched = false;
+        rs.group.position.y = 0.5;
+        rs.vy = 0;
       }
     }
+  });
 
-    function buildWorld() {
-      clearGroup(worldGroup);
-      clearGroup(sectorGroup);
-      clearGroup(airGroup);
+  controls.update();
+  renderer.render(scene, camera);
+}
 
-      const preset = BEACH_PRESETS[beachId] || BEACH_PRESETS.default;
-      const cfg = getHydrology(isFullWorld);
-      const span = isFullWorld ? WORLD_SCALE.totalSize : WORLD_SCALE.demoGridSize;
-      const segs = isFullWorld ? 192 : 64;
-
-      // LAND
-      const landGeo = new THREE.PlaneGeometry(span, span, segs, segs);
-      landGeo.rotateX(-Math.PI / 2);
-      const pos = landGeo.attributes.position;
-      for (let i = 0; i < pos.count; i++) {
-        pos.setY(i, sampleTerrainY(pos.getX(i), pos.getZ(i), isFullWorld, preset));
-      }
-      landGeo.computeVertexNormals();
-      const norm = landGeo.attributes.normal;
-      const colors = new Float32Array(pos.count * 3);
-      for (let i = 0; i < pos.count; i++) {
-        const c = sampleVertexColor(pos.getX(i), pos.getZ(i), pos.getY(i), norm.getY(i), isFullWorld, preset, cfg);
-        colors[i * 3] = c.r; colors[i * 3 + 1] = c.g; colors[i * 3 + 2] = c.b;
-      }
-      landGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-      worldGroup.add(new THREE.Mesh(landGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 })));
-
-      // SEA
-      const seaGeo = new THREE.PlaneGeometry(span * 1.4, span * 1.4);
-      seaGeo.rotateX(-Math.PI / 2);
-      seaMesh = new THREE.Mesh(seaGeo, new THREE.MeshStandardMaterial({ color: 0x0b4f6c, transparent: true, opacity: 0.72, roughness: 0.25 }));
-      seaMesh.position.y = cfg.seaLevel;
-      worldGroup.add(seaMesh);
-
-      // WATER (Lake + River)
-      const lakeGeo = new THREE.CircleGeometry(cfg.lakeRadius * 1.05, 48);
-      lakeGeo.rotateX(-Math.PI / 2);
-      const lakeMesh = new THREE.Mesh(lakeGeo, new THREE.MeshStandardMaterial({ color: 0x168aad, transparent: true, opacity: 0.72, roughness: 0.2 }));
-      lakeMesh.position.set(cfg.lakeCenterX, cfg.lakeWaterY, cfg.lakeCenterZ);
-      worldGroup.add(lakeMesh);
-
-      const riverSegs = isFullWorld ? 160 : 64;
-      const rPos = [];
-      const rIdx = [];
-      const halfW = cfg.riverHalfWidth * 1.35;
-      for (let i = 0; i <= riverSegs; i++) {
-        const x = -span / 2 + (i / riverSegs) * span;
-        const cz = getRiverCenterZ(x, isFullWorld);
-        rPos.push(x, cfg.riverWaterY, cz - halfW, x, cfg.riverWaterY, cz + halfW);
-        if (i < riverSegs) {
-          const b = i * 2;
-          rIdx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
-        }
-      }
-      const riverGeo = new THREE.BufferGeometry();
-      riverGeo.setAttribute('position', new THREE.Float32BufferAttribute(rPos, 3));
-      riverGeo.setIndex(rIdx);
-      riverGeo.computeVertexNormals();
-      worldGroup.add(new THREE.Mesh(riverGeo, new THREE.MeshStandardMaterial({ color: 0x168aad, transparent: true, opacity: 0.72, roughness: 0.2 })));
-
-      // AIR (Fog + Corridor Beacons)
-      scene.fog = new THREE.FogExp2(0x0b1d33, isFullWorld ? 0.00045 : 0.015);
-      const airY = isFullWorld ? 180 : 5.5;
-      const bGeo = new THREE.OctahedronGeometry(isFullWorld ? 18 : 0.45, 0);
-      const bMat = new THREE.MeshBasicMaterial({ color: 0x7dd3fc, wireframe: true });
-      const bCoords = isFullWorld ? [[-640, airY, -640], [640, airY, -640], [-640, airY, 640], [640, airY, 640]] : [[-8, airY, -6], [8, airY, -6], [-8, airY, 7], [8, airY, 7]];
-      bCoords.forEach(([ax, ay, az]) => {
-        const m = new THREE.Mesh(bGeo, bMat);
-        m.position.set(ax, ay, az);
-        airGroup.add(m);
-      });
-
-      // SECTORS ALPHA-DELTA
-      const s = cfg.scale;
-      const minSafeY = Math.max(cfg.seaLevel, cfg.lakeWaterY, cfg.riverWaterY) + (isFullWorld ? 6 : 0.25);
-      SECTORS.forEach((sec) => {
-        const [bx, , bz] = isFullWorld ? sec.worldPos : sec.demoPos;
-        const gy = Math.max(sampleTerrainY(bx, bz, isFullWorld, preset), minSafeY);
-        const locked = sec.scope === 'private' && !canViewPrivate;
-        const col = locked ? 0x64748b : sec.color;
-        const pad = new THREE.Mesh(new THREE.CylinderGeometry(isFullWorld ? 140 : 2.6, isFullWorld ? 150 : 2.8, 4 * s, 20), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
-        pad.position.set(bx, gy + 2 * s, bz);
-        const tower = new THREE.Mesh(new THREE.BoxGeometry(26 * s, (isFullWorld ? 70 : 1.5), 26 * s), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: locked ? 0.08 : 0.35 }));
-        tower.position.set(bx, gy + (isFullWorld ? 39 : 0.85), bz);
-        sectorGroup.add(pad, tower);
-      });
-    }
-
-    function getVisibleWaypoints() {
-      return AIR_WAYPOINTS.filter((w) => w.visibility === 'public' || canViewPrivate);
-    }
-
-    function flyNextAirWaypoint() {
-      const list = getVisibleWaypoints();
-      if (!list.length) return;
-      const wp = list[tourIndex % list.length];
-      tourIndex += 1;
-      flight = {
-        t: 0,
-        dur: 1.1,
-        fromCam: camera.position.clone(),
-        toCam: new THREE.Vector3(...(isFullWorld ? wp.worldCam : wp.demoCam)),
-        fromTarget: controls.target.clone(),
-        toTarget: new THREE.Vector3(...(isFullWorld ? wp.worldTarget : wp.demoTarget))
-      };
-      document.getElementById('status-text').textContent = wp.title;
-    }
-
-    document.getElementById('btn-scale').addEventListener('click', () => {
-      isFullWorld = !isFullWorld;
-      document.getElementById('btn-scale').textContent = isFullWorld ? 'Grid: 5120×5120 (8×8)' : 'Grid: 50×50 (Demo)';
-      camera.position.set(0, isFullWorld ? 420 : 12, isFullWorld ? 1450 : 32);
-      controls.target.set(0, 0, isFullWorld ? 200 : 5);
-      buildWorld();
-    });
-
-    document.querySelectorAll('[data-beach]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        beachId = btn.getAttribute('data-beach');
-        document.querySelectorAll('[data-beach]').forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
-        buildWorld();
-      });
-    });
-
-    document.getElementById('btn-scope').addEventListener('click', () => {
-      canViewPrivate = !canViewPrivate;
-      tourIndex = 0;
-      document.getElementById('btn-scope').textContent = canViewPrivate ? 'Preview Scope: Private (Demo)' : 'Preview Scope: Public';
-      buildWorld();
-    });
-
-    document.getElementById('btn-air-tour').addEventListener('click', flyNextAirWaypoint);
-
-    function resize() {
-      const w = Math.max(1, canvas.clientWidth);
-      const h = Math.max(1, canvas.clientHeight);
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
-      renderer.setSize(w, h, false);
-    }
-    window.addEventListener('resize', resize);
-    resize();
-    buildWorld();
-
-    const clock = new THREE.Clock();
-    function loop() {
-      requestAnimationFrame(loop);
-      const dt = clock.getDelta();
-      const elapsed = clock.elapsedTime;
-      if (seaMesh) seaMesh.position.y += Math.sin(elapsed * 1.4) * 0.002 * (dt * 60);
-      airGroup.children.forEach((m) => { m.rotation.y += dt * 0.45; });
-      if (flight) {
-        flight.t = Math.min(1, flight.t + dt / flight.dur);
-        const e = flight.t < 0.5 ? 2 * flight.t * flight.t : 1 - Math.pow(-2 * flight.t + 2, 2) / 2;
-        camera.position.lerpVectors(flight.fromCam, flight.toCam, e);
-        controls.target.lerpVectors(flight.fromTarget, flight.toTarget, e);
-        if (flight.t >= 1) flight = null;
-      }
-      controls.update();
-      renderer.render(scene, camera);
-    }
-    loop();
-  </script>
-</body>
-</html>
+focusZone(ctx.zone);
+animate();
