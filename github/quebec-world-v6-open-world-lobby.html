@@ -782,6 +782,143 @@ export function resolveSpawnCoordsFromQr({ spawn = "PORTAL", islandId = "", isla
     return { x: Number(north.x) || 0, y: 0, z: Number(north.z) || 0 };
   }
 
+  return { x: 0, y: 0, z: 8 };// QUEBEC WORLD V6 — Manual Copy-and-Paste Auto-Join on QR Parameter autoJoin=1
+// Guardrails: operating_demo: true | live_release: false | manual_review_required: true
+// Note: Non-settlement QR auto-join handler using zero-PII sandbox callsigns; zero PII.
+
+const ALLOWED_QR_ROLES = Object.freeze([
+  "JUPITER_LEARNER",
+  "OPEN_WORLD_EXPLORER",
+  "WORLD_ARCHITECT"
+]);
+
+const ALLOWED_QR_SPAWNS = Object.freeze([
+  "PORTAL",
+  "SOUTH_ISLAND",
+  "NORTH_ISLAND"
+]);
+
+export function parseQrLobbyParams(searchStr = typeof window !== "undefined" ? window.location.search : "") {
+  const params = new URLSearchParams(String(searchStr || ""));
+
+  const rawRole = String(params.get("role") || "").trim().toUpperCase();
+  const role = ALLOWED_QR_ROLES.includes(rawRole) ? rawRole : "JUPITER_LEARNER";
+
+  const rawSpawn = String(params.get("spawn") || "").trim().toUpperCase();
+  const spawn = ALLOWED_QR_SPAWNS.includes(rawSpawn) ? rawSpawn : "PORTAL";
+
+  const rawGw = String(params.get("gw") || "").trim();
+  const gw = rawGw.replace(/[^A-Za-z0-9.:-]/g, "").slice(0, 64);
+
+  const rawIsland = String(params.get("island") || "").trim().toUpperCase();
+  const islandId = rawIsland.replace(/[^A-Z0-9_-]/g, "").slice(0, 24);
+
+  const rawAlias = String(params.get("alias") || "").trim();
+  const alias = rawAlias.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 24);
+
+  const autoJoin = params.get("autoJoin") === "1";
+
+  return {
+    role,
+    spawn,
+    gw,
+    islandId,
+    alias,
+    autoJoin,
+    demoMode: params.get("demo") === "1" || true,
+    operating_demo: true,
+    live_release: false,
+    manual_review_required: true,
+    canGeneratePropulsionEnergy: false,
+    piiIncluded: false
+  };
+}
+
+export function resolveSpawnCoordsFromQr({ spawn = "PORTAL", islandId = "", islands54 = [] } = {}) {
+  if (islandId && Array.isArray(islands54)) {
+    const exact = islands54.find((isl) => String(isl.islandId || "").toUpperCase() === islandId);
+    if (exact) {
+      return { x: Number(exact.x) || 0, y: 0, z: Number(exact.z) || 0 };
+    }
+  }
+
+  if (spawn === "SOUTH_ISLAND") {
+    const south =
+      (Array.isArray(islands54) && islands54.find((isl) => isl.islandId === "AF-ISL-47")) ||
+      (Array.isArray(islands54) && islands54[0]) ||
+      { x: 0, z: 24 };
+    return { x: Number(south.x) || 0, y: 0, z: Number(south.z) || 0 };
+  }
+
+  if (spawn === "NORTH_ISLAND") {
+    const north =
+      (Array.isArray(islands54) && islands54[0]) ||
+      { x: 0, z: -24 };
+    return { x: Number(north.x) || 0, y: 0, z: Number(north.z) || 0 };
+  }
+
   return { x: 0, y: 0, z: 8 };
+}
+
+export function applyQrAutoJoinIfRequested({
+  qrParams,
+  islands54 = [],
+  session,
+  sanitizeCallsign,
+  resolveSpawnCoordsFn = resolveSpawnCoordsFromQr,
+  connectGateway,
+  autoGatewayPusher
+} = {}) {
+  if (!qrParams || !qrParams.autoJoin || !session) {
+    return { autoJoined: false, piiIncluded: false };
+  }
+
+  const inputEl = document.getElementById("callsign-input");
+  const typedOrAlias = qrParams.alias || (inputEl ? inputEl.value : "");
+  const safeSign =
+    typeof sanitizeCallsign === "function"
+      ? sanitizeCallsign(typedOrAlias)
+      : String(typedOrAlias || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 24) ||
+        `RUNNER-${Math.floor(1000 + Math.random() * 9000)}`;
+
+  session.callsign = safeSign;
+  session.role = qrParams.role || "JUPITER_LEARNER";
+  session.pos = resolveSpawnCoordsFn({
+    spawn: qrParams.spawn || "PORTAL",
+    islandId: qrParams.islandId || "",
+    islands54
+  });
+  session.active = true;
+
+  const gateEl = document.getElementById("login-gate");
+  const hudTopEl = document.getElementById("hud-top");
+  const touchPadEl = document.getElementById("touch-pad");
+  const hudCommsEl = document.getElementById("hud-comms");
+
+  if (gateEl) gateEl.classList.add("hidden");
+  if (hudTopEl) hudTopEl.style.display = "flex";
+  if (touchPadEl) touchPadEl.style.display = "grid";
+  if (hudCommsEl) hudCommsEl.style.display = "block";
+
+  if (typeof connectGateway === "function") {
+    connectGateway(qrParams.gw || "");
+  }
+  if (autoGatewayPusher && typeof autoGatewayPusher.onPlayerJoined === "function") {
+    void autoGatewayPusher.onPlayerJoined(qrParams.gw || "");
+  }
+
+  return {
+    autoJoined: true,
+    callsign: session.callsign,
+    role: session.role,
+    spawn: qrParams.spawn,
+    gw: qrParams.gw || "",
+    operating_demo: true,
+    live_release: false,
+    manual_review_required: true,
+    canGeneratePropulsionEnergy: false,
+    piiIncluded: false
+  };
+}
 }
 }
