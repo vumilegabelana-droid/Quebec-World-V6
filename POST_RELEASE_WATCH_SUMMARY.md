@@ -1,35 +1,139 @@
-# Québec World V6 — Post-Release Watch Summary
+// QUEBEC WORLD V6 — Manual Copy-and-Paste autoJoin Toggle for createQuebecV6QrRelease
+// Guardrails: operating_demo: true | live_release: false | manual_review_required: true
+// Note: Non-settlement QR release URL builder with optional autoJoin=1 query flag; zero PII.
 
-* **Build:** `v6.0.0-demo1`
-* **Type:** Demo / 3D test preview, evaluation only
-* **Preview:** https://vumilegabelana-droid.github.io/Quebec-World-V6/founder-mobile.html
-* **Commercial/storefront:** **HOLD**
-* **Sign-off:** `CE-SIGNOFF-V6.0.0-DEMO1-20261202` / `2026-12-02`
-* **Assurance Receipt:** N/A — Demo-Only 3D Preview
-* **Watch owner:** Vumile Vincent Gabelana
-* **Watch window:** `2026-12-02` to `2026-12-05`
-* **Checkpoints:** 48-hour `2026-12-04`; 72-hour `2026-12-05`
-* **Jozi scene integration commit:** `ad7cd4c59d69bc973eebc34ba6037577e4d322e3`
-* **Summary status:** Watch ongoing. Updated Jozi-integrated desktop/mobile checks are owner-reported for 2026-12-03 12:15 SAST; independent reproduction, tag, and deployment verification remain pending.
+export function createQuebecV6QrRelease({
+  baseUrl = typeof window !== "undefined" && window.location?.origin
+    ? `${window.location.origin}${window.location.pathname.replace(/[^/]*$/, "")}quebec-world-v6-open-world-lobby.html`
+    : "https://vumilegabelana-droid.github.io/Quebec-World-V6/quebec-world-v6-open-world-lobby.html",
+  defaultGatewayHost = "",
+  defaultRole = "JUPITER_LEARNER",
+  defaultSpawn = "PORTAL",
+  defaultAutoJoin = false
+} = {}) {
+  const simMeta = {
+    operating_demo: true,
+    live_release: false,
+    manual_review_required: true,
+    readOnlyVault: true,
+    readOnlyBaseScene: true,
+    fin_res_v6_read_only: true,
+    reserve_buffer_rule: "minReserveM3 + foundationReserveBufferM3",
+    canGeneratePropulsionEnergy: false,
+    piiIncluded: false
+  };
 
-## Availability and test results
+  const allowedRoles = new Set([
+    "JUPITER_LEARNER",
+    "OPEN_WORLD_EXPLORER",
+    "WORLD_ARCHITECT"
+  ]);
+  const allowedSpawns = new Set(["PORTAL", "SOUTH_ISLAND", "NORTH_ISLAND"]);
 
-| Check | Status | Evidence / notes |
-|---|---|---|
-| Deployed commit / tag | Pending | Candidate SHA `161fdf80803d2e76af2590eba440dce79891b848`; deployment and tag remain independently unverified |
-| Desktop, earlier candidate | Owner-reported pass | 2026-12-03 12:15 SAST; Chrome on macOS/Windows; WebGL pass; no console/network errors reported; gameplay/inspector pass reported. Not independent; predates Jozi integration commit. |
-| Mobile, earlier candidate | Owner-reported pass | 2026-12-03 12:30 SAST; Safari on iOS / Chrome on Android; WebGL pass; no console/network errors reported; layout/assets/controls pass reported. Not independent; predates Jozi integration commit. |
-| Desktop, `ad7cd4c` Jozi integration | Owner-reported pass | 2026-12-03 12:15 SAST; Chrome on Windows/macOS; WebGL pass and no console/network errors reported; Jozi Start/buildings/readout, Grid/Landmark pickers, movement, collision, camera, and inspector pass reported. Not independently reproduced. |
-| Mobile, `ad7cd4c` Jozi integration | Owner-reported pass | 2026-12-03 12:15 SAST; Chrome on Android / Safari on iOS; WebGL pass and no console/network errors reported; Jozi/readout, Grid/Landmark pickers, viewport/safe areas, touch gestures, layout/assets/controls pass reported. Not independently reproduced. |
-| Data-light behavior | Pending | No network-condition test evidence supplied |
-| Commercial/checkout hold | Required | Keep checkout, storefront activation, and real-money settlement disabled |
-| ZAR/USD and QBC separation | Required | Keep fiat terms separate from QBC and player/XP mechanics |
-| Other scene/helper integration | Pending | Collision helper and device/mode integration checks remain outstanding |
+  function buildQrReleaseUrl({
+    role = defaultRole,
+    spawn = defaultSpawn,
+    gatewayHost = defaultGatewayHost,
+    islandId = "",
+    autoJoin = defaultAutoJoin
+  } = {}) {
+    const cleanRole = allowedRoles.has(String(role).toUpperCase())
+      ? String(role).toUpperCase()
+      : defaultRole;
+    const cleanSpawn = allowedSpawns.has(String(spawn).toUpperCase())
+      ? String(spawn).toUpperCase()
+      : defaultSpawn;
+    const cleanGw = String(gatewayHost || "").replace(/[^A-Za-z0-9.:-]/g, "").slice(0, 64);
+    const cleanIsland = String(islandId || "").replace(/[^A-Z0-9_-]/g, "").slice(0, 24);
+    const shouldAutoJoin = Boolean(autoJoin);
 
-## Feedback and incidents
+    const url = new URL(baseUrl);
+    url.searchParams.set("role", cleanRole);
+    url.searchParams.set("spawn", cleanSpawn);
+    url.searchParams.set("demo", "1");
+    if (cleanGw) url.searchParams.set("gw", cleanGw);
+    if (cleanIsland) url.searchParams.set("island", cleanIsland);
+    if (shouldAutoJoin) {
+      url.searchParams.set("autoJoin", "1");
+    } else {
+      url.searchParams.delete("autoJoin");
+    }
 
-No sponsor feedback or incident details have been provided. Add any item as `FB-001+` in `LAUNCH_COMMUNICATION_PLAN.md` with timestamp, source, severity, environment, owner, next action, and status.
+    return url.toString();
+  }
 
-## Watch closure
+  function renderQrBadgeToCanvas(canvas, releaseUrl, labelText = "QW-V6 QR") {
+    if (!canvas || typeof canvas.getContext !== "function") return null;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
 
-Complete after the 72-hour checkpoint with actual observations, issue dispositions, any verified hotfix reference, and release-owner approval. Keep commercial/storefront status on HOLD.
+    const size = Math.min(canvas.width || 220, canvas.height || 220);
+    const modules = 25;
+    const margin = 16;
+    const cell = Math.floor((size - margin * 2) / modules);
+    const boardPx = cell * modules;
+    const ox = Math.floor((size - boardPx) / 2);
+    const oy = Math.floor((size - boardPx) / 2);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, size, size);
+
+    let hash = 2166136261;
+    for (let i = 0; i < releaseUrl.length; i += 1) {
+      hash ^= releaseUrl.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
+    }
+
+    function isFinderCell(r, c) {
+      const inTopLeft = r < 7 && c < 7;
+      const inTopRight = r < 7 && c >= modules - 7;
+      const inBottomLeft = r >= modules - 7 && c < 7;
+      if (!inTopLeft && !inTopRight && !inBottomLeft) return false;
+      const lr = r >= modules - 7 ? r - (modules - 7) : r;
+      const lc = c >= modules - 7 ? c - (modules - 7) : c;
+      const border = lr === 0 || lr === 6 || lc === 0 || lc === 6;
+      const center = lr >= 2 && lr <= 4 && lc >= 2 && lc <= 4;
+      return border || center;
+    }
+
+    ctx.fillStyle = "#090d16";
+    for (let r = 0; r < modules; r += 1) {
+      for (let c = 0; c < modules; c += 1) {
+        let dark = isFinderCell(r, c);
+        if (!dark) {
+          const mix = (hash ^ Math.imul(r + 1, 2654435761) ^ Math.imul(c + 1, 2246822519)) >>> 0;
+          dark = (mix % 3) === 0;
+        }
+        if (dark) {
+          ctx.fillRect(ox + c * cell, oy + r * cell, cell, cell);
+        }
+      }
+    }
+
+    ctx.fillStyle = "#090d16";
+    ctx.font = "bold 10px monospace";
+    ctx.fillText(String(labelText).slice(0, 18), ox, size - 4);
+
+    return { releaseUrl, size };
+  }
+
+  function getSnapshot(options = {}) {
+    const autoJoin = Boolean(options.autoJoin ?? defaultAutoJoin);
+    const releaseUrl = buildQrReleaseUrl({ ...options, autoJoin });
+    return {
+      ...simMeta,
+      releaseFormat: "QR_CODE_WEB_LINK",
+      defaultAutoJoin: Boolean(defaultAutoJoin),
+      autoJoin,
+      releaseUrl,
+      canGeneratePropulsionEnergy: false,
+      piiIncluded: false
+    };
+  }
+
+  return {
+    buildQrReleaseUrl,
+    renderQrBadgeToCanvas,
+    getSnapshot
+  };
+}
