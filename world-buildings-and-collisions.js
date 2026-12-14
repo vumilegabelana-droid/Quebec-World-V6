@@ -767,5 +767,189 @@ export class WorldBuildingsManager {
     createLiveHud();
   }
 })();
-</script>
+</script>// QUEBEC WORLD V6 — Manual Copy-and-Paste 3D Renderer for RKT-01..04 & VEH-01..04
+// Guardrails: operating_demo: true | live_release: false | manual_review_required: true
+// Note: Non-settlement Three.js visualization of 4 simulated rockets and 4 vehicles; zero PII.
+
+import * as THREE from "https://unpkg.com/three@0.170.0/build/three.module.js";
+
+export function createFleet3DRenderer({ scene, islands54 = [] } = {}) {
+  const simMeta = {
+    operating_demo: true,
+    live_release: false,
+    manual_review_required: true,
+    readOnlyVault: true,
+    readOnlyBaseScene: true,
+    fin_res_v6_read_only: true,
+    reserve_buffer_rule: "minReserveM3 + foundationReserveBufferM3",
+    canGeneratePropulsionEnergy: false,
+    piiIncluded: false
+  };
+
+  const rootGroup = new THREE.Group();
+  rootGroup.name = "QW_V6_FLEET_R4_V4";
+  if (scene) scene.add(rootGroup);
+
+  const rocketIds = ["RKT-01", "RKT-02", "RKT-03", "RKT-04"];
+  const vehicleIds = ["VEH-01", "VEH-02", "VEH-03", "VEH-04"];
+
+  const padOffsets = [
+    { x: -12, z: -10 },
+    { x: 12, z: -10 },
+    { x: -12, z: 12 },
+    { x: 12, z: 12 }
+  ];
+
+  const rocketEntries = rocketIds.map((rocketId, idx) => {
+    const pad = padOffsets[idx];
+    const group = new THREE.Group();
+    group.name = rocketId;
+
+    const padMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(2.2, 2.5, 0.4, 18),
+      new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6, metalness: 0.4 })
+    );
+    padMesh.position.y = 0.2;
+
+    const hullMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.55, 0.65, 3.6, 14),
+      new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35, metalness: 0.3 })
+    );
+    hullMesh.position.y = 2.2;
+
+    const noseMesh = new THREE.Mesh(
+      new THREE.ConeGeometry(0.58, 1.35, 14),
+      new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.3, metalness: 0.4 })
+    );
+    noseMesh.position.y = 4.65;
+
+    group.add(padMesh, hullMesh, noseMesh);
+    group.position.set(pad.x, 0, pad.z);
+    rootGroup.add(group);
+
+    return {
+      id: rocketId,
+      rocketId,
+      padCode: `PAD-0${idx + 1}`,
+      state: "PREFLIGHT_SIM_READY",
+      flightProgress: Number((idx * 0.15).toFixed(3)),
+      altitudeKmSim: 0,
+      targetSector: "MRQA-QUANTUM-PORTAL-01",
+      basePos: { x: pad.x, y: 0, z: pad.z },
+      group,
+      hullMesh
+    };
+  });
+
+  const fallbackWaypoints = [
+    { x: -18, z: 4 },
+    { x: 18, z: 4 },
+    { x: 0, z: -18 },
+    { x: 0, z: 18 }
+  ];
+
+  const vehicleEntries = vehicleIds.map((vehicleId, idx) => {
+    const islA = islands54[idx] || fallbackWaypoints[idx];
+    const islB = islands54[idx + 1] || fallbackWaypoints[(idx + 1) % fallbackWaypoints.length];
+
+    const group = new THREE.Group();
+    group.name = vehicleId;
+
+    const chassis = new THREE.Mesh(
+      new THREE.BoxGeometry(1.4, 0.55, 2.4),
+      new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.45, metalness: 0.35 })
+    );
+    chassis.position.y = 0.55;
+
+    const cabin = new THREE.Mesh(
+      new THREE.BoxGeometry(1.1, 0.45, 1.2),
+      new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.25, metalness: 0.6 })
+    );
+    cabin.position.set(0, 1.0, -0.15);
+
+    group.add(chassis, cabin);
+    group.position.set(islA.x, 0.2, islA.z);
+    rootGroup.add(group);
+
+    return {
+      id: vehicleId,
+      vehicleId,
+      corridorId: `CORRIDOR-0${idx + 1}`,
+      previousCorridorId: null,
+      targetMachineId: `SUBSEA-TBM-0${idx + 1}`,
+      state: "PATROL_SIM",
+      waypointIndex: idx,
+      reassignmentCount: 0,
+      phase: idx * 0.25,
+      fromPos: { x: islA.x, z: islA.z },
+      toPos: { x: islB.x, z: islB.z },
+      group
+    };
+  });
+
+  function updateFleet3D(dtSec = 0.016) {
+    const dt = Math.min(0.05, Math.max(0, Number(dtSec) || 0));
+
+    for (const r of rocketEntries) {
+      r.flightProgress = Number(((r.flightProgress + dt * 0.04) % 1).toFixed(3));
+      const liftY = Math.sin(r.flightProgress * Math.PI) * 8;
+      r.altitudeKmSim = Number((Math.sin(r.flightProgress * Math.PI) * 120).toFixed(1));
+      r.hullMesh.position.y = 2.2 + liftY;
+      r.group.children[2].position.y = 4.65 + liftY;
+      r.state = liftY > 0.2 ? "ASCENT_SIM" : "PREFLIGHT_SIM_READY";
+    }
+
+    for (const v of vehicleEntries) {
+      v.phase = (v.phase + dt * 0.09) % 1;
+      const x = v.fromPos.x + (v.toPos.x - v.fromPos.x) * v.phase;
+      const z = v.fromPos.z + (v.toPos.z - v.fromPos.z) * v.phase;
+      v.group.position.set(x, 0.2, z);
+      v.group.rotation.y = Math.atan2(v.toPos.x - v.fromPos.x, v.toPos.z - v.fromPos.z);
+      v.waypointIndex = Math.floor(v.phase * 10);
+    }
+  }
+
+  function getRocketsSnapshot() {
+    return {
+      ...simMeta,
+      rocketCount: rocketEntries.length,
+      rockets: rocketEntries.map((r) => ({
+        id: r.rocketId,
+        rocketId: r.rocketId,
+        padCode: r.padCode,
+        state: r.state,
+        flightProgress: r.flightProgress,
+        altitudeKmSim: r.altitudeKmSim,
+        targetSector: r.targetSector,
+        canGeneratePropulsionEnergy: false,
+        piiIncluded: false
+      }))
+    };
+  }
+
+  function getVehiclesSnapshot() {
+    return {
+      ...simMeta,
+      vehicleCount: vehicleEntries.length,
+      rovers: vehicleEntries.map((v) => ({
+        id: v.vehicleId,
+        vehicleId: v.vehicleId,
+        corridorId: v.corridorId,
+        previousCorridorId: v.previousCorridorId,
+        targetMachineId: v.targetMachineId,
+        state: v.state,
+        waypointIndex: v.waypointIndex,
+        reassignmentCount: v.reassignmentCount,
+        canGeneratePropulsionEnergy: false,
+        piiIncluded: false
+      }))
+    };
+  }
+
+  return {
+    updateFleet3D,
+    getRocketsSnapshot,
+    getVehiclesSnapshot
+  };
+}
 }
