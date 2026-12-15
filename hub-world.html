@@ -15564,5 +15564,371 @@
     animate();
   </script>
 </body>
-</html>
+</html>import * as THREE from "three";
+import { QW6_GUARDRAILS } from "../config/guardrails.js";
+import { QW6_DISTRICTS, getDistrictByIdOrName } from "../config/districts.js";
+import { QW6_VEHICLES, QW6_ROCKETS, QW6_MANUFACTURING_RECEIPT } from "../config/fleet-and-space.js";
+import { sampleTerrainHeight } from "./terrain-islands.js";
+
+const ROSTER_STORAGE_KEY = "qw6_open_world_players_v6";
+const ACTIVE_PLAYER_KEY = "qw6_open_world_active_player_v6";
+
+export function createPlayerRoster(storage = globalThis.localStorage) {
+  function readRoster() {
+    if (!storage) return [];
+    try {
+      const raw = storage.getItem(ROSTER_STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function writeRoster(list) {
+    if (!storage) return;
+    try {
+      storage.setItem(ROSTER_STORAGE_KEY, JSON.stringify(list));
+    } catch (_) {}
+  }
+
+  function loginOrCreate(profileInput = {}) {
+    const callsign = String(profileInput.callsign || "Explorer-01").trim().slice(0, 28) || "Explorer-01";
+    const id = `PLR-${callsign.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+    const accentHex = /^#[0-9a-f]{6}$/i.test(profileInput.accentHex || "")
+      ? profileInput.accentHex
+      : "#38bdf8";
+    const homeLandmark = getDistrictByIdOrName(profileInput.landmark || "LM-JOZI").id;
+
+    const record = {
+      id,
+      callsign,
+      accentHex,
+      homeLandmark,
+      entity: QW6_GUARDRAILS.entity,
+      release: QW6_GUARDRAILS.release,
+      operating_demo: QW6_GUARDRAILS.operating_demo,
+      DISABLED_NON_SETTLEMENT: QW6_GUARDRAILS.DISABLED_NON_SETTLEMENT,
+      lastLoginAt: new Date().toISOString()
+    };
+
+    const existing = readRoster().filter((p) => p.id !== id);
+    existing.unshift(record);
+    writeRoster(existing.slice(0, 12));
+
+    if (storage) {
+      try {
+        storage.setItem(ACTIVE_PLAYER_KEY, JSON.stringify(record));
+      } catch (_) {}
+    }
+    return record;
+  }
+
+  function getActivePlayer() {
+    if (storage) {
+      try {
+        const raw = storage.getItem(ACTIVE_PLAYER_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  function logout() {
+    if (storage) {
+      try {
+        storage.removeItem(ACTIVE_PLAYER_KEY);
+      } catch (_) {}
+    }
+  }
+
+  return {
+    listProfiles: readRoster,
+    loginOrCreate,
+    getActivePlayer,
+    logout
+  };
+}
+
+export function createOpenWorldController(options = {}) {
+  const {
+    scene,
+    camera,
+    terrainRig,
+    vehiclesRig,
+    rocketsRig,
+    audit = null,
+    onStateChange = null
+  } = options;
+
+  const keys = new Set();
+  let activePlayer = null;
+  let currentDistrict = QW6_DISTRICTS[0];
+  let boardedVehicleId = null;
+  let activeRocketLaunch = null;
+  let builtCount = 0;
+  const placedStructures = [];
+
+  // Player avatar mesh
+  const avatarGroup = new THREE.Group();
+  avatarGroup.name = "qw6-player-avatar";
+
+  const bodyMat = new THREE.MeshStandardMaterial({
+    color: 0x38bdf8,
+    roughness: 0.35,
+    metalness: 0.3
+  });
+  const bodyMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.55, 1.1, 6, 12), bodyMat);
+  bodyMesh.position.y = 1.1;
+  bodyMesh.castShadow = true;
+  avatarGroup.add(bodyMesh);
+
+  const visorMesh = new THREE.Mesh(
+    new THREE.BoxGeometry(0.65, 0.25, 0.3),
+    new THREE.MeshBasicMaterial({ color: 0xf8fafc })
+  );
+  visorMesh.position.set(0, 1.45, 0.45);
+  avatarGroup.add(visorMesh);
+
+  avatarGroup.position.set(currentDistrict.position.x + 6, 4, currentDistrict.position.z + 6);
+  scene.add(avatarGroup);
+
+  function notify() {
+    if (typeof onStateChange === "function") {
+      onStateChange(getState());
+    }
+  }
+
+  function setPlayer(player) {
+    activePlayer = player;
+    if (player?.accentHex) {
+      bodyMat.color.set(player.accentHex);
+    }
+    if (player?.homeLandmark) {
+      teleportToLandmark(player.homeLandmark, false);
+    }
+    audit?.appendEvent("PLAYER_LOGGED_IN", {
+      playerId: player?.id || "guest",
+      landmark: currentDistrict.id
+    });
+    notify();
+  }
+
+  function teleportToLandmark(landmarkIdOrName, logAudit = true) {
+    const district = getDistrictByIdOrName(landmarkIdOrName);
+    currentDistrict = district;
+    boardedVehicleId = null;
+
+    const tx = district.position.x + 6;
+    const tz = district.position.z + 6;
+    const safe = terrainRig?.resolveHorizontalCollision
+      ? terrainRig.resolveHorizontalCollision(tx, tz, 1.0)
+      : { x: tx, z: tz };
+    const ty = Math.max(0.8, sampleTerrainHeight(safe.x, safe.z));
+
+    avatarGroup.position.set(safe.x, ty, safe.z);
+    if (logAudit) {
+      audit?.appendEvent("PLAYER_FAST_TRAVEL", { landmarkId: district.id });
+    }
+    notify();
+    return district;
+  }
+
+  function toggleVehicleBoard(vehicleId) {
+    if (!vehicleId || boardedVehicleId === vehicleId) {
+      boardedVehicleId = null;
+      notify();
+      return null;
+    }
+    const found = QW6_VEHICLES.find((v) => v.id === vehicleId);
+    if (!found) return null;
+    boardedVehicleId = found.id;
+    audit?.appendEvent("VEHICLE_BOARDED", { vehicleId: found.id });
+    notify();
+    return found;
+  }
+
+  function triggerRocketLaunch(rocketId) {
+    const rocket = QW6_ROCKETS.find((r) => r.id === rocketId) || QW6_ROCKETS[0];
+    rocketsRig?.setFocusedRocket?.(rocket.id);
+    activeRocketLaunch = {
+      rocketId: rocket.id,
+      name: rocket.name,
+      target: rocket.target,
+      countdown: 5,
+      launchedAt: new Date().toISOString()
+    };
+    audit?.appendEvent("ROCKET_LAUNCH_SEQUENCE", {
+      rocketId: rocket.id,
+      target: rocket.target
+    });
+    notify();
+    return activeRocketLaunch;
+  }
+
+  function constructModuleAtPlayer(kind = "SOLAR_NODE") {
+    const forward = new THREE.Vector3(
+      Math.sin(avatarGroup.rotation.y),
+      0,
+      Math.cos(avatarGroup.rotation.y)
+    );
+    const px = Number((avatarGroup.position.x + forward.x * 4.2).toFixed(2));
+    const pz = Number((avatarGroup.position.z + forward.z * 4.2).toFixed(2));
+    const py = Math.max(0.6, sampleTerrainHeight(px, pz));
+
+    // Check overlap against existing colliders
+    const existingColliders = terrainRig?.colliders || [];
+    const overlaps = existingColliders.some((c) => {
+      const dx = c.x - px;
+      const dz = c.z - pz;
+      const minD = (c.radius || 2.5) + 2.4;
+      return dx * dx + dz * dz < minD * minD;
+    });
+
+    if (overlaps) {
+      return { ok: false, reason: "Too close to an existing building or landmark." };
+    }
+
+    builtCount += 1;
+    const buildId = `BLD-USR-${String(builtCount).padStart(3, "0")}`;
+    const receiptRef = `${QW6_MANUFACTURING_RECEIPT.receiptId}-B${String(builtCount).padStart(2, "0")}`;
+
+    const mesh = new THREE.Mesh(
+      new THREE.BoxGeometry(2.6, 2.8, 2.6),
+      new THREE.MeshStandardMaterial({
+        color: activePlayer?.accentHex || "#a855f7",
+        roughness: 0.35,
+        metalness: 0.4
+      })
+    );
+    mesh.position.set(px, py + 1.4, pz);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    scene.add(mesh);
+
+    if (Array.isArray(terrainRig?.colliders)) {
+      terrainRig.colliders.push({ id: buildId, name: kind, x: px, z: pz, radius: 2.4 });
+    }
+
+    const record = {
+      buildId,
+      receiptId: receiptRef,
+      kind,
+      x: px,
+      y: py,
+      z: pz,
+      builder: activePlayer?.callsign || "Guest",
+      operating_demo: QW6_GUARDRAILS.operating_demo,
+      DISABLED_NON_SETTLEMENT: QW6_GUARDRAILS.DISABLED_NON_SETTLEMENT
+    };
+    placedStructures.push(record);
+    audit?.appendEvent("OPEN_WORLD_BUILD_PLACED", record);
+    notify();
+
+    return { ok: true, record };
+  }
+
+  function setInputKey(code, pressed) {
+    if (pressed) keys.add(code);
+    else keys.delete(code);
+  }
+
+  function update(deltaSeconds) {
+    if (!Number.isFinite(deltaSeconds) || deltaSeconds <= 0) return;
+
+    // Follow boarded vehicle if active
+    if (boardedVehicleId && vehiclesRig?.entries) {
+      const vehEntry = vehiclesRig.entries.find((e) => e.vehicle.id === boardedVehicleId);
+      if (vehEntry?.root) {
+        avatarGroup.position.copy(vehEntry.root.position);
+        avatarGroup.position.y += 1.1;
+        avatarGroup.rotation.y = vehEntry.root.rotation.y;
+      }
+    } else {
+      let moveForward = 0;
+      let turn = 0;
+      if (keys.has("KeyW") || keys.has("ArrowUp")) moveForward += 1;
+      if (keys.has("KeyS") || keys.has("ArrowDown")) moveForward -= 1;
+      if (keys.has("KeyA") || keys.has("ArrowLeft")) turn += 1;
+      if (keys.has("KeyD") || keys.has("ArrowRight")) turn -= 1;
+
+      if (turn !== 0) {
+        avatarGroup.rotation.y += turn * 2.4 * deltaSeconds;
+      }
+
+      if (moveForward !== 0) {
+        const speed = keys.has("ShiftLeft") || keys.has("ShiftRight") ? 20 : 12;
+        const dx = Math.sin(avatarGroup.rotation.y) * moveForward * speed * deltaSeconds;
+        const dz = Math.cos(avatarGroup.rotation.y) * moveForward * speed * deltaSeconds;
+
+        let nextX = THREE.MathUtils.clamp(avatarGroup.position.x + dx, -82, 82);
+        let nextZ = THREE.MathUtils.clamp(avatarGroup.position.z + dz, -62, 62);
+
+        if (terrainRig?.resolveHorizontalCollision) {
+          const resolved = terrainRig.resolveHorizontalCollision(nextX, nextZ, 0.9);
+          nextX = resolved.x;
+          nextZ = resolved.z;
+        }
+
+        const groundY = Math.max(0.75, sampleTerrainHeight(nextX, nextZ));
+        avatarGroup.position.set(nextX, groundY, nextZ);
+      }
+    }
+
+    // Smooth third-person follow camera
+    if (camera) {
+      const behindDist = boardedVehicleId ? 16 : 13;
+      const heightOffset = boardedVehicleId ? 10 : 8;
+      const targetCamX = avatarGroup.position.x - Math.sin(avatarGroup.rotation.y) * behindDist;
+      const targetCamZ = avatarGroup.position.z - Math.cos(avatarGroup.rotation.y) * behindDist;
+      const targetCamY = avatarGroup.position.y + heightOffset;
+
+      camera.position.lerp(new THREE.Vector3(targetCamX, targetCamY, targetCamZ), Math.min(1, deltaSeconds * 6));
+      camera.lookAt(
+        avatarGroup.position.x,
+        avatarGroup.position.y + 1.5,
+        avatarGroup.position.z
+      );
+    }
+  }
+
+  function getState() {
+    return {
+      player: activePlayer,
+      district: currentDistrict,
+      position: {
+        x: Number(avatarGroup.position.x.toFixed(1)),
+        y: Number(avatarGroup.position.y.toFixed(1)),
+        z: Number(avatarGroup.position.z.toFixed(1))
+      },
+      boardedVehicleId,
+      activeRocketLaunch,
+      placedStructures: [...placedStructures]
+    };
+  }
+
+  const onKeyDown = (e) => {
+    if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
+    setInputKey(e.code, true);
+  };
+  const onKeyUp = (e) => setInputKey(e.code, false);
+
+  window.addEventListener("keydown", onKeyDown);
+  window.addEventListener("keyup", onKeyUp);
+
+  return {
+    setPlayer,
+    teleportToLandmark,
+    toggleVehicleBoard,
+    triggerRocketLaunch,
+    constructModuleAtPlayer,
+    setInputKey,
+    update,
+    getState,
+    destroy: () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", onKeyUp);
+    }
+  };
+}
  
