@@ -275,4 +275,138 @@
     getSpawned: () => Array.from(spawnedRigs.values()),
     guardrails: GUARDRAILS,
   };
-})();assets/qw-v6.js 
+})();assets/qw-v6.js import * as THREE from "three";
+import { QW6_GUARDRAILS } from "../config/guardrails.js";
+
+export const INTERNAL_HARDWARE_DEVICES = Object.freeze([
+  Object.freeze({
+    deviceId: "INTERNAL-SMART-TV-01",
+    deviceType: "SMART_TV",
+    title: "Quebec 5-Star Smart TV Hub",
+    channels: Object.freeze(["YouTube", "Spotify", "Apple Music", "SABC TV", "Netflix", "DStv"]),
+    powerDrawKwSim: 0.18
+  }),
+  Object.freeze({
+    deviceId: "INTERNAL-LAPTOP-01",
+    deviceType: "LAPTOP",
+    title: "Architect & Telemetry Workstation Laptop",
+    channels: Object.freeze(["MW-54 Blueprint", "Subsea TBM Grid", "Gateway 8787 Monitor", "YouTube"]),
+    powerDrawKwSim: 0.09
+  }),
+  Object.freeze({
+    deviceId: "INTERNAL-SMARTPHONE-01",
+    deviceType: "SMARTPHONE",
+    title: "Jupiter Founder Mobile OS Smartphone",
+    channels: Object.freeze(["Founder Mobile OS", "Quantum Airport Pass", "Spotify", "Apple Music"]),
+    powerDrawKwSim: 0.02
+  }),
+  Object.freeze({
+    deviceId: "INTERNAL-CONSOLE-01",
+    deviceType: "GAMING_CONSOLE",
+    title: "Quebec V6 3D Simulation Gaming Console",
+    channels: Object.freeze(["Mars 54-Island Sim", "10-Island Flight", "Subsea Bore Cam", "DStv"]),
+    powerDrawKwSim: 0.22
+  })
+]);
+
+function drawScreenCanvas(canvas, device, tickIndex) {
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+
+  const activeChannel = device.channels[tickIndex % device.channels.length] || "V6";
+  ctx.fillStyle = "#0b1326";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  ctx.strokeStyle = "#38bdf8";
+  ctx.lineWidth = 4;
+  ctx.strokeRect(8, 8, canvas.width - 16, canvas.height - 16);
+
+  ctx.fillStyle = "#38bdf8";
+  ctx.font = "bold 20px sans-serif";
+  ctx.fillText(device.deviceType, 20, 38);
+
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "bold 17px sans-serif";
+  ctx.fillText(activeChannel, 20, 72);
+
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "14px monospace";
+  ctx.fillText(`${device.deviceId} | ${device.powerDrawKwSim.toFixed(2)}kW`, 20, 102);
+  ctx.fillText(`${QW6_GUARDRAILS.entity} DEMO`, 20, 124);
+}
+
+export function createInternalDeviceHardwareSuite(scene, options = {}) {
+  const group = new THREE.Group();
+  group.name = "qw6-internal-hardware-suite";
+
+  const baseAnchor = options.anchor || { x: -30, y: 11, z: -15 };
+  let paused = false;
+  let elapsed = 0;
+  let lastStep = -1;
+
+  const units = INTERNAL_HARDWARE_DEVICES.map((device, idx) => {
+    const unitGroup = new THREE.Group();
+    unitGroup.name = `qw6-hw-${device.deviceId}`;
+
+    const body = new THREE.Mesh(
+      new THREE.BoxGeometry(2.6, 1.5, 0.22),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.5 })
+    );
+    unitGroup.add(body);
+
+    const screenCanvas = document.createElement("canvas");
+    screenCanvas.width = 320;
+    screenCanvas.height = 148;
+    drawScreenCanvas(screenCanvas, device, 0);
+
+    const texture = new THREE.CanvasTexture(screenCanvas);
+    const screenMat = new THREE.MeshBasicMaterial({ map: texture });
+    const screenMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.36, 1.26), screenMat);
+    screenMesh.position.z = 0.12;
+    unitGroup.add(screenMesh);
+
+    unitGroup.position.set(
+      baseAnchor.x + (idx % 2) * 3.4,
+      baseAnchor.y + Math.floor(idx / 2) * 2.1,
+      baseAnchor.z
+    );
+    group.add(unitGroup);
+
+    return { device, screenCanvas, texture, unitGroup };
+  });
+
+  if (scene && typeof scene.add === "function") {
+    scene.add(group);
+  }
+
+  function update(deltaSeconds) {
+    if (paused || !Number.isFinite(deltaSeconds) || deltaSeconds <= 0) return;
+    elapsed += deltaSeconds;
+    const step = Math.floor(elapsed / 3);
+    if (step !== lastStep) {
+      lastStep = step;
+      for (const item of units) {
+        drawScreenCanvas(item.screenCanvas, item.device, step);
+        item.texture.needsUpdate = true;
+      }
+    }
+  }
+
+  function setPaused(nextPaused) {
+    paused = Boolean(nextPaused);
+  }
+
+  function dispose() {
+    for (const item of units) {
+      item.texture.dispose();
+    }
+  }
+
+  return {
+    group,
+    devices: INTERNAL_HARDWARE_DEVICES,
+    update,
+    setPaused,
+    dispose
+  };
+}
