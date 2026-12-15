@@ -1,5 +1,431 @@
 
-<!doctype html>import * as THREE from "three";
+<!<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Quebec World V6 — 3D World</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --bg: #070b16;
+      --panel: rgba(12, 20, 38, 0.92);
+      --line: rgba(148, 163, 184, 0.24);
+      --ink: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #34d399;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+    #world-canvas-host { position: fixed; inset: 0; }
+    .hud-card {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      width: min(360px, calc(100vw - 24px));
+      background: var(--panel);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px 14px;
+      z-index: 10;
+    }
+    .hud-card h1 { margin: 0 0 6px; font-size: 15px; }
+    .line { font-size: 12px; color: #cbd5e1; margin: 4px 0; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: var(--muted); }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    button, a.btn {
+      background: #091020;
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 11px;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    button.primary, a.btn.primary {
+      background: var(--accent);
+      color: #04101f;
+      font-weight: 700;
+      border-color: var(--accent);
+    }
+    .district-bar {
+      position: fixed;
+      bottom: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      justify-content: center;
+      z-index: 10;
+      pointer-events: none;
+    }
+    .district-bar button { pointer-events: auto; }
+    .touch-pad {
+      position: fixed;
+      bottom: 58px;
+      right: 16px;
+      width: 108px;
+      height: 108px;
+      border-radius: 50%;
+      background: rgba(12, 20, 38, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      z-index: 11;
+      touch-action: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .touch-knob {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: var(--accent);
+      transform: translate(0px, 0px);
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="world-canvas-host"></div>
+
+  <section class="hud-card">
+    <h1>Quebec World V6 — 3D Scene</h1>
+    <div class="line" id="hud-district">District: Loading...</div>
+    <div class="line" id="hud-fleet">Fleet &amp; Space: Loading...</div>
+    <div class="line" id="hud-guardrails">Receipt &amp; Guardrails: Loading...</div>
+    <div class="mono" id="hud-explorer" style="margin-top:4px;"></div>
+
+    <div class="btn-row">
+      <a class="btn primary" href="./master-qr.html?demo_mode=non-settlement">Master QR</a>
+      <a class="btn" href="./qr-scanner.html?demo_mode=non-settlement">Scanner</a>
+      <button id="btn-export-audit" type="button">Export Audit JSON</button>
+    </div>
+  </section>
+
+  <div class="touch-pad" id="touch-pad" aria-label="Touch joystick">
+    <div class="touch-knob" id="touch-knob"></div>
+  </div>
+
+  <div class="district-bar" id="district-bar"></div>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+    const QW6_GUARDRAILS = Object.freeze({
+      entity: "Entity K2026244798",
+      reg: "2026/244798/07",
+      csd: "MAAA1704550",
+      release: "v6.0.0-demo1",
+      operating_demo: true,
+      live_release: false,
+      DISABLED_NON_SETTLEMENT: true,
+      SETTLEMENT_REMOVED: true
+    });
+
+    const DISTRICTS = [
+      { id: "LM-JOZI", label: "Jozi Hub", pos: [0, 18, 34], target: [0, 2, 0], color: "#38bdf8" },
+      { id: "LM-CAPE", label: "Cape Town", pos: [48, 18, 30], target: [45, 2, -10], color: "#34d399" },
+      { id: "LM-DBN", label: "Durban Coast", pos: [-48, 18, 30], target: [-45, 2, -10], color: "#fbbf24" },
+      { id: "LM-ISL10", label: "10 Islands", pos: [0, 24, -55], target: [0, 2, -80], color: "#a78bfa" },
+      { id: "LM-ST54", label: "54 States", pos: [70, 24, -55], target: [75, 2, -80], color: "#fb7185" }
+    ];
+
+    const ROSTER_STORAGE_KEY = "qw6_open_world_players_v6";
+    const ACTIVE_PLAYER_KEY = "qw6_open_world_active_player_v6";
+
+    export function createPlayerRoster(storage = globalThis.localStorage) {
+      function readRoster() {
+        if (!storage) return [];
+        try {
+          const raw = storage.getItem(ROSTER_STORAGE_KEY);
+          const parsed = raw ? JSON.parse(raw) : [];
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (_) {
+          return [];
+        }
+      }
+
+      function writeRoster(list) {
+        if (!storage) return;
+        try {
+          storage.setItem(ROSTER_STORAGE_KEY, JSON.stringify(list));
+        } catch (_) {}
+      }
+
+      function loginOrCreate(profileInput = {}) {
+        const callsign = String(profileInput.callsign || "Explorer-01").trim().slice(0, 28) || "Explorer-01";
+        const id = `PLR-${callsign.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+        const accentHex = /^#[0-9a-f]{6}$/i.test(profileInput.accentHex || "")
+          ? profileInput.accentHex
+          : "#38bdf8";
+        const homeLandmark = profileInput.homeLandmark || "LM-JOZI";
+        const record = {
+          id,
+          callsign,
+          accentHex,
+          homeLandmark,
+          entity: QW6_GUARDRAILS.entity,
+          release: QW6_GUARDRAILS.release,
+          demo_mode: "non-settlement",
+          updatedAt: new Date().toISOString()
+        };
+
+        const roster = readRoster().filter((p) => p.id !== id);
+        roster.unshift(record);
+        writeRoster(roster.slice(0, 50));
+        if (storage) {
+          try {
+            storage.setItem(ACTIVE_PLAYER_KEY, JSON.stringify(record));
+          } catch (_) {}
+        }
+        return record;
+      }
+
+      function getActivePlayer() {
+        if (!storage) return null;
+        try {
+          const raw = storage.getItem(ACTIVE_PLAYER_KEY);
+          return raw ? JSON.parse(raw) : null;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      return { readRoster, loginOrCreate, getActivePlayer };
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    const roster = createPlayerRoster();
+    const activePlayer = roster.loginOrCreate({
+      callsign: params.get("visitor") || roster.getActivePlayer()?.callsign || "Explorer-01",
+      homeLandmark: params.get("zone") || "LM-JOZI"
+    });
+
+    let currentDistrict = DISTRICTS.find((d) => d.id === activePlayer.homeLandmark) || DISTRICTS[0];
+    const auditLog = [
+      {
+        seq: 1,
+        ts: new Date().toISOString(),
+        event: "WORLD_3D_LAUNCHED",
+        district: currentDistrict.id,
+        callsign: activePlayer.callsign,
+        entity: QW6_GUARDRAILS.entity,
+        release: QW6_GUARDRAILS.release,
+        operating_demo: QW6_GUARDRAILS.operating_demo,
+        live_release: QW6_GUARDRAILS.live_release,
+        DISABLED_NON_SETTLEMENT: QW6_GUARDRAILS.DISABLED_NON_SETTLEMENT
+      }
+    ];
+
+    function refreshHud() {
+      document.getElementById("hud-district").textContent =
+        `District: ${currentDistrict.label} (${currentDistrict.id})`;
+      document.getElementById("hud-fleet").textContent =
+        `Fleet & Space: 4 Vehicles · 4 Rockets · 3D WebGL Active`;
+      document.getElementById("hud-guardrails").textContent =
+        `Guardrails: DISABLED_NON_SETTLEMENT=${QW6_GUARDRAILS.DISABLED_NON_SETTLEMENT} · demo=${QW6_GUARDRAILS.operating_demo}`;
+      document.getElementById("hud-explorer").textContent =
+        `${activePlayer.callsign} (${activePlayer.id}) · ${QW6_GUARDRAILS.entity} · ${QW6_GUARDRAILS.release}`;
+    }
+    refreshHud();
+
+    // Three.js 3D Scene
+    const host = document.getElementById("world-canvas-host");
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color("#070b16");
+    scene.fog = new THREE.FogExp2("#070b16", 0.0035);
+
+    const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.2, 800);
+    camera.position.set(...currentDistrict.pos);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    host.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.target.set(...currentDistrict.target);
+
+    scene.add(new THREE.AmbientLight("#e0f2fe", 0.75));
+    const dirLight = new THREE.DirectionalLight("#ffffff", 1.15);
+    dirLight.position.set(50, 80, 45);
+    scene.add(dirLight);
+
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(420, 420),
+      new THREE.MeshStandardMaterial({ color: "#0b1326", roughness: 0.9, metalness: 0.1 })
+    );
+    ground.rotation.x = -Math.PI / 2;
+    scene.add(ground);
+
+    const grid = new THREE.GridHelper(420, 84, "#1e3a5f", "#111f36");
+    grid.position.y = 0.02;
+    scene.add(grid);
+
+    // District landmarks
+    DISTRICTS.forEach((d) => {
+      const tower = new THREE.Mesh(
+        new THREE.BoxGeometry(4, 12, 4),
+        new THREE.MeshStandardMaterial({ color: d.color, emissive: d.color, emissiveIntensity: 0.25 })
+      );
+      tower.position.set(d.target[0], 6, d.target[2]);
+      scene.add(tower);
+    });
+
+    // Explorer rover
+    const rover = new THREE.Mesh(
+      new THREE.BoxGeometry(2.4, 1.2, 4.0),
+      new THREE.MeshStandardMaterial({ color: activePlayer.accentHex })
+    );
+    rover.position.set(currentDistrict.target[0], 0.6, currentDistrict.target[2] + 8);
+    scene.add(rover);
+
+    // District buttons
+    const districtBar = document.getElementById("district-bar");
+    DISTRICTS.forEach((d) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = d.label;
+      if (d.id === currentDistrict.id) btn.classList.add("primary");
+      btn.addEventListener("click", () => {
+        currentDistrict = d;
+        districtBar.querySelectorAll("button").forEach((b) => b.classList.remove("primary"));
+        btn.classList.add("primary");
+        camera.position.set(...d.pos);
+        controls.target.set(...d.target);
+        controls.update();
+        rover.position.set(d.target[0], 0.6, d.target[2] + 8);
+        auditLog.push({
+          seq: auditLog.length + 1,
+          ts: new Date().toISOString(),
+          event: "DISTRICT_SWITCHED",
+          district: d.id,
+          callsign: activePlayer.callsign
+        });
+        refreshHud();
+      });
+      districtBar.appendChild(btn);
+    });
+
+    document.getElementById("btn-export-audit").addEventListener("click", () => {
+      const blob = new Blob(
+        [JSON.stringify({ guardrails: QW6_GUARDRAILS, player: activePlayer, auditLog }, null, 2)],
+        { type: "application/json" }
+      );
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "quebec-world-v6-3d-audit.json";
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    // Keyboard + Touch Joystick
+    const keys = new Set();
+    window.addEventListener("keydown", (e) => keys.add(e.key.toLowerCase()));
+    window.addEventListener("keyup", (e) => keys.delete(e.key.toLowerCase()));
+
+    let joyX = 0;
+    let joyZ = 0;
+    const pad = document.getElementById("touch-pad");
+    const knob = document.getElementById("touch-knob");
+    const maxR = 32;
+    let pointerId = null;
+
+    function setKnob(dx, dy) {
+      const dist = Math.hypot(dx, dy);
+      const scale = dist > maxR ? maxR / dist : 1;
+      const rx = dx * scale;
+      const ry = dy * scale;
+      knob.style.transform = `translate(${rx.toFixed(1)}px, ${ry.toFixed(1)}px)`;
+      joyX = rx / maxR;
+      joyZ = ry / maxR;
+    }
+
+    pad.addEventListener("pointerdown", (e) => {
+      pointerId = e.pointerId;
+      pad.setPointerCapture(e.pointerId);
+      const rect = pad.getBoundingClientRect();
+      setKnob(e.clientX - (rect.left + rect.width / 2), e.clientY - (rect.top + rect.height / 2));
+    });
+    pad.addEventListener("pointermove", (e) => {
+      if (e.pointerId !== pointerId) return;
+      const rect = pad.getBoundingClientRect();
+      setKnob(e.clientX - (rect.left + rect.width / 2), e.clientY - (rect.top + rect.height / 2));
+    });
+    const clearPad = (e) => {
+      if (e.pointerId !== pointerId) return;
+      pointerId = null;
+      setKnob(0, 0);
+    };
+    pad.addEventListener("pointerup", clearPad);
+    pad.addEventListener("pointercancel", clearPad);
+
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    let lastT = performance.now();
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min((now - lastT) / 1000, 0.1);
+      lastT = now;
+
+      let mx = joyX;
+      let mz = joyZ;
+      if (keys.has("w") || keys.has("arrowup")) mz -= 1;
+      if (keys.has("s") || keys.has("arrowdown")) mz += 1;
+      if (keys.has("a") || keys.has("arrowleft")) mx -= 1;
+      if (keys.has("d") || keys.has("arrowright")) mx += 1;
+
+      const mag = Math.hypot(mx, mz);
+      if (mag > 1) {
+        mx /= mag;
+        mz /= mag;
+      }
+
+      if (mag > 0.04) {
+        const speed = 15;
+        const dx = mx * speed * dt;
+        const dz = mz * speed * dt;
+        rover.position.x += dx;
+        rover.position.z += dz;
+        rover.rotation.y = Math.atan2(mx, mz);
+        camera.position.x += dx;
+        camera.position.z += dz;
+        controls.target.x += dx;
+        controls.target.z += dz;
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>doctype html>import * as THREE from "three";
 import { QW6_GUARDRAILS } from "../config/guardrails.js";
 import { QW6_DISTRICTS, getDistrictByIdOrName } from "../config/districts.js";
 import { QW6_VEHICLES, QW6_ROCKETS, QW6_MANUFACTURING_RECEIPT } from "../config/fleet-and-space.js";
