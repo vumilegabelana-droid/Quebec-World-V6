@@ -1,4 +1,578 @@
-  <<!DOCTYPE html>
+  <<!<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Quebec World V6 — 3D Open World & Supercomputer</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg: #070b16;
+      --panel: rgba(12, 20, 38, 0.92);
+      --panel-2: #14223d;
+      --line: rgba(148, 163, 184, 0.24);
+      --ink: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #34d399;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+    #world-canvas-host { position: fixed; inset: 0; }
+
+    /* Top HUD */
+    .hud-card {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      max-width: 420px;
+      background: var(--panel);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 12px;
+      z-index: 15;
+    }
+    .hud-card h1 { margin: 0 0 4px; font-size: 14px; }
+    .line { font-size: 11px; color: #cbd5e1; margin: 3px 0; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; color: var(--muted); }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    button, a.btn {
+      background: #080e1c;
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 6px 9px;
+      font-size: 11px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    button.primary, a.btn.primary {
+      background: var(--accent);
+      color: #04101f;
+      font-weight: 700;
+      border-color: var(--accent);
+    }
+
+    /* Non-overlapping Touch Joystick above the district bar */
+    .touch-pad {
+      position: fixed;
+      bottom: 66px;
+      right: 14px;
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      background: rgba(12, 20, 38, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      z-index: 16;
+      touch-action: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .touch-knob {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--accent);
+      transform: translate(0px, 0px);
+      pointer-events: none;
+    }
+
+    /* Single-row scrollable District Bar along the bottom */
+    .district-bar {
+      position: fixed;
+      bottom: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      gap: 6px;
+      padding-bottom: 2px;
+      z-index: 15;
+    }
+    .district-bar::-webkit-scrollbar { display: none; }
+
+    /* Optional Registration + QR Modal */
+    .reg-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      background: rgba(5, 8, 18, 0.86);
+      backdrop-filter: blur(8px);
+      overflow-y: auto;
+    }
+    .reg-modal.open { display: flex; }
+    .reg-box {
+      width: min(420px, 100%);
+      background: #0e172a;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 18px;
+    }
+    label { display: block; font-size: 11px; color: #cbd5e1; margin: 10px 0 4px; font-weight: 600; }
+    input[type="text"], select {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--line);
+      background: #080e1c;
+      color: var(--ink);
+      font-size: 13px;
+    }
+    .qr-box {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+      text-align: center;
+    }
+    .qr-box canvas {
+      background: #ffffff;
+      padding: 8px;
+      border-radius: 10px;
+      margin: 6px auto;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div id="world-canvas-host"></div>
+
+  <section class="hud-card" id="hud-card">
+    <h1>Quebec World V6 — 3D Scene</h1>
+    <div class="line" id="hud-district">District: Jozi Hub (LM-JOZI)</div>
+    <div class="line" id="hud-supercomputer">Supercomputer: Node-01 · LOCAL_FALLBACK · FNV-1a 811c9dc5</div>
+    <div class="line" id="hud-guardrails">Guardrails: DISABLED_NON_SETTLEMENT=true · operating_demo=true</div>
+    <div class="mono" id="hud-explorer"></div>
+
+    <div class="btn-row">
+      <button class="primary" id="btn-focus-sc" type="button">Supercomputer</button>
+      <button id="btn-reg-qr" type="button">Register &amp; QR</button>
+      <a class="btn" href="./master-qr.html?demo_mode=non-settlement">Master QR</a>
+      <button id="btn-export-audit" type="button">Export JSON</button>
+    </div>
+  </section>
+
+  <div class="touch-pad" id="touch-pad" aria-label="Touch joystick">
+    <div class="touch-knob" id="touch-knob"></div>
+  </div>
+
+  <div class="district-bar" id="district-bar"></div>
+
+  <!-- Registration + QR Pass + Downloadable Pass Modal -->
+  <div class="reg-modal" id="reg-modal" role="dialog" aria-modal="true" aria-labelledby="reg-title">
+    <div class="reg-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h2 id="reg-title" style="margin:0;font-size:17px;">Explorer Pass &amp; QR Generator</h2>
+        <button id="btn-close-reg" type="button">Close</button>
+      </div>
+      <div class="mono" style="margin-top:4px;">Entity K2026244798 · v6.0.0-demo1 · Non-Settlement Demo (Zero PII)</div>
+
+      <label for="reg-callsign">Explorer Callsign</label>
+      <input id="reg-callsign" type="text" value="Explorer-01" maxlength="28" />
+
+      <label for="reg-landmark">Starting Landmark</label>
+      <select id="reg-landmark"></select>
+
+      <div class="btn-row">
+        <button class="primary" id="btn-gen-qr" type="button">Generate QR &amp; Apply</button>
+        <button id="btn-dl-qr" type="button">Download QR PNG</button>
+        <button id="btn-dl-html" type="button">Download Pass HTML</button>
+      </div>
+
+      <div class="qr-box">
+        <canvas id="modal-qr-canvas" width="176" height="176"></canvas>
+        <div class="mono" id="modal-launch-url" style="word-break:break-all;"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+    const GUARDRAILS = Object.freeze({
+      entity: "Entity K2026244798",
+      reg: "2026/244798/07",
+      csd: "MAAA1704550",
+      release: "v6.0.0-demo1",
+      baseUrl: "https://vumilegabelana-droid.github.io/Quebec-World-V6/",
+      operating_demo: true,
+      live_release: false,
+      DISABLED_NON_SETTLEMENT: true,
+      SETTLEMENT_REMOVED: true
+    });
+
+    const DISTRICTS = [
+      { id: "LM-JOZI", label: "Jozi Hub", x: 0, z: 0, cam: [0, 18, 34], color: "#38bdf8" },
+      { id: "LM-CAPE", label: "Cape Town", x: 55, z: -18, cam: [55, 18, 12], color: "#34d399" },
+      { id: "LM-DBN", label: "Durban Coast", x: -55, z: -18, cam: [-55, 18, 12], color: "#fbbf24" },
+      { id: "LM-ISL10", label: "10 Islands", x: 0, z: -80, cam: [0, 22, -52], color: "#a78bfa" },
+      { id: "LM-ST54", label: "54 States", x: 75, z: -80, cam: [75, 22, -52], color: "#fb7185" },
+      { id: "LM-SC01", label: "Supercomputer", x: -26, z: -26, cam: [-26, 15, -4], color: "#2dd4bf" }
+    ];
+
+    function fnv1a32(str, seed = 0x811c9dc5) {
+      let h = seed >>> 0;
+      const s = String(str ?? "");
+      for (let i = 0; i < s.length; i++) {
+        h ^= s.charCodeAt(i);
+        h = Math.imul(h, 0x01000193) >>> 0;
+      }
+      return h.toString(16).padStart(8, "0");
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    let callsign = (params.get("callsign") || params.get("visitor") || "Explorer-01").trim().slice(0, 28) || "Explorer-01";
+    let currentDistrict = DISTRICTS.find((d) => d.id === params.get("zone")) || DISTRICTS[0];
+    let lastHash = "811c9dc5";
+    let scSeq = 0;
+
+    const auditLog = [
+      {
+        seq: 1,
+        ts: new Date().toISOString(),
+        event: "WORLD_3D_INIT",
+        district: currentDistrict.id,
+        callsign,
+        entity: GUARDRAILS.entity,
+        release: GUARDRAILS.release,
+        operating_demo: GUARDRAILS.operating_demo,
+        live_release: GUARDRAILS.live_release,
+        DISABLED_NON_SETTLEMENT: GUARDRAILS.DISABLED_NON_SETTLEMENT,
+        SETTLEMENT_REMOVED: GUARDRAILS.SETTLEMENT_REMOVED
+      }
+    ];
+
+    function updateHud(extra = "") {
+      document.getElementById("hud-district").textContent =
+        `District: ${currentDistrict.label} (${currentDistrict.id})`;
+      document.getElementById("hud-supercomputer").textContent =
+        `Supercomputer: Node-01 · LOCAL_FALLBACK · FNV-1a ${lastHash}${extra ? " · " + extra : ""}`;
+      document.getElementById("hud-guardrails").textContent =
+        `Guardrails: DISABLED_NON_SETTLEMENT=${GUARDRAILS.DISABLED_NON_SETTLEMENT} · operating_demo=${GUARDRAILS.operating_demo}`;
+      document.getElementById("hud-explorer").textContent =
+        `${callsign} · ${GUARDRAILS.entity} · ${GUARDRAILS.release}`;
+    }
+    updateHud();
+
+    // Three.js Scene
+    const host = document.getElementById("world-canvas-host");
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color("#070b16");
+    scene.fog = new THREE.FogExp2("#070b16", 0.003);
+
+    const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.2, 850);
+    camera.position.set(...currentDistrict.cam);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    host.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.target.set(currentDistrict.x, 1.5, currentDistrict.z);
+
+    scene.add(new THREE.AmbientLight("#e0f2fe", 0.78));
+    const sun = new THREE.DirectionalLight("#ffffff", 1.15);
+    sun.position.set(55, 85, 45);
+    scene.add(sun);
+
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(480, 480),
+      new THREE.MeshStandardMaterial({ color: "#0b1326", roughness: 0.9, metalness: 0.1 })
+    );
+    ground.rotation.x = -Math.PI / 2;
+    scene.add(ground);
+
+    const grid = new THREE.GridHelper(480, 96, "#1e3a5f", "#101e34");
+    grid.position.y = 0.02;
+    scene.add(grid);
+
+    // Corridors & District Landmarks
+    DISTRICTS.forEach((d) => {
+      const pad = new THREE.Mesh(
+        new THREE.CylinderGeometry(5.5, 6.2, 0.3, 24),
+        new THREE.MeshStandardMaterial({ color: "#13223e", roughness: 0.7 })
+      );
+      pad.position.set(d.x, 0.15, d.z);
+      scene.add(pad);
+
+      const beacon = new THREE.Mesh(
+        new THREE.BoxGeometry(2.6, 8, 2.6),
+        new THREE.MeshStandardMaterial({ color: d.color, emissive: d.color, emissiveIntensity: 0.25 })
+      );
+      beacon.position.set(d.x, 4.2, d.z);
+      scene.add(beacon);
+    });
+
+    // Supercomputer Core Ring at (-26, 0, -26)
+    const scRing = new THREE.Mesh(
+      new THREE.TorusGeometry(4.2, 0.35, 14, 36),
+      new THREE.MeshStandardMaterial({ color: "#2dd4bf", emissive: "#0d9488", emissiveIntensity: 0.55 })
+    );
+    scRing.position.set(-26, 5.2, -26);
+    scene.add(scRing);
+
+    // Explorer Rover
+    const rover = new THREE.Mesh(
+      new THREE.BoxGeometry(2.4, 1.2, 4.0),
+      new THREE.MeshStandardMaterial({ color: "#38bdf8" })
+    );
+    rover.position.set(currentDistrict.x, 0.6, currentDistrict.z + 7);
+    scene.add(rover);
+
+    function focusDistrict(d) {
+      currentDistrict = d;
+      camera.position.set(...d.cam);
+      controls.target.set(d.x, 1.5, d.z);
+      controls.update();
+      rover.position.set(d.x, 0.6, d.z + 7);
+
+      scSeq += 1;
+      lastHash = fnv1a32(`${scSeq}|${d.id}|${callsign}|${GUARDRAILS.entity}|NON_SETTLEMENT`, 0x811c9dc5);
+      auditLog.push({
+        seq: auditLog.length + 1,
+        ts: new Date().toISOString(),
+        event: "DISTRICT_AND_COMPUTE_TICK",
+        district: d.id,
+        callsign,
+        hash: lastHash
+      });
+      document.querySelectorAll("#district-bar button").forEach((b) => {
+        b.classList.toggle("primary", b.dataset.id === d.id);
+      });
+      updateHud(`Tick #${scSeq}`);
+    }
+
+    const districtBar = document.getElementById("district-bar");
+    DISTRICTS.forEach((d) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.dataset.id = d.id;
+      btn.textContent = d.label;
+      if (d.id === currentDistrict.id) btn.classList.add("primary");
+      btn.addEventListener("click", () => focusDistrict(d));
+      districtBar.appendChild(btn);
+    });
+
+    document.getElementById("btn-focus-sc").addEventListener("click", () => {
+      const scDistrict = DISTRICTS.find((d) => d.id === "LM-SC01") || DISTRICTS[0];
+      focusDistrict(scDistrict);
+    });
+
+    // Registration + QR Modal logic
+    const regModal = document.getElementById("reg-modal");
+    const regCallsign = document.getElementById("reg-callsign");
+    const regLandmark = document.getElementById("reg-landmark");
+    const modalQrCanvas = document.getElementById("modal-qr-canvas");
+    const modalLaunchUrl = document.getElementById("modal-launch-url");
+
+    DISTRICTS.forEach((d) => {
+      const opt = document.createElement("option");
+      opt.value = d.id;
+      opt.textContent = `${d.label} (${d.id})`;
+      regLandmark.appendChild(opt);
+    });
+
+    function buildShareUrl() {
+      const url = new URL("world-3d.html", GUARDRAILS.baseUrl);
+      url.searchParams.set("callsign", callsign);
+      url.searchParams.set("zone", currentDistrict.id);
+      url.searchParams.set("autostart", "1");
+      url.searchParams.set("demo_mode", "non-settlement");
+      return url.toString();
+    }
+
+    function renderQr(canvas, text) {
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      if (typeof window.qrcode !== "function") return;
+      const qr = window.qrcode(0, "M");
+      qr.addData(text);
+      qr.make();
+      const count = qr.getModuleCount();
+      const quiet = 4;
+      const total = count + quiet * 2;
+      const cell = Math.max(1, Math.floor(canvas.width / total));
+      const offset = Math.floor((canvas.width - cell * total) / 2);
+      ctx.fillStyle = "#070b16";
+      for (let r = 0; r < count; r++) {
+        for (let c = 0; c < count; c++) {
+          if (qr.isDark(r, c)) {
+            ctx.fillRect(offset + (c + quiet) * cell, offset + (r + quiet) * cell, cell, cell);
+          }
+        }
+      }
+    }
+
+    function refreshRegModal() {
+      regCallsign.value = callsign;
+      regLandmark.value = currentDistrict.id;
+      const shareUrl = buildShareUrl();
+      modalLaunchUrl.textContent = shareUrl;
+      renderQr(modalQrCanvas, shareUrl);
+    }
+
+    document.getElementById("btn-reg-qr").addEventListener("click", () => {
+      refreshRegModal();
+      regModal.classList.add("open");
+    });
+    document.getElementById("btn-close-reg").addEventListener("click", () => {
+      regModal.classList.remove("open");
+    });
+    document.getElementById("btn-gen-qr").addEventListener("click", () => {
+      callsign = regCallsign.value.trim().slice(0, 28) || "Explorer-01";
+      const chosen = DISTRICTS.find((d) => d.id === regLandmark.value) || DISTRICTS[0];
+      focusDistrict(chosen);
+      refreshRegModal();
+    });
+    document.getElementById("btn-dl-qr").addEventListener("click", () => {
+      const a = document.createElement("a");
+      a.href = modalQrCanvas.toDataURL("image/png");
+      a.download = `qw6-${callsign.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-qr.png`;
+      a.click();
+    });
+    document.getElementById("btn-dl-html").addEventListener("click", () => {
+      const shareUrl = buildShareUrl();
+      const qrImg = modalQrCanvas.toDataURL("image/png");
+      const html = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"/><title>QW6 Pass — ${callsign}</title></head><body style="background:#070b16;color:#f8fafc;font-family:system-ui;display:grid;place-items:center;min-height:100vh;"><div style="background:#0e172a;padding:20px;border-radius:14px;text-align:center;max-width:380px;"><h3>${callsign} · ${currentDistrict.label}</h3><img src="${qrImg}" width="180" height="180" style="background:#fff;padding:8px;border-radius:10px;"/><p><a href="${shareUrl}" style="color:#38bdf8;">Open 3D World</a></p></div></body></html>`;
+      const blob = new Blob([html], { type: "text/html" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `qw6-pass-${callsign.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.html`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    document.getElementById("btn-export-audit").addEventListener("click", () => {
+      const blob = new Blob(
+        [JSON.stringify({ guardrails: GUARDRAILS, callsign, district: currentDistrict.id, auditLog }, null, 2)],
+        { type: "application/json" }
+      );
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "quebec-world-v6-audit.json";
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    // Keyboard & Touch Joystick
+    const keys = new Set();
+    window.addEventListener("keydown", (e) => keys.add(e.key.toLowerCase()));
+    window.addEventListener("keyup", (e) => keys.delete(e.key.toLowerCase()));
+
+    let joyX = 0;
+    let joyZ = 0;
+    const pad = document.getElementById("touch-pad");
+    const knob = document.getElementById("touch-knob");
+    const maxR = 28;
+    let pid = null;
+
+    function setKnob(dx, dy) {
+      const d = Math.hypot(dx, dy);
+      const s = d > maxR ? maxR / d : 1;
+      const rx = dx * s;
+      const ry = dy * s;
+      knob.style.transform = `translate(${rx.toFixed(1)}px, ${ry.toFixed(1)}px)`;
+      joyX = rx / maxR;
+      joyZ = ry / maxR;
+    }
+
+    pad.addEventListener("pointerdown", (e) => {
+      pid = e.pointerId;
+      pad.setPointerCapture(e.pointerId);
+      const r = pad.getBoundingClientRect();
+      setKnob(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2));
+    });
+    pad.addEventListener("pointermove", (e) => {
+      if (e.pointerId !== pid) return;
+      const r = pad.getBoundingClientRect();
+      setKnob(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2));
+    });
+    const endTouch = (e) => {
+      if (e.pointerId !== pid) return;
+      pid = null;
+      setKnob(0, 0);
+    };
+    pad.addEventListener("pointerup", endTouch);
+    pad.addEventListener("pointercancel", endTouch);
+
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    let lastT = performance.now();
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min((now - lastT) / 1000, 0.1);
+      lastT = now;
+
+      scRing.rotation.y += dt * 1.4;
+
+      let mx = joyX;
+      let mz = joyZ;
+      if (keys.has("w") || keys.has("arrowup")) mz -= 1;
+      if (keys.has("s") || keys.has("arrowdown")) mz += 1;
+      if (keys.has("a") || keys.has("arrowleft")) mx -= 1;
+      if (keys.has("d") || keys.has("arrowright")) mx += 1;
+
+      const mag = Math.hypot(mx, mz);
+      if (mag > 1) {
+        mx /= mag;
+        mz /= mag;
+      }
+
+      if (mag > 0.04) {
+        const speed = 16;
+        const dx = mx * speed * dt;
+        const dz = mz * speed * dt;
+        rover.position.x += dx;
+        rover.position.z += dz;
+        rover.rotation.y = Math.atan2(mx, mz);
+        camera.position.x += dx;
+        camera.position.z += dz;
+        controls.target.x += dx;
+        controls.target.z += dz;
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
