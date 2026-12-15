@@ -836,4 +836,215 @@
     }
   </script>
 </body>
-</html>
+</html>  <script type="module">
+    const FALLBACK_DISTRICTS = [
+      { id: "LM-JOZI", name: "Jozi" },
+      { id: "LM-CAPETOWN", name: "Cape Town" },
+      { id: "LM-DURBAN", name: "Durban" },
+      { id: "LM-RECEIPT", name: "Manufacturing Receipt" },
+      { id: "LM-JUPITER", name: "Jupiter" },
+      { id: "LM-MARS", name: "Mars" }
+    ];
+
+    const loginOverlay = document.getElementById("loginOverlay");
+    const savedProfileSelect = document.getElementById("savedProfileSelect");
+    const callsignInput = document.getElementById("callsignInput");
+    const loginLandmarkSelect = document.getElementById("loginLandmarkSelect");
+    const suitColorInput = document.getElementById("suitColorInput");
+    const hudPlayerName = document.getElementById("hudPlayerName");
+    const hudCoords = document.getElementById("hudCoords");
+    const hudToast = document.getElementById("hudToast");
+    const warpSelect = document.getElementById("warpSelect");
+    const vehicleSelect = document.getElementById("vehicleSelect");
+    const rocketSelect = document.getElementById("rocketSelect");
+
+    let districts = FALLBACK_DISTRICTS;
+    let vehicles = [
+      { id: "VEH-01", name: "Ground Cruiser", mode: "ground" },
+      { id: "VEH-02", name: "Aero Interceptor", mode: "air" },
+      { id: "VEH-03", name: "OceanSort AI-01", mode: "marine" },
+      { id: "VEH-04", name: "RiverGuard AI", mode: "river" }
+    ];
+    let rockets = [
+      { id: "RKT-01", name: "LEO Booster", target: "Low Earth Orbit" },
+      { id: "RKT-02", name: "Mars Transit", target: "Mars" },
+      { id: "RKT-03", name: "Milky Way Deep", target: "Milky Way" },
+      { id: "RKT-04", name: "Cargo Hauler", target: "Orbital Depot" }
+    ];
+
+    let playerCtrl = null;
+    let world = null;
+    let audit = null;
+    let roster = null;
+
+    function populateSelectors() {
+      loginLandmarkSelect.innerHTML = "";
+      warpSelect.innerHTML = "";
+      districts.forEach((d) => {
+        loginLandmarkSelect.add(new Option(`${d.name} (${d.id})`, d.id));
+        warpSelect.add(new Option(`Warp: ${d.name}`, d.id));
+      });
+
+      vehicleSelect.innerHTML = "";
+      vehicleSelect.add(new Option("On Foot (Exit Vehicle)", ""));
+      vehicles.forEach((v) => {
+        vehicleSelect.add(new Option(`Pilot: ${v.id} (${v.name})`, v.id));
+      });
+
+      rocketSelect.innerHTML = "";
+      rockets.forEach((r) => {
+        rocketSelect.add(new Option(`${r.id} — ${r.name}`, r.id));
+      });
+    }
+
+    function enterWorld(profile) {
+      try {
+        if (playerCtrl) {
+          playerCtrl.setPlayer(profile);
+        }
+        if (profile.homeLandmark) {
+          warpSelect.value = profile.homeLandmark;
+        }
+        hudPlayerName.textContent = `Explorer: ${profile.callsign || "Guest"}`;
+        hudCoords.textContent = `Zone: ${profile.homeLandmark || "LM-JOZI"} | Ready`;
+        hudToast.textContent = `Welcome ${profile.callsign}! Use WASD / Arrows or D-pad to explore.`;
+      } catch (err) {
+        hudToast.textContent = `Entered in safe mode (${err.message || err}).`;
+      } finally {
+        loginOverlay.classList.add("hidden");
+      }
+    }
+
+    populateSelectors();
+
+    document.getElementById("enterWorldBtn").addEventListener("click", () => {
+      const profile = roster
+        ? roster.loginOrCreate({
+            callsign: callsignInput.value,
+            landmark: loginLandmarkSelect.value,
+            accentHex: suitColorInput.value
+          })
+        : {
+            id: "PLR-LOCAL",
+            callsign: callsignInput.value || "Explorer-01",
+            homeLandmark: loginLandmarkSelect.value || "LM-JOZI",
+            accentHex: suitColorInput.value || "#38bdf8"
+          };
+      enterWorld(profile);
+    });
+
+    document.getElementById("guestEnterBtn").addEventListener("click", () => {
+      enterWorld({
+        id: "PLR-GUEST",
+        callsign: "Guest-Explorer",
+        accentHex: "#2dd4bf",
+        homeLandmark: loginLandmarkSelect.value || "LM-JOZI"
+      });
+    });
+
+    document.getElementById("switchPlayerBtn").addEventListener("click", () => {
+      loginOverlay.classList.remove("hidden");
+    });
+
+    try {
+      const [
+        districtsMod,
+        fleetMod,
+        receiverMod,
+        sceneMod,
+        playerMod,
+        auditMod
+      ] = await Promise.all([
+        import("./src/config/districts.js"),
+        import("./src/config/fleet-and-space.js"),
+        import("./src/session/qw6-3d-hub-receiver.js"),
+        import("./src/world/scene-init.js"),
+        import("./src/world/open-world-player.js"),
+        import("./src/session/audit-chain.js")
+      ]);
+
+      districts = districtsMod.QW6_DISTRICTS || districts;
+      vehicles = fleetMod.QW6_VEHICLES || vehicles;
+      rockets = fleetMod.QW6_ROCKETS || rockets;
+      populateSelectors();
+
+      audit = auditMod.createAuditChain();
+      roster = playerMod.createPlayerRoster();
+      const session = receiverMod.initQw6HubReceiver(window);
+
+      roster.listProfiles().forEach((p) => {
+        savedProfileSelect.add(new Option(`${p.callsign} (${p.homeLandmark})`, p.id));
+      });
+      savedProfileSelect.addEventListener("change", () => {
+        const selected = roster.listProfiles().find((p) => p.id === savedProfileSelect.value);
+        if (selected) {
+          callsignInput.value = selected.callsign;
+          loginLandmarkSelect.value = selected.homeLandmark;
+          suitColorInput.value = selected.accentHex;
+        }
+      });
+
+      world = sceneMod.initQw6WorldScene(document.getElementById("scene-root"), {
+        onFocusChange: (focus) => {
+          if (!focus) return;
+          hudCoords.textContent = `Landmark: ${focus.district?.name || "Jozi"} | Vehicle: ${focus.vehicle?.id || "VEH-01"} | Rocket: ${focus.rocket?.id || "RKT-01"}`;
+        }
+      });
+
+      playerCtrl = playerMod.createOpenWorldController({
+        scene: world.scene,
+        camera: world.camera,
+        terrainRig: world.terrainRig,
+        vehiclesRig: world.vehiclesRig,
+        rocketsRig: world.rocketsRig,
+        audit,
+        onStateChange: (st) => {
+          hudPlayerName.textContent = `Explorer: ${st.player?.callsign || "Guest"}`;
+          hudCoords.textContent = `Zone: ${st.district?.name || "Jozi"} | Pos: (${st.position.x}, ${st.position.y}, ${st.position.z})`;
+        }
+      });
+
+      let lastTick = performance.now();
+      function playerLoop(now) {
+        const dt = Math.min((now - lastTick) / 1000, 0.1);
+        lastTick = now;
+        playerCtrl?.update(dt);
+        requestAnimationFrame(playerLoop);
+      }
+      requestAnimationFrame(playerLoop);
+
+      warpSelect.addEventListener("change", () => {
+        const d = playerCtrl.teleportToLandmark(warpSelect.value);
+        hudToast.textContent = `Arrived at ${d.name} (${d.role}).`;
+      });
+      vehicleSelect.addEventListener("change", () => {
+        const boarded = playerCtrl.toggleVehicleBoard(vehicleSelect.value);
+        hudToast.textContent = boarded ? `Piloting ${boarded.id} (${boarded.name}).` : "Exited vehicle.";
+      });
+      document.getElementById("launchRocketBtn").addEventListener("click", () => {
+        const launch = playerCtrl.triggerRocketLaunch(rocketSelect.value);
+        hudToast.textContent = `Launching ${launch.rocketId} -> ${launch.target}!`;
+      });
+      document.getElementById("buildModuleBtn").addEventListener("click", () => {
+        const res = playerCtrl.constructModuleAtPlayer("OUTPOST_MODULE");
+        hudToast.textContent = res.ok ? `Built ${res.record.buildId} (${res.record.receiptId})` : res.reason;
+      });
+      document.querySelectorAll(".dpad button[data-key]").forEach((btn) => {
+        const code = btn.getAttribute("data-key");
+        btn.addEventListener("pointerdown", () => playerCtrl.setInputKey(code, true));
+        btn.addEventListener("pointerup", () => playerCtrl.setInputKey(code, false));
+        btn.addEventListener("pointerleave", () => playerCtrl.setInputKey(code, false));
+      });
+
+      if (session.rawGate) {
+        enterWorld({
+          id: "PLR-QR-GATE",
+          callsign: "QR-Explorer",
+          accentHex: "#38bdf8",
+          homeLandmark: session.districtId
+        });
+      }
+    } catch (err) {
+      hudToast.textContent = `3D module notice: ${err.message || err}. Login & fallback controls remain active.`;
+    }
+  </script>
