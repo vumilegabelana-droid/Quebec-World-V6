@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quebec World V6 — Master QR Gate</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b1020;
+      --panel: #131b33;
+      --border: #26335c;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --err: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px;
+    }
+    .wrap { max-width: 1020px; margin: 0 auto; display: grid; gap: 16px; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    h1 { margin: 0 0 6px; font-size: 1.4rem; }
+    .meta { color: var(--muted); font-size: 0.9rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-top: 12px; }
+    label { display: flex; flex-direction: column; gap: 6px; font-size: 0.85rem; color: var(--muted); }
+    select, input, textarea {
+      width: 100%;
+      background: #0c1224;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 10px;
+      font-family: inherit;
+    }
+    textarea { min-height: 110px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+    button, a.btn {
+      background: var(--accent);
+      color: #06101d;
+      border: 0;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      font-size: 0.9rem;
+    }
+    button.secondary { background: #1e294b; color: var(--text); border: 1px solid var(--border); }
+    .qr-layout { display: grid; grid-template-columns: minmax(240px, 280px) 1fr; gap: 18px; align-items: start; }
+    @media (max-width: 720px) { .qr-layout { grid-template-columns: 1fr; } }
+    .qr-box { background: #ffffff; padding: 12px; border-radius: 10px; display: inline-flex; justify-content: center; }
+    .banner { margin-top: 10px; padding: 10px 12px; border-radius: 8px; font-size: 0.88rem; border: 1px solid var(--border); }
+    .banner.ok { border-color: var(--ok); color: #bbf7d0; background: rgba(34, 197, 94, 0.12); }
+    .banner.err { border-color: var(--err); color: #fecaca; background: rgba(239, 68, 68, 0.12); }
+    .launch-url { word-break: break-all; font-size: 0.82rem; color: var(--accent); margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>Quebec World V6 — Master QR Gate</h1>
+      <div class="meta">Entity: <strong>K2026244798</strong> | Release: <strong>v6.0.0-demo1</strong> | operating_demo: <strong>true</strong> | DISABLED_NON_SETTLEMENT: <strong>true</strong></div>
+
+      <div class="grid">
+        <label>
+          Route Preset
+          <select id="routeSelect">
+            <option value="world3d">3D World (./world-3d.html)</option>
+            <option value="masterQr">Master QR (./master-qr.html)</option>
+            <option value="scanner">QR Scanner (./qr-scanner.html)</option>
+            <option value="home">Home Hub (./index.html#home)</option>
+            <option value="founder">Founder (./index.html#founder)</option>
+            <option value="qr">QR Hash (./index.html#qr)</option>
+            <option value="stereo">Smart TV Stereo (./smart-tv-multi-transport-stereo.html)</option>
+            <option value="signin">Sign In (./signin.html)</option>
+          </select>
+        </label>
+        <label>
+          Landmark / District
+          <select id="landmarkSelect"></select>
+        </label>
+        <label>
+          Vehicle (VEH-01..04)
+          <select id="vehicleSelect"></select>
+        </label>
+        <label>
+          Rocket (RKT-01..04)
+          <select id="rocketSelect"></select>
+        </label>
+        <label>
+          Manufacturing Receipt ID
+          <input id="receiptInput" type="text" value="MFG-RCP-QW6-0001" />
+        </label>
+        <label>
+          GitHub Pages Base URL
+          <input id="baseUrlInput" type="text" placeholder="https://vumilegabelana.github.io/" />
+        </label>
+      </div>
+
+      <div class="actions">
+        <button id="generateBtn" type="button">Generate Master QR</button>
+        <button id="verifyBtn" type="button" class="secondary">Verify Payload / Token</button>
+        <button id="copyJsonBtn" type="button" class="secondary">Copy JSON</button>
+        <button id="downloadPngBtn" type="button" class="secondary">Download PNG</button>
+        <a id="openLaunchLink" class="btn" href="./world-3d.html">Launch Route</a>
+        <a class="secondary btn" href="./qr-scanner.html">Open Scanner</a>
+      </div>
+
+      <div id="verifyBanner" class="banner ok">Ready — V6 demo guardrails verified.</div>
+    </div>
+
+    <div class="card qr-layout">
+      <div>
+        <div class="qr-box">
+          <canvas id="qrCanvas" width="240" height="240"></canvas>
+        </div>
+        <div id="launchUrlPreview" class="launch-url"></div>
+      </div>
+      <div>
+        <label>
+          Payload JSON or Gate Token (?gate= / ?qw6_qr=)
+          <textarea id="payloadEditor"></textarea>
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { QW6_DISTRICTS } from "./src/config/districts.js";
+    import { QW6_VEHICLES, QW6_ROCKETS, QW6_MANUFACTURING_RECEIPT } from "./src/config/fleet-and-space.js";
+    import {
+      normalizeBaseUrl,
+      buildGatePayload,
+      verifyGatePayload,
+      buildGameLaunchUrl,
+      renderQrCanvas,
+      downloadQrPng
+    } from "./src/ui/qr-canvas.js";
+    import { createAuditChain } from "./src/session/audit-chain.js";
+
+    const audit = createAuditChain();
+    const routeSelect = document.getElementById("routeSelect");
+    const landmarkSelect = document.getElementById("landmarkSelect");
+    const vehicleSelect = document.getElementById("vehicleSelect");
+    const rocketSelect = document.getElementById("rocketSelect");
+    const receiptInput = document.getElementById("receiptInput");
+    const baseUrlInput = document.getElementById("baseUrlInput");
+    const payloadEditor = document.getElementById("payloadEditor");
+    const qrCanvas = document.getElementById("qrCanvas");
+    const verifyBanner = document.getElementById("verifyBanner");
+    const launchUrlPreview = document.getElementById("launchUrlPreview");
+    const openLaunchLink = document.getElementById("openLaunchLink");
+
+    QW6_DISTRICTS.forEach((d) => {
+      const opt = document.createElement("option");
+      opt.value = d.id;
+      opt.textContent = `${d.name} (${d.id})`;
+      landmarkSelect.appendChild(opt);
+    });
+
+    QW6_VEHICLES.forEach((v) => {
+      const opt = document.createElement("option");
+      opt.value = v.id;
+      opt.textContent = `${v.id} — ${v.name}`;
+      vehicleSelect.appendChild(opt);
+    });
+
+    QW6_ROCKETS.forEach((r) => {
+      const opt = document.createElement("option");
+      opt.value = r.id;
+      opt.textContent = `${r.id} — ${r.name}`;
+      rocketSelect.appendChild(opt);
+    });
+
+    receiptInput.value = QW6_MANUFACTURING_RECEIPT.receiptId;
+    baseUrlInput.value = normalizeBaseUrl();
+
+    function setBanner(ok, text) {
+      verifyBanner.className = `banner ${ok ? "ok" : "err"}`;
+      verifyBanner.textContent = text;
+    }
+
+    function refreshQr(logEvent = false) {
+      const routeKey = routeSelect.value;
+      const baseUrl = normalizeBaseUrl(baseUrlInput.value);
+      const payload = buildGatePayload({
+        routeKey,
+        landmark: landmarkSelect.value,
+        vehicleId: vehicleSelect.value,
+        rocketId: rocketSelect.value,
+        receiptId: receiptInput.value.trim() || QW6_MANUFACTURING_RECEIPT.receiptId
+      });
+
+      const launchUrl = buildGameLaunchUrl({
+        routeKey,
+        baseUrl,
+        payload
+      });
+
+      payloadEditor.value = JSON.stringify(payload, null, 2);
+      renderQrCanvas(qrCanvas, launchUrl, { size: 240 });
+      launchUrlPreview.textContent = launchUrl;
+      openLaunchLink.href = launchUrl;
+
+      const check = verifyGatePayload(payload);
+      setBanner(
+        check.valid,
+        check.valid
+          ? `Verified: ${payload.landmark} | ${payload.vehicleId} | ${payload.rocketId} | ${payload.receiptId}`
+          : `Verification failed: ${check.reason}`
+      );
+
+      if (logEvent) {
+        audit.appendEvent("MASTER_QR_GENERATED", {
+          routeKey,
+          landmarkId: payload.landmarkId,
+          vehicleId: payload.vehicleId,
+          rocketId: payload.rocketId,
+          receiptId: payload.receiptId
+        });
+      }
+    }
+
+    function verifyCurrentEditor() {
+      const raw = payloadEditor.value.trim();
+      let candidate = raw;
+
+      if (!raw.startsWith("{")) {
+        try {
+          const maybeUrl = new URL(raw);
+          const token = maybeUrl.searchParams.get("gate") || maybeUrl.searchParams.get("qw6_qr") || "";
+          if (token) {
+            const norm = token.replace(/-/g, "+").replace(/_/g, "/");
+            const padded = norm + "=".repeat((4 - (norm.length % 4)) % 4);
+            candidate = decodeURIComponent(escape(atob(padded)));
+          }
+        } catch (_) {}
+      }
+
+      const result = verifyGatePayload(candidate);
+      setBanner(
+        result.valid,
+        result.valid
+          ? `Valid V6 Gate Pass (${result.payload.entity} / ${result.payload.release})`
+          : `Invalid Gate Pass: ${result.reason}`
+      );
+      audit.appendEvent("MASTER_QR_VERIFIED", { valid: result.valid, reason: result.reason || null });
+    }
+
+    [routeSelect, landmarkSelect, vehicleSelect, rocketSelect, receiptInput, baseUrlInput].forEach((el) => {
+      el.addEventListener("change", () => refreshQr(false));
+    });
+
+    document.getElementById("generateBtn").addEventListener("click", () => refreshQr(true));
+    document.getElementById("verifyBtn").addEventListener("click", verifyCurrentEditor);
+    document.getElementById("copyJsonBtn").addEventListener("click", async () => {
+      await navigator.clipboard?.writeText(payloadEditor.value);
+      setBanner(true, "Copied gate payload JSON to clipboard.");
+    });
+    document.getElementById("downloadPngBtn").addEventListener("click", () => {
+      const slug = routeSelect.value.replace(/[^a-z0-9_-]/gi, "-").toLowerCase();
+      downloadQrPng(qrCanvas, `qw6-${slug}-gate.png`);
+      audit.appendEvent("MASTER_QR_PNG_EXPORTED", { routeKey: routeSelect.value });
+    });
+
+    refreshQr(false);
+  </script>
+</body>
+</html>
