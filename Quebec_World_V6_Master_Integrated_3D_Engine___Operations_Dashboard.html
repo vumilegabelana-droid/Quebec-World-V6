@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QUEBEC WORLD V6 — Integrated 3D WebGL Engine & Telemetry Command Operations</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap');
+  
+  :root {
+    --bg-dark: #070d18;
+    --panel-bg: rgba(11, 19, 34, 0.88);
+    --panel-border: rgba(56, 189, 248, 0.25);
+    --gold: #d6b36a;
+    --gold-glow: rgba(214, 179, 106, 0.25);
+    --cyan: #38bdf8;
+    --emerald: #34d399;
+  }
+
+  body, html {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    overflow: hidden; background-color: var(--bg-dark);
+    font-family: 'Inter', sans-serif; color: #f1f5f9;
+    user-select: none;
+  }
+
+  .mono { font-family: 'JetBrains Mono', monospace; }
+
+  /* Fullscreen WebGL Canvas */
+  #webgl-container {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1;
+  }
+
+  /* Glassmorphism Panel Tokens */
+  .glass-panel {
+    background: var(--panel-bg);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--panel-border);
+    box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.6);
+  }
+
+  .glass-panel-interactive {
+    transition: all 0.2s ease-in-out;
+  }
+  .glass-panel-interactive:hover {
+    border-color: rgba(214, 179, 106, 0.6);
+    box-shadow: 0 12px 35px -8px rgba(214, 179, 106, 0.25);
+  }
+
+  /* Dashboard Drawer Slide Up/Down */
+  #dashboard-drawer {
+    transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    z-index: 40;
+  }
+  #dashboard-drawer.collapsed {
+    transform: translateY(calc(100% - 44px));
+  }
+
+  /* Tab Button Active States */
+  .tab-btn.active {
+    background: linear-gradient(135deg, rgba(214, 179, 106, 0.25) 0%, rgba(56, 189, 248, 0.15) 100%);
+    border-color: var(--gold);
+    color: #ffffff;
+    box-shadow: 0 0 12px rgba(214, 179, 106, 0.3);
+  }
+
+  /* Toggle Switch */
+  .switch { position: relative; display: inline-block; width: 44px; height: 22px; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider {
+    position: absolute; cursor: pointer; inset: 0;
+    background-color: #1e293b; transition: .3s;
+    border-radius: 22px; border: 1px solid #334155;
+  }
+  .slider:before {
+    position: absolute; content: ""; height: 16px; width: 16px;
+    left: 2px; bottom: 2px; background-color: #94a3b8;
+    transition: .3s; border-radius: 50%;
+  }
+  input:checked + .slider { background-color: rgba(214, 179, 106, 0.3); border-color: var(--gold); }
+  input:checked + .slider:before { transform: translateX(22px); background-color: var(--gold); }
+
+  /* Scrollbars */
+  .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+  .scrollbar-thin::-webkit-scrollbar-track { background: rgba(8, 14, 25, 0.6); }
+  .scrollbar-thin::-webkit-scrollbar-thumb { background: rgba(51, 78, 117, 0.8); border-radius: 4px; }
+  .scrollbar-thin::-webkit-scrollbar-thumb:hover { background: var(--gold); }
+
+  @keyframes pulse-glow {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.95); }
+  }
+  .live-pulse { animation: pulse-glow 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+
+  /* Interactive crosshair HUD */
+  .hud-crosshair {
+    position: absolute; top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none; z-index: 10;
+  }
+</style>
+</head>
+<body>
+
+  <!-- ================= 3D WEBGL CANVAS CONTAINER ================= -->
+  <div id="webgl-container"></div>
+
+  <!-- HUD CROSSHAIR & INTERACTION TOOLTIP -->
+  <div class="hud-crosshair hidden" id="hudCrosshair">
+    <div class="w-4 h-4 border border-cyan-400/60 rounded-full flex items-center justify-center">
+      <div class="w-1 h-1 bg-amber-400 rounded-full"></div>
+    </div>
+  </div>
+
+  <!-- FLOATING TOP NAVIGATION HUD -->
+  <header class="absolute top-3 left-3 right-3 z-30 flex items-center justify-between pointer-events-none">
+    
+    <!-- Title & Mode Status -->
+    <div class="glass-panel px-4 py-2 rounded-xl flex items-center gap-3 pointer-events-auto">
+      <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-amber-500/20 to-cyan-500/20 border border-amber-500/40 flex items-center justify-center shadow-lg shadow-amber-500/10">
+        <span class="text-amber-400 font-extrabold text-sm tracking-wider">QW</span>
+      </div>
+      <div>
+        <h1 class="text-xs font-bold text-slate-100 flex items-center gap-2">
+          QUEBEC WORLD V6
+          <span class="text-[10px] font-mono px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40">3D MASTER</span>
+        </h1>
+        <p class="text-[10px] text-slate-400 font-mono" id="hudCamInfo">CAM-01: Jozi Horizon • Sandton District</p>
+      </div>
+    </div>
+
+    <!-- Quick Gameplay Controls -->
+    <div class="glass-panel px-3 py-2 rounded-xl flex items-center gap-3 font-mono text-xs pointer-events-auto">
+      <button id="btnToggleDrawer" class="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 transition flex items-center gap-2 font-semibold">
+        <i class="fa-solid fa-sliders"></i> Operations Drawer
+      </button>
+
+      <button id="btnResetPos" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+        <i class="fa-solid fa-arrows-to-dot"></i> Recenter
+      </button>
+
+      <div class="hidden sm:flex items-center gap-2 text-[11px] text-slate-400">
+        <span id="fpsCounter" class="text-emerald-400 font-bold">60 FPS</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- FLOATING MINIMAP & SPEED RUNNER HUD (BOTTOM RIGHT) -->
+  <div class="absolute bottom-16 right-4 z-30 flex flex-col items-end gap-3 pointer-events-none">
+    
+    <!-- Player Sprint Stamina Bar -->
+    <div class="glass-panel p-2.5 rounded-xl w-48 space-y-1 pointer-events-auto">
+      <div class="flex justify-between text-[10px] font-mono">
+        <span class="text-slate-400">SHIFT SPRINT STAMINA</span>
+        <span id="hudStaminaText" class="text-cyan-400 font-bold">100%</span>
+      </div>
+      <div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden">
+        <div id="hudStaminaBar" class="h-full bg-gradient-to-r from-cyan-500 to-amber-400 transition-all" style="width: 100%;"></div>
+      </div>
+    </div>
+
+    <!-- Live Interactive Minimap Canvas -->
+    <div class="glass-panel p-2 rounded-2xl w-44 h-44 relative overflow-hidden pointer-events-auto shadow-2xl border-cyan-500/40">
+      <canvas id="minimapCanvas" class="w-full h-full rounded-xl bg-slate-950/90 cursor-pointer"></canvas>
+      <div class="absolute top-3 left-3 bg-slate-900/90 px-1.5 py-0.5 rounded text-[9px] font-mono text-amber-400 border border-slate-800">
+        2D W-MAP
+      </div>
+    </div>
+  </div>
+
+  <!-- FLOATING ACTIVE CONTRACT NOTIFICATION HUD (BOTTOM LEFT) -->
+  <div class="absolute bottom-16 left-4 z-30 max-w-sm pointer-events-auto">
+    <div class="glass-panel p-3.5 rounded-2xl border-amber-500/40 space-y-2">
+      <div class="flex justify-between items-center text-[10px] font-mono">
+        <span class="text-amber-400 font-bold flex items-center gap-1.5">
+          <i class="fa-solid fa-beacon live-pulse"></i> ACTIVE BEACON
+        </span>
+        <span class="text-slate-400" id="contractDistText">Dist: 48m</span>
+      </div>
+      <h3 class="text-xs font-bold text-slate-100" id="hudContractTitle">Inspect Sandton Skyway Gate</h3>
+      <p class="text-[11px] text-slate-400">Target coords: (-137, 2, -80) • Sandton Financial Zone</p>
+    </div>
+  </div>
+
+
+  <!-- ================= SLIDING DASHBOARD DRAWER & OPERATIONS CENTER ================= -->
+  <div id="dashboard-drawer" class="absolute bottom-0 left-0 right-0 h-[72vh] glass-panel rounded-t-3xl border-t border-cyan-500/40 flex flex-col scrollbar-thin">
+    
+    <!-- Drawer Handle & Header Bar -->
+    <div id="drawerHeader" class="px-6 py-2.5 bg-slate-900/90 border-b border-slate-800/80 flex items-center justify-between cursor-pointer">
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-1.5 bg-slate-600/80 rounded-full mx-auto hover:bg-amber-400 transition"></div>
+        <span class="text-xs font-bold font-mono text-amber-400 uppercase tracking-wider flex items-center gap-2">
+          <i class="fa-solid fa-chart-line"></i> Master Operations & Telemetry Command Center
+        </span>
+      </div>
+      <div class="flex items-center gap-4 text-xs font-mono">
+        <span id="drawerStatusPill" class="text-emerald-400 font-semibold text-[11px]">GATEWAY 8787: ONLINE</span>
+        <button id="btnCloseDrawer" class="text-slate-400 hover:text-white text-base">
+          <i class="fa-solid fa-chevron-down"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Dashboard Content Body -->
+    <div class="flex-1 overflow-y-auto p-4 max-w-7xl w-full mx-auto space-y-5 scrollbar-thin">
+      
+      <!-- EXECUTIVE KPI METRIC STRIP -->
+      <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div class="glass-panel glass-panel-interactive p-3 rounded-xl">
+          <div class="flex justify-between text-[11px] text-slate-400">
+            <span>ACTIVE FLEET</span>
+            <i class="fa-solid fa-layer-group text-amber-400"></i>
+          </div>
+          <div class="text-2xl font-bold font-mono text-slate-100 mt-1">34</div>
+          <div class="text-[10px] text-slate-400 mt-0.5">18 Land • 10 Boat • 6 Air</div>
+        </div>
+
+        <div class="glass-panel glass-panel-interactive p-3 rounded-xl">
+          <div class="flex justify-between text-[11px] text-slate-400">
+            <span>SANDTON TOWERS</span>
+            <i class="fa-solid fa-building text-cyan-400"></i>
+          </div>
+          <div class="text-2xl font-bold font-mono text-slate-100 mt-1">7 / 7</div>
+          <div class="text-[10px] text-emerald-400 mt-0.5">Lobbies Furnished</div>
+        </div>
+
+        <div class="glass-panel glass-panel-interactive p-3 rounded-xl">
+          <div class="flex justify-between text-[11px] text-slate-400">
+            <span>CAMERA RIGS</span>
+            <i class="fa-solid fa-video text-indigo-400"></i>
+          </div>
+          <div class="text-2xl font-bold font-mono text-slate-100 mt-1">20</div>
+          <div class="text-[10px] text-slate-400 mt-0.5" id="kpiActiveCam">CAM-01 Active</div>
+        </div>
+
+        <div class="glass-panel glass-panel-interactive p-3 rounded-xl">
+          <div class="flex justify-between text-[11px] text-slate-400">
+            <span>SUPERCOMPUTER CREW</span>
+            <i class="fa-solid fa-robot text-emerald-400"></i>
+          </div>
+          <div class="text-2xl font-bold font-mono text-slate-100 mt-1">16</div>
+          <div class="text-[10px] text-amber-400 mt-0.5">8 P10 • 8 P5 Allocator</div>
+        </div>
+
+        <div class="glass-panel glass-panel-interactive p-3 rounded-xl">
+          <div class="flex justify-between text-[11px] text-slate-400">
+            <span>OPEN WORLD LOOP</span>
+            <i class="fa-solid fa-gem text-amber-400"></i>
+          </div>
+          <div class="text-2xl font-bold font-mono text-slate-100 mt-1" id="kpiRelicsCount">0 / 6</div>
+          <div class="text-[10px] text-amber-400 mt-0.5">Relics Collected</div>
+        </div>
+
+        <div class="glass-panel glass-panel-interactive p-3 rounded-xl">
+          <div class="flex justify-between text-[11px] text-slate-400">
+            <span>TELEMETRY SYNC</span>
+            <i class="fa-solid fa-satellite-dish text-cyan-400 live-pulse"></i>
+          </div>
+          <div class="text-2xl font-bold font-mono text-emerald-400 mt-1">100%</div>
+          <div class="text-[10px] text-slate-400 mt-0.5">localStorage Fallback</div>
+        </div>
+      </section>
+
+      <!-- NAVIGATION TABS -->
+      <div class="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-thin border-b border-slate-800">
+        <button class="tab-btn active px-3.5 py-2 text-xs font-semibold rounded-lg border border-slate-700/60 bg-slate-800/40 text-slate-300 hover:text-white transition flex items-center gap-2 whitespace-nowrap" data-tab="tab-cameras">
+          <i class="fa-solid fa-camera-rotate text-indigo-400"></i> 20 Camera Rigs
+        </button>
+        <button class="tab-btn px-3.5 py-2 text-xs font-semibold rounded-lg border border-slate-700/60 bg-slate-800/40 text-slate-300 hover:text-white transition flex items-center gap-2 whitespace-nowrap" data-tab="tab-fleet">
+          <i class="fa-solid fa-plane-up text-amber-400"></i> 34-Vehicle Fleet
+        </button>
+        <button class="tab-btn px-3.5 py-2 text-xs font-semibold rounded-lg border border-slate-700/60 bg-slate-800/40 text-slate-300 hover:text-white transition flex items-center gap-2 whitespace-nowrap" data-tab="tab-interiors">
+          <i class="fa-solid fa-building-circle-check text-cyan-400"></i> Sandton Interiors
+        </button>
+        <button class="tab-btn px-3.5 py-2 text-xs font-semibold rounded-lg border border-slate-700/60 bg-slate-800/40 text-slate-300 hover:text-white transition flex items-center gap-2 whitespace-nowrap" data-tab="tab-npcs">
+          <i class="fa-solid fa-microchip text-emerald-400"></i> Supercomputer NPCs
+        </button>
+        <button class="tab-btn px-3.5 py-2 text-xs font-semibold rounded-lg border border-slate-700/60 bg-slate-800/40 text-slate-300 hover:text-white transition flex items-center gap-2 whitespace-nowrap" data-tab="tab-world">
+          <i class="fa-solid fa-compass text-amber-400"></i> Contract & Relics
+        </button>
+        <button class="tab-btn px-3.5 py-2 text-xs font-semibold rounded-lg border border-slate-700/60 bg-slate-800/40 text-slate-300 hover:text-white transition flex items-center gap-2 whitespace-nowrap" data-tab="tab-logs">
+          <i class="fa-solid fa-terminal text-slate-400"></i> Gateway Stream
+        </button>
+      </div>
+
+      <!-- TAB 1: 20 CAMERA RIGS & FOV FRUSTUM CANVAS -->
+      <section id="tab-cameras" class="tab-content space-y-4">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-5 glass-panel p-4 rounded-2xl space-y-3">
+            <h3 class="text-xs font-bold text-amber-400 uppercase tracking-wider flex items-center gap-2">
+              <i class="fa-solid fa-video"></i> Switch 3D Camera View
+            </h3>
+            <div class="grid grid-cols-5 gap-2" id="cameraGrid">
+              <!-- Dynamically rendered CAM buttons -->
+            </div>
+          </div>
+
+          <div class="lg:col-span-7 glass-panel p-4 rounded-2xl flex flex-col">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-xs font-bold text-cyan-400 uppercase tracking-wider flex items-center gap-2">
+                <i class="fa-solid fa-cube"></i> Live Camera Frustum Preview
+              </h3>
+              <span class="text-[10px] font-mono text-emerald-400">REAL-TIME SYNC</span>
+            </div>
+            <div class="relative flex-1 min-h-[220px] bg-slate-950/80 rounded-xl border border-slate-800 overflow-hidden flex items-center justify-center">
+              <canvas id="frustumCanvas" class="w-full h-full block"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: 34-VEHICLE MULTI-MODAL FLEET -->
+      <section id="tab-fleet" class="tab-content space-y-4 hidden">
+        <div class="glass-panel p-4 rounded-2xl space-y-4">
+          <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-3 border-b border-slate-800">
+            <div>
+              <h3 class="text-xs font-bold text-amber-400 uppercase tracking-wider">34 Multi-Modal Vehicle Fleet</h3>
+              <p class="text-[11px] text-slate-400">Real-time vector coordinates across Land (18), Marine (10), Air (6).</p>
+            </div>
+            <div class="flex items-center gap-1.5 bg-slate-900 p-1 rounded-xl border border-slate-800" id="fleetFilterGroup">
+              <button class="px-3 py-1 text-xs font-medium rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/40" data-filter="ALL">All (34)</button>
+              <button class="px-3 py-1 text-xs font-medium rounded-lg text-slate-400 hover:text-white" data-filter="LAND">Land (18)</button>
+              <button class="px-3 py-1 text-xs font-medium rounded-lg text-slate-400 hover:text-white" data-filter="BOAT">Marine (10)</button>
+              <button class="px-3 py-1 text-xs font-medium rounded-lg text-slate-400 hover:text-white" data-filter="AIR">Air (6)</button>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto scrollbar-thin">
+            <table class="w-full text-left text-xs font-mono border-collapse">
+              <thead>
+                <tr class="border-b border-slate-800 text-slate-400 uppercase bg-slate-900/60">
+                  <th class="py-2.5 px-3">Vehicle ID</th>
+                  <th class="py-2.5 px-3">Domain</th>
+                  <th class="py-2.5 px-3">Velocity</th>
+                  <th class="py-2.5 px-3">Position (X, Y, Z)</th>
+                  <th class="py-2.5 px-3 text-right">3D Follow Camera</th>
+                </tr>
+              </thead>
+              <tbody id="fleetTableBody" class="divide-y divide-slate-800/60 text-slate-200">
+                <!-- Dynamically Populated Rows -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: SANDTON INTERIORS -->
+      <section id="tab-interiors" class="tab-content space-y-4 hidden">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-4 glass-panel p-4 rounded-2xl space-y-3">
+            <h3 class="text-xs font-bold text-cyan-400 uppercase tracking-wider">7 Sandton Commercial Towers</h3>
+            <div class="space-y-2" id="towerList">
+              <!-- Dynamically populated towers -->
+            </div>
+          </div>
+
+          <div class="lg:col-span-8 glass-panel p-4 rounded-2xl space-y-5">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+              <div>
+                <h3 class="text-sm font-bold text-amber-400" id="activeTowerTitle">AMAHLE FINANCIAL TOWER</h3>
+                <p class="text-xs text-slate-400" id="activeTowerDesc">Ground-floor executive lobby automation.</p>
+              </div>
+              <button id="btnEnterInterior3D" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 hover:bg-cyan-500/30">
+                <i class="fa-solid fa-door-open mr-1"></i> Teleport Cam Inside
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <!-- Smart Lighting -->
+              <div class="bg-slate-900/80 p-3.5 rounded-xl border border-slate-800 space-y-3">
+                <div class="flex justify-between items-center text-xs font-bold text-slate-200">
+                  <span><i class="fa-solid fa-lightbulb text-amber-400 mr-1.5"></i> Lobby Smart Lighting</span>
+                  <label class="switch">
+                    <input type="checkbox" id="lightPowerToggle" checked>
+                    <span class="slider"></span>
+                  </label>
+                </div>
+                <div class="flex gap-2 font-mono text-xs">
+                  <button class="flex-1 py-1 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40" id="presetBright">Bright</button>
+                  <button class="flex-1 py-1 rounded bg-slate-800 text-slate-400 hover:text-white" id="presetDim">Dim</button>
+                </div>
+              </div>
+
+              <!-- Climate -->
+              <div class="bg-slate-900/80 p-3.5 rounded-xl border border-slate-800 space-y-3">
+                <div class="flex justify-between items-center text-xs font-bold text-slate-200">
+                  <span><i class="fa-solid fa-temperature-arrow-down text-cyan-400 mr-1.5"></i> Climate Control</span>
+                  <span class="text-xs font-mono text-cyan-400 font-bold" id="tempDisplay">22°C</span>
+                </div>
+                <input type="range" min="16" max="28" value="22" class="w-full accent-cyan-400" id="tempSlider">
+              </div>
+
+              <!-- Lobby TV -->
+              <div class="bg-slate-900/80 p-3.5 rounded-xl border border-slate-800 space-y-3">
+                <div class="flex justify-between items-center text-xs font-bold text-slate-200">
+                  <span><i class="fa-solid fa-tv text-indigo-400 mr-1.5"></i> Display Terminal</span>
+                  <span class="text-xs font-mono text-amber-400 font-bold" id="tvChannelName">City News</span>
+                </div>
+                <button class="w-full py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 font-mono" id="nextChannelBtn">Cycle Channel</button>
+              </div>
+
+              <!-- Lift Call -->
+              <div class="bg-slate-900/80 p-3.5 rounded-xl border border-slate-800 space-y-3">
+                <div class="flex justify-between items-center text-xs font-bold text-slate-200">
+                  <span><i class="fa-solid fa-elevator text-emerald-400 mr-1.5"></i> Elevator Dispatch</span>
+                  <span class="text-[10px] font-mono text-emerald-400">GROUND FLOOR</span>
+                </div>
+                <div class="grid grid-cols-5 gap-1 font-mono text-xs">
+                  <button class="py-1 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">G</button>
+                  <button class="py-1 rounded bg-slate-800 text-slate-400 hover:text-white">L1</button>
+                  <button class="py-1 rounded bg-slate-800 text-slate-400 hover:text-white">L2</button>
+                  <button class="py-1 rounded bg-slate-800 text-slate-400 hover:text-white">L3</button>
+                  <button class="py-1 rounded bg-slate-800 text-slate-400 hover:text-white">L4</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: AUTONOMOUS SUPERCOMPUTER NPC ALLOCATOR -->
+      <section id="tab-npcs" class="tab-content space-y-4 hidden">
+        <div class="glass-panel p-4 rounded-2xl space-y-4">
+          <div class="flex justify-between items-center">
+            <div>
+              <h3 class="text-xs font-bold text-emerald-400 uppercase tracking-wider">Supercomputer NPC Task Allocator</h3>
+              <p class="text-[11px] text-slate-400">16 NPC units dynamically assigned across Dual Task Pools.</p>
+            </div>
+            <button id="toggleNpcEngine" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+              <i class="fa-solid fa-play mr-1"></i> Engine: RUNNING
+            </button>
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs font-mono">
+              <span class="text-amber-400 font-medium">Existing Building Pool (P10): 8</span>
+              <span class="text-cyan-400 font-medium">New Land Pool (P5): 8</span>
+            </div>
+            <div class="h-2.5 w-full bg-slate-900 rounded-full overflow-hidden flex">
+              <div class="h-full bg-amber-500" style="width: 50%;"></div>
+              <div class="h-full bg-cyan-500" style="width: 50%;"></div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2" id="npcUnitsGrid">
+            <!-- Dynamically populated 16 NPCs -->
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: OPEN WORLD CONTRACT & DAY/NIGHT LOOP -->
+      <section id="tab-world" class="tab-content space-y-4 hidden">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-6 glass-panel p-4 rounded-2xl space-y-4">
+            <h3 class="text-xs font-bold text-amber-400 uppercase tracking-wider">Environment & Time Controls</h3>
+            <div class="bg-slate-900/80 p-3.5 rounded-xl border border-slate-800 space-y-3">
+              <div class="flex justify-between text-xs font-bold">
+                <span>Day/Night Lighting Cycle</span>
+                <span class="font-mono text-cyan-400" id="timeOfDayLabel">DAYLIGHT (08:00)</span>
+              </div>
+              <input type="range" min="0" max="2" step="1" value="0" class="w-full accent-amber-400" id="timeSlider">
+            </div>
+          </div>
+
+          <div class="lg:col-span-6 glass-panel p-4 rounded-2xl space-y-4">
+            <h3 class="text-xs font-bold text-cyan-400 uppercase tracking-wider">World Teleportation Beacons</h3>
+            <div class="grid grid-cols-3 gap-2 font-mono text-xs">
+              <button id="warpRelicBtn" class="py-2 rounded bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/30">
+                Warp Relic #1
+              </button>
+              <button id="warpBoostBtn" class="py-2 rounded bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-cyan-500/30">
+                Warp Surge Pad
+              </button>
+              <button id="warpCheckpointBtn" class="py-2 rounded bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/30">
+                Warp Checkpoint
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 6: GATEWAY LOGS -->
+      <section id="tab-logs" class="tab-content space-y-4 hidden">
+        <div class="glass-panel p-4 rounded-2xl space-y-3">
+          <div class="flex justify-between items-center border-b border-slate-800 pb-2">
+            <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wider">REST Telemetry Stream (http://127.0.0.1:8787)</h3>
+            <button id="clearLogsBtn" class="px-2.5 py-1 text-xs rounded bg-slate-800 hover:bg-slate-700">Clear</button>
+          </div>
+          <div class="bg-slate-950 p-3 rounded-xl font-mono text-xs text-slate-300 h-48 overflow-y-auto scrollbar-thin space-y-1" id="terminalLog">
+            <div class="text-slate-500">[INIT] Quebec World V6 Engine Telemetry initialized.</div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <!-- ================= 3D WEBGL ENGINE & DASHBOARD INTERACTIVITY SCRIPT ================= -->
+  <script>
+    // GLOBAL STATE & TELEMETRY
+    const state = {
+      drawerOpen: false,
+      currentCamIndex: 0,
+      activeTowerIndex: 0,
+      fleetFilter: 'ALL',
+      relicsCollected: 0,
+      stamina: 100,
+      followingVehicleId: null,
+      timeOfDay: 0
+    };
+
+    // 20 CAMERA RIG PRESETS
+    const CAMERA_PRESETS = [
+      { id: 'CAM-01', label: 'Jozi Horizon', district: 'Sandton CBD', pos: [0, 95, 140], target: [0, 0, 0] },
+      { id: 'CAM-02', label: 'World Birdseye', district: 'Johannesburg', pos: [0, 260, 260], target: [0, 0, 0] },
+      { id: 'CAM-03', label: 'Sandton Plaza', district: 'Sandton', pos: [-80, 45, -20], target: [-137, 2, -80] },
+      { id: 'CAM-04', label: 'Amahle Tower Lobby', district: 'Sandton', pos: [-137, 4, -75], target: [-137, 2, -80] },
+      { id: 'CAM-05', label: 'Luvuyo Capital', district: 'Sandton', pos: [-115, 30, -76], target: [-115, 2, -80] },
+      { id: 'CAM-06', label: 'Sky Exchange', district: 'Sandton', pos: [-76, 35, -76], target: [-76, 2, -80] },
+      { id: 'CAM-07', label: 'Wandile Plaza', district: 'Sandton', pos: [-137, 25, -30], target: [-137, 2, -35] },
+      { id: 'CAM-08', label: 'Yandiswa Bank', district: 'Sandton', pos: [-115, 25, -30], target: [-115, 2, -35] },
+      { id: 'CAM-09', label: 'Nqobi Centre', district: 'Sandton', pos: [-76, 25, -30], target: [-76, 2, -35] },
+      { id: 'CAM-10', label: 'Sbonga Exchange', district: 'Sandton', pos: [-115, 20, 14], target: [-115, 2, 10] },
+      { id: 'CAM-11', label: 'Sandton Transit', district: 'Sandton', pos: [-112, 15, -138], target: [-137, 2, -166] },
+      { id: 'CAM-12', label: 'CBD Skyline', district: 'CBD Core', pos: [-5, 64, -8], target: [-35, 12, -42] },
+      { id: 'CAM-13', label: 'Quebec Bank HQ', district: 'CBD Core', pos: [28, 48, -44], target: [0, 5, -75] },
+      { id: 'CAM-14', label: 'Glendale Core', district: 'Glendale', pos: [105, 46, 98], target: [72, 10, 68] },
+      { id: 'CAM-15', label: 'Amahle East', district: 'Glendale', pos: [132, 34, 66], target: [105, 8, 40] },
+      { id: 'CAM-16', label: 'Luvuyo Comm.', district: 'Glendale', pos: [136, 38, 118], target: [108, 9, 90] },
+      { id: 'CAM-17', label: 'Residential South', district: 'CBD South', pos: [-82, 28, 118], target: [-115, 5, 90] },
+      { id: 'CAM-18', label: 'Transport Hub', district: 'CBD East', pos: [28, 28, 158], target: [-5, 5, 130] },
+      { id: 'CAM-19', label: 'Durban Resort', district: 'Durban Harbor', pos: [182, 36, -14], target: [145, 6, -45] },
+      { id: 'CAM-20', label: 'Grand Marina', district: 'Durban Marina', pos: [184, 34, 112], target: [145, 5, 80] }
+    ];
+
+    const SANDTON_TOWERS = [
+      { name: 'AMAHLE FINANCIAL TOWER', desc: 'Prestige financial headquarters with executive ground lobby.' },
+      { name: 'LUVUYO CAPITAL HOUSE', desc: 'Investment and asset-management offices with client advisory suite.' },
+      { name: 'SKY EXCHANGE TOWER', desc: 'Markets, trading floors and digital exchange operations centre.' },
+      { name: 'WANDILE CORPORATE PLAZA', desc: 'Corporate offices, meeting rooms and business services.' },
+      { name: 'YANDISWA PRIVATE BANK', desc: 'Private banking lobby, consultation rooms and secure client suites.' },
+      { name: 'NQOBI INSURANCE CENTRE', desc: 'Insurance services, claims reception and advisor offices.' },
+      { name: 'SBONGA PROPERTY EXCHANGE', desc: 'Commercial property exchange, leasing desks and property consultation.' }
+    ];
+
+    // FLEET VEHICLE DATA
+    const fleetVehicles = [];
+    for(let i=1; i<=18; i++) {
+      fleetVehicles.push({ id: `LAND-${String(i).padStart(2,'0')}`, domain: 'LAND', velocity: 45 + (i*4)%30, x: -140 + i*10, y: 0.8, z: -80 + (i%4)*15, mesh: null });
+    }
+    for(let i=1; i<=10; i++) {
+      fleetVehicles.push({ id: `BOAT-${String(i).padStart(2,'0')}`, domain: 'BOAT', velocity: 22 + (i*3)%15, x: 120 + i*5, y: 0.3, z: -80 + i*15, mesh: null });
+    }
+    for(let i=1; i<=6; i++) {
+      fleetVehicles.push({ id: `AIR-${String(i).padStart(2,'0')}`, domain: 'AIR', velocity: 110 + i*10, x: -100 + i*30, y: 45 + i*3, z: -100 + i*20, mesh: null });
+    }
+
+    // THREE.JS SCENE INITIALIZATION
+    let scene, camera, renderer, controls;
+    let dirLight, hemiLight;
+    let relicMesh;
+
+    function init3DEngine() {
+      const container = document.getElementById('webgl-container');
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x070d18);
+      scene.fog = new THREE.FogExp2(0x070d18, 0.0025);
+
+      camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.5, 1000);
+      camera.position.set(...CAMERA_PRESETS[0].pos);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      container.appendChild(renderer.domElement);
+
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.05;
+      controls.maxPolarAngle = Math.PI / 2 - 0.02;
+
+      // LIGHTING
+      hemiLight = new THREE.HemisphereLight(0xddeeff, 0x080820, 0.8);
+      scene.add(hemiLight);
+
+      dirLight = new THREE.DirectionalLight(0xfffaed, 1.2);
+      dirLight.position.set(120, 150, 80);
+      dirLight.castShadow = true;
+      dirLight.shadow.mapSize.width = 2048;
+      dirLight.shadow.mapSize.height = 2048;
+      scene.add(dirLight);
+
+      // PROCEDURAL CITY ENVIRONMENT BUILD
+      buildProceduralWorld();
+
+      window.addEventListener('resize', onWindowResize);
+      animateLoop();
+    }
+
+    // BUILD PROCEDURAL SANDTON BUILDINGS & VEHICLES
+    function buildProceduralWorld() {
+      // Ground Plane
+      const groundGeo = new THREE.PlaneGeometry(800, 800);
+      const groundMat = new THREE.MeshStandardMaterial({ color: 0x0d1626, roughness: 0.8 });
+      const ground = new THREE.Mesh(groundGeo, groundMat);
+      ground.rotation.x = -Math.PI / 2;
+      ground.receiveShadow = true;
+      scene.add(ground);
+
+      // Grid helper
+      const grid = new THREE.GridHelper(800, 80, 0x38bdf8, 0x1e293b);
+      grid.position.y = 0.05;
+      scene.add(grid);
+
+      // 7 SANDTON TOWERS WITH FURNISHED LOBBIES
+      const towerColors = [0x38bdf8, 0xd6b36a, 0x34d399, 0xa855f7, 0xf43f5e, 0x3b82f6, 0xeab308];
+      const towerCoords = [
+        { x: -137, z: -80 }, { x: -115, z: -80 }, { x: -76, z: -80 },
+        { x: -137, z: -35 }, { x: -115, z: -35 }, { x: -76, z: -35 },
+        { x: -115, z: 10 }
+      ];
+
+      towerCoords.forEach((pos, idx) => {
+        const height = 45 + (idx * 8) % 35;
+        const geo = new THREE.BoxGeometry(18, height, 18);
+        const mat = new THREE.MeshStandardMaterial({
+          color: towerColors[idx],
+          roughness: 0.2,
+          metalness: 0.5,
+          transparent: true,
+          opacity: 0.85
+        });
+        const building = new THREE.Mesh(geo, mat);
+        building.position.set(pos.x, height / 2, pos.z);
+        building.castShadow = true;
+        building.receiveShadow = true;
+        scene.add(building);
+
+        // Ground Floor Lobby Light Core
+        const lobbyGeo = new THREE.BoxGeometry(17.5, 4, 17.5);
+        const lobbyMat = new THREE.MeshBasicMaterial({ color: 0xfff5d6, wireframe: true });
+        const lobby = new THREE.Mesh(lobbyGeo, lobbyMat);
+        lobby.position.set(pos.x, 2, pos.z);
+        scene.add(lobby);
+      });
+
+      // SPAWN FLEET VEHICLES IN 3D
+      fleetVehicles.forEach(v => {
+        let geo, mat;
+        if(v.domain === 'LAND') {
+          geo = new THREE.BoxGeometry(3, 1.2, 1.8);
+          mat = new THREE.MeshStandardMaterial({ color: 0xd6b36a, roughness: 0.3 });
+        } else if(v.domain === 'BOAT') {
+          geo = new THREE.ConeGeometry(2, 4, 4);
+          mat = new THREE.MeshStandardMaterial({ color: 0x38bdf8 });
+        } else {
+          geo = new THREE.OctahedronGeometry(2);
+          mat = new THREE.MeshStandardMaterial({ color: 0x34d399, emissive: 0x10b981, emissiveIntensity: 0.3 });
+        }
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.set(v.x, v.y, v.z);
+        scene.add(mesh);
+        v.mesh = mesh;
+      });
+
+      // OPEN WORLD RELIC BEACON
+      const relicGeo = new THREE.OctahedronGeometry(2.5);
+      const relicMat = new THREE.MeshStandardMaterial({ color: 0xd6b36a, emissive: 0xd6b36a, emissiveIntensity: 0.6 });
+      relicMesh = new THREE.Mesh(relicGeo, relicMat);
+      relicMesh.position.set(-137, 3, -80);
+      scene.add(relicMesh);
+    }
+
+    // ANIMATION & VEHICLE SIMULATION LOOP
+    function animateLoop() {
+      requestAnimationFrame(animateLoop);
+      controls.update();
+
+      // Vehicle Movement & Follow Cam Logic
+      const time = Date.now() * 0.001;
+      fleetVehicles.forEach((v, i) => {
+        if(v.mesh) {
+          if(v.domain === 'LAND') {
+            v.mesh.position.x += Math.sin(time + i) * 0.2;
+          } else if(v.domain === 'BOAT') {
+            v.mesh.position.z += Math.cos(time*0.5 + i) * 0.15;
+          } else {
+            v.mesh.position.x += Math.cos(time*0.8 + i) * 0.3;
+            v.mesh.position.z += Math.sin(time*0.8 + i) * 0.3;
+          }
+          v.x = v.mesh.position.x;
+          v.z = v.mesh.position.z;
+
+          if(state.followingVehicleId === v.id) {
+            camera.position.set(v.x + 10, v.y + 8, v.z + 10);
+            controls.target.set(v.x, v.y, v.z);
+          }
+        }
+      });
+
+      // Relic Floating Animation
+      if(relicMesh) {
+        relicMesh.rotation.y += 0.02;
+        relicMesh.position.y = 3 + Math.sin(time * 2) * 0.5;
+      }
+
+      renderer.render(scene, camera);
+      renderMinimap();
+    }
+
+    function onWindowResize() {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+
+    // 2D MINIMAP CANVAS RENDERER
+    function renderMinimap() {
+      const canvas = document.getElementById('minimapCanvas');
+      if(!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width = canvas.parentElement.clientWidth;
+      const h = canvas.height = canvas.parentElement.clientHeight;
+
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = '#080e1a';
+      ctx.fillRect(0, 0, w, h);
+
+      // Grid
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.15)';
+      ctx.lineWidth = 1;
+      for(let x=0; x<w; x+=20) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,h); ctx.stroke(); }
+      for(let y=0; y<h; y+=20) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(w,y); ctx.stroke(); }
+
+      const cx = w/2; const cy = h/2;
+      const scale = 0.35;
+
+      // Draw Vehicles on Minimap
+      fleetVehicles.forEach(v => {
+        const mx = cx + v.x * scale;
+        const my = cy + v.z * scale;
+        ctx.fillStyle = v.domain === 'LAND' ? '#d6b36a' : v.domain === 'BOAT' ? '#38bdf8' : '#34d399';
+        ctx.beginPath(); ctx.arc(mx, my, 2.5, 0, Math.PI*2); ctx.fill();
+      });
+
+      // Camera Dot
+      const camMx = cx + camera.position.x * scale;
+      const camMy = cy + camera.position.z * scale;
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath(); ctx.arc(camMx, camMy, 4, 0, Math.PI*2); ctx.fill();
+    }
+
+    // UI DASHBOARD DRAWER & TAB INTERACTORS
+    function initUIInteractions() {
+      const drawer = document.getElementById('dashboard-drawer');
+      const btnToggle = document.getElementById('btnToggleDrawer');
+      const btnClose = document.getElementById('btnCloseDrawer');
+      const drawerHeader = document.getElementById('drawerHeader');
+
+      function toggleDrawer() {
+        state.drawerOpen = !state.drawerOpen;
+        if(state.drawerOpen) {
+          drawer.classList.remove('collapsed');
+        } else {
+          drawer.classList.add('collapsed');
+        }
+      }
+
+      // Default start collapsed for maximum 3D view visibility
+      drawer.classList.add('collapsed');
+
+      btnToggle.addEventListener('click', toggleDrawer);
+      btnClose.addEventListener('click', toggleDrawer);
+      drawerHeader.addEventListener('click', (e) => {
+        if(e.target.closest('#btnCloseDrawer')) return;
+        toggleDrawer();
+      });
+
+      // Tabs Switcher
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+          document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
+          btn.classList.add('active');
+          document.getElementById(btn.dataset.tab).classList.remove('hidden');
+        });
+      });
+
+      // Render Camera Preset Grid
+      const cameraGrid = document.getElementById('cameraGrid');
+      cameraGrid.innerHTML = CAMERA_PRESETS.map((cam, idx) => `
+        <button onclick="selectCameraPreset(${idx})" class="p-1.5 text-xs font-mono rounded-lg border text-center transition ${idx === 0 ? 'bg-amber-500/20 border-amber-500 text-amber-300 font-bold' : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white'}">
+          ${cam.id.replace('CAM-', 'C')}
+        </button>
+      `).join('');
+
+      // Render Sandton Towers List
+      const towerList = document.getElementById('towerList');
+      towerList.innerHTML = SANDTON_TOWERS.map((t, idx) => `
+        <button onclick="selectTowerLobby(${idx})" class="w-full text-left p-2.5 rounded-xl border transition ${idx === 0 ? 'bg-cyan-500/10 border-cyan-500 text-cyan-300' : 'bg-slate-900 border-slate-800 text-slate-400'}">
+          <div class="text-xs font-bold font-mono">${t.name}</div>
+        </button>
+      `).join('');
+
+      // Render 16 NPCs
+      const npcGrid = document.getElementById('npcUnitsGrid');
+      let npcHtml = '';
+      for(let i=1; i<=16; i++) {
+        const isP10 = i <= 8;
+        npcHtml += `
+          <div class="bg-slate-900 p-2 rounded-xl border ${isP10 ? 'border-amber-500/30' : 'border-cyan-500/30'} space-y-1 text-center">
+            <div class="text-[10px] font-mono font-bold ${isP10 ? 'text-amber-400' : 'text-cyan-400'}">NPC-${String(i).padStart(2,'0')}</div>
+            <div class="text-[9px] text-slate-400">${isP10 ? 'P10 Bldg' : 'P5 Land'}</div>
+          </div>
+        `;
+      }
+      npcGrid.innerHTML = npcHtml;
+
+      renderFleetTable();
+      initFrustum2DCanvas();
+    }
+
+    function selectCameraPreset(index) {
+      state.currentCamIndex = index;
+      state.followingVehicleId = null;
+      const cam = CAMERA_PRESETS[index];
+      camera.position.set(...cam.pos);
+      controls.target.set(...cam.target);
+      document.getElementById('hudCamInfo').textContent = `${cam.id}: ${cam.label} • ${cam.district}`;
+      document.getElementById('kpiActiveCam').textContent = `${cam.id} Active`;
+      logTerminal('CAM_RIG', `Camera switched to ${cam.id} (${cam.label})`);
+    }
+
+    function selectTowerLobby(index) {
+      state.activeTowerIndex = index;
+      const t = SANDTON_TOWERS[index];
+      document.getElementById('activeTowerTitle').textContent = t.name;
+      document.getElementById('activeTowerDesc').textContent = t.desc;
+      logTerminal('INTERIOR', `Selected lobby controls for ${t.name}`);
+    }
+
+    function renderFleetTable() {
+      const tbody = document.getElementById('fleetTableBody');
+      const filtered = fleetVehicles.filter(v => state.fleetFilter === 'ALL' || v.domain === state.fleetFilter);
+      tbody.innerHTML = filtered.map(v => `
+        <tr class="hover:bg-slate-900/60 transition">
+          <td class="py-2 px-3 font-bold text-slate-100 flex items-center gap-2">
+            <i class="fa-solid ${v.domain === 'LAND' ? 'fa-car text-amber-400' : v.domain === 'BOAT' ? 'fa-ship text-cyan-400' : 'fa-plane text-emerald-400'}"></i>
+            ${v.id}
+          </td>
+          <td class="py-2 px-3"><span class="px-2 py-0.5 text-[10px] rounded bg-slate-800 text-slate-300 font-mono">${v.domain}</span></td>
+          <td class="py-2 px-3 text-cyan-400 font-mono">${v.velocity} km/h</td>
+          <td class="py-2 px-3 text-slate-400 font-mono">[${v.x.toFixed(1)}, ${v.y.toFixed(1)}, ${v.z.toFixed(1)}]</td>
+          <td class="py-2 px-3 text-right">
+            <button onclick="followVehicle('${v.id}')" class="px-2 py-1 text-[11px] rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 hover:bg-amber-500/30">
+              Follow Cam
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function followVehicle(id) {
+      state.followingVehicleId = id;
+      logTerminal('FLEET', `Follow Cam locked to vehicle ${id}`);
+    }
+
+    function initFrustum2DCanvas() {
+      const canvas = document.getElementById('frustumCanvas');
+      if(!canvas) return;
+      const ctx = canvas.getContext('2d');
+      let a = 0;
+      function renderFrustum() {
+        canvas.width = canvas.parentElement.clientWidth;
+        canvas.height = canvas.parentElement.clientHeight;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        
+        const cx = canvas.width / 2;
+        const cy = canvas.height / 2;
+        a += 0.015;
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(a);
+
+        ctx.beginPath();
+        ctx.moveTo(0,0);
+        ctx.lineTo(-60, -110);
+        ctx.lineTo(60, -110);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.2)';
+        ctx.fill();
+        ctx.strokeStyle = '#38bdf8';
+        ctx.stroke();
+
+        ctx.restore();
+        requestAnimationFrame(renderFrustum);
+      }
+      renderFrustum();
+    }
+
+    function logTerminal(tag, message) {
+      const term = document.getElementById('terminalLog');
+      if(!term) return;
+      const div = document.createElement('div');
+      div.className = 'text-xs font-mono';
+      div.innerHTML = `<span class="text-slate-500">[${new Date().toLocaleTimeString()}]</span> <span class="text-amber-400 font-bold">[${tag}]</span> <span class="text-slate-300">${message}</span>`;
+      term.appendChild(div);
+      term.scrollTop = term.scrollHeight;
+    }
+
+    // DAYLIGHT TIME SLIDER
+    document.getElementById('timeSlider')?.addEventListener('input', (e) => {
+      const val = parseInt(e.target.value);
+      state.timeOfDay = val;
+      if(val === 0) {
+        scene.background.setHex(0x070d18);
+        dirLight.intensity = 1.2;
+        document.getElementById('timeOfDayLabel').textContent = 'DAYLIGHT (08:00)';
+      } else if(val === 1) {
+        scene.background.setHex(0x2d1b0e);
+        dirLight.intensity = 0.8;
+        document.getElementById('timeOfDayLabel').textContent = 'GOLDEN HOUR (17:30)';
+      } else {
+        scene.background.setHex(0x02050a);
+        dirLight.intensity = 0.2;
+        document.getElementById('timeOfDayLabel').textContent = 'NIGHTFALL (22:15)';
+      }
+    });
+
+    // START ALL ENGINES ON LOAD
+    window.addEventListener('load', () => {
+      init3DEngine();
+      initUIInteractions();
+      logTerminal('SYSTEM', 'Quebec World V6 Master Integrated Engine Ready.');
+    });
+  </script>
+</body>
+</html>

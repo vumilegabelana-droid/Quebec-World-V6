@@ -1,0 +1,1673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quebec World V6 — 3D Dashboard Bridge &amp; Launcher (v6.30.0-3d-dashboard-bridge)</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #090d16;
+      --surface: #111827;
+      --surface-alt: #0d1320;
+      --card: #162033;
+      --card-hover: #1e2c46;
+      --input: #070b14;
+      --cyan: #22d3ee;
+      --cyan-strong: #06b6d4;
+      --amber: #f59e0b;
+      --gold: #fbbf24;
+      --emerald: #10b981;
+      --emerald-bright: #34d399;
+      --purple: #c084fc;
+      --rose: #fb7185;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #243249;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-sans);
+    }
+
+    html, body {
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+    }
+
+    /* Header Bar */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 9px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+
+    .brand-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-title {
+      font-weight: 800;
+      font-size: 0.9rem;
+      letter-spacing: 0.02em;
+      color: var(--cyan);
+    }
+
+    .pill {
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .pill-cyan {
+      background: rgba(34, 211, 238, 0.13);
+      color: var(--cyan);
+      border-color: rgba(34, 211, 238, 0.38);
+      font-weight: 700;
+    }
+
+    .pill-emerald {
+      background: rgba(16, 185, 129, 0.14);
+      color: var(--emerald-bright);
+      border-color: rgba(16, 185, 129, 0.38);
+      font-weight: 700;
+    }
+
+    .pill-amber {
+      background: rgba(245, 158, 11, 0.14);
+      color: var(--gold);
+      border-color: rgba(245, 158, 11, 0.42);
+      font-weight: 700;
+    }
+
+    .pill-rose {
+      background: rgba(251, 113, 133, 0.14);
+      color: var(--rose);
+      border-color: rgba(251, 113, 133, 0.42);
+      font-weight: 700;
+    }
+
+    .header-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    button, select, input {
+      font-size: 0.72rem;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+    }
+
+    button {
+      padding: 5px 9px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.08s ease;
+    }
+
+    button:hover {
+      background: var(--card-hover);
+      border-color: #385075;
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    button.cyan {
+      background: var(--cyan);
+      color: #041018;
+      border-color: var(--cyan);
+      font-weight: 700;
+    }
+
+    button.cyan:hover {
+      background: var(--cyan-strong);
+    }
+
+    button.amber {
+      background: var(--amber);
+      color: #0c0a04;
+      border-color: var(--amber);
+      font-weight: 700;
+    }
+
+    button.emerald {
+      background: var(--emerald);
+      color: #04140e;
+      border-color: var(--emerald);
+      font-weight: 700;
+    }
+
+    button.danger {
+      background: rgba(251, 113, 133, 0.14);
+      color: var(--rose);
+      border-color: rgba(251, 113, 133, 0.45);
+    }
+
+    select, input[type="text"] {
+      background: var(--input);
+      padding: 6px 8px;
+      width: 100%;
+    }
+
+    /* Telemetry Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(140px, 1fr));
+      gap: 8px;
+      padding: 8px 14px;
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .kpi-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+    }
+
+    .kpi-lbl {
+      font-family: var(--font-mono);
+      font-size: 0.59rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .kpi-val {
+      font-family: var(--font-mono);
+      font-size: 0.9rem;
+      font-weight: 800;
+      margin-top: 2px;
+      color: var(--cyan);
+    }
+
+    .kpi-sub {
+      font-family: var(--font-mono);
+      font-size: 0.59rem;
+      color: var(--muted);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Main Workspace Layout */
+    .bridge-main {
+      display: grid;
+      grid-template-columns: minmax(380px, 0.96fr) minmax(460px, 1.24fr);
+      gap: 10px;
+      padding: 10px 14px 16px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .col-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 0;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .sec-hdr {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 7px;
+      font-family: var(--font-mono);
+      font-size: 0.67rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      flex-wrap: wrap;
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .chip {
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--input);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+
+    .chip.active-cyan {
+      background: var(--cyan);
+      color: #041018;
+      border-color: var(--cyan);
+      font-weight: 700;
+    }
+
+    .chip.active-amber {
+      background: var(--amber);
+      color: #0c0a04;
+      border-color: var(--amber);
+      font-weight: 700;
+    }
+
+    .chip.active-emerald {
+      background: var(--emerald);
+      color: #04140e;
+      border-color: var(--emerald);
+      font-weight: 700;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .sub-card {
+      background: var(--input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 9px;
+    }
+
+    .meter-track {
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: #172236;
+      overflow: hidden;
+      margin-top: 3px;
+    }
+
+    .meter-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--cyan), var(--emerald-bright));
+      transition: width 0.2s ease;
+    }
+
+    /* Launch & Preview Stage */
+    .stage-panel {
+      display: flex;
+      flex-direction: column;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      min-height: 460px;
+      flex: 1;
+    }
+
+    .stage-toolbar {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 8px 10px;
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .stage-toolbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .viewport-host {
+      position: relative;
+      flex: 1;
+      min-height: 360px;
+      background: #060911;
+    }
+
+    #fallbackStageCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+    }
+
+    #fallbackStageCanvas.panning {
+      cursor: grabbing;
+    }
+
+    #targetFrame {
+      width: 100%;
+      height: 100%;
+      border: none;
+      display: none;
+      background: #050912;
+    }
+
+    .frame-notice {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      z-index: 10;
+      background: rgba(9, 13, 22, 0.9);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 5px 9px;
+      font-family: var(--font-mono);
+      font-size: 0.61rem;
+      color: var(--cyan);
+      max-width: 85%;
+    }
+
+    .log-console {
+      background: #060a12;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 9px;
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      line-height: 1.42;
+      color: var(--emerald-bright);
+      height: 155px;
+      overflow-y: auto;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 14px;
+      right: 14px;
+      z-index: 60;
+      background: #11223b;
+      color: var(--text);
+      border: 1px solid var(--cyan);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      box-shadow: 0 12px 26px rgba(0, 0, 0, 0.6);
+      display: none;
+    }
+
+    @media (max-width: 1180px) {
+      .kpi-grid { grid-template-columns: repeat(3, 1fr); }
+      .bridge-main { grid-template-columns: 1fr; }
+      .grid-3 { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 680px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand-group">
+      <span class="brand-title">QUEBEC WORLD V6 · 3D DASHBOARD BRIDGE</span>
+      <span class="pill pill-cyan">v6.30.0-3d-dashboard-bridge</span>
+      <span class="pill pill-amber" id="hdrVaultBadge">VAULT-Q6 · 1,850,000 QBC</span>
+      <span class="pill pill-emerald" id="hdrSyncChannelBadge">SYNC · READY</span>
+      <span class="pill">ZERO-LOGIN · OFFLINE</span>
+    </div>
+
+    <div class="header-controls">
+      <button type="button" class="chip active-emerald" id="btnBroadcastToggle">Live Sync: ON</button>
+      <button type="button" class="chip" id="btnAudioToggle">Audio: ON</button>
+      <button type="button" class="amber" id="btnExportSnapshot">Export JSON</button>
+      <button type="button" id="btnImportSnapshot">Import JSON</button>
+      <button type="button" id="btnResetBridge" class="danger">Reset</button>
+      <input type="file" id="importSnapshotFile" accept="application/json,.json" style="display:none;" />
+    </div>
+  </header>
+
+  <!-- Live Telemetry Strip -->
+  <section class="kpi-grid">
+    <div class="kpi-box">
+      <div class="kpi-lbl">Sovereign Vault (VAULT-Q6)</div>
+      <div class="kpi-val" style="color:var(--gold);" id="kpiVaultQbc">1,850,000 QBC</div>
+      <div class="kpi-sub" id="kpiVaultSub">Seal: SEALED · 0 Deeds</div>
+    </div>
+    <div class="kpi-box">
+      <div class="kpi-lbl">Selected District</div>
+      <div class="kpi-val" id="kpiDistrictName">Johannesburg CBD</div>
+      <div class="kpi-sub" id="kpiDistrictSub">Cam: JOZI_START · Lighting: DAY</div>
+    </div>
+    <div class="kpi-box">
+      <div class="kpi-lbl">4-Layer Building Fit-Out</div>
+      <div class="kpi-val" style="color:var(--emerald-bright);" id="kpiFitoutAvg">0%</div>
+      <div class="kpi-sub" id="kpiFitoutSub">Interior · Furnished · Grid · Tech</div>
+    </div>
+    <div class="kpi-box">
+      <div class="kpi-lbl">Land Plots &amp; Roads (+10)</div>
+      <div class="kpi-val" style="color:var(--purple);" id="kpiLandRoads">3 Plots · 3 Roads</div>
+      <div class="kpi-sub" id="kpiLandRoadsSub">Bld Cap 10 · Road Cap 10</div>
+    </div>
+    <div class="kpi-box">
+      <div class="kpi-lbl">Despatch &amp; Health</div>
+      <div class="kpi-val" id="kpiDespatchHealth">100 / 100</div>
+      <div class="kpi-sub" id="kpiDespatchSub">0 active · 0 delivered</div>
+    </div>
+  </section>
+
+  <main class="bridge-main">
+    <!-- LEFT COLUMN: SHARED CROSS-SYSTEM COMMAND CONTROLS -->
+    <div class="col-stack">
+      <!-- 1. District, Camera & Lighting Sync -->
+      <section class="panel">
+        <div class="sec-hdr">
+          <span>District, Camera &amp; Lighting Sync</span>
+          <span class="mono" style="color:var(--cyan);" id="activeTargetBadge">CBD Security Tower</span>
+        </div>
+
+        <div class="chip-row" id="districtChips" style="margin-bottom:7px;">
+          <button type="button" class="chip active-cyan" data-dist="Johannesburg CBD">Johannesburg CBD</button>
+          <button type="button" class="chip" data-dist="Sandton">Sandton</button>
+          <button type="button" class="chip" data-dist="Glendale">Glendale</button>
+        </div>
+
+        <div class="chip-row" id="cameraChips" style="margin-bottom:7px;">
+          <button type="button" class="chip active-amber" data-cam="JOZI_START">JOZI_START</button>
+          <button type="button" class="chip" data-cam="ORBIT">ORBIT</button>
+          <button type="button" class="chip" data-cam="FOLLOW">FOLLOW</button>
+          <button type="button" class="chip" data-cam="CLOSE_OFF">CLOSE_OFF</button>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <label class="kpi-lbl" for="targetBuildingSelect" style="display:block; margin-bottom:3px;">Target Building</label>
+            <select id="targetBuildingSelect"></select>
+          </div>
+          <div style="display:flex; align-items:flex-end;">
+            <button type="button" class="chip" id="btnLightingToggle" style="width:100%; padding:6px 8px;">Lighting: DAY</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Empty Land, Ground-Up Build, Roads & +10 Slots -->
+      <section class="panel">
+        <div class="sec-hdr">
+          <span style="color:var(--purple);">Empty Land, Ground-Up Build, Roads &amp; +10 Slots</span>
+          <span class="mono" style="color:var(--emerald-bright);" id="capsSummaryBadge">Bld 10 · Road 10</span>
+        </div>
+
+        <div class="grid-2" style="margin-bottom:7px;">
+          <button type="button" class="cyan" id="btnDiscoverLand">Identify Empty Land</button>
+          <button type="button" class="emerald" id="btnStepGroundUpBuild">Ground-Up Build Tick</button>
+        </div>
+
+        <div class="grid-2" style="margin-bottom:7px;">
+          <button type="button" class="chip" id="btnProgressRoads">Advance Road Corridor</button>
+          <button type="button" class="amber" id="btnAllocPlusTen">+10 Bldg &amp; +10 Road Slots</button>
+        </div>
+
+        <div class="grid-2">
+          <div class="sub-card">
+            <div class="kpi-lbl" style="color:var(--purple); margin-bottom:4px;">Recent Land Parcels</div>
+            <div class="mono" style="font-size:0.6rem; line-height:1.45;" id="recentPlotsBox"></div>
+          </div>
+          <div class="sub-card">
+            <div class="kpi-lbl" style="color:var(--gold); margin-bottom:4px;">Recent Road Corridors</div>
+            <div class="mono" style="font-size:0.6rem; line-height:1.45;" id="recentRoadsBox"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. 4-Layer Fit-Out, Despatch & Sovereign QBC Vault -->
+      <section class="panel">
+        <div class="sec-hdr">
+          <span style="color:var(--emerald-bright);">4-Layer Fit-Out, Despatch &amp; VAULT-Q6</span>
+          <span class="mono" style="color:var(--gold);" id="buildingPowerBadge">135 / 240 kW · Tech 1</span>
+        </div>
+
+        <div class="grid-2" id="fitoutMetersBox" style="margin-bottom:8px;"></div>
+
+        <div class="grid-3" style="margin-bottom:7px;">
+          <button type="button" class="emerald" id="btnBoostFitout">+25% Fit-Out Layer</button>
+          <button type="button" class="cyan" id="btnDispatchOrder">Dispatch Order</button>
+          <button type="button" class="amber" id="btnVaultGrantAudit">+10k QBC &amp; Audit</button>
+        </div>
+
+        <div class="mono" style="font-size:0.6rem; color:var(--muted);" id="despatchQueueSummary">
+          Orders: 0 active · 0 delivered
+        </div>
+      </section>
+    </div>
+
+    <!-- RIGHT COLUMN: LAUNCH & EMBEDDED PREVIEW STAGE + TELEMETRY LOG -->
+    <div class="col-stack">
+      <div class="stage-panel">
+        <div class="stage-toolbar">
+          <div class="stage-toolbar-row">
+            <div class="chip-row" id="targetAppChips">
+              <button type="button" class="chip active-cyan" data-app-target="3D_WORLD">3D World Demo</button>
+              <button type="button" class="chip" data-app-target="MASTER_SUITE">Master Dashboard</button>
+              <button type="button" class="chip" data-app-target="FALLBACK_STAGE">Procedural Fallback</button>
+            </div>
+
+            <div class="chip-row">
+              <button type="button" class="chip active-emerald" id="btnEmbedMode">Embed: FRAME</button>
+              <button type="button" class="cyan" id="btnOpenDedicatedTab">Open in Window/Tab</button>
+              <button type="button" id="btnReloadFrame">Reload Frame</button>
+            </div>
+          </div>
+
+          <div class="stage-toolbar-row">
+            <span class="mono" style="font-size:0.6rem; color:var(--muted);" id="targetPathLabel">
+              Target: quebec-world-v6-3d-world-demo.html
+            </span>
+            <span class="mono" style="font-size:0.6rem; color:var(--gold);" id="frameStatusBadge">
+              Mode: Procedural Stage / Frame Ready
+            </span>
+          </div>
+        </div>
+
+        <div class="viewport-host">
+          <div class="frame-notice" id="stageNoticeBadge">
+            BRIDGE STAGE · Johannesburg CBD · Sandton · Glendale (Drag to pan · Scroll to zoom · Click hub)
+          </div>
+          <canvas id="fallbackStageCanvas"></canvas>
+          <iframe id="targetFrame" title="Quebec World V6 Target View"></iframe>
+        </div>
+      </div>
+
+      <section class="panel">
+        <div class="sec-hdr">
+          <span>Live Bridge Event &amp; Sync Telemetry Log</span>
+          <button type="button" class="chip" id="btnClearLogs" style="padding:2px 7px; font-size:0.59rem;">Clear Log</button>
+        </div>
+        <div class="log-console" id="bridgeTelemetryLog"></div>
+      </section>
+    </div>
+  </main>
+
+  <div class="toast" id="bridgeToast"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const BRIDGE_STORAGE_KEY = 'qw_v6_bridge_state_v1';
+      const SUITE_STORAGE_KEY = 'qw_v6_master_command_suite_v1';
+      const DEMO_STORAGE_KEY = 'qw_v6_3d_world_demo_v1';
+      const BROADCAST_CHANNEL_NAME = 'qw_v6_bridge_sync_v1';
+
+      const TARGET_FILES = {
+        '3D_WORLD': 'quebec-world-v6-3d-world-demo.html',
+        MASTER_SUITE: 'quebec-world-v6-master-command-suite.html'
+      };
+
+      const DISTRICTS = {
+        'Johannesburg CBD': { code: 'CBD', x: -135, y: -22, color: '#22d3ee' },
+        Sandton: { code: 'SND', x: 135, y: -22, color: '#fbbf24' },
+        Glendale: { code: 'GLN', x: 0, y: 84, color: '#34d399' }
+      };
+
+      const DIST_LIST = ['Johannesburg CBD', 'Sandton', 'Glendale'];
+
+      function createDefaultBridgeState() {
+        return {
+          version: 'v6.30.0-3d-dashboard-bridge',
+          selectedDistrict: 'Johannesburg CBD',
+          selectedBuildingId: 'BLD-CBD-01',
+          cameraMode: 'JOZI_START',
+          lightingMode: 'DAY',
+          targetApp: 'FALLBACK_STAGE',
+          embedInFrame: true,
+          broadcastEnabled: true,
+          audioMuted: false,
+          qbcBalance: 1850000,
+          vault: {
+            codename: 'SOVEREIGN RESERVE // VAULT-Q6',
+            seal: 'SEALED',
+            deedsLogged: 0,
+            totalRewardsGranted: 0,
+            chambers: {
+              reserves: { qbc: 1850000, seal: 'SEALED' },
+              deeds: { seal: 'VERIFIED' },
+              prototypes: { seal: 'STANDBY' }
+            },
+            charters: [
+              { id: 'CHR-90001', auditStatus: 'AUDITED', actorId: 'NPC-01', district: 'Johannesburg CBD', amountQbc: 1850000, detail: 'VAULT-Q6 Bridge baseline reserve.' }
+            ]
+          },
+          resources: { ironParts: 640, structuralPanels: 54, engines: 92, leaseTokens: 16 },
+          buildingConstructionCap: 10,
+          roadConstructionCap: 10,
+          landParcels: [
+            { id: 'PLOT-01', district: 'Johannesburg CBD', status: 'SURVEYED', progressPct: 25, x: -152, y: -52 },
+            { id: 'PLOT-02', district: 'Sandton', status: 'FOUNDATION', progressPct: 50, x: 152, y: -52 },
+            { id: 'PLOT-03', district: 'Glendale', status: 'EMPTY_LAND', progressPct: 0, x: 18, y: 112 }
+          ],
+          roadCorridors: [
+            { id: 'ROAD-01', district: 'Johannesburg CBD', corridor: 'Johannesburg CBD -> Sandton', status: 'PAVING', progressPct: 70, x1: -135, y1: -22, x2: 135, y2: -22 },
+            { id: 'ROAD-02', district: 'Glendale', corridor: 'Johannesburg CBD -> Glendale', status: 'GRADING', progressPct: 40, x1: -135, y1: -22, x2: 0, y2: 84 },
+            { id: 'ROAD-03', district: 'Sandton', corridor: 'Sandton -> Glendale', status: 'PLANNED', progressPct: 15, x1: 135, y1: -22, x2: 0, y2: 84 }
+          ],
+          buildings: [
+            { id: 'BLD-CBD-01', name: 'CBD Security Tower', district: 'Johannesburg CBD', progressPct: 100, interiorPct: 75, furnishedPct: 50, powerPct: 75, techPct: 50, powerSupplyKw: 240, powerLoadKw: 135, techNodesInstalled: 1, x: -135, y: -22, color: '#22d3ee', deedMinted: false },
+            { id: 'BLD-CBD-02', name: 'Jozi Central Exchange', district: 'Johannesburg CBD', progressPct: 50, interiorPct: 50, furnishedPct: 25, powerPct: 50, techPct: 25, powerSupplyKw: 160, powerLoadKw: 105, techNodesInstalled: 0, x: -92, y: 18, color: '#06b6d4', deedMinted: false },
+            { id: 'BLD-SND-01', name: 'Sandton Financial Hub', district: 'Sandton', progressPct: 100, interiorPct: 100, furnishedPct: 75, powerPct: 100, techPct: 75, powerSupplyKw: 320, powerLoadKw: 185, techNodesInstalled: 2, x: 135, y: -22, color: '#fbbf24', deedMinted: false },
+            { id: 'BLD-SND-02', name: 'Sandton Air Logistics Gate', district: 'Sandton', progressPct: 25, interiorPct: 25, furnishedPct: 0, powerPct: 25, techPct: 0, powerSupplyKw: 150, powerLoadKw: 100, techNodesInstalled: 0, x: 172, y: 18, color: '#f59e0b', deedMinted: false },
+            { id: 'BLD-GLN-01', name: 'Glendale Engineering Workshop', district: 'Glendale', progressPct: 100, interiorPct: 75, furnishedPct: 75, powerPct: 75, techPct: 50, powerSupplyKw: 260, powerLoadKw: 165, techNodesInstalled: 1, x: -32, y: 84, color: '#34d399', deedMinted: false },
+            { id: 'BLD-GLN-02', name: 'Glendale Engine Forge', district: 'Glendale', progressPct: 50, interiorPct: 50, furnishedPct: 25, powerPct: 50, techPct: 25, powerSupplyKw: 180, powerLoadKw: 118, techNodesInstalled: 0, x: 32, y: 84, color: '#10b981', deedMinted: false }
+          ],
+          despatchOrders: [
+            { id: 'DSP-901', type: 'DELIVER_FITOUT', district: 'Johannesburg CBD', buildingId: 'BLD-CBD-01', stage: 'QUEUED' }
+          ],
+          stageCamera: { zoom: 1.0, panX: 0, panY: 0 },
+          logs: ['[BRIDGE] Quebec World V6.30.0 3D Dashboard Bridge & Launcher ready.']
+        };
+      }
+
+      function safeReadStorage(key) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : null;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function safeWriteStorage(key, value) {
+        try {
+          localStorage.setItem(key, JSON.stringify(value));
+          return true;
+        } catch (_) {
+          return false;
+        }
+      }
+
+      function hydrateBridgeState() {
+        const def = createDefaultBridgeState();
+        const bSrc = safeReadStorage(BRIDGE_STORAGE_KEY);
+        const sSrc = safeReadStorage(SUITE_STORAGE_KEY);
+        const dSrc = safeReadStorage(DEMO_STORAGE_KEY);
+        const primary = bSrc || sSrc || dSrc;
+        if (!primary || typeof primary !== 'object') return def;
+
+        const vCandidate = (primary && primary.vault) || (sSrc && sSrc.vault) || (dSrc && dSrc.vault) || def.vault;
+        const qbc = Number(
+          (vCandidate && vCandidate.chambers && vCandidate.chambers.reserves && vCandidate.chambers.reserves.qbc) ??
+          (primary && primary.qbcBalance) ??
+          def.qbcBalance
+        );
+
+        const mergedBuildings = def.buildings.map((db) => {
+          const found = Array.isArray(primary.buildings) ? primary.buildings.find((b) => b.id === db.id) : null;
+          return found ? { ...db, ...found } : db;
+        });
+
+        return {
+          ...def,
+          ...primary,
+          selectedDistrict: primary.selectedDistrict || (dSrc && dSrc.selectedDistrict) || def.selectedDistrict,
+          selectedBuildingId: primary.selectedBuildingId || (dSrc && dSrc.selectedBuildingId) || def.selectedBuildingId,
+          cameraMode: primary.cameraMode || (dSrc && dSrc.cameraMode) || def.cameraMode,
+          lightingMode: primary.lightingMode || (dSrc && dSrc.lightingMode) || def.lightingMode,
+          qbcBalance: qbc,
+          vault: {
+            ...def.vault,
+            ...(vCandidate || {}),
+            chambers: {
+              reserves: { qbc, seal: (vCandidate && vCandidate.seal) || 'SEALED' },
+              deeds: { seal: 'VERIFIED' },
+              prototypes: { seal: 'STANDBY' }
+            },
+            charters: Array.isArray(vCandidate && vCandidate.charters) && vCandidate.charters.length
+              ? vCandidate.charters
+              : def.vault.charters
+          },
+          resources: { ...def.resources, ...(primary.resources || {}) },
+          buildingConstructionCap: Number(primary.buildingConstructionCap || (dSrc && dSrc.buildingConstructionCap) || 10),
+          roadConstructionCap: Number(primary.roadConstructionCap || (dSrc && dSrc.roadConstructionCap) || 10),
+          landParcels: Array.isArray(primary.landParcels) && primary.landParcels.length ? primary.landParcels : def.landParcels,
+          roadCorridors: Array.isArray(primary.roadCorridors) && primary.roadCorridors.length ? primary.roadCorridors : def.roadCorridors,
+          buildings: mergedBuildings,
+          despatchOrders: Array.isArray(primary.despatchOrders) ? primary.despatchOrders : def.despatchOrders,
+          stageCamera: { ...def.stageCamera, ...(primary.stageCamera || {}) },
+          logs: Array.isArray(primary.logs) && primary.logs.length ? primary.logs : def.logs
+        };
+      }
+
+      let state = hydrateBridgeState();
+
+      // --- BROADCAST CHANNEL + STORAGE SYNC ---
+      let bc = null;
+      let bcSupported = false;
+      try {
+        if (typeof BroadcastChannel !== 'undefined') {
+          bc = new BroadcastChannel(BROADCAST_CHANNEL_NAME);
+          bcSupported = true;
+        }
+      } catch (_) {
+        bcSupported = false;
+      }
+
+      function toast(msg) {
+        const el = document.getElementById('bridgeToast');
+        if (!el) return;
+        el.textContent = msg;
+        el.style.display = 'block';
+        clearTimeout(toast._t);
+        toast._t = setTimeout(() => { el.style.display = 'none'; }, 2200);
+      }
+
+      function logEvent(msg) {
+        const ts = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        state.logs.unshift(`[${ts}] ${msg}`);
+        if (state.logs.length > 100) state.logs.length = 100;
+      }
+
+      function syncAllStores(broadcastMsg = true) {
+        const qbc = Math.max(0, Number(state.vault.chambers.reserves.qbc || state.qbcBalance || 0));
+        state.qbcBalance = qbc;
+        state.vault.chambers.reserves.qbc = qbc;
+
+        safeWriteStorage(BRIDGE_STORAGE_KEY, state);
+
+        const existingSuite = safeReadStorage(SUITE_STORAGE_KEY);
+        if (existingSuite && typeof existingSuite === 'object') {
+          existingSuite.qbcBalance = qbc;
+          existingSuite.selectedDistrict = state.selectedDistrict;
+          existingSuite.focusedBuildingId = state.selectedBuildingId;
+          existingSuite.buildingConstructionCap = state.buildingConstructionCap;
+          existingSuite.roadConstructionCap = state.roadConstructionCap;
+          existingSuite.landParcels = state.landParcels;
+          existingSuite.roadCorridors = state.roadCorridors;
+          existingSuite.despatchOrders = state.despatchOrders;
+          existingSuite.vault = {
+            ...(existingSuite.vault || {}),
+            seal: state.vault.seal,
+            deedsLogged: state.vault.deedsLogged,
+            totalRewardsGranted: state.vault.totalRewardsGranted,
+            chambers: {
+              ...((existingSuite.vault && existingSuite.vault.chambers) || {}),
+              reserves: { qbc, seal: state.vault.seal }
+            },
+            charters: state.vault.charters
+          };
+          if (Array.isArray(existingSuite.buildings)) {
+            existingSuite.buildings = existingSuite.buildings.map((sb) => {
+              const m = state.buildings.find((b) => b.id === sb.id);
+              return m ? {
+                ...sb,
+                progressPct: m.progressPct,
+                interiorPct: m.interiorPct,
+                furnishedPct: m.furnishedPct,
+                powerPct: m.powerPct,
+                techPct: m.techPct,
+                powerSupplyKw: m.powerSupplyKw,
+                powerLoadKw: m.powerLoadKw,
+                techNodesInstalled: m.techNodesInstalled,
+                deedMinted: m.deedMinted
+              } : sb;
+            });
+          }
+          safeWriteStorage(SUITE_STORAGE_KEY, existingSuite);
+        }
+
+        const existingDemo = safeReadStorage(DEMO_STORAGE_KEY);
+        if (existingDemo && typeof existingDemo === 'object') {
+          existingDemo.qbcBalance = qbc;
+          existingDemo.selectedDistrict = state.selectedDistrict;
+          existingDemo.selectedBuildingId = state.selectedBuildingId;
+          existingDemo.cameraMode = state.cameraMode;
+          existingDemo.lightingMode = state.lightingMode;
+          existingDemo.buildingConstructionCap = state.buildingConstructionCap;
+          existingDemo.roadConstructionCap = state.roadConstructionCap;
+          existingDemo.landParcels = state.landParcels;
+          existingDemo.roadCorridors = state.roadCorridors;
+          existingDemo.vault = {
+            ...(existingDemo.vault || {}),
+            seal: state.vault.seal,
+            deedsLogged: state.vault.deedsLogged,
+            totalRewardsGranted: state.vault.totalRewardsGranted,
+            chambers: {
+              ...((existingDemo.vault && existingDemo.vault.chambers) || {}),
+              reserves: { qbc, seal: state.vault.seal }
+            },
+            charters: state.vault.charters
+          };
+          if (Array.isArray(existingDemo.buildings)) {
+            existingDemo.buildings = existingDemo.buildings.map((db) => {
+              const m = state.buildings.find((b) => b.id === db.id);
+              return m ? {
+                ...db,
+                progressPct: m.progressPct,
+                interiorPct: m.interiorPct,
+                furnishedPct: m.furnishedPct,
+                powerPct: m.powerPct,
+                techPct: m.techPct,
+                powerSupplyKw: m.powerSupplyKw,
+                powerLoadKw: m.powerLoadKw,
+                techNodesInstalled: m.techNodesInstalled,
+                deedMinted: m.deedMinted
+              } : db;
+            });
+          }
+          safeWriteStorage(DEMO_STORAGE_KEY, existingDemo);
+        }
+
+        if (broadcastMsg && state.broadcastEnabled && bcSupported && bc) {
+          try {
+            bc.postMessage({
+              source: 'bridge-console',
+              timestamp: Date.now(),
+              payload: {
+                selectedDistrict: state.selectedDistrict,
+                selectedBuildingId: state.selectedBuildingId,
+                cameraMode: state.cameraMode,
+                lightingMode: state.lightingMode,
+                qbcBalance: qbc,
+                buildingConstructionCap: state.buildingConstructionCap,
+                roadConstructionCap: state.roadConstructionCap,
+                landParcels: state.landParcels,
+                roadCorridors: state.roadCorridors,
+                buildings: state.buildings,
+                despatchOrders: state.despatchOrders,
+                vault: state.vault
+              }
+            });
+          } catch (_) {}
+        }
+      }
+
+      if (bcSupported && bc) {
+        bc.onmessage = (ev) => {
+          if (!state.broadcastEnabled) return;
+          const msg = ev && ev.data;
+          if (!msg || msg.source === 'bridge-console' || !msg.payload) return;
+          const p = msg.payload;
+          state = {
+            ...state,
+            selectedDistrict: p.selectedDistrict || state.selectedDistrict,
+            selectedBuildingId: p.selectedBuildingId || state.selectedBuildingId,
+            cameraMode: p.cameraMode || state.cameraMode,
+            lightingMode: p.lightingMode || state.lightingMode,
+            qbcBalance: Number(p.qbcBalance ?? state.qbcBalance),
+            buildingConstructionCap: Number(p.buildingConstructionCap ?? state.buildingConstructionCap),
+            roadConstructionCap: Number(p.roadConstructionCap ?? state.roadConstructionCap),
+            landParcels: Array.isArray(p.landParcels) ? p.landParcels : state.landParcels,
+            roadCorridors: Array.isArray(p.roadCorridors) ? p.roadCorridors : state.roadCorridors,
+            buildings: Array.isArray(p.buildings) ? p.buildings : state.buildings,
+            despatchOrders: Array.isArray(p.despatchOrders) ? p.despatchOrders : state.despatchOrders,
+            vault: p.vault ? { ...state.vault, ...p.vault } : state.vault
+          };
+          logEvent(`SYNC IN: Received live update from ${msg.source || 'peer tab'}.`);
+          safeWriteStorage(BRIDGE_STORAGE_KEY, state);
+          renderBridgeUi();
+        };
+      }
+
+      window.addEventListener('storage', (e) => {
+        if (!state.broadcastEnabled) return;
+        if (e.key === SUITE_STORAGE_KEY || e.key === DEMO_STORAGE_KEY || e.key === BRIDGE_STORAGE_KEY) {
+          state = hydrateBridgeState();
+          logEvent(`STORAGE SYNC: Hydrated update from ${e.key}.`);
+          renderBridgeUi();
+        }
+      });
+
+      // --- POINTER-UNLOCKED WEB AUDIO CHIMES ---
+      let audioCtx = null;
+      function unlockAudio() {
+        try {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          if (!audioCtx) audioCtx = new Ctx();
+          if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+        } catch (_) {}
+      }
+
+      function playChime(freq = 600, dur = 0.11) {
+        if (state.audioMuted) return;
+        try {
+          unlockAudio();
+          if (!audioCtx) return;
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+          osc.frequency.exponentialRampToValueAtTime(freq * 1.24, now + dur);
+          gain.gain.setValueAtTime(0.05, now);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + dur + 0.02);
+        } catch (_) {}
+      }
+
+      // --- CROSS-SYSTEM COMMAND ACTIONS ---
+      function getSelectedBuilding() {
+        return state.buildings.find((b) => b.id === state.selectedBuildingId) || state.buildings[0];
+      }
+
+      function identifyEmptyLandPlot() {
+        const dist = state.selectedDistrict;
+        const hub = DISTRICTS[dist] || DISTRICTS['Johannesburg CBD'];
+        const existing = state.landParcels.find((p) => p.district === dist && p.status === 'EMPTY_LAND');
+        if (existing) {
+          existing.status = 'SURVEYED';
+          existing.progressPct = 25;
+          logEvent(`LAND SURVEY: Surveyed ${existing.id} in ${dist}.`);
+          toast(`Surveyed ${existing.id} (${dist})`);
+        } else {
+          const idx = state.landParcels.length + 1;
+          const ang = idx * 1.25;
+          const rad = 22 + (idx % 4) * 14;
+          const plot = {
+            id: `PLOT-${String(idx).padStart(2, '0')}`,
+            district: dist,
+            status: 'SURVEYED',
+            progressPct: 25,
+            x: Number((hub.x + Math.cos(ang) * rad).toFixed(1)),
+            y: Number((hub.y + Math.sin(ang) * rad).toFixed(1))
+          };
+          state.landParcels.unshift(plot);
+          logEvent(`LAND IDENTIFIED: Discovered ${plot.id} in ${dist}.`);
+          toast(`Identified ${plot.id} (${dist})`);
+        }
+        playChime(540, 0.1);
+        syncAllStores(true);
+        renderBridgeUi();
+      }
+
+      function stepGroundUpConstruction() {
+        const dist = state.selectedDistrict;
+        const plot = state.landParcels.find((p) => p.district === dist && p.status !== 'COMPLETED')
+          || state.landParcels.find((p) => p.status !== 'COMPLETED');
+        if (plot) {
+          plot.progressPct = Math.min(100, Number(plot.progressPct || 0) + 35);
+          if (plot.progressPct < 40) plot.status = 'SURVEYED';
+          else if (plot.progressPct < 75) plot.status = 'FOUNDATION';
+          else if (plot.progressPct < 100) plot.status = 'CONSTRUCTING';
+          else {
+            plot.status = 'COMPLETED';
+            const hub = DISTRICTS[plot.district] || DISTRICTS['Johannesburg CBD'];
+            const newBld = {
+              id: `BLD-BR-${state.buildings.length + 1}`,
+              name: `${plot.district.split(' ')[0]} ${plot.id} Hub`,
+              district: plot.district,
+              progressPct: 35,
+              interiorPct: 25,
+              furnishedPct: 25,
+              powerPct: 25,
+              techPct: 0,
+              powerSupplyKw: 180,
+              powerLoadKw: 110,
+              techNodesInstalled: 0,
+              x: plot.x,
+              y: plot.y,
+              color: hub.color,
+              deedMinted: false
+            };
+            state.buildings.push(newBld);
+            state.selectedBuildingId = newBld.id;
+            logEvent(`GROUND-UP COMPLETE: ${plot.id} -> erected ${newBld.name}.`);
+          }
+        } else {
+          boostFourLayerFitout();
+          return;
+        }
+        playChime(620, 0.11);
+        syncAllStores(true);
+        renderBridgeUi();
+      }
+
+      function advanceRoadCorridors() {
+        const dist = state.selectedDistrict;
+        const road = state.roadCorridors.find((r) => r.district === dist && r.status !== 'OPERATIONAL')
+          || state.roadCorridors.find((r) => r.status !== 'OPERATIONAL');
+        if (!road) {
+          toast('All road corridors OPERATIONAL');
+          return;
+        }
+        road.progressPct = Math.min(100, Number(road.progressPct || 0) + 35);
+        if (road.progressPct < 40) road.status = 'GRADING';
+        else if (road.progressPct < 100) road.status = 'PAVING';
+        else road.status = 'OPERATIONAL';
+        logEvent(`ROAD BUILD: ${road.id} (${road.corridor}) -> ${road.progressPct}% [${road.status}].`);
+        toast(`${road.id}: ${road.progressPct}%`);
+        playChime(580, 0.1);
+        syncAllStores(true);
+        renderBridgeUi();
+      }
+
+      function allocatePlusTenBuildingsAndRoads() {
+        const dist = state.selectedDistrict;
+        const hub = DISTRICTS[dist] || DISTRICTS['Johannesburg CBD'];
+        state.buildingConstructionCap = Number(state.buildingConstructionCap || 10) + 10;
+        state.roadConstructionCap = Number(state.roadConstructionCap || 10) + 10;
+
+        const pStart = state.landParcels.length;
+        for (let i = 1; i <= 10; i += 1) {
+          const idx = pStart + i;
+          const a = idx * 1.15;
+          const r = 20 + (i % 4) * 15;
+          state.landParcels.push({
+            id: `PLOT-${String(idx).padStart(2, '0')}`,
+            district: dist,
+            status: 'EMPTY_LAND',
+            progressPct: 0,
+            x: Number((hub.x + Math.cos(a) * r).toFixed(1)),
+            y: Number((hub.y + Math.sin(a) * r).toFixed(1))
+          });
+        }
+
+        const rStart = state.roadCorridors.length;
+        for (let i = 1; i <= 10; i += 1) {
+          const idx = rStart + i;
+          const ha = DISTRICTS[DIST_LIST[idx % 3]];
+          const hb = DISTRICTS[DIST_LIST[(idx + 1) % 3]];
+          state.roadCorridors.push({
+            id: `ROAD-${String(idx).padStart(2, '0')}`,
+            district: dist,
+            corridor: `${DIST_LIST[idx % 3]} -> ${DIST_LIST[(idx + 1) % 3]} (#${idx})`,
+            status: 'PLANNED',
+            progressPct: 0,
+            x1: ha.x,
+            y1: ha.y,
+            x2: hb.x,
+            y2: hb.y
+          });
+        }
+
+        logEvent(`+10 ALLOCATED [${dist}]: Bld Cap ${state.buildingConstructionCap} & Road Cap ${state.roadConstructionCap} (+10 plots & +10 roads).`);
+        toast('+10 Building & +10 Road Slots Allocated');
+        playChime(740, 0.14);
+        syncAllStores(true);
+        renderBridgeUi();
+      }
+
+      function boostFourLayerFitout() {
+        const b = getSelectedBuilding();
+        if (!b) return;
+        const layers = ['interiorPct', 'furnishedPct', 'powerPct', 'techPct'];
+        const target = layers.find((k) => (b[k] || 0) < 100);
+        if (!target) {
+          toast(`${b.name} already at 100% across all 4 layers`);
+          return;
+        }
+        b[target] = Math.min(100, (b[target] || 0) + 25);
+        b.progressPct = Math.min(100, Math.round((b.interiorPct + b.furnishedPct + b.powerPct + b.techPct) / 4));
+        if (target === 'powerPct') b.powerSupplyKw = Number(b.powerSupplyKw || 140) + 120;
+        if (target === 'techPct') b.techNodesInstalled = Number(b.techNodesInstalled || 0) + 1;
+
+        if (b.interiorPct >= 100 && b.furnishedPct >= 100 && b.powerPct >= 100 && b.techPct >= 100 && !b.deedMinted) {
+          b.deedMinted = true;
+          state.vault.deedsLogged = Number(state.vault.deedsLogged || 0) + 1;
+          state.vault.totalRewardsGranted = Number(state.vault.totalRewardsGranted || 0) + 7500;
+          state.vault.chambers.reserves.qbc += 7500;
+          logEvent(`DEED MINTED: ${b.name} completed 4-layer fit-out (+7,500 QBC -> VAULT-Q6).`);
+          toast(`Deed minted for ${b.name} (+7,500 QBC)`);
+        } else {
+          logEvent(`FIT-OUT [${b.name}]: ${target.replace('Pct', '').toUpperCase()} -> ${b[target]}%.`);
+          toast(`${b.name}: ${target.replace('Pct', '').toUpperCase()} ${b[target]}%`);
+        }
+        playChime(660, 0.11);
+        syncAllStores(true);
+        renderBridgeUi();
+      }
+
+      function dispatchBridgeOrder() {
+        const b = getSelectedBuilding();
+        const ord = {
+          id: `DSP-${Math.floor(400 + Math.random() * 599)}`,
+          type: 'DELIVER_FITOUT',
+          district: state.selectedDistrict,
+          buildingId: b ? b.id : 'BLD-CBD-01',
+          stage: 'DELIVERED'
+        };
+        state.despatchOrders.unshift(ord);
+        if (state.despatchOrders.length > 25) state.despatchOrders.length = 25;
+        boostFourLayerFitout();
+        logEvent(`DESPATCH [${ord.id}]: Dispatched & delivered to ${b ? b.name : ord.buildingId}.`);
+        toast(`Dispatched ${ord.id}`);
+        playChime(700, 0.12);
+        syncAllStores(true);
+        renderBridgeUi();
+      }
+
+      function grantAndAuditVault() {
+        const grantAmt = 10000;
+        if (state.vault.chambers.reserves.qbc >= grantAmt) {
+          state.vault.chambers.reserves.qbc -= grantAmt;
+          state.vault.chambers.reserves.qbc += 2500;
+        }
+        let auditedNow = 0;
+        (state.vault.charters || []).forEach((c) => {
+          if (c.auditStatus !== 'AUDITED') {
+            c.auditStatus = 'AUDITED';
+            auditedNow += 1;
+          }
+        });
+        const auditBonus = auditedNow * 1000;
+        state.vault.chambers.reserves.qbc += auditBonus;
+        state.vault.totalRewardsGranted = Number(state.vault.totalRewardsGranted || 0) + auditBonus + 2500;
+        state.vault.charters.unshift({
+          id: `CHR-${String(Date.now()).slice(-5)}`,
+          auditStatus: 'AUDITED',
+          actorId: 'BRIDGE-Q6',
+          district: state.selectedDistrict,
+          amountQbc: auditBonus + 2500,
+          detail: `Bridge QBC grant & audit cycle (${auditedNow} charters verified).`
+        });
+        if (state.vault.charters.length > 50) state.vault.charters.length = 50;
+        logEvent(`VAULT-Q6: Executed grant & verified ${auditedNow} charter(s) (+${(auditBonus + 2500).toLocaleString()} QBC net).`);
+        toast(`VAULT-Q6 synced · ${auditedNow} audited`);
+        playChime(780, 0.13);
+        syncAllStores(true);
+        renderBridgeUi();
+      }
+
+      // --- EMBEDDED FRAME & PROCEDURAL FALLBACK STAGE ---
+      const stageCanvas = document.getElementById('fallbackStageCanvas');
+      const stageCtx = stageCanvas.getContext('2d');
+      const targetFrame = document.getElementById('targetFrame');
+
+      function resizeStageCanvas() {
+        if (!stageCanvas || !stageCanvas.parentElement) return;
+        stageCanvas.width = stageCanvas.parentElement.clientWidth;
+        stageCanvas.height = stageCanvas.parentElement.clientHeight;
+      }
+
+      function syncFrameOrFallbackView() {
+        const file = TARGET_FILES[state.targetApp];
+        const useIframe = Boolean(state.embedInFrame && file);
+
+        if (useIframe) {
+          stageCanvas.style.display = 'none';
+          targetFrame.style.display = 'block';
+          const desiredSrc = file;
+          if (targetFrame.getAttribute('src') !== desiredSrc) {
+            targetFrame.setAttribute('src', desiredSrc);
+          }
+          document.getElementById('targetPathLabel').textContent = `Target: ${file} (Embedded Frame)`;
+          document.getElementById('frameStatusBadge').textContent = `Frame Active · ${state.targetApp}`;
+          document.getElementById('stageNoticeBadge').textContent =
+            `EMBEDDED FRAME · ${file} · Synced via BroadcastChannel & localStorage`;
+        } else {
+          targetFrame.style.display = 'none';
+          stageCanvas.style.display = 'block';
+          resizeStageCanvas();
+          document.getElementById('targetPathLabel').textContent =
+            `Target: ${file || 'Procedural Stage'} (Interactive Bridge Stage)`;
+          document.getElementById('frameStatusBadge').textContent =
+            state.targetApp === 'FALLBACK_STAGE' ? 'Procedural Stage Active' : 'Bridge Stage (Fallback Ready)';
+          document.getElementById('stageNoticeBadge').textContent =
+            `BRIDGE STAGE · ${state.selectedDistrict} · Cam: ${state.cameraMode} · Lighting: ${state.lightingMode}`;
+        }
+      }
+
+      function openTargetInWindow() {
+        const file = TARGET_FILES[state.targetApp] || TARGET_FILES['3D_WORLD'];
+        try {
+          const win = window.open(file, '_blank', 'noopener,noreferrer');
+          if (win) {
+            logEvent(`LAUNCHED: Opened ${file} in dedicated window/tab.`);
+            toast(`Opened ${file}`);
+          } else {
+            toast('Pop-up blocked or relative file unavailable');
+          }
+        } catch (_) {
+          toast('Unable to open external tab in sandbox');
+        }
+      }
+
+      function renderFallbackStage(tSec) {
+        if (stageCanvas.style.display === 'none') return;
+        const w = stageCanvas.width;
+        const h = stageCanvas.height;
+        const cx = w * 0.5;
+        const cy = h * 0.53;
+        const z = state.stageCamera.zoom;
+        const isDusk = state.lightingMode === 'DUSK';
+
+        stageCtx.fillStyle = isDusk ? '#120b22' : '#060a14';
+        stageCtx.fillRect(0, 0, w, h);
+
+        // Grid
+        stageCtx.strokeStyle = isDusk ? '#291a44' : '#122038';
+        stageCtx.lineWidth = 1;
+        const step = Math.max(20, 34 * z);
+        for (let x = (cx + state.stageCamera.panX * z) % step; x < w; x += step) {
+          stageCtx.beginPath(); stageCtx.moveTo(x, 0); stageCtx.lineTo(x, h); stageCtx.stroke();
+        }
+        for (let y = (cy + state.stageCamera.panY * z) % step; y < h; y += step) {
+          stageCtx.beginPath(); stageCtx.moveTo(0, y); stageCtx.lineTo(w, y); stageCtx.stroke();
+        }
+
+        // Road corridors
+        state.roadCorridors.slice(0, 12).forEach((rd) => {
+          const x1 = cx + (rd.x1 + state.stageCamera.panX) * z;
+          const y1 = cy + (rd.y1 + state.stageCamera.panY) * z;
+          const x2 = cx + (rd.x2 + state.stageCamera.panX) * z;
+          const y2 = cy + (rd.y2 + state.stageCamera.panY) * z;
+          stageCtx.strokeStyle = rd.status === 'OPERATIONAL' ? '#34d399' : '#fbbf24';
+          stageCtx.lineWidth = Math.max(1.2, 2.2 * z);
+          stageCtx.beginPath();
+          stageCtx.moveTo(x1, y1);
+          stageCtx.lineTo(x2, y2);
+          stageCtx.stroke();
+        });
+
+        // Land parcels
+        state.landParcels.slice(0, 14).forEach((pl) => {
+          const px = cx + (pl.x + state.stageCamera.panX) * z;
+          const py = cy + (pl.y + state.stageCamera.panY) * z;
+          stageCtx.fillStyle = pl.status === 'COMPLETED' ? 'rgba(52, 211, 153, 0.25)' : 'rgba(192, 132, 252, 0.22)';
+          stageCtx.strokeStyle = pl.status === 'COMPLETED' ? '#34d399' : '#c084fc';
+          stageCtx.lineWidth = 1.3;
+          stageCtx.fillRect(px - 8 * z, py - 6 * z, 16 * z, 12 * z);
+          stageCtx.strokeRect(px - 8 * z, py - 6 * z, 16 * z, 12 * z);
+        });
+
+        // Buildings
+        const selB = getSelectedBuilding();
+        state.buildings.forEach((b) => {
+          const bx = cx + (b.x + state.stageCamera.panX) * z;
+          const by = cy + (b.y + state.stageCamera.panY) * z;
+          const r = 14 * z;
+          const isSel = selB && b.id === selB.id;
+          stageCtx.fillStyle = isSel ? b.color + '44' : 'rgba(22, 32, 51, 0.88)';
+          stageCtx.strokeStyle = isSel ? '#ffffff' : b.color;
+          stageCtx.lineWidth = isSel ? 2.2 : 1.4;
+          stageCtx.fillRect(bx - r, by - r, r * 2, r * 2);
+          stageCtx.strokeRect(bx - r, by - r, r * 2, r * 2);
+
+          stageCtx.fillStyle = '#f8fafc';
+          stageCtx.font = 'bold 9.5px monospace';
+          stageCtx.fillText(b.name, bx - r, by - r - 4);
+          stageCtx.fillStyle = '#34d399';
+          stageCtx.font = '8.5px monospace';
+          stageCtx.fillText(`${b.progressPct || 0}% · ${b.powerSupplyKw || 160}kW`, bx - r, by + r + 11);
+        });
+
+        // Animated craft orbit
+        const hub = DISTRICTS[state.selectedDistrict] || DISTRICTS['Johannesburg CBD'];
+        const hx = cx + (hub.x + state.stageCamera.panX) * z;
+        const hy = cy + (hub.y + state.stageCamera.panY) * z;
+        const ox = hx + Math.cos(tSec * 1.1) * 26 * z;
+        const oy = hy + Math.sin(tSec * 1.1) * 26 * z;
+        stageCtx.fillStyle = '#fbbf24';
+        stageCtx.beginPath();
+        stageCtx.arc(ox, oy, 4.5 * Math.max(0.8, z), 0, Math.PI * 2);
+        stageCtx.fill();
+      }
+
+      // --- UI RENDERER ---
+      function renderBridgeUi() {
+        const qbc = Number(state.vault.chambers.reserves.qbc || state.qbcBalance || 0);
+        const b = getSelectedBuilding();
+
+        document.getElementById('hdrVaultBadge').textContent = `VAULT-Q6 · ${qbc.toLocaleString()} QBC`;
+        document.getElementById('hdrSyncChannelBadge').textContent =
+          state.broadcastEnabled ? (bcSupported ? 'SYNC · BC+STORAGE' : 'SYNC · STORAGE') : 'SYNC · PAUSED';
+        document.getElementById('hdrSyncChannelBadge').className =
+          `pill ${state.broadcastEnabled ? 'pill-emerald' : 'pill-rose'}`;
+
+        document.getElementById('btnBroadcastToggle').textContent = `Live Sync: ${state.broadcastEnabled ? 'ON' : 'OFF'}`;
+        document.getElementById('btnBroadcastToggle').className = `chip ${state.broadcastEnabled ? 'active-emerald' : ''}`;
+        document.getElementById('btnAudioToggle').textContent = `Audio: ${state.audioMuted ? 'MUTED' : 'ON'}`;
+
+        // KPIs
+        document.getElementById('kpiVaultQbc').textContent = `${qbc.toLocaleString()} QBC`;
+        document.getElementById('kpiVaultSub').textContent = `Seal: ${state.vault.seal} · ${state.vault.deedsLogged || 0} Deeds`;
+
+        document.getElementById('kpiDistrictName').textContent = state.selectedDistrict;
+        document.getElementById('kpiDistrictSub').textContent = `Cam: ${state.cameraMode} · Lighting: ${state.lightingMode}`;
+
+        const avgFit = Math.round(
+          state.buildings.reduce((s, x) => s + ((x.interiorPct || 0) + (x.furnishedPct || 0) + (x.powerPct || 0) + (x.techPct || 0)) / 4, 0) /
+          Math.max(1, state.buildings.length)
+        );
+        document.getElementById('kpiFitoutAvg').textContent = `${avgFit}%`;
+        const totKw = state.buildings.reduce((s, x) => s + Number(x.powerSupplyKw || 0), 0);
+        const totNodes = state.buildings.reduce((s, x) => s + Number(x.techNodesInstalled || 0), 0);
+        document.getElementById('kpiFitoutSub').textContent = `${totKw} kW Grid · ${totNodes} Tech Nodes`;
+
+        document.getElementById('kpiLandRoads').textContent = `${state.landParcels.length} Plots · ${state.roadCorridors.length} Roads`;
+        document.getElementById('kpiLandRoadsSub').textContent = `Bld Cap ${state.buildingConstructionCap} · Road Cap ${state.roadConstructionCap}`;
+
+        const activeOrd = state.despatchOrders.filter((o) => o.stage !== 'DELIVERED').length;
+        const delivOrd = state.despatchOrders.filter((o) => o.stage === 'DELIVERED').length;
+        const overloaded = state.buildings.filter((x) => Number(x.powerLoadKw || 0) > Number(x.powerSupplyKw || 0)).length;
+        const healthScore = Math.max(0, 100 - overloaded * 18 - (qbc < 200000 ? 12 : 0));
+        document.getElementById('kpiDespatchHealth').textContent = `${healthScore} / 100`;
+        document.getElementById('kpiDespatchSub').textContent = `${activeOrd} active · ${delivOrd} delivered`;
+
+        // Chips & Selects
+        document.querySelectorAll('#districtChips [data-dist]').forEach((btn) => {
+          btn.className = `chip ${btn.dataset.dist === state.selectedDistrict ? 'active-cyan' : ''}`;
+        });
+        document.querySelectorAll('#cameraChips [data-cam]').forEach((btn) => {
+          btn.className = `chip ${btn.dataset.cam === state.cameraMode ? 'active-amber' : ''}`;
+        });
+        document.querySelectorAll('#targetAppChips [data-app-target]').forEach((btn) => {
+          btn.className = `chip ${btn.dataset.appTarget === state.targetApp ? 'active-cyan' : ''}`;
+        });
+        document.getElementById('btnEmbedMode').textContent = `Embed: ${state.embedInFrame ? 'FRAME' : 'STAGE'}`;
+        document.getElementById('btnEmbedMode').className = `chip ${state.embedInFrame ? 'active-emerald' : ''}`;
+        document.getElementById('btnLightingToggle').textContent = `Lighting: ${state.lightingMode}`;
+        document.getElementById('btnLightingToggle').className = `chip ${state.lightingMode === 'DUSK' ? 'active-amber' : ''}`;
+
+        const bSel = document.getElementById('targetBuildingSelect');
+        bSel.innerHTML = state.buildings.map((x) => `<option value="${x.id}">${x.name} (${x.district})</option>`).join('');
+        bSel.value = b.id;
+        document.getElementById('activeTargetBadge').textContent = `${b.name} · ${b.district}`;
+
+        // Land & Road summaries
+        document.getElementById('capsSummaryBadge').textContent = `Bld ${state.buildingConstructionCap} · Road ${state.roadConstructionCap}`;
+        document.getElementById('recentPlotsBox').innerHTML = state.landParcels.slice(0, 4)
+          .map((p) => `<div><strong>${p.id}</strong> (${p.district.split(' ')[0]}) · ${p.status} ${p.progressPct}%</div>`).join('');
+        document.getElementById('recentRoadsBox').innerHTML = state.roadCorridors.slice(0, 4)
+          .map((r) => `<div><strong>${r.id}</strong> · ${r.status} ${r.progressPct}%</div>`).join('');
+
+        // 4-Layer Fit-Out meters
+        document.getElementById('buildingPowerBadge').textContent = `${b.powerLoadKw || 120} / ${b.powerSupplyKw || 200} kW · Tech ${b.techNodesInstalled || 0}`;
+        const layers = [
+          { lbl: 'Interior', val: b.interiorPct || 0 },
+          { lbl: 'Furnishing', val: b.furnishedPct || 0 },
+          { lbl: 'Power Grid', val: b.powerPct || 0 },
+          { lbl: 'Tech Assets', val: b.techPct || 0 }
+        ];
+        document.getElementById('fitoutMetersBox').innerHTML = layers.map((l) => `
+          <div class="sub-card" style="padding:5px 7px;">
+            <div style="display:flex; justify-content:space-between; font-family:var(--font-mono); font-size:0.6rem;">
+              <span>${l.lbl}</span><strong>${l.val}%</strong>
+            </div>
+            <div class="meter-track"><div class="meter-fill" style="width:${Math.min(100, l.val)}%;"></div></div>
+          </div>
+        `).join('');
+
+        document.getElementById('despatchQueueSummary').textContent =
+          `Orders: ${activeOrd} active · ${delivOrd} delivered · Vault Deeds: ${state.vault.deedsLogged || 0}`;
+
+        document.getElementById('bridgeTelemetryLog').innerHTML = state.logs.map((l) => `<div>${l}</div>`).join('');
+        syncFrameOrFallbackView();
+      }
+
+      // --- EVENT BINDINGS ---
+      function bindEvents() {
+        document.addEventListener('pointerdown', unlockAudio, { once: true });
+
+        document.getElementById('btnBroadcastToggle')?.addEventListener('click', () => {
+          state.broadcastEnabled = !state.broadcastEnabled;
+          logEvent(`SYNC: Live BroadcastChannel/Storage sync ${state.broadcastEnabled ? 'ENABLED' : 'PAUSED'}.`);
+          syncAllStores(false);
+          renderBridgeUi();
+        });
+
+        document.getElementById('btnAudioToggle')?.addEventListener('click', () => {
+          state.audioMuted = !state.audioMuted;
+          syncAllStores(false);
+          renderBridgeUi();
+        });
+
+        document.querySelectorAll('#districtChips [data-dist]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.selectedDistrict = btn.dataset.dist;
+            const hub = DISTRICTS[state.selectedDistrict];
+            if (hub) {
+              state.stageCamera.panX = -hub.x;
+              state.stageCamera.panY = -hub.y;
+            }
+            const matchB = state.buildings.find((x) => x.district === state.selectedDistrict);
+            if (matchB) state.selectedBuildingId = matchB.id;
+            logEvent(`DISTRICT: Switched active hub to ${state.selectedDistrict}.`);
+            playChime(550, 0.09);
+            syncAllStores(true);
+            renderBridgeUi();
+          });
+        });
+
+        document.querySelectorAll('#cameraChips [data-cam]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.cameraMode = btn.dataset.cam;
+            if (state.cameraMode === 'JOZI_START') {
+              state.stageCamera = { zoom: 1.0, panX: 0, panY: 0 };
+            } else if (state.cameraMode === 'CLOSE_OFF') {
+              const b = getSelectedBuilding();
+              if (b) {
+                state.stageCamera.panX = -b.x;
+                state.stageCamera.panY = -b.y;
+                state.stageCamera.zoom = 1.65;
+              }
+            }
+            logEvent(`CAMERA: Synced camera mode -> ${state.cameraMode}.`);
+            playChime(590, 0.09);
+            syncAllStores(true);
+            renderBridgeUi();
+          });
+        });
+
+        document.getElementById('targetBuildingSelect')?.addEventListener('change', (e) => {
+          state.selectedBuildingId = e.target.value;
+          const b = getSelectedBuilding();
+          if (b) state.selectedDistrict = b.district;
+          syncAllStores(true);
+          renderBridgeUi();
+        });
+
+        document.getElementById('btnLightingToggle')?.addEventListener('click', () => {
+          state.lightingMode = state.lightingMode === 'DAY' ? 'DUSK' : 'DAY';
+          logEvent(`LIGHTING: Switched to ${state.lightingMode}.`);
+          playChime(630, 0.09);
+          syncAllStores(true);
+          renderBridgeUi();
+        });
+
+        document.getElementById('btnDiscoverLand')?.addEventListener('click', identifyEmptyLandPlot);
+        document.getElementById('btnStepGroundUpBuild')?.addEventListener('click', stepGroundUpConstruction);
+        document.getElementById('btnProgressRoads')?.addEventListener('click', advanceRoadCorridors);
+        document.getElementById('btnAllocPlusTen')?.addEventListener('click', allocatePlusTenBuildingsAndRoads);
+        document.getElementById('btnBoostFitout')?.addEventListener('click', boostFourLayerFitout);
+        document.getElementById('btnDispatchOrder')?.addEventListener('click', dispatchBridgeOrder);
+        document.getElementById('btnVaultGrantAudit')?.addEventListener('click', grantAndAuditVault);
+
+        document.querySelectorAll('#targetAppChips [data-app-target]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.targetApp = btn.dataset.appTarget;
+            if (state.targetApp !== 'FALLBACK_STAGE') state.embedInFrame = true;
+            syncAllStores(false);
+            renderBridgeUi();
+          });
+        });
+
+        document.getElementById('btnEmbedMode')?.addEventListener('click', () => {
+          state.embedInFrame = !state.embedInFrame;
+          syncAllStores(false);
+          renderBridgeUi();
+        });
+
+        document.getElementById('btnOpenDedicatedTab')?.addEventListener('click', openTargetInWindow);
+
+        document.getElementById('btnReloadFrame')?.addEventListener('click', () => {
+          const file = TARGET_FILES[state.targetApp];
+          if (state.embedInFrame && file) {
+            targetFrame.setAttribute('src', `${file}?t=${Date.now()}`);
+            toast(`Reloaded ${file}`);
+          } else {
+            state.stageCamera = { zoom: 1.0, panX: 0, panY: 0 };
+            renderBridgeUi();
+            toast('Reset procedural bridge stage');
+          }
+        });
+
+        document.getElementById('btnClearLogs')?.addEventListener('click', () => {
+          state.logs = ['[BRIDGE] Telemetry log cleared.'];
+          syncAllStores(false);
+          renderBridgeUi();
+        });
+
+        // Fallback stage pan/zoom/click
+        stageCanvas?.addEventListener('wheel', (e) => {
+          e.preventDefault();
+          state.stageCamera.zoom = Math.min(2.8, Math.max(0.5, Number((state.stageCamera.zoom + (e.deltaY < 0 ? 0.15 : -0.15)).toFixed(2))));
+        }, { passive: false });
+
+        let drag = { active: false, x: 0, y: 0, moved: false };
+        stageCanvas?.addEventListener('mousedown', (e) => {
+          drag = { active: true, x: e.clientX, y: e.clientY, moved: false };
+          stageCanvas.classList.add('panning');
+        });
+        window.addEventListener('mousemove', (e) => {
+          if (!drag.active) return;
+          const dx = e.clientX - drag.x;
+          const dy = e.clientY - drag.y;
+          if (Math.hypot(dx, dy) > 3) drag.moved = true;
+          drag.x = e.clientX;
+          drag.y = e.clientY;
+          state.stageCamera.panX += dx / Math.max(0.5, state.stageCamera.zoom);
+          state.stageCamera.panY += dy / Math.max(0.5, state.stageCamera.zoom);
+        });
+        window.addEventListener('mouseup', () => {
+          if (!drag.active) return;
+          drag.active = false;
+          stageCanvas.classList.remove('panning');
+        });
+
+        stageCanvas?.addEventListener('click', (e) => {
+          if (drag.moved) return;
+          const rect = stageCanvas.getBoundingClientRect();
+          const mx = e.clientX - rect.left;
+          const my = e.clientY - rect.top;
+          const cx = stageCanvas.width * 0.5;
+          const cy = stageCanvas.height * 0.53;
+          const z = state.stageCamera.zoom;
+
+          for (const b of state.buildings) {
+            const bx = cx + (b.x + state.stageCamera.panX) * z;
+            const by = cy + (b.y + state.stageCamera.panY) * z;
+            if (Math.hypot(bx - mx, by - my) <= 20 * z) {
+              state.selectedBuildingId = b.id;
+              state.selectedDistrict = b.district;
+              syncAllStores(true);
+              renderBridgeUi();
+              toast(`Selected ${b.name}`);
+              return;
+            }
+          }
+        });
+
+        // Export / Import / Reset
+        document.getElementById('btnExportSnapshot')?.addEventListener('click', () => {
+          syncAllStores(false);
+          const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'quebec-world-v6-3d-dashboard-bridge.json';
+          a.click();
+          URL.revokeObjectURL(url);
+          toast('Exported bridge JSON snapshot');
+        });
+
+        document.getElementById('btnImportSnapshot')?.addEventListener('click', () => {
+          document.getElementById('importSnapshotFile')?.click();
+        });
+
+        document.getElementById('importSnapshotFile')?.addEventListener('change', (e) => {
+          const f = e.target.files && e.target.files[0];
+          if (!f) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const parsed = JSON.parse(String(reader.result || ''));
+              if (parsed && Array.isArray(parsed.buildings)) {
+                state = { ...createDefaultBridgeState(), ...parsed };
+                syncAllStores(true);
+                renderBridgeUi();
+                toast('Imported bridge state');
+              }
+            } catch (_) {
+              toast('Invalid JSON file');
+            }
+          };
+          reader.readAsText(f);
+          e.target.value = '';
+        });
+
+        document.getElementById('btnResetBridge')?.addEventListener('click', () => {
+          state = createDefaultBridgeState();
+          logEvent('RESET: Restored default v6.30.0 bridge state.');
+          syncAllStores(true);
+          renderBridgeUi();
+          toast('Reset bridge state');
+        });
+
+        window.addEventListener('resize', resizeStageCanvas);
+      }
+
+      function loop(now) {
+        renderFallbackStage(now / 1000);
+        requestAnimationFrame(loop);
+      }
+
+      bindEvents();
+      syncAllStores(false);
+      renderBridgeUi();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

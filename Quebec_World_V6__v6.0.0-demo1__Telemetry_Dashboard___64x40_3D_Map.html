@@ -1,0 +1,1423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quebec World V6 (v6.0.0-demo1) — Telemetry Dashboard & 64x40 3D Map</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #060b14;
+      color: #e2e8f0;
+    }
+    .font-mono-code {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    /* Custom subtle dark scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b1324;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e293b;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #334155;
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body class="h-screen w-screen overflow-hidden flex flex-col bg-[#060b14] text-slate-100 select-none">
+
+  <!-- TOP TELEMETRY & COMMAND BAR -->
+  <header class="shrink-0 bg-[#0b1324]/95 border-b border-slate-800/90 px-4 py-2.5 backdrop-blur z-20">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand & Release Metadata -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-8 h-8 rounded-lg bg-sky-500/15 border border-sky-400/40 flex items-center justify-center text-sky-400 font-bold text-sm shrink-0">
+          Q6
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-sm sm:text-base font-semibold tracking-tight text-white truncate">
+              Quebec World V6 Telemetry &amp; 64&times;40 Map
+            </h1>
+            <span class="px-2 py-0.5 text-[11px] font-mono-code rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30">
+              v6.0.0-demo1
+            </span>
+            <span class="px-2 py-0.5 text-[11px] font-mono-code rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+              OPERATING DEMO MODE
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-400 truncate">
+            Repo: <span class="font-mono-code text-slate-300">vumilegabelana-droid/Quebec-World-V6</span> &bull; Grid: <span class="font-mono-code text-slate-300">64&times;40 (2.0u cell = 128&times;80u, 8&times;8 sectors)</span>
+          </p>
+        </div>
+      </div>
+
+      <!-- KPI Strip -->
+      <div class="flex items-center gap-2 overflow-x-auto py-0.5">
+        <div class="px-2.5 py-1.5 rounded-lg bg-slate-900/90 border border-slate-800 shrink-0">
+          <div class="text-[10px] uppercase tracking-wider text-slate-400">Grid Cells</div>
+          <div id="kpi-grid-cells" class="text-xs sm:text-sm font-mono-code font-semibold text-sky-300">2,560</div>
+        </div>
+        <div class="px-2.5 py-1.5 rounded-lg bg-slate-900/90 border border-slate-800 shrink-0">
+          <div class="text-[10px] uppercase tracking-wider text-slate-400">Placed Units</div>
+          <div id="kpi-placed-units" class="text-xs sm:text-sm font-mono-code font-semibold text-white">42</div>
+        </div>
+        <div class="px-2.5 py-1.5 rounded-lg bg-slate-900/90 border border-slate-800 shrink-0">
+          <div class="text-[10px] uppercase tracking-wider text-slate-400">13F Gov Skyscrapers</div>
+          <div id="kpi-gov-13f" class="text-xs sm:text-sm font-mono-code font-semibold text-amber-300">20</div>
+        </div>
+        <div class="px-2.5 py-1.5 rounded-lg bg-slate-900/90 border border-slate-800 shrink-0">
+          <div class="text-[10px] uppercase tracking-wider text-slate-400">9 Cat / 5 Res / 5 Arch / 4 Brd</div>
+          <div class="text-xs sm:text-sm font-mono-code font-semibold text-indigo-300">9 / 5 / 5 / 4</div>
+        </div>
+        <div class="px-2.5 py-1.5 rounded-lg bg-slate-900/90 border border-slate-800 shrink-0">
+          <div class="text-[10px] uppercase tracking-wider text-slate-400">Transport &amp; Infill</div>
+          <div id="kpi-transport-infill" class="text-xs sm:text-sm font-mono-code font-semibold text-emerald-300">5R &bull; 5I &bull; 2RW &bull; <span id="kpi-infill-count">0</span>B</div>
+        </div>
+        <div class="px-2.5 py-1.5 rounded-lg bg-slate-900/90 border border-slate-800 shrink-0">
+          <div class="text-[10px] uppercase tracking-wider text-slate-400">Active Mode</div>
+          <div id="kpi-active-mode" class="text-xs sm:text-sm font-mono-code font-semibold text-cyan-300">new-map</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE: LEFT CONTROL & TELEMETRY PANEL + RIGHT 3D VIEWPORT -->
+  <div class="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden">
+
+    <!-- LEFT DASHBOARD PANEL -->
+    <aside class="w-full lg:w-[390px] xl:w-[420px] shrink-0 bg-[#0b1324] border-b lg:border-b-0 lg:border-r border-slate-800/90 overflow-y-auto p-3.5 space-y-3.5 max-h-[46vh] lg:max-h-full">
+
+      <!-- Mode Toggle & Clearance Patch Toggle -->
+      <section class="rounded-xl bg-slate-900/80 border border-slate-800 p-3 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300">Map Architecture Mode</h2>
+          <span id="mode-status-badge" class="text-[11px] font-mono-code px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30">
+            64&times;40 New Map
+          </span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-mode-new" type="button" class="px-3 py-2 rounded-lg text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white border border-sky-400/40 transition cursor-pointer">
+            New 64&times;40 Map
+          </button>
+          <button id="btn-mode-legacy" type="button" class="px-3 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
+            Legacy V6 Wrapper
+          </button>
+        </div>
+
+        <label class="flex items-center justify-between gap-2 pt-1 text-xs text-slate-300 cursor-pointer">
+          <span>Apply Clearance Coordinates (1.0u &amp; road buffers)</span>
+          <input id="toggle-clearance-patch" type="checkbox" checked class="w-4 h-4 accent-sky-500 rounded cursor-pointer" />
+        </label>
+      </section>
+
+      <!-- Category / Style / Residential Filter -->
+      <section class="rounded-xl bg-slate-900/80 border border-slate-800 p-3 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <label for="filter-select" class="text-xs font-semibold uppercase tracking-wider text-slate-300">
+            Category, Style &amp; Type Filter
+          </label>
+          <button id="btn-reset-filter" type="button" class="text-[11px] text-sky-400 hover:text-sky-300 font-medium cursor-pointer">
+            Reset (ALL)
+          </button>
+        </div>
+        <select id="filter-select" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-sky-400">
+        </select>
+
+        <!-- Infill Multiplier Rebuild -->
+        <div class="pt-1 border-t border-slate-800/80 space-y-1.5">
+          <div class="flex items-center justify-between text-xs">
+            <label for="infill-multiplier-range" class="text-slate-300 font-medium">Procedural Infill Multiplier</label>
+            <span id="infill-multiplier-readout" class="font-mono-code text-sky-300 font-semibold">2.0x</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="infill-multiplier-range" type="range" min="0.5" max="5.0" step="0.5" value="2.0" class="flex-1 accent-sky-500 cursor-pointer" />
+            <input id="infill-multiplier-num" type="number" min="0.5" max="5.0" step="0.5" value="2.0" class="w-16 rounded-lg bg-slate-950 border border-slate-700 px-2 py-1 text-xs font-mono-code text-slate-100 text-center" />
+            <button id="btn-rebuild-infill" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-400/40 transition cursor-pointer shrink-0">
+              Rebuild
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Coordinate, Raycast & Clearance Inspector -->
+      <section class="rounded-xl bg-slate-900/80 border border-slate-800 p-3 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300">Coordinate &amp; Clearance Inspector</h2>
+          <span id="inspector-source-badge" class="text-[11px] font-mono-code text-slate-400">Cell (32, 20)</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label for="input-col-x" class="block text-[11px] text-slate-400 mb-1">Grid colX (0..63)</label>
+            <input id="input-col-x" type="number" min="0" max="63" value="32" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs font-mono-code text-slate-100" />
+          </div>
+          <div>
+            <label for="input-row-z" class="block text-[11px] text-slate-400 mb-1">Grid rowZ (0..39)</label>
+            <input id="input-row-z" type="number" min="0" max="39" value="20" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs font-mono-code text-slate-100" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-1.5">
+          <button id="btn-inspect-cell" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white transition cursor-pointer">
+            Inspect
+          </button>
+          <button id="btn-focus-cell" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition cursor-pointer">
+            Focus Cam
+          </button>
+          <button id="btn-reset-cam" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition cursor-pointer">
+            Reset View
+          </button>
+        </div>
+
+        <div id="inspector-card" class="rounded-lg bg-slate-950/95 border border-slate-800 p-2.5 text-xs space-y-2">
+          <!-- Populated dynamically -->
+        </div>
+      </section>
+
+      <!-- Telemetry Breakdown & Audit Accordion / Tabs -->
+      <section class="rounded-xl bg-slate-900/80 border border-slate-800 p-3 space-y-2">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300">System Telemetry &amp; Clearance Audit</h2>
+          <button id="btn-copy-telemetry" type="button" class="text-[11px] font-mono-code px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 cursor-pointer">
+            Copy JSON
+          </button>
+        </div>
+        <div id="category-breakdown-list" class="space-y-1 text-xs"></div>
+        <pre id="telemetry-json" class="font-mono-code text-[11px] leading-relaxed bg-slate-950 border border-slate-800/90 rounded-lg p-2.5 text-cyan-200 overflow-x-auto max-h-48"></pre>
+      </section>
+    </aside>
+
+    <!-- RIGHT 3D VIEWPORT -->
+    <main class="relative flex-1 min-h-0 bg-[#050a12]">
+      <div id="viewport-3d" class="w-full h-full"></div>
+
+      <!-- Top-Left Viewport Overlay Chip -->
+      <div class="pointer-events-none absolute top-3 left-3 flex flex-wrap items-center gap-2 z-10">
+        <div class="px-2.5 py-1 rounded-lg bg-slate-950/80 border border-slate-800/90 backdrop-blur text-[11px] font-mono-code text-slate-300">
+          Hover / Click any building, lot, road, runway, or grid cell
+        </div>
+        <div id="hover-readout" class="px-2.5 py-1 rounded-lg bg-slate-950/80 border border-sky-500/30 backdrop-blur text-[11px] font-mono-code text-sky-300">
+          Pointer: colX --, rowZ -- | world (--, --)
+        </div>
+      </div>
+
+      <!-- Bottom-Center Quick Controls & Navigation Legend -->
+      <div class="pointer-events-none absolute bottom-3 inset-x-3 flex justify-center z-10">
+        <div class="pointer-events-auto flex flex-wrap items-center justify-center gap-2 px-3 py-2 rounded-xl bg-slate-950/85 border border-slate-800/90 backdrop-blur shadow-xl text-[11px] text-slate-300">
+          <span class="font-mono-code text-sky-300">Drag</span> Orbit
+          <span class="text-slate-600">|</span>
+          <span class="font-mono-code text-sky-300">Right-Drag / WASD / Arrows</span> Pan
+          <span class="text-slate-600">|</span>
+          <span class="font-mono-code text-sky-300">Scroll</span> Zoom
+          <span class="text-slate-600">|</span>
+          <span class="font-mono-code text-emerald-300">Click</span> Inspect Cell &amp; Unit
+          <span class="text-slate-600">|</span>
+          <button id="btn-quick-hub" type="button" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 font-mono-code cursor-pointer">
+            Hub (32,20)
+          </button>
+          <button id="btn-quick-airport" type="button" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 font-mono-code cursor-pointer">
+            Airport (32,5)
+          </button>
+          <button id="btn-quick-stadium" type="button" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 font-mono-code cursor-pointer">
+            Stadium (32,33)
+          </button>
+        </div>
+      </div>
+
+      <!-- Non-intrusive Toast / Message Banner (replaces alert/confirm) -->
+      <div id="toast-banner" class="hidden absolute top-14 right-3 z-20 max-w-sm px-3 py-2 rounded-lg bg-slate-900/95 border border-sky-400/40 text-xs text-sky-200 shadow-lg">
+      </div>
+    </main>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // =========================================================================
+    // 1. 64x40 GRID SPECIFICATION & COORDINATE HELPERS
+    // =========================================================================
+    const MAP_64X40_SPEC = Object.freeze({
+      colsX: 64,
+      rowsZ: 40,
+      cellSize: 2.0,
+      sectorSize: 8,
+      get totalCells() {
+        return this.colsX * this.rowsZ;
+      },
+      get worldWidth() {
+        return this.colsX * this.cellSize;
+      },
+      get worldDepth() {
+        return this.rowsZ * this.cellSize;
+      }
+    });
+
+    function clampGridCoords(colX, rowZ, spec = MAP_64X40_SPEC) {
+      const safeCol = Math.max(0, Math.min(spec.colsX - 1, Math.round(Number(colX) || 0)));
+      const safeRow = Math.max(0, Math.min(spec.rowsZ - 1, Math.round(Number(rowZ) || 0)));
+      return { colX: safeCol, rowZ: safeRow };
+    }
+
+    function gridToWorld64x40(colX, rowZ, spec = MAP_64X40_SPEC) {
+      const clamped = clampGridCoords(colX, rowZ, spec);
+      const x = -spec.worldWidth / 2 + (clamped.colX + 0.5) * spec.cellSize;
+      const z = -spec.worldDepth / 2 + (clamped.rowZ + 0.5) * spec.cellSize;
+      return { colX: clamped.colX, rowZ: clamped.rowZ, x: Number(x.toFixed(2)), z: Number(z.toFixed(2)) };
+    }
+
+    function worldToGrid64x40(x, z, spec = MAP_64X40_SPEC) {
+      const rawCol = Math.floor((x + spec.worldWidth / 2) / spec.cellSize);
+      const rawRow = Math.floor((z + spec.worldDepth / 2) / spec.cellSize);
+      const clamped = clampGridCoords(rawCol, rawRow, spec);
+      return { colX: clamped.colX, rowZ: clamped.rowZ };
+    }
+
+    // =========================================================================
+    // 2. ALL 9 PRIMARY BUILDING CATEGORIES & 34 MAPPED STRUCTURES (incl. 20 13F)
+    // =========================================================================
+    const BUILDING_CATEGORIES_64X40 = Object.freeze([
+      'Malls',
+      'Resorts',
+      'Government Buildings',
+      'Manufacturing Buildings',
+      'Airport Structures',
+      'Commercial Buildings',
+      'Apartment Buildings',
+      'Stadiums',
+      'Convention Centres'
+    ]);
+
+    const CATEGORY_COLORS = Object.freeze({
+      'Malls': 0xec4899,
+      'Resorts': 0x14b8a6,
+      'Government Buildings': 0x3b82f6,
+      'Manufacturing Buildings': 0xf59e0b,
+      'Airport Structures': 0x0ea5e9,
+      'Commercial Buildings': 0x8b5cf6,
+      'Apartment Buildings': 0x10b981,
+      'Stadiums': 0xef4444,
+      'Convention Centres': 0x6366f1
+    });
+
+    const BASE_STRUCTURES_64X40 = [
+      // Malls (2)
+      { id: 'STR-MLL-01', name: 'Laurentian Grand Galleria', category: 'Malls', colX: 14, rowZ: 10, width: 6.4, height: 3.2, depth: 5.0, floor: null },
+      { id: 'STR-MLL-02', name: 'Saint-Laurent Promenade Mall', category: 'Malls', colX: 48, rowZ: 29, width: 6.2, height: 3.0, depth: 4.8, floor: null },
+
+      // Resorts (2)
+      { id: 'STR-RST-01', name: 'Charlevoix Alpine Resort', category: 'Resorts', colX: 54, rowZ: 8, width: 5.8, height: 2.8, depth: 5.2, floor: null },
+      { id: 'STR-RST-02', name: 'Mont-Tremblant Spa Lodge', category: 'Resorts', colX: 9, rowZ: 31, width: 5.6, height: 2.6, depth: 5.0, floor: null },
+
+      // Government Buildings — 20 Skyscrapers with 13F Command Floor (y = 7.5)
+      { id: 'STR-GOV-01', name: 'Parliament Civic Tower #01 (13F)', category: 'Government Buildings', colX: 28, rowZ: 12, width: 3.4, height: 12.0, depth: 3.4, floor: '13F' },
+      { id: 'STR-GOV-02', name: 'Federal Ministry Spire #02 (13F)', category: 'Government Buildings', colX: 36, rowZ: 12, width: 3.4, height: 12.0, depth: 3.4, floor: '13F' },
+      { id: 'STR-GOV-03', name: 'Justice & Chancellery Tower #03 (13F)', category: 'Government Buildings', colX: 30, rowZ: 10, width: 3.2, height: 11.4, depth: 3.2, floor: '13F' },
+      { id: 'STR-GOV-04', name: 'North Aviation Bureau #04 (13F)', category: 'Government Buildings', colX: 26, rowZ: 6, width: 3.2, height: 11.0, depth: 3.2, floor: '13F' },
+      { id: 'STR-GOV-05', name: 'North Transit Command #05 (13F)', category: 'Government Buildings', colX: 32, rowZ: 6, width: 3.2, height: 11.0, depth: 3.2, floor: '13F' },
+      { id: 'STR-GOV-06', name: 'East Customs & Trade HQ #06 (13F)', category: 'Government Buildings', colX: 38, rowZ: 8, width: 3.2, height: 11.2, depth: 3.2, floor: '13F' },
+      { id: 'STR-GOV-07', name: 'West Treasury Tower #07 (13F)', category: 'Government Buildings', colX: 18, rowZ: 12, width: 3.2, height: 11.5, depth: 3.2, floor: '13F' },
+      { id: 'STR-GOV-08', name: 'East Crown Secretariat #08 (13F)', category: 'Government Buildings', colX: 46, rowZ: 12, width: 3.2, height: 11.5, depth: 3.2, floor: '13F' },
+      { id: 'STR-GOV-09', name: 'Northeast Maritime & Air HQ #09 (13F)', category: 'Government Buildings', colX: 55, rowZ: 6, width: 3.0, height: 10.8, depth: 3.0, floor: '13F' },
+      { id: 'STR-GOV-10', name: 'Northwest Hydro Directorate #10 (13F)', category: 'Government Buildings', colX: 8, rowZ: 13, width: 3.0, height: 10.8, depth: 3.0, floor: '13F' },
+      { id: 'STR-GOV-11', name: 'Civic Archives & Registry #11 (13F)', category: 'Government Buildings', colX: 22, rowZ: 18, width: 3.2, height: 11.2, depth: 3.2, floor: '13F' },
+      { id: 'STR-GOV-12', name: 'Metropolitan Planning Tower #12 (13F)', category: 'Government Buildings', colX: 42, rowZ: 18, width: 3.2, height: 11.2, depth: 3.2, floor: '13F' },
+      { id: 'STR-GOV-13', name: 'Public Works & Grid HQ #13 (13F)', category: 'Government Buildings', colX: 28, rowZ: 23, width: 3.2, height: 11.4, depth: 3.2, floor: '13F' },
+      { id: 'STR-GOV-14', name: 'Commerce & Standards Spire #14 (13F)', category: 'Government Buildings', colX: 36, rowZ: 23, width: 3.2, height: 11.4, depth: 3.2, floor: '13F' },
+      { id: 'STR-GOV-15', name: 'Southwest District House #15 (13F)', category: 'Government Buildings', colX: 20, rowZ: 25, width: 3.0, height: 10.6, depth: 3.0, floor: '13F' },
+      { id: 'STR-GOV-16', name: 'Southeast District House #16 (13F)', category: 'Government Buildings', colX: 43, rowZ: 25, width: 3.0, height: 10.6, depth: 3.0, floor: '13F' },
+      { id: 'STR-GOV-17', name: 'Southern Infrastructure Tower #17 (13F)', category: 'Government Buildings', colX: 26, rowZ: 30, width: 3.2, height: 11.0, depth: 3.2, floor: '13F' },
+      { id: 'STR-GOV-18', name: 'Southeastern Civic Tower #18 (13F)', category: 'Government Buildings', colX: 38, rowZ: 30, width: 3.2, height: 11.0, depth: 3.2, floor: '13F' },
+      { id: 'STR-GOV-19', name: 'South Stadium Precinct HQ #19 (13F)', category: 'Government Buildings', colX: 32, rowZ: 34, width: 3.0, height: 10.5, depth: 3.0, floor: '13F' },
+      { id: 'STR-GOV-20', name: 'Far-South Reserve Command #20 (13F)', category: 'Government Buildings', colX: 32, rowZ: 37, width: 3.0, height: 10.2, depth: 3.0, floor: '13F' },
+
+      // Manufacturing Buildings (2)
+      { id: 'STR-MFG-01', name: 'St. Lawrence Precision Foundry', category: 'Manufacturing Buildings', colX: 12, rowZ: 20, width: 6.2, height: 3.2, depth: 4.8, floor: null },
+      { id: 'STR-MFG-02', name: 'Saguenay Assembly Works', category: 'Manufacturing Buildings', colX: 51, rowZ: 19, width: 6.0, height: 3.2, depth: 4.6, floor: null },
+
+      // Airport Structures (2)
+      { id: 'STR-APT-01', name: 'Jean-Lesage International Terminal', category: 'Airport Structures', colX: 32, rowZ: 5, width: 7.4, height: 2.6, depth: 4.2, floor: null },
+      { id: 'STR-APT-02', name: 'North Sector Control Tower', category: 'Airport Structures', colX: 26, rowZ: 7, width: 2.2, height: 7.8, depth: 2.2, floor: null },
+
+      // Commercial Buildings (2)
+      { id: 'STR-COM-01', name: 'Quartier Financial Atrium', category: 'Commercial Buildings', colX: 24, rowZ: 15, width: 4.0, height: 6.4, depth: 3.8, floor: null },
+      { id: 'STR-COM-02', name: 'Place des Arts Commerce Block', category: 'Commercial Buildings', colX: 40, rowZ: 15, width: 4.0, height: 6.0, depth: 3.8, floor: null },
+
+      // Apartment Buildings (2)
+      { id: 'STR-APT-RES-01', name: 'Belvedere High-Rise Residences', category: 'Apartment Buildings', colX: 18, rowZ: 25, width: 3.8, height: 7.2, depth: 3.6, floor: null },
+      { id: 'STR-APT-RES-02', name: 'Parc Lafontaine Towers', category: 'Apartment Buildings', colX: 44, rowZ: 24, width: 3.8, height: 7.0, depth: 3.6, floor: null },
+
+      // Stadiums (1)
+      { id: 'STR-STD-01', name: 'Stade Olympique du Nord Bowl', category: 'Stadiums', colX: 32, rowZ: 33, width: 8.2, height: 3.4, depth: 6.6, floor: null },
+
+      // Convention Centres (1)
+      { id: 'STR-CNV-01', name: 'Palais des Congres Central Hall', category: 'Convention Centres', colX: 32, rowZ: 20, width: 6.8, height: 3.5, depth: 5.2, floor: null }
+    ];
+
+    // =========================================================================
+    // 3. RESIDENTIAL TYPES, ARCHITECTURAL STYLES & BROADER CATEGORIES (8 LOTS)
+    // =========================================================================
+    const RESIDENTIAL_TYPES_64X40 = Object.freeze([
+      {
+        id: 'RES-TYPE-DETACHED',
+        label: 'Single-Family Detached House',
+        footprint: { width: 2.2, height: 1.4, depth: 2.0 },
+        hasYard: true
+      },
+      {
+        id: 'RES-TYPE-BUNGALOW',
+        label: 'Bungalow / Single-Storey Home',
+        footprint: { width: 2.6, height: 0.9, depth: 2.1 },
+        hasYard: true
+      },
+      {
+        id: 'RES-TYPE-TOWNHOUSE',
+        label: 'Townhouse / Terraced House',
+        footprint: { width: 3.6, height: 1.8, depth: 1.7 },
+        rowUnits: 3
+      },
+      {
+        id: 'RES-TYPE-DUPLEX',
+        label: 'Semi-Detached & Duplex',
+        footprint: { width: 2.8, height: 1.5, depth: 1.9 },
+        rowUnits: 2
+      },
+      {
+        id: 'RES-TYPE-COTTAGE-VILLA',
+        label: 'Cottage, Farmhouse & Villa',
+        footprint: { width: 3.4, height: 1.3, depth: 2.8 },
+        hasCourtyard: true
+      }
+    ]);
+
+    const ARCHITECTURAL_STYLES_64X40 = Object.freeze([
+      { id: 'ARCH-MID-CENTURY', label: 'Mid-Century Modern', roofType: 'angled', accentColor: 0xf59e0b, wallColor: 0xe2e8f0 },
+      { id: 'ARCH-CRAFTSMAN', label: 'Craftsman', roofType: 'eaves', accentColor: 0xb45309, wallColor: 0xd6d3d1 },
+      { id: 'ARCH-PRAIRIE', label: 'Prairie', roofType: 'cantilever', accentColor: 0x78716c, wallColor: 0xfef3c7 },
+      { id: 'ARCH-GEORGIAN-COLONIAL', label: 'Georgian & Colonial', roofType: 'pitched', accentColor: 0x991b1b, wallColor: 0xf8fafc },
+      { id: 'ARCH-CONTEMP-MED', label: 'Contemporary & Mediterranean', roofType: 'terracotta', accentColor: 0xea580c, wallColor: 0xfde68a }
+    ]);
+
+    const BROADER_BUILDING_CATEGORIES_64X40 = Object.freeze([
+      { id: 'CAT-RESIDENTIAL', label: 'Residential', color: 0x38bdf8 },
+      { id: 'CAT-COMMERCIAL-MIXED', label: 'Commercial & Mixed-Use', color: 0x818cf8 },
+      { id: 'CAT-PUBLIC-INSTITUTIONAL', label: 'Public, Educational & Institutional', color: 0x34d399 },
+      { id: 'CAT-INDUSTRIAL-STORAGE', label: 'Industrial & Storage', color: 0xfbbf24 }
+    ]);
+
+    const BASE_LOTS_64X40 = [
+      { id: 'LOT-RES-01', broaderCategory: 'Residential', residentialType: 'Single-Family Detached House', architecturalStyle: 'Craftsman', colX: 8, rowZ: 14 },
+      { id: 'LOT-RES-02', broaderCategory: 'Residential', residentialType: 'Bungalow / Single-Storey Home', architecturalStyle: 'Mid-Century Modern', colX: 11, rowZ: 14 },
+      { id: 'LOT-RES-03', broaderCategory: 'Residential', residentialType: 'Townhouse / Terraced House', architecturalStyle: 'Georgian & Colonial', colX: 17, rowZ: 28 },
+      { id: 'LOT-RES-04', broaderCategory: 'Residential', residentialType: 'Semi-Detached & Duplex', architecturalStyle: 'Prairie', colX: 45, rowZ: 27 },
+      { id: 'LOT-RES-05', broaderCategory: 'Residential', residentialType: 'Cottage, Farmhouse & Villa', architecturalStyle: 'Contemporary & Mediterranean', colX: 56, rowZ: 12 },
+      { id: 'LOT-COM-01', broaderCategory: 'Commercial & Mixed-Use', residentialType: 'Townhouse / Terraced House', architecturalStyle: 'Mid-Century Modern', colX: 27, rowZ: 16 },
+      { id: 'LOT-PUB-01', broaderCategory: 'Public, Educational & Institutional', residentialType: 'Bungalow / Single-Storey Home', architecturalStyle: 'Georgian & Colonial', colX: 37, rowZ: 16 },
+      { id: 'LOT-IND-01', broaderCategory: 'Industrial & Storage', residentialType: 'Single-Family Detached House', architecturalStyle: 'Prairie', colX: 53, rowZ: 23 }
+    ];
+
+    // =========================================================================
+    // 4. HIGHWAYS, ARTERIAL ROADS, INTERSECTIONS & AIRPORT RUNWAYS
+    // =========================================================================
+    const ROADS_AND_HIGHWAYS_64X40 = [
+      { id: 'HWY-EW-01', name: 'Autoroute Trans-Quebec (E-W)', kind: 'Highway', lanes: 4, width: 2.2, color: 0x334155, stripeColor: 0xfbbf24, points: [[0, 20], [16, 20], [32, 20], [48, 20], [63, 20]] },
+      { id: 'HWY-NS-01', name: 'Autoroute Capitale (N-S)', kind: 'Highway', lanes: 4, width: 2.2, color: 0x334155, stripeColor: 0xfbbf24, points: [[32, 5], [32, 12], [32, 20], [32, 28], [32, 34]] },
+      { id: 'RD-ART-01', name: 'Boulevard Aeroport Nord', kind: 'Arterial Road', lanes: 2, width: 1.35, color: 0x1e293b, stripeColor: 0x94a3b8, points: [[14, 6], [26, 6], [32, 6], [46, 6], [55, 6]] },
+      { id: 'RD-ART-02', name: 'Avenue des Laurentides', kind: 'Arterial Road', lanes: 2, width: 1.35, color: 0x1e293b, stripeColor: 0x94a3b8, points: [[14, 10], [14, 19], [28, 19], [51, 19]] },
+      { id: 'RD-ART-03', name: 'Boulevard Saint-Laurent Sud', kind: 'Arterial Road', lanes: 2, width: 1.35, color: 0x1e293b, stripeColor: 0x94a3b8, points: [[12, 27], [24, 27], [32, 33], [48, 29]] }
+    ];
+
+    const ROAD_INTERSECTIONS_64X40 = [
+      { id: 'INT-HUB-01', name: 'Central Highway Cross-Junction', colX: 32, rowZ: 20, radius: 3.2, kind: 'Expressway Hub', color: 0xfbbf24 },
+      { id: 'INT-NTH-02', name: 'North Airport & Galleria Junction', colX: 32, rowZ: 6, radius: 2.4, kind: 'Arterial Junction', color: 0x38bdf8 },
+      { id: 'INT-STH-03', name: 'South Stadium & Corridor Roundabout', colX: 32, rowZ: 33, radius: 2.6, kind: 'Roundabout', color: 0x10b981 },
+      { id: 'INT-WST-04', name: 'West Industrial & Foundry Turnout', colX: 12, rowZ: 20, radius: 2.3, kind: 'Industrial Junction', color: 0xf59e0b },
+      { id: 'INT-EST-05', name: 'East Assembly & Resort Turnout', colX: 51, rowZ: 19, radius: 2.3, kind: 'Corridor Junction', color: 0xa78bfa }
+    ];
+
+    const AIRPORT_RUNWAYS_64X40 = [
+      { id: 'RWY-01-EW', name: 'Primary East-West Runway 09/27', startColX: 16, startRowZ: 4, endColX: 48, endRowZ: 4, width: 3.4, surfaceColor: 0x1e293b, markingColor: 0xf8fafc },
+      { id: 'TWY-ALPHA', name: 'Apron Taxiway Alpha', startColX: 24, startRowZ: 5, endColX: 40, endRowZ: 5, width: 1.6, surfaceColor: 0x334155, markingColor: 0xfbbf24 }
+    ];
+
+    // =========================================================================
+    // 5. CLEARANCE ADJUSTMENTS & AUDIT ENGINE
+    // =========================================================================
+    const ADJUSTED_STRUCTURE_COORDS = Object.freeze({
+      'STR-GOV-04': { colX: 24, rowZ: 6 },
+      'STR-GOV-05': { colX: 35, rowZ: 6 },
+      'STR-GOV-09': { colX: 57, rowZ: 5 },
+      'STR-GOV-15': { colX: 21, rowZ: 25 },
+      'STR-GOV-16': { colX: 42, rowZ: 26 },
+      'STR-GOV-19': { colX: 35, rowZ: 34 },
+      'STR-MFG-01': { colX: 8, rowZ: 22 },
+      'STR-MFG-02': { colX: 55, rowZ: 18 },
+      'STR-CNV-01': { colX: 37, rowZ: 22 }
+    });
+
+    const ADJUSTED_LOT_COORDS = Object.freeze({
+      'LOT-RES-01': { colX: 5, rowZ: 15 }
+    });
+
+    function distPointToSegment(px, pz, ax, az, bx, bz) {
+      const vx = bx - ax;
+      const vz = bz - az;
+      const wx = px - ax;
+      const wz = pz - az;
+      const lenSq = vx * vx + vz * vz;
+      const t = lenSq === 0 ? 0 : Math.max(0, Math.min(1, (wx * vx + wz * vz) / lenSq));
+      const projX = ax + t * vx;
+      const projZ = az + t * vz;
+      return Math.hypot(px - projX, pz - projZ);
+    }
+
+    function isNearRoadOrHighway64x40(colX, rowZ, routes = ROADS_AND_HIGHWAYS_64X40, bufferCells = 1.2) {
+      for (const route of routes) {
+        for (let i = 0; i < route.points.length - 1; i++) {
+          const [ax, az] = route.points[i];
+          const [bx, bz] = route.points[i + 1];
+          if (distPointToSegment(colX, rowZ, ax, az, bx, bz) <= bufferCells) {
+            return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    function getActiveStructures(patched) {
+      return BASE_STRUCTURES_64X40.map((s) => {
+        if (!patched || !ADJUSTED_STRUCTURE_COORDS[s.id]) {
+          return { ...s, clearanceAdjusted: false };
+        }
+        const p = ADJUSTED_STRUCTURE_COORDS[s.id];
+        return { ...s, colX: p.colX, rowZ: p.rowZ, clearanceAdjusted: true };
+      });
+    }
+
+    function getActiveLots(patched) {
+      return BASE_LOTS_64X40.map((lot) => {
+        if (!patched || !ADJUSTED_LOT_COORDS[lot.id]) {
+          return { ...lot, clearanceAdjusted: false };
+        }
+        const p = ADJUSTED_LOT_COORDS[lot.id];
+        return { ...lot, colX: p.colX, rowZ: p.rowZ, clearanceAdjusted: true };
+      });
+    }
+
+    function auditClearance(structures, lots, routes = ROADS_AND_HIGHWAYS_64X40, minPairDist = 2.5) {
+      const units = [
+        ...structures.map((s) => ({ id: s.id, name: s.name, colX: s.colX, rowZ: s.rowZ })),
+        ...lots.map((l) => ({ id: l.id, name: `${l.residentialType} (${l.architecturalStyle})`, colX: l.colX, rowZ: l.rowZ }))
+      ];
+      const closePairs = [];
+      for (let i = 0; i < units.length; i++) {
+        for (let j = i + 1; j < units.length; j++) {
+          const d = Math.hypot(units[i].colX - units[j].colX, units[i].rowZ - units[j].rowZ);
+          if (d < minPairDist) {
+            closePairs.push({ a: units[i].id, b: units[j].id, distanceCells: Number(d.toFixed(2)) });
+          }
+        }
+      }
+      const nearCorridors = units
+        .filter((u) => isNearRoadOrHighway64x40(u.colX, u.rowZ, routes, 1.2))
+        .map((u) => ({ id: u.id, colX: u.colX, rowZ: u.rowZ }));
+
+      return {
+        closePairsCount: closePairs.length,
+        closePairs,
+        nearCorridorsCount: nearCorridors.length,
+        nearCorridors
+      };
+    }
+
+    function isCellClearForInfill(colX, rowZ, structures) {
+      if (isNearRoadOrHighway64x40(colX, rowZ, ROADS_AND_HIGHWAYS_64X40, 1.35)) return false;
+      if (rowZ >= 3 && rowZ <= 6 && colX >= 14 && colX <= 50) return false;
+      for (const intr of ROAD_INTERSECTIONS_64X40) {
+        if (Math.hypot(colX - intr.colX, rowZ - intr.rowZ) < intr.radius + 1.1) return false;
+      }
+      for (const s of structures) {
+        const minCellDist = s.category === 'Government Buildings' ? 2.4 : 2.8;
+        if (Math.hypot(colX - s.colX, rowZ - s.rowZ) < minCellDist) return false;
+      }
+      return true;
+    }
+
+    // =========================================================================
+    // 6. THREE.JS SCENE, LEGACY WRAPPER & 64x40 BUILDERS
+    // =========================================================================
+    const viewportEl = document.getElementById('viewport-3d');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x050a12);
+    scene.fog = new THREE.FogExp2(0x050a12, 0.0032);
+
+    const DEFAULT_CAM_POS = new THREE.Vector3(0, 76, 96);
+    const DEFAULT_CAM_TARGET = new THREE.Vector3(0, 0, 0);
+
+    const camera = new THREE.PerspectiveCamera(
+      50,
+      Math.max(1, viewportEl.clientWidth) / Math.max(1, viewportEl.clientHeight),
+      0.1,
+      700
+    );
+    camera.position.copy(DEFAULT_CAM_POS);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(viewportEl.clientWidth, viewportEl.clientHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    viewportEl.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.maxPolarAngle = Math.PI * 0.485;
+    controls.minDistance = 7;
+    controls.maxDistance = 240;
+    controls.target.copy(DEFAULT_CAM_TARGET);
+    controls.update();
+
+    scene.add(new THREE.AmbientLight(0xdbeafe, 0.68));
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1.25);
+    dirLight.position.set(52, 88, 56);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.set(2048, 2048);
+    dirLight.shadow.camera.near = 10;
+    dirLight.shadow.camera.far = 260;
+    const shadowBound = 76;
+    dirLight.shadow.camera.left = -shadowBound;
+    dirLight.shadow.camera.right = shadowBound;
+    dirLight.shadow.camera.top = shadowBound;
+    dirLight.shadow.camera.bottom = -shadowBound;
+    scene.add(dirLight);
+
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.35);
+    rimLight.position.set(-50, 35, -45);
+    scene.add(rimLight);
+
+    const rootGroup = new THREE.Group();
+    rootGroup.name = 'QuebecWorldV6_Root';
+    scene.add(rootGroup);
+
+    // Wrapped Legacy Quebec V6 Layout (isolated & toggleable)
+    function createWrappedLegacyLayout() {
+      const wrap = new THREE.Group();
+      wrap.name = 'QuebecV6_LegacyWrapper';
+      wrap.visible = false;
+
+      const ground = new THREE.Mesh(
+        new THREE.CylinderGeometry(62, 66, 1.2, 48),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.85, metalness: 0.1 })
+      );
+      ground.position.y = -0.6;
+      ground.receiveShadow = true;
+      wrap.add(ground);
+
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(28, 30, 48),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 0.05;
+      wrap.add(ring);
+
+      const legacyColors = [0x38bdf8, 0x818cf8, 0x34d399, 0xf59e0b];
+      for (let i = 0; i < 24; i++) {
+        const angle = (i / 24) * Math.PI * 2;
+        const radius = 10 + (i % 4) * 9.5;
+        const h = 4 + ((i * 7) % 14);
+        const tower = new THREE.Mesh(
+          new THREE.BoxGeometry(3.2, h, 3.2),
+          new THREE.MeshStandardMaterial({
+            color: legacyColors[i % legacyColors.length],
+            roughness: 0.4,
+            metalness: 0.3
+          })
+        );
+        tower.position.set(Math.cos(angle) * radius, h / 2, Math.sin(angle) * radius);
+        tower.castShadow = true;
+        tower.receiveShadow = true;
+        tower.userData = {
+          inspectKind: 'Legacy Quebec V6 Unit',
+          id: `LEG-V6-${String(i + 1).padStart(2, '0')}`,
+          name: `Legacy Quebec Sector Block #${i + 1}`,
+          category: 'Legacy Quebec V6 Layout'
+        };
+        wrap.add(tower);
+      }
+
+      return wrap;
+    }
+
+    const legacyWrapper = createWrappedLegacyLayout();
+    rootGroup.add(legacyWrapper);
+
+    // New 64x40 Map Group
+    const newMapGroup = new THREE.Group();
+    newMapGroup.name = 'QuebecWorldV6_NewMap_64x40';
+    rootGroup.add(newMapGroup);
+
+    // Base 64x40 Terrain + Pickable Ground Plane
+    const baseTerrain = new THREE.Mesh(
+      new THREE.PlaneGeometry(MAP_64X40_SPEC.worldWidth, MAP_64X40_SPEC.worldDepth),
+      new THREE.MeshStandardMaterial({ color: 0x0b1526, roughness: 0.9, metalness: 0.05 })
+    );
+    baseTerrain.rotation.x = -Math.PI / 2;
+    baseTerrain.receiveShadow = true;
+    baseTerrain.userData = { inspectKind: 'Grid Terrain' };
+    newMapGroup.add(baseTerrain);
+
+    const gridHelper64x40 = new THREE.GridHelper(
+      MAP_64X40_SPEC.worldWidth,
+      MAP_64X40_SPEC.colsX,
+      0x1e3a5f,
+      0x132238
+    );
+    gridHelper64x40.scale.z = MAP_64X40_SPEC.worldDepth / MAP_64X40_SPEC.worldWidth;
+    gridHelper64x40.position.y = 0.02;
+    newMapGroup.add(gridHelper64x40);
+
+    // 8x8 Sector Boundary Markers
+    const sectorGroup = new THREE.Group();
+    sectorGroup.name = 'SectorMarkers_8x8';
+    for (let sx = 0; sx < MAP_64X40_SPEC.colsX; sx += MAP_64X40_SPEC.sectorSize) {
+      for (let sz = 0; sz < MAP_64X40_SPEC.rowsZ; sz += MAP_64X40_SPEC.sectorSize) {
+        const center = gridToWorld64x40(
+          sx + MAP_64X40_SPEC.sectorSize / 2 - 0.5,
+          sz + MAP_64X40_SPEC.sectorSize / 2 - 0.5
+        );
+        const marker = new THREE.Mesh(
+          new THREE.RingGeometry(0.45, 0.72, 16),
+          new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.45 })
+        );
+        marker.rotation.x = -Math.PI / 2;
+        marker.position.set(center.x, 0.04, center.z);
+        sectorGroup.add(marker);
+      }
+    }
+    newMapGroup.add(sectorGroup);
+
+    // Highlight Ring for Inspected Cell
+    const highlightRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.75, 1.15, 32),
+      new THREE.MeshBasicMaterial({ color: 0xfbbf24, side: THREE.DoubleSide })
+    );
+    highlightRing.rotation.x = -Math.PI / 2;
+    highlightRing.position.y = 0.16;
+    newMapGroup.add(highlightRing);
+
+    // Roads & Highways Layer
+    const roadsGroup = new THREE.Group();
+    roadsGroup.name = 'RoadsAndHighways64x40';
+    ROADS_AND_HIGHWAYS_64X40.forEach((route) => {
+      for (let i = 0; i < route.points.length - 1; i++) {
+        const a = gridToWorld64x40(route.points[i][0], route.points[i][1]);
+        const b = gridToWorld64x40(route.points[i + 1][0], route.points[i + 1][1]);
+        const dx = b.x - a.x;
+        const dz = b.z - a.z;
+        const len = Math.hypot(dx, dz) || 1;
+        const seg = new THREE.Mesh(
+          new THREE.BoxGeometry(route.width, 0.08, len + route.width * 0.4),
+          new THREE.MeshStandardMaterial({ color: route.color, roughness: 0.7, metalness: 0.15 })
+        );
+        seg.position.set((a.x + b.x) / 2, 0.04, (a.z + b.z) / 2);
+        seg.rotation.y = Math.atan2(dx, dz);
+        seg.receiveShadow = true;
+        seg.userData = {
+          inspectKind: route.kind,
+          id: route.id,
+          name: route.name,
+          lanes: route.lanes,
+          colX: route.points[i][0],
+          rowZ: route.points[i][1]
+        };
+        roadsGroup.add(seg);
+      }
+    });
+    newMapGroup.add(roadsGroup);
+
+    // Intersections & Runways Layer
+    const infraExtrasGroup = new THREE.Group();
+    infraExtrasGroup.name = 'IntersectionsAndRunways64x40';
+
+    ROAD_INTERSECTIONS_64X40.forEach((intr) => {
+      const pos = gridToWorld64x40(intr.colX, intr.rowZ);
+      const pad = new THREE.Mesh(
+        new THREE.CylinderGeometry(intr.radius * 0.75, intr.radius * 0.75, 0.12, 24),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.65, metalness: 0.25 })
+      );
+      pad.position.set(pos.x, 0.06, pos.z);
+      pad.receiveShadow = true;
+      pad.userData = {
+        inspectKind: intr.kind,
+        id: intr.id,
+        name: intr.name,
+        colX: intr.colX,
+        rowZ: intr.rowZ
+      };
+      infraExtrasGroup.add(pad);
+
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(intr.radius * 0.52, intr.radius * 0.64, 24),
+        new THREE.MeshBasicMaterial({ color: intr.color, side: THREE.DoubleSide })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.set(pos.x, 0.13, pos.z);
+      infraExtrasGroup.add(ring);
+    });
+
+    AIRPORT_RUNWAYS_64X40.forEach((rwy) => {
+      const a = gridToWorld64x40(rwy.startColX, rwy.startRowZ);
+      const b = gridToWorld64x40(rwy.endColX, rwy.endRowZ);
+      const dx = b.x - a.x;
+      const dz = b.z - a.z;
+      const len = Math.hypot(dx, dz) || 1;
+      const strip = new THREE.Mesh(
+        new THREE.BoxGeometry(rwy.width, 0.09, len),
+        new THREE.MeshStandardMaterial({ color: rwy.surfaceColor, roughness: 0.65, metalness: 0.2 })
+      );
+      strip.position.set((a.x + b.x) / 2, 0.045, (a.z + b.z) / 2);
+      strip.rotation.y = Math.atan2(dx, dz);
+      strip.receiveShadow = true;
+      strip.userData = {
+        inspectKind: 'Airport Runway / Taxiway',
+        id: rwy.id,
+        name: rwy.name,
+        colX: rwy.startColX,
+        rowZ: rwy.startRowZ
+      };
+      infraExtrasGroup.add(strip);
+    });
+    newMapGroup.add(infraExtrasGroup);
+
+    // Dynamic Layers (Categories, Residential/Arch Lots, Infill)
+    let structuresGroup = new THREE.Group();
+    structuresGroup.name = 'StructuresAll9';
+    newMapGroup.add(structuresGroup);
+
+    let resArchGroup = new THREE.Group();
+    resArchGroup.name = 'ResidentialAndArchitectureLots';
+    newMapGroup.add(resArchGroup);
+
+    let infillGroup = new THREE.Group();
+    infillGroup.name = 'ProceduralInfill';
+    newMapGroup.add(infillGroup);
+
+    function disposeChildren(group) {
+      while (group.children.length > 0) {
+        const child = group.children[0];
+        group.remove(child);
+        child.traverse((obj) => {
+          if (obj.geometry) obj.geometry.dispose();
+          if (obj.material) {
+            if (Array.isArray(obj.material)) obj.material.forEach((m) => m.dispose());
+            else obj.material.dispose();
+          }
+        });
+      }
+    }
+
+    function buildStructuresLayer(structures) {
+      disposeChildren(structuresGroup);
+      structures.forEach((s) => {
+        const pos = gridToWorld64x40(s.colX, s.rowZ);
+        const unit = new THREE.Group();
+        unit.name = s.id;
+        unit.position.set(pos.x, 0, pos.z);
+        unit.userData = { ...s, inspectKind: 'Primary Structure' };
+
+        const color = CATEGORY_COLORS[s.category] || 0x38bdf8;
+        const body = new THREE.Mesh(
+          new THREE.BoxGeometry(s.width, s.height, s.depth),
+          new THREE.MeshStandardMaterial({ color, roughness: 0.42, metalness: 0.28 })
+        );
+        body.position.y = s.height / 2;
+        body.castShadow = true;
+        body.receiveShadow = true;
+        body.userData = unit.userData;
+        unit.add(body);
+
+        // 13F Command Floor Band on Government Skyscrapers
+        if (s.floor === '13F') {
+          const band = new THREE.Mesh(
+            new THREE.BoxGeometry(s.width + 0.24, 0.42, s.depth + 0.24),
+            new THREE.MeshStandardMaterial({
+              color: 0xfbbf24,
+              emissive: 0xd97706,
+              emissiveIntensity: 0.35,
+              roughness: 0.25,
+              metalness: 0.6
+            })
+          );
+          band.position.y = Math.min(s.height - 0.6, 7.5);
+          band.userData = unit.userData;
+          unit.add(band);
+        }
+
+        structuresGroup.add(unit);
+      });
+    }
+
+    function buildResidentialAndArchLayer(lots) {
+      disposeChildren(resArchGroup);
+      lots.forEach((lot) => {
+        const typeSpec = RESIDENTIAL_TYPES_64X40.find((t) => t.label === lot.residentialType) || RESIDENTIAL_TYPES_64X40[0];
+        const styleSpec = ARCHITECTURAL_STYLES_64X40.find((st) => st.label === lot.architecturalStyle) || ARCHITECTURAL_STYLES_64X40[0];
+        const pos = gridToWorld64x40(lot.colX, lot.rowZ);
+
+        const unit = new THREE.Group();
+        unit.name = lot.id;
+        unit.position.set(pos.x, 0, pos.z);
+        unit.userData = { ...lot, inspectKind: 'Residential & Architectural Lot' };
+
+        const { width, height, depth } = typeSpec.footprint;
+        if (typeSpec.hasYard || typeSpec.hasCourtyard) {
+          const pad = new THREE.Mesh(
+            new THREE.BoxGeometry(width + 0.7, 0.06, depth + 0.7),
+            new THREE.MeshStandardMaterial({
+              color: typeSpec.hasCourtyard ? 0x0d9488 : 0x15803d,
+              roughness: 0.75,
+              metalness: 0.1
+            })
+          );
+          pad.position.y = 0.03;
+          pad.receiveShadow = true;
+          pad.userData = unit.userData;
+          unit.add(pad);
+        }
+
+        const body = new THREE.Mesh(
+          new THREE.BoxGeometry(width, height, depth),
+          new THREE.MeshStandardMaterial({ color: styleSpec.wallColor, roughness: 0.45, metalness: 0.2 })
+        );
+        body.position.y = height / 2 + 0.06;
+        body.castShadow = true;
+        body.receiveShadow = true;
+        body.userData = unit.userData;
+        unit.add(body);
+
+        const roof = new THREE.Mesh(
+          new THREE.BoxGeometry(width + 0.28, 0.24, depth + 0.28),
+          new THREE.MeshStandardMaterial({ color: styleSpec.accentColor, roughness: 0.38, metalness: 0.32 })
+        );
+        roof.position.y = height + 0.18;
+        if (styleSpec.roofType === 'angled') roof.rotation.z = 0.06;
+        roof.castShadow = true;
+        roof.userData = unit.userData;
+        unit.add(roof);
+
+        resArchGroup.add(unit);
+      });
+    }
+
+    function buildInfillLayer(multiplier, structures) {
+      disposeChildren(infillGroup);
+      const clampedMult = Math.max(0.5, Math.min(5.0, Number(multiplier) || 2.0));
+      const step = Math.max(2, Math.round(4 / Math.sqrt(clampedMult)));
+      const mat = new THREE.MeshStandardMaterial({ color: 0x1e3a5f, roughness: 0.45, metalness: 0.35 });
+
+      let count = 0;
+      for (let colX = 2; colX < MAP_64X40_SPEC.colsX - 2; colX += step) {
+        for (let rowZ = 2; rowZ < MAP_64X40_SPEC.rowsZ - 2; rowZ += step) {
+          if (!isCellClearForInfill(colX, rowZ, structures)) continue;
+          const hash = Math.abs(Math.sin(colX * 19.37 + rowZ * 47.11) * 43758.5453) % 1;
+          const threshold = Math.min(0.92, 0.45 + (clampedMult - 1.0) * 0.12);
+          if (hash > threshold) continue;
+
+          const pos = gridToWorld64x40(colX, rowZ);
+          const h = 1.2 + ((count * 13 + Math.floor(hash * 60)) % 6) * 0.75;
+          const block = new THREE.Mesh(
+            new THREE.BoxGeometry(MAP_64X40_SPEC.cellSize * 0.68, h, MAP_64X40_SPEC.cellSize * 0.68),
+            mat
+          );
+          block.position.set(pos.x, h / 2, pos.z);
+          block.castShadow = true;
+          block.receiveShadow = true;
+          block.userData = {
+            inspectKind: 'Procedural Infill Block',
+            id: `INF-${colX}-${rowZ}`,
+            name: `Infill Massing (${colX}, ${rowZ})`,
+            colX,
+            rowZ
+          };
+          infillGroup.add(block);
+          count += 1;
+        }
+      }
+      return count;
+    }
+
+    // =========================================================================
+    // 7. DASHBOARD STATE, FILTERING, INSPECTION & TELEMETRY
+    // =========================================================================
+    const state = {
+      mode: 'new-map',
+      clearancePatched: true,
+      filter: 'ALL',
+      infillMultiplier: 2.0,
+      infillCount: 0,
+      inspectedCell: { colX: 32, rowZ: 20 },
+      selectedUnit: null,
+      structures: [],
+      lots: []
+    };
+
+    const filterSelectEl = document.getElementById('filter-select');
+    const allFilterOptions = [
+      'ALL',
+      ...BUILDING_CATEGORIES_64X40,
+      ...BROADER_BUILDING_CATEGORIES_64X40.map((b) => b.label),
+      ...RESIDENTIAL_TYPES_64X40.map((r) => r.label),
+      ...ARCHITECTURAL_STYLES_64X40.map((a) => a.label)
+    ];
+
+    allFilterOptions.forEach((optLabel) => {
+      const opt = document.createElement('option');
+      opt.value = optLabel;
+      opt.textContent = optLabel === 'ALL' ? 'ALL (All Categories, Styles & Types)' : optLabel;
+      filterSelectEl.appendChild(opt);
+    });
+
+    function showToast(msg) {
+      const banner = document.getElementById('toast-banner');
+      banner.textContent = msg;
+      banner.classList.remove('hidden');
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => banner.classList.add('hidden'), 2600);
+    }
+
+    function applyFilter() {
+      const f = state.filter;
+      structuresGroup.children.forEach((unit) => {
+        const cat = unit.userData?.category;
+        unit.visible = f === 'ALL' || cat === f;
+      });
+      resArchGroup.children.forEach((unit) => {
+        const ud = unit.userData || {};
+        unit.visible =
+          f === 'ALL' ||
+          ud.broaderCategory === f ||
+          ud.residentialType === f ||
+          ud.architecturalStyle === f;
+      });
+    }
+
+    function getCategoryCounts() {
+      const counts = {};
+      BUILDING_CATEGORIES_64X40.forEach((cat) => {
+        counts[cat] = state.structures.filter((s) => s.category === cat).length;
+      });
+      return counts;
+    }
+
+    function inspectGridCell(colX, rowZ, clickedUnit = null) {
+      const cell = gridToWorld64x40(colX, rowZ);
+      state.inspectedCell = { colX: cell.colX, rowZ: cell.rowZ };
+      state.selectedUnit = clickedUnit;
+
+      document.getElementById('input-col-x').value = cell.colX;
+      document.getElementById('input-row-z').value = cell.rowZ;
+      document.getElementById('inspector-source-badge').textContent = `Cell (${cell.colX}, ${cell.rowZ})`;
+
+      highlightRing.position.set(cell.x, 0.16, cell.z);
+
+      const nearbyStructures = state.structures.filter(
+        (s) => Math.hypot(s.colX - cell.colX, s.rowZ - cell.rowZ) <= 2.6
+      );
+      const nearbyLots = state.lots.filter(
+        (l) => Math.hypot(l.colX - cell.colX, l.rowZ - cell.rowZ) <= 2.6
+      );
+      const nearRoad = isNearRoadOrHighway64x40(cell.colX, cell.rowZ, ROADS_AND_HIGHWAYS_64X40, 1.2);
+      const clearForInfill = isCellClearForInfill(cell.colX, cell.rowZ, state.structures);
+
+      const card = document.getElementById('inspector-card');
+      const unitHtml = clickedUnit
+        ? `<div class="p-2 rounded bg-sky-950/60 border border-sky-500/30">
+             <div class="font-mono-code font-semibold text-sky-300">${clickedUnit.id || 'UNIT'} &bull; ${clickedUnit.inspectKind || 'Object'}</div>
+             <div class="text-slate-100 font-medium">${clickedUnit.name || clickedUnit.residentialType || 'Unnamed'}</div>
+             ${clickedUnit.category ? `<div class="text-[11px] text-slate-300">Category: ${clickedUnit.category}${clickedUnit.floor ? ` (${clickedUnit.floor})` : ''}</div>` : ''}
+             ${clickedUnit.residentialType ? `<div class="text-[11px] text-slate-300">${clickedUnit.broaderCategory} &bull; ${clickedUnit.residentialType} &bull; ${clickedUnit.architecturalStyle}</div>` : ''}
+           </div>`
+        : '';
+
+      card.innerHTML = `
+        ${unitHtml}
+        <div class="flex items-center justify-between font-mono-code text-[11px]">
+          <span class="text-slate-400">Grid: <strong class="text-white">(${cell.colX}, ${cell.rowZ})</strong></span>
+          <span class="text-slate-400">World: <strong class="text-cyan-300">(${cell.x}, ${cell.z})</strong></span>
+        </div>
+        <div class="flex flex-wrap gap-1.5 text-[11px] font-mono-code">
+          <span class="px-2 py-0.5 rounded ${clearForInfill ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30' : 'bg-amber-500/15 text-amber-300 border border-amber-500/30'}">
+            ${clearForInfill ? 'Infill Clear' : 'Occupied / Buffer'}
+          </span>
+          <span class="px-2 py-0.5 rounded ${nearRoad ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30' : 'bg-slate-800 text-slate-300 border border-slate-700'}">
+            ${nearRoad ? 'Near Corridor' : 'Off Corridor'}
+          </span>
+        </div>
+        <div class="text-[11px] text-slate-300">
+          <span class="text-slate-400">Nearby Structures (&le;2.6c):</span>
+          ${nearbyStructures.length ? nearbyStructures.map((s) => `<span class="font-mono-code text-sky-300">${s.id}</span>`).join(', ') : '<span class="text-slate-500">None</span>'}
+        </div>
+        <div class="text-[11px] text-slate-300">
+          <span class="text-slate-400">Nearby Lots (&le;2.6c):</span>
+          ${nearbyLots.length ? nearbyLots.map((l) => `<span class="font-mono-code text-emerald-300">${l.id}</span>`).join(', ') : '<span class="text-slate-500">None</span>'}
+        </div>
+      `;
+    }
+
+    function refreshTelemetryAndUI() {
+      const counts = getCategoryCounts();
+      const audit = auditClearance(state.structures, state.lots);
+      const totalPlaced = state.structures.length + state.lots.length;
+      const gov13FCount = state.structures.filter((s) => s.floor === '13F').length;
+
+      document.getElementById('kpi-grid-cells').textContent = MAP_64X40_SPEC.totalCells.toLocaleString();
+      document.getElementById('kpi-placed-units').textContent = String(totalPlaced);
+      document.getElementById('kpi-gov-13f').textContent = String(gov13FCount);
+      document.getElementById('kpi-infill-count').textContent = String(state.infillCount);
+      document.getElementById('kpi-active-mode').textContent = state.mode;
+
+      const isNew = state.mode === 'new-map';
+      document.getElementById('mode-status-badge').textContent = isNew ? '64x40 New Map' : 'Legacy V6 Wrapper';
+      document.getElementById('btn-mode-new').className = isNew
+        ? 'px-3 py-2 rounded-lg text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white border border-sky-400/40 transition cursor-pointer'
+        : 'px-3 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer';
+      document.getElementById('btn-mode-legacy').className = !isNew
+        ? 'px-3 py-2 rounded-lg text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white border border-sky-400/40 transition cursor-pointer'
+        : 'px-3 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer';
+
+      const breakdownEl = document.getElementById('category-breakdown-list');
+      breakdownEl.innerHTML = BUILDING_CATEGORIES_64X40.map((cat) => {
+        const hex = `#${(CATEGORY_COLORS[cat] || 0x38bdf8).toString(16).padStart(6, '0')}`;
+        return `
+          <div class="flex items-center justify-between py-0.5 px-2 rounded bg-slate-950/60 border border-slate-800/60">
+            <span class="flex items-center gap-2 text-slate-300 truncate">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${hex}"></span>
+              <span class="truncate">${cat}</span>
+            </span>
+            <span class="font-mono-code text-slate-200 font-semibold">${counts[cat]}</span>
+          </div>
+        `;
+      }).join('');
+
+      const summaryObj = {
+        release: 'v6.0.0-demo1',
+        mode: 'operating-demo',
+        repository: 'vumilegabelana-droid/Quebec-World-V6',
+        activeMapMode: state.mode,
+        clearancePatched: state.clearancePatched,
+        grid: {
+          colsX: MAP_64X40_SPEC.colsX,
+          rowsZ: MAP_64X40_SPEC.rowsZ,
+          totalCells: MAP_64X40_SPEC.totalCells,
+          cellSize: MAP_64X40_SPEC.cellSize,
+          worldSpan: `${MAP_64X40_SPEC.worldWidth}x${MAP_64X40_SPEC.worldDepth}`,
+          sectors: '8x8'
+        },
+        counts: {
+          primaryCategories: BUILDING_CATEGORIES_64X40.length,
+          structuresTotal: state.structures.length,
+          gov13FSkyscrapers: gov13FCount,
+          residentialTypes: RESIDENTIAL_TYPES_64X40.length,
+          architecturalStyles: ARCHITECTURAL_STYLES_64X40.length,
+          broaderCategories: BROADER_BUILDING_CATEGORIES_64X40.length,
+          residentialAndArchLots: state.lots.length,
+          placedUnitsTotal: totalPlaced,
+          highwaysAndArterials: ROADS_AND_HIGHWAYS_64X40.length,
+          intersections: ROAD_INTERSECTIONS_64X40.length,
+          runwaysAndTaxiways: AIRPORT_RUNWAYS_64X40.length,
+          infillMultiplier: state.infillMultiplier,
+          infillBlocks: state.infillCount
+        },
+        categoryBreakdown: counts,
+        clearanceAudit: audit
+      };
+
+      document.getElementById('telemetry-json').textContent = JSON.stringify(summaryObj, null, 2);
+      inspectGridCell(state.inspectedCell.colX, state.inspectedCell.rowZ, state.selectedUnit);
+    }
+
+    function rebuildSceneLayers({ rebuildInfill = true } = {}) {
+      state.structures = getActiveStructures(state.clearancePatched);
+      state.lots = getActiveLots(state.clearancePatched);
+
+      buildStructuresLayer(state.structures);
+      buildResidentialAndArchLayer(state.lots);
+      if (rebuildInfill) {
+        state.infillCount = buildInfillLayer(state.infillMultiplier, state.structures);
+      }
+
+      legacyWrapper.visible = state.mode === 'legacy';
+      newMapGroup.visible = state.mode === 'new-map';
+      applyFilter();
+      refreshTelemetryAndUI();
+    }
+
+    // =========================================================================
+    // 8. CAMERA CONTROLS, KEYBOARD PANNING & RAYCAST PICKING
+    // =========================================================================
+    function focusGridCell(colX, rowZ) {
+      const cell = gridToWorld64x40(colX, rowZ);
+      controls.target.set(cell.x, 1.5, cell.z);
+      camera.position.set(cell.x + 14, 18, cell.z + 18);
+      controls.update();
+      inspectGridCell(cell.colX, cell.rowZ);
+      showToast(`Focused camera on grid (${cell.colX}, ${cell.rowZ})`);
+    }
+
+    function resetCamera() {
+      camera.position.copy(DEFAULT_CAM_POS);
+      controls.target.copy(DEFAULT_CAM_TARGET);
+      controls.update();
+      showToast('Reset overview camera');
+    }
+
+    const pressedKeys = new Set();
+    window.addEventListener('keydown', (e) => {
+      if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
+      pressedKeys.add(e.key.toLowerCase());
+    });
+    window.addEventListener('keyup', (e) => {
+      pressedKeys.delete(e.key.toLowerCase());
+    });
+
+    function applyKeyboardPan() {
+      const panSpeed = 1.15;
+      const forward = new THREE.Vector3();
+      camera.getWorldDirection(forward);
+      forward.y = 0;
+      if (forward.lengthSq() > 0) forward.normalize();
+      const right = new THREE.Vector3().crossVectors(forward, camera.up).normalize();
+
+      const move = new THREE.Vector3();
+      if (pressedKeys.has('w') || pressedKeys.has('arrowup')) move.add(forward);
+      if (pressedKeys.has('s') || pressedKeys.has('arrowdown')) move.sub(forward);
+      if (pressedKeys.has('d') || pressedKeys.has('arrowright')) move.add(right);
+      if (pressedKeys.has('a') || pressedKeys.has('arrowleft')) move.sub(right);
+
+      if (move.lengthSq() > 0) {
+        move.normalize().multiplyScalar(panSpeed);
+        camera.position.add(move);
+        controls.target.add(move);
+      }
+    }
+
+    const raycaster = new THREE.Raycaster();
+    const pointerNDC = new THREE.Vector2();
+    let pointerDownPos = { x: 0, y: 0 };
+
+    function updatePointerNDC(clientX, clientY) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointerNDC.x = ((clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
+      pointerNDC.y = -((clientY - rect.top) / Math.max(1, rect.height)) * 2 + 1;
+    }
+
+    renderer.domElement.addEventListener('pointermove', (e) => {
+      updatePointerNDC(e.clientX, e.clientY);
+      raycaster.setFromCamera(pointerNDC, camera);
+      const hits = raycaster.intersectObjects(newMapGroup.children, true);
+      const hit = hits.find((h) => h.object.visible);
+      if (hit) {
+        const g = worldToGrid64x40(hit.point.x, hit.point.z);
+        document.getElementById('hover-readout').textContent =
+          `Pointer: colX ${g.colX}, rowZ ${g.rowZ} | world (${hit.point.x.toFixed(1)}, ${hit.point.z.toFixed(1)})`;
+      }
+    });
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+    });
+
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      const moved = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+      if (moved > 5) return; // Ignore orbit/pan drags
+
+      updatePointerNDC(e.clientX, e.clientY);
+      raycaster.setFromCamera(pointerNDC, camera);
+      const activeRoot = state.mode === 'new-map' ? newMapGroup : legacyWrapper;
+      const hits = raycaster.intersectObjects(activeRoot.children, true);
+      const hit = hits.find((h) => h.object.visible && h.object !== highlightRing);
+      if (!hit) return;
+
+      const ud = hit.object.userData || {};
+      const g = typeof ud.colX === 'number' && typeof ud.rowZ === 'number'
+        ? { colX: ud.colX, rowZ: ud.rowZ }
+        : worldToGrid64x40(hit.point.x, hit.point.z);
+
+      const unitInfo = ud.id ? ud : null;
+      inspectGridCell(g.colX, g.rowZ, unitInfo);
+    });
+
+    // =========================================================================
+    // 9. EVENT LISTENERS & DEBUG BRIDGE
+    // =========================================================================
+    document.getElementById('btn-mode-new').addEventListener('click', () => {
+      state.mode = 'new-map';
+      rebuildSceneLayers({ rebuildInfill: false });
+      showToast('Switched to New 64x40 Map');
+    });
+
+    document.getElementById('btn-mode-legacy').addEventListener('click', () => {
+      state.mode = 'legacy';
+      rebuildSceneLayers({ rebuildInfill: false });
+      showToast('Switched to Wrapped Legacy Quebec V6 Layout');
+    });
+
+    document.getElementById('toggle-clearance-patch').addEventListener('change', (e) => {
+      state.clearancePatched = e.target.checked;
+      rebuildSceneLayers({ rebuildInfill: true });
+      showToast(state.clearancePatched ? 'Applied clearance coordinate patch' : 'Using base unpatched coordinates');
+    });
+
+    filterSelectEl.addEventListener('change', (e) => {
+      state.filter = e.target.value;
+      applyFilter();
+      showToast(`Filter: ${state.filter}`);
+    });
+
+    document.getElementById('btn-reset-filter').addEventListener('click', () => {
+      state.filter = 'ALL';
+      filterSelectEl.value = 'ALL';
+      applyFilter();
+      showToast('Filter reset to ALL');
+    });
+
+    const rangeEl = document.getElementById('infill-multiplier-range');
+    const numEl = document.getElementById('infill-multiplier-num');
+    const readoutEl = document.getElementById('infill-multiplier-readout');
+
+    rangeEl.addEventListener('input', () => {
+      const val = Math.max(0.5, Math.min(5.0, Number(rangeEl.value) || 2.0));
+      numEl.value = val.toFixed(1);
+      readoutEl.textContent = `${val.toFixed(1)}x`;
+    });
+
+    numEl.addEventListener('input', () => {
+      const val = Math.max(0.5, Math.min(5.0, Number(numEl.value) || 2.0));
+      rangeEl.value = String(val);
+      readoutEl.textContent = `${val.toFixed(1)}x`;
+    });
+
+    document.getElementById('btn-rebuild-infill').addEventListener('click', () => {
+      const val = Math.max(0.5, Math.min(5.0, Number(numEl.value) || 2.0));
+      state.infillMultiplier = val;
+      numEl.value = val.toFixed(1);
+      rangeEl.value = String(val);
+      readoutEl.textContent = `${val.toFixed(1)}x`;
+      state.infillCount = buildInfillLayer(state.infillMultiplier, state.structures);
+      refreshTelemetryAndUI();
+      showToast(`Rebuilt infill at ${val.toFixed(1)}x (${state.infillCount} blocks)`);
+    });
+
+    document.getElementById('btn-inspect-cell').addEventListener('click', () => {
+      const c = Number(document.getElementById('input-col-x').value);
+      const r = Number(document.getElementById('input-row-z').value);
+      inspectGridCell(c, r, null);
+    });
+
+    document.getElementById('btn-focus-cell').addEventListener('click', () => {
+      const c = Number(document.getElementById('input-col-x').value);
+      const r = Number(document.getElementById('input-row-z').value);
+      focusGridCell(c, r);
+    });
+
+    document.getElementById('btn-reset-cam').addEventListener('click', resetCamera);
+
+    document.getElementById('btn-quick-hub').addEventListener('click', () => focusGridCell(32, 20));
+    document.getElementById('btn-quick-airport').addEventListener('click', () => focusGridCell(32, 5));
+    document.getElementById('btn-quick-stadium').addEventListener('click', () => focusGridCell(32, 33));
+
+    document.getElementById('btn-copy-telemetry').addEventListener('click', () => {
+      const text = document.getElementById('telemetry-json').textContent || '';
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Telemetry JSON copied to clipboard');
+      } catch (_err) {
+        showToast('Copy unavailable in this browser context');
+      } finally {
+        document.body.removeChild(ta);
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      const w = Math.max(1, viewportEl.clientWidth);
+      const h = Math.max(1, viewportEl.clientHeight);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    });
+
+    window.QuebecV6DemoDebug = {
+      release: 'v6.0.0-demo1',
+      mode: 'operating-demo',
+      gridToWorld: gridToWorld64x40,
+      worldToGrid: worldToGrid64x40,
+      setMode: (mode) => {
+        state.mode = mode === 'legacy' ? 'legacy' : 'new-map';
+        rebuildSceneLayers({ rebuildInfill: false });
+        return state.mode;
+      },
+      setFilter: (filterVal) => {
+        state.filter = allFilterOptions.includes(filterVal) ? filterVal : 'ALL';
+        filterSelectEl.value = state.filter;
+        applyFilter();
+        return state.filter;
+      },
+      rebuildInfill: (mult) => {
+        state.infillMultiplier = Math.max(0.5, Math.min(5.0, Number(mult) || 2.0));
+        numEl.value = state.infillMultiplier.toFixed(1);
+        rangeEl.value = String(state.infillMultiplier);
+        readoutEl.textContent = `${state.infillMultiplier.toFixed(1)}x`;
+        state.infillCount = buildInfillLayer(state.infillMultiplier, state.structures);
+        refreshTelemetryAndUI();
+        return state.infillCount;
+      },
+      inspectCell: (colX, rowZ) => {
+        inspectGridCell(colX, rowZ, null);
+        return state.inspectedCell;
+      },
+      focusCell: focusGridCell,
+      resetCamera
+    };
+
+    // Initial Build & Render Loop
+    rebuildSceneLayers({ rebuildInfill: true });
+    inspectGridCell(32, 20, null);
+
+    function animate() {
+      requestAnimationFrame(animate);
+      applyKeyboardPan();
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+  </script>
+</body>
+</html>

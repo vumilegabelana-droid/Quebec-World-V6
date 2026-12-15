@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="obsidian">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>QUEBEC WORLD V6 · Combined Offline Prototype (v6.0.0-demo1)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-canvas: #030712;
+      --surface-glass: rgba(10, 18, 36, 0.88);
+      --surface-elevated: rgba(16, 28, 54, 0.96);
+      --border-glass: rgba(125, 211, 252, 0.22);
+      --accent-sky: #38bdf8;
+      --accent-emerald: #34d399;
+      --accent-amber: #fbbf24;
+      --accent-violet: #c084fc;
+      --text-main: #f8fafc;
+    }
+
+    html[data-theme="emerald"] {
+      --surface-glass: rgba(7, 24, 21, 0.90);
+      --surface-elevated: rgba(12, 38, 33, 0.96);
+      --border-glass: rgba(52, 211, 153, 0.28);
+      --accent-sky: #10b981;
+      --accent-violet: #2dd4bf;
+    }
+
+    html[data-theme="amber"] {
+      --surface-glass: rgba(25, 16, 7, 0.90);
+      --surface-elevated: rgba(41, 26, 12, 0.96);
+      --border-glass: rgba(251, 191, 36, 0.28);
+      --accent-sky: #f59e0b;
+      --accent-violet: #fb923c;
+    }
+
+    html[data-theme="cobalt"] {
+      --surface-glass: rgba(9, 17, 42, 0.90);
+      --surface-elevated: rgba(15, 29, 68, 0.96);
+      --border-glass: rgba(96, 165, 250, 0.28);
+      --accent-sky: #3b82f6;
+      --accent-violet: #22d3ee;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background:
+        radial-gradient(circle at 12% 6%, rgba(56, 189, 248, 0.14), transparent 36%),
+        radial-gradient(circle at 88% 10%, rgba(192, 132, 252, 0.14), transparent 38%),
+        radial-gradient(circle at 50% 100%, rgba(52, 211, 153, 0.10), transparent 45%),
+        var(--bg-canvas);
+      color: var(--text-main);
+      overflow-x: hidden;
+    }
+
+    .font-mono-code {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .glass-card {
+      background: var(--surface-glass);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-glass);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .glass-sub {
+      background: var(--surface-elevated);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+    }
+
+    .founder-handset {
+      width: 100%;
+      max-width: 472px;
+      min-height: 100dvh;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      background: rgba(5, 10, 22, 0.94);
+      border-left: 1px solid rgba(148, 163, 184, 0.16);
+      border-right: 1px solid rgba(148, 163, 184, 0.16);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.75);
+    }
+
+    @media (min-width: 640px) {
+      .founder-stage {
+        padding: 12px;
+      }
+      .founder-handset {
+        min-height: calc(100dvh - 24px);
+        max-height: 920px;
+        border-radius: 34px;
+        border: 2px solid rgba(148, 163, 184, 0.28);
+        overflow: hidden;
+      }
+    }
+
+    #qbc-3d-canvas {
+      display: block;
+      width: 100%;
+      height: 214px;
+      border-radius: 16px;
+      background: #020617;
+      touch-action: none;
+      cursor: grab;
+    }
+    #qbc-3d-canvas:active {
+      cursor: grabbing;
+    }
+
+    .no-scrollbar {
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+
+    @keyframes beaconPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.45); }
+      50% { box-shadow: 0 0 0 6px rgba(52, 211, 153, 0); }
+    }
+    .beacon-pulse {
+      animation: beaconPulse 2.2s infinite;
+    }
+  </style>
+</head>
+<body>
+  <div class="founder-stage w-full">
+    <div id="toast-stack" class="fixed top-16 left-1/2 -translate-x-1/2 z-[90] w-[92%] max-w-md flex flex-col gap-1.5 pointer-events-none"></div>
+
+    <div class="founder-handset">
+      <header class="glass-card px-3 py-2.5 z-30 shrink-0 space-y-1.5 border-b border-white/10">
+        <div class="flex items-center justify-between gap-2 font-mono-code text-[10px] text-slate-300">
+          <div class="flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 beacon-pulse"></span>
+            <span id="os-sys-time">08:00</span>
+            <span class="text-slate-500">·</span>
+            <span id="os-battery">BAT 96%</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span id="os-net-pill" class="px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-400/30">OFFLINE READY</span>
+            <button id="btn-lock-screen" type="button" class="px-1.5 py-0.5 rounded bg-white/10 text-slate-200 border border-white/15 hover:bg-white/20 cursor-pointer">Lock</button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2">
+          <div class="truncate">
+            <span class="text-sm font-extrabold tracking-tight text-white">FOUNDER MOBILE OS</span>
+            <span class="ml-1.5 text-[10px] font-mono-code px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">v6.0.0-demo1</span>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button id="btn-tick-plus" type="button" class="px-2 py-1 rounded-lg text-[11px] font-mono-code font-bold bg-sky-500/20 text-sky-200 border border-sky-400/40 hover:bg-sky-500/30 cursor-pointer">+1 Tick</button>
+            <button id="btn-theme-cycle" type="button" class="px-2 py-1 rounded-lg text-[10px] font-mono-code bg-white/10 text-slate-200 border border-white/15 hover:bg-white/20 cursor-pointer">Theme</button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between text-[10px] font-mono-code text-slate-400">
+          <span>K2026244798 · CEO / LANDLORD</span>
+          <span id="hdr-clock">T0 · DAY 1 · 08:00 · CLEAR · 1.0x</span>
+        </div>
+
+        <div class="text-[10px] font-mono-code px-2 py-1 rounded-lg bg-amber-500/10 text-amber-200 border border-amber-400/25">
+          DEMO / PITCH SIMULATION ONLY · COMBINED OFFLINE PROTOTYPE · LOCALSTORAGE PERSISTENCE
+        </div>
+      </header>
+
+      <nav id="hub-nav" class="flex items-center gap-1 px-2.5 py-2 border-b border-white/10 bg-slate-950/80 overflow-x-auto no-scrollbar shrink-0">
+        <button type="button" data-panel="launcher" class="hub-tab px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-sky-500/25 text-sky-200 border border-sky-400/40 shrink-0 cursor-pointer">OS Home</button>
+        <button type="button" data-panel="world3d" class="hub-tab px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-white/5 text-slate-300 border border-white/10 shrink-0 cursor-pointer">3D World &amp; Fleet</button>
+        <button type="button" data-panel="crew" class="hub-tab px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-white/5 text-slate-300 border border-white/10 shrink-0 cursor-pointer">40 Crew · 20 Depts</button>
+        <button type="button" data-panel="bank" class="hub-tab px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-white/5 text-slate-300 border border-white/10 shrink-0 cursor-pointer">Bank · QBC · Justice</button>
+        <button type="button" data-panel="watchdog" class="hub-tab px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-white/5 text-slate-300 border border-white/10 shrink-0 cursor-pointer">Watchdog · I/O</button>
+      </nav>
+
+      <main id="hub-body" class="flex-1 overflow-y-auto p-3 space-y-3 no-scrollbar">
+        <section id="panel-launcher" class="hub-panel space-y-3">
+          <div class="glass-card rounded-2xl p-3 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h2 class="text-xs font-bold uppercase tracking-wider text-sky-300">OS Springboard &amp; Quick Controls</h2>
+              <span class="text-[10px] font-mono-code text-emerald-300">Touch · Gamepad · Offline</span>
+            </div>
+            <div class="grid grid-cols-4 gap-1.5 text-center font-mono-code">
+              <button type="button" data-jump="world3d" class="os-tile glass-sub rounded-xl p-2 hover:border-sky-400/50 cursor-pointer space-y-1">
+                <div class="text-xs font-bold text-sky-300">3D</div>
+                <div class="text-[9px] text-slate-300 truncate">World &amp; Fleet</div>
+              </button>
+              <button type="button" data-jump="crew" class="os-tile glass-sub rounded-xl p-2 hover:border-violet-400/50 cursor-pointer space-y-1">
+                <div class="text-xs font-bold text-violet-300">40/20</div>
+                <div class="text-[9px] text-slate-300 truncate">Crew &amp; Depts</div>
+              </button>
+              <button type="button" data-jump="bank" class="os-tile glass-sub rounded-xl p-2 hover:border-amber-400/50 cursor-pointer space-y-1">
+                <div class="text-xs font-bold text-amber-300">QBC</div>
+                <div class="text-[9px] text-slate-300 truncate">Bank &amp; Law</div>
+              </button>
+              <button type="button" data-jump="watchdog" class="os-tile glass-sub rounded-xl p-2 hover:border-emerald-400/50 cursor-pointer space-y-1">
+                <div class="text-xs font-bold text-emerald-300">SYS</div>
+                <div class="text-[9px] text-slate-300 truncate">Watchdog I/O</div>
+              </button>
+            </div>
+          </div>
+
+          <div class="glass-card rounded-2xl p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-300">Live OS System Toggles</h3>
+              <span id="os-mode-label" class="text-[10px] font-mono-code text-slate-400">DEMO SANDBOX</span>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5 text-[11px] font-mono-code">
+              <button id="btn-os-weather" type="button" class="glass-sub rounded-xl p-2 text-left hover:border-sky-400/40 cursor-pointer">
+                <div class="text-[9px] text-slate-400">WEATHER CYCLE</div>
+                <div id="os-weather-val" class="font-bold text-sky-300">CLEAR</div>
+              </button>
+              <button id="btn-os-speed" type="button" class="glass-sub rounded-xl p-2 text-left hover:border-emerald-400/40 cursor-pointer">
+                <div class="text-[9px] text-slate-400">SIMULATION RATE</div>
+                <div id="os-speed-val" class="font-bold text-emerald-300">1.0x</div>
+              </button>
+              <button id="btn-os-media" type="button" class="glass-sub rounded-xl p-2 text-left hover:border-amber-400/40 cursor-pointer">
+                <div class="text-[9px] text-slate-400">SMART TV / STEREO</div>
+                <div id="os-media-val" class="font-bold text-amber-300">LOUNGE AUDIO ON</div>
+              </button>
+              <button id="btn-os-payout" type="button" class="glass-sub rounded-xl p-2 text-left hover:border-violet-400/40 cursor-pointer">
+                <div class="text-[9px] text-slate-400">SA PAYOUT RAIL</div>
+                <div id="os-payout-val" class="font-bold text-violet-300">LEMON SQUEEZY SA</div>
+              </button>
+            </div>
+          </div>
+
+          <div class="glass-card rounded-2xl p-3 space-y-1.5 text-[10px] font-mono-code">
+            <div class="text-xs font-bold uppercase tracking-wider text-sky-300">SA Districts &amp; Native Bridge</div>
+            <div class="text-slate-300">Districts: Sandton · JHB CBD · Glendale · Jozi · Pretoria · Durban</div>
+            <div class="text-slate-400">Wrappers: iOS WKWebView (FounderMobileApp.swift) · Unity WorldSystems</div>
+          </div>
+        </section>
+
+        <section id="panel-world3d" class="hub-panel hidden space-y-3">
+          <div class="glass-card rounded-2xl p-2.5 space-y-2">
+            <canvas id="qbc-3d-canvas" aria-label="Quebec World V6 Founder Mobile OS 3D Viewport"></canvas>
+            <div id="canvas-2d-fallback" class="hidden rounded-xl bg-slate-950/90 border border-amber-400/35 px-2.5 py-1.5 font-mono-code text-[10px] text-amber-200">
+              2D Offline Radar Mode active (Three.js or WebGL unavailable in current browser/offline session).
+            </div>
+            <div class="grid grid-cols-4 gap-1.5 text-center font-mono-code">
+              <div class="glass-sub rounded-xl p-1.5">
+                <div class="text-[9px] text-slate-400">STOCKPILE</div>
+                <div id="kpi-stockpile" class="text-xs font-bold text-emerald-300">W45 · S30</div>
+              </div>
+              <div class="glass-sub rounded-xl p-1.5">
+                <div class="text-[9px] text-slate-400">BLUEPRINTS</div>
+                <div id="kpi-blueprints" class="text-xs font-bold text-sky-300">0 Ex · 0 Int</div>
+              </div>
+              <div class="glass-sub rounded-xl p-1.5">
+                <div class="text-[9px] text-slate-400">FLEET / NPC</div>
+                <div id="kpi-crew" class="text-xs font-bold text-violet-300">150 · 40</div>
+              </div>
+              <div class="glass-sub rounded-xl p-1.5">
+                <div class="text-[9px] text-slate-400">THREAT</div>
+                <div id="kpi-threat" class="text-xs font-bold text-amber-300">15%</div>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-1.5 pt-0.5">
+              <div class="flex items-center gap-1">
+                <button id="btn-cam-rig" type="button" class="px-2 py-1 rounded-lg text-[10px] font-mono-code bg-sky-500/20 text-sky-200 border border-sky-400/35 cursor-pointer">Rig: City</button>
+                <button id="btn-cam-lock" type="button" class="px-2 py-1 rounded-lg text-[10px] font-mono-code bg-white/10 text-slate-200 border border-white/15 cursor-pointer">Island Lock: OFF</button>
+                <button id="btn-zoom-in" type="button" class="px-2 py-1 rounded-lg text-[10px] font-mono-code bg-white/10 text-slate-200 border border-white/15 cursor-pointer">+</button>
+                <button id="btn-zoom-out" type="button" class="px-2 py-1 rounded-lg text-[10px] font-mono-code bg-white/10 text-slate-200 border border-white/15 cursor-pointer">-</button>
+              </div>
+              <button id="btn-scout-survey" type="button" class="px-2.5 py-1 rounded-lg text-[10px] font-mono-code font-semibold bg-emerald-500/20 text-emerald-200 border border-emerald-400/35 cursor-pointer">Despatch Scout</button>
+            </div>
+          </div>
+
+          <div class="glass-card rounded-2xl p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <h2 class="text-xs font-bold uppercase tracking-wider text-sky-300">Zero-Build Clearing &amp; Island Zones</h2>
+              <span id="zone-state-badge" class="text-[10px] font-mono-code text-slate-400">MainClearing OPEN · IslandSite LOCKED</span>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5 text-[11px] font-mono-code">
+              <button type="button" data-bp="Outpost" class="bp-btn glass-sub rounded-xl p-2 text-left hover:border-sky-400/50 cursor-pointer">
+                <div class="font-bold text-white">Outpost</div>
+                <div class="text-[10px] text-slate-400">Ex/Int Shell · W10 S5</div>
+              </button>
+              <button type="button" data-bp="Bridge" class="bp-btn glass-sub rounded-xl p-2 text-left hover:border-emerald-400/50 cursor-pointer">
+                <div class="font-bold text-emerald-300">Bridge</div>
+                <div class="text-[10px] text-slate-400">Unlocks Island · W15 S10</div>
+              </button>
+              <button type="button" data-bp="StorageHall" class="bp-btn glass-sub rounded-xl p-2 text-left hover:border-amber-400/50 cursor-pointer">
+                <div class="font-bold text-amber-300">StorageHall</div>
+                <div class="text-[10px] text-slate-400">+Stockpile Cap · W12 S8</div>
+              </button>
+              <button type="button" data-bp="FortificationWall" class="bp-btn glass-sub rounded-xl p-2 text-left hover:border-violet-400/50 cursor-pointer">
+                <div class="font-bold text-violet-300">FortificationWall</div>
+                <div class="text-[10px] text-slate-400">Nav Carve &amp; Def · W8 S12</div>
+              </button>
+            </div>
+            <div class="flex items-center justify-between pt-1 border-t border-white/10">
+              <span class="text-[10px] font-mono-code text-slate-400" id="zone-survey-status">Survey: Ready in Zone_MainClearing</span>
+              <button id="btn-toggle-island" type="button" class="px-2.5 py-1 rounded-lg text-[10px] font-mono-code font-semibold bg-amber-500/20 text-amber-200 border border-amber-400/35 cursor-pointer">Toggle Zone_IslandSite</button>
+            </div>
+          </div>
+
+          <div class="glass-card rounded-2xl p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-300">150-Unit Multi-Modal Fleet</h3>
+              <button id="btn-fleet-pulse" type="button" class="px-2 py-0.5 rounded text-[10px] font-mono-code bg-emerald-500/20 text-emerald-200 border border-emerald-400/35 cursor-pointer">Sync Fleet</button>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5 text-[10px] font-mono-code text-center">
+              <div class="glass-sub rounded-xl p-1.5">
+                <div class="text-slate-400">LAND</div>
+                <div id="fleet-land" class="font-bold text-sky-300">50 Units · 96%</div>
+              </div>
+              <div class="glass-sub rounded-xl p-1.5">
+                <div class="text-slate-400">MARITIME</div>
+                <div id="fleet-sea" class="font-bold text-emerald-300">50 Units · 94%</div>
+              </div>
+              <div class="glass-sub rounded-xl p-1.5">
+                <div class="text-slate-400">AERIAL</div>
+                <div id="fleet-air" class="font-bold text-amber-300">50 Units · 92%</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="panel-crew" class="hub-panel hidden space-y-3">
+          <div class="glass-card rounded-2xl p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <h2 class="text-xs font-bold uppercase tracking-wider text-violet-300">40 Autonomous NPCs (Fixed + Flex)</h2>
+              <span class="text-[10px] font-mono-code text-emerald-300">16A · 12B · 12F (20s CD)</span>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5 font-mono-code text-center">
+              <div class="glass-sub rounded-xl p-2">
+                <div class="text-[10px] text-slate-400">ZONE A FIXED</div>
+                <div class="text-sm font-bold text-sky-300">16 NPCs</div>
+                <div class="text-[9px] text-slate-500">Zone_MainClearing</div>
+              </div>
+              <div class="glass-sub rounded-xl p-2">
+                <div class="text-[10px] text-slate-400">ZONE B FIXED</div>
+                <div class="text-sm font-bold text-emerald-300">12 NPCs</div>
+                <div class="text-[9px] text-slate-500">Zone_IslandSite</div>
+              </div>
+              <div class="glass-sub rounded-xl p-2">
+                <div class="text-[10px] text-slate-400">FLEX CREW</div>
+                <div class="text-sm font-bold text-amber-300">12 NPCs</div>
+                <div class="text-[9px] text-slate-500">20s Cooldown</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="glass-card rounded-2xl p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-amber-300">Autonomous Field Bots (Bot · Alt+G)</h3>
+              <button id="btn-bot-cycle" type="button" class="px-2 py-0.5 rounded text-[10px] font-mono-code bg-amber-500/20 text-amber-200 border border-amber-400/35 cursor-pointer">Cycle Bot</button>
+            </div>
+            <div id="bot-list" class="space-y-1.5 text-[11px] font-mono-code"></div>
+          </div>
+
+          <div class="glass-card rounded-2xl p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-sky-300">20 Faction Departments</h3>
+              <span class="text-[10px] font-mono-code text-slate-400">QBC-DEP-001..020</span>
+            </div>
+            <div id="dept-grid" class="grid grid-cols-2 gap-1 text-[10px] font-mono-code max-h-44 overflow-y-auto no-scrollbar"></div>
+          </div>
+        </section>
+
+        <section id="panel-bank" class="hub-panel hidden space-y-3">
+          <div class="glass-card rounded-2xl p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <h2 class="text-xs font-bold uppercase tracking-wider text-amber-300">QUEBEC BANK V6 · QB-008 Control</h2>
+              <span class="text-[10px] font-mono-code px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-200">PILOT · MANUAL EVIDENCE</span>
+            </div>
+            <p class="text-[10px] text-slate-400">
+              Glendale, OneState Africa · QBC closed-loop ledger · CODEQUEBEC pilot · Forex &amp; cash redemption DISABLED · QIA strategic proposal (0/10 milestones).
+            </p>
+            <div class="grid grid-cols-2 gap-1.5 font-mono-code text-[11px]">
+              <div class="glass-sub rounded-xl p-2">
+                <div class="text-[9px] text-slate-400">QBC OPENING / CREDITS</div>
+                <div class="text-sm font-bold text-amber-300">200.00 QBC</div>
+                <div class="text-[9px] text-slate-500">Debits 200.00 · Net 0.00</div>
+              </div>
+              <div class="glass-sub rounded-xl p-2">
+                <div class="text-[9px] text-slate-400">ORE &amp; RESERVE QUEUE</div>
+                <div class="text-sm font-bold text-sky-300">0.00 ORE</div>
+                <div class="text-[9px] text-slate-500">1 Reserve Entry Awaiting</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="glass-card rounded-2xl p-3 space-y-1.5 text-[11px] font-mono-code">
+            <div class="text-xs font-bold uppercase tracking-wider text-emerald-300">Justice &amp; Legal Affairs (QBC-DEP-003)</div>
+            <div class="glass-sub rounded-xl p-2 space-y-1 text-[10px] text-slate-300">
+              <div>• Master Law Register (JUS Law Register)</div>
+              <div>• Court Case Register (JUS Court Cases)</div>
+              <div>• Legal Personnel &amp; Contracts / Appeals</div>
+              <div>• Founder Rule: Verify delivery + founder approval before ORE credit</div>
+            </div>
+          </div>
+        </section>
+
+        <section id="panel-watchdog" class="hub-panel hidden space-y-3">
+          <div class="glass-card rounded-2xl p-3 space-y-2 font-mono-code text-[11px]">
+            <div class="flex items-center justify-between">
+              <h2 class="text-xs font-bold uppercase tracking-wider text-rose-300">Watchdog Rules &amp; Release Preflight</h2>
+              <span id="watchdog-badge" class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-200 border border-emerald-400/30 text-[10px]">PREFLIGHT: NOMINAL</span>
+            </div>
+            <div id="watchdog-rules" class="space-y-1 text-[10px]"></div>
+            <button id="btn-run-preflight" type="button" class="px-2.5 py-1 rounded-lg text-[10px] bg-emerald-500/20 text-emerald-200 border border-emerald-400/35 cursor-pointer">Run Release Preflight Check</button>
+          </div>
+
+          <div class="glass-card rounded-2xl p-3 space-y-2 font-mono-code text-[11px]">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-300">Offline Bundle &amp; Snapshot I/O</h3>
+              <span id="lan-badge" class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-200 border border-emerald-400/30 text-[10px]">OFFLINE BUNDLE</span>
+            </div>
+            <div class="glass-sub rounded-xl p-2 space-y-1 text-[10px] text-slate-300">
+              <div>Mode: Self-contained local browser execution (no remote file server needed)</div>
+              <div>Registers: Property, Interior, JUS Law/Court, ORE Ledger &amp; Telemetry</div>
+            </div>
+            <div class="flex flex-wrap gap-1.5 pt-1">
+              <button id="btn-sync-lan" type="button" class="px-2.5 py-1 rounded-lg text-[10px] bg-sky-500/20 text-sky-200 border border-sky-400/35 cursor-pointer">Toggle Offline Mode</button>
+              <button id="btn-sync-drive" type="button" class="px-2.5 py-1 rounded-lg text-[10px] bg-amber-500/20 text-amber-200 border border-amber-400/35 cursor-pointer">Verify Registers</button>
+              <button id="btn-save-json" type="button" class="px-2.5 py-1 rounded-lg text-[10px] bg-emerald-500/20 text-emerald-200 border border-emerald-400/35 cursor-pointer">Save JSON</button>
+              <label class="px-2.5 py-1 rounded-lg text-[10px] bg-violet-500/20 text-violet-200 border border-violet-400/35 cursor-pointer">
+                Load JSON
+                <input id="input-load-json" type="file" accept=".json,application/json" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <div class="glass-card rounded-2xl p-3 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-sky-300">Audit &amp; Simulation Log (FNV-1a #811c9dc5)</h3>
+              <span id="log-hash" class="text-[10px] font-mono-code text-slate-400">#811c9dc5</span>
+            </div>
+            <div id="event-log" class="space-y-1 text-[10px] font-mono-code max-h-36 overflow-y-auto no-scrollbar text-slate-300"></div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="glass-card px-3 py-2 border-t border-white/10 flex items-center justify-between gap-2 shrink-0 font-mono-code text-[10px]">
+        <button id="dock-home" type="button" class="px-2.5 py-1 rounded-lg bg-white/10 text-slate-200 hover:bg-white/20 cursor-pointer">Home</button>
+        <span id="dock-status" class="text-slate-400 truncate">K2026244798 · v6.0.0-demo1</span>
+        <button id="dock-tick" type="button" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-200 border border-emerald-400/35 cursor-pointer">Step +1</button>
+      </footer>
+
+      <div id="os-lock-overlay" class="hidden absolute inset-0 z-50 bg-slate-950/95 backdrop-blur-xl flex flex-col items-center justify-center p-6 text-center space-y-4">
+        <div class="text-xs font-mono-code uppercase tracking-widest text-sky-300">Founder Mobile OS Locked</div>
+        <div id="lock-clock" class="text-4xl font-extrabold font-mono-code text-white">08:00</div>
+        <div class="text-xs font-mono-code text-slate-400">QUEBEC WORLD V6 · v6.0.0-demo1 · K2026244798</div>
+        <button id="btn-unlock-screen" type="button" class="px-5 py-2.5 rounded-2xl text-xs font-bold bg-emerald-500/25 text-emerald-200 border border-emerald-400/45 cursor-pointer">Unlock Founder Session</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'QW_V6_COMBINED_OFFLINE_PROTOTYPE_v6_0_0_demo1';
+      const THEMES = ['obsidian', 'emerald', 'amber', 'cobalt'];
+      const WEATHERS = ['Clear', 'Breeze', 'Mist', 'Golden'];
+      const SPEEDS = [1.0, 2.0, 4.0];
+      const CAM_RIGS = ['City', 'Clearing', 'Island', 'Fleet'];
+      const DEPARTMENTS = [
+        'QBC-DEP-001 Founder Control', 'QBC-DEP-002 Treasury & QBC', 'QBC-DEP-003 Justice & Legal', 'QBC-DEP-004 ORE Verification',
+        'QBC-DEP-005 Land & Survey', 'QBC-DEP-006 Construction Ops', 'QBC-DEP-007 Fleet & Transit', 'QBC-DEP-008 Security & Def',
+        'QBC-DEP-009 Telemetry & LAN', 'QBC-DEP-010 Sandton REIT', 'QBC-DEP-011 Glendale Hub', 'QBC-DEP-012 JHB CBD Ops',
+        'QBC-DEP-013 Pretoria Civic', 'QBC-DEP-014 Durban Port', 'QBC-DEP-015 Sponsorships', 'QBC-DEP-016 Smart Interiors',
+        'QBC-DEP-017 Robotics & Bots', 'QBC-DEP-018 Crew Roster', 'QBC-DEP-019 Audit & FNV-1a', 'QBC-DEP-020 QIA Planning'
+      ];
+      const BOTS = [
+        { id: 'BOT-LAND-01', role: 'Land-Detection Bot', zone: 'Zone_MainClearing', state: 'SCANNING', bat: 91, pos: [-5, 0.35, -3] },
+        { id: 'BOT-CONS-02', role: 'Construction Bot', zone: 'Zone_MainClearing', state: 'BUILDING', bat: 84, pos: [2, 0.35, -2] },
+        { id: 'BOT-TOOL-03', role: 'Tool Allocation Bot', zone: 'Zone_IslandSite', state: 'STANDBY', bat: 95, pos: [11, 0.35, 3] },
+        { id: 'BOT-HARV-04', role: 'Resource Harvester', zone: 'Zone_MainClearing', state: 'HAULING', bat: 79, pos: [-2, 0.35, 4] }
+      ];
+      const WATCHDOG_RULES = [
+        { code: 'WD-01', name: 'Demo Mode Boundary (v6.0.0-demo1)', status: 'OK' },
+        { code: 'WD-02', name: '40-NPC Roster & 20s Flex Cooldown', status: 'OK' },
+        { code: 'WD-03', name: '150-Fleet Telemetry Heartbeat', status: 'OK' },
+        { code: 'WD-04', name: 'QBC Closed-Loop & Manual ORE Gate', status: 'OK' }
+      ];
+
+      const defaultState = {
+        activePanel: 'launcher',
+        locked: false,
+        themeIndex: 0,
+        weatherIndex: 0,
+        speedIndex: 0,
+        rigIndex: 0,
+        tick: 0,
+        day: 1,
+        hour: 8,
+        minute: 0,
+        wood: 45,
+        stone: 30,
+        threat: 15,
+        fleetHealth: 94,
+        mediaActive: true,
+        payoutRail: 'LEMON SQUEEZY SA',
+        islandUnlocked: false,
+        islandLock: false,
+        selectedBotIndex: 0,
+        lanStatus: 'OFFLINE BUNDLE',
+        preflightStatus: 'PREFLIGHT: NOMINAL',
+        blueprints: { Outpost: 0, Bridge: 0, StorageHall: 0, FortificationWall: 0 },
+        logs: [
+          'T0 · Quebec World V6 Combined Offline Prototype initialized (v6.0.0-demo1).',
+          'All modules (OS Home, 3D World/Fleet, 40 Crew/20 Depts/Bots, Bank/QBC/Justice, Watchdog/IO) bundled.'
+        ]
+      };
+
+      function fnv1aHex(str) {
+        let h = 0x811c9dc5;
+        for (let i = 0; i < str.length; i++) {
+          h ^= str.charCodeAt(i);
+          h = Math.imul(h, 0x01000193);
+        }
+        return (h >>> 0).toString(16).padStart(8, '0');
+      }
+
+      function cloneDefault() {
+        return JSON.parse(JSON.stringify(defaultState));
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return cloneDefault();
+          return Object.assign(cloneDefault(), JSON.parse(raw));
+        } catch (_) {
+          return cloneDefault();
+        }
+      }
+
+      let state = loadState();
+
+      function persistState() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+      }
+
+      function showToast(msg) {
+        const stack = document.getElementById('toast-stack');
+        const el = document.createElement('div');
+        el.className = 'glass-card px-3 py-2 rounded-xl text-[11px] font-mono-code text-sky-200 border border-sky-400/35';
+        el.textContent = msg;
+        stack.appendChild(el);
+        setTimeout(() => el.remove(), 2200);
+      }
+
+      function pushLog(msg) {
+        state.logs.unshift(`T${state.tick} · ${msg}`);
+        if (state.logs.length > 40) state.logs.length = 40;
+        persistState();
+        renderUI();
+      }
+
+      function setPanel(panelName) {
+        state.activePanel = panelName;
+        persistState();
+        document.querySelectorAll('.hub-tab').forEach((btn) => {
+          const isMatch = btn.getAttribute('data-panel') === panelName;
+          btn.className = isMatch
+            ? 'hub-tab px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-sky-500/25 text-sky-200 border border-sky-400/40 shrink-0 cursor-pointer'
+            : 'hub-tab px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-white/5 text-slate-300 border border-white/10 shrink-0 cursor-pointer';
+        });
+        document.querySelectorAll('.hub-panel').forEach((p) => p.classList.add('hidden'));
+        const targetEl = document.getElementById(`panel-${panelName}`);
+        if (targetEl) targetEl.classList.remove('hidden');
+        if (panelName === 'world3d') resizeViewport();
+      }
+
+      const canvas = document.getElementById('qbc-3d-canvas');
+      const fallbackBanner = document.getElementById('canvas-2d-fallback');
+      let renderer = null;
+      let scene = null;
+      let camera = null;
+      let islandGround = null;
+      let builtGroup = null;
+      let botMeshes = [];
+      let fleetMesh = null;
+      let use3D = false;
+
+      if (window.THREE) {
+        try {
+          renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          scene = new THREE.Scene();
+          scene.background = new THREE.Color(0x030712);
+          camera = new THREE.PerspectiveCamera(45, (canvas.clientWidth || 380) / (canvas.clientHeight || 214), 0.1, 200);
+
+          scene.add(new THREE.AmbientLight(0x94a3b8, 0.9));
+          const dirLight = new THREE.DirectionalLight(0x38bdf8, 1.1);
+          dirLight.position.set(14, 24, 16);
+          scene.add(dirLight);
+
+          const clearingGround = new THREE.Mesh(
+            new THREE.BoxGeometry(16, 0.4, 16),
+            new THREE.MeshStandardMaterial({ color: 0x0f2922, roughness: 0.85 })
+          );
+          clearingGround.position.set(-4, -0.2, 0);
+          scene.add(clearingGround);
+
+          islandGround = new THREE.Mesh(
+            new THREE.BoxGeometry(10, 0.4, 10),
+            new THREE.MeshStandardMaterial({ color: 0x172544, roughness: 0.85 })
+          );
+          islandGround.position.set(12, -0.2, 0);
+          scene.add(islandGround);
+
+          const waterMesh = new THREE.Mesh(
+            new THREE.PlaneGeometry(60, 60),
+            new THREE.MeshStandardMaterial({ color: 0x06172e, roughness: 0.35 })
+          );
+          waterMesh.rotation.x = -Math.PI / 2;
+          waterMesh.position.y = -0.45;
+          scene.add(waterMesh);
+
+          builtGroup = new THREE.Group();
+          scene.add(builtGroup);
+
+          botMeshes = BOTS.map((b, idx) => {
+            const m = new THREE.Mesh(
+              new THREE.BoxGeometry(0.7, 0.7, 0.7),
+              new THREE.MeshStandardMaterial({ color: idx === 0 ? 0xfbbf24 : 0x38bdf8 })
+            );
+            m.position.set(...b.pos);
+            scene.add(m);
+            return m;
+          });
+
+          fleetMesh = new THREE.Mesh(
+            new THREE.ConeGeometry(0.65, 1.8, 6),
+            new THREE.MeshStandardMaterial({ color: 0x34d399 })
+          );
+          fleetMesh.rotation.z = Math.PI / 2;
+          fleetMesh.position.set(4, 1.2, 6);
+          scene.add(fleetMesh);
+
+          use3D = true;
+        } catch (_) {
+          use3D = false;
+        }
+      }
+
+      if (!use3D && fallbackBanner) {
+        fallbackBanner.classList.remove('hidden');
+      }
+
+      function rebuildStructures() {
+        if (!use3D || !builtGroup) return;
+        while (builtGroup.children.length) builtGroup.remove(builtGroup.children[0]);
+        for (let i = 0; i < state.blueprints.Outpost; i++) {
+          const mesh = new THREE.Mesh(
+            new THREE.BoxGeometry(1.8, 1.6, 1.8),
+            new THREE.MeshStandardMaterial({ color: 0x38bdf8 })
+          );
+          mesh.position.set(-7 + (i % 3) * 2.4, 0.8, -4 + Math.floor(i / 3) * 2.4);
+          builtGroup.add(mesh);
+        }
+        for (let i = 0; i < state.blueprints.Bridge; i++) {
+          const mesh = new THREE.Mesh(
+            new THREE.BoxGeometry(6.5, 0.35, 2.0),
+            new THREE.MeshStandardMaterial({ color: 0x34d399 })
+          );
+          mesh.position.set(4.5, 0.15, -2 + i * 2.5);
+          builtGroup.add(mesh);
+        }
+        for (let i = 0; i < state.blueprints.StorageHall; i++) {
+          const mesh = new THREE.Mesh(
+            new THREE.BoxGeometry(2.6, 1.4, 2.0),
+            new THREE.MeshStandardMaterial({ color: 0xfbbf24 })
+          );
+          mesh.position.set(-2 + (i % 2) * 3.0, 0.7, 3 + Math.floor(i / 2) * 2.4);
+          builtGroup.add(mesh);
+        }
+        for (let i = 0; i < state.blueprints.FortificationWall; i++) {
+          const mesh = new THREE.Mesh(
+            new THREE.BoxGeometry(0.6, 1.5, 4.0),
+            new THREE.MeshStandardMaterial({ color: 0xc084fc })
+          );
+          mesh.position.set(7.5, 0.75, -3 + (i % 2) * 6);
+          builtGroup.add(mesh);
+        }
+        if (islandGround) islandGround.material.color.setHex(state.islandUnlocked ? 0x134e4a : 0x172544);
+      }
+
+      let orbitTheta = 0.65;
+      let orbitPhi = 0.92;
+      let orbitZoom = 1.0;
+      let dragging = false;
+      let lastX = 0;
+      let lastY = 0;
+
+      canvas.addEventListener('pointerdown', (e) => {
+        dragging = true;
+        lastX = e.clientX;
+        lastY = e.clientY;
+      });
+      window.addEventListener('pointerup', () => { dragging = false; });
+      window.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - lastX;
+        const dy = e.clientY - lastY;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        orbitTheta -= dx * 0.008;
+        orbitPhi = Math.max(0.28, Math.min(1.38, orbitPhi - dy * 0.008));
+      });
+
+      function resizeViewport() {
+        const w = canvas.clientWidth || 380;
+        const h = canvas.clientHeight || 214;
+        if (use3D && renderer && camera) {
+          camera.aspect = w / h;
+          camera.updateProjectionMatrix();
+          renderer.setSize(w, h, false);
+        } else {
+          canvas.width = w;
+          canvas.height = h;
+        }
+      }
+      window.addEventListener('resize', resizeViewport);
+      resizeViewport();
+
+      function getRigTarget3D() {
+        if (state.islandLock) return new THREE.Vector3(12, 0.5, 0);
+        const rig = CAM_RIGS[state.rigIndex % CAM_RIGS.length];
+        if (rig === 'Clearing') return new THREE.Vector3(-4, 0.5, 0);
+        if (rig === 'Island') return new THREE.Vector3(12, 0.5, 0);
+        if (rig === 'Fleet') return new THREE.Vector3(4, 1.2, 6);
+        return new THREE.Vector3(2, 0.5, 0);
+      }
+
+      function draw2DRadar(now) {
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        const w = canvas.width || 380;
+        const h = canvas.height || 214;
+        ctx.fillStyle = '#030712';
+        ctx.fillRect(0, 0, w, h);
+
+        const cx = w * 0.42;
+        const cy = h * 0.55;
+        const scale = 5 * orbitZoom;
+
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+        ctx.strokeRect(cx - 8 * scale, cy - 8 * scale, 16 * scale, 16 * scale);
+
+        const ix = cx + 16 * scale;
+        ctx.strokeStyle = state.islandUnlocked ? 'rgba(52, 211, 153, 0.5)' : 'rgba(148, 163, 184, 0.25)';
+        ctx.strokeRect(ix - 5 * scale, cy - 5 * scale, 10 * scale, 10 * scale);
+
+        BOTS.forEach((b, i) => {
+          const bx = cx + (b.pos[0] + Math.sin(now * 0.0012 + i) * 1.4) * scale * 0.8;
+          const by = cy + (b.pos[2] + Math.cos(now * 0.0012 + i) * 1.4) * scale * 0.8;
+          ctx.fillStyle = i === state.selectedBotIndex ? '#fbbf24' : '#38bdf8';
+          ctx.beginPath();
+          ctx.arc(bx, by, 4, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '11px monospace';
+        ctx.fillText(`Rig: ${CAM_RIGS[state.rigIndex % CAM_RIGS.length]} · Zoom ${orbitZoom.toFixed(1)}x`, 12, 18);
+      }
+
+      function animate(now) {
+        requestAnimationFrame(animate);
+        if (!dragging) orbitTheta += 0.0025;
+
+        if (!use3D || !renderer || !scene || !camera) {
+          draw2DRadar(now);
+          return;
+        }
+
+        const target = getRigTarget3D();
+        const radius = 24 / orbitZoom;
+        camera.position.set(
+          target.x + radius * Math.sin(orbitPhi) * Math.sin(orbitTheta),
+          Math.max(4, target.y + radius * Math.cos(orbitPhi)),
+          target.z + radius * Math.sin(orbitPhi) * Math.cos(orbitTheta)
+        );
+        camera.lookAt(target);
+
+        botMeshes.forEach((m, i) => {
+          const base = BOTS[i].pos;
+          m.position.x = base[0] + Math.sin(now * 0.0012 + i) * 1.4;
+          m.position.z = base[2] + Math.cos(now * 0.0012 + i) * 1.4;
+          m.material.color.setHex(i === state.selectedBotIndex ? 0xfbbf24 : 0x38bdf8);
+        });
+
+        if (fleetMesh) {
+          fleetMesh.position.x = 4 + Math.sin(now * 0.0008) * 5;
+          fleetMesh.position.z = 6 + Math.cos(now * 0.0008) * 2;
+        }
+
+        renderer.render(scene, camera);
+      }
+      requestAnimationFrame(animate);
+
+      function renderUI() {
+        document.documentElement.setAttribute('data-theme', THEMES[state.themeIndex % THEMES.length]);
+        const weather = WEATHERS[state.weatherIndex % WEATHERS.length];
+        const speed = SPEEDS[state.speedIndex % SPEEDS.length];
+        const minsTotal = state.hour * 60 + state.minute + state.tick * 30;
+        const day = state.day + Math.floor(minsTotal / 1440);
+        const dayMins = ((minsTotal % 1440) + 1440) % 1440;
+        const hh = String(Math.floor(dayMins / 60)).padStart(2, '0');
+        const mm = String(dayMins % 60).padStart(2, '0');
+        const clockText = `${hh}:${mm}`;
+
+        document.getElementById('os-sys-time').textContent = clockText;
+        document.getElementById('lock-clock').textContent = clockText;
+        document.getElementById('os-battery').textContent = `BAT ${Math.max(55, 98 - (state.tick % 35))}%`;
+        document.getElementById('os-net-pill').textContent = state.lanStatus;
+        document.getElementById('hdr-clock').textContent =
+          `T${state.tick} · DAY ${day} · ${clockText} · ${weather.toUpperCase()} · ${speed.toFixed(1)}x`;
+
+        document.getElementById('os-weather-val').textContent = weather.toUpperCase();
+        document.getElementById('os-speed-val').textContent = `${speed.toFixed(1)}x`;
+        document.getElementById('os-media-val').textContent = state.mediaActive ? 'LOUNGE AUDIO ON' : 'MUTED';
+        document.getElementById('os-payout-val').textContent = state.payoutRail;
+
+        document.getElementById('kpi-stockpile').textContent = `W${state.wood} · S${state.stone}`;
+        const exCount = state.blueprints.Outpost + state.blueprints.Bridge + state.blueprints.StorageHall + state.blueprints.FortificationWall;
+        document.getElementById('kpi-blueprints').textContent = `${exCount} Ex · 0 Int`;
+        document.getElementById('kpi-threat').textContent = `${state.threat}%`;
+        document.getElementById('btn-cam-rig').textContent = `Rig: ${CAM_RIGS[state.rigIndex % CAM_RIGS.length]}`;
+        document.getElementById('btn-cam-lock').textContent = `Island Lock: ${state.islandLock ? 'ON' : 'OFF'}`;
+        document.getElementById('zone-state-badge').textContent =
+          `MainClearing OPEN · IslandSite ${state.islandUnlocked ? 'OPEN' : 'LOCKED'}`;
+        document.getElementById('fleet-land').textContent = `50 Units · ${state.fleetHealth}%`;
+        document.getElementById('fleet-sea').textContent = `50 Units · ${Math.max(80, state.fleetHealth - 2)}%`;
+        document.getElementById('fleet-air').textContent = `50 Units · ${Math.max(78, state.fleetHealth - 4)}%`;
+        document.getElementById('lan-badge').textContent = state.lanStatus;
+        document.getElementById('watchdog-badge').textContent = state.preflightStatus;
+        document.getElementById('os-lock-overlay').classList.toggle('hidden', !state.locked);
+
+        const botList = document.getElementById('bot-list');
+        botList.innerHTML = '';
+        BOTS.forEach((b, idx) => {
+          const active = idx === state.selectedBotIndex;
+          const row = document.createElement('button');
+          row.type = 'button';
+          row.className = `w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl border text-left cursor-pointer ${
+            active ? 'bg-amber-500/15 border-amber-400/45 text-amber-200' : 'glass-sub text-slate-300'
+          }`;
+          row.innerHTML = `<span>${b.id} · ${b.role}</span><span>${b.state} · ${b.bat}%</span>`;
+          row.addEventListener('click', () => {
+            state.selectedBotIndex = idx;
+            persistState();
+            renderUI();
+          });
+          botList.appendChild(row);
+        });
+
+        const deptGrid = document.getElementById('dept-grid');
+        deptGrid.innerHTML = '';
+        DEPARTMENTS.forEach((d) => {
+          const cell = document.createElement('div');
+          cell.className = 'glass-sub rounded-lg px-2 py-1 truncate text-slate-300';
+          cell.textContent = d;
+          deptGrid.appendChild(cell);
+        });
+
+        const wdEl = document.getElementById('watchdog-rules');
+        wdEl.innerHTML = '';
+        WATCHDOG_RULES.forEach((r) => {
+          const item = document.createElement('div');
+          item.className = 'glass-sub rounded-lg px-2 py-1 flex items-center justify-between text-slate-300';
+          item.innerHTML = `<span>${r.code} · ${r.name}</span><span class="text-emerald-300">${r.status}</span>`;
+          wdEl.appendChild(item);
+        });
+
+        const logEl = document.getElementById('event-log');
+        logEl.innerHTML = '';
+        state.logs.forEach((entry) => {
+          const item = document.createElement('div');
+          item.className = 'glass-sub rounded-lg px-2 py-1';
+          item.textContent = entry;
+          logEl.appendChild(item);
+        });
+        document.getElementById('log-hash').textContent = `#${fnv1aHex(state.logs.join('|'))}`;
+        rebuildStructures();
+        setPanel(state.activePanel);
+      }
+
+      document.querySelectorAll('.hub-tab').forEach((btn) => {
+        btn.addEventListener('click', () => setPanel(btn.getAttribute('data-panel')));
+      });
+
+      document.querySelectorAll('.os-tile').forEach((btn) => {
+        btn.addEventListener('click', () => setPanel(btn.getAttribute('data-jump')));
+      });
+
+      document.getElementById('dock-home').addEventListener('click', () => setPanel('launcher'));
+      document.getElementById('dock-tick').addEventListener('click', () => {
+        state.tick += 1;
+        state.wood = Math.min(999, state.wood + 2);
+        state.stone = Math.min(999, state.stone + 1);
+        pushLog(`OS Dock stepped simulation to Tick T${state.tick}.`);
+      });
+
+      document.getElementById('btn-lock-screen').addEventListener('click', () => {
+        state.locked = true;
+        persistState();
+        renderUI();
+      });
+
+      document.getElementById('btn-unlock-screen').addEventListener('click', () => {
+        state.locked = false;
+        persistState();
+        renderUI();
+        showToast('Founder OS unlocked');
+      });
+
+      document.getElementById('btn-os-weather').addEventListener('click', () => {
+        state.weatherIndex = (state.weatherIndex + 1) % WEATHERS.length;
+        pushLog(`Weather set to ${WEATHERS[state.weatherIndex]}.`);
+      });
+
+      document.getElementById('btn-os-speed').addEventListener('click', () => {
+        state.speedIndex = (state.speedIndex + 1) % SPEEDS.length;
+        pushLog(`Simulation speed set to ${SPEEDS[state.speedIndex].toFixed(1)}x.`);
+      });
+
+      document.getElementById('btn-os-media').addEventListener('click', () => {
+        state.mediaActive = !state.mediaActive;
+        pushLog(`Smart TV & Stereo lounge audio ${state.mediaActive ? 'enabled' : 'muted'}.`);
+      });
+
+      document.getElementById('btn-os-payout').addEventListener('click', () => {
+        state.payoutRail = state.payoutRail === 'LEMON SQUEEZY SA' ? 'QBC CLOSED-LOOP' : 'LEMON SQUEEZY SA';
+        pushLog(`Active payout/ledger rail set to ${state.payoutRail}.`);
+      });
+
+      document.getElementById('btn-tick-plus').addEventListener('click', () => {
+        state.tick += 1;
+        state.wood = Math.min(999, state.wood + 2);
+        state.stone = Math.min(999, state.stone + 1);
+        pushLog(`Advanced simulation to Tick T${state.tick} (+2 Wood, +1 Stone).`);
+      });
+
+      document.getElementById('btn-theme-cycle').addEventListener('click', () => {
+        state.themeIndex = (state.themeIndex + 1) % THEMES.length;
+        persistState();
+        renderUI();
+        showToast(`Theme: ${THEMES[state.themeIndex]}`);
+      });
+
+      document.getElementById('btn-cam-rig').addEventListener('click', () => {
+        state.rigIndex = (state.rigIndex + 1) % CAM_RIGS.length;
+        persistState();
+        renderUI();
+      });
+
+      document.getElementById('btn-cam-lock').addEventListener('click', () => {
+        state.islandLock = !state.islandLock;
+        persistState();
+        renderUI();
+      });
+
+      document.getElementById('btn-zoom-in').addEventListener('click', () => {
+        orbitZoom = Math.min(2.2, orbitZoom + 0.2);
+      });
+
+      document.getElementById('btn-zoom-out').addEventListener('click', () => {
+        orbitZoom = Math.max(0.6, orbitZoom - 0.2);
+      });
+
+      document.getElementById('btn-scout-survey').addEventListener('click', () => {
+        const zone = state.islandUnlocked ? 'Zone_IslandSite' : 'Zone_MainClearing';
+        document.getElementById('zone-survey-status').textContent = `Survey: ${zone} buildable & clear`;
+        pushLog(`Scout surveyed ${zone} — buildable land verified.`);
+      });
+
+      document.querySelectorAll('.bp-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const bp = btn.getAttribute('data-bp');
+          state.blueprints[bp] = (state.blueprints[bp] || 0) + 1;
+          if (bp === 'Bridge') state.islandUnlocked = true;
+          if (bp === 'StorageHall') { state.wood += 10; state.stone += 5; }
+          if (bp === 'FortificationWall') state.threat = Math.max(0, state.threat - 2);
+          pushLog(`Placed ${bp} blueprint (#${state.blueprints[bp]}).`);
+        });
+      });
+
+      document.getElementById('btn-toggle-island').addEventListener('click', () => {
+        state.islandUnlocked = !state.islandUnlocked;
+        pushLog(`Zone_IslandSite set to ${state.islandUnlocked ? 'OPEN' : 'LOCKED'}.`);
+      });
+
+      document.getElementById('btn-fleet-pulse').addEventListener('click', () => {
+        state.fleetHealth = Math.min(99, state.fleetHealth + 1);
+        pushLog(`Fleet sync complete across 150 units (${state.fleetHealth}% health).`);
+      });
+
+      document.getElementById('btn-bot-cycle').addEventListener('click', () => {
+        state.selectedBotIndex = (state.selectedBotIndex + 1) % BOTS.length;
+        persistState();
+        renderUI();
+      });
+
+      document.getElementById('btn-run-preflight').addEventListener('click', () => {
+        state.preflightStatus = 'PREFLIGHT: PASSED (v6.0.0-demo1)';
+        pushLog('Release manifest preflight check passed in offline mode.');
+      });
+
+      document.getElementById('btn-sync-lan').addEventListener('click', () => {
+        state.lanStatus = state.lanStatus === 'OFFLINE BUNDLE' ? 'LOCAL SANDBOX' : 'OFFLINE BUNDLE';
+        pushLog(`Storage mode toggled to ${state.lanStatus}.`);
+      });
+
+      document.getElementById('btn-sync-drive').addEventListener('click', () => {
+        pushLog('Local registers verified (Property, Interior, Justice, ORE & Telemetry).');
+      });
+
+      document.getElementById('btn-save-json').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `quebec-world-v6-offline-t${state.tick}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Saved snapshot JSON');
+      });
+
+      document.getElementById('input-load-json').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            state = Object.assign(cloneDefault(), JSON.parse(reader.result));
+            persistState();
+            renderUI();
+            showToast('Loaded JSON snapshot');
+          } catch (_) {
+            showToast('Invalid JSON file');
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      renderUI();
+    })();
+  </script>
+</body>
+</html>

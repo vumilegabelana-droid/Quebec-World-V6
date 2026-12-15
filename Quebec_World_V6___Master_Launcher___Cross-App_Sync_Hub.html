@@ -1,0 +1,1498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QUEBEC WORLD V6 — Master Launcher &amp; Cross-App Sync Hub (v6.36.0-master-launcher-and-sync-hub)</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #050913;
+      --surface: #0b1324;
+      --surface-2: #0f1a31;
+      --card: #13213d;
+      --card-hover: #1b2f56;
+      --input: #060b16;
+      --cyan: #22d3ee;
+      --cyan-strong: #06b6d4;
+      --gold: #fbbf24;
+      --emerald: #34d399;
+      --purple: #c084fc;
+      --rose: #fb7185;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: rgba(34, 211, 238, 0.25);
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-sans);
+    }
+
+    html, body {
+      min-height: 100%;
+      background: radial-gradient(ellipse at 78% -8%, rgba(34, 211, 238, 0.14), transparent 45%),
+                  radial-gradient(ellipse at 15% 0%, rgba(251, 191, 36, 0.08), transparent 40%),
+                  var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    .mono { font-family: var(--font-mono); }
+
+    button, select, input[type="text"] {
+      font-size: 0.7rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+    }
+
+    button {
+      padding: 5px 9px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.08s ease;
+    }
+
+    button:hover {
+      background: var(--card-hover);
+      border-color: rgba(34, 211, 238, 0.6);
+    }
+
+    button:active { transform: translateY(1px); }
+
+    button.cyan { background: var(--cyan); color: #03111a; border-color: var(--cyan); font-weight: 700; }
+    button.cyan:hover { background: var(--cyan-strong); }
+    button.gold { background: var(--gold); color: #0d0a03; border-color: var(--gold); font-weight: 700; }
+    button.emerald { background: var(--emerald); color: #03150e; border-color: var(--emerald); font-weight: 700; }
+    button.purple { background: var(--purple); color: #12051f; border-color: var(--purple); font-weight: 700; }
+    button.danger { background: rgba(251, 113, 133, 0.14); color: var(--rose); border-color: rgba(251, 113, 133, 0.45); }
+
+    input[type="text"], select {
+      background: var(--input);
+      padding: 5px 8px;
+    }
+
+    /* Sticky Top Launcher Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(8, 15, 29, 0.94);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .brand-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .brand-mark {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, rgba(34, 211, 238, 0.25), rgba(251, 191, 36, 0.22));
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      color: var(--gold);
+      font-weight: 900;
+      font-size: 0.78rem;
+      display: grid;
+      place-items: center;
+    }
+
+    .brand-title {
+      font-weight: 800;
+      font-size: 0.86rem;
+      letter-spacing: 0.03em;
+      color: var(--cyan);
+    }
+
+    .pill {
+      font-family: var(--font-mono);
+      font-size: 0.58rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .pill-cyan { background: rgba(34, 211, 238, 0.14); color: var(--cyan); border-color: rgba(34, 211, 238, 0.42); font-weight: 700; }
+    .pill-gold { background: rgba(251, 191, 36, 0.15); color: var(--gold); border-color: rgba(251, 191, 36, 0.45); font-weight: 700; }
+    .pill-emerald { background: rgba(52, 211, 153, 0.14); color: var(--emerald); border-color: rgba(52, 211, 153, 0.42); font-weight: 700; }
+    .pill-purple { background: rgba(192, 132, 252, 0.14); color: #f3e8ff; border-color: rgba(192, 132, 252, 0.42); font-weight: 700; }
+    .pill-rose { background: rgba(251, 113, 133, 0.15); color: var(--rose); border-color: rgba(251, 113, 133, 0.45); font-weight: 700; }
+
+    .header-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+    }
+
+    /* Telemetry Strip */
+    .telemetry-strip {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(145px, 1fr));
+      gap: 8px;
+      padding: 8px 14px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .kpi-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 7px 10px;
+      min-width: 0;
+    }
+
+    .kpi-lbl {
+      font-family: var(--font-mono);
+      font-size: 0.56rem;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .kpi-val {
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      font-weight: 800;
+      margin-top: 2px;
+      color: var(--cyan);
+    }
+
+    .kpi-sub {
+      font-family: var(--font-mono);
+      font-size: 0.56rem;
+      color: var(--muted);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Main Control Room Grid */
+    .hub-main {
+      display: grid;
+      grid-template-columns: minmax(340px, 0.92fr) minmax(520px, 1.38fr);
+      gap: 10px;
+      padding: 10px 14px 18px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 0;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+    }
+
+    .sec-hdr {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    /* Module Cards */
+    .modules-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .mod-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: border-color 0.14s ease, background 0.14s ease;
+    }
+
+    .mod-card.selected {
+      border-color: var(--gold);
+      background: rgba(251, 191, 36, 0.06);
+    }
+
+    .mod-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .mod-title {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .mod-file {
+      font-family: var(--font-mono);
+      font-size: 0.56rem;
+      color: var(--cyan);
+      margin-top: 1px;
+    }
+
+    .mod-desc {
+      font-size: 0.63rem;
+      color: var(--muted);
+      line-height: 1.32;
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .chip {
+      font-family: var(--font-mono);
+      font-size: 0.57rem;
+      padding: 3px 7px;
+      border-radius: 6px;
+      background: var(--input);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+
+    .chip.active-cyan { background: var(--cyan); color: #03111a; border-color: var(--cyan); font-weight: 700; }
+    .chip.active-gold { background: var(--gold); color: #0d0a03; border-color: var(--gold); font-weight: 700; }
+    .chip.active-emerald { background: var(--emerald); color: #03150e; border-color: var(--emerald); font-weight: 700; }
+    .chip.active-purple { background: var(--purple); color: #12051f; border-color: var(--purple); font-weight: 700; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 5px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 5px;
+    }
+
+    /* Stage Controls & Preview */
+    .stage-url-bar {
+      display: grid;
+      grid-template-columns: 1fr auto auto auto;
+      gap: 6px;
+      margin-bottom: 8px;
+      align-items: center;
+    }
+
+    .stage-container {
+      position: relative;
+      width: 100%;
+      height: 360px;
+      border-radius: 10px;
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      background: #040915;
+      overflow: hidden;
+    }
+
+    #stagePreviewCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    #stageIframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      background: #050a16;
+      display: none;
+      z-index: 4;
+    }
+
+    #stageIframe.active {
+      display: block;
+    }
+
+    .stage-notice {
+      margin-top: 6px;
+      padding: 6px 8px;
+      border-radius: 7px;
+      background: rgba(6, 12, 25, 0.9);
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 0.58rem;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    .heartbeat-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .hb-box {
+      background: var(--input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-family: var(--font-mono);
+      font-size: 0.57rem;
+    }
+
+    .log-box {
+      background: #040914;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 9px;
+      font-family: var(--font-mono);
+      font-size: 0.59rem;
+      line-height: 1.38;
+      color: var(--emerald);
+      height: 132px;
+      overflow-y: auto;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 14px;
+      right: 14px;
+      z-index: 60;
+      background: #0c223e;
+      color: var(--text);
+      border: 1px solid var(--cyan);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
+      display: none;
+    }
+
+    @media (max-width: 1120px) {
+      .telemetry-strip { grid-template-columns: repeat(3, 1fr); }
+      .hub-main { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 680px) {
+      .telemetry-strip { grid-template-columns: repeat(2, 1fr); }
+      .stage-url-bar { grid-template-columns: 1fr 1fr; }
+      .grid-2, .grid-3, .heartbeat-grid { grid-template-columns: 1fr; }
+      .stage-container { height: 290px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand-row">
+      <div class="brand-mark">QW</div>
+      <div>
+        <div class="brand-title">QUEBEC WORLD V6 · MASTER LAUNCHER &amp; SYNC HUB</div>
+      </div>
+      <span class="pill pill-emerald">v6.36.0-master-launcher-and-sync-hub</span>
+      <span class="pill pill-cyan" id="hdrChannelPill">BC: ACTIVE (2 CH)</span>
+      <span class="pill pill-purple" id="hdrHeartbeatPill">HB · ALIVE</span>
+      <span class="pill pill-gold" id="hdrVaultPill">VAULT-Q6 · 1,850,000 QBC</span>
+      <span class="pill">ZERO-LOGIN · OFFLINE-READY</span>
+    </div>
+
+    <div class="header-controls">
+      <button type="button" class="emerald" id="btnPulseSyncAll">Force Sync All Peers</button>
+      <button type="button" class="chip active-cyan" id="btnAudioToggle">Audio: ON</button>
+      <button type="button" class="gold" id="btnExportJson">Export JSON</button>
+      <button type="button" id="btnImportJson">Import JSON</button>
+      <button type="button" class="danger" id="btnResetHub">Reset</button>
+      <input type="file" id="importJsonFile" accept="application/json,.json" style="display:none;" />
+    </div>
+  </header>
+
+  <!-- Cross-App Telemetry Strip -->
+  <section class="telemetry-strip" aria-label="Cross-App Telemetry">
+    <div class="kpi-card">
+      <div class="kpi-lbl">Active District Hub</div>
+      <div class="kpi-val" id="kpiDistrict">Johannesburg CBD</div>
+      <div class="kpi-sub">Jozi · Sandton · Glendale · Durban · Cape Town</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-lbl">Camera &amp; Lighting</div>
+      <div class="kpi-val" style="color:var(--gold);" id="kpiCamSky">CAM-01 · DAY</div>
+      <div class="kpi-sub" id="kpiCamModeSub">Mode: PRESET · 20 Cams Ready</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-lbl">60-NPC Workforce</div>
+      <div class="kpi-val" style="color:var(--emerald);" id="kpiNpcs">60 NPCs · AUTO</div>
+      <div class="kpi-sub">15 MGMT · 20 BUILD · 10 TECH · 15 MATS</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-lbl">Land, Roads &amp; +10 Caps</div>
+      <div class="kpi-val" style="color:var(--purple);" id="kpiCaps">Bld 10 · Road 10</div>
+      <div class="kpi-sub" id="kpiPlotsRoads">5 Plots · 5 Roads</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-lbl">VAULT-Q6 Sovereign Reserve</div>
+      <div class="kpi-val" style="color:var(--gold);" id="kpiVaultQbc">1,850,000 QBC</div>
+      <div class="kpi-sub" id="kpiVaultSub">Seal: SEALED · 0 Deeds</div>
+    </div>
+  </section>
+
+  <main class="hub-main">
+    <!-- LEFT COLUMN: 5 CORE MODULES & QUICK-JUMP WORLD/NPC/VAULT CONTROLS -->
+    <div class="stack">
+      <section class="panel">
+        <div class="sec-hdr">
+          <span style="color:var(--cyan);">Quebec World V6 Modules (Launch or Stage)</span>
+          <span class="mono" style="color:var(--gold);" id="selectedModuleTag">3D World Demo</span>
+        </div>
+        <div class="modules-list" id="modulesListContainer"></div>
+      </section>
+
+      <section class="panel">
+        <div class="sec-hdr">
+          <span style="color:var(--gold);">Quick-Jump Hub, Camera &amp; Sky</span>
+          <span class="mono" style="color:var(--cyan);" id="activeHubBadge">Johannesburg CBD</span>
+        </div>
+
+        <div class="chip-row" id="districtChips" style="margin-bottom:7px;">
+          <button type="button" class="chip active-cyan" data-district="Johannesburg CBD">Johannesburg CBD</button>
+          <button type="button" class="chip" data-district="Sandton">Sandton</button>
+          <button type="button" class="chip" data-district="Glendale">Glendale</button>
+          <button type="button" class="chip" data-district="Durban">Durban</button>
+          <button type="button" class="chip" data-district="Cape Town">Cape Town</button>
+        </div>
+
+        <div class="grid-2" style="margin-bottom:7px;">
+          <div>
+            <span class="kpi-lbl" style="display:block; margin-bottom:2px;">Camera Mode</span>
+            <select id="cameraModeSelect">
+              <option value="PRESET">PRESET</option>
+              <option value="JOZI_START">JOZI_START</option>
+              <option value="ORBIT">ORBIT</option>
+              <option value="FOLLOW">FOLLOW</option>
+              <option value="CLOSE_OFF">CLOSE_OFF</option>
+            </select>
+          </div>
+          <div>
+            <span class="kpi-lbl" style="display:block; margin-bottom:2px;">Camera Preset (CAM-01..20)</span>
+            <select id="cameraPresetSelect"></select>
+          </div>
+        </div>
+
+        <div class="chip-row" id="lightingChips">
+          <span class="kpi-lbl" style="align-self:center; margin-right:2px;">Sky:</span>
+          <button type="button" class="chip active-cyan" data-sky="DAY">DAY</button>
+          <button type="button" class="chip" data-sky="DUSK">DUSK</button>
+          <button type="button" class="chip" data-sky="NEON_NIGHT">NEON_NIGHT</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="sec-hdr">
+          <span style="color:var(--emerald);">60-NPC Allocation, +10 Slots &amp; VAULT-Q6</span>
+          <span class="mono" style="color:var(--emerald);" id="npcAllocSummary">Role: CONSTRUCTION</span>
+        </div>
+
+        <div class="grid-2" style="margin-bottom:6px;">
+          <select id="npcRoleAllocSelect">
+            <option value="MANAGEMENT">Management (15 NPCs)</option>
+            <option value="CONSTRUCTION">Construction (20 NPCs)</option>
+            <option value="TECH_DEV">Tech Dev (10 NPCs)</option>
+            <option value="RAW_MATERIALS">Raw Materials (15 NPCs)</option>
+          </select>
+          <button type="button" class="emerald" id="btnAllocateNpcRole">Allocate Role to Hub</button>
+        </div>
+
+        <div class="grid-3">
+          <button type="button" class="gold" id="btnPlusTenSlots">+10 Bldg &amp; +10 Road</button>
+          <button type="button" class="cyan" id="btnVaultGrant">+10k QBC Grant</button>
+          <button type="button" class="purple" id="btnVaultAudit">Audit VAULT-Q6</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- RIGHT COLUMN: EMBEDDED STAGE (IFRAME + SANDBOX CANVAS PREVIEW) & SYNC HEARTBEAT -->
+    <div class="stack">
+      <section class="panel">
+        <div class="sec-hdr">
+          <span style="color:var(--cyan);">Embedded Module Stage &amp; Sandbox Canvas Preview</span>
+          <span class="mono" style="color:var(--gold);" id="stageModeBadge">STAGE: SANDBOX CANVAS PREVIEW</span>
+        </div>
+
+        <div class="stage-url-bar">
+          <input type="text" id="stageUrlInput" placeholder="e.g. quebec-world-v6-3d-world-demo.html" />
+          <button type="button" class="cyan" id="btnLoadIframe">Load in Iframe</button>
+          <button type="button" class="chip" id="btnShowCanvasPreview">Canvas Preview</button>
+          <button type="button" class="gold" id="btnOpenNewTab">New Tab</button>
+        </div>
+
+        <div class="stage-container">
+          <canvas id="stagePreviewCanvas" width="760" height="360"></canvas>
+          <iframe id="stageIframe" title="Quebec World V6 Embedded Stage" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+        </div>
+
+        <div class="stage-notice" id="stageStatusNotice">
+          Running standalone live canvas preview. Click <strong>Load in Iframe</strong> to open a relative sibling HTML file when hosted on a server/folder, or click <strong>New Tab</strong> to launch the selected module directly.
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="sec-hdr">
+          <span style="color:var(--purple);">Live Bridge Heartbeat, Diff Health &amp; Event Log</span>
+          <button type="button" class="chip" id="btnClearLogs" style="padding:2px 7px; font-size:0.56rem;">Clear Log</button>
+        </div>
+
+        <div class="heartbeat-grid">
+          <div class="hb-box">
+            <div class="kpi-lbl">Peers &amp; Channels</div>
+            <strong style="color:var(--emerald);" id="hbPeersText">0 Peer Pings · 2 Channels</strong>
+            <div class="kpi-sub" id="hbChannelsSub">qw_v6_bridge_sync_v1 · qw_v6_live_3d_hub_sync_v1</div>
+          </div>
+          <div class="hb-box">
+            <div class="kpi-lbl">Last Sync Timestamp</div>
+            <strong style="color:var(--cyan);" id="hbLastSyncText">Just now</strong>
+            <div class="kpi-sub" id="hbSyncCountSub">Total Sync Events: 0</div>
+          </div>
+          <div class="hb-box">
+            <div class="kpi-lbl">State Diff / Health</div>
+            <strong style="color:var(--gold);" id="hbDiffSummary">IN-SYNC · 5 HUBS · 60 NPCs</strong>
+            <div class="kpi-sub" id="hbStorageHealth">6 localStorage keys synced</div>
+          </div>
+        </div>
+
+        <div class="log-box" id="hubEventLog"></div>
+      </section>
+    </div>
+  </main>
+
+  <div class="toast" id="hubToast"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const LAUNCHER_STORAGE_KEY = 'qw_v6_launcher_hub_v1';
+      const SUITE_STORAGE_KEY = 'qw_v6_master_command_suite_v1';
+      const DEMO_STORAGE_KEY = 'qw_v6_3d_world_demo_v1';
+      const BRIDGE_STORAGE_KEY = 'qw_v6_bridge_state_v1';
+      const GATE_STORAGE_KEY = 'qw_v6_demo_release_gate_v1';
+      const FOUNDER_STORAGE_KEY = 'qw_v6_founder_mobile_v1';
+
+      const ALL_STORAGE_KEYS = [
+        LAUNCHER_STORAGE_KEY,
+        SUITE_STORAGE_KEY,
+        DEMO_STORAGE_KEY,
+        BRIDGE_STORAGE_KEY,
+        GATE_STORAGE_KEY,
+        FOUNDER_STORAGE_KEY
+      ];
+
+      const CHANNEL_BRIDGE = 'qw_v6_bridge_sync_v1';
+      const CHANNEL_LIVE_3D = 'qw_v6_live_3d_hub_sync_v1';
+
+      const MODULES = [
+        {
+          id: 'master-command-suite',
+          title: 'Master Command Suite',
+          file: 'quebec-world-v6-master-command-suite.html',
+          versionTag: 'v6.30.0',
+          desc: 'Unified command hub for districts, 4-layer building fit-out, land/road slots, fleet & VAULT-Q6.'
+        },
+        {
+          id: '3d-world-demo',
+          title: '3D World Demo (20 Cams · Futuristic City · Map · 60 NPCs)',
+          file: 'quebec-world-v6-3d-world-demo.html',
+          versionTag: 'v6.34.0',
+          desc: 'Interactive 3D city & map across Jozi, Sandton, Glendale, Durban & Cape Town with 20 cams and 60 NPCs.'
+        },
+        {
+          id: '3d-dashboard-bridge',
+          title: '3D Dashboard Bridge',
+          file: 'quebec-world-v6-3d-dashboard-bridge.html',
+          versionTag: 'v6.30.0',
+          desc: 'Bidirectional telemetry and state bridge linking 3D world state with command dashboards.'
+        },
+        {
+          id: 'demo-release-gate',
+          title: 'Demo Operating & Release Gate Console',
+          file: 'quebec-world-v6-demo-operating-release-gate.html',
+          versionTag: 'v6.30.0',
+          desc: 'Gate 1–5 readiness checklist, DEMO_OPERATING scope verification, and Markdown/JSON sign-off export.'
+        },
+        {
+          id: 'founder-mobile',
+          title: 'Founder Mobile Console',
+          file: 'quebec-world-v6-founder-mobile.html',
+          versionTag: 'v6.35.0',
+          desc: 'Zero-login Founder workspace with mobile/desktop shell modes, quick project allocation & live sync.'
+        }
+      ];
+
+      const HUB_COORDS = {
+        'Johannesburg CBD': { short: 'Jozi', x: -46, z: 18, color: '#22d3ee' },
+        Sandton: { short: 'Sandton', x: 46, z: -18, color: '#fbbf24' },
+        Glendale: { short: 'Glendale', x: 16, z: 56, color: '#34d399' },
+        Durban: { short: 'Durban', x: 58, z: 34, color: '#38bdf8' },
+        'Cape Town': { short: 'Cape Town', x: -56, z: -36, color: '#f472b6' }
+      };
+
+      const CAMERAS_20 = Array.from({ length: 20 }, (_, i) => {
+        const num = String(i + 1).padStart(2, '0');
+        const labels = [
+          'Neo-SA Panorama', 'Jozi Neo-Core', 'Sandton Spire', 'Glendale Canal', 'Durban Port',
+          'Cape Town Nexus', 'Jozi Close-Off', '4-Layer Fit-Out', 'Coastal Close-Off', 'Empty Plot Survey',
+          'Ground-Up +10', 'Mag-Road Grid', 'Explorer Follow', 'Tactical Close', '60-NPC Patrol',
+          'Land Craft', 'Hydro Craft', 'Air Skimmer', 'VAULT-Q6 Citadel', 'Orbital Grid'
+        ];
+        return { id: `CAM-${num}`, label: `CAM-${num} · ${labels[i]}` };
+      });
+
+      function readJson(key) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : null;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function writeJson(key, val) {
+        try {
+          localStorage.setItem(key, JSON.stringify(val));
+          return true;
+        } catch (_) {
+          return false;
+        }
+      }
+
+      function createDefaultHubState() {
+        return {
+          version: 'v6.36.0-master-launcher-and-sync-hub',
+          selectedModuleId: '3d-world-demo',
+          stageUrl: 'quebec-world-v6-3d-world-demo.html',
+          iframeActive: false,
+          selectedDistrict: 'Johannesburg CBD',
+          activeCameraId: 'CAM-01',
+          cameraMode: 'PRESET',
+          lightingMode: 'DAY',
+          selectedNpcRole: 'CONSTRUCTION',
+          npcAutoOps: true,
+          audioMuted: false,
+          syncEventsCount: 0,
+          peerMessagesCount: 0,
+          lastSyncAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+          lastDiffSummary: 'IN-SYNC · 5 HUBS · 60 NPCs · VAULT-Q6',
+          qbcBalance: 1850000,
+          buildingConstructionCap: 10,
+          roadConstructionCap: 10,
+          landParcels: [
+            { id: 'PLOT-01', district: 'Johannesburg CBD', status: 'SURVEYED', progressPct: 30, x: -62, z: 8 },
+            { id: 'PLOT-02', district: 'Sandton', status: 'FOUNDATION', progressPct: 55, x: 58, z: -26 },
+            { id: 'PLOT-03', district: 'Glendale', status: 'EMPTY_LAND', progressPct: 0, x: 26, z: 62 },
+            { id: 'PLOT-04', district: 'Durban', status: 'SURVEYED', progressPct: 25, x: 68, z: 42 },
+            { id: 'PLOT-05', district: 'Cape Town', status: 'EMPTY_LAND', progressPct: 0, x: -66, z: -44 }
+          ],
+          roadCorridors: [
+            { id: 'ROAD-01', district: 'Johannesburg CBD', corridor: 'Jozi -> Sandton', status: 'OPERATIONAL', progressPct: 100, x1: -46, z1: 18, x2: 46, z2: -18 },
+            { id: 'ROAD-02', district: 'Sandton', corridor: 'Sandton -> Glendale', status: 'PAVING', progressPct: 65, x1: 46, z1: -18, x2: 16, z2: 56 },
+            { id: 'ROAD-03', district: 'Durban', corridor: 'Glendale -> Durban', status: 'PAVING', progressPct: 50, x1: 16, z1: 56, x2: 58, z2: 34 },
+            { id: 'ROAD-04', district: 'Cape Town', corridor: 'Jozi -> Cape Town', status: 'GRADING', progressPct: 45, x1: -46, z1: 18, x2: -56, z2: -36 },
+            { id: 'ROAD-05', district: 'Durban', corridor: 'Cape Town -> Durban', status: 'PLANNED', progressPct: 20, x1: -56, z1: -36, x2: 58, z2: 34 }
+          ],
+          vault: {
+            codename: 'SOVEREIGN RESERVE // VAULT-Q6',
+            seal: 'SEALED',
+            deedsLogged: 0,
+            totalRewardsGranted: 0,
+            chambers: {
+              reserves: { qbc: 1850000, seal: 'SEALED' },
+              deeds: { seal: 'VERIFIED' },
+              prototypes: { seal: 'STANDBY' }
+            },
+            charters: [
+              { id: 'CHR-63601', auditStatus: 'AUDITED', actorId: 'NPC-01', district: 'Johannesburg CBD', amountQbc: 1850000, detail: 'VAULT-Q6 Master Launcher baseline reserve.' }
+            ]
+          },
+          logs: [
+            '[LAUNCHER v6.36.0] Master Launcher & Cross-App Sync Hub initialized (zero-login; QUEBEC BANK V6 remains separate).'
+          ]
+        };
+      }
+
+      function hydrateHubState() {
+        const def = createDefaultHubState();
+        const lSrc = readJson(LAUNCHER_STORAGE_KEY);
+        const dSrc = readJson(DEMO_STORAGE_KEY);
+        const bSrc = readJson(BRIDGE_STORAGE_KEY);
+        const sSrc = readJson(SUITE_STORAGE_KEY);
+        const fSrc = readJson(FOUNDER_STORAGE_KEY);
+        const gSrc = readJson(GATE_STORAGE_KEY);
+
+        const peer = dSrc || bSrc || sSrc || fSrc || gSrc;
+        const merged = {
+          ...def,
+          ...(lSrc || {}),
+          iframeActive: false
+        };
+
+        if (peer && typeof peer === 'object') {
+          if (peer.selectedDistrict && Object.prototype.hasOwnProperty.call(HUB_COORDS, peer.selectedDistrict)) {
+            merged.selectedDistrict = peer.selectedDistrict;
+          }
+          if (peer.activeCameraId && CAMERAS_20.some((c) => c.id === peer.activeCameraId)) {
+            merged.activeCameraId = peer.activeCameraId;
+          }
+          if (peer.cameraMode) merged.cameraMode = peer.cameraMode;
+          if (peer.lightingMode) merged.lightingMode = peer.lightingMode;
+          if (typeof peer.buildingConstructionCap === 'number') merged.buildingConstructionCap = peer.buildingConstructionCap;
+          if (typeof peer.roadConstructionCap === 'number') merged.roadConstructionCap = peer.roadConstructionCap;
+          if (Array.isArray(peer.landParcels) && peer.landParcels.length) merged.landParcels = peer.landParcels;
+          if (Array.isArray(peer.roadCorridors) && peer.roadCorridors.length) merged.roadCorridors = peer.roadCorridors;
+
+          const vPeer = peer.vault || merged.vault;
+          const qbcVal = Number(
+            (vPeer && vPeer.chambers && vPeer.chambers.reserves && vPeer.chambers.reserves.qbc) ??
+            peer.qbcBalance ??
+            merged.qbcBalance
+          );
+          if (!Number.isNaN(qbcVal)) {
+            merged.qbcBalance = qbcVal;
+            merged.vault = {
+              ...merged.vault,
+              ...(vPeer || {}),
+              chambers: {
+                reserves: { qbc: qbcVal, seal: (vPeer && vPeer.seal) || merged.vault.seal || 'SEALED' },
+                deeds: { seal: 'VERIFIED' },
+                prototypes: { seal: 'STANDBY' }
+              }
+            };
+          }
+        }
+
+        return merged;
+      }
+
+      let state = hydrateHubState();
+
+      function toast(msg) {
+        const el = document.getElementById('hubToast');
+        if (!el) return;
+        el.textContent = msg;
+        el.style.display = 'block';
+        clearTimeout(toast._t);
+        toast._t = setTimeout(() => { el.style.display = 'none'; }, 2100);
+      }
+
+      function appendLog(line, diffTag = null) {
+        const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        state.lastSyncAt = nowTime;
+        state.syncEventsCount = Number(state.syncEventsCount || 0) + 1;
+        if (diffTag) state.lastDiffSummary = diffTag;
+        state.logs.unshift(`[${nowTime}] ${line}`);
+        if (state.logs.length > 100) state.logs.length = 100;
+      }
+
+      // Pointer-unlocked Web Audio chimes
+      let audioCtx = null;
+      function unlockAudio() {
+        try {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          if (!audioCtx) audioCtx = new Ctx();
+          if (audioCtx.state === 'suspended') {
+            audioCtx.resume().catch(() => {});
+          }
+        } catch (_) {}
+      }
+
+      function chime(freq = 640, dur = 0.1) {
+        if (state.audioMuted) return;
+        try {
+          unlockAudio();
+          if (!audioCtx) return;
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+          osc.frequency.exponentialRampToValueAtTime(freq * 1.25, now + dur);
+          gain.gain.setValueAtTime(0.05, now);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + dur + 0.02);
+        } catch (_) {}
+      }
+
+      // BroadcastChannel + localStorage persistence
+      const channels = [];
+      function handlePeerMessage(ev) {
+        const msg = ev && ev.data;
+        if (!msg || msg.source === 'qw-v6-master-launcher-sync-hub' || !msg.payload) return;
+        const p = msg.payload;
+        state.peerMessagesCount = Number(state.peerMessagesCount || 0) + 1;
+
+        const diffs = [];
+        if (p.selectedDistrict && Object.prototype.hasOwnProperty.call(HUB_COORDS, p.selectedDistrict) && p.selectedDistrict !== state.selectedDistrict) {
+          diffs.push(`Hub:${p.selectedDistrict}`);
+          state.selectedDistrict = p.selectedDistrict;
+        }
+        if (p.activeCameraId && p.activeCameraId !== state.activeCameraId) {
+          diffs.push(`Cam:${p.activeCameraId}`);
+          state.activeCameraId = p.activeCameraId;
+        }
+        if (p.cameraMode && p.cameraMode !== state.cameraMode) {
+          state.cameraMode = p.cameraMode;
+        }
+        if (p.lightingMode && p.lightingMode !== state.lightingMode) {
+          diffs.push(`Sky:${p.lightingMode}`);
+          state.lightingMode = p.lightingMode;
+        }
+        if (typeof p.qbcBalance === 'number' && p.qbcBalance !== state.qbcBalance) {
+          diffs.push(`QBC:${p.qbcBalance.toLocaleString()}`);
+          state.qbcBalance = p.qbcBalance;
+          state.vault.chambers.reserves.qbc = p.qbcBalance;
+        }
+        if (typeof p.buildingConstructionCap === 'number') state.buildingConstructionCap = p.buildingConstructionCap;
+        if (typeof p.roadConstructionCap === 'number') state.roadConstructionCap = p.roadConstructionCap;
+        if (Array.isArray(p.landParcels) && p.landParcels.length) state.landParcels = p.landParcels;
+        if (Array.isArray(p.roadCorridors) && p.roadCorridors.length) state.roadCorridors = p.roadCorridors;
+
+        appendLog(
+          `PEER SYNC (#${state.peerMessagesCount}) <- ${msg.source} [${diffs.length ? diffs.join(', ') : 'HEARTBEAT'}]`,
+          diffs.length ? `DIFF: ${diffs.join(' · ')}` : 'IN-SYNC · HEARTBEAT OK'
+        );
+        writeJson(LAUNCHER_STORAGE_KEY, state);
+        renderHubUi();
+      }
+
+      [CHANNEL_BRIDGE, CHANNEL_LIVE_3D].forEach((chName) => {
+        try {
+          if (typeof BroadcastChannel !== 'undefined') {
+            const ch = new BroadcastChannel(chName);
+            ch.onmessage = handlePeerMessage;
+            channels.push(ch);
+          }
+        } catch (_) {}
+      });
+
+      window.addEventListener('storage', (e) => {
+        if (ALL_STORAGE_KEYS.includes(e.key) && e.key !== LAUNCHER_STORAGE_KEY) {
+          const fresh = hydrateHubState();
+          state.selectedDistrict = fresh.selectedDistrict;
+          state.activeCameraId = fresh.activeCameraId;
+          state.cameraMode = fresh.cameraMode;
+          state.lightingMode = fresh.lightingMode;
+          state.qbcBalance = fresh.qbcBalance;
+          state.vault = fresh.vault;
+          state.buildingConstructionCap = fresh.buildingConstructionCap;
+          state.roadConstructionCap = fresh.roadConstructionCap;
+          state.landParcels = fresh.landParcels;
+          state.roadCorridors = fresh.roadCorridors;
+          state.peerMessagesCount = Number(state.peerMessagesCount || 0) + 1;
+          appendLog(`STORAGE SYNC <- ${e.key}`, `STORAGE · ${state.selectedDistrict}`);
+          renderHubUi();
+        }
+      });
+
+      function persistAndBroadcast(reason = 'LAUNCHER_SYNC', emit = true) {
+        const qbc = Math.max(0, Number(state.vault.chambers.reserves.qbc || state.qbcBalance || 0));
+        state.qbcBalance = qbc;
+        state.vault.chambers.reserves.qbc = qbc;
+        state.lastSyncAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+        writeJson(LAUNCHER_STORAGE_KEY, state);
+
+        [SUITE_STORAGE_KEY, DEMO_STORAGE_KEY, BRIDGE_STORAGE_KEY, GATE_STORAGE_KEY, FOUNDER_STORAGE_KEY].forEach((k) => {
+          const cur = readJson(k) || {};
+          cur.qbcBalance = qbc;
+          cur.selectedDistrict = state.selectedDistrict;
+          cur.activeCameraId = state.activeCameraId;
+          cur.cameraMode = state.cameraMode;
+          cur.lightingMode = state.lightingMode;
+          cur.buildingConstructionCap = state.buildingConstructionCap;
+          cur.roadConstructionCap = state.roadConstructionCap;
+          cur.landParcels = state.landParcels;
+          cur.roadCorridors = state.roadCorridors;
+          cur.vault = {
+            ...(cur.vault || {}),
+            seal: state.vault.seal,
+            deedsLogged: state.vault.deedsLogged,
+            totalRewardsGranted: state.vault.totalRewardsGranted,
+            chambers: {
+              ...((cur.vault && cur.vault.chambers) || {}),
+              reserves: { qbc, seal: state.vault.seal }
+            },
+            charters: state.vault.charters
+          };
+          writeJson(k, cur);
+        });
+
+        if (emit) {
+          const payload = {
+            reason,
+            timestamp: Date.now(),
+            version: state.version,
+            selectedDistrict: state.selectedDistrict,
+            activeCameraId: state.activeCameraId,
+            cameraMode: state.cameraMode,
+            lightingMode: state.lightingMode,
+            qbcBalance: qbc,
+            buildingConstructionCap: state.buildingConstructionCap,
+            roadConstructionCap: state.roadConstructionCap,
+            landParcels: state.landParcels,
+            roadCorridors: state.roadCorridors,
+            vault: state.vault
+          };
+          channels.forEach((ch) => {
+            try {
+              ch.postMessage({ source: 'qw-v6-master-launcher-sync-hub', payload });
+            } catch (_) {}
+          });
+        }
+      }
+
+      // --- QUICK CONTROLS ---
+      function getSelectedModule() {
+        return MODULES.find((m) => m.id === state.selectedModuleId) || MODULES[1];
+      }
+
+      function setDistrict(dist) {
+        if (!Object.prototype.hasOwnProperty.call(HUB_COORDS, dist)) return;
+        state.selectedDistrict = dist;
+        appendLog(`Active district set to ${dist}`, `HUB -> ${dist}`);
+        persistAndBroadcast('SET_DISTRICT', true);
+        chime(600, 0.09);
+        toast(`District: ${dist}`);
+        renderHubUi();
+      }
+
+      function allocateNpcRoleToHub() {
+        const role = state.selectedNpcRole || 'CONSTRUCTION';
+        const quotas = { MANAGEMENT: 15, CONSTRUCTION: 20, TECH_DEV: 10, RAW_MATERIALS: 15 };
+        const count = quotas[role] || 20;
+        appendLog(`Allocated ${count} ${role} NPCs -> ${state.selectedDistrict}`, `NPC ${role}(${count}) -> ${state.selectedDistrict}`);
+        persistAndBroadcast('ALLOCATE_NPC_ROLE', true);
+        chime(680, 0.1);
+        toast(`Allocated ${count} ${role} NPCs -> ${state.selectedDistrict}`);
+        renderHubUi();
+      }
+
+      function expandPlusTenSlots() {
+        state.buildingConstructionCap = Number(state.buildingConstructionCap || 10) + 10;
+        state.roadConstructionCap = Number(state.roadConstructionCap || 10) + 10;
+
+        for (let i = 1; i <= 2; i += 1) {
+          state.landParcels.push({
+            id: `PLOT-${String(state.landParcels.length + 1).padStart(2, '0')}`,
+            district: state.selectedDistrict,
+            status: 'EMPTY_LAND',
+            progressPct: 0,
+            x: 0,
+            z: 0
+          });
+          state.roadCorridors.push({
+            id: `ROAD-${String(state.roadCorridors.length + 1).padStart(2, '0')}`,
+            district: state.selectedDistrict,
+            corridor: `${state.selectedDistrict} Corridor #${state.roadCorridors.length + 1}`,
+            status: 'PLANNED',
+            progressPct: 0,
+            x1: -46,
+            z1: 18,
+            x2: 46,
+            z2: -18
+          });
+        }
+
+        appendLog(
+          `Expanded +10 Bldg & +10 Road slots (Caps: ${state.buildingConstructionCap}/${state.roadConstructionCap}) in ${state.selectedDistrict}`,
+          `CAPS ${state.buildingConstructionCap}/${state.roadConstructionCap}`
+        );
+        persistAndBroadcast('PLUS_TEN_SLOTS', true);
+        chime(740, 0.11);
+        toast('+10 Bldg & +10 Road Slots Added');
+        renderHubUi();
+      }
+
+      function vaultGrant() {
+        if (Number(state.vault.chambers.reserves.qbc || 0) >= 10000) {
+          state.vault.chambers.reserves.qbc -= 10000;
+          state.vault.chambers.reserves.qbc += 2500;
+        }
+        appendLog(`VAULT-Q6: +10k grant cycle (${Number(state.vault.chambers.reserves.qbc).toLocaleString()} QBC)`, `VAULT-Q6 ${Number(state.vault.chambers.reserves.qbc).toLocaleString()}`);
+        persistAndBroadcast('VAULT_GRANT', true);
+        chime(760, 0.1);
+        toast('VAULT-Q6 Grant Processed');
+        renderHubUi();
+      }
+
+      function vaultAudit() {
+        let audited = 0;
+        (state.vault.charters || []).forEach((c) => {
+          if (c.auditStatus !== 'AUDITED') {
+            c.auditStatus = 'AUDITED';
+            audited += 1;
+          }
+        });
+        state.vault.chambers.reserves.qbc = Number(state.vault.chambers.reserves.qbc || 0) + audited * 1000;
+        appendLog(`VAULT-Q6: Charter audit complete (${audited} audited)`, 'VAULT-Q6 AUDITED');
+        persistAndBroadcast('VAULT_AUDIT', true);
+        chime(800, 0.11);
+        toast('VAULT-Q6 Audit Complete');
+        renderHubUi();
+      }
+
+      // --- EMBEDDED STAGE (IFRAME + SANDBOX CANVAS PREVIEW) ---
+      const stageIframe = document.getElementById('stageIframe');
+      const stageCanvas = document.getElementById('stagePreviewCanvas');
+      const stageCtx = stageCanvas.getContext('2d');
+
+      function showSandboxCanvasPreview() {
+        state.iframeActive = false;
+        stageIframe.classList.remove('active');
+        document.getElementById('stageModeBadge').textContent = 'STAGE: SANDBOX CANVAS PREVIEW';
+        document.getElementById('stageStatusNotice').innerHTML =
+          `Sandbox canvas preview active for <strong>${getSelectedModule().title}</strong> (${state.selectedDistrict}, ${state.activeCameraId}, ${state.lightingMode}). Use <strong>Load in Iframe</strong> or <strong>New Tab</strong> for sibling HTML files.`;
+        renderHubUi();
+      }
+
+      function loadTargetIntoIframe(urlVal) {
+        const target = (urlVal || document.getElementById('stageUrlInput').value || getSelectedModule().file).trim();
+        if (!target) return;
+        state.stageUrl = target;
+        state.iframeActive = true;
+        stageIframe.src = target;
+        stageIframe.classList.add('active');
+        document.getElementById('stageModeBadge').textContent = `STAGE: IFRAME -> ${target}`;
+        document.getElementById('stageStatusNotice').innerHTML =
+          `Attempting iframe load of <span class="mono">${target}</span>. If running inside an isolated sandbox or if the file is not in the same folder, the underlying sandbox preview remains ready or use <strong>New Tab</strong> / <strong>Canvas Preview</strong>.`;
+        appendLog(`STAGE IFRAME: Loaded ${target}`, `STAGE -> ${target}`);
+        persistAndBroadcast('STAGE_IFRAME', false);
+        chime(660, 0.1);
+        renderHubUi();
+      }
+
+      function openModuleInNewTab(modOrUrl) {
+        const fileName = typeof modOrUrl === 'string'
+          ? modOrUrl
+          : (modOrUrl && modOrUrl.file) || document.getElementById('stageUrlInput').value || getSelectedModule().file;
+        try {
+          window.open(fileName, '_blank', 'noopener,noreferrer');
+          appendLog(`NEW TAB: Launched ${fileName}`, `OPEN ${fileName}`);
+          persistAndBroadcast('OPEN_NEW_TAB', false);
+          chime(700, 0.1);
+          toast(`Launched ${fileName}`);
+        } catch (_) {
+          toast('Popup blocked by browser');
+        }
+      }
+
+      function drawSandboxStage(tSec) {
+        const w = stageCanvas.width;
+        const h = stageCanvas.height;
+
+        if (state.lightingMode === 'NEON_NIGHT') {
+          stageCtx.fillStyle = '#030612';
+        } else if (state.lightingMode === 'DUSK') {
+          stageCtx.fillStyle = '#180c2b';
+        } else {
+          stageCtx.fillStyle = '#050d1e';
+        }
+        stageCtx.fillRect(0, 0, w, h);
+
+        // Futuristic perspective grid
+        stageCtx.strokeStyle = 'rgba(34, 211, 238, 0.13)';
+        stageCtx.lineWidth = 1;
+        for (let gx = 0; gx <= w; gx += 48) {
+          stageCtx.beginPath(); stageCtx.moveTo(gx, 0); stageCtx.lineTo(gx, h); stageCtx.stroke();
+        }
+        for (let gy = 0; gy <= h; gy += 48) {
+          stageCtx.beginPath(); stageCtx.moveTo(0, gy); stageCtx.lineTo(w, gy); stageCtx.stroke();
+        }
+
+        const ox = w * 0.52;
+        const oy = h * 0.52;
+        const sc = 2.1;
+        const toPx = (wx, wz) => [ox + wx * sc, oy + wz * sc];
+
+        // Roads
+        state.roadCorridors.slice(0, 14).forEach((rd) => {
+          const [x1, y1] = toPx(rd.x1, rd.z1);
+          const [x2, y2] = toPx(rd.x2, rd.z2);
+          stageCtx.strokeStyle = rd.status === 'OPERATIONAL' ? '#34d399' : '#fbbf24';
+          stageCtx.lineWidth = 2;
+          stageCtx.beginPath(); stageCtx.moveTo(x1, y1); stageCtx.lineTo(x2, y2); stageCtx.stroke();
+        });
+
+        // 5 Hubs
+        Object.entries(HUB_COORDS).forEach(([name, hc]) => {
+          const [hx, hy] = toPx(hc.x, hc.z);
+          const isSel = name === state.selectedDistrict;
+          const pulse = 18 + Math.sin(tSec * 2.5) * 2.5;
+          stageCtx.strokeStyle = hc.color;
+          stageCtx.lineWidth = isSel ? 2.6 : 1.4;
+          stageCtx.beginPath(); stageCtx.arc(hx, hy, pulse, 0, Math.PI * 2); stageCtx.stroke();
+
+          stageCtx.fillStyle = isSel ? '#ffffff' : hc.color;
+          stageCtx.beginPath(); stageCtx.arc(hx, hy, isSel ? 6 : 4, 0, Math.PI * 2); stageCtx.fill();
+
+          stageCtx.fillStyle = hc.color;
+          stageCtx.font = 'bold 11px monospace';
+          stageCtx.fillText(hc.short.toUpperCase(), hx - 22, hy - pulse - 5);
+        });
+
+        // 60 NPC orbiting swarm
+        for (let i = 0; i < 60; i += 1) {
+          const keys = Object.keys(HUB_COORDS);
+          const hc = HUB_COORDS[keys[i % keys.length]];
+          const ang = tSec * (0.45 + (i % 5) * 0.1) + i * 0.52;
+          const rad = 7 + (i % 4) * 3.5;
+          const [nx, ny] = toPx(hc.x + Math.cos(ang) * rad, hc.z + Math.sin(ang) * rad);
+          stageCtx.fillStyle = i < 15 ? '#fbbf24' : i < 35 ? '#22d3ee' : i < 45 ? '#c084fc' : '#34d399';
+          stageCtx.fillRect(nx - 2, ny - 2, 4, 4);
+        }
+
+        // HUD Overlay inside canvas
+        const mod = getSelectedModule();
+        stageCtx.fillStyle = 'rgba(6, 12, 26, 0.82)';
+        stageCtx.fillRect(10, 10, w - 20, 44);
+        stageCtx.strokeStyle = 'rgba(34, 211, 238, 0.35)';
+        stageCtx.strokeRect(10, 10, w - 20, 44);
+
+        stageCtx.fillStyle = '#22d3ee';
+        stageCtx.font = 'bold 12px monospace';
+        stageCtx.fillText(`STAGE MODULE: ${mod.title} (${mod.file})`, 20, 27);
+
+        stageCtx.fillStyle = '#fbbf24';
+        stageCtx.font = '11px monospace';
+        stageCtx.fillText(
+          `HUB: ${state.selectedDistrict} · ${state.activeCameraId} (${state.cameraMode}) · SKY: ${state.lightingMode} · 60 NPCs · VAULT-Q6: ${Number(state.vault.chambers.reserves.qbc).toLocaleString()} QBC`,
+          20,
+          44
+        );
+      }
+
+      // --- RENDER UI ---
+      function renderHubUi() {
+        const mod = getSelectedModule();
+        const qbc = Number(state.vault.chambers.reserves.qbc || state.qbcBalance || 0);
+
+        document.getElementById('hdrVaultPill').textContent = `VAULT-Q6 · ${qbc.toLocaleString()} QBC`;
+        document.getElementById('hdrHeartbeatPill').textContent = `HB · ${state.lastSyncAt || 'LIVE'}`;
+        document.getElementById('selectedModuleTag').textContent = mod.title;
+
+        document.getElementById('kpiDistrict').textContent = state.selectedDistrict;
+        document.getElementById('kpiCamSky').textContent = `${state.activeCameraId} · ${state.lightingMode}`;
+        document.getElementById('kpiCamModeSub').textContent = `Mode: ${state.cameraMode} · 20 Cams Ready`;
+        document.getElementById('kpiCaps').textContent = `Bld ${state.buildingConstructionCap} · Road ${state.roadConstructionCap}`;
+        document.getElementById('kpiPlotsRoads').textContent = `${state.landParcels.length} Plots · ${state.roadCorridors.length} Roads`;
+        document.getElementById('kpiVaultQbc').textContent = `${qbc.toLocaleString()} QBC`;
+        document.getElementById('kpiVaultSub').textContent = `Seal: ${state.vault.seal || 'SEALED'} · ${state.vault.deedsLogged || 0} Deeds`;
+
+        document.getElementById('activeHubBadge').textContent = state.selectedDistrict;
+        document.querySelectorAll('#districtChips [data-district]').forEach((btn) => {
+          btn.className = `chip ${btn.dataset.district === state.selectedDistrict ? 'active-cyan' : ''}`;
+        });
+
+        const camModeSel = document.getElementById('cameraModeSelect');
+        if (camModeSel) camModeSel.value = state.cameraMode;
+
+        const camPresetSel = document.getElementById('cameraPresetSelect');
+        if (camPresetSel) {
+          camPresetSel.innerHTML = CAMERAS_20.map((c) => `<option value="${c.id}">${c.label}</option>`).join('');
+          camPresetSel.value = state.activeCameraId;
+        }
+
+        document.querySelectorAll('#lightingChips [data-sky]').forEach((btn) => {
+          const sky = btn.dataset.sky;
+          btn.className = `chip ${sky === state.lightingMode ? (sky === 'NEON_NIGHT' ? 'active-purple' : sky === 'DUSK' ? 'active-gold' : 'active-cyan') : ''}`;
+        });
+
+        const roleSel = document.getElementById('npcRoleAllocSelect');
+        if (roleSel) roleSel.value = state.selectedNpcRole;
+        document.getElementById('npcAllocSummary').textContent = `Role: ${state.selectedNpcRole}`;
+
+        const urlInp = document.getElementById('stageUrlInput');
+        if (urlInp && !urlInp.dataset.userEdited) {
+          urlInp.value = state.stageUrl || mod.file;
+        }
+
+        // Modules list
+        document.getElementById('modulesListContainer').innerHTML = MODULES.map((m) => {
+          const isSel = m.id === state.selectedModuleId;
+          return `
+            <div class="mod-card ${isSel ? 'selected' : ''}">
+              <div class="mod-top">
+                <div>
+                  <div class="mod-title">${m.title}</div>
+                  <div class="mod-file">${m.file} · <span style="color:var(--emerald);">${m.versionTag}</span></div>
+                </div>
+                <span class="pill ${isSel ? 'pill-gold' : 'pill-cyan'}">${isSel ? 'SELECTED' : m.versionTag}</span>
+              </div>
+              <div class="mod-desc">${m.desc}</div>
+              <div class="chip-row">
+                <button type="button" class="cyan" data-mod-stage="${m.id}" style="padding:3px 7px; font-size:0.58rem;">Stage Preview</button>
+                <button type="button" class="chip" data-mod-iframe="${m.id}" style="padding:3px 7px; font-size:0.58rem;">Load Iframe</button>
+                <button type="button" class="gold" data-mod-tab="${m.id}" style="padding:3px 7px; font-size:0.58rem;">New Tab</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        // Heartbeat & log
+        document.getElementById('hbPeersText').textContent = `${state.peerMessagesCount || 0} Peer Pings · 2 Channels`;
+        document.getElementById('hbLastSyncText').textContent = state.lastSyncAt || 'Just now';
+        document.getElementById('hbSyncCountSub').textContent = `Total Sync Events: ${state.syncEventsCount || 0}`;
+        document.getElementById('hbDiffSummary').textContent = state.lastDiffSummary || 'IN-SYNC · 5 HUBS · 60 NPCs';
+        document.getElementById('hubEventLog').innerHTML = (state.logs || []).map((l) => `<div>${l}</div>`).join('');
+      }
+
+      // --- EVENT BINDINGS ---
+      function bindHubEvents() {
+        window.addEventListener('pointerdown', unlockAudio, { once: true });
+
+        document.getElementById('modulesListContainer')?.addEventListener('click', (e) => {
+          const stageBtn = e.target.closest('[data-mod-stage]');
+          const iframeBtn = e.target.closest('[data-mod-iframe]');
+          const tabBtn = e.target.closest('[data-mod-tab]');
+
+          if (stageBtn) {
+            const m = MODULES.find((x) => x.id === stageBtn.dataset.modStage);
+            if (!m) return;
+            state.selectedModuleId = m.id;
+            state.stageUrl = m.file;
+            const inp = document.getElementById('stageUrlInput');
+            if (inp) { inp.value = m.file; delete inp.dataset.userEdited; }
+            showSandboxCanvasPreview();
+            chime(600, 0.09);
+            persistAndBroadcast('SELECT_MODULE_STAGE', false);
+            renderHubUi();
+          } else if (iframeBtn) {
+            const m = MODULES.find((x) => x.id === iframeBtn.dataset.modIframe);
+            if (!m) return;
+            state.selectedModuleId = m.id;
+            state.stageUrl = m.file;
+            const inp = document.getElementById('stageUrlInput');
+            if (inp) { inp.value = m.file; delete inp.dataset.userEdited; }
+            loadTargetIntoIframe(m.file);
+          } else if (tabBtn) {
+            const m = MODULES.find((x) => x.id === tabBtn.dataset.modTab);
+            if (!m) return;
+            state.selectedModuleId = m.id;
+            openModuleInNewTab(m);
+            renderHubUi();
+          }
+        });
+
+        document.querySelectorAll('#districtChips [data-district]').forEach((btn) => {
+          btn.addEventListener('click', () => setDistrict(btn.dataset.district));
+        });
+
+        document.getElementById('cameraModeSelect')?.addEventListener('change', (e) => {
+          state.cameraMode = e.target.value;
+          appendLog(`Camera mode set to ${state.cameraMode}`, `CAM MODE -> ${state.cameraMode}`);
+          persistAndBroadcast('SET_CAM_MODE', true);
+          chime(580, 0.08);
+          renderHubUi();
+        });
+
+        document.getElementById('cameraPresetSelect')?.addEventListener('change', (e) => {
+          state.activeCameraId = e.target.value;
+          appendLog(`Camera preset set to ${state.activeCameraId}`, `PRESET -> ${state.activeCameraId}`);
+          persistAndBroadcast('SET_CAM_PRESET', true);
+          chime(620, 0.08);
+          renderHubUi();
+        });
+
+        document.querySelectorAll('#lightingChips [data-sky]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.lightingMode = btn.dataset.sky;
+            appendLog(`Sky lighting set to ${state.lightingMode}`, `SKY -> ${state.lightingMode}`);
+            persistAndBroadcast('SET_SKY', true);
+            chime(640, 0.09);
+            renderHubUi();
+          });
+        });
+
+        document.getElementById('npcRoleAllocSelect')?.addEventListener('change', (e) => {
+          state.selectedNpcRole = e.target.value;
+          renderHubUi();
+        });
+
+        document.getElementById('btnAllocateNpcRole')?.addEventListener('click', allocateNpcRoleToHub);
+        document.getElementById('btnPlusTenSlots')?.addEventListener('click', expandPlusTenSlots);
+        document.getElementById('btnVaultGrant')?.addEventListener('click', vaultGrant);
+        document.getElementById('btnVaultAudit')?.addEventListener('click', vaultAudit);
+
+        document.getElementById('stageUrlInput')?.addEventListener('input', (e) => {
+          e.target.dataset.userEdited = '1';
+          state.stageUrl = e.target.value;
+        });
+
+        document.getElementById('btnLoadIframe')?.addEventListener('click', () => {
+          loadTargetIntoIframe(document.getElementById('stageUrlInput').value);
+        });
+
+        document.getElementById('btnShowCanvasPreview')?.addEventListener('click', () => {
+          showSandboxCanvasPreview();
+          chime(560, 0.08);
+        });
+
+        document.getElementById('btnOpenNewTab')?.addEventListener('click', () => {
+          openModuleInNewTab(document.getElementById('stageUrlInput').value || getSelectedModule().file);
+        });
+
+        document.getElementById('btnPulseSyncAll')?.addEventListener('click', () => {
+          appendLog(`Manual full-state broadcast across ${ALL_STORAGE_KEYS.length} storage keys & 2 channels`, 'MANUAL FULL SYNC');
+          persistAndBroadcast('MANUAL_FULL_SYNC', true);
+          chime(720, 0.11);
+          toast('Broadcasted State to All Peers');
+          renderHubUi();
+        });
+
+        document.getElementById('btnAudioToggle')?.addEventListener('click', () => {
+          state.audioMuted = !state.audioMuted;
+          const btn = document.getElementById('btnAudioToggle');
+          if (btn) {
+            btn.textContent = `Audio: ${state.audioMuted ? 'MUTED' : 'ON'}`;
+            btn.className = `chip ${state.audioMuted ? '' : 'active-cyan'}`;
+          }
+          writeJson(LAUNCHER_STORAGE_KEY, state);
+        });
+
+        document.getElementById('btnExportJson')?.addEventListener('click', () => {
+          persistAndBroadcast('EXPORT_JSON', false);
+          const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'quebec-world-v6-master-launcher-v6.36.0.json';
+          a.click();
+          URL.revokeObjectURL(url);
+          chime(740, 0.1);
+          toast('Exported Launcher JSON');
+        });
+
+        document.getElementById('btnImportJson')?.addEventListener('click', () => {
+          document.getElementById('importJsonFile')?.click();
+        });
+
+        document.getElementById('importJsonFile')?.addEventListener('change', (e) => {
+          const f = e.target.files && e.target.files[0];
+          if (!f) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const parsed = JSON.parse(String(reader.result || ''));
+              if (parsed && typeof parsed === 'object') {
+                state = { ...createDefaultHubState(), ...parsed, iframeActive: false };
+                appendLog('Imported Master Launcher JSON snapshot', 'IMPORTED JSON');
+                persistAndBroadcast('IMPORT_JSON', true);
+                chime(700, 0.1);
+                toast('Imported Launcher JSON');
+                renderHubUi();
+              }
+            } catch (_) {
+              toast('Invalid JSON file');
+            }
+          };
+          reader.readAsText(f);
+          e.target.value = '';
+        });
+
+        document.getElementById('btnResetHub')?.addEventListener('click', () => {
+          state = createDefaultHubState();
+          showSandboxCanvasPreview();
+          appendLog('Reset Master Launcher & Sync Hub to v6.36.0 defaults', 'RESET v6.36.0');
+          persistAndBroadcast('RESET_HUB', true);
+          chime(460, 0.1);
+          toast('Reset to v6.36.0 Defaults');
+          renderHubUi();
+        });
+
+        document.getElementById('btnClearLogs')?.addEventListener('click', () => {
+          state.logs = ['[LAUNCHER v6.36.0] Event log cleared.'];
+          writeJson(LAUNCHER_STORAGE_KEY, state);
+          renderHubUi();
+        });
+      }
+
+      // Periodic heartbeat pulse
+      setInterval(() => {
+        state.lastSyncAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        writeJson(LAUNCHER_STORAGE_KEY, state);
+        const hbEl = document.getElementById('hdrHeartbeatPill');
+        const lastEl = document.getElementById('hbLastSyncText');
+        if (hbEl) hbEl.textContent = `HB · ${state.lastSyncAt}`;
+        if (lastEl) lastEl.textContent = state.lastSyncAt;
+      }, 4000);
+
+      function stageLoop(now) {
+        if (!state.iframeActive) {
+          drawSandboxStage(now / 1000);
+        }
+        requestAnimationFrame(stageLoop);
+      }
+
+      bindHubEvents();
+      persistAndBroadcast('INIT_HUB', true);
+      renderHubUi();
+      requestAnimationFrame(stageLoop);
+    })();
+  </script>
+</body>
+</html>
