@@ -125,5 +125,560 @@ export function createQuebecV6QrRelease({
     buildQrReleaseUrl,
     renderQrBadgeToCanvas,
     getSnapshot
+  };import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+export const QW6_MULTIPLAYER_GUARDRAILS = Object.freeze({
+  entity: "Entity K2026244798",
+  reg: "2026/244798/07",
+  csd: "MAAA1704550",
+  release: "v6.0.0-demo1",
+  bizdevEmail: "junior.gcaba@gmail.com",
+  operating_demo: true,
+  live_release: false,
+  DISABLED_NON_SETTLEMENT: true,
+  SETTLEMENT_REMOVED: true
+});
+
+export const WORLD_LANDMARKS = Object.freeze([
+  { id: "LM-JOZI", name: "Jozi Megastructure Hub", x: 0, z: 0, color: "#38bdf8" },
+  { id: "LM-CAPE", name: "Cape Waterfront Sector", x: 60, z: -24, color: "#34d399" },
+  { id: "LM-DBN", name: "Durban East Port", x: -60, z: -24, color: "#fbbf24" },
+  { id: "LM-ISL10", name: "10 Islands Archipelago", x: 0, z: -92, color: "#a78bfa" },
+  { id: "LM-ST54", name: "54 States Grid", x: 82, z: -92, color: "#fb7185" },
+  { id: "LM-LAB", name: "Sky Tech & Lab Hub", x: -82, z: -92, color: "#2dd4bf" }
+]);
+
+const CHANNEL_NAME = "qw6_multiplayer_open_world_v1";
+const PRESENCE_STORAGE_KEY = "qw6_multiplayer_presence_v1";
+const AUDIT_STORAGE_KEY = "qw6_multiplayer_audit_v1";
+
+function fnv1a32Hex(input, seed = 0x811c9dc5) {
+  let hash = seed >>> 0;
+  const str = String(input ?? "");
+  for (let i = 0; i < str.length; i++) {
+    hash ^= str.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash.toString(16).padStart(8, "0");
+}
+
+function makeBillboardSprite(label, accentHex = "#38bdf8", subtitle = "") {
+  const canvas = document.createElement("canvas");
+  canvas.width = 320;
+  canvas.height = subtitle ? 88 : 68;
+  const ctx = canvas.getContext("2d");
+
+  ctx.fillStyle = "rgba(7, 11, 22, 0.88)";
+  ctx.fillRect(6, 6, canvas.width - 12, canvas.height - 12);
+  ctx.strokeStyle = accentHex;
+  ctx.lineWidth = 3;
+  ctx.strokeRect(6, 6, canvas.width - 12, canvas.height - 12);
+
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "bold 22px system-ui, -apple-system, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(String(label || "Explorer").slice(0, 22), canvas.width / 2, subtitle ? 31 : canvas.height / 2);
+
+  if (subtitle) {
+    ctx.fillStyle = accentHex;
+    ctx.font = "600 15px ui-monospace, monospace";
+    ctx.fillText(String(subtitle).slice(0, 26), canvas.width / 2, 60);
+  }
+
+  const texture = new THREE.CanvasTexture(canvas);
+  const material = new THREE.SpriteMaterial({ map: texture, transparent: true, depthWrite: false });
+  const sprite = new THREE.Sprite(material);
+  sprite.scale.set(6.0, subtitle ? 1.65 : 1.3, 1);
+  return sprite;
+}
+
+function buildRoverRig({ callsign, accentHex = "#38bdf8", roleTag = "EXPLORER", isSelf = false }) {
+  const group = new THREE.Group();
+
+  const chassis = new THREE.Mesh(
+    new THREE.BoxGeometry(isSelf ? 2.5 : 2.2, 1.0, isSelf ? 4.2 : 3.7),
+    new THREE.MeshStandardMaterial({
+      color: accentHex,
+      roughness: 0.38,
+      metalness: 0.25
+    })
+  );
+  chassis.position.y = 0.75;
+  group.add(chassis);
+
+  const cabin = new THREE.Mesh(
+    new THREE.BoxGeometry(1.7, 0.75, 1.9),
+    new THREE.MeshStandardMaterial({
+      color: "#0f172a",
+      roughness: 0.2,
+      metalness: 0.6
+    })
+  );
+  cabin.position.set(0, 1.55, -0.15);
+  group.add(cabin);
+
+  const wheelGeo = new THREE.CylinderGeometry(0.45, 0.45, 0.35, 14);
+  wheelGeo.rotateZ(Math.PI / 2);
+  const wheelMat = new THREE.MeshStandardMaterial({ color: "#1e293b", roughness: 0.8 });
+  const wheelOffsets = [
+    [-1.25, 0.45, 1.35],
+    [1.25, 0.45, 1.35],
+    [-1.25, 0.45, -1.35],
+    [1.25, 0.45, -1.35]
+  ];
+  wheelOffsets.forEach(([wx, wy, wz]) => {
+    const w = new THREE.Mesh(wheelGeo, wheelMat);
+    w.position.set(wx, wy, wz);
+    group.add(w);
+  });
+
+  const nameplate = makeBillboardSprite(callsign, accentHex, roleTag);
+  nameplate.position.set(0, 3.1, 0);
+  group.add(nameplate);
+
+  return group;
+}
+
+export function createMultiplayerWorld({
+  container,
+  player = {},
+  gatewayUrl = "http://127.0.0.1:8787",
+  onStateChange,
+  onSignal
+} = {}) {
+  if (!container) {
+    throw new Error("createMultiplayerWorld requires a valid DOM container element.");
+  }
+
+  const localPlayer = {
+    id: player.id || `PLR-${Math.random().toString(36).slice(2, 8).toUpperCase()}`,
+    callsign: String(player.callsign || "Explorer-01").trim().slice(0, 28) || "Explorer-01",
+    accentHex: /^#[0-9a-f]{6}$/i.test(player.accentHex || "") ? player.accentHex : "#38bdf8",
+    homeLandmark: WORLD_LANDMARKS.some((l) => l.id === player.homeLandmark) ? player.homeLandmark : "LM-JOZI",
+    checkpointsCleared: 0
   };
+
+  let auditChain = [];
+  try {
+    const savedAudit = JSON.parse(localStorage.getItem(AUDIT_STORAGE_KEY) || "[]");
+    if (Array.isArray(savedAudit)) auditChain = savedAudit;
+  } catch (_) {}
+
+  let gatewayStatus = "LOCAL_FALLBACK";
+
+  async function recordAudit(event, detail = "") {
+    const prev = auditChain[auditChain.length - 1];
+    const seq = prev ? prev.seq + 1 : 1;
+    const prevHash = prev ? prev.hash : "811c9dc5";
+    const ts = new Date().toISOString();
+    const raw = `${seq}|${ts}|${localPlayer.id}|${event}|${detail}|${prevHash}|${QW6_MULTIPLAYER_GUARDRAILS.entity}|NON_SETTLEMENT`;
+    const hash = fnv1a32Hex(raw, 0x811c9dc5);
+
+    const entry = {
+      seq,
+      ts,
+      playerId: localPlayer.id,
+      callsign: localPlayer.callsign,
+      event,
+      detail,
+      prevHash,
+      hash,
+      transport: gatewayStatus,
+      demo_mode: "non-settlement"
+    };
+
+    auditChain.push(entry);
+    try {
+      localStorage.setItem(AUDIT_STORAGE_KEY, JSON.stringify(auditChain.slice(-200)));
+    } catch (_) {}
+
+    if (typeof fetch === "function" && typeof AbortController !== "undefined") {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 300);
+      try {
+        const res = await fetch(`${gatewayUrl}/telemetry/audit`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(entry),
+          signal: ctrl.signal
+        });
+        clearTimeout(timer);
+        gatewayStatus = res.ok ? "GATEWAY_8787" : "LOCAL_FALLBACK";
+      } catch (_) {
+        clearTimeout(timer);
+        gatewayStatus = "LOCAL_FALLBACK";
+      }
+    }
+
+    return entry;
+  }
+
+  // Three.js Scene
+  const startLm = WORLD_LANDMARKS.find((l) => l.id === localPlayer.homeLandmark) || WORLD_LANDMARKS[0];
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color("#070b16");
+  scene.fog = new THREE.FogExp2("#070b16", 0.0028);
+
+  const camera = new THREE.PerspectiveCamera(
+    56,
+    container.clientWidth / Math.max(1, container.clientHeight),
+    0.2,
+    1000
+  );
+  camera.position.set(startLm.x, 16, startLm.z + 26);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+  renderer.setSize(container.clientWidth, container.clientHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  container.innerHTML = "";
+  container.appendChild(renderer.domElement);
+
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.target.set(startLm.x, 1.5, startLm.z);
+
+  let cameraFollow = true;
+  controls.addEventListener("start", () => {
+    cameraFollow = false;
+  });
+
+  scene.add(new THREE.AmbientLight("#e0f2fe", 0.78));
+  const dirLight = new THREE.DirectionalLight("#ffffff", 1.15);
+  dirLight.position.set(70, 100, 55);
+  scene.add(dirLight);
+
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(560, 560),
+    new THREE.MeshStandardMaterial({ color: "#0b1326", roughness: 0.9, metalness: 0.1 })
+  );
+  ground.rotation.x = -Math.PI / 2;
+  scene.add(ground);
+
+  const grid = new THREE.GridHelper(560, 112, "#1e3a5f", "#101e34");
+  grid.position.y = 0.02;
+  scene.add(grid);
+
+  // Landmarks & Interactive Telemetry Beacons
+  const beaconMeshes = [];
+  WORLD_LANDMARKS.forEach((lm) => {
+    const tower = new THREE.Mesh(
+      new THREE.CylinderGeometry(2.1, 2.7, 13, 16),
+      new THREE.MeshStandardMaterial({ color: lm.color, emissive: lm.color, emissiveIntensity: 0.28 })
+    );
+    tower.position.set(lm.x, 6.5, lm.z);
+    scene.add(tower);
+
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(6.2, 0.22, 10, 36),
+      new THREE.MeshStandardMaterial({ color: lm.color, emissive: lm.color, emissiveIntensity: 0.45 })
+    );
+    ring.rotation.x = Math.PI / 2;
+    ring.position.set(lm.x, 0.25, lm.z);
+    scene.add(ring);
+
+    const tag = makeBillboardSprite(lm.name, lm.color, lm.id);
+    tag.position.set(lm.x, 15.2, lm.z);
+    scene.add(tag);
+
+    beaconMeshes.push({ landmark: lm, ring, cooldownUntil: 0 });
+  });
+
+  // Self Rover
+  const selfRig = buildRoverRig({
+    callsign: localPlayer.callsign,
+    accentHex: localPlayer.accentHex,
+    roleTag: "YOU · DEMO",
+    isSelf: true
+  });
+  selfRig.position.set(startLm.x, 0, startLm.z + 8);
+  scene.add(selfRig);
+
+  // Remote Explorers + Autonomous Crew Rovers
+  const peers = new Map();
+
+  function upsertPeer(peerData) {
+    if (!peerData || !peerData.id || peerData.id === localPlayer.id) return;
+    let entry = peers.get(peerData.id);
+    if (!entry) {
+      const rig = buildRoverRig({
+        callsign: peerData.callsign || "Explorer",
+        accentHex: peerData.accentHex || "#34d399",
+        roleTag: peerData.roleTag || "PEER · LIVE",
+        isSelf: false
+      });
+      rig.position.set(Number(peerData.x) || 0, 0, Number(peerData.z) || 0);
+      scene.add(rig);
+      entry = {
+        id: peerData.id,
+        callsign: peerData.callsign || "Explorer",
+        accentHex: peerData.accentHex || "#34d399",
+        roleTag: peerData.roleTag || "PEER · LIVE",
+        rig,
+        targetX: Number(peerData.x) || 0,
+        targetZ: Number(peerData.z) || 0,
+        targetYaw: Number(peerData.yaw) || 0,
+        lastSeen: performance.now(),
+        isNpc: Boolean(peerData.isNpc)
+      };
+      peers.set(peerData.id, entry);
+    }
+    entry.targetX = Number(peerData.x) || entry.targetX;
+    entry.targetZ = Number(peerData.z) || entry.targetZ;
+    entry.targetYaw = Number(peerData.yaw) || entry.targetYaw;
+    entry.lastSeen = performance.now();
+  }
+
+  const npcCrew = [
+    { id: "NPC-JOZI-01", callsign: "Jozi-Marshal", accentHex: "#34d399", roleTag: "CREW · NPC", cx: 14, cz: 10, r: 16, speed: 0.45, isNpc: true },
+    { id: "NPC-CAPE-02", callsign: "Cape-Scout", accentHex: "#fbbf24", roleTag: "CREW · NPC", cx: 56, cz: -18, r: 14, speed: 0.38, isNpc: true },
+    { id: "NPC-LAB-03", callsign: "SkyTech-Bot", accentHex: "#2dd4bf", roleTag: "R&D · NPC", cx: -76, cz: -84, r: 15, speed: 0.5, isNpc: true }
+  ];
+  npcCrew.forEach((n) => upsertPeer({ ...n, x: n.cx + n.r, z: n.cz, yaw: 0 }));
+
+  // Multiplayer Sync Bus (BroadcastChannel + localStorage fallback)
+  const channel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel(CHANNEL_NAME) : null;
+
+  function handleIncomingMessage(msg) {
+    if (!msg || typeof msg !== "object") return;
+    if (msg.type === "QW6_PEER_STATE" && msg.payload) {
+      upsertPeer(msg.payload);
+    } else if (msg.type === "QW6_PEER_SIGNAL" && msg.payload && msg.payload.id !== localPlayer.id) {
+      if (typeof onSignal === "function") onSignal(msg.payload);
+    }
+  }
+
+  if (channel) {
+    channel.onmessage = (ev) => handleIncomingMessage(ev.data);
+  }
+
+  const onStorageSync = (ev) => {
+    if (ev.key !== PRESENCE_STORAGE_KEY || !ev.newValue) return;
+    try {
+      const mapObj = JSON.parse(ev.newValue);
+      Object.values(mapObj || {}).forEach((p) => upsertPeer(p));
+    } catch (_) {}
+  };
+  window.addEventListener("storage", onStorageSync);
+
+  function publishSelfPresence() {
+    const payload = {
+      id: localPlayer.id,
+      callsign: localPlayer.callsign,
+      accentHex: localPlayer.accentHex,
+      roleTag: "EXPLORER · LIVE",
+      landmark: localPlayer.homeLandmark,
+      x: Number(selfRig.position.x.toFixed(2)),
+      z: Number(selfRig.position.z.toFixed(2)),
+      yaw: Number(selfRig.rotation.y.toFixed(3)),
+      updatedAt: Date.now(),
+      demo_mode: "non-settlement"
+    };
+
+    if (channel) {
+      try {
+        channel.postMessage({ type: "QW6_PEER_STATE", payload });
+      } catch (_) {}
+    }
+
+    try {
+      const all = JSON.parse(localStorage.getItem(PRESENCE_STORAGE_KEY) || "{}");
+      const nowMs = Date.now();
+      Object.keys(all).forEach((k) => {
+        if (nowMs - (all[k]?.updatedAt || 0) > 15000) delete all[k];
+      });
+      all[localPlayer.id] = payload;
+      localStorage.setItem(PRESENCE_STORAGE_KEY, JSON.stringify(all));
+      Object.values(all).forEach((p) => upsertPeer(p));
+    } catch (_) {}
+  }
+
+  async function sendSignalPing(messageText = "Beacon Ping!") {
+    const signalPayload = {
+      id: localPlayer.id,
+      callsign: localPlayer.callsign,
+      accentHex: localPlayer.accentHex,
+      landmark: localPlayer.homeLandmark,
+      text: String(messageText || "Beacon Ping!").slice(0, 64),
+      ts: new Date().toISOString()
+    };
+    if (channel) {
+      try {
+        channel.postMessage({ type: "QW6_PEER_SIGNAL", payload: signalPayload });
+      } catch (_) {}
+    }
+    await recordAudit("MULTIPLAYER_SIGNAL", `${signalPayload.landmark}: ${signalPayload.text}`);
+    if (typeof onSignal === "function") onSignal(signalPayload);
+    return signalPayload;
+  }
+
+  async function teleportToLandmark(landmarkId) {
+    const lm = WORLD_LANDMARKS.find((l) => l.id === landmarkId);
+    if (!lm) return;
+    localPlayer.homeLandmark = lm.id;
+    selfRig.position.set(lm.x, 0, lm.z + 8);
+    camera.position.set(lm.x, 16, lm.z + 26);
+    controls.target.set(lm.x, 1.5, lm.z);
+    controls.update();
+    cameraFollow = true;
+    publishSelfPresence();
+    await recordAudit("LANDMARK_FAST_TRAVEL", `${lm.id} (${lm.name})`);
+    emitState();
+  }
+
+  function emitState() {
+    if (typeof onStateChange !== "function") return;
+    const lm = WORLD_LANDMARKS.find((l) => l.id === localPlayer.homeLandmark) || WORLD_LANDMARKS[0];
+    const latestAudit = auditChain[auditChain.length - 1];
+    onStateChange({
+      player: { ...localPlayer },
+      landmark: lm,
+      coords: {
+        x: Number(selfRig.position.x.toFixed(1)),
+        z: Number(selfRig.position.z.toFixed(1))
+      },
+      onlinePeers: Array.from(peers.values()).map((p) => ({
+        id: p.id,
+        callsign: p.callsign,
+        roleTag: p.roleTag,
+        isNpc: p.isNpc
+      })),
+      gatewayStatus,
+      latestHash: latestAudit ? latestAudit.hash : "811c9dc5",
+      auditCount: auditChain.length
+    });
+  }
+
+  // Keyboard & Touch Joystick Input
+  const keys = new Set();
+  const onKeyDown = (e) => keys.add(e.key.toLowerCase());
+  const onKeyUp = (e) => keys.delete(e.key.toLowerCase());
+  window.addEventListener("keydown", onKeyDown);
+  window.addEventListener("keyup", onKeyUp);
+
+  let joyX = 0;
+  let joyZ = 0;
+
+  function setJoystickVector(nx, nz) {
+    joyX = Math.max(-1, Math.min(1, Number(nx) || 0));
+    joyZ = Math.max(-1, Math.min(1, Number(nz) || 0));
+  }
+
+  const onResize = () => {
+    camera.aspect = container.clientWidth / Math.max(1, container.clientHeight);
+    camera.updateProjectionMatrix();
+    renderer.setSize(container.clientWidth, container.clientHeight);
+  };
+  window.addEventListener("resize", onResize);
+
+  const syncTimer = window.setInterval(() => {
+    const nowPerf = performance.now();
+    npcCrew.forEach((npc, idx) => {
+      const angle = nowPerf * 0.001 * npc.speed + idx * 1.9;
+      const nx = npc.cx + Math.cos(angle) * npc.r;
+      const nz = npc.cz + Math.sin(angle) * npc.r;
+      upsertPeer({
+        ...npc,
+        x: nx,
+        z: nz,
+        yaw: Math.atan2(-Math.sin(angle), Math.cos(angle))
+      });
+    });
+
+    // Prune stale human peers after 16 seconds
+    peers.forEach((peer, id) => {
+      if (!peer.isNpc && nowPerf - peer.lastSeen > 16000) {
+        scene.remove(peer.rig);
+        peers.delete(id);
+      }
+    });
+
+    publishSelfPresence();
+    emitState();
+  }, 350);
+
+  let rafId = 0;
+  let lastFrame = performance.now();
+
+  function animate(now) {
+    rafId = requestAnimationFrame(animate);
+    const dt = Math.min((now - lastFrame) / 1000, 0.1);
+    lastFrame = now;
+
+    let mx = joyX;
+    let mz = joyZ;
+    if (keys.has("w") || keys.has("arrowup")) mz -= 1;
+    if (keys.has("s") || keys.has("arrowdown")) mz += 1;
+    if (keys.has("a") || keys.has("arrowleft")) mx -= 1;
+    if (keys.has("d") || keys.has("arrowright")) mx += 1;
+
+    const mag = Math.hypot(mx, mz);
+    if (mag > 1) {
+      mx /= mag;
+      mz /= mag;
+    }
+
+    if (mag > 0.04) {
+      const speed = 17;
+      const dx = mx * speed * dt;
+      const dz = mz * speed * dt;
+      selfRig.position.x = Math.max(-265, Math.min(265, selfRig.position.x + dx));
+      selfRig.position.z = Math.max(-265, Math.min(265, selfRig.position.z + dz));
+      selfRig.rotation.y = Math.atan2(mx, mz);
+      cameraFollow = true;
+      if (cameraFollow) {
+        camera.position.x += dx;
+        camera.position.z += dz;
+        controls.target.x += dx;
+        controls.target.z += dz;
+      }
+    }
+
+    // Check Landmark Beacon Rings for Checkpoint Telemetry
+    beaconMeshes.forEach((b) => {
+      b.ring.rotation.z += dt * 0.9;
+      const dist = Math.hypot(selfRig.position.x - b.landmark.x, selfRig.position.z - b.landmark.z);
+      if (dist < 6.0 && now > b.cooldownUntil) {
+        b.cooldownUntil = now + 8000;
+        localPlayer.homeLandmark = b.landmark.id;
+        localPlayer.checkpointsCleared += 1;
+        recordAudit("BEACON_CHECKPOINT", `${b.landmark.id} (#${localPlayer.checkpointsCleared})`);
+        emitState();
+      }
+    });
+
+    // Smooth interpolation for remote peers & NPC rovers
+    peers.forEach((peer) => {
+      peer.rig.position.x += (peer.targetX - peer.rig.position.x) * Math.min(1, dt * 8);
+      peer.rig.position.z += (peer.targetZ - peer.rig.position.z) * Math.min(1, dt * 8);
+      peer.rig.rotation.y = peer.targetYaw;
+    });
+
+    controls.update();
+    renderer.render(scene, camera);
+  }
+
+  recordAudit("WORLD_SESSION_START", `Landmark=${startLm.id}`);
+  publishSelfPresence();
+  emitState();
+  rafId = requestAnimationFrame(animate);
+
+  return {
+    setJoystickVector,
+    teleportToLandmark,
+    sendSignalPing,
+    getAuditChain: () => [...auditChain],
+    destroy() {
+      cancelAnimationFrame(rafId);
+      clearInterval(syncTimer);
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("storage", onStorageSync);
+      if (channel) channel.close();
+      renderer.dispose();
+    }
+  };
+}
 }
