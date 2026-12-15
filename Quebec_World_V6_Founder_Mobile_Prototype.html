@@ -1,0 +1,2300 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="obsidian">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Quebec World V6 (v6.0.0-demo1) — Founder Mobile Prototype · K2026244798</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* =========================================================================
+       QUEBEC WORLD V6 (v6.0.0-demo1) — FOUNDER MOBILE PROTOTYPE STYLES
+       Entity: K2026244798 (Republic of South Africa) · DEMO / PITCH SIMULATION
+       ========================================================================= */
+    :root {
+      --bg-canvas: #040814;
+      --surface-card: rgba(11, 18, 34, 0.86);
+      --surface-elevated: rgba(18, 28, 52, 0.94);
+      --border-glass: rgba(125, 211, 252, 0.22);
+      --accent-primary: #38bdf8;
+      --accent-secondary: #a855f7;
+      --accent-emerald: #34d399;
+      --accent-amber: #fbbf24;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    html[data-theme="emerald"] {
+      --surface-card: rgba(7, 24, 21, 0.88);
+      --surface-elevated: rgba(12, 37, 32, 0.95);
+      --border-glass: rgba(52, 211, 153, 0.26);
+      --accent-primary: #10b981;
+      --accent-secondary: #2dd4bf;
+    }
+
+    html[data-theme="amber"] {
+      --surface-card: rgba(25, 16, 7, 0.88);
+      --surface-elevated: rgba(40, 26, 11, 0.95);
+      --border-glass: rgba(251, 191, 36, 0.28);
+      --accent-primary: #f59e0b;
+      --accent-secondary: #fb923c;
+    }
+
+    html[data-theme="cobalt"] {
+      --surface-card: rgba(9, 17, 40, 0.88);
+      --surface-elevated: rgba(16, 29, 66, 0.95);
+      --border-glass: rgba(96, 165, 250, 0.28);
+      --accent-primary: #3b82f6;
+      --accent-secondary: #22d3ee;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background:
+        radial-gradient(circle at 12% 8%, rgba(56, 189, 248, 0.14), transparent 36%),
+        radial-gradient(circle at 88% 12%, rgba(168, 85, 247, 0.14), transparent 38%),
+        radial-gradient(circle at 50% 100%, rgba(16, 185, 129, 0.10), transparent 44%),
+        var(--bg-canvas);
+      color: var(--text-main);
+      overflow-x: hidden;
+    }
+
+    .font-mono-code {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .glass-panel {
+      background: var(--surface-card);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-glass);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .glass-sub {
+      background: var(--surface-elevated);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .handset-chassis {
+      width: 100%;
+      max-width: 460px;
+      min-height: 100dvh;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      background: rgba(6, 11, 24, 0.92);
+      border-left: 1px solid rgba(148, 163, 184, 0.16);
+      border-right: 1px solid rgba(148, 163, 184, 0.16);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.72);
+    }
+
+    @media (min-width: 640px) {
+      .handset-stage-wrap {
+        padding: 14px 12px;
+      }
+      .handset-chassis {
+        min-height: calc(100dvh - 28px);
+        max-height: 920px;
+        border-radius: 34px;
+        border: 2px solid rgba(148, 163, 184, 0.28);
+        overflow: hidden;
+      }
+    }
+
+    #world-3d-canvas {
+      display: block;
+      width: 100%;
+      height: 248px;
+      border-radius: 16px;
+      background: #030712;
+      touch-action: none;
+      cursor: grab;
+    }
+    #world-3d-canvas:active {
+      cursor: grabbing;
+    }
+
+    .no-scrollbar {
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+
+    @keyframes pulseBeacon {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.45); }
+      50% { box-shadow: 0 0 0 6px rgba(52, 211, 153, 0); }
+    }
+    .beacon-pulse {
+      animation: pulseBeacon 2.2s infinite;
+    }
+  </style>
+</head>
+<body>
+  <div class="handset-stage-wrap w-full">
+    <!-- Toast Banner Stack -->
+    <div id="toast-stack" class="fixed top-16 left-1/2 -translate-x-1/2 z-[90] w-[92%] max-w-md flex flex-col gap-1.5 pointer-events-none"></div>
+
+    <!-- Mobile Executive Handset Chassis -->
+    <div class="handset-chassis">
+      <!-- Top Mobile Status & Simulation Boundary Header -->
+      <header class="glass-panel px-3.5 py-2.5 z-30 shrink-0 space-y-1.5 border-b border-white/10">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <div class="w-8 h-8 rounded-xl bg-sky-500/20 border border-sky-400/40 flex items-center justify-center font-mono-code font-bold text-xs text-sky-200 shrink-0">
+              QW6
+            </div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="font-bold text-xs tracking-tight text-white">Founder Mobile</span>
+                <span class="px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-400/30 font-mono-code text-[9px]">v6.0.0-demo1</span>
+                <span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200 border border-amber-400/35 font-mono-code text-[9px] font-bold">DEMO / PITCH SIM</span>
+              </div>
+              <div class="font-mono-code text-[10px] text-slate-300 truncate">
+                Entity <strong class="text-emerald-300">K2026244798</strong> (ZA) · <span id="hdr-fps-readout" class="text-sky-300">60 FPS</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1 shrink-0">
+            <select id="theme-picker" aria-label="Glass Theme" class="bg-slate-950/90 text-[10px] font-mono-code text-slate-200 rounded-lg px-1.5 py-1 border border-white/15 focus:outline-none">
+              <option value="obsidian">Obsidian</option>
+              <option value="emerald">Emerald</option>
+              <option value="amber">Amber</option>
+              <option value="cobalt">Cobalt</option>
+            </select>
+            <button id="hdr-reset-demo-btn" title="Reset Demo Simulation State" class="px-2 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 border border-rose-400/30 font-mono-code text-[10px] cursor-pointer">
+              Reset
+            </button>
+          </div>
+        </div>
+
+        <!-- Explicit Demo vs. Live Operational Boundary Banner -->
+        <div class="px-2.5 py-1 rounded-xl bg-amber-500/10 border border-amber-400/25 text-[10px] text-amber-100/90 flex items-center justify-between gap-2">
+          <span class="truncate"><strong>Boundary:</strong> Simulated pitch/telemetry data; optional live gateway <code class="font-mono-code text-amber-200">127.0.0.1:8787</code> falls back cleanly to offline sim.</span>
+          <span id="hdr-bus-count" class="font-mono-code text-[9px] text-emerald-300 shrink-0">BUS: 0</span>
+        </div>
+
+        <!-- Top 4 Core Navigation Tabs -->
+        <nav aria-label="Primary Mobile Tabs" class="grid grid-cols-4 gap-1 bg-slate-950/75 p-1 rounded-2xl border border-white/10">
+          <button data-nav-tab="map" class="nav-tab-btn py-1.5 px-1 rounded-xl font-mono-code text-[10px] font-bold transition cursor-pointer flex flex-col items-center justify-center gap-0.5"></button>
+          <button data-nav-tab="comms" class="nav-tab-btn py-1.5 px-1 rounded-xl font-mono-code text-[10px] font-bold transition cursor-pointer flex flex-col items-center justify-center gap-0.5"></button>
+          <button data-nav-tab="land" class="nav-tab-btn py-1.5 px-1 rounded-xl font-mono-code text-[10px] font-bold transition cursor-pointer flex flex-col items-center justify-center gap-0.5"></button>
+          <button data-nav-tab="explorer" class="nav-tab-btn py-1.5 px-1 rounded-xl font-mono-code text-[10px] font-bold transition cursor-pointer flex flex-col items-center justify-center gap-0.5"></button>
+        </nav>
+      </header>
+
+      <!-- Scrollable Mobile Viewport Body -->
+      <main id="mobile-scroll-body" class="flex-1 overflow-y-auto px-3 py-3 space-y-3 pb-20">
+        <!-- =================================================================
+             TAB 1: 3D MAP VIEWPORT (15 CAMERA FRAMES + ZOOM + 4 LAYERS)
+             ================================================================= -->
+        <section id="pane-map" class="space-y-3">
+          <div class="glass-panel rounded-2xl p-3 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span id="cam-frame-badge" class="px-2 py-0.5 rounded-lg bg-sky-500/20 text-sky-200 border border-sky-400/35 font-mono-code text-[10px] font-bold">FRAME 01/15</span>
+                  <span id="cam-region-tag" class="px-2 py-0.5 rounded-lg bg-purple-500/20 text-purple-200 border border-purple-400/30 font-mono-code text-[10px]">Pretoria · SA</span>
+                </div>
+                <h1 id="cam-frame-title" class="text-sm font-bold text-white mt-1 truncate">Union Buildings & Pretoria Precinct</h1>
+                <p id="cam-frame-desc" class="text-[11px] text-slate-300 leading-snug"></p>
+              </div>
+              <button id="btn-toggle-orbit" class="px-2.5 py-1.5 rounded-xl font-mono-code text-[10px] font-bold border cursor-pointer shrink-0 transition"></button>
+            </div>
+
+            <!-- Interactive Three.js 3D Canvas -->
+            <div class="relative">
+              <canvas id="world-3d-canvas"></canvas>
+              <div id="webgl-fallback-box" class="hidden rounded-2xl bg-slate-950/95 border border-amber-400/35 p-4 text-center space-y-1.5">
+                <div class="font-mono-code text-xs font-bold text-amber-300">2D TACTICAL FALLBACK (WEBGL UNAVAILABLE)</div>
+                <p class="text-[11px] text-slate-300">WebGL context unavailable in this environment; all 15 camera frames, zoom controls, vacancy beacons & dispatch remain active.</p>
+              </div>
+            </div>
+
+            <!-- 15 Camera Frame Stepper & Selector -->
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between gap-1.5">
+                <button id="btn-frame-prev" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 font-mono-code text-[10px] font-bold cursor-pointer">◀ Prev</button>
+                <select id="cam-frame-select" aria-label="Select 15 Camera Frames" class="flex-1 bg-slate-950/90 text-[11px] font-mono-code text-white rounded-xl px-2.5 py-1.5 border border-white/15 focus:outline-none"></select>
+                <button id="btn-frame-next" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 font-mono-code text-[10px] font-bold cursor-pointer">Next ▶</button>
+              </div>
+
+              <!-- Quick 01..15 Pill Strip -->
+              <div id="cam-frame-pills" class="no-scrollbar flex items-center gap-1 overflow-x-auto pb-0.5"></div>
+            </div>
+
+            <!-- Dedicated Zoom Controls: +, -, Reset (100%), Slider -->
+            <div class="glass-sub rounded-2xl p-2.5 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-mono-code text-[10px] font-bold text-slate-300">3D ZOOM & FRAMING</span>
+                <span id="zoom-pct-readout" class="font-mono-code text-xs font-bold text-sky-300">100%</span>
+                <div class="flex items-center gap-1">
+                  <button id="btn-zoom-out" aria-label="Zoom Out" class="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 font-mono-code text-sm font-bold text-white cursor-pointer">−</button>
+                  <button id="btn-zoom-in" aria-label="Zoom In" class="w-8 h-8 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 font-mono-code text-sm font-bold text-sky-200 cursor-pointer">+</button>
+                  <button id="btn-zoom-reset" class="px-2.5 h-8 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 font-mono-code text-[10px] font-bold text-emerald-200 cursor-pointer">100%</button>
+                </div>
+              </div>
+              <input id="zoom-slider" type="range" min="50" max="240" step="5" value="100" aria-label="Zoom Level Percentage" class="w-full accent-sky-400 cursor-pointer" />
+              <div class="flex items-center justify-between text-[10px] font-mono-code text-slate-400">
+                <span>Drag / Touch / Wheel / Pinch enabled</span>
+                <span id="cam-coords-readout">XYZ: 0.0, 0.0, 0.0</span>
+              </div>
+            </div>
+
+            <!-- 4 Toggleable GIS Layers: Land, Sea, Air, Robotic -->
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="font-mono-code text-[10px] font-bold uppercase tracking-wider text-slate-400">4-Layer GIS Overlays</span>
+                <span class="font-mono-code text-[9px] text-slate-400">Tap to toggle</span>
+              </div>
+              <div class="grid grid-cols-4 gap-1.5">
+                <button data-gis-layer="land" class="gis-layer-btn py-2 px-1 rounded-xl font-mono-code text-[10px] font-bold border cursor-pointer transition"></button>
+                <button data-gis-layer="sea" class="gis-layer-btn py-2 px-1 rounded-xl font-mono-code text-[10px] font-bold border cursor-pointer transition"></button>
+                <button data-gis-layer="air" class="gis-layer-btn py-2 px-1 rounded-xl font-mono-code text-[10px] font-bold border cursor-pointer transition"></button>
+                <button data-gis-layer="robotic" class="gis-layer-btn py-2 px-1 rounded-xl font-mono-code text-[10px] font-bold border cursor-pointer transition"></button>
+              </div>
+            </div>
+          </div>
+
+          <!-- District & Landmark Quick Jump Strip -->
+          <div class="glass-panel rounded-2xl p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="font-mono-code text-[10px] font-bold uppercase tracking-wider text-slate-300">Quebec & South Africa Precincts</span>
+              <span class="font-mono-code text-[10px] text-emerald-300">40 NPCs Active</span>
+            </div>
+            <div id="precinct-jump-grid" class="grid grid-cols-2 gap-1.5"></div>
+          </div>
+        </section>
+
+        <!-- =================================================================
+             TAB 2: FOUNDER COMMS HUB (NPC CHAT, VOICE CALLS, FIELD SMS)
+             ================================================================= -->
+        <section id="pane-comms" class="hidden space-y-3">
+          <div class="glass-panel rounded-2xl p-3 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h2 class="text-sm font-bold text-white">Founder Comms Hub</h2>
+                <p class="text-[11px] text-slate-300">40 NPCs (`NPC-01`..`NPC-40`) · 8 Departments · Simulated Comms</p>
+              </div>
+              <span class="px-2 py-0.5 rounded-lg bg-fuchsia-500/20 text-fuchsia-200 border border-fuchsia-400/35 font-mono-code text-[10px] font-bold">SIM COMMS</span>
+            </div>
+
+            <!-- Sub-Mode Switcher: NPC Chat | Voice Call | Field SMS -->
+            <div class="grid grid-cols-3 gap-1.5 bg-slate-950/75 p-1 rounded-2xl border border-white/10 font-mono-code text-[10px]">
+              <button data-comms-sub="chat" class="comms-sub-btn py-2 rounded-xl font-bold cursor-pointer transition">NPC CHAT</button>
+              <button data-comms-sub="call" class="comms-sub-btn py-2 rounded-xl font-bold cursor-pointer transition">VOICE CALL</button>
+              <button data-comms-sub="sms" class="comms-sub-btn py-2 rounded-xl font-bold cursor-pointer transition">FIELD SMS</button>
+            </div>
+
+            <!-- SUB-PANE A: NPC CHAT (40 NPCs, 8 Depts, All-Hands Broadcast, Quick Prompts) -->
+            <div id="comms-sub-chat" class="space-y-2.5">
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label for="chat-dept-filter" class="block font-mono-code text-[9px] text-slate-400 mb-1">DEPARTMENT (8)</label>
+                  <select id="chat-dept-filter" class="w-full bg-slate-950/90 text-[11px] font-mono-code text-white rounded-xl px-2 py-1.5 border border-white/15 focus:outline-none"></select>
+                </div>
+                <div>
+                  <label for="chat-npc-select" class="block font-mono-code text-[9px] text-slate-400 mb-1">NPC AGENT (40)</label>
+                  <select id="chat-npc-select" class="w-full bg-slate-950/90 text-[11px] font-mono-code text-white rounded-xl px-2 py-1.5 border border-white/15 focus:outline-none"></select>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-slate-950/70 border border-white/10">
+                <label class="flex items-center gap-2 text-[11px] text-slate-200 cursor-pointer">
+                  <input id="chat-all-hands-toggle" type="checkbox" class="accent-fuchsia-400 cursor-pointer" />
+                  <span><strong>All-Hands Broadcast</strong> (Send to all 40 NPCs)</span>
+                </label>
+                <span id="chat-active-npc-badge" class="font-mono-code text-[10px] text-sky-300 font-bold">NPC-01</span>
+              </div>
+
+              <!-- Quick Prompt Chips -->
+              <div class="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                <button data-quick-prompt="Report vacant land status & 3D precinct coordinates in your sector." class="quick-prompt-chip shrink-0 px-2.5 py-1 rounded-full bg-sky-500/15 hover:bg-sky-500/25 text-sky-200 border border-sky-400/30 text-[10px] font-mono-code cursor-pointer">
+                  Vacancy & Coords
+                </button>
+                <button data-quick-prompt="Confirm cold-chain fleet & bot readiness under K2026244798." class="quick-prompt-chip shrink-0 px-2.5 py-1 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 border border-emerald-400/30 text-[10px] font-mono-code cursor-pointer">
+                  Fleet & Bot Check
+                </button>
+                <button data-quick-prompt="Prepare executive pitch telemetry summary for investor review." class="quick-prompt-chip shrink-0 px-2.5 py-1 rounded-full bg-purple-500/15 hover:bg-purple-500/25 text-purple-200 border border-purple-400/30 text-[10px] font-mono-code cursor-pointer">
+                  Pitch Brief
+                </button>
+              </div>
+
+              <!-- Chat Message Stream -->
+              <div id="npc-chat-thread" class="h-56 overflow-y-auto p-2.5 rounded-2xl bg-slate-950/85 border border-white/10 space-y-2 text-xs"></div>
+
+              <!-- Chat Input -->
+              <form id="npc-chat-form" class="flex items-center gap-1.5">
+                <input id="npc-chat-input" type="text" placeholder="Message NPC or broadcast to department..." class="flex-1 bg-slate-950/90 text-xs text-white rounded-xl px-3 py-2 border border-white/15 focus:outline-none" />
+                <button type="submit" class="px-3.5 py-2 rounded-xl bg-sky-500/25 hover:bg-sky-500/35 text-sky-200 border border-sky-400/40 font-mono-code text-[11px] font-bold cursor-pointer">
+                  Send
+                </button>
+              </form>
+            </div>
+
+            <!-- SUB-PANE B: SIMULATED VOICE CALL PANEL -->
+            <div id="comms-sub-call" class="hidden space-y-3">
+              <div class="glass-sub rounded-2xl p-3.5 space-y-3 text-center">
+                <div class="font-mono-code text-[10px] text-emerald-300 uppercase tracking-wider">Simulated Executive Voice Line</div>
+                <div>
+                  <div id="call-target-name" class="text-base font-bold text-white">NPC-01 · Lead #1</div>
+                  <div id="call-target-meta" class="font-mono-code text-[10px] text-slate-400">EXEC · +27-82-000-0101 · SIMULATED</div>
+                </div>
+
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-950/80 border border-white/10 font-mono-code text-xs">
+                  <span id="call-status-dot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+                  <span id="call-status-text" class="text-slate-200">STANDBY</span>
+                  <span id="call-timer-text" class="text-emerald-300 font-bold">00:00</span>
+                </div>
+
+                <!-- Dial / End Call Buttons -->
+                <div class="grid grid-cols-2 gap-2 pt-1">
+                  <button id="btn-call-dial" class="py-2.5 px-3 rounded-2xl bg-emerald-500/25 hover:bg-emerald-500/35 text-emerald-200 border border-emerald-400/45 font-mono-code text-xs font-bold cursor-pointer">
+                    ▶ Dial NPC
+                  </button>
+                  <button id="btn-call-hangup" class="py-2.5 px-3 rounded-2xl bg-rose-500/25 hover:bg-rose-500/35 text-rose-200 border border-rose-400/45 font-mono-code text-xs font-bold cursor-pointer">
+                    ■ End Call
+                  </button>
+                </div>
+
+                <!-- Mute / Speaker / Hold Controls -->
+                <div class="grid grid-cols-3 gap-1.5 font-mono-code text-[10px]">
+                  <button id="btn-call-mute" class="py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 font-bold cursor-pointer">Mute: OFF</button>
+                  <button id="btn-call-speaker" class="py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-400/35 font-bold cursor-pointer">Speaker: ON</button>
+                  <button id="btn-call-hold" class="py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 font-bold cursor-pointer">Hold: OFF</button>
+                </div>
+
+                <!-- Live Voice Dispatch Command Trigger -->
+                <div class="pt-1 border-t border-white/10 space-y-1.5 text-left">
+                  <div class="font-mono-code text-[9px] text-slate-400">VOICE DISPATCH COMMANDS (SIMULATED)</div>
+                  <div class="grid grid-cols-2 gap-1.5">
+                    <button data-voice-cmd="Scan vacant parcels & highlight 3D beacons" class="voice-cmd-btn px-2.5 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 border border-emerald-400/30 font-mono-code text-[10px] text-left cursor-pointer truncate">
+                      "Scan Empty Land"
+                    </button>
+                    <button data-voice-cmd="Advance 3D camera frame & lock precinct" class="voice-cmd-btn px-2.5 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 text-sky-200 border border-sky-400/30 font-mono-code text-[10px] text-left cursor-pointer truncate">
+                      "Next 3D Frame"
+                    </button>
+                  </div>
+                  <div id="call-live-transcript" class="p-2 rounded-xl bg-slate-950/85 border border-white/10 font-mono-code text-[10px] text-slate-300 min-h-[42px]">
+                    Voice transcript: Ready for simulated call or voice command.
+                  </div>
+                </div>
+              </div>
+
+              <!-- Call History Log -->
+              <div class="glass-sub rounded-2xl p-3 space-y-1.5">
+                <div class="font-mono-code text-[10px] font-bold text-slate-400 uppercase">Recent Call Log (Simulated)</div>
+                <div id="call-history-list" class="space-y-1 max-h-36 overflow-y-auto font-mono-code text-[10px]"></div>
+              </div>
+            </div>
+
+            <!-- SUB-PANE C: FIELD SMS THREADS -->
+            <div id="comms-sub-sms" class="hidden space-y-2.5">
+              <div>
+                <label for="sms-npc-select" class="block font-mono-code text-[9px] text-slate-400 mb-1">SMS THREAD RECIPIENT</label>
+                <select id="sms-npc-select" class="w-full bg-slate-950/90 text-[11px] font-mono-code text-white rounded-xl px-2.5 py-1.5 border border-white/15 focus:outline-none"></select>
+              </div>
+
+              <!-- Quick SMS Templates -->
+              <div class="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                <button data-sms-tpl="Vacant land detected — deploy survey team & confirm coordinates." class="sms-tpl-btn shrink-0 px-2.5 py-1 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 border border-emerald-400/30 text-[10px] font-mono-code cursor-pointer">
+                  Deploy Survey SMS
+                </button>
+                <button data-sms-tpl="Urgent K2026244798 pitch check-in: send live status & ETA." class="sms-tpl-btn shrink-0 px-2.5 py-1 rounded-full bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border border-amber-400/30 text-[10px] font-mono-code cursor-pointer">
+                  Pitch Check-In SMS
+                </button>
+              </div>
+
+              <div id="field-sms-thread" class="h-52 overflow-y-auto p-2.5 rounded-2xl bg-slate-950/85 border border-white/10 space-y-2 text-xs"></div>
+
+              <form id="field-sms-form" class="flex items-center gap-1.5">
+                <input id="field-sms-input" type="text" placeholder="Write field SMS (simulated delivery/read)..." class="flex-1 bg-slate-950/90 text-xs text-white rounded-xl px-3 py-2 border border-white/15 focus:outline-none" />
+                <button type="submit" class="px-3.5 py-2 rounded-xl bg-amber-500/25 hover:bg-amber-500/35 text-amber-200 border border-amber-400/40 font-mono-code text-[11px] font-bold cursor-pointer">
+                  SMS
+                </button>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- =================================================================
+             TAB 3: AUTOMATED EMPTY LAND DETECTION & SMS / GROUP TEXT DISPATCH
+             ================================================================= -->
+        <section id="pane-land" class="hidden space-y-3">
+          <div class="glass-panel rounded-2xl p-3 space-y-3 border border-emerald-400/30">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <h2 class="text-sm font-bold text-white">Empty Land Detector</h2>
+                  <span class="beacon-pulse px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/40 font-mono-code text-[9px] font-bold">3D BEACONS</span>
+                </div>
+                <p class="text-[11px] text-slate-300 mt-0.5">Scans simulated parcels for open land, highlights vacant lots in 3D, and dispatches via Single SMS or Group Text.</p>
+              </div>
+              <div class="flex flex-col gap-1 shrink-0">
+                <button id="land-auto-toggle-btn" class="px-2.5 py-1 rounded-xl font-mono-code text-[10px] font-bold border cursor-pointer"></button>
+                <button id="land-scan-now-btn" class="px-2.5 py-1 rounded-xl bg-emerald-500/25 hover:bg-emerald-500/35 text-emerald-200 border border-emerald-400/40 font-mono-code text-[10px] font-bold cursor-pointer">
+                  Scan Now
+                </button>
+              </div>
+            </div>
+
+            <!-- Vacancy Metrics -->
+            <div id="land-metrics-grid" class="grid grid-cols-3 gap-1.5 text-center font-mono-code"></div>
+
+            <!-- Sector Filter & Selection Actions -->
+            <div class="flex items-center justify-between gap-1.5 flex-wrap text-xs">
+              <select id="land-sector-filter" class="bg-slate-950/90 text-[11px] font-mono-code text-white rounded-xl px-2.5 py-1.5 border border-white/15 focus:outline-none">
+                <option value="ALL">All Sectors (QC & SA)</option>
+                <option value="QUEBEC">Quebec Precincts</option>
+                <option value="SA">South Africa Precincts</option>
+                <option value="GRID">Corridor & Grid Lots</option>
+              </select>
+              <div class="flex items-center gap-1">
+                <button id="land-select-all-btn" class="px-2 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-[10px] font-mono-code text-emerald-200 border border-white/15 cursor-pointer">All Vacant</button>
+                <button id="land-clear-sel-btn" class="px-2 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-[10px] font-mono-code text-slate-300 border border-white/10 cursor-pointer">Clear</button>
+              </div>
+            </div>
+
+            <!-- Vacant Parcels List -->
+            <div id="land-parcels-list" class="space-y-2 max-h-60 overflow-y-auto pr-0.5"></div>
+
+            <!-- Single SMS vs. Group Text Dispatch Composer -->
+            <div class="glass-sub rounded-2xl p-3 space-y-2.5 text-xs border border-emerald-400/20">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-mono-code text-[10px] font-bold text-emerald-300">DISPATCH CHANNEL</span>
+                <div class="grid grid-cols-2 gap-1 bg-slate-950/90 p-0.5 rounded-xl border border-white/10 font-mono-code text-[10px]">
+                  <button id="land-ch-sms-btn" class="px-2.5 py-1 rounded-lg font-bold cursor-pointer">Single SMS</button>
+                  <button id="land-ch-group-btn" class="px-2.5 py-1 rounded-lg font-bold cursor-pointer">Group Text</button>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 gap-2">
+                <div>
+                  <label for="land-dept-select" class="block font-mono-code text-[9px] text-slate-400 mb-1">DEPARTMENT / CREW</label>
+                  <select id="land-dept-select" class="w-full bg-slate-950/90 text-[11px] font-mono-code text-white rounded-xl px-2.5 py-1.5 border border-white/15 focus:outline-none"></select>
+                </div>
+
+                <div id="land-single-npc-box">
+                  <label for="land-npc-select" class="block font-mono-code text-[9px] text-slate-400 mb-1">TARGET NPC (SINGLE SMS)</label>
+                  <select id="land-npc-select" class="w-full bg-slate-950/90 text-[11px] font-mono-code text-white rounded-xl px-2.5 py-1.5 border border-white/15 focus:outline-none"></select>
+                </div>
+
+                <div id="land-group-info-box" class="hidden px-2.5 py-1.5 rounded-xl bg-amber-500/15 border border-amber-400/30 font-mono-code text-[10px] text-amber-200"></div>
+              </div>
+
+              <div class="space-y-1">
+                <div class="flex items-center justify-between">
+                  <label for="land-dispatch-msg" class="font-mono-code text-[9px] text-slate-400">DISPATCH DIRECTIVE</label>
+                  <button id="land-autofill-btn" class="px-2 py-0.5 rounded-lg bg-white/10 hover:bg-white/15 text-[9px] font-mono-code text-emerald-200 border border-white/15 cursor-pointer">
+                    Auto-Fill Parcels
+                  </button>
+                </div>
+                <textarea id="land-dispatch-msg" rows="2" class="w-full bg-slate-950/90 text-xs text-white rounded-xl px-2.5 py-1.5 border border-white/15 focus:outline-none"></textarea>
+              </div>
+
+              <button id="land-send-dispatch-btn" class="w-full py-2.5 px-3 rounded-xl bg-emerald-500/25 hover:bg-emerald-500/35 text-emerald-100 border border-emerald-400/45 font-mono-code text-xs font-bold cursor-pointer">
+                Send Empty-Land Dispatch (SIM)
+              </button>
+
+              <div id="land-dispatch-receipt" class="px-2.5 py-1.5 rounded-xl bg-slate-950/85 border border-white/10 font-mono-code text-[10px] text-slate-300">
+                Receipt: Awaiting simulated SMS or Group Text dispatch.
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =================================================================
+             TAB 4: SORTED STUDIO & INFORMATION EXPLORER (20+ STUDIOS)
+             ================================================================= -->
+        <section id="pane-explorer" class="hidden space-y-3">
+          <div class="glass-panel rounded-2xl p-3 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h2 class="text-sm font-bold text-white">Sorted Studio & Ops Explorer</h2>
+                <p class="text-[11px] text-slate-300">20+ Quebec World V6 studios, gateway probe & chained-hash audit log</p>
+              </div>
+              <button id="btn-probe-gateway" class="px-2.5 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 border border-cyan-400/35 font-mono-code text-[10px] font-bold cursor-pointer">
+                Probe :8787
+              </button>
+            </div>
+
+            <div id="gateway-status-banner" class="px-2.5 py-1.5 rounded-xl bg-slate-950/80 border border-white/10 font-mono-code text-[10px] text-cyan-200"></div>
+
+            <!-- Search + Sort Selector -->
+            <div class="grid grid-cols-1 sm:grid-cols-5 gap-1.5 text-xs">
+              <input id="explorer-search-input" type="text" placeholder="Filter studios (Flt, Zon, Wkf, Sup, Bot, Rev)..." class="sm:col-span-3 bg-slate-950/90 text-xs text-white rounded-xl px-3 py-1.5 border border-white/15 focus:outline-none" />
+              <select id="explorer-sort-select" class="sm:col-span-2 bg-slate-950/90 text-[11px] font-mono-code text-white rounded-xl px-2 py-1.5 border border-white/15 focus:outline-none">
+                <option value="category">Sort: Category</option>
+                <option value="name">Sort: Name (A–Z)</option>
+                <option value="status">Sort: Status</option>
+              </select>
+            </div>
+
+            <!-- Category Filter Pills -->
+            <div id="explorer-category-pills" class="no-scrollbar flex items-center gap-1 overflow-x-auto pb-0.5"></div>
+
+            <!-- Sorted Studios List -->
+            <div id="explorer-studios-list" class="space-y-1.5 max-h-64 overflow-y-auto pr-0.5"></div>
+
+            <!-- Selected Studio Detail Card -->
+            <div id="explorer-detail-card" class="glass-sub rounded-2xl p-3 space-y-2 text-xs"></div>
+
+            <!-- Chained-Hash Audit Log & QBC_BUS Tail -->
+            <div class="glass-sub rounded-2xl p-3 space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="font-mono-code text-[10px] font-bold text-emerald-300 uppercase">Chained-Hash Audit & QBC_BUS</span>
+                <span id="audit-chain-count" class="font-mono-code text-[10px] text-slate-400">0 blocks</span>
+              </div>
+              <div id="audit-feed-list" class="space-y-1 max-h-36 overflow-y-auto font-mono-code text-[10px]"></div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Bottom Mobile Navigation Bar -->
+      <footer class="glass-panel px-2 py-1.5 z-30 shrink-0 border-t border-white/10">
+        <div class="grid grid-cols-4 gap-1">
+          <button data-nav-tab="map" class="btm-nav-btn py-1.5 rounded-xl font-mono-code text-[10px] font-bold transition cursor-pointer">3D Map</button>
+          <button data-nav-tab="comms" class="btm-nav-btn py-1.5 rounded-xl font-mono-code text-[10px] font-bold transition cursor-pointer">Comms</button>
+          <button data-nav-tab="land" class="btm-nav-btn py-1.5 rounded-xl font-mono-code text-[10px] font-bold transition cursor-pointer">Land &amp; SMS</button>
+          <button data-nav-tab="explorer" class="btm-nav-btn py-1.5 rounded-xl font-mono-code text-[10px] font-bold transition cursor-pointer">Explorer</button>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =====================================================================
+      // 1. CONSTANTS, DUAL STORAGE KEYS & DOMAIN DATA (v6.0.0-demo1 · K2026244798)
+      // =====================================================================
+      const STORAGE_KEYS = {
+        foundation: 'qbc_v6_city_foundation_005',
+        interior: 'qbc_build096_interior'
+      };
+
+      const ENTITY = {
+        legalName: 'Quebec World Commercial Simulation (Pty) Ltd',
+        registrationNumber: 'K2026244798',
+        jurisdiction: 'Republic of South Africa',
+        version: 'v6.0.0-demo1',
+        modeTag: 'DEMO / PITCH SIMULATION',
+        supercomputerNode: 'QBC-SUPER-v034.1'
+      };
+
+      // 15 Camera Frames across Quebec & South African Precincts / Landmarks
+      const CAMERA_FRAMES_15 = [
+        { idx: 0, code: 'FRM-01/15', title: 'Union Buildings & Pretoria Precinct', region: 'Pretoria · South Africa', pos: [14, 11, 16], target: [12, 1, -10], desc: 'Highveld administrative twin & civic telemetry hub in Pretoria.' },
+        { idx: 1, code: 'FRM-02/15', title: 'Johannesburg CBD & Central Skyline', region: 'Jozi · South Africa', pos: [18, 13, 19], target: [10, 1, 6], desc: 'Central business district command corridor & commercial twin tower cluster.' },
+        { idx: 2, code: 'FRM-03/15', title: 'Sandton Financial & REIT Concourse', region: 'Sandton · South Africa', pos: [9, 8, 12], target: [6, 1, 2], desc: 'High-density retail REIT precinct & autonomous shuttle drop-off ring.' },
+        { idx: 3, code: 'FRM-04/15', title: 'Glendale Logistics & Solar Ridge', region: 'Glendale · South Africa', pos: [-6, 10, 15], target: [-4, 1, 5], desc: 'Regional grid-relay buffer, vacant survey lots & cold-chain staging.' },
+        { idx: 4, code: 'FRM-05/15', title: 'Jozi East Intermodal & Bot Yard', region: 'Jozi East · South Africa', pos: [20, 14, 8], target: [14, 1, 10], desc: 'Autonomous robotics testbed, tool allocation & freight corridor.' },
+        { idx: 5, code: 'FRM-06/15', title: 'Durban Harbour & Coastal Promenade', region: 'Durban · South Africa', pos: [22, 12, 20], target: [16, 1, 13], desc: 'Indian Ocean maritime gateway, cold-chain reefer berth & sea lane.' },
+        { idx: 6, code: 'FRM-07/15', title: 'Cape Town Waterfront & Basin Twin', region: 'Cape Town · South Africa', pos: [-18, 12, 20], target: [-14, 1, 12], desc: 'Atlantic harbourfront twin, pitch pavilion & vacant innovation quay.' },
+        { idx: 7, code: 'FRM-08/15', title: 'Quebec Waterfront & Vieux-Port', region: 'Quebec City · QC', pos: [-20, 12, -8], target: [-14, 1, -14], desc: 'St. Lawrence heritage harbour precinct with vacant north wharf lot.' },
+        { idx: 8, code: 'FRM-09/15', title: 'Laurentian Ridge & North Telemetry', region: 'Laurentians · QC', pos: [-8, 16, -22], target: [-6, 2, -14], desc: 'Elevated highland sensor array, aerial drone corridor & ridge parcel.' },
+        { idx: 9, code: 'FRM-10/15', title: 'Montreal Innovation & Corridor Hub', region: 'Montreal · QC', pos: [2, 11, -2], target: [-4, 1, -8], desc: 'Urban innovation corridor, robotic patrol ring & open build pad.' },
+        { idx: 10, code: 'FRM-11/15', title: 'St. Lawrence Deepwater Shipping Lane', region: 'St. Lawrence · QC', pos: [12, 10, 9], target: [5, 0.5, 1], desc: 'Maritime vessel corridor linking river terminals with aerial relay nodes.' },
+        { idx: 11, code: 'FRM-12/15', title: 'Robotic & Land-Bot Swarm Sector', region: 'Multi-Precinct · SIM', pos: [0, 9, 11], target: [0, 0.5, 0], desc: 'Close-up on articulated AI NPCs (`NPC-01`..`NPC-40`) & vacant beacons.' },
+        { idx: 12, code: 'FRM-13/15', title: 'Aerial Corridor & Drone Relay Deck', region: 'Upper Airspace · SIM', pos: [0, 19, 14], target: [0, 5, 0], desc: 'High-altitude aerial logistics & telemetry relay perspective.' },
+        { idx: 13, code: 'FRM-14/15', title: 'Cross-Continental SA–Quebec Bridge', region: 'SA & Quebec · SIM', pos: [-2, 24, 26], target: [0, 0, -2], desc: 'Wide executive twin panorama spanning South African & Quebec sectors.' },
+        { idx: 14, code: 'FRM-15/15', title: 'Executive Orbital Overview (15/15)', region: 'Global Twin · K2026244798', pos: [0, 34, 34], target: [0, 0, 0], desc: 'Full bird-eye command overview for investor & stakeholder pitch walkthroughs.' }
+      ];
+
+      const PRECINCT_NODES = [
+        { id: 'LM-PTA-UNION', name: 'Union Buildings & Pretoria', region: 'Pretoria · SA', frameIdx: 0, pos: [12, 0, -10], color: 0x38bdf8 },
+        { id: 'LM-JHB-CBD', name: 'Johannesburg CBD', region: 'Jozi · SA', frameIdx: 1, pos: [10, 0, 6], color: 0xf59e0b },
+        { id: 'LM-SANDTON', name: 'Sandton Precinct', region: 'Sandton · SA', frameIdx: 2, pos: [6, 0, 2], color: 0x34d399 },
+        { id: 'LM-GLENDALE', name: 'Glendale Ridge', region: 'Glendale · SA', frameIdx: 3, pos: [-4, 0, 5], color: 0xfbbf24 },
+        { id: 'LM-JOZI', name: 'Jozi Bot Yard', region: 'Jozi · SA', frameIdx: 4, pos: [14, 0, 10], color: 0x60a5fa },
+        { id: 'LM-DURBAN', name: 'Durban Harbour', region: 'Durban · SA', frameIdx: 5, pos: [16, 0, 13], color: 0x22d3ee },
+        { id: 'LM-QC-OLD', name: 'Quebec Waterfront', region: 'Quebec · QC', frameIdx: 7, pos: [-14, 0, -14], color: 0xa855f7 },
+        { id: 'LM-LAURENTIAN', name: 'Laurentian Ridge', region: 'Laurentians · QC', frameIdx: 8, pos: [-6, 0, -14], color: 0xf43f5e }
+      ];
+
+      const DEPARTMENTS_8 = [
+        { id: 'DEPT-01', code: 'EXEC', name: 'Executive & Pitch Command', color: '#38bdf8' },
+        { id: 'DEPT-02', code: 'GIS', name: '3D Spatial & Land Survey', color: '#34d399' },
+        { id: 'DEPT-03', code: 'COM', name: 'Commercial & K2026244798 Desk', color: '#fbbf24' },
+        { id: 'DEPT-04', code: 'FLT', name: 'Fleet & Cold-Chain Logistics', color: '#60a5fa' },
+        { id: 'DEPT-05', code: 'BOT', name: 'Autonomous Robotics & Bots', color: '#c084fc' },
+        { id: 'DEPT-06', code: 'GRD', name: 'Grid & Microgrid Telemetry', color: '#f97316' },
+        { id: 'DEPT-07', code: 'AUD', name: 'Chained-Hash Audit & Risk', color: '#2dd4bf' },
+        { id: 'DEPT-08', code: 'MED', name: 'Comms, SMS & Field Ops', color: '#f43f5e' }
+      ];
+
+      const NPC_ROSTER_40 = (function () {
+        const names = [
+          'Sipho', 'Amahle', 'Jean-Luc', 'Thabo', 'Marie-Eve', 'Naledi', 'Pieter', 'Chloe',
+          'Zanele', 'Luc', 'Kagiso', 'Camille', 'Bongani', 'Genevieve', 'Lindiwe', 'Mathieu',
+          'Ayanda', 'Sophie', 'Tshepo', 'Olivier', 'Lerato', 'Marc-Antoine', 'Dineo', 'Helene',
+          'Karabo', 'Xavier', 'Mpho', 'Audrey', 'Sibusiso', 'Etienne', 'Boitumelo', 'Noemie',
+          'Katlego', 'Remi', 'Palesa', 'Cedric', 'Refilwe', 'Valerie', 'Tebogo', 'Dominic'
+        ];
+        const list = [];
+        for (let i = 1; i <= 40; i++) {
+          const dept = DEPARTMENTS_8[(i - 1) % DEPARTMENTS_8.length];
+          const prec = PRECINCT_NODES[(i - 1) % PRECINCT_NODES.length];
+          list.push({
+            id: `NPC-${String(i).padStart(2, '0')}`,
+            name: `${names[(i - 1) % names.length]} #${i}`,
+            deptId: dept.id,
+            deptCode: dept.code,
+            deptName: dept.name,
+            deptColor: dept.color,
+            precinctId: prec.id,
+            precinctName: prec.name,
+            phoneSim: `+27-82-555-${String(1000 + i).slice(-4)}`,
+            status: i % 8 === 0 ? 'SURVEYING' : 'ON_DUTY',
+            iq: 128 + ((i * 7) % 25)
+          });
+        }
+        return list;
+      })();
+
+      // Simulated Land Parcels scanned for Empty Land Detection
+      const SIM_PARCELS = [
+        { id: 'PCL-QC-01', code: 'QC-WTR-04', name: 'Quebec Waterfront North Wharf Lot', sector: 'QUEBEC', frameIdx: 7, pos: [-12, 0.25, -12], areaHa: 4.8, zoning: 'Harbour Commercial & Twin Pad', vacant: true, statusText: 'EMPTY · CLEARED FOR BUILD' },
+        { id: 'PCL-QC-02', code: 'QC-LRT-11', name: 'Laurentian Ridge Relay Terrace', sector: 'QUEBEC', frameIdx: 8, pos: [-4, 0.25, -12], areaHa: 7.4, zoning: 'Eco-Telemetry & Drone Pad', vacant: true, statusText: 'VACANT · SURVEY READY' },
+        { id: 'PCL-QC-03', code: 'QC-MTL-07', name: 'Montreal Corridor Open Lot B', sector: 'CORRIDOR', frameIdx: 9, pos: [-2, 0.25, -6], areaHa: 3.6, zoning: 'Mixed Smart Precinct', vacant: true, statusText: 'EMPTY · UNASSIGNED LOT' },
+        { id: 'PCL-SA-01', code: 'SA-PTA-02', name: 'Union Buildings East Civic Parcel', sector: 'SA', frameIdx: 0, pos: [14, 0.25, -8], areaHa: 5.9, zoning: 'Civic & Microgrid Reserve', vacant: true, statusText: 'VACANT · HIGHVELD LOT' },
+        { id: 'PCL-SA-02', code: 'SA-JHB-05', name: 'Johannesburg CBD & Sandton Link Lot', sector: 'SA', frameIdx: 1, pos: [8, 0.25, 4], areaHa: 6.5, zoning: 'Transit & Commercial Hub', vacant: true, statusText: 'EMPTY · FOUNDATION OPEN' },
+        { id: 'PCL-SA-03', code: 'SA-GLD-09', name: 'Glendale & Jozi Corridor Reserve', sector: 'CORRIDOR', frameIdx: 3, pos: [-2, 0.25, 7], areaHa: 8.2, zoning: 'Logistics & Bot Staging', vacant: true, statusText: 'VACANT · CORRIDOR PARCEL' },
+        { id: 'PCL-SA-04', code: 'SA-DBN-03', name: 'Durban Port South Staging Lot', sector: 'SA', frameIdx: 5, pos: [14, 0.25, 15], areaHa: 5.1, zoning: 'Maritime Cold-Chain Yard', vacant: true, statusText: 'EMPTY · QUAY ADJACENT' },
+        { id: 'PCL-OCC-01', code: 'SA-SDT-01', name: 'Sandton Core Tower Block', sector: 'SA', frameIdx: 2, pos: [6, 0.25, 2], areaHa: 4.0, zoning: 'Active REIT Landmark', vacant: false, statusText: 'OCCUPIED · 96% ACTIVE' }
+      ];
+
+      // 21 Sorted Studios & Operational Bridges across Quebec World V6
+      const STUDIOS_21 = [
+        { code: 'Phn', name: 'Founder Mobile 3D Hub', category: 'Comms & Mobile', status: 'ACTIVE', summary: 'Mobile handset 3D map, NPC chat, simulated calls, SMS & empty-land dispatch.' },
+        { code: 'Cam', name: '15-Frame 3D Camera Director', category: '3D & GIS Map', status: 'ACTIVE', summary: '15 camera presets (01/15..15/15) across Quebec & South African landmarks.' },
+        { code: 'Map', name: '4-Layer Tactical World GIS', category: '3D & GIS Map', status: 'ACTIVE', summary: 'Toggleable Land, Sea, Air, and Robotic layers with zoom & pan controls.' },
+        { code: 'Zon', name: 'District Zoning & Parcels', category: '3D & GIS Map', status: 'ACTIVE', summary: 'Parcel zoning classes, qbc_build096_interior readiness & lease simulation.' },
+        { code: 'Flt', name: 'Multi-Modal Fleet Dispatch', category: 'Logistics & Bots', status: 'SIM_READY', summary: '150 simulated Land/Sea/Air units across SA & Quebec corridors.' },
+        { code: 'Bot', name: 'Autonomous Robotics & Bots', category: 'Logistics & Bots', status: 'SIM_READY', summary: 'Land-detection, harvesting, tool allocation & construction bots.' },
+        { code: 'Wkf', name: 'AI Workforce & 8 Depts', category: 'Workforce & AI', status: 'ACTIVE', summary: '40 humanoid NPC agents (`NPC-01`..`NPC-40`) across 8 departments.' },
+        { code: 'Syn', name: 'Departmental AI Synergy', category: 'Workforce & AI', status: 'ACTIVE', summary: 'Cross-department heuristic routing & cognitive load balancing.' },
+        { code: 'Sup', name: 'Supercomputer v034.1 Bridge', category: 'Telemetry & Ops', status: 'OPT_GATEWAY', summary: 'Optional 127.0.0.1:8787 gateway bridge with offline simulation fallback.' },
+        { code: 'Tlm', name: 'Live Telemetry & Mission Ctr', category: 'Telemetry & Ops', status: 'STREAMING', summary: 'Simulated telemetry stream, mission dispatch & sparkline metrics.' },
+        { code: 'Bus', name: 'QBC_BUS Event Coordinator', category: 'Telemetry & Ops', status: 'ONLINE', summary: 'Internal pub/sub event bus coordinating 3D camera, comms & audit.' },
+        { code: 'Aud', name: 'Chained-Hash Audit Trail', category: 'Telemetry & Ops', status: 'VERIFIED', summary: 'Tamper-evident hash chain under South African entity K2026244798.' },
+        { code: 'Dgn', name: '3D Diagnostics & Frame Monitor', category: 'Telemetry & Ops', status: 'NOMINAL', summary: 'Render budget, WebGL fallback guard & dual localStorage health.' },
+        { code: 'Com', name: 'Commercial & K2026244798 Desk', category: 'Commercial & Pitch', status: 'PITCH_SIM', summary: 'Simulated sponsorship tiers & invoice proposals (no live payment processing).' },
+        { code: 'Pck', name: 'Client Pitch & Handoff Pack', category: 'Commercial & Pitch', status: 'PITCH_SIM', summary: 'Executive pitch narrative & demo handoff brief under K2026244798.' },
+        { code: 'Lck', name: 'Investor Launch Deck', category: 'Commercial & Pitch', status: 'PITCH_SIM', summary: 'Structured investor walkthrough of Quebec & South Africa twin expansion.' },
+        { code: 'Dem', name: 'Enterprise Prototypes & Chain', category: 'Commercial & Pitch', status: 'PITCH_SIM', summary: 'In-demand simulation modules & NPC command chain hierarchy.' },
+        { code: 'Str', name: 'Prototype Store & Buyers', category: 'Commercial & Pitch', status: 'PITCH_SIM', summary: 'Simulated commercial packages & precinct deployment options.' },
+        { code: 'Rev', name: 'Revenue & Simulation Ledger', category: 'Commercial & Pitch', status: 'PITCH_SIM', summary: 'Simulated ZAR projections clearly marked DEMO / PITCH SIMULATION.' },
+        { code: 'Bkm', name: 'Spatial Camera Bookmarks', category: '3D & GIS Map', status: 'ACTIVE', summary: 'Saved camera angles & zoom factors across precincts.' },
+        { code: 'Fin', name: 'Finale Tour & Preflight Gate', category: 'Telemetry & Ops', status: 'READY', summary: 'Guided pitch tour sequence & preflight verification checks.' }
+      ];
+
+      function computeChainHash(str) {
+        let h1 = 0xdeadbeef;
+        let h2 = 0x41c6ce57;
+        for (let i = 0; i < str.length; i++) {
+          const ch = str.charCodeAt(i);
+          h1 = Math.imul(h1 ^ ch, 2654435761);
+          h2 = Math.imul(h2 ^ ch, 1597334677);
+        }
+        h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+        h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+        return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16).padStart(16, '0');
+      }
+
+      // =====================================================================
+      // 2. STATE & DUAL LOCALSTORAGE PERSISTENCE
+      // =====================================================================
+      function createDefaultState() {
+        const tsNow = new Date().toTimeString().slice(0, 5);
+        const isoNow = new Date().toISOString();
+        const seedAudit = [{
+          id: 'AUD-0001',
+          ts: tsNow,
+          action: 'INIT_FOUNDER_MOBILE_V6',
+          detail: `Initialized ${ENTITY.version} (${ENTITY.modeTag}) for ${ENTITY.legalName} [${ENTITY.registrationNumber}]`,
+          prevHash: '0000000000000000',
+          hash: computeChainHash('AUD-0001|' + isoNow + '|INIT_QW6')
+        }];
+
+        return {
+          version: ENTITY.version,
+          entity: ENTITY.registrationNumber,
+          theme: 'obsidian',
+          activeNavTab: 'map',
+          cameraFrameIndex: 0,
+          zoomPercent: 100,
+          autoOrbit: true,
+          layers: { land: true, sea: true, air: true, robotic: true },
+          // Empty Land Detector & Dispatch state
+          emptyLandAutoScan: true,
+          lastScanTime: tsNow,
+          landSectorFilter: 'ALL',
+          selectedParcelIds: ['PCL-QC-01', 'PCL-SA-01'],
+          dispatchMode: 'SMS', // 'SMS' | 'GROUP'
+          dispatchDeptId: 'DEPT-02',
+          dispatchNpcId: 'NPC-02',
+          dispatchDraft: '',
+          lastDispatchReceipt: 'No dispatch sent yet (Simulation mode).',
+          // Comms Hub state
+          commsSubTab: 'chat',
+          chatDeptFilter: 'ALL',
+          selectedNpcId: 'NPC-01',
+          allHandsBroadcast: false,
+          chatThreads: {
+            'NPC-01': [
+              { sender: 'NPC', name: 'Sipho #1 (EXEC)', ts: tsNow, text: `Founder Mobile link online under ${ENTITY.registrationNumber} (DEMO / PITCH SIMULATION). Ready for precinct or empty-land orders.` }
+            ]
+          },
+          smsThreads: {
+            'NPC-01': [
+              { dir: 'IN', ts: tsNow, status: 'SIM-DELIVERED', text: '[SIM-SMS] Field unit standing by. Send parcel codes or sector command.' }
+            ]
+          },
+          callHistory: [
+            { ts: tsNow, target: 'NPC-01 · Sipho #1', duration: '01:14', outcome: 'SIMULATED CALL COMPLETED' }
+          ],
+          // Explorer state
+          explorerSearch: '',
+          explorerCategory: 'ALL',
+          explorerSort: 'category',
+          selectedStudioCode: 'Phn',
+          gatewayStatus: 'SIMULATION MODE (127.0.0.1:8787 optional)',
+          // Bus & Audit logs
+          busLog: [
+            { ts: tsNow, topic: 'QBC_BUS', msg: `Booted ${ENTITY.version} · Entity ${ENTITY.registrationNumber} · ${ENTITY.modeTag}` }
+          ],
+          auditLog: seedAudit
+        };
+      }
+
+      function loadState() {
+        const def = createDefaultState();
+        try {
+          const fRaw = JSON.parse(localStorage.getItem(STORAGE_KEYS.foundation) || 'null');
+          const iRaw = JSON.parse(localStorage.getItem(STORAGE_KEYS.interior) || 'null');
+          const merged = {
+            ...def,
+            ...(fRaw || {}),
+            ...(iRaw || {}),
+            layers: {
+              ...def.layers,
+              ...((fRaw && fRaw.layers) || {}),
+              ...((iRaw && iRaw.layers) || {})
+            },
+            chatThreads: {
+              ...def.chatThreads,
+              ...((iRaw && iRaw.chatThreads) || {})
+            },
+            smsThreads: {
+              ...def.smsThreads,
+              ...((iRaw && iRaw.smsThreads) || {})
+            }
+          };
+          if (!Array.isArray(merged.selectedParcelIds)) merged.selectedParcelIds = def.selectedParcelIds;
+          if (!Array.isArray(merged.callHistory)) merged.callHistory = def.callHistory;
+          if (!Array.isArray(merged.busLog)) merged.busLog = def.busLog;
+          if (!Array.isArray(merged.auditLog) || merged.auditLog.length === 0) merged.auditLog = def.auditLog;
+          return merged;
+        } catch (err) {
+          return def;
+        }
+      }
+
+      let state = loadState();
+
+      function saveDualStorage() {
+        try {
+          localStorage.setItem(STORAGE_KEYS.foundation, JSON.stringify({
+            version: state.version,
+            entity: state.entity,
+            theme: state.theme,
+            cameraFrameIndex: state.cameraFrameIndex,
+            zoomPercent: state.zoomPercent,
+            autoOrbit: state.autoOrbit,
+            layers: state.layers,
+            selectedParcelIds: state.selectedParcelIds,
+            lastScanTime: state.lastScanTime
+          }));
+          localStorage.setItem(STORAGE_KEYS.interior, JSON.stringify({
+            version: state.version,
+            entity: state.entity,
+            activeNavTab: state.activeNavTab,
+            commsSubTab: state.commsSubTab,
+            chatDeptFilter: state.chatDeptFilter,
+            selectedNpcId: state.selectedNpcId,
+            allHandsBroadcast: state.allHandsBroadcast,
+            chatThreads: state.chatThreads,
+            smsThreads: state.smsThreads,
+            callHistory: state.callHistory.slice(0, 25),
+            landSectorFilter: state.landSectorFilter,
+            dispatchMode: state.dispatchMode,
+            dispatchDeptId: state.dispatchDeptId,
+            dispatchNpcId: state.dispatchNpcId,
+            lastDispatchReceipt: state.lastDispatchReceipt,
+            explorerSearch: state.explorerSearch,
+            explorerCategory: state.explorerCategory,
+            explorerSort: state.explorerSort,
+            selectedStudioCode: state.selectedStudioCode,
+            busLog: state.busLog.slice(0, 40),
+            auditLog: state.auditLog.slice(0, 40)
+          }));
+        } catch (err) {
+          // Ignore storage quota or private-mode errors
+        }
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function showToast(message, tone = 'info') {
+        const stack = document.getElementById('toast-stack');
+        if (!stack) return;
+        const palette = {
+          info: 'border-sky-400/45 text-sky-100',
+          success: 'border-emerald-400/45 text-emerald-100',
+          warn: 'border-amber-400/45 text-amber-100'
+        };
+        const div = document.createElement('div');
+        div.className = `glass-panel rounded-xl px-3 py-2 text-[11px] font-mono-code border ${palette[tone] || palette.info} pointer-events-auto transition-opacity duration-200`;
+        div.textContent = message;
+        stack.appendChild(div);
+        setTimeout(() => {
+          div.style.opacity = '0';
+          setTimeout(() => div.remove(), 220);
+        }, 2800);
+      }
+
+      function publishBusEvent(topic, msg) {
+        const ts = new Date().toTimeString().slice(0, 5);
+        state.busLog.unshift({ ts, topic, msg });
+        if (state.busLog.length > 40) state.busLog.length = 40;
+        const busEl = document.getElementById('hdr-bus-count');
+        if (busEl) busEl.textContent = `BUS: ${state.busLog.length}`;
+      }
+
+      function appendAuditEntry(action, detail) {
+        const prev = state.auditLog[0];
+        const prevHash = prev ? prev.hash : '0000000000000000';
+        const id = `AUD-${String(state.auditLog.length + 1).padStart(4, '0')}`;
+        const ts = new Date().toTimeString().slice(0, 5);
+        const hash = computeChainHash(`${id}|${ts}|${action}|${detail}|${prevHash}`);
+        state.auditLog.unshift({ id, ts, action, detail, prevHash, hash });
+        if (state.auditLog.length > 40) state.auditLog.length = 40;
+      }
+
+      function recordAction(topic, action, detail) {
+        publishBusEvent(topic, detail);
+        appendAuditEntry(action, detail);
+        saveDualStorage();
+        if (state.activeNavTab === 'explorer') renderExplorer();
+      }
+
+      // =====================================================================
+      // 3. THREE.JS 3D WORLD VIEWPORT (15 FRAMES, ZOOM, 4 LAYERS, EMPTY BEACONS)
+      // =====================================================================
+      let scene = null;
+      let camera = null;
+      let renderer = null;
+      let webglAvailable = false;
+      let layerGroups = { land: null, sea: null, air: null, robotic: null };
+      let vacantBeacons = [];
+      let npcSpheres = [];
+      let seaVessels = [];
+      let airCraft = [];
+
+      let orbitState = {
+        theta: 0.55,
+        phi: 0.92,
+        dragging: false,
+        lastX: 0,
+        lastY: 0,
+        pinchDist: 0
+      };
+
+      function getCameraRadiusFromZoom() {
+        const baseRadius = 30;
+        const z = Math.max(50, Math.min(240, Number(state.zoomPercent || 100))) / 100;
+        return baseRadius / z;
+      }
+
+      function apply3DCameraPose() {
+        const frame = CAMERA_FRAMES_15[state.cameraFrameIndex] || CAMERA_FRAMES_15[0];
+        const radius = getCameraRadiusFromZoom();
+        const tx = frame.target[0];
+        const ty = frame.target[1];
+        const tz = frame.target[2];
+
+        const cx = tx + radius * Math.sin(orbitState.phi) * Math.sin(orbitState.theta);
+        const cy = Math.max(3.2, ty + radius * Math.cos(orbitState.phi));
+        const cz = tz + radius * Math.sin(orbitState.phi) * Math.cos(orbitState.theta);
+
+        const coordsEl = document.getElementById('cam-coords-readout');
+        if (coordsEl) coordsEl.textContent = `XYZ: ${cx.toFixed(1)}, ${cy.toFixed(1)}, ${cz.toFixed(1)}`;
+
+        if (!webglAvailable || !camera) return;
+        camera.position.set(cx, cy, cz);
+        camera.lookAt(tx, ty, tz);
+      }
+
+      function sync3DLayers() {
+        if (!webglAvailable || !layerGroups.land) return;
+        layerGroups.land.visible = Boolean(state.layers.land);
+        layerGroups.sea.visible = Boolean(state.layers.sea);
+        layerGroups.air.visible = Boolean(state.layers.air);
+        layerGroups.robotic.visible = Boolean(state.layers.robotic);
+      }
+
+      function rebuildVacantBeacons() {
+        if (!webglAvailable || !layerGroups.land) return;
+        vacantBeacons.forEach((item) => {
+          layerGroups.land.remove(item.ring);
+          layerGroups.land.remove(item.diamond);
+        });
+        vacantBeacons = [];
+
+        const selectedSet = new Set(state.selectedParcelIds || []);
+        SIM_PARCELS.filter((p) => p.vacant).forEach((parcel, idx) => {
+          const isSel = selectedSet.has(parcel.id);
+          const colorHex = isSel ? 0xfbbf24 : 0x34d399;
+
+          const ring = new THREE.Mesh(
+            new THREE.RingGeometry(0.9, 1.45, 24),
+            new THREE.MeshBasicMaterial({
+              color: colorHex,
+              side: THREE.DoubleSide,
+              transparent: true,
+              opacity: isSel ? 0.95 : 0.72
+            })
+          );
+          ring.rotation.x = -Math.PI / 2;
+          ring.position.set(parcel.pos[0], 0.08, parcel.pos[2]);
+
+          const diamond = new THREE.Mesh(
+            new THREE.OctahedronGeometry(isSel ? 0.62 : 0.42, 0),
+            new THREE.MeshStandardMaterial({
+              color: colorHex,
+              emissive: isSel ? 0xd97706 : 0x059669,
+              emissiveIntensity: isSel ? 0.65 : 0.35,
+              wireframe: !isSel
+            })
+          );
+          diamond.position.set(parcel.pos[0], 1.5, parcel.pos[2]);
+
+          layerGroups.land.add(ring, diamond);
+          vacantBeacons.push({ parcel, ring, diamond, phase: idx * 0.75 });
+        });
+      }
+
+      function initThreeViewport() {
+        const canvas = document.getElementById('world-3d-canvas');
+        const fallbackBox = document.getElementById('webgl-fallback-box');
+        if (!canvas || !window.THREE) {
+          webglAvailable = false;
+          if (canvas) canvas.classList.add('hidden');
+          if (fallbackBox) fallbackBox.classList.remove('hidden');
+          return;
+        }
+
+        try {
+          const w = Math.max(260, canvas.clientWidth || 380);
+          const h = 248;
+
+          scene = new THREE.Scene();
+          scene.background = new THREE.Color(0x040917);
+          scene.fog = new THREE.FogExp2(0x040917, 0.013);
+
+          camera = new THREE.PerspectiveCamera(46, w / h, 0.2, 220);
+          renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          renderer.setSize(w, h, false);
+          webglAvailable = true;
+
+          scene.add(new THREE.AmbientLight(0xdbeafe, 0.9));
+          const dirLight = new THREE.DirectionalLight(0xffffff, 1.15);
+          dirLight.position.set(20, 32, 18);
+          scene.add(dirLight);
+
+          layerGroups.land = new THREE.Group();
+          layerGroups.sea = new THREE.Group();
+          layerGroups.air = new THREE.Group();
+          layerGroups.robotic = new THREE.Group();
+          scene.add(layerGroups.land, layerGroups.sea, layerGroups.air, layerGroups.robotic);
+
+          // Land terrain + grid + Quebec & SA precinct towers
+          const ground = new THREE.Mesh(
+            new THREE.CircleGeometry(44, 48),
+            new THREE.MeshStandardMaterial({ color: 0x0c162b, roughness: 0.85, metalness: 0.15 })
+          );
+          ground.rotation.x = -Math.PI / 2;
+          layerGroups.land.add(ground);
+
+          const grid = new THREE.GridHelper(56, 18, 0x1e3a5f, 0x111d33);
+          grid.position.y = 0.02;
+          layerGroups.land.add(grid);
+
+          PRECINCT_NODES.forEach((node) => {
+            const tower = new THREE.Mesh(
+              new THREE.CylinderGeometry(0.65, 1.05, 3.4, 6),
+              new THREE.MeshStandardMaterial({
+                color: node.color,
+                emissive: node.color,
+                emissiveIntensity: 0.22,
+                roughness: 0.35
+              })
+            );
+            tower.position.set(node.pos[0], 1.7, node.pos[2]);
+            layerGroups.land.add(tower);
+          });
+
+          // Sea layer vessels
+          seaVessels = [];
+          const seaGeo = new THREE.BoxGeometry(1.2, 0.35, 2.3);
+          const seaMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.3 });
+          [[-14, 0.22, -11], [5, 0.22, 1], [16, 0.22, 13], [-14, 0.22, 12]].forEach((p, idx) => {
+            const m = new THREE.Mesh(seaGeo, seaMat);
+            m.position.set(p[0], p[1], p[2]);
+            layerGroups.sea.add(m);
+            seaVessels.push({ mesh: m, baseX: p[0], baseZ: p[2], phase: idx * 1.1 });
+          });
+
+          // Air layer craft
+          airCraft = [];
+          const airGeo = new THREE.ConeGeometry(0.5, 1.3, 4);
+          const airMat = new THREE.MeshStandardMaterial({ color: 0xc084fc, emissive: 0x9333ea, emissiveIntensity: 0.35 });
+          [[-12, 5.2, -10], [4, 5.8, -4], [12, 5.4, 6], [-8, 6.0, 9]].forEach((p, idx) => {
+            const m = new THREE.Mesh(airGeo, airMat);
+            m.position.set(p[0], p[1], p[2]);
+            m.rotation.x = Math.PI / 2;
+            layerGroups.air.add(m);
+            airCraft.push({ mesh: m, baseX: p[0], baseY: p[1], baseZ: p[2], phase: idx * 0.9 });
+          });
+
+          // Robotic layer markers for the 40 NPCs
+          npcSpheres = [];
+          NPC_ROSTER_40.forEach((npc, idx) => {
+            const angle = (idx / NPC_ROSTER_40.length) * Math.PI * 2;
+            const r = 5 + (idx % 5) * 3.2;
+            const bx = Math.cos(angle) * r;
+            const bz = Math.sin(angle) * r;
+            const sph = new THREE.Mesh(
+              new THREE.SphereGeometry(0.26, 8, 8),
+              new THREE.MeshStandardMaterial({ color: new THREE.Color(npc.deptColor), roughness: 0.45 })
+            );
+            sph.position.set(bx, 0.42, bz);
+            layerGroups.robotic.add(sph);
+            npcSpheres.push({ mesh: sph, bx, bz, phase: idx * 0.4 });
+          });
+
+          rebuildVacantBeacons();
+          sync3DLayers();
+          apply3DCameraPose();
+
+          // Pointer drag orbit
+          canvas.addEventListener('pointerdown', (e) => {
+            orbitState.dragging = true;
+            state.autoOrbit = false;
+            orbitState.lastX = e.clientX;
+            orbitState.lastY = e.clientY;
+            renderMapControls();
+          });
+
+          window.addEventListener('pointermove', (e) => {
+            if (!orbitState.dragging) return;
+            const dx = e.clientX - orbitState.lastX;
+            const dy = e.clientY - orbitState.lastY;
+            orbitState.lastX = e.clientX;
+            orbitState.lastY = e.clientY;
+            orbitState.theta -= dx * 0.008;
+            orbitState.phi = Math.max(0.24, Math.min(1.42, orbitState.phi - dy * 0.008));
+            apply3DCameraPose();
+          });
+
+          window.addEventListener('pointerup', () => {
+            orbitState.dragging = false;
+          });
+
+          // Wheel zoom
+          canvas.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            setZoomPercent(Number(state.zoomPercent || 100) + (e.deltaY < 0 ? 10 : -10));
+          }, { passive: false });
+
+          // Touch pinch zoom
+          canvas.addEventListener('touchstart', (e) => {
+            if (e.touches && e.touches.length === 2) {
+              const dx = e.touches[0].clientX - e.touches[1].clientX;
+              const dy = e.touches[0].clientY - e.touches[1].clientY;
+              orbitState.pinchDist = Math.hypot(dx, dy);
+            }
+          }, { passive: true });
+
+          canvas.addEventListener('touchmove', (e) => {
+            if (e.touches && e.touches.length === 2) {
+              const dx = e.touches[0].clientX - e.touches[1].clientX;
+              const dy = e.touches[0].clientY - e.touches[1].clientY;
+              const d = Math.hypot(dx, dy);
+              if (orbitState.pinchDist > 0) {
+                setZoomPercent(Number(state.zoomPercent || 100) + (d - orbitState.pinchDist) * 0.45);
+              }
+              orbitState.pinchDist = d;
+            }
+          }, { passive: true });
+        } catch (err) {
+          webglAvailable = false;
+          if (canvas) canvas.classList.add('hidden');
+          if (fallbackBox) fallbackBox.classList.remove('hidden');
+        }
+      }
+
+      let fpsFrames = 0;
+      let fpsLastCheck = performance.now();
+      let fpsValue = 60;
+
+      function animateFrame(now) {
+        requestAnimationFrame(animateFrame);
+        const t = now * 0.001;
+
+        fpsFrames++;
+        if (now - fpsLastCheck >= 1000) {
+          fpsValue = Math.max(15, Math.min(120, Math.round((fpsFrames * 1000) / (now - fpsLastCheck))));
+          fpsFrames = 0;
+          fpsLastCheck = now;
+          const fpsBadge = document.getElementById('hdr-fps-readout');
+          if (fpsBadge) fpsBadge.textContent = `${fpsValue} FPS`;
+        }
+
+        if (!webglAvailable || !renderer || !scene || !camera) return;
+
+        if (state.autoOrbit && !orbitState.dragging) {
+          orbitState.theta += 0.003;
+          apply3DCameraPose();
+        }
+
+        vacantBeacons.forEach((b) => {
+          const isSel = Array.isArray(state.selectedParcelIds) && state.selectedParcelIds.includes(b.parcel.id);
+          b.diamond.rotation.y = t * 1.5 + b.phase;
+          b.diamond.position.y = 1.45 + Math.sin(t * 2.4 + b.phase) * (isSel ? 0.35 : 0.18);
+          const sc = (isSel ? 1.25 : 1.0) + Math.sin(t * 3.0 + b.phase) * 0.12;
+          b.ring.scale.set(sc, sc, 1);
+        });
+
+        npcSpheres.forEach((s) => {
+          s.mesh.position.x = s.bx + Math.sin(t * 0.45 + s.phase) * 0.8;
+          s.mesh.position.z = s.bz + Math.cos(t * 0.45 + s.phase) * 0.8;
+        });
+
+        seaVessels.forEach((v) => {
+          v.mesh.position.x = v.baseX + Math.sin(t * 0.4 + v.phase) * 1.4;
+          v.mesh.position.y = 0.22 + Math.sin(t * 2.0 + v.phase) * 0.05;
+        });
+
+        airCraft.forEach((a) => {
+          a.mesh.position.x = a.baseX + Math.cos(t * 0.65 + a.phase) * 1.8;
+          a.mesh.position.y = a.baseY + Math.sin(t * 1.8 + a.phase) * 0.28;
+        });
+
+        renderer.render(scene, camera);
+      }
+
+      // =====================================================================
+      // 4. CAMERA FRAME, ZOOM & LAYER CONTROLLERS
+      // =====================================================================
+      function setCameraFrame(idx, announce = true) {
+        const total = CAMERA_FRAMES_15.length;
+        state.cameraFrameIndex = ((Number(idx) % total) + total) % total;
+        apply3DCameraPose();
+        renderMapControls();
+        saveDualStorage();
+        if (announce) {
+          const f = CAMERA_FRAMES_15[state.cameraFrameIndex];
+          recordAction('CAM_3D', `CAMERA_${f.code}`, `Switched 3D view to ${f.code} (${f.title})`);
+        }
+      }
+
+      function setZoomPercent(pct) {
+        const clamped = Math.max(50, Math.min(240, Math.round(Number(pct) || 100)));
+        state.zoomPercent = clamped;
+        apply3DCameraPose();
+        renderMapControls();
+        saveDualStorage();
+      }
+
+      function toggleGisLayer(layerKey) {
+        if (!Object.prototype.hasOwnProperty.call(state.layers, layerKey)) return;
+        state.layers[layerKey] = !state.layers[layerKey];
+        sync3DLayers();
+        renderMapControls();
+        recordAction('GIS_LAYER', `TOGGLE_LAYER_${layerKey.toUpperCase()}`, `Layer ${layerKey.toUpperCase()} set to ${state.layers[layerKey] ? 'ON' : 'OFF'}`);
+      }
+
+      function renderMapControls() {
+        const frame = CAMERA_FRAMES_15[state.cameraFrameIndex] || CAMERA_FRAMES_15[0];
+        const badge = document.getElementById('cam-frame-badge');
+        const regionTag = document.getElementById('cam-region-tag');
+        const titleEl = document.getElementById('cam-frame-title');
+        const descEl = document.getElementById('cam-frame-desc');
+        const orbitBtn = document.getElementById('btn-toggle-orbit');
+        const sel = document.getElementById('cam-frame-select');
+        const pills = document.getElementById('cam-frame-pills');
+        const zoomOut = document.getElementById('zoom-pct-readout');
+        const zoomSlider = document.getElementById('zoom-slider');
+        const precGrid = document.getElementById('precinct-jump-grid');
+
+        if (badge) badge.textContent = frame.code;
+        if (regionTag) regionTag.textContent = frame.region;
+        if (titleEl) titleEl.textContent = frame.title;
+        if (descEl) descEl.textContent = frame.desc;
+
+        if (orbitBtn) {
+          orbitBtn.textContent = state.autoOrbit ? 'Orbit: ON' : 'Orbit: OFF';
+          orbitBtn.className = `px-2.5 py-1.5 rounded-xl font-mono-code text-[10px] font-bold border cursor-pointer shrink-0 transition ${
+            state.autoOrbit
+              ? 'bg-purple-500/25 text-purple-200 border-purple-400/45'
+              : 'bg-slate-900/90 text-slate-300 border-white/15'
+          }`;
+        }
+
+        if (sel) {
+          if (sel.options.length !== CAMERA_FRAMES_15.length) {
+            sel.innerHTML = CAMERA_FRAMES_15.map((f) =>
+              `<option value="${f.idx}">${f.code} · ${escapeHtml(f.title)}</option>`
+            ).join('');
+          }
+          sel.value = String(frame.idx);
+        }
+
+        if (pills) {
+          pills.innerHTML = CAMERA_FRAMES_15.map((f) => {
+            const active = f.idx === frame.idx;
+            const num = String(f.idx + 1).padStart(2, '0');
+            return `<button data-frame-pill="${f.idx}" class="shrink-0 px-2 py-1 rounded-lg font-mono-code text-[10px] font-bold border cursor-pointer transition ${
+              active
+                ? 'bg-sky-500/30 text-white border-sky-400/60'
+                : 'bg-slate-950/75 text-slate-400 hover:text-white border-white/10'
+            }">${num}</button>`;
+          }).join('');
+
+          pills.querySelectorAll('[data-frame-pill]').forEach((btn) => {
+            btn.addEventListener('click', () => setCameraFrame(Number(btn.getAttribute('data-frame-pill')), true));
+          });
+        }
+
+        if (zoomOut) zoomOut.textContent = `${state.zoomPercent}%`;
+        if (zoomSlider) zoomSlider.value = String(state.zoomPercent);
+
+        document.querySelectorAll('.gis-layer-btn').forEach((btn) => {
+          const key = btn.getAttribute('data-gis-layer');
+          const on = Boolean(state.layers[key]);
+          btn.innerHTML = `${key.toUpperCase()}<br/><span class="text-[9px] ${on ? 'text-emerald-300' : 'text-slate-500'}">${on ? 'ON' : 'OFF'}</span>`;
+          btn.className = `gis-layer-btn py-2 px-1 rounded-xl font-mono-code text-[10px] font-bold border cursor-pointer transition ${
+            on
+              ? 'bg-sky-500/20 text-white border-sky-400/45'
+              : 'bg-slate-950/70 text-slate-400 border-white/10'
+          }`;
+        });
+
+        if (precGrid) {
+          precGrid.innerHTML = PRECINCT_NODES.map((p) => {
+            const isCur = p.frameIdx === state.cameraFrameIndex;
+            return `<button data-prec-frame="${p.frameIdx}" class="text-left p-2 rounded-xl border transition cursor-pointer ${
+              isCur
+                ? 'bg-sky-500/20 border-sky-400/50 text-white'
+                : 'bg-slate-950/65 hover:bg-white/10 border-white/10 text-slate-200'
+            }">
+              <div class="font-bold text-[11px] truncate">${escapeHtml(p.name)}</div>
+              <div class="font-mono-code text-[9px] text-slate-400">${escapeHtml(p.region)}</div>
+            </button>`;
+          }).join('');
+
+          precGrid.querySelectorAll('[data-prec-frame]').forEach((btn) => {
+            btn.addEventListener('click', () => setCameraFrame(Number(btn.getAttribute('data-prec-frame')), true));
+          });
+        }
+      }
+
+      // =====================================================================
+      // 5. AUTOMATED EMPTY LAND DETECTION & SINGLE SMS / GROUP TEXT DISPATCH
+      // =====================================================================
+      function getVacantParcelsFiltered() {
+        const sec = state.landSectorFilter || 'ALL';
+        return SIM_PARCELS.filter((p) => p.vacant && (sec === 'ALL' || p.sector === sec));
+      }
+
+      function buildEmptyLandBriefText(parcels) {
+        if (!parcels || parcels.length === 0) {
+          return `[QW6-SIM · ${ENTITY.registrationNumber}] Vacant land patrol check — report any open parcels.`;
+        }
+        const items = parcels.map((p) => `${p.code} (${p.name}, ${p.areaHa}ha @ [${p.pos[0]}, ${p.pos[2]}])`).join(' | ');
+        return `[QW6-LAND-SIM · ${ENTITY.registrationNumber}] Vacant land dispatch (${parcels.length} parcel(s)): ${items}. Confirm survey/allocation.`;
+      }
+
+      function runEmptyLandScan(announce = true) {
+        state.lastScanTime = new Date().toTimeString().slice(0, 5);
+        const vacantIds = new Set(SIM_PARCELS.filter((p) => p.vacant).map((p) => p.id));
+        state.selectedParcelIds = (state.selectedParcelIds || []).filter((id) => vacantIds.has(id));
+        if (state.selectedParcelIds.length === 0) {
+          state.selectedParcelIds = SIM_PARCELS.filter((p) => p.vacant).slice(0, 2).map((p) => p.id);
+        }
+        rebuildVacantBeacons();
+        renderEmptyLandPane();
+        saveDualStorage();
+        if (announce) {
+          const vCount = SIM_PARCELS.filter((p) => p.vacant).length;
+          recordAction('EMPTY_LAND', 'SCAN_VACANT_PARCELS', `Auto-scan detected ${vCount} vacant parcels at ${state.lastScanTime} (SIM)`);
+          showToast(`Detected ${vCount} vacant parcels & pulsed 3D beacons`, 'success');
+        }
+      }
+
+      function renderEmptyLandPane() {
+        const autoBtn = document.getElementById('land-auto-toggle-btn');
+        const metricsGrid = document.getElementById('land-metrics-grid');
+        const sectorSel = document.getElementById('land-sector-filter');
+        const listEl = document.getElementById('land-parcels-list');
+        const chSmsBtn = document.getElementById('land-ch-sms-btn');
+        const chGroupBtn = document.getElementById('land-ch-group-btn');
+        const deptSel = document.getElementById('land-dept-select');
+        const npcBox = document.getElementById('land-single-npc-box');
+        const npcSel = document.getElementById('land-npc-select');
+        const groupBox = document.getElementById('land-group-info-box');
+        const msgBox = document.getElementById('land-dispatch-msg');
+        const receiptEl = document.getElementById('land-dispatch-receipt');
+
+        if (autoBtn) {
+          autoBtn.textContent = state.emptyLandAutoScan ? 'Auto-Scan: ON' : 'Auto-Scan: OFF';
+          autoBtn.className = `px-2.5 py-1 rounded-xl font-mono-code text-[10px] font-bold border cursor-pointer ${
+            state.emptyLandAutoScan
+              ? 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40'
+              : 'bg-slate-900 text-slate-400 border-white/10'
+          }`;
+        }
+
+        const allVacant = SIM_PARCELS.filter((p) => p.vacant);
+        const totalHa = allVacant.reduce((sum, p) => sum + p.areaHa, 0).toFixed(1);
+        const selSet = new Set(state.selectedParcelIds || []);
+        const selectedParcels = allVacant.filter((p) => selSet.has(p.id));
+
+        if (metricsGrid) {
+          metricsGrid.innerHTML = `
+            <div class="p-2 rounded-xl bg-slate-950/75 border border-white/10">
+              <div class="text-[9px] text-slate-400">VACANT LOTS</div>
+              <div class="text-xs font-bold text-emerald-300">${allVacant.length} / ${SIM_PARCELS.length}</div>
+            </div>
+            <div class="p-2 rounded-xl bg-slate-950/75 border border-white/10">
+              <div class="text-[9px] text-slate-400">OPEN AREA</div>
+              <div class="text-xs font-bold text-sky-300">${totalHa} ha</div>
+            </div>
+            <div class="p-2 rounded-xl bg-slate-950/75 border border-white/10">
+              <div class="text-[9px] text-slate-400">SELECTED</div>
+              <div class="text-xs font-bold text-amber-300">${selectedParcels.length} (${state.lastScanTime})</div>
+            </div>
+          `;
+        }
+
+        if (sectorSel) sectorSel.value = state.landSectorFilter || 'ALL';
+
+        const visibleVacant = getVacantParcelsFiltered();
+        if (listEl) {
+          listEl.innerHTML = visibleVacant.map((p) => {
+            const checked = selSet.has(p.id);
+            return `
+              <div class="p-2.5 rounded-xl border flex items-start justify-between gap-2 text-xs ${
+                checked ? 'bg-emerald-500/15 border-emerald-400/50' : 'bg-slate-950/70 border-white/10'
+              }">
+                <label class="flex items-start gap-2 cursor-pointer flex-1 min-w-0">
+                  <input type="checkbox" data-land-chk="${p.id}" ${checked ? 'checked' : ''} class="mt-0.5 accent-emerald-400 cursor-pointer" />
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="font-mono-code text-[10px] font-bold text-emerald-300">${escapeHtml(p.code)}</span>
+                      <span class="font-bold text-white truncate">${escapeHtml(p.name)}</span>
+                    </div>
+                    <div class="text-[10px] text-slate-300 truncate">${escapeHtml(p.zoning)} · ${p.areaHa} ha</div>
+                    <div class="font-mono-code text-[9px] text-slate-400">${escapeHtml(p.statusText)} · [${p.pos[0]}, ${p.pos[2]}]</div>
+                  </div>
+                </label>
+                <button data-land-3d="${p.frameIdx}" class="shrink-0 px-2 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-400/35 font-mono-code text-[10px] font-bold cursor-pointer">
+                  3D View
+                </button>
+              </div>
+            `;
+          }).join('') || `<div class="p-3 text-center text-xs text-slate-400">No vacant lots in this sector filter.</div>`;
+
+          listEl.querySelectorAll('[data-land-chk]').forEach((chk) => {
+            chk.addEventListener('change', (e) => {
+              const id = e.target.getAttribute('data-land-chk');
+              const s = new Set(state.selectedParcelIds || []);
+              if (e.target.checked) s.add(id);
+              else s.delete(id);
+              state.selectedParcelIds = Array.from(s);
+              rebuildVacantBeacons();
+              renderEmptyLandPane();
+              saveDualStorage();
+            });
+          });
+
+          listEl.querySelectorAll('[data-land-3d]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const fIdx = Number(btn.getAttribute('data-land-3d'));
+              state.activeNavTab = 'map';
+              setCameraFrame(fIdx, true);
+              renderNavigationTabs();
+            });
+          });
+        }
+
+        const isGroup = state.dispatchMode === 'GROUP';
+        if (chSmsBtn) {
+          chSmsBtn.className = `px-2.5 py-1 rounded-lg font-bold cursor-pointer ${
+            !isGroup ? 'bg-sky-500/30 text-sky-100 border border-sky-400/45' : 'text-slate-400 hover:text-white'
+          }`;
+        }
+        if (chGroupBtn) {
+          chGroupBtn.className = `px-2.5 py-1 rounded-lg font-bold cursor-pointer ${
+            isGroup ? 'bg-amber-500/30 text-amber-100 border border-amber-400/45' : 'text-slate-400 hover:text-white'
+          }`;
+        }
+
+        if (deptSel) {
+          if (deptSel.options.length !== DEPARTMENTS_8.length + 1) {
+            deptSel.innerHTML = `<option value="ALL">All Departments (8 Depts · 40 NPCs)</option>` +
+              DEPARTMENTS_8.map((d) => `<option value="${d.id}">${d.code} · ${escapeHtml(d.name)}</option>`).join('');
+          }
+          deptSel.value = state.dispatchDeptId || 'DEPT-02';
+        }
+
+        const deptVal = state.dispatchDeptId || 'DEPT-02';
+        const deptNpcs = deptVal === 'ALL' ? NPC_ROSTER_40 : NPC_ROSTER_40.filter((n) => n.deptId === deptVal);
+
+        if (npcBox) npcBox.classList.toggle('hidden', isGroup);
+        if (groupBox) {
+          groupBox.classList.toggle('hidden', !isGroup);
+          groupBox.textContent = `Group Text Target: ${deptNpcs.length} NPCs in ${deptVal === 'ALL' ? 'All 8 Depts' : deptVal} (Simulated Delivery)`;
+        }
+
+        if (npcSel) {
+          const validNpc = deptNpcs.find((n) => n.id === state.dispatchNpcId) || deptNpcs[0] || NPC_ROSTER_40[0];
+          state.dispatchNpcId = validNpc.id;
+          npcSel.innerHTML = deptNpcs.map((n) =>
+            `<option value="${n.id}" ${n.id === validNpc.id ? 'selected' : ''}>${n.id} · ${escapeHtml(n.name)} (${n.phoneSim})</option>`
+          ).join('');
+        }
+
+        if (msgBox && !state.dispatchDraft) {
+          msgBox.value = buildEmptyLandBriefText(selectedParcels);
+        }
+
+        if (receiptEl) {
+          receiptEl.textContent = `Receipt: ${state.lastDispatchReceipt}`;
+        }
+      }
+
+      function executeEmptyLandDispatch() {
+        const selSet = new Set(state.selectedParcelIds || []);
+        const chosen = SIM_PARCELS.filter((p) => p.vacant && selSet.has(p.id));
+        if (chosen.length === 0) {
+          showToast('Select at least one vacant parcel first', 'warn');
+          return;
+        }
+
+        const msgEl = document.getElementById('land-dispatch-msg');
+        const text = (msgEl && msgEl.value.trim()) ? msgEl.value.trim() : buildEmptyLandBriefText(chosen);
+        const ts = new Date().toTimeString().slice(0, 5);
+        const codes = chosen.map((p) => p.code).join(', ');
+
+        if (state.dispatchMode === 'GROUP') {
+          const deptVal = state.dispatchDeptId || 'ALL';
+          const deptObj = DEPARTMENTS_8.find((d) => d.id === deptVal);
+          const groupMembers = deptVal === 'ALL' ? NPC_ROSTER_40 : NPC_ROSTER_40.filter((n) => n.deptId === deptVal);
+          const lead = groupMembers[0] || NPC_ROSTER_40[0];
+
+          if (!Array.isArray(state.chatThreads[lead.id])) state.chatThreads[lead.id] = [];
+          state.chatThreads[lead.id].push({
+            sender: 'FOUNDER',
+            name: `Founder -> ${deptObj ? deptObj.code : 'ALL-HANDS'} Group (${groupMembers.length} NPCs)`,
+            ts,
+            text
+          });
+          state.chatThreads[lead.id].push({
+            sender: 'NPC',
+            name: `${lead.name} (${lead.deptCode})`,
+            ts,
+            text: `[SIM-GROUP-ACK · ${groupMembers.length} members] Received empty-land dispatch [${codes}] under ${ENTITY.registrationNumber}.`
+          });
+
+          state.selectedNpcId = lead.id;
+          state.lastDispatchReceipt = `GROUP TEXT (${groupMembers.length} NPCs) @ ${ts} · Parcels [${codes}] · SIM-DELIVERED`;
+          recordAction('GROUP_DISPATCH', 'EMPTY_LAND_GROUP_TEXT', `Group text to ${groupMembers.length} NPCs for parcels [${codes}]`);
+          showToast(`Group Text dispatched to ${groupMembers.length} NPCs`, 'success');
+        } else {
+          const npc = NPC_ROSTER_40.find((n) => n.id === state.dispatchNpcId) || NPC_ROSTER_40[0];
+          if (!Array.isArray(state.smsThreads[npc.id])) state.smsThreads[npc.id] = [];
+          state.smsThreads[npc.id].push({ dir: 'OUT', ts, status: 'SIM-DELIVERED', text });
+          state.smsThreads[npc.id].push({
+            dir: 'IN',
+            ts,
+            status: 'SIM-READ',
+            text: `[SIM-SMS] ${npc.name} (${npc.deptCode}) confirmed empty-land order [${codes}].`
+          });
+
+          state.selectedNpcId = npc.id;
+          state.lastDispatchReceipt = `SINGLE SMS -> ${npc.id} (${npc.name}) @ ${ts} · Parcels [${codes}] · SIM-READ`;
+          recordAction('SMS_DISPATCH', 'EMPTY_LAND_SINGLE_SMS', `Single SMS to ${npc.id} for parcels [${codes}]`);
+          showToast(`Single SMS sent to ${npc.name}`, 'success');
+        }
+
+        renderEmptyLandPane();
+        renderCommsPane();
+      }
+
+      // =====================================================================
+      // 6. FOUNDER COMMS HUB (NPC CHAT, VOICE CALLS, FIELD SMS)
+      // =====================================================================
+      let callIntervalId = null;
+      let callSeconds = 0;
+      let callActive = false;
+      let callMuted = false;
+      let callSpeaker = true;
+      let callHeld = false;
+
+      function getCurrentCommsNpc() {
+        return NPC_ROSTER_40.find((n) => n.id === state.selectedNpcId) || NPC_ROSTER_40[0];
+      }
+
+      function populateNpcSelectors() {
+        const deptFilter = document.getElementById('chat-dept-filter');
+        const npcSelect = document.getElementById('chat-npc-select');
+        const smsSelect = document.getElementById('sms-npc-select');
+
+        if (deptFilter && deptFilter.options.length === 0) {
+          deptFilter.innerHTML = `<option value="ALL">All 8 Depts (40 NPCs)</option>` +
+            DEPARTMENTS_8.map((d) => `<option value="${d.id}">${d.code} · ${escapeHtml(d.name)}</option>`).join('');
+        }
+        if (deptFilter) deptFilter.value = state.chatDeptFilter || 'ALL';
+
+        const filteredNpcs = (state.chatDeptFilter && state.chatDeptFilter !== 'ALL')
+          ? NPC_ROSTER_40.filter((n) => n.deptId === state.chatDeptFilter)
+          : NPC_ROSTER_40;
+
+        const current = filteredNpcs.find((n) => n.id === state.selectedNpcId) || filteredNpcs[0] || NPC_ROSTER_40[0];
+        state.selectedNpcId = current.id;
+
+        if (npcSelect) {
+          npcSelect.innerHTML = filteredNpcs.map((n) =>
+            `<option value="${n.id}" ${n.id === current.id ? 'selected' : ''}>${n.id} · ${escapeHtml(n.name)} (${n.deptCode})</option>`
+          ).join('');
+        }
+
+        if (smsSelect) {
+          smsSelect.innerHTML = NPC_ROSTER_40.map((n) =>
+            `<option value="${n.id}" ${n.id === current.id ? 'selected' : ''}>${n.id} · ${escapeHtml(n.name)} (${n.phoneSim})</option>`
+          ).join('');
+        }
+      }
+
+      function formatCallClock(sec) {
+        const m = String(Math.floor(sec / 60)).padStart(2, '0');
+        const s = String(sec % 60).padStart(2, '0');
+        return `${m}:${s}`;
+      }
+
+      function renderCommsPane() {
+        populateNpcSelectors();
+        const npc = getCurrentCommsNpc();
+        const sub = state.commsSubTab || 'chat';
+
+        document.querySelectorAll('.comms-sub-btn').forEach((btn) => {
+          const active = btn.getAttribute('data-comms-sub') === sub;
+          btn.className = `comms-sub-btn py-2 rounded-xl font-bold cursor-pointer transition ${
+            active
+              ? 'bg-fuchsia-500/25 text-fuchsia-100 border border-fuchsia-400/50'
+              : 'text-slate-400 hover:text-white'
+          }`;
+        });
+
+        document.getElementById('comms-sub-chat')?.classList.toggle('hidden', sub !== 'chat');
+        document.getElementById('comms-sub-call')?.classList.toggle('hidden', sub !== 'call');
+        document.getElementById('comms-sub-sms')?.classList.toggle('hidden', sub !== 'sms');
+
+        // Chat render
+        const allHandsChk = document.getElementById('chat-all-hands-toggle');
+        const activeBadge = document.getElementById('chat-active-npc-badge');
+        const chatThreadEl = document.getElementById('npc-chat-thread');
+
+        if (allHandsChk) allHandsChk.checked = Boolean(state.allHandsBroadcast);
+        if (activeBadge) activeBadge.textContent = state.allHandsBroadcast ? 'ALL 40 NPCs' : `${npc.id} · ${npc.deptCode}`;
+
+        if (chatThreadEl) {
+          const msgs = Array.isArray(state.chatThreads[npc.id]) ? state.chatThreads[npc.id] : [];
+          if (msgs.length === 0) {
+            msgs.push({
+              sender: 'NPC',
+              name: `${npc.name} (${npc.deptCode})`,
+              ts: new Date().toTimeString().slice(0, 5),
+              text: `${npc.id} standing by at ${npc.precinctName} (IQ ${npc.iq} · SIM).`
+            });
+            state.chatThreads[npc.id] = msgs;
+          }
+          chatThreadEl.innerHTML = msgs.map((m) => {
+            const isFounder = m.sender === 'FOUNDER';
+            return `<div class="p-2 rounded-xl ${
+              isFounder
+                ? 'bg-sky-500/20 border border-sky-400/30 ml-4'
+                : 'bg-slate-900/90 border border-white/10 mr-4'
+            }">
+              <div class="flex items-center justify-between font-mono-code text-[9px] text-slate-400 mb-0.5">
+                <span class="${isFounder ? 'text-sky-300 font-bold' : 'text-emerald-300 font-bold'}">${escapeHtml(m.name)}</span>
+                <span>${escapeHtml(m.ts)}</span>
+              </div>
+              <div class="text-[11px] text-slate-100 leading-snug">${escapeHtml(m.text)}</div>
+            </div>`;
+          }).join('');
+          chatThreadEl.scrollTop = chatThreadEl.scrollHeight;
+        }
+
+        // Voice Call render
+        const callNameEl = document.getElementById('call-target-name');
+        const callMetaEl = document.getElementById('call-target-meta');
+        const callDot = document.getElementById('call-status-dot');
+        const callStatusEl = document.getElementById('call-status-text');
+        const callTimerEl = document.getElementById('call-timer-text');
+        const callHistEl = document.getElementById('call-history-list');
+
+        if (callNameEl) callNameEl.textContent = `${npc.id} · ${npc.name}`;
+        if (callMetaEl) callMetaEl.textContent = `${npc.deptCode} · ${npc.phoneSim} · SIMULATED LINE`;
+        if (callDot) {
+          callDot.className = `w-2 h-2 rounded-full ${
+            callActive ? (callHeld ? 'bg-amber-400' : 'bg-emerald-400 animate-pulse') : 'bg-slate-500'
+          }`;
+        }
+        if (callStatusEl) callStatusEl.textContent = callActive ? (callHeld ? 'ON HOLD' : 'CONNECTED (SIM)') : 'STANDBY';
+        if (callTimerEl) callTimerEl.textContent = formatCallClock(callSeconds);
+
+        const muteBtn = document.getElementById('btn-call-mute');
+        const spkBtn = document.getElementById('btn-call-speaker');
+        const holdBtn = document.getElementById('btn-call-hold');
+        if (muteBtn) muteBtn.textContent = `Mute: ${callMuted ? 'ON' : 'OFF'}`;
+        if (spkBtn) spkBtn.textContent = `Speaker: ${callSpeaker ? 'ON' : 'OFF'}`;
+        if (holdBtn) holdBtn.textContent = `Hold: ${callHeld ? 'ON' : 'OFF'}`;
+
+        if (callHistEl) {
+          callHistEl.innerHTML = (state.callHistory || []).slice(0, 8).map((c) =>
+            `<div class="flex items-center justify-between py-1 border-b border-white/5 text-slate-300">
+              <span class="truncate">${escapeHtml(c.target)} · <strong class="text-emerald-300">${escapeHtml(c.outcome)}</strong></span>
+              <span class="text-slate-400 shrink-0">${escapeHtml(c.duration)} · ${escapeHtml(c.ts)}</span>
+            </div>`
+          ).join('');
+        }
+
+        // Field SMS render
+        const smsThreadEl = document.getElementById('field-sms-thread');
+        if (smsThreadEl) {
+          const smsList = Array.isArray(state.smsThreads[npc.id]) ? state.smsThreads[npc.id] : [];
+          smsThreadEl.innerHTML = smsList.length > 0
+            ? smsList.map((s) => {
+                const out = s.dir === 'OUT';
+                return `<div class="p-2 rounded-xl ${
+                  out ? 'bg-amber-500/15 border border-amber-400/30 ml-4' : 'bg-slate-900/90 border border-white/10 mr-4'
+                }">
+                  <div class="flex items-center justify-between font-mono-code text-[9px] text-slate-400 mb-0.5">
+                    <span>${out ? `SMS -> ${npc.phoneSim}` : `SMS <- ${npc.name}`}</span>
+                    <span class="text-emerald-300">${escapeHtml(s.status)} · ${escapeHtml(s.ts)}</span>
+                  </div>
+                  <div class="text-[11px] text-slate-100">${escapeHtml(s.text)}</div>
+                </div>`;
+              }).join('')
+            : `<div class="text-center text-slate-400 text-[11px] py-6">No SMS messages with ${escapeHtml(npc.id)} yet.</div>`;
+          smsThreadEl.scrollTop = smsThreadEl.scrollHeight;
+        }
+      }
+
+      function sendNpcChatMessage(rawText) {
+        const text = String(rawText || '').trim();
+        if (!text) return;
+        const ts = new Date().toTimeString().slice(0, 5);
+        const npc = getCurrentCommsNpc();
+
+        if (state.allHandsBroadcast) {
+          NPC_ROSTER_40.forEach((agent) => {
+            if (!Array.isArray(state.chatThreads[agent.id])) state.chatThreads[agent.id] = [];
+            state.chatThreads[agent.id].push({
+              sender: 'FOUNDER',
+              name: 'Founder (ALL-HANDS · 40 NPCs)',
+              ts,
+              text
+            });
+          });
+          if (!Array.isArray(state.chatThreads[npc.id])) state.chatThreads[npc.id] = [];
+          state.chatThreads[npc.id].push({
+            sender: 'NPC',
+            name: `${npc.name} (${npc.deptCode})`,
+            ts,
+            text: `[SIM-ALL-HANDS-ACK] ${npc.id} at ${npc.precinctName} received broadcast under ${ENTITY.registrationNumber}.`
+          });
+          recordAction('NPC_CHAT', 'ALL_HANDS_BROADCAST', `Broadcast to all 40 NPCs: "${text.slice(0, 64)}"`);
+          showToast('Broadcast sent to all 40 NPCs (SIM)', 'success');
+        } else {
+          if (!Array.isArray(state.chatThreads[npc.id])) state.chatThreads[npc.id] = [];
+          state.chatThreads[npc.id].push({
+            sender: 'FOUNDER',
+            name: `Founder -> ${npc.id}`,
+            ts,
+            text
+          });
+          state.chatThreads[npc.id].push({
+            sender: 'NPC',
+            name: `${npc.name} (${npc.deptCode})`,
+            ts,
+            text: `[SIM-REPLY · ${npc.precinctName}] Copy on "${text.slice(0, 52)}". Telemetry & parcel beacons aligned under ${ENTITY.registrationNumber}.`
+          });
+          recordAction('NPC_CHAT', `CHAT_${npc.id}`, `Messaged ${npc.id} (${npc.name}): "${text.slice(0, 64)}"`);
+        }
+
+        renderCommsPane();
+      }
+
+      function startSimulatedCall() {
+        const npc = getCurrentCommsNpc();
+        if (callActive) {
+          showToast(`Already on simulated call with ${npc.id}`, 'info');
+          return;
+        }
+        callActive = true;
+        callHeld = false;
+        callSeconds = 0;
+        clearInterval(callIntervalId);
+        callIntervalId = setInterval(() => {
+          if (!callHeld) {
+            callSeconds++;
+            const tEl = document.getElementById('call-timer-text');
+            if (tEl) tEl.textContent = formatCallClock(callSeconds);
+          }
+        }, 1000);
+        const tr = document.getElementById('call-live-transcript');
+        if (tr) tr.textContent = `Voice transcript: Connected to ${npc.id} (${npc.name} · ${npc.deptCode}) [SIMULATED].`;
+        recordAction('VOICE_CALL', `DIAL_${npc.id}`, `Started simulated voice call with ${npc.id} (${npc.name})`);
+        renderCommsPane();
+      }
+
+      function endSimulatedCall() {
+        const npc = getCurrentCommsNpc();
+        const dur = formatCallClock(callSeconds);
+        const ts = new Date().toTimeString().slice(0, 5);
+        clearInterval(callIntervalId);
+        callIntervalId = null;
+        if (callActive) {
+          state.callHistory.unshift({
+            ts,
+            target: `${npc.id} · ${npc.name}`,
+            duration: dur,
+            outcome: 'SIMULATED CALL ENDED'
+          });
+          if (state.callHistory.length > 25) state.callHistory.length = 25;
+          recordAction('VOICE_CALL', `HANGUP_${npc.id}`, `Ended simulated call with ${npc.id} (${dur})`);
+        }
+        callActive = false;
+        callHeld = false;
+        callSeconds = 0;
+        renderCommsPane();
+      }
+
+      function sendFieldSms(rawText) {
+        const text = String(rawText || '').trim();
+        if (!text) return;
+        const npc = getCurrentCommsNpc();
+        const ts = new Date().toTimeString().slice(0, 5);
+
+        if (!Array.isArray(state.smsThreads[npc.id])) state.smsThreads[npc.id] = [];
+        state.smsThreads[npc.id].push({ dir: 'OUT', ts, status: 'SIM-DELIVERED', text });
+        state.smsThreads[npc.id].push({
+          dir: 'IN',
+          ts,
+          status: 'SIM-READ',
+          text: `[SIM-SMS-ACK] ${npc.name} (${npc.id}) received SMS at ${npc.precinctName}.`
+        });
+        recordAction('FIELD_SMS', `SMS_${npc.id}`, `Sent simulated SMS to ${npc.id} (${npc.phoneSim})`);
+        renderCommsPane();
+      }
+
+      // =====================================================================
+      // 7. SORTED STUDIO EXPLORER, GATEWAY PROBE & AUDIT FEED
+      // =====================================================================
+      function getFilteredSortedStudios() {
+        const q = (state.explorerSearch || '').trim().toLowerCase();
+        const cat = state.explorerCategory || 'ALL';
+        const list = STUDIOS_21.filter((s) => {
+          const catOk = cat === 'ALL' || s.category === cat;
+          if (!catOk) return false;
+          if (!q) return true;
+          return `${s.code} ${s.name} ${s.category} ${s.status} ${s.summary}`.toLowerCase().includes(q);
+        });
+
+        const sortMode = state.explorerSort || 'category';
+        list.sort((a, b) => {
+          if (sortMode === 'name') return a.name.localeCompare(b.name);
+          if (sortMode === 'status') return a.status.localeCompare(b.status) || a.name.localeCompare(b.name);
+          return a.category.localeCompare(b.category) || a.code.localeCompare(b.code);
+        });
+        return list;
+      }
+
+      async function probeOptionalGateway() {
+        state.gatewayStatus = 'PROBING http://127.0.0.1:8787 (optional)...';
+        renderExplorer();
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 900);
+        try {
+          const res = await fetch('http://127.0.0.1:8787/health', { signal: ctrl.signal });
+          clearTimeout(timer);
+          if (res.ok) {
+            state.gatewayStatus = 'LIVE GATEWAY CONNECTED (127.0.0.1:8787)';
+            showToast('Connected to optional local gateway :8787', 'success');
+          } else {
+            throw new Error('HTTP ' + res.status);
+          }
+        } catch (err) {
+          clearTimeout(timer);
+          state.gatewayStatus = 'OFFLINE / SIMULATION FALLBACK (127.0.0.1:8787 optional)';
+          showToast('Gateway :8787 offline — running in simulation mode', 'info');
+        }
+        recordAction('GATEWAY_SUP', 'PROBE_8787', state.gatewayStatus);
+        renderExplorer();
+      }
+
+      function renderExplorer() {
+        const banner = document.getElementById('gateway-status-banner');
+        const searchEl = document.getElementById('explorer-search-input');
+        const sortEl = document.getElementById('explorer-sort-select');
+        const pillsEl = document.getElementById('explorer-category-pills');
+        const listEl = document.getElementById('explorer-studios-list');
+        const detailEl = document.getElementById('explorer-detail-card');
+        const auditCountEl = document.getElementById('audit-chain-count');
+        const auditListEl = document.getElementById('audit-feed-list');
+
+        if (banner) banner.textContent = `Supercomputer v034.1: ${state.gatewayStatus}`;
+        if (searchEl && searchEl.value !== state.explorerSearch) searchEl.value = state.explorerSearch;
+        if (sortEl) sortEl.value = state.explorerSort || 'category';
+
+        const categories = ['ALL', '3D & GIS Map', 'Comms & Mobile', 'Logistics & Bots', 'Workforce & AI', 'Telemetry & Ops', 'Commercial & Pitch'];
+        if (pillsEl) {
+          pillsEl.innerHTML = categories.map((c) => {
+            const active = state.explorerCategory === c;
+            return `<button data-exp-cat="${c}" class="shrink-0 px-2.5 py-1 rounded-lg font-mono-code text-[10px] font-bold border cursor-pointer ${
+              active ? 'bg-sky-500/25 text-white border-sky-400/50' : 'bg-slate-950/75 text-slate-400 hover:text-white border-white/10'
+            }">${escapeHtml(c)}</button>`;
+          }).join('');
+
+          pillsEl.querySelectorAll('[data-exp-cat]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              state.explorerCategory = btn.getAttribute('data-exp-cat') || 'ALL';
+              renderExplorer();
+              saveDualStorage();
+            });
+          });
+        }
+
+        const studios = getFilteredSortedStudios();
+        const selectedStudio = studios.find((s) => s.code === state.selectedStudioCode) || studios[0] || STUDIOS_21[0];
+        if (selectedStudio) state.selectedStudioCode = selectedStudio.code;
+
+        if (listEl) {
+          listEl.innerHTML = studios.map((s) => {
+            const isSel = selectedStudio && s.code === selectedStudio.code;
+            return `<button data-exp-studio="${s.code}" class="w-full text-left p-2 rounded-xl border transition cursor-pointer flex items-center justify-between gap-2 ${
+              isSel ? 'bg-sky-500/20 border-sky-400/50' : 'bg-slate-950/70 hover:bg-white/10 border-white/10'
+            }">
+              <div class="min-w-0">
+                <div class="font-mono-code text-[11px] font-bold text-white truncate">${escapeHtml(s.code)} · ${escapeHtml(s.name)}</div>
+                <div class="text-[10px] text-slate-400 truncate">${escapeHtml(s.category)}</div>
+              </div>
+              <span class="px-2 py-0.5 rounded bg-white/10 font-mono-code text-[9px] text-emerald-300 shrink-0">${escapeHtml(s.status)}</span>
+            </button>`;
+          }).join('') || `<div class="p-3 text-center text-xs text-slate-400">No studios match filter.</div>`;
+
+          listEl.querySelectorAll('[data-exp-studio]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              state.selectedStudioCode = btn.getAttribute('data-exp-studio');
+              renderExplorer();
+              saveDualStorage();
+            });
+          });
+        }
+
+        if (detailEl && selectedStudio) {
+          detailEl.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <div class="font-mono-code text-[10px] text-sky-300 font-bold">${escapeHtml(selectedStudio.code)} · ${escapeHtml(selectedStudio.category)}</div>
+                <div class="text-xs font-bold text-white">${escapeHtml(selectedStudio.name)}</div>
+              </div>
+              <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-200 border border-amber-400/30 font-mono-code text-[9px]">${ENTITY.modeTag}</span>
+            </div>
+            <p class="text-[11px] text-slate-300 leading-snug">${escapeHtml(selectedStudio.summary)}</p>
+            <div class="flex items-center gap-1.5 pt-1">
+              <button id="exp-btn-open-3d" class="px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-400/35 font-mono-code text-[10px] font-bold cursor-pointer">View 3D Map</button>
+              <button id="exp-btn-open-land" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-400/35 font-mono-code text-[10px] font-bold cursor-pointer">Empty Land Dispatch</button>
+            </div>
+          `;
+          document.getElementById('exp-btn-open-3d')?.addEventListener('click', () => switchPrimaryTab('map'));
+          document.getElementById('exp-btn-open-land')?.addEventListener('click', () => switchPrimaryTab('land'));
+        }
+
+        if (auditCountEl) auditCountEl.textContent = `${state.auditLog.length} blocks · ${ENTITY.entity}`;
+        if (auditListEl) {
+          auditListEl.innerHTML = state.auditLog.slice(0, 8).map((a) =>
+            `<div class="py-1 border-b border-white/5 text-slate-300">
+              <div class="flex items-center justify-between text-[9px]">
+                <span class="text-sky-300 font-bold">${escapeHtml(a.id)} · ${escapeHtml(a.action)}</span>
+                <span class="text-slate-400">${escapeHtml(a.ts)}</span>
+              </div>
+              <div class="text-[10px] text-slate-200 truncate">${escapeHtml(a.detail)}</div>
+              <div class="text-[9px] text-emerald-300/85 truncate">#${escapeHtml(a.hash)}</div>
+            </div>`
+          ).join('');
+        }
+      }
+
+      // =====================================================================
+      // 8. PRIMARY 4-TAB MOBILE ROUTER & INITIALIZATION
+      // =====================================================================
+      const TAB_DEFS = [
+        { id: 'map', label: '3D Map' },
+        { id: 'comms', label: 'Comms' },
+        { id: 'land', label: 'Land & SMS' },
+        { id: 'explorer', label: 'Explorer' }
+      ];
+
+      function renderNavigationTabs() {
+        const active = state.activeNavTab || 'map';
+        document.getElementById('pane-map')?.classList.toggle('hidden', active !== 'map');
+        document.getElementById('pane-comms')?.classList.toggle('hidden', active !== 'comms');
+        document.getElementById('pane-land')?.classList.toggle('hidden', active !== 'land');
+        document.getElementById('pane-explorer')?.classList.toggle('hidden', active !== 'explorer');
+
+        document.querySelectorAll('.nav-tab-btn').forEach((btn) => {
+          const tid = btn.getAttribute('data-nav-tab');
+          const def = TAB_DEFS.find((d) => d.id === tid);
+          const isAct = tid === active;
+          btn.textContent = def ? def.label : tid;
+          btn.className = `nav-tab-btn py-1.5 px-1 rounded-xl font-mono-code text-[10px] font-bold transition cursor-pointer ${
+            isAct
+              ? 'bg-sky-500/25 text-white border border-sky-400/50'
+              : 'text-slate-400 hover:text-white border border-transparent'
+          }`;
+        });
+
+        document.querySelectorAll('.btm-nav-btn').forEach((btn) => {
+          const tid = btn.getAttribute('data-nav-tab');
+          const isAct = tid === active;
+          btn.className = `btm-nav-btn py-1.5 rounded-xl font-mono-code text-[10px] font-bold transition cursor-pointer ${
+            isAct
+              ? 'bg-sky-500/25 text-sky-200 border border-sky-400/45'
+              : 'text-slate-400 hover:text-white border border-transparent'
+          }`;
+        });
+      }
+
+      function switchPrimaryTab(tabId) {
+        if (!TAB_DEFS.some((t) => t.id === tabId)) return;
+        state.activeNavTab = tabId;
+        renderNavigationTabs();
+        if (tabId === 'map') {
+          renderMapControls();
+          apply3DCameraPose();
+        } else if (tabId === 'comms') {
+          renderCommsPane();
+        } else if (tabId === 'land') {
+          renderEmptyLandPane();
+        } else if (tabId === 'explorer') {
+          renderExplorer();
+        }
+        saveDualStorage();
+      }
+
+      function applyTheme(themeName) {
+        state.theme = themeName || 'obsidian';
+        document.documentElement.setAttribute('data-theme', state.theme);
+        const picker = document.getElementById('theme-picker');
+        if (picker) picker.value = state.theme;
+      }
+
+      window.addEventListener('DOMContentLoaded', () => {
+        applyTheme(state.theme);
+        initThreeViewport();
+        renderNavigationTabs();
+        renderMapControls();
+        renderEmptyLandPane();
+        renderCommsPane();
+        renderExplorer();
+        const busEl = document.getElementById('hdr-bus-count');
+        if (busEl) busEl.textContent = `BUS: ${state.busLog.length}`;
+        saveDualStorage();
+        requestAnimationFrame(animateFrame);
+
+        // Primary 4-tab buttons (Top & Bottom)
+        document.querySelectorAll('[data-nav-tab]').forEach((btn) => {
+          btn.addEventListener('click', () => switchPrimaryTab(btn.getAttribute('data-nav-tab')));
+        });
+
+        // Theme picker & Reset simulation
+        document.getElementById('theme-picker')?.addEventListener('change', (e) => {
+          applyTheme(e.target.value);
+          saveDualStorage();
+        });
+
+        document.getElementById('hdr-reset-demo-btn')?.addEventListener('click', () => {
+          endSimulatedCall();
+          localStorage.removeItem(STORAGE_KEYS.foundation);
+          localStorage.removeItem(STORAGE_KEYS.interior);
+          state = createDefaultState();
+          applyTheme(state.theme);
+          rebuildVacantBeacons();
+          sync3DLayers();
+          apply3DCameraPose();
+          renderNavigationTabs();
+          renderMapControls();
+          renderEmptyLandPane();
+          renderCommsPane();
+          renderExplorer();
+          saveDualStorage();
+          showToast('Reset Quebec World V6 demo simulation state', 'warn');
+        });
+
+        // 3D Map & 15 Camera Frames + Zoom + 4 GIS Layers
+        document.getElementById('btn-frame-prev')?.addEventListener('click', () => setCameraFrame(state.cameraFrameIndex - 1, true));
+        document.getElementById('btn-frame-next')?.addEventListener('click', () => setCameraFrame(state.cameraFrameIndex + 1, true));
+        document.getElementById('cam-frame-select')?.addEventListener('change', (e) => setCameraFrame(Number(e.target.value), true));
+
+        document.getElementById('btn-toggle-orbit')?.addEventListener('click', () => {
+          state.autoOrbit = !state.autoOrbit;
+          renderMapControls();
+          saveDualStorage();
+        });
+
+        document.getElementById('btn-zoom-in')?.addEventListener('click', () => setZoomPercent(state.zoomPercent + 15));
+        document.getElementById('btn-zoom-out')?.addEventListener('click', () => setZoomPercent(state.zoomPercent - 15));
+        document.getElementById('btn-zoom-reset')?.addEventListener('click', () => setZoomPercent(100));
+        document.getElementById('zoom-slider')?.addEventListener('input', (e) => setZoomPercent(Number(e.target.value)));
+
+        document.querySelectorAll('.gis-layer-btn').forEach((btn) => {
+          btn.addEventListener('click', () => toggleGisLayer(btn.getAttribute('data-gis-layer')));
+        });
+
+        // Automated Empty Land Detection & Single SMS / Group Text Dispatch
+        document.getElementById('land-auto-toggle-btn')?.addEventListener('click', () => {
+          state.emptyLandAutoScan = !state.emptyLandAutoScan;
+          if (state.emptyLandAutoScan) runEmptyLandScan(true);
+          else {
+            renderEmptyLandPane();
+            saveDualStorage();
+          }
+        });
+
+        document.getElementById('land-scan-now-btn')?.addEventListener('click', () => runEmptyLandScan(true));
+
+        document.getElementById('land-sector-filter')?.addEventListener('change', (e) => {
+          state.landSectorFilter = e.target.value;
+          renderEmptyLandPane();
+          saveDualStorage();
+        });
+
+        document.getElementById('land-select-all-btn')?.addEventListener('click', () => {
+          const vis = getVacantParcelsFiltered().map((p) => p.id);
+          state.selectedParcelIds = Array.from(new Set([...(state.selectedParcelIds || []), ...vis]));
+          rebuildVacantBeacons();
+          renderEmptyLandPane();
+          saveDualStorage();
+        });
+
+        document.getElementById('land-clear-sel-btn')?.addEventListener('click', () => {
+          state.selectedParcelIds = [];
+          rebuildVacantBeacons();
+          renderEmptyLandPane();
+          saveDualStorage();
+        });
+
+        document.getElementById('land-ch-sms-btn')?.addEventListener('click', () => {
+          state.dispatchMode = 'SMS';
+          renderEmptyLandPane();
+          saveDualStorage();
+        });
+
+        document.getElementById('land-ch-group-btn')?.addEventListener('click', () => {
+          state.dispatchMode = 'GROUP';
+          renderEmptyLandPane();
+          saveDualStorage();
+        });
+
+        document.getElementById('land-dept-select')?.addEventListener('change', (e) => {
+          state.dispatchDeptId = e.target.value;
+          renderEmptyLandPane();
+          saveDualStorage();
+        });
+
+        document.getElementById('land-npc-select')?.addEventListener('change', (e) => {
+          state.dispatchNpcId = e.target.value;
+          state.selectedNpcId = e.target.value;
+          saveDualStorage();
+        });
+
+        document.getElementById('land-autofill-btn')?.addEventListener('click', () => {
+          const selSet = new Set(state.selectedParcelIds || []);
+          const chosen = SIM_PARCELS.filter((p) => p.vacant && selSet.has(p.id));
+          const msgEl = document.getElementById('land-dispatch-msg');
+          const txt = buildEmptyLandBriefText(chosen);
+          if (msgEl) msgEl.value = txt;
+          state.dispatchDraft = txt;
+          showToast('Updated dispatch directive with selected vacant parcels', 'info');
+        });
+
+        document.getElementById('land-send-dispatch-btn')?.addEventListener('click', executeEmptyLandDispatch);
+
+        // Comms Hub: Sub-tabs, NPC Chat, Voice Call, Field SMS
+        document.querySelectorAll('.comms-sub-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.commsSubTab = btn.getAttribute('data-comms-sub') || 'chat';
+            renderCommsPane();
+            saveDualStorage();
+          });
+        });
+
+        document.getElementById('chat-dept-filter')?.addEventListener('change', (e) => {
+          state.chatDeptFilter = e.target.value;
+          renderCommsPane();
+          saveDualStorage();
+        });
+
+        document.getElementById('chat-npc-select')?.addEventListener('change', (e) => {
+          state.selectedNpcId = e.target.value;
+          renderCommsPane();
+          saveDualStorage();
+        });
+
+        document.getElementById('chat-all-hands-toggle')?.addEventListener('change', (e) => {
+          state.allHandsBroadcast = Boolean(e.target.checked);
+          renderCommsPane();
+          saveDualStorage();
+        });
+
+        document.querySelectorAll('.quick-prompt-chip').forEach((chip) => {
+          chip.addEventListener('click', () => {
+            const prompt = chip.getAttribute('data-quick-prompt') || '';
+            const inp = document.getElementById('npc-chat-input');
+            if (inp) {
+              inp.value = prompt;
+              inp.focus();
+            }
+          });
+        });
+
+        document.getElementById('npc-chat-form')?.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const inp = document.getElementById('npc-chat-input');
+          if (!inp) return;
+          sendNpcChatMessage(inp.value);
+          inp.value = '';
+        });
+
+        document.getElementById('btn-call-dial')?.addEventListener('click', startSimulatedCall);
+        document.getElementById('btn-call-hangup')?.addEventListener('click', endSimulatedCall);
+
+        document.getElementById('btn-call-mute')?.addEventListener('click', () => {
+          callMuted = !callMuted;
+          renderCommsPane();
+        });
+        document.getElementById('btn-call-speaker')?.addEventListener('click', () => {
+          callSpeaker = !callSpeaker;
+          renderCommsPane();
+        });
+        document.getElementById('btn-call-hold')?.addEventListener('click', () => {
+          callHeld = !callHeld;
+          renderCommsPane();
+        });
+
+        document.querySelectorAll('.voice-cmd-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const cmd = btn.getAttribute('data-voice-cmd') || '';
+            const npc = getCurrentCommsNpc();
+            const tr = document.getElementById('call-live-transcript');
+            if (tr) tr.textContent = `Voice cmd -> ${npc.id}: "${cmd}" [SIMULATED]`;
+            if (cmd.toLowerCase().includes('vacant')) {
+              runEmptyLandScan(true);
+            } else {
+              setCameraFrame(state.cameraFrameIndex + 1, true);
+            }
+          });
+        });
+
+        document.getElementById('sms-npc-select')?.addEventListener('change', (e) => {
+          state.selectedNpcId = e.target.value;
+          renderCommsPane();
+          saveDualStorage();
+        });
+
+        document.querySelectorAll('.sms-tpl-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const tpl = btn.getAttribute('data-sms-tpl') || '';
+            const inp = document.getElementById('field-sms-input');
+            if (inp) {
+              inp.value = tpl;
+              inp.focus();
+            }
+          });
+        });
+
+        document.getElementById('field-sms-form')?.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const inp = document.getElementById('field-sms-input');
+          if (!inp) return;
+          sendFieldSms(inp.value);
+          inp.value = '';
+        });
+
+        // Explorer search, sort, gateway probe
+        document.getElementById('explorer-search-input')?.addEventListener('input', (e) => {
+          state.explorerSearch = e.target.value;
+          renderExplorer();
+          saveDualStorage();
+        });
+
+        document.getElementById('explorer-sort-select')?.addEventListener('change', (e) => {
+          state.explorerSort = e.target.value;
+          renderExplorer();
+          saveDualStorage();
+        });
+
+        document.getElementById('btn-probe-gateway')?.addEventListener('click', probeOptionalGateway);
+
+        // Background empty-land heartbeat when auto-scan is active
+        setInterval(() => {
+          if (state.emptyLandAutoScan) {
+            state.lastScanTime = new Date().toTimeString().slice(0, 5);
+            saveDualStorage();
+          }
+        }, 30000);
+      });
+    })();
+  </script>
+</body>
+</html>

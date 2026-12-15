@@ -1,0 +1,2442 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="obsidian">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quebec World V6 (v6.0.0-demo1) — Glass Display Dashboard & Store Chain Command Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* =========================================================================
+       QUEBEC WORLD V6 (v6.0.0-demo1) — GLASSMORPHISM & DESIGN TOKENS
+       Supports 6 glass themes: obsidian, emerald, amber, cobalt, crimson, slate
+       ========================================================================= */
+    :root {
+      --glass-bg: rgba(10, 15, 28, 0.72);
+      --glass-bg-elevated: rgba(17, 25, 46, 0.84);
+      --glass-border: rgba(148, 163, 184, 0.22);
+      --glass-accent: #38bdf8;
+      --glass-accent-soft: rgba(56, 189, 248, 0.16);
+      --glass-accent-2: #a855f7;
+      --glass-text: #f1f5f9;
+      --glass-muted: #94a3b8;
+      --glass-blur: 18px;
+      --hud-scale: 1;
+      --surface-alpha: 0.76;
+    }
+
+    html[data-theme="obsidian"] {
+      --glass-bg: rgba(9, 13, 24, 0.74);
+      --glass-bg-elevated: rgba(15, 23, 42, 0.86);
+      --glass-border: rgba(125, 211, 252, 0.22);
+      --glass-accent: #38bdf8;
+      --glass-accent-soft: rgba(56, 189, 248, 0.16);
+      --glass-accent-2: #818cf8;
+      --glass-text: #f8fafc;
+      --glass-muted: #94a3b8;
+    }
+
+    html[data-theme="emerald"] {
+      --glass-bg: rgba(6, 22, 19, 0.75);
+      --glass-bg-elevated: rgba(11, 35, 30, 0.87);
+      --glass-border: rgba(52, 211, 153, 0.25);
+      --glass-accent: #10b981;
+      --glass-accent-soft: rgba(16, 185, 129, 0.17);
+      --glass-accent-2: #2dd4bf;
+      --glass-text: #ecfdf5;
+      --glass-muted: #86efac;
+    }
+
+    html[data-theme="amber"] {
+      --glass-bg: rgba(24, 15, 6, 0.75);
+      --glass-bg-elevated: rgba(38, 24, 10, 0.87);
+      --glass-border: rgba(251, 191, 36, 0.26);
+      --glass-accent: #f59e0b;
+      --glass-accent-soft: rgba(245, 158, 11, 0.17);
+      --glass-accent-2: #fb923c;
+      --glass-text: #fffbeb;
+      --glass-muted: #fcd34d;
+    }
+
+    html[data-theme="cobalt"] {
+      --glass-bg: rgba(9, 16, 38, 0.75);
+      --glass-bg-elevated: rgba(15, 27, 62, 0.87);
+      --glass-border: rgba(96, 165, 250, 0.26);
+      --glass-accent: #3b82f6;
+      --glass-accent-soft: rgba(59, 130, 246, 0.18);
+      --glass-accent-2: #22d3ee;
+      --glass-text: #eff6ff;
+      --glass-muted: #93c5fd;
+    }
+
+    html[data-theme="crimson"] {
+      --glass-bg: rgba(25, 8, 15, 0.76);
+      --glass-bg-elevated: rgba(41, 13, 24, 0.88);
+      --glass-border: rgba(251, 113, 133, 0.26);
+      --glass-accent: #f43f5e;
+      --glass-accent-soft: rgba(244, 63, 94, 0.18);
+      --glass-accent-2: #c084fc;
+      --glass-text: #fff1f2;
+      --glass-muted: #fda4af;
+    }
+
+    html[data-theme="slate"] {
+      --glass-bg: rgba(15, 23, 42, 0.74);
+      --glass-bg-elevated: rgba(30, 41, 59, 0.86);
+      --glass-border: rgba(203, 213, 225, 0.24);
+      --glass-accent: #cbd5e1;
+      --glass-accent-soft: rgba(203, 213, 225, 0.16);
+      --glass-accent-2: #38bdf8;
+      --glass-text: #f8fafc;
+      --glass-muted: #cbd5e1;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #050811;
+      color: var(--glass-text);
+      overflow-x: hidden;
+      user-select: none;
+    }
+
+    .font-mono-code {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .glass-panel {
+      background: var(--glass-bg);
+      backdrop-filter: blur(var(--glass-blur));
+      -webkit-backdrop-filter: blur(var(--glass-blur));
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
+    }
+
+    .glass-elevated {
+      background: var(--glass-bg-elevated);
+      backdrop-filter: blur(calc(var(--glass-blur) + 4px));
+      -webkit-backdrop-filter: blur(calc(var(--glass-blur) + 4px));
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+    }
+
+    .accent-text {
+      color: var(--glass-accent);
+    }
+
+    .accent-badge {
+      background: var(--glass-accent-soft);
+      border: 1px solid var(--glass-border);
+      color: var(--glass-accent);
+    }
+
+    .hud-scalable {
+      transform: scale(var(--hud-scale));
+      transform-origin: top left;
+    }
+
+    /* Custom subtle scrollbars for drawers & lists */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.35);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--glass-accent);
+    }
+
+    @keyframes pulseBeacon {
+      0%, 100% { transform: scale(1); opacity: 0.9; }
+      50% { transform: scale(1.12); opacity: 0.45; }
+    }
+    .beacon-pulse {
+      animation: pulseBeacon 2s infinite ease-in-out;
+    }
+
+    #three-stage {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+    }
+
+    #viewport-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+
+    #viewport-canvas:active {
+      cursor: grabbing;
+    }
+
+    .floating-hud-mode .docked-shell {
+      pointer-events: none;
+    }
+    .floating-hud-mode .floating-island {
+      pointer-events: auto;
+    }
+  </style>
+</head>
+<body class="min-h-screen text-slate-100">
+  <!-- Full-Viewport 3D Scene Container -->
+  <div id="three-stage" aria-label="Quebec World V6 3D Interactive Scene">
+    <canvas id="viewport-canvas"></canvas>
+  </div>
+
+  <!-- Toast / Non-Blocking Notification Banner -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-[90] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-2"></div>
+
+  <!-- Top Telemetry & Glass Control Bar -->
+  <header id="top-bar" class="fixed top-2 left-2 right-2 z-40 glass-panel px-3 py-2 flex flex-wrap items-center justify-between gap-2 transition-all duration-200">
+    <!-- Brand & Build Info -->
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="w-9 h-9 rounded-xl accent-badge flex items-center justify-center font-mono-code font-bold text-sm shrink-0">
+        QW6
+      </div>
+      <div class="min-w-0">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="font-bold text-xs sm:text-sm tracking-tight truncate">Quebec World V6</span>
+          <span class="px-1.5 py-0.5 text-[10px] font-mono-code rounded-md accent-badge">v6.0.0-demo1</span>
+          <span class="hidden md:inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-mono-code rounded-md bg-amber-500/15 text-amber-300 border border-amber-400/30">
+            DEMO / PITCH SIM
+          </span>
+        </div>
+        <div class="text-[11px] text-slate-300/80 flex items-center gap-2 truncate">
+          <span id="top-selected-entity" class="font-mono-code text-sky-300 truncate">Landmark: Nelson Mandela Square & Sandton Hub</span>
+          <span class="hidden sm:inline text-slate-500">•</span>
+          <span id="top-bus-status" class="hidden sm:inline font-mono-code text-emerald-300">BUS: ONLINE</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center Quick Presets & Scale Controls -->
+    <div class="hidden xl:flex items-center gap-2 bg-slate-950/45 px-2.5 py-1.5 rounded-xl border border-white/10">
+      <label for="theme-select" class="text-[11px] text-slate-300 font-medium">Glass:</label>
+      <select id="theme-select" class="bg-slate-900/90 text-xs text-slate-100 rounded-lg px-2 py-1 border border-white/15 focus:outline-none">
+        <option value="obsidian">Obsidian Frost</option>
+        <option value="emerald">Emerald Glass</option>
+        <option value="amber">Amber Horizon</option>
+        <option value="cobalt">Cobalt Prism</option>
+        <option value="crimson">Crimson Noir</option>
+        <option value="slate">Slate Vapor</option>
+      </select>
+
+      <div class="h-4 w-px bg-white/15 mx-1"></div>
+
+      <label for="hud-scale-range" class="text-[11px] text-slate-300" title="HUD Scale">HUD</label>
+      <input id="hud-scale-range" type="range" min="0.82" max="1.15" step="0.01" value="1" class="w-16 accent-sky-400 cursor-pointer" />
+
+      <label for="surface-alpha-range" class="text-[11px] text-slate-300" title="Glass Opacity">Glass%</label>
+      <input id="surface-alpha-range" type="range" min="0.45" max="0.95" step="0.02" value="0.76" class="w-16 accent-sky-400 cursor-pointer" />
+    </div>
+
+    <!-- Right Quick Action Badges: Str, PTT, Capture, Float, Cmd+K -->
+    <div class="flex items-center gap-1.5 flex-wrap">
+      <button id="quick-str-badge" data-tab-jump="Str" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold accent-badge hover:brightness-110 transition flex items-center gap-1.5 cursor-pointer" title="Prototype Store & Chain Command Buyers Studio (Alt+L)">
+        <span>Str</span>
+        <span class="hidden sm:inline text-[10px] font-mono-code opacity-80">Alt+L</span>
+      </button>
+
+      <button id="ptt-btn" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-400/35 transition flex items-center gap-1 cursor-pointer" title="Push-To-Talk Comms Dispatch">
+        <span id="ptt-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        <span id="ptt-label">PTT</span>
+      </button>
+
+      <button id="capture-btn" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-400/35 transition flex items-center gap-1 cursor-pointer" title="Capture Viewport Frame / Record Video">
+        <span id="capture-label">Rec/Snap</span>
+      </button>
+
+      <button id="float-hud-btn" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/15 text-slate-100 border border-white/15 transition cursor-pointer" title="Toggle Floating Glass HUD Mode">
+        Float HUD
+      </button>
+
+      <button id="cmdk-btn" class="px-2.5 py-1.5 rounded-xl text-xs font-mono-code font-semibold bg-indigo-500/25 hover:bg-indigo-500/35 text-indigo-200 border border-indigo-400/35 transition cursor-pointer" title="Command Palette (Ctrl/Cmd+K)">
+        ⌘K
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace Overlay (Left/Right Responsive Glass Studio) -->
+  <main id="workspace-shell" class="docked-shell fixed top-16 left-2 right-2 bottom-2 z-30 pointer-events-none flex flex-col lg:flex-row gap-2.5 overflow-hidden">
+    <!-- Left Navigation & Compact Telemetry Rail -->
+    <aside class="floating-island pointer-events-auto glass-panel w-full lg:w-72 xl:w-80 shrink-0 flex flex-col overflow-hidden max-h-[42vh] lg:max-h-full">
+      <!-- Studio Tab Switcher Grid -->
+      <div class="p-2.5 border-b border-white/10">
+        <div class="flex items-center justify-between mb-2 px-0.5">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-300">Studios & Bridges</span>
+          <span id="active-studio-badge" class="text-[10px] font-mono-code px-1.5 py-0.5 rounded accent-badge">Str · Alt+L</span>
+        </div>
+        <div id="studio-tabs-grid" class="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-4 gap-1"></div>
+      </div>
+
+      <!-- Mobile/Compact Glass & Camera Controls -->
+      <div class="p-2.5 border-b border-white/10 space-y-2 text-xs">
+        <div class="flex items-center justify-between gap-2 xl:hidden">
+          <span class="text-slate-300">Glass Theme</span>
+          <select id="theme-select-mobile" class="bg-slate-900/90 text-xs text-slate-100 rounded-lg px-2 py-1 border border-white/15">
+            <option value="obsidian">Obsidian Frost</option>
+            <option value="emerald">Emerald Glass</option>
+            <option value="amber">Amber Horizon</option>
+            <option value="cobalt">Cobalt Prism</option>
+            <option value="crimson">Crimson Noir</option>
+            <option value="slate">Slate Vapor</option>
+          </select>
+        </div>
+
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-slate-300">Camera Framing</span>
+          <div class="flex gap-1">
+            <button data-cam="close" class="cam-preset-btn px-2 py-0.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/10 text-[11px] cursor-pointer">Close-Up</button>
+            <button data-cam="overview" class="cam-preset-btn px-2 py-0.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/10 text-[11px] cursor-pointer">Precinct</button>
+            <button data-cam="aerial" class="cam-preset-btn px-2 py-0.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/10 text-[11px] cursor-pointer">Aerial</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-1.5 pt-1 text-center font-mono-code">
+          <div class="bg-slate-950/45 rounded-xl p-1.5 border border-white/10">
+            <div class="text-[10px] text-slate-400">NPCs</div>
+            <div id="rail-npc-count" class="text-xs font-bold text-sky-300">40 / 8D</div>
+          </div>
+          <div class="bg-slate-950/45 rounded-xl p-1.5 border border-white/10">
+            <div class="text-[10px] text-slate-400">BOTS</div>
+            <div id="rail-bot-count" class="text-xs font-bold text-emerald-300">6 ACTIVE</div>
+          </div>
+          <div class="bg-slate-950/45 rounded-xl p-1.5 border border-white/10">
+            <div class="text-[10px] text-slate-400">FPS</div>
+            <div id="rail-fps" class="text-xs font-bold text-amber-300">60</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Landmarks & Live Bus Feed -->
+      <div class="p-2.5 flex-1 overflow-y-auto space-y-3">
+        <div>
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">SA & Quebec 3D Landmarks</div>
+          <div id="landmark-list" class="space-y-1"></div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">QBC_BUS Live Feed</span>
+            <button id="clear-bus-btn" class="text-[10px] text-slate-400 hover:text-slate-200 cursor-pointer">Clear</button>
+          </div>
+          <div id="rail-bus-log" class="space-y-1 font-mono-code text-[10px] max-h-36 overflow-y-auto bg-slate-950/45 p-2 rounded-xl border border-white/10"></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Active Studio Workspace -->
+    <section id="studio-stage" class="floating-island pointer-events-auto glass-panel flex-1 flex flex-col overflow-hidden min-h-0">
+      <!-- Studio Header -->
+      <div class="px-4 py-3 border-b border-white/10 flex flex-wrap items-center justify-between gap-2 bg-slate-950/30">
+        <div>
+          <h1 id="studio-title" class="text-sm sm:text-base font-bold tracking-tight flex items-center gap-2">
+            <span>Prototype Store & Chain Command Link Buyers Studio</span>
+            <span class="text-[10px] font-mono-code px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/30">DEMO / PITCH SIMULATION</span>
+          </h1>
+          <p id="studio-subtitle" class="text-xs text-slate-300/80">South African & Regional retail chains, logistics command, shopping mall REITs, prototype storefront & live 3D chain command links.</p>
+        </div>
+        <div id="studio-header-actions" class="flex items-center gap-1.5 flex-wrap"></div>
+      </div>
+
+      <!-- Scrollable Studio Body -->
+      <div id="studio-body" class="p-3 sm:p-4 flex-1 overflow-y-auto space-y-4"></div>
+    </section>
+  </main>
+
+  <!-- Command Palette Modal (Ctrl/Cmd + K) -->
+  <div id="cmdk-modal" class="fixed inset-0 z-[80] hidden items-start justify-center pt-16 px-4 bg-black/65 backdrop-blur-sm">
+    <div class="glass-elevated w-full max-w-xl overflow-hidden">
+      <div class="p-3 border-b border-white/10 flex items-center gap-2">
+        <span class="font-mono-code text-xs px-2 py-0.5 rounded accent-badge">⌘K</span>
+        <input id="cmdk-input" type="text" placeholder="Jump to studio (Str, Syn, Bot, Map, Rev, Aud...), buyer link, landmark, or action..." class="w-full bg-transparent text-sm text-white placeholder-slate-400 focus:outline-none" />
+        <button id="cmdk-close" class="text-xs px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 cursor-pointer">Esc</button>
+      </div>
+      <div id="cmdk-results" class="max-h-80 overflow-y-auto p-2 space-y-1"></div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       QUEBEC WORLD V6 COMPLETE APPLICATION LOGIC
+       ========================================================================= -->
+  <script>
+    (function () {
+      'use strict';
+
+      // -----------------------------------------------------------------------
+      // 1. DUAL LOCALSTORAGE KEYS & INITIAL STATE ARCHITECTURE
+      // -----------------------------------------------------------------------
+      const STORAGE_KEYS = {
+        foundation: 'qbc_v6_city_foundation_005',
+        interior: 'qbc_build096_interior'
+      };
+
+      const ENTITY_INFO = {
+        legalName: 'Quebec World Commercial Simulation (Pty) Ltd',
+        registrationNumber: 'K2026244798',
+        jurisdiction: 'Republic of South Africa',
+        version: 'v6.0.0-demo1',
+        supercomputerNode: 'QBC-SUPER-v034.1',
+        founderCompanion: 'FOUNDER-MOBILE-SA-QC'
+      };
+
+      const DEPARTMENTS = [
+        { id: 'DEPT-01', code: 'RET', name: 'Retail Chain Operations', color: '#38bdf8' },
+        { id: 'DEPT-02', code: 'LOG', name: 'Logistics & Cold-Chain Command', color: '#10b981' },
+        { id: 'DEPT-03', code: 'MLT', name: 'Mall Precinct & REIT Leasing', color: '#f59e0b' },
+        { id: 'DEPT-04', code: 'BOT', name: 'Autonomous Robotics & Land-Bot', color: '#a855f7' },
+        { id: 'DEPT-05', code: 'SUP', name: 'Supercomputer v034.1 Telemetry', color: '#22d3ee' },
+        { id: 'DEPT-06', code: 'COM', name: 'Commercial Rev & K2026244798 Desk', color: '#f43f5e' },
+        { id: 'DEPT-07', code: 'ARC', name: '3D Spatial Twins & Map Cartography', color: '#60a5fa' },
+        { id: 'DEPT-08', code: 'GOV', name: 'Audit Trail, Safety & Compliance', color: '#34d399' }
+      ];
+
+      const LANDMARKS = [
+        {
+          id: 'LM-SANDTON',
+          name: 'Sandton Retail & REIT Precinct',
+          region: 'Johannesburg / Gauteng, SA',
+          category: 'Commercial Mall & HQ Twin',
+          position: [-16, 0, -10],
+          color: 0x38bdf8,
+          status: 'OPTIMAL',
+          storesLinked: 148,
+          throughput: '4,820 tx/min',
+          buyerHint: 'Vukile / Growthpoint / Redefine / Attacq Mall REIT Pitch'
+        },
+        {
+          id: 'LM-VNA-CAPE',
+          name: 'Cape Harbour Cold-Chain & Retail Hub',
+          region: 'Cape Town / Western Cape, SA',
+          category: 'Logistics & Supermarket Chain',
+          position: [15, 0, -12],
+          color: 0x10b981,
+          status: 'ACTIVE',
+          storesLinked: 212,
+          throughput: '6,310 pallets/hr',
+          buyerHint: 'Shoprite / Pick n Pay / Spar / Woolworths / Vector Logistics Pitch'
+        },
+        {
+          id: 'LM-DURBAN-PORT',
+          name: 'eThekwini Corridor & Pharmacy Grid',
+          region: 'Durban / KwaZulu-Natal, SA',
+          category: 'Port Corridor & Pharmacy Chain',
+          position: [14, 0, 13],
+          color: 0xf59e0b,
+          status: 'LINKED',
+          storesLinked: 164,
+          throughput: '3,940 scripts/hr',
+          buyerHint: 'Clicks / MediRite / Imperial & DP World Corridor Pitch'
+        },
+        {
+          id: 'LM-PRETORIA-BOT',
+          name: 'Highveld Autonomous Bot & Land Yard',
+          region: 'Pretoria / Tshwane, SA',
+          category: 'Land-Detection & Construction Bot Hub',
+          position: [-15, 0, 12],
+          color: 0xa855f7,
+          status: 'AUTONOMOUS',
+          storesLinked: 86,
+          throughput: '19.4 ha/day',
+          buyerHint: 'Value Logistics & Industrial Precinct Command Pitch'
+        },
+        {
+          id: 'LM-QUEBEC-OLDPORT',
+          name: 'Vieux-Port & Saint-Laurent Twin',
+          region: 'Quebec City / QC, Canada',
+          category: 'Cross-Border Heritage & Smart Grid',
+          position: [0, 0, -2],
+          color: 0x22d3ee,
+          status: 'SYNCED',
+          storesLinked: 94,
+          throughput: '5,190 nodes/s',
+          buyerHint: 'Quebec & Cross-Border Smart Precinct Partner Pitch'
+        }
+      ];
+
+      const STORE_CATALOG = [
+        {
+          sku: 'QWC-MOD-01',
+          name: 'Branded District / Mall Precinct Twin',
+          tier: 'Enterprise Precinct License',
+          monthlyZar: 185000,
+          setupZar: 420000,
+          summary: 'Real-time 3D digital twin of shopping malls, retail floors, footfall heatmaps, tenant zones, and landmark status rings.',
+          highlights: ['3D Mall & Tenant Twin', 'Live Footfall & Bay Telemetry', 'Glassmorphism Executive HUD']
+        },
+        {
+          sku: 'QWC-MOD-02',
+          name: 'Chain Command Control Tower & Fleet/Bot Link',
+          tier: 'Multi-Site Command Suite',
+          monthlyZar: 240000,
+          setupZar: 560000,
+          summary: 'Unified command bridge linking regional stores, cold-chain distribution centers, 4-layer map nodes, and autonomous bots.',
+          highlights: ['Store-to-DC Command Link', '4-Layer Land/Sea/Air/Robotic Map', 'Automated Exception Routing']
+        },
+        {
+          sku: 'QWC-MOD-03',
+          name: 'AI NPC Operations & Store-Floor Concierge Pack',
+          tier: 'Departmental AI Add-On',
+          monthlyZar: 125000,
+          setupZar: 260000,
+          summary: 'High-intelligence simulated staff & concierge agents across 8 operational departments with audit-logged decisions.',
+          highlights: ['40 Articulated AI Agents', 'Departmental Synergy Engine', 'Immutable Decision Audit Log']
+        },
+        {
+          sku: 'QWC-MOD-04',
+          name: 'Custom 3D Architectural & Land-Use Showcase',
+          tier: 'Bespoke Pitch & Expansion Pack',
+          monthlyZar: 160000,
+          setupZar: 380000,
+          summary: 'Bespoke architectural landmarks, land-detection/harvesting/construction bot simulations, and boardroom capture tools.',
+          highlights: ['Custom SA/QC Landmarks', 'Bot Allocation & Land Scan', 'MP4/WebM & Camera Bookmarks']
+        }
+      ];
+
+      const INITIAL_BUYERS = [
+        {
+          id: 'BUY-SR-01',
+          archetypeName: 'Shoprite / Checkers / MediRite-Style Chain',
+          sector: 'Retail Supermarket & Pharmacy Chain',
+          region: 'South Africa (National)',
+          landmarkId: 'LM-VNA-CAPE',
+          linkState: 'LINKED_SANDBOX',
+          linkedStores: 420,
+          simulatedThroughput: '14,800 basket & script events/min',
+          recommendedSku: 'QWC-MOD-02',
+          estimatedPitchZar: 800000,
+          pitchFocus: 'Cold-chain DC-to-store command link, pharmacy queue/stock telemetry, and high-volume checkout resilience.',
+          simulationTag: 'DEMO / PITCH SIMULATION'
+        },
+        {
+          id: 'BUY-PNP-02',
+          archetypeName: 'Pick n Pay / Sixty60-Style Omnichannel Chain',
+          sector: 'Retail Supermarket & Express Fulfillment',
+          region: 'Western Cape & Gauteng, SA',
+          landmarkId: 'LM-VNA-CAPE',
+          linkState: 'EXECUTIVE_DEMO',
+          linkedStores: 315,
+          simulatedThroughput: '9,420 hyperlocal dispatch pings/min',
+          recommendedSku: 'QWC-MOD-01',
+          estimatedPitchZar: 605000,
+          pitchFocus: 'Store-level micro-fulfillment twin, Express rider/bot dispatch visibility, and seasonal promo readiness.',
+          simulationTag: 'DEMO / PITCH SIMULATION'
+        },
+        {
+          id: 'BUY-SPR-03',
+          archetypeName: 'SPAR / SPAR2U-Style Cooperative Chain',
+          sector: 'Independent Co-op Supermarket Network',
+          region: 'Multi-Province, South Africa',
+          landmarkId: 'LM-DURBAN-PORT',
+          linkState: 'STANDBY',
+          linkedStores: 290,
+          simulatedThroughput: '6,150 co-op order syncs/min',
+          recommendedSku: 'QWC-MOD-03',
+          estimatedPitchZar: 385000,
+          pitchFocus: 'Standardized store-floor AI ops playbooks across independent franchises with centralized chain command visibility.',
+          simulationTag: 'DEMO / PITCH SIMULATION'
+        },
+        {
+          id: 'BUY-WLW-04',
+          archetypeName: 'Woolworths / Dash-Style Premium Retail',
+          sector: 'Premium Food, Fashion & On-Demand',
+          region: 'Cape Town, Joburg & Durban, SA',
+          landmarkId: 'LM-SANDTON',
+          linkState: 'LINKED_SANDBOX',
+          linkedStores: 195,
+          simulatedThroughput: '7,890 fresh-chain quality checks/hr',
+          recommendedSku: 'QWC-MOD-04',
+          estimatedPitchZar: 540000,
+          pitchFocus: 'Flagship store architectural twins, fresh temperature integrity monitoring, and executive glass briefings.',
+          simulationTag: 'DEMO / PITCH SIMULATION'
+        },
+        {
+          id: 'BUY-CLK-05',
+          archetypeName: 'Clicks-Style Health & Pharmacy Chain',
+          sector: 'Pharmacy & Health Retail Chain',
+          region: 'South Africa (Urban & Mall)',
+          landmarkId: 'LM-DURBAN-PORT',
+          linkState: 'STANDBY',
+          linkedStores: 340,
+          simulatedThroughput: '8,240 dispensary & loyalty events/min',
+          recommendedSku: 'QWC-MOD-02',
+          estimatedPitchZar: 800000,
+          pitchFocus: 'Dispensary & store chain command link with automated replenishment alerts and compliance audit trails.',
+          simulationTag: 'DEMO / PITCH SIMULATION'
+        },
+        {
+          id: 'BUY-IMP-06',
+          archetypeName: 'Imperial / DP World-Style Logistics Command',
+          sector: 'Supply Chain & Corridor Logistics Command',
+          region: 'Southern Africa Corridors',
+          landmarkId: 'LM-DURBAN-PORT',
+          linkState: 'LINKED_SANDBOX',
+          linkedStores: 78,
+          simulatedThroughput: '11,600 corridor freight movements/hr',
+          recommendedSku: 'QWC-MOD-02',
+          estimatedPitchZar: 800000,
+          pitchFocus: 'Multi-modal land, port, and corridor control tower linking hubs, fleet telemetry, and automated yard bots.',
+          simulationTag: 'DEMO / PITCH SIMULATION'
+        },
+        {
+          id: 'BUY-VCT-07',
+          archetypeName: 'Vector Logistics-Style Cold-Chain Operator',
+          sector: 'Temperature-Controlled Supply Chain',
+          region: 'South Africa & Regional Hubs',
+          landmarkId: 'LM-VNA-CAPE',
+          linkState: 'STANDBY',
+          linkedStores: 112,
+          simulatedThroughput: '5,730 reefer & hub telemetry streams/min',
+          recommendedSku: 'QWC-MOD-02',
+          estimatedPitchZar: 800000,
+          pitchFocus: 'End-to-end cold-chain custody alerts, depot throughput balancing, and route exception command.',
+          simulationTag: 'DEMO / PITCH SIMULATION'
+        },
+        {
+          id: 'BUY-VAL-08',
+          archetypeName: 'Value Logistics-Style Industrial Fleet & Warehousing',
+          sector: 'Dedicated Logistics & Industrial Precincts',
+          region: 'Gauteng & Industrial Hubs, SA',
+          landmarkId: 'LM-PRETORIA-BOT',
+          linkState: 'STANDBY',
+          linkedStores: 64,
+          simulatedThroughput: '4,380 warehouse & yard bot tasks/hr',
+          recommendedSku: 'QWC-MOD-04',
+          estimatedPitchZar: 540000,
+          pitchFocus: 'Autonomous yard/construction bot allocation, land-use mapping, and dedicated fleet dispatch simulation.',
+          simulationTag: 'DEMO / PITCH SIMULATION'
+        },
+        {
+          id: 'BUY-VUK-09',
+          archetypeName: 'Vukile / Growthpoint / Redefine / Attacq REITs',
+          sector: 'Commercial Mall & Precinct REITs',
+          region: 'South Africa & CEE Portfolio',
+          landmarkId: 'LM-SANDTON',
+          linkState: 'EXECUTIVE_DEMO',
+          linkedStores: 54,
+          simulatedThroughput: '22,500 mall precinct footfall pings/min',
+          recommendedSku: 'QWC-MOD-01',
+          estimatedPitchZar: 605000,
+          pitchFocus: 'Precinct-wide digital twins, solar/utility & tenant performance overlays, and investor roadshow scenes.',
+          simulationTag: 'DEMO / PITCH SIMULATION'
+        },
+        {
+          id: 'BUY-QC-10',
+          archetypeName: 'Quebec & Cross-Border Smart Precinct Partner',
+          sector: 'Cross-Border Retail & Urban Precinct Twin',
+          region: 'Quebec City / Montreal, QC',
+          landmarkId: 'LM-QUEBEC-OLDPORT',
+          linkState: 'LINKED_SANDBOX',
+          linkedStores: 94,
+          simulatedThroughput: '6,910 bilingual civic & retail events/min',
+          recommendedSku: 'QWC-MOD-01',
+          estimatedPitchZar: 605000,
+          pitchFocus: 'Bilingual Saint-Laurent & Old Port precinct twin demonstrating cross-border modular scalability.',
+          simulationTag: 'DEMO / PITCH SIMULATION'
+        }
+      ];
+
+      function createDefaultState() {
+        // Generate 40 NPCs across 8 departments (5 per department)
+        const npcs = [];
+        const firstNames = ['Sipho', 'Amahle', 'Jean-Luc', 'Thabo', 'Marie-Eve', 'Naledi', 'Pieter', 'Chloe', 'Zanele', 'Luc', 'Kagiso', 'Camille', 'Bongani', 'Genevieve', 'Lindiwe', 'Mathieu', 'Ayanda', 'Sophie', 'Tshepo', 'Olivier'];
+        const roles = ['Command Lead', 'Telemetry Analyst', 'Bot Coordinator', 'Precinct Architect', 'Audit Specialist'];
+        for (let i = 1; i <= 40; i++) {
+          const dept = DEPARTMENTS[(i - 1) % DEPARTMENTS.length];
+          const lm = LANDMARKS[(i - 1) % LANDMARKS.length];
+          npcs.push({
+            id: `NPC-${String(i).padStart(2, '0')}`,
+            name: `${firstNames[(i - 1) % firstNames.length]} #${i}`,
+            deptId: dept.id,
+            deptCode: dept.code,
+            role: roles[(i - 1) % roles.length],
+            landmarkId: lm.id,
+            iqIndex: 128 + ((i * 7) % 24),
+            synergyScore: 84 + ((i * 5) % 15),
+            status: i % 9 === 0 ? 'OPTIMIZING' : 'ACTIVE',
+            lastAction: `${dept.code} telemetry sync @ ${lm.name.split(' ')[0]}`,
+            x: ((i * 3.7) % 26) - 13,
+            z: ((i * 5.3) % 24) - 12,
+            phase: i * 0.45
+          });
+        }
+
+        // Autonomous bots (Land-Detection, Resource Harvesting, Machinery Tool Allocation, Construction Bot)
+        const bots = [
+          { id: 'BOT-LAND-01', type: 'Land-Detection Bot', zone: 'LM-PRETORIA-BOT', progress: 78, tool: 'LiDAR & Soil Scanner', state: 'SCANNING' },
+          { id: 'BOT-HARV-02', type: 'Resource Harvesting Bot', zone: 'LM-VNA-CAPE', progress: 64, tool: 'Cold-Bay Extractor', state: 'HARVESTING' },
+          { id: 'BOT-TOOL-03', type: 'Machinery Tool Allocation Bot', zone: 'LM-SANDTON', progress: 91, tool: 'Smart Rig Allocator', state: 'ALLOCATING' },
+          { id: 'BOT-CONS-04', type: 'Construction Bot', zone: 'LM-DURBAN-PORT', progress: 52, tool: 'Modular Frame Assembler', state: 'BUILDING' },
+          { id: 'BOT-LAND-05', type: 'Land-Detection Bot', zone: 'LM-QUEBEC-OLDPORT', progress: 83, tool: 'Terrain Topographer', state: 'SCANNING' },
+          { id: 'BOT-TOOL-06', type: 'Machinery Tool Allocation Bot', zone: 'LM-PRETORIA-BOT', progress: 71, tool: 'Autonomous Crane Link', state: 'ALLOCATING' }
+        ];
+
+        const nowIso = new Date().toISOString();
+        const initialAudit = [
+          {
+            id: 'AUD-0001',
+            timestamp: nowIso,
+            actor: 'QBC-SUPER-v034.1',
+            studio: 'Str',
+            entity: ENTITY_INFO.registrationNumber,
+            action: 'INITIALIZED_PROTOTYPE_STORE_AND_CHAIN_COMMAND_STUDIO',
+            detail: 'Loaded 10 SA/QC buyer archetypes & 4 storefront modules (DEMO / PITCH SIMULATION).',
+            prevHash: '0000000000000000',
+            hash: computeSimpleHash('AUD-0001|' + nowIso + '|INIT')
+          }
+        ];
+
+        const initialInvoices = [
+          {
+            id: 'INV-SIM-2026-001',
+            createdAt: nowIso,
+            entityReg: ENTITY_INFO.registrationNumber,
+            buyerId: 'BUY-SR-01',
+            buyerName: 'Shoprite / Checkers / MediRite-Style Chain',
+            sku: 'QWC-MOD-02',
+            moduleName: 'Chain Command Control Tower & Fleet/Bot Link',
+            amountZar: 800000,
+            mode: 'SIMULATION_DRAFT',
+            status: 'DRAFT_PITCH_QUOTE'
+          }
+        ];
+
+        const initialBookmarks = [
+          { id: 'BKM-1', name: 'Sandton Precinct Close-Up', pos: [-10, 7, 2], target: [-16, 0, -10], theme: 'obsidian' },
+          { id: 'BKM-2', name: 'Cape Harbour Chain Hub', pos: [10, 8, 0], target: [15, 0, -12], theme: 'emerald' },
+          { id: 'BKM-3', name: 'Quebec Old Port Twin', pos: [0, 9, 10], target: [0, 0, -2], theme: 'cobalt' }
+        ];
+
+        return {
+          version: 'v6.0.0-demo1',
+          theme: 'obsidian',
+          hudScale: 1,
+          surfaceAlpha: 0.76,
+          floatingHud: false,
+          activeStudio: 'Str',
+          selectedLandmarkId: 'LM-SANDTON',
+          selectedBuyerId: 'BUY-SR-01',
+          selectedCartSku: 'QWC-MOD-02',
+          mapLayers: { land: true, sea: true, air: true, robotic: true },
+          synergyMode: 'BALANCED_CHAIN_FLOW',
+          synergyBoost: 88,
+          npcs,
+          bots,
+          buyers: INITIAL_BUYERS,
+          invoices: initialInvoices,
+          auditLog: initialAudit,
+          bookmarks: initialBookmarks,
+          tourStep: 0,
+          preflightChecks: {
+            glassThemeReady: true,
+            npcsArticulated40: true,
+            botsAutonomousReady: true,
+            map4LayersReady: true,
+            entityK2026244798Verified: true,
+            demoDisclaimerActive: true
+          },
+          busMessages: [
+            { ts: '15:00:01', channel: 'QBC_BUS', msg: 'v6.0.0-demo1 bus initialized · Entity K2026244798 (SIMULATION)' },
+            { ts: '15:00:04', channel: 'CHAIN_LINK', msg: 'Sandbox link active: Shoprite/Checkers/MediRite archetype (420 stores sim)' },
+            { ts: '15:00:08', channel: 'SUPER_v034.1', msg: '40 NPCs & 6 autonomous bots synchronized across 5 3D landmarks' }
+          ]
+        };
+      }
+
+      function computeSimpleHash(input) {
+        let h1 = 0xdeadbeef;
+        let h2 = 0x41c6ce57;
+        for (let i = 0; i < input.length; i++) {
+          const ch = input.charCodeAt(i);
+          h1 = Math.imul(h1 ^ ch, 2654435761);
+          h2 = Math.imul(h2 ^ ch, 1597334677);
+        }
+        h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+        h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+        return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16).padStart(16, '0');
+      }
+
+      function loadPersistedState() {
+        const fallback = createDefaultState();
+        try {
+          const rawFoundation = localStorage.getItem(STORAGE_KEYS.foundation);
+          const rawInterior = localStorage.getItem(STORAGE_KEYS.interior);
+          const parsedFoundation = rawFoundation ? JSON.parse(rawFoundation) : null;
+          const parsedInterior = rawInterior ? JSON.parse(rawInterior) : null;
+
+          const merged = {
+            ...fallback,
+            ...(parsedFoundation || {}),
+            ...(parsedInterior || {}),
+            mapLayers: {
+              ...fallback.mapLayers,
+              ...((parsedFoundation && parsedFoundation.mapLayers) || {}),
+              ...((parsedInterior && parsedInterior.mapLayers) || {})
+            },
+            preflightChecks: {
+              ...fallback.preflightChecks,
+              ...((parsedInterior && parsedInterior.preflightChecks) || {})
+            }
+          };
+
+          if (!Array.isArray(merged.buyers) || merged.buyers.length === 0) {
+            merged.buyers = INITIAL_BUYERS;
+          }
+          if (!Array.isArray(merged.npcs) || merged.npcs.length !== 40) {
+            merged.npcs = fallback.npcs;
+          }
+          if (!Array.isArray(merged.bots) || merged.bots.length === 0) {
+            merged.bots = fallback.bots;
+          }
+          if (!Array.isArray(merged.invoices)) {
+            merged.invoices = fallback.invoices;
+          }
+          if (!Array.isArray(merged.auditLog)) {
+            merged.auditLog = fallback.auditLog;
+          }
+          if (!Array.isArray(merged.bookmarks)) {
+            merged.bookmarks = fallback.bookmarks;
+          }
+          if (!Array.isArray(merged.busMessages)) {
+            merged.busMessages = fallback.busMessages;
+          }
+          return merged;
+        } catch (err) {
+          console.warn('State hydration fallback triggered:', err);
+          return fallback;
+        }
+      }
+
+      let state = loadPersistedState();
+
+      function persistState() {
+        try {
+          const foundationPayload = {
+            version: state.version,
+            theme: state.theme,
+            selectedLandmarkId: state.selectedLandmarkId,
+            mapLayers: state.mapLayers,
+            npcs: state.npcs,
+            bots: state.bots,
+            bookmarks: state.bookmarks,
+            buyersSnapshotMeta: {
+              count: state.buyers.length,
+              linkedCount: state.buyers.filter((b) => b.linkState !== 'STANDBY').length,
+              tag: 'DEMO / PITCH SIMULATION'
+            }
+          };
+
+          const interiorPayload = {
+            version: state.version,
+            hudScale: state.hudScale,
+            surfaceAlpha: state.surfaceAlpha,
+            floatingHud: state.floatingHud,
+            activeStudio: state.activeStudio,
+            selectedBuyerId: state.selectedBuyerId,
+            selectedCartSku: state.selectedCartSku,
+            synergyMode: state.synergyMode,
+            synergyBoost: state.synergyBoost,
+            buyers: state.buyers,
+            invoices: state.invoices,
+            auditLog: state.auditLog,
+            tourStep: state.tourStep,
+            preflightChecks: state.preflightChecks,
+            busMessages: state.busMessages.slice(0, 60)
+          };
+
+          localStorage.setItem(STORAGE_KEYS.foundation, JSON.stringify(foundationPayload));
+          localStorage.setItem(STORAGE_KEYS.interior, JSON.stringify(interiorPayload));
+        } catch (err) {
+          console.error('Failed to persist dual state:', err);
+        }
+      }
+
+      // -----------------------------------------------------------------------
+      // 2. TOAST, BUS DISPATCH & AUDIT TRAIL HELPERS
+      // -----------------------------------------------------------------------
+      function notify(message, tone = 'info') {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+        const el = document.createElement('div');
+        const toneClasses = {
+          info: 'border-sky-400/40 text-sky-100',
+          success: 'border-emerald-400/40 text-emerald-100',
+          warn: 'border-amber-400/40 text-amber-100'
+        };
+        el.className = `glass-elevated px-3 py-2 text-xs rounded-xl border ${toneClasses[tone] || toneClasses.info} pointer-events-auto flex items-center justify-between gap-2 transition-all`;
+        el.innerHTML = `<span>${escapeHtml(message)}</span><span class="font-mono-code text-[10px] opacity-70">SIM</span>`;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transform = 'translateY(6px)';
+          setTimeout(() => el.remove(), 220);
+        }, 3200);
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function dispatchBus(channel, msg) {
+        const now = new Date();
+        const ts = now.toTimeString().slice(0, 8);
+        state.busMessages.unshift({ ts, channel, msg });
+        if (state.busMessages.length > 80) {
+          state.busMessages.length = 80;
+        }
+        renderBusFeed();
+        persistState();
+      }
+
+      function appendAudit(studio, action, detail) {
+        const prev = state.auditLog[0];
+        const prevHash = prev ? prev.hash : '0000000000000000';
+        const id = `AUD-${String(state.auditLog.length + 1).padStart(4, '0')}`;
+        const timestamp = new Date().toISOString();
+        const hash = computeSimpleHash(`${id}|${timestamp}|${studio}|${action}|${detail}|${prevHash}`);
+        state.auditLog.unshift({
+          id,
+          timestamp,
+          actor: ENTITY_INFO.supercomputerNode,
+          studio,
+          entity: ENTITY_INFO.registrationNumber,
+          action,
+          detail,
+          prevHash,
+          hash
+        });
+        if (state.auditLog.length > 120) {
+          state.auditLog.length = 120;
+        }
+        persistState();
+      }
+
+      function formatZar(val) {
+        return 'R ' + Number(val || 0).toLocaleString('en-ZA');
+      }
+
+      // -----------------------------------------------------------------------
+      // 3. THREE.JS 3D SCENE (SA & QUEBEC LANDMARKS, 40 ARTICULATED NPCs, BOTS)
+      // -----------------------------------------------------------------------
+      let scene, camera, renderer, raycaster, pointerNDC;
+      const landmarkMeshes = [];
+      const beaconRings = [];
+      const npcRigs = [];
+      const botMeshes = [];
+      const layerGroups = {
+        land: new THREE.Group(),
+        sea: new THREE.Group(),
+        air: new THREE.Group(),
+        robotic: new THREE.Group()
+      };
+
+      let camOrbit = {
+        radius: 26,
+        theta: 0.65,
+        phi: 0.92,
+        target: new THREE.Vector3(-4, 0, -4),
+        desiredPos: null,
+        desiredTarget: null,
+        isDragging: false,
+        lastX: 0,
+        lastY: 0
+      };
+
+      function initThreeScene() {
+        const canvas = document.getElementById('viewport-canvas');
+        const container = document.getElementById('three-stage');
+        if (!canvas || !container || !window.THREE) return;
+
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x050914);
+        scene.fog = new THREE.FogExp2(0x050914, 0.014);
+
+        camera = new THREE.PerspectiveCamera(48, container.clientWidth / Math.max(1, container.clientHeight), 0.1, 220);
+        updateCameraFromOrbit();
+
+        renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(container.clientWidth, container.clientHeight, false);
+
+        raycaster = new THREE.Raycaster();
+        pointerNDC = new THREE.Vector2();
+
+        // Lighting
+        const ambient = new THREE.AmbientLight(0xdbeafe, 0.85);
+        scene.add(ambient);
+
+        const dirLight = new THREE.DirectionalLight(0xffffff, 1.15);
+        dirLight.position.set(22, 34, 18);
+        scene.add(dirLight);
+
+        const rimLight = new THREE.PointLight(0x38bdf8, 1.4, 70);
+        rimLight.position.set(-18, 12, -16);
+        scene.add(rimLight);
+
+        // Ground & Grid (Land layer)
+        const groundGeo = new THREE.CircleGeometry(46, 64);
+        const groundMat = new THREE.MeshStandardMaterial({
+          color: 0x0b1326,
+          roughness: 0.82,
+          metalness: 0.18
+        });
+        const ground = new THREE.Mesh(groundGeo, groundMat);
+        ground.rotation.x = -Math.PI / 2;
+        layerGroups.land.add(ground);
+
+        const grid = new THREE.GridHelper(64, 32, 0x1e3a5f, 0x111d33);
+        grid.position.y = 0.02;
+        layerGroups.land.add(grid);
+
+        // Sea / Corridor ring & Air lanes & Robotic paths
+        const seaRingGeo = new THREE.RingGeometry(24, 26.5, 64);
+        const seaRingMat = new THREE.MeshBasicMaterial({ color: 0x0ea5e9, side: THREE.DoubleSide, transparent: true, opacity: 0.28 });
+        const seaRing = new THREE.Mesh(seaRingGeo, seaRingMat);
+        seaRing.rotation.x = -Math.PI / 2;
+        seaRing.position.y = 0.04;
+        layerGroups.sea.add(seaRing);
+
+        const airLaneGeo = new THREE.TorusGeometry(19, 0.06, 10, 80);
+        const airLaneMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45 });
+        const airLane = new THREE.Mesh(airLaneGeo, airLaneMat);
+        airLane.rotation.x = Math.PI / 2;
+        airLane.position.y = 8.5;
+        layerGroups.air.add(airLane);
+
+        scene.add(layerGroups.land);
+        scene.add(layerGroups.sea);
+        scene.add(layerGroups.air);
+        scene.add(layerGroups.robotic);
+
+        // Build SA & Quebec 3D Landmarks with Status Rings
+        LANDMARKS.forEach((lm) => {
+          const group = new THREE.Group();
+          group.position.set(lm.position[0], 0, lm.position[2]);
+
+          // Architectural base & tower
+          const baseMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.4 });
+          const base = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.7, 5.2), baseMat);
+          base.position.y = 0.35;
+          group.add(base);
+
+          const towerHeight = lm.id === 'LM-QUEBEC-OLDPORT' ? 4.4 : 5.6;
+          const towerMat = new THREE.MeshStandardMaterial({
+            color: lm.color,
+            roughness: 0.3,
+            metalness: 0.55,
+            emissive: lm.color,
+            emissiveIntensity: 0.18
+          });
+          const tower = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.55, towerHeight, 6), towerMat);
+          tower.position.y = 0.7 + towerHeight / 2;
+          tower.userData = { landmarkId: lm.id };
+          group.add(tower);
+
+          // Crown spire / beacon cap
+          const cap = new THREE.Mesh(
+            new THREE.ConeGeometry(1.35, 1.4, 6),
+            new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: lm.color, emissiveIntensity: 0.35 })
+          );
+          cap.position.y = 0.7 + towerHeight + 0.7;
+          group.add(cap);
+
+          // Status Ring on ground
+          const ringGeo = new THREE.RingGeometry(3.1, 3.65, 40);
+          const ringMat = new THREE.MeshBasicMaterial({
+            color: lm.color,
+            side: THREE.DoubleSide,
+            transparent: true,
+            opacity: 0.78
+          });
+          const statusRing = new THREE.Mesh(ringGeo, ringMat);
+          statusRing.rotation.x = -Math.PI / 2;
+          statusRing.position.y = 0.08;
+          group.add(statusRing);
+
+          // Highlight Beacon Ring (pulsed when buyer chain link is selected/activated)
+          const pulseGeo = new THREE.RingGeometry(3.9, 4.5, 40);
+          const pulseMat = new THREE.MeshBasicMaterial({
+            color: 0xfbbf24,
+            side: THREE.DoubleSide,
+            transparent: true,
+            opacity: 0.0
+          });
+          const pulseRing = new THREE.Mesh(pulseGeo, pulseMat);
+          pulseRing.rotation.x = -Math.PI / 2;
+          pulseRing.position.y = 0.12;
+          group.add(pulseRing);
+
+          group.traverse((child) => {
+            child.userData.landmarkId = lm.id;
+          });
+
+          scene.add(group);
+          landmarkMeshes.push({ id: lm.id, group, tower, statusRing, pulseRing, color: lm.color });
+          beaconRings.push({ id: lm.id, mesh: pulseRing, boostUntil: 0 });
+        });
+
+        // Build 40 Articulated Humanoid NPCs (head, torso, left/right arms, left/right legs)
+        const skinMat = new THREE.MeshStandardMaterial({ color: 0xf1c27d, roughness: 0.6 });
+        const legMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 });
+
+        state.npcs.forEach((npc) => {
+          const dept = DEPARTMENTS.find((d) => d.id === npc.deptId) || DEPARTMENTS[0];
+          const tunicMat = new THREE.MeshStandardMaterial({
+            color: new THREE.Color(dept.color),
+            roughness: 0.4,
+            metalness: 0.25
+          });
+
+          const root = new THREE.Group();
+          root.position.set(npc.x, 0, npc.z);
+
+          const torso = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.62, 0.24), tunicMat);
+          torso.position.y = 0.92;
+          root.add(torso);
+
+          const head = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 12), skinMat);
+          head.position.y = 1.44;
+          root.add(head);
+
+          const leftArmPivot = new THREE.Group();
+          leftArmPivot.position.set(-0.28, 1.18, 0);
+          const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.48, 0.12), tunicMat);
+          leftArm.position.y = -0.2;
+          leftArmPivot.add(leftArm);
+          root.add(leftArmPivot);
+
+          const rightArmPivot = new THREE.Group();
+          rightArmPivot.position.set(0.28, 1.18, 0);
+          const rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.48, 0.12), tunicMat);
+          rightArm.position.y = -0.2;
+          rightArmPivot.add(rightArm);
+          root.add(rightArmPivot);
+
+          const leftLegPivot = new THREE.Group();
+          leftLegPivot.position.set(-0.11, 0.6, 0);
+          const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.56, 0.14), legMat);
+          leftLeg.position.y = -0.28;
+          leftLegPivot.add(leftLeg);
+          root.add(leftLegPivot);
+
+          const rightLegPivot = new THREE.Group();
+          rightLegPivot.position.set(0.11, 0.6, 0);
+          const rightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.56, 0.14), legMat);
+          rightLeg.position.y = -0.28;
+          rightLegPivot.add(rightLeg);
+          root.add(rightLegPivot);
+
+          scene.add(root);
+          npcRigs.push({
+            npc,
+            root,
+            leftArmPivot,
+            rightArmPivot,
+            leftLegPivot,
+            rightLegPivot
+          });
+        });
+
+        // Build Autonomous Bots in Robotic Layer
+        state.bots.forEach((bot, idx) => {
+          const lm = LANDMARKS.find((l) => l.id === bot.zone) || LANDMARKS[3];
+          const botGroup = new THREE.Group();
+          const chassis = new THREE.Mesh(
+            new THREE.BoxGeometry(0.9, 0.5, 1.2),
+            new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.25, roughness: 0.35 })
+          );
+          chassis.position.y = 0.35;
+          botGroup.add(chassis);
+
+          const sensor = new THREE.Mesh(
+            new THREE.SphereGeometry(0.22, 10, 10),
+            new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x06b6d4, emissiveIntensity: 0.5 })
+          );
+          sensor.position.set(0, 0.72, 0.35);
+          botGroup.add(sensor);
+
+          const angle = (idx / state.bots.length) * Math.PI * 2;
+          botGroup.position.set(lm.position[0] + Math.cos(angle) * 4.5, 0, lm.position[2] + Math.sin(angle) * 4.5);
+          layerGroups.robotic.add(botGroup);
+          botMeshes.push({ bot, group: botGroup, baseX: lm.position[0], baseZ: lm.position[2], angle });
+        });
+
+        // Pointer & Touch Orbit Controls + Raycast Landmark Selection
+        canvas.addEventListener('pointerdown', (e) => {
+          camOrbit.isDragging = true;
+          camOrbit.lastX = e.clientX;
+          camOrbit.lastY = e.clientY;
+          camOrbit.desiredPos = null;
+          camOrbit.desiredTarget = null;
+        });
+
+        window.addEventListener('pointermove', (e) => {
+          if (!camOrbit.isDragging) return;
+          const dx = e.clientX - camOrbit.lastX;
+          const dy = e.clientY - camOrbit.lastY;
+          camOrbit.lastX = e.clientX;
+          camOrbit.lastY = e.clientY;
+          camOrbit.theta -= dx * 0.007;
+          camOrbit.phi = Math.max(0.25, Math.min(1.42, camOrbit.phi - dy * 0.006));
+          updateCameraFromOrbit();
+        });
+
+        window.addEventListener('pointerup', (e) => {
+          const wasDrag = camOrbit.isDragging;
+          camOrbit.isDragging = false;
+          if (wasDrag) {
+            handleRaycastSelect(e.clientX, e.clientY);
+          }
+        });
+
+        canvas.addEventListener(
+          'wheel',
+          (e) => {
+            e.preventDefault();
+            camOrbit.radius = Math.max(9, Math.min(55, camOrbit.radius + e.deltaY * 0.015));
+            camOrbit.desiredPos = null;
+            updateCameraFromOrbit();
+          },
+          { passive: false }
+        );
+
+        canvas.addEventListener(
+          'touchstart',
+          (e) => {
+            if (e.touches.length === 1) {
+              camOrbit.isDragging = true;
+              camOrbit.lastX = e.touches[0].clientX;
+              camOrbit.lastY = e.touches[0].clientY;
+            }
+          },
+          { passive: true }
+        );
+
+        canvas.addEventListener(
+          'touchmove',
+          (e) => {
+            if (!camOrbit.isDragging || e.touches.length !== 1) return;
+            const dx = e.touches[0].clientX - camOrbit.lastX;
+            const dy = e.touches[0].clientY - camOrbit.lastY;
+            camOrbit.lastX = e.touches[0].clientX;
+            camOrbit.lastY = e.touches[0].clientY;
+            camOrbit.theta -= dx * 0.007;
+            camOrbit.phi = Math.max(0.25, Math.min(1.42, camOrbit.phi - dy * 0.006));
+            updateCameraFromOrbit();
+          },
+          { passive: true }
+        );
+
+        canvas.addEventListener('touchend', () => {
+          camOrbit.isDragging = false;
+        });
+
+        window.addEventListener('resize', resizeThreeScene);
+        syncMapLayerVisibility();
+      }
+
+      function handleRaycastSelect(clientX, clientY) {
+        if (!renderer || !camera || !scene) return;
+        const rect = renderer.domElement.getBoundingClientRect();
+        pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+        pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointerNDC, camera);
+        const targets = landmarkMeshes.map((m) => m.tower);
+        const hits = raycaster.intersectObjects(targets, true);
+        if (hits.length > 0) {
+          const lmId = hits[0].object.userData && hits[0].object.userData.landmarkId;
+          if (lmId) {
+            selectLandmark(lmId, false);
+          }
+        }
+      }
+
+      function updateCameraFromOrbit() {
+        if (!camera) return;
+        const x = camOrbit.target.x + camOrbit.radius * Math.sin(camOrbit.phi) * Math.sin(camOrbit.theta);
+        const y = Math.max(2.2, camOrbit.target.y + camOrbit.radius * Math.cos(camOrbit.phi));
+        const z = camOrbit.target.z + camOrbit.radius * Math.sin(camOrbit.phi) * Math.cos(camOrbit.theta);
+        camera.position.set(x, y, z);
+        camera.lookAt(camOrbit.target);
+      }
+
+      function focusLandmark3D(landmarkId, closeUp = true) {
+        const lm = LANDMARKS.find((l) => l.id === landmarkId);
+        if (!lm) return;
+        camOrbit.desiredTarget = new THREE.Vector3(lm.position[0], 1.5, lm.position[2]);
+        const dist = closeUp ? 11.5 : 22;
+        camOrbit.desiredPos = new THREE.Vector3(
+          lm.position[0] + dist * 0.65,
+          closeUp ? 6.8 : 13.5,
+          lm.position[2] + dist * 0.75
+        );
+        pulseLandmarkBeacon(landmarkId, 4200);
+      }
+
+      function pulseLandmarkBeacon(landmarkId, durationMs = 3500) {
+        const b = beaconRings.find((item) => item.id === landmarkId);
+        if (b) {
+          b.boostUntil = performance.now() + durationMs;
+        }
+      }
+
+      function syncMapLayerVisibility() {
+        layerGroups.land.visible = Boolean(state.mapLayers.land);
+        layerGroups.sea.visible = Boolean(state.mapLayers.sea);
+        layerGroups.air.visible = Boolean(state.mapLayers.air);
+        layerGroups.robotic.visible = Boolean(state.mapLayers.robotic);
+      }
+
+      function resizeThreeScene() {
+        const container = document.getElementById('three-stage');
+        if (!container || !renderer || !camera) return;
+        const w = container.clientWidth;
+        const h = Math.max(1, container.clientHeight);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h, false);
+      }
+
+      // Animation Loop + Live FPS
+      let frameCounter = 0;
+      let lastFpsCheck = performance.now();
+      let currentFps = 60;
+
+      function animateLoop(now) {
+        requestAnimationFrame(animateLoop);
+        const t = now * 0.001;
+
+        // Smooth camera fly-to if requested
+        if (camOrbit.desiredTarget) {
+          camOrbit.target.lerp(camOrbit.desiredTarget, 0.08);
+          if (camOrbit.target.distanceTo(camOrbit.desiredTarget) < 0.05) {
+            camOrbit.desiredTarget = null;
+          }
+        }
+        if (camOrbit.desiredPos && camera) {
+          camera.position.lerp(camOrbit.desiredPos, 0.07);
+          camera.lookAt(camOrbit.target);
+          if (camera.position.distanceTo(camOrbit.desiredPos) < 0.08) {
+            camOrbit.desiredPos = null;
+          }
+        }
+
+        // Articulated NPC limb swing & subtle patrol
+        const speedMult = 0.7 + (state.synergyBoost || 80) / 100;
+        for (let i = 0; i < npcRigs.length; i++) {
+          const rig = npcRigs[i];
+          const swing = Math.sin(t * 2.6 * speedMult + rig.npc.phase) * 0.55;
+          rig.leftArmPivot.rotation.x = swing;
+          rig.rightArmPivot.rotation.x = -swing;
+          rig.leftLegPivot.rotation.x = -swing * 0.85;
+          rig.rightLegPivot.rotation.x = swing * 0.85;
+          rig.root.position.x = rig.npc.x + Math.cos(t * 0.25 + rig.npc.phase) * 1.4;
+          rig.root.position.z = rig.npc.z + Math.sin(t * 0.25 + rig.npc.phase) * 1.4;
+          rig.root.rotation.y = Math.atan2(-Math.sin(t * 0.25 + rig.npc.phase), Math.cos(t * 0.25 + rig.npc.phase));
+        }
+
+        // Bot patrol around assigned landmark
+        for (let i = 0; i < botMeshes.length; i++) {
+          const bm = botMeshes[i];
+          const a = bm.angle + t * 0.42;
+          const r = 4.4;
+          const nx = bm.baseX + Math.cos(a) * r;
+          const nz = bm.baseZ + Math.sin(a) * r;
+          bm.group.rotation.y = -a;
+          bm.group.position.set(nx, 0, nz);
+        }
+
+        // Landmark status rings & chain-link beacon pulses
+        for (let i = 0; i < landmarkMeshes.length; i++) {
+          const lmMesh = landmarkMeshes[i];
+          const isSelected = lmMesh.id === state.selectedLandmarkId;
+          lmMesh.statusRing.material.opacity = isSelected ? 0.98 : 0.45 + 0.15 * Math.sin(t * 2 + i);
+          const scale = isSelected ? 1.12 + 0.06 * Math.sin(t * 4) : 1.0;
+          lmMesh.statusRing.scale.set(scale, scale, 1);
+
+          const beacon = beaconRings.find((b) => b.id === lmMesh.id);
+          if (beacon && beacon.boostUntil > now) {
+            const pulse = 0.5 + 0.5 * Math.sin(t * 9);
+            lmMesh.pulseRing.material.opacity = 0.35 + pulse * 0.6;
+            const pScale = 1.0 + pulse * 0.28;
+            lmMesh.pulseRing.scale.set(pScale, pScale, 1);
+          } else {
+            lmMesh.pulseRing.material.opacity = 0;
+          }
+        }
+
+        if (renderer && scene && camera) {
+          renderer.render(scene, camera);
+        }
+
+        frameCounter++;
+        if (now - lastFpsCheck >= 1000) {
+          currentFps = Math.max(12, Math.min(144, Math.round((frameCounter * 1000) / (now - lastFpsCheck))));
+          frameCounter = 0;
+          lastFpsCheck = now;
+          const fpsEl = document.getElementById('rail-fps');
+          if (fpsEl) fpsEl.textContent = String(currentFps);
+        }
+      }
+
+      // -----------------------------------------------------------------------
+      // 4. STUDIO DEFINITIONS & NAVIGATION (INCLUDING 'Str' / Alt+L)
+      // -----------------------------------------------------------------------
+      const STUDIOS = [
+        { code: 'Str', name: 'Prototype Store & Chain Command Buyers', shortcut: 'Alt+L' },
+        { code: 'Syn', name: 'Departmental AI Synergy', shortcut: 'Alt+Y' },
+        { code: 'Bot', name: 'Autonomous Land & Construction Bots', shortcut: 'Alt+G' },
+        { code: 'Map', name: 'Custom 4-Layer World Map', shortcut: 'Alt+W' },
+        { code: 'Sup', name: 'Supercomputer v034.1 Bridge', shortcut: 'Alt+M' },
+        { code: 'Fnd', name: 'Founder Mobile Companion', shortcut: 'Alt+P' },
+        { code: 'Rev', name: 'Commercial Rev & K2026244798 Desk', shortcut: 'Alt+R' },
+        { code: 'Dgn', name: 'Live 3D Performance & Diagnostics', shortcut: 'Alt+D' },
+        { code: 'Bkm', name: 'Spatial Camera Bookmarks', shortcut: 'Alt+B' },
+        { code: 'Fin', name: 'Finale Tour & Release Preflight', shortcut: 'Alt+F' },
+        { code: 'Aud', name: 'AI Decision & Departmental Audit Trail', shortcut: 'Alt+A' }
+      ];
+
+      function activateStudio(code) {
+        const found = STUDIOS.find((s) => s.code === code) || STUDIOS[0];
+        state.activeStudio = found.code;
+        persistState();
+        renderStudioTabs();
+        renderActiveStudio();
+      }
+
+      function selectLandmark(landmarkId, shouldFocus = true) {
+        const lm = LANDMARKS.find((l) => l.id === landmarkId);
+        if (!lm) return;
+        state.selectedLandmarkId = lm.id;
+        const topLabel = document.getElementById('top-selected-entity');
+        if (topLabel) {
+          topLabel.textContent = `Landmark: ${lm.name} (${lm.region})`;
+        }
+        if (shouldFocus) {
+          focusLandmark3D(lm.id, true);
+        } else {
+          pulseLandmarkBeacon(lm.id, 2400);
+        }
+        dispatchBus('3D_MAP', `Selected landmark ${lm.name} [${lm.id}]`);
+        renderLandmarkList();
+        if (state.activeStudio === 'Map' || state.activeStudio === 'Str') {
+          renderActiveStudio();
+        }
+        persistState();
+      }
+
+      // -----------------------------------------------------------------------
+      // 5. PROTOTYPE STORE & CHAIN COMMAND LINK BUYERS STUDIO ('Str' / Alt+L)
+      // -----------------------------------------------------------------------
+      let buyerSectorFilter = 'ALL';
+      let buyerSearchQuery = '';
+
+      function cycleBuyerLinkState(buyerId) {
+        const buyer = state.buyers.find((b) => b.id === buyerId);
+        if (!buyer) return;
+        const order = ['STANDBY', 'LINKED_SANDBOX', 'EXECUTIVE_DEMO'];
+        const nextIdx = (order.indexOf(buyer.linkState) + 1) % order.length;
+        buyer.linkState = order[nextIdx];
+        state.selectedBuyerId = buyer.id;
+        state.selectedLandmarkId = buyer.landmarkId;
+
+        focusLandmark3D(buyer.landmarkId, true);
+        dispatchBus('CHAIN_LINK', `[SIM] ${buyer.archetypeName} -> ${buyer.linkState} (${buyer.linkedStores} stores)`);
+        appendAudit('Str', 'TOGGLED_CHAIN_COMMAND_LINK', `${buyer.archetypeName} set to ${buyer.linkState} [DEMO / PITCH SIMULATION]`);
+        notify(`${buyer.archetypeName}: ${buyer.linkState} (Demo Sim)`, 'success');
+        renderLandmarkList();
+        renderActiveStudio();
+        persistState();
+      }
+
+      function pingBuyerChainBeacon(buyerId) {
+        const buyer = state.buyers.find((b) => b.id === buyerId);
+        if (!buyer) return;
+        state.selectedBuyerId = buyer.id;
+        state.selectedLandmarkId = buyer.landmarkId;
+        focusLandmark3D(buyer.landmarkId, true);
+        dispatchBus('CHAIN_BEACON', `[SIM] Pulsed 3D & 4-Layer Map beacon for ${buyer.archetypeName} @ ${buyer.landmarkId}`);
+        appendAudit('Str', 'PULSED_CHAIN_COMMAND_BEACON', `Highlighted ${buyer.landmarkId} for ${buyer.archetypeName}`);
+        notify(`Pulsed 3D & Map beacon for ${buyer.archetypeName}`, 'info');
+        renderLandmarkList();
+        renderActiveStudio();
+        persistState();
+      }
+
+      function generatePitchAndDraftInvoice(buyerId) {
+        const buyer = state.buyers.find((b) => b.id === buyerId);
+        if (!buyer) return;
+        const mod = STORE_CATALOG.find((m) => m.sku === (state.selectedCartSku || buyer.recommendedSku)) || STORE_CATALOG[0];
+        const amountZar = mod.setupZar + mod.monthlyZar;
+        const invId = `INV-SIM-2026-${String(state.invoices.length + 1).padStart(3, '0')}`;
+        const createdAt = new Date().toISOString();
+
+        const draftInvoice = {
+          id: invId,
+          createdAt,
+          entityReg: ENTITY_INFO.registrationNumber,
+          buyerId: buyer.id,
+          buyerName: buyer.archetypeName,
+          sku: mod.sku,
+          moduleName: mod.name,
+          amountZar,
+          mode: 'SIMULATION_DRAFT',
+          status: 'DRAFT_PITCH_QUOTE',
+          pitchSummary: `${buyer.archetypeName} (${buyer.region}) — ${buyer.pitchFocus}`
+        };
+
+        state.invoices.unshift(draftInvoice);
+        state.selectedBuyerId = buyer.id;
+
+        dispatchBus('REV_BRIDGE', `[SIM DRAFT] ${invId} for ${buyer.archetypeName} (${formatZar(amountZar)}) -> Entity ${ENTITY_INFO.registrationNumber}`);
+        appendAudit(
+          'Str',
+          'GENERATED_PITCH_AND_DRAFT_INVOICE',
+          `Created ${invId} (${formatZar(amountZar)}, ${mod.sku}) for ${buyer.archetypeName} under K2026244798 [DEMO / PITCH SIMULATION]`
+        );
+        notify(`Draft Pitch Invoice ${invId} sent to Rev (K2026244798 · Sim)`, 'success');
+        renderActiveStudio();
+        persistState();
+      }
+
+      function exportBuyersStateJson() {
+        const payload = {
+          exportedAt: new Date().toISOString(),
+          version: state.version,
+          entity: ENTITY_INFO,
+          disclaimer: 'DEMO / PITCH SIMULATION — Not a live signed contract or settled payment.',
+          selectedBuyerId: state.selectedBuyerId,
+          selectedCartSku: state.selectedCartSku,
+          buyers: state.buyers,
+          draftInvoices: state.invoices
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'qbc_v6_chain_command_buyers_sim.json';
+        a.click();
+        URL.revokeObjectURL(url);
+        appendAudit('Str', 'EXPORTED_BUYERS_JSON', `Exported ${state.buyers.length} simulated buyer profiles`);
+        notify('Exported Buyer & Chain Link JSON (Simulation)', 'info');
+      }
+
+      function importBuyersStateJson(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const parsed = JSON.parse(String(ev.target.result || '{}'));
+            if (Array.isArray(parsed.buyers) && parsed.buyers.length > 0) {
+              state.buyers = parsed.buyers;
+              if (parsed.selectedBuyerId) state.selectedBuyerId = parsed.selectedBuyerId;
+              if (parsed.selectedCartSku) state.selectedCartSku = parsed.selectedCartSku;
+              dispatchBus('STR_IMPORT', `[SIM] Imported ${parsed.buyers.length} buyer chain profiles`);
+              appendAudit('Str', 'IMPORTED_BUYERS_JSON', `Imported ${parsed.buyers.length} buyer profiles into dual localStorage`);
+              notify(`Imported ${parsed.buyers.length} buyer profiles`, 'success');
+              renderActiveStudio();
+              persistState();
+            } else {
+              notify('JSON missing valid buyers array', 'warn');
+            }
+          } catch (err) {
+            notify('Invalid JSON file', 'warn');
+          }
+        };
+        reader.readAsText(file);
+      }
+
+      function renderStoreAndBuyersStudio(container) {
+        const selectedBuyer = state.buyers.find((b) => b.id === state.selectedBuyerId) || state.buyers[0];
+        const selectedModule = STORE_CATALOG.find((m) => m.sku === state.selectedCartSku) || STORE_CATALOG[0];
+        const activeLinksCount = state.buyers.filter((b) => b.linkState !== 'STANDBY').length;
+        const linkedStoresTotal = state.buyers
+          .filter((b) => b.linkState !== 'STANDBY')
+          .reduce((acc, b) => acc + (Number(b.linkedStores) || 0), 0);
+        const totalSimPipelineZar = state.buyers.reduce((acc, b) => acc + (Number(b.estimatedPitchZar) || 0), 0);
+
+        const filteredBuyers = state.buyers.filter((b) => {
+          const matchesSector =
+            buyerSectorFilter === 'ALL' ||
+            (buyerSectorFilter === 'RETAIL' && b.sector.toLowerCase().includes('retail')) ||
+            (buyerSectorFilter === 'LOGISTICS' && b.sector.toLowerCase().includes('supply')) ||
+            (buyerSectorFilter === 'REIT' && (b.sector.toLowerCase().includes('reit') || b.sector.toLowerCase().includes('cross-border')));
+          const q = buyerSearchQuery.trim().toLowerCase();
+          const matchesQuery =
+            !q ||
+            b.archetypeName.toLowerCase().includes(q) ||
+            b.sector.toLowerCase().includes(q) ||
+            b.region.toLowerCase().includes(q);
+          return matchesSector && matchesQuery;
+        });
+
+        container.innerHTML = `
+          <!-- Simulation Banner -->
+          <div class="p-3 rounded-xl bg-amber-500/12 border border-amber-400/30 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-md font-mono-code font-bold bg-amber-500/25 text-amber-200">DEMO / PITCH SIMULATION</span>
+              <span class="text-amber-100/90">All buyer archetypes, chain command link states, throughput figures, and draft invoices are simulated pitch models for <strong>${ENTITY_INFO.registrationNumber}</strong> (no live contracts or settled funds).</span>
+            </div>
+            <span class="font-mono-code text-[11px] text-amber-200/80">Keys: foundation_005 + build096_interior</span>
+          </div>
+
+          <!-- Top KPI Strip -->
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-2.5">
+            <div class="glass-elevated p-3">
+              <div class="text-[11px] text-slate-400">Buyer Archetypes</div>
+              <div class="text-lg font-bold font-mono-code text-sky-300">${state.buyers.length} <span class="text-xs font-normal text-slate-400">SA & QC</span></div>
+              <div class="text-[10px] text-slate-400 mt-0.5">Retail · Logistics · REIT · QC</div>
+            </div>
+            <div class="glass-elevated p-3">
+              <div class="text-[11px] text-slate-400">Active Sim Chain Links</div>
+              <div class="text-lg font-bold font-mono-code text-emerald-300">${activeLinksCount} / ${state.buyers.length}</div>
+              <div class="text-[10px] text-slate-400 mt-0.5">${linkedStoresTotal.toLocaleString()} linked sites (sim)</div>
+            </div>
+            <div class="glass-elevated p-3">
+              <div class="text-[11px] text-slate-400">Sim Pitch Pipeline</div>
+              <div class="text-lg font-bold font-mono-code text-amber-300">${formatZar(totalSimPipelineZar)}</div>
+              <div class="text-[10px] text-slate-400 mt-0.5">Illustrative pitch scope</div>
+            </div>
+            <div class="glass-elevated p-3">
+              <div class="text-[11px] text-slate-400">Selected Store Module</div>
+              <div class="text-sm font-bold text-indigo-200 truncate">${escapeHtml(selectedModule.name)}</div>
+              <div class="text-[10px] font-mono-code text-sky-300 mt-0.5">${formatZar(selectedModule.monthlyZar)}/mo · Setup ${formatZar(selectedModule.setupZar)}</div>
+            </div>
+          </div>
+
+          <!-- Prototype Storefront Catalog -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between flex-wrap gap-2">
+              <h2 class="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-200">1. Prototype Storefront — Commercial Modules & Packages (Sim)</h2>
+              <span class="text-[11px] font-mono-code text-slate-400">Click module to attach to pitch & draft invoice</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+              ${STORE_CATALOG.map((mod) => {
+                const isPicked = mod.sku === selectedModule.sku;
+                return `
+                  <div data-sku="${mod.sku}" class="store-mod-card glass-elevated p-3 cursor-pointer transition border ${
+                    isPicked ? 'border-sky-400 ring-1 ring-sky-400/50' : 'border-white/10 hover:border-white/25'
+                  }">
+                    <div class="flex items-start justify-between gap-2">
+                      <div>
+                        <span class="text-[10px] font-mono-code px-1.5 py-0.5 rounded accent-badge">${mod.sku}</span>
+                        <span class="text-[10px] text-slate-400 ml-1">${escapeHtml(mod.tier)}</span>
+                        <h3 class="text-xs sm:text-sm font-bold text-white mt-1">${escapeHtml(mod.name)}</h3>
+                      </div>
+                      <div class="text-right font-mono-code shrink-0">
+                        <div class="text-xs font-bold text-emerald-300">${formatZar(mod.monthlyZar)}<span class="text-[10px] text-slate-400">/mo</span></div>
+                        <div class="text-[10px] text-slate-400">Setup ${formatZar(mod.setupZar)}</div>
+                      </div>
+                    </div>
+                    <p class="text-[11px] text-slate-300/85 mt-1.5 leading-relaxed">${escapeHtml(mod.summary)}</p>
+                    <div class="flex flex-wrap gap-1 mt-2">
+                      ${mod.highlights.map((h) => `<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-950/60 text-slate-300 border border-white/10">${escapeHtml(h)}</span>`).join('')}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- Active Chain Command Link Inspector -->
+          <div class="glass-elevated p-3.5 border border-sky-400/30 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-[10px] font-mono-code px-2 py-0.5 rounded bg-sky-500/20 text-sky-200 border border-sky-400/30">LIVE CHAIN COMMAND LINK · SIM</span>
+                  <span class="text-[10px] font-mono-code text-slate-400">${selectedBuyer.id}</span>
+                </div>
+                <h2 class="text-sm sm:text-base font-bold text-white mt-1">${escapeHtml(selectedBuyer.archetypeName)}</h2>
+                <p class="text-xs text-slate-300">${escapeHtml(selectedBuyer.sector)} · ${escapeHtml(selectedBuyer.region)}</p>
+              </div>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <button id="buyer-cycle-link-btn" data-buyer-id="${selectedBuyer.id}" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500/25 hover:bg-emerald-500/35 text-emerald-200 border border-emerald-400/40 cursor-pointer">
+                  Link: ${selectedBuyer.linkState}
+                </button>
+                <button id="buyer-beacon-btn" data-buyer-id="${selectedBuyer.id}" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-500/25 hover:bg-sky-500/35 text-sky-200 border border-sky-400/40 cursor-pointer">
+                  Pulse 3D & Map Node
+                </button>
+                <button id="buyer-pitch-invoice-btn" data-buyer-id="${selectedBuyer.id}" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-500/25 hover:bg-amber-500/35 text-amber-200 border border-amber-400/40 cursor-pointer">
+                  Generate Pitch & Draft Invoice → Rev
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs font-mono-code bg-slate-950/50 p-2.5 rounded-xl border border-white/10">
+              <div>
+                <span class="text-slate-400 block text-[10px]">LINKED STORES / HUBS (SIM)</span>
+                <span class="text-emerald-300 font-bold">${Number(selectedBuyer.linkedStores).toLocaleString()} nodes</span>
+              </div>
+              <div>
+                <span class="text-slate-400 block text-[10px]">SIMULATED THROUGHPUT</span>
+                <span class="text-sky-300 font-bold">${escapeHtml(selectedBuyer.simulatedThroughput)}</span>
+              </div>
+              <div>
+                <span class="text-slate-400 block text-[10px]">ANCHORED 3D LANDMARK</span>
+                <span class="text-amber-300 font-bold">${selectedBuyer.landmarkId}</span>
+              </div>
+            </div>
+
+            <p class="text-xs text-slate-200/90"><strong class="text-sky-300">Pitch Value Angle:</strong> ${escapeHtml(selectedBuyer.pitchFocus)}</p>
+          </div>
+
+          <!-- Buyer Prospect Directory (SA Retail, Logistics, REITs & Quebec) -->
+          <div class="space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-200">2. Target Buyer Archetypes — South Africa & Regional (Sim)</h2>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <button data-sector="ALL" class="buyer-filter-btn px-2 py-1 rounded-lg text-[11px] ${buyerSectorFilter === 'ALL' ? 'accent-badge font-bold' : 'bg-white/10 text-slate-300'} cursor-pointer">All (10)</button>
+                <button data-sector="RETAIL" class="buyer-filter-btn px-2 py-1 rounded-lg text-[11px] ${buyerSectorFilter === 'RETAIL' ? 'accent-badge font-bold' : 'bg-white/10 text-slate-300'} cursor-pointer">Retail Chains</button>
+                <button data-sector="LOGISTICS" class="buyer-filter-btn px-2 py-1 rounded-lg text-[11px] ${buyerSectorFilter === 'LOGISTICS' ? 'accent-badge font-bold' : 'bg-white/10 text-slate-300'} cursor-pointer">Logistics</button>
+                <button data-sector="REIT" class="buyer-filter-btn px-2 py-1 rounded-lg text-[11px] ${buyerSectorFilter === 'REIT' ? 'accent-badge font-bold' : 'bg-white/10 text-slate-300'} cursor-pointer">Mall REITs & QC</button>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <input id="buyer-search-input" type="text" value="${escapeHtml(buyerSearchQuery)}" placeholder="Filter buyer archetype, province, or sector..." class="bg-slate-950/60 border border-white/15 rounded-xl px-3 py-1.5 text-xs text-white placeholder-slate-400 w-full sm:w-72 focus:outline-none" />
+              <div class="flex items-center gap-1.5">
+                <button id="export-buyers-json-btn" class="px-2.5 py-1.5 rounded-xl text-xs bg-white/10 hover:bg-white/15 border border-white/15 cursor-pointer">Export JSON</button>
+                <label class="px-2.5 py-1.5 rounded-xl text-xs bg-white/10 hover:bg-white/15 border border-white/15 cursor-pointer">
+                  Import JSON
+                  <input id="import-buyers-json-input" type="file" accept="application/json" class="hidden" />
+                </label>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+              ${filteredBuyers.map((b) => {
+                const isSelected = b.id === selectedBuyer.id;
+                const badgeColor =
+                  b.linkState === 'EXECUTIVE_DEMO'
+                    ? 'bg-amber-500/20 text-amber-200 border-amber-400/35'
+                    : b.linkState === 'LINKED_SANDBOX'
+                    ? 'bg-emerald-500/20 text-emerald-200 border-emerald-400/35'
+                    : 'bg-slate-800/80 text-slate-300 border-white/15';
+                return `
+                  <div data-select-buyer="${b.id}" class="buyer-row-card glass-elevated p-3 cursor-pointer transition border ${
+                    isSelected ? 'border-sky-400 ring-1 ring-sky-400/40' : 'border-white/10 hover:border-white/25'
+                  }">
+                    <div class="flex items-start justify-between gap-2">
+                      <div>
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                          <span class="text-[10px] font-mono-code px-1.5 py-0.5 rounded border ${badgeColor}">${b.linkState}</span>
+                          <span class="text-[10px] font-mono-code text-amber-300/90">${b.simulationTag}</span>
+                        </div>
+                        <h3 class="text-xs sm:text-sm font-bold text-white mt-1">${escapeHtml(b.archetypeName)}</h3>
+                        <div class="text-[11px] text-slate-400">${escapeHtml(b.sector)} · ${escapeHtml(b.region)}</div>
+                      </div>
+                      <div class="text-right font-mono-code shrink-0">
+                        <div class="text-xs font-bold text-sky-300">${Number(b.linkedStores).toLocaleString()} sites</div>
+                        <div class="text-[10px] text-emerald-300">${formatZar(b.estimatedPitchZar)}</div>
+                      </div>
+                    </div>
+                    <p class="text-[11px] text-slate-300/85 mt-1.5 line-clamp-2">${escapeHtml(b.pitchFocus)}</p>
+                    <div class="flex items-center justify-between gap-2 mt-2.5 pt-2 border-t border-white/10">
+                      <span class="text-[10px] font-mono-code text-slate-400">Rec: ${b.recommendedSku} · ${b.landmarkId}</span>
+                      <div class="flex items-center gap-1">
+                        <button data-cycle-buyer="${b.id}" class="quick-cycle-btn px-2 py-1 rounded-lg text-[10px] font-semibold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-400/30 cursor-pointer">Cycle Link</button>
+                        <button data-invoice-buyer="${b.id}" class="quick-inv-btn px-2 py-1 rounded-lg text-[10px] font-semibold bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/30 cursor-pointer">Draft Inv</button>
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+
+        // Bind Store & Buyer Studio Events
+        container.querySelectorAll('.store-mod-card').forEach((card) => {
+          card.addEventListener('click', () => {
+            const sku = card.getAttribute('data-sku');
+            state.selectedCartSku = sku;
+            const mod = STORE_CATALOG.find((m) => m.sku === sku);
+            dispatchBus('STOREFRONT', `[SIM] Selected module ${sku} (${mod ? mod.name : ''})`);
+            notify(`Selected ${sku} for pitch simulation`, 'info');
+            renderActiveStudio();
+            persistState();
+          });
+        });
+
+        container.querySelectorAll('.buyer-filter-btn').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            buyerSectorFilter = btn.getAttribute('data-sector') || 'ALL';
+            renderActiveStudio();
+          });
+        });
+
+        const searchInput = document.getElementById('buyer-search-input');
+        if (searchInput) {
+          searchInput.addEventListener('input', (e) => {
+            buyerSearchQuery = e.target.value;
+            renderActiveStudio();
+            const restored = document.getElementById('buyer-search-input');
+            if (restored) {
+              restored.focus();
+              restored.setSelectionRange(restored.value.length, restored.value.length);
+            }
+          });
+        }
+
+        container.querySelectorAll('.buyer-row-card').forEach((card) => {
+          card.addEventListener('click', () => {
+            const bid = card.getAttribute('data-select-buyer');
+            if (!bid) return;
+            state.selectedBuyerId = bid;
+            const b = state.buyers.find((item) => item.id === bid);
+            if (b) {
+              state.selectedLandmarkId = b.landmarkId;
+              focusLandmark3D(b.landmarkId, false);
+              renderLandmarkList();
+            }
+            renderActiveStudio();
+            persistState();
+          });
+        });
+
+        container.querySelectorAll('.quick-cycle-btn').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            cycleBuyerLinkState(btn.getAttribute('data-cycle-buyer'));
+          });
+        });
+
+        container.querySelectorAll('.quick-inv-btn').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            generatePitchAndDraftInvoice(btn.getAttribute('data-invoice-buyer'));
+          });
+        });
+
+        const cycleBtn = document.getElementById('buyer-cycle-link-btn');
+        if (cycleBtn) {
+          cycleBtn.addEventListener('click', () => cycleBuyerLinkState(cycleBtn.getAttribute('data-buyer-id')));
+        }
+        const beaconBtn = document.getElementById('buyer-beacon-btn');
+        if (beaconBtn) {
+          beaconBtn.addEventListener('click', () => pingBuyerChainBeacon(beaconBtn.getAttribute('data-buyer-id')));
+        }
+        const invBtn = document.getElementById('buyer-pitch-invoice-btn');
+        if (invBtn) {
+          invBtn.addEventListener('click', () => generatePitchAndDraftInvoice(invBtn.getAttribute('data-buyer-id')));
+        }
+
+        const expBtn = document.getElementById('export-buyers-json-btn');
+        if (expBtn) expBtn.addEventListener('click', exportBuyersStateJson);
+
+        const impInput = document.getElementById('import-buyers-json-input');
+        if (impInput) {
+          impInput.addEventListener('change', (e) => {
+            if (e.target.files && e.target.files[0]) {
+              importBuyersStateJson(e.target.files[0]);
+            }
+          });
+        }
+      }
+
+      // -----------------------------------------------------------------------
+      // 6. REMAINING V6 STUDIOS (Syn, Bot, Map, Sup, Fnd, Rev, Dgn, Bkm, Fin, Aud)
+      // -----------------------------------------------------------------------
+      function renderActiveStudio() {
+        const meta = STUDIOS.find((s) => s.code === state.activeStudio) || STUDIOS[0];
+        const titleEl = document.getElementById('studio-title');
+        const subEl = document.getElementById('studio-subtitle');
+        const badgeEl = document.getElementById('active-studio-badge');
+        const actionsEl = document.getElementById('studio-header-actions');
+        const bodyEl = document.getElementById('studio-body');
+
+        if (badgeEl) badgeEl.textContent = `${meta.code} · ${meta.shortcut}`;
+        if (actionsEl) {
+          actionsEl.innerHTML = `
+            <button id="jump-to-str-btn" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold accent-badge cursor-pointer">Str (Alt+L)</button>
+            <button id="jump-to-rev-btn" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white/10 hover:bg-white/15 border border-white/15 cursor-pointer">Rev (Alt+R)</button>
+            <button id="jump-to-aud-btn" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white/10 hover:bg-white/15 border border-white/15 cursor-pointer">Aud (Alt+A)</button>
+          `;
+          document.getElementById('jump-to-str-btn')?.addEventListener('click', () => activateStudio('Str'));
+          document.getElementById('jump-to-rev-btn')?.addEventListener('click', () => activateStudio('Rev'));
+          document.getElementById('jump-to-aud-btn')?.addEventListener('click', () => activateStudio('Aud'));
+        }
+
+        if (!bodyEl) return;
+
+        if (meta.code === 'Str') {
+          if (titleEl) {
+            titleEl.innerHTML = `<span>Prototype Store & Chain Command Link Buyers Studio</span><span class="text-[10px] font-mono-code px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/30">DEMO / PITCH SIMULATION</span>`;
+          }
+          if (subEl) {
+            subEl.textContent = 'South African & regional retail chains, supply chain command, mall REITs, prototype storefront & live 3D chain command links.';
+          }
+          renderStoreAndBuyersStudio(bodyEl);
+          return;
+        }
+
+        if (meta.code === 'Syn') {
+          if (titleEl) titleEl.textContent = 'Departmental AI Synergy & 40-NPC Orchestration (Syn · Alt+Y)';
+          if (subEl) subEl.textContent = 'Orchestrates 40 articulated high-intelligence NPCs (NPC-01..NPC-40) across 8 operational departments.';
+          bodyEl.innerHTML = `
+            <div class="glass-elevated p-3.5 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div class="text-xs font-bold text-sky-300">Synergy Orchestration Boost: ${state.synergyBoost}%</div>
+                <div class="text-[11px] text-slate-300">Active Mode: <span class="font-mono-code text-emerald-300">${state.synergyMode}</span></div>
+              </div>
+              <div class="flex items-center gap-2">
+                <input id="synergy-slider" type="range" min="40" max="100" value="${state.synergyBoost}" class="w-28 accent-sky-400 cursor-pointer" />
+                <button id="synergy-pulse-btn" class="px-3 py-1.5 rounded-xl text-xs font-semibold accent-badge cursor-pointer">Trigger Synergy Sync</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+              ${DEPARTMENTS.map((d) => {
+                const count = state.npcs.filter((n) => n.deptId === d.id).length;
+                return `<div class="glass-elevated p-2.5 border border-white/10">
+                  <div class="flex items-center justify-between"><span class="text-xs font-bold" style="color:${d.color}">${d.code}</span><span class="text-[10px] font-mono-code text-slate-400">${count} NPCs</span></div>
+                  <div class="text-xs text-slate-200 mt-0.5">${escapeHtml(d.name)}</div>
+                </div>`;
+              }).join('')}
+            </div>
+            <div class="glass-elevated p-3">
+              <div class="text-xs font-bold text-slate-200 mb-2">Articulated NPC Roster (NPC-01 .. NPC-40)</div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-1.5 max-h-64 overflow-y-auto text-[11px] font-mono-code">
+                ${state.npcs.map((n) => `<div class="p-1.5 rounded-lg bg-slate-950/55 border border-white/10">
+                  <div class="text-sky-300 font-bold">${n.id} · ${n.deptCode}</div>
+                  <div class="text-slate-300 truncate">${escapeHtml(n.name)}</div>
+                  <div class="text-[10px] text-emerald-300">IQ ${n.iqIndex} · Syn ${n.synergyScore}%</div>
+                </div>`).join('')}
+              </div>
+            </div>
+          `;
+          document.getElementById('synergy-slider')?.addEventListener('input', (e) => {
+            state.synergyBoost = Number(e.target.value);
+            persistState();
+            renderActiveStudio();
+          });
+          document.getElementById('synergy-pulse-btn')?.addEventListener('click', () => {
+            dispatchBus('SYNERGY', `Synchronized 40 NPCs across 8 departments @ ${state.synergyBoost}%`);
+            appendAudit('Syn', 'ORCHESTRATED_40_NPCS', `Synergy pulse executed at ${state.synergyBoost}%`);
+            notify('40-NPC Departmental Synergy synchronized', 'success');
+          });
+          return;
+        }
+
+        if (meta.code === 'Bot') {
+          if (titleEl) titleEl.textContent = 'AI Autonomous Land-Detection, Harvesting, Tool & Construction Bots (Bot · Alt+G)';
+          if (subEl) subEl.textContent = 'Autonomous field robotics allocated across South African and Quebec precincts.';
+          bodyEl.innerHTML = `
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+              ${state.bots.map((bot) => `<div class="glass-elevated p-3 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="font-mono-code text-xs font-bold text-amber-300">${bot.id}</span>
+                  <span class="text-[10px] font-mono-code px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-200">${bot.state}</span>
+                </div>
+                <div class="text-xs font-bold text-white">${escapeHtml(bot.type)}</div>
+                <div class="text-[11px] text-slate-300">Tool: <span class="font-mono-code text-sky-300">${escapeHtml(bot.tool)}</span> · Zone: ${bot.zone}</div>
+                <div class="w-full h-2 rounded-full bg-slate-900 overflow-hidden">
+                  <div class="h-full bg-sky-400" style="width:${bot.progress}%"></div>
+                </div>
+                <button data-bot-advance="${bot.id}" class="bot-step-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold accent-badge cursor-pointer">Advance Task Cycle (+8%)</button>
+              </div>`).join('')}
+            </div>
+          `;
+          bodyEl.querySelectorAll('.bot-step-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const id = btn.getAttribute('data-bot-advance');
+              const b = state.bots.find((item) => item.id === id);
+              if (!b) return;
+              b.progress = b.progress >= 100 ? 12 : Math.min(100, b.progress + 8);
+              dispatchBus('BOT_SYS', `${b.id} (${b.type}) cycle @ ${b.progress}% in ${b.zone}`);
+              appendAudit('Bot', 'ADVANCED_AUTONOMOUS_BOT', `${b.id} progressed to ${b.progress}%`);
+              renderActiveStudio();
+              persistState();
+            });
+          });
+          return;
+        }
+
+        if (meta.code === 'Map') {
+          if (titleEl) titleEl.textContent = 'Custom 4-Layer World Map (Map · Alt+W)';
+          if (subEl) subEl.textContent = 'Toggle Land, Sea, Air, and Human Robotic 3D layers and inspect SA & Quebec nodes.';
+          bodyEl.innerHTML = `
+            <div class="glass-elevated p-3.5 flex flex-wrap items-center gap-2">
+              ${['land', 'sea', 'air', 'robotic'].map((layerKey) => {
+                const active = Boolean(state.mapLayers[layerKey]);
+                return `<button data-layer="${layerKey}" class="map-layer-toggle px-3 py-1.5 rounded-xl text-xs font-mono-code font-semibold border cursor-pointer ${
+                  active ? 'accent-badge border-sky-400/50' : 'bg-slate-900/60 text-slate-400 border-white/10'
+                }">${layerKey.toUpperCase()}: ${active ? 'ON' : 'OFF'}</button>`;
+              }).join('')}
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+              ${LANDMARKS.map((lm) => `<div class="glass-elevated p-3 flex items-center justify-between gap-2">
+                <div>
+                  <div class="text-xs font-bold text-white">${escapeHtml(lm.name)}</div>
+                  <div class="text-[11px] text-slate-400">${escapeHtml(lm.region)} · ${lm.storesLinked} sim nodes</div>
+                  <div class="text-[10px] font-mono-code text-sky-300 mt-0.5">${escapeHtml(lm.buyerHint)}</div>
+                </div>
+                <button data-focus-lm="${lm.id}" class="focus-lm-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold accent-badge cursor-pointer">Focus 3D</button>
+              </div>`).join('')}
+            </div>
+          `;
+          bodyEl.querySelectorAll('.map-layer-toggle').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const key = btn.getAttribute('data-layer');
+              state.mapLayers[key] = !state.mapLayers[key];
+              syncMapLayerVisibility();
+              dispatchBus('MAP_4L', `Layer ${key.toUpperCase()} set to ${state.mapLayers[key] ? 'ON' : 'OFF'}`);
+              renderActiveStudio();
+              persistState();
+            });
+          });
+          bodyEl.querySelectorAll('.focus-lm-btn').forEach((btn) => {
+            btn.addEventListener('click', () => selectLandmark(btn.getAttribute('data-focus-lm'), true));
+          });
+          return;
+        }
+
+        if (meta.code === 'Rev') {
+          if (titleEl) {
+            titleEl.innerHTML = `<span>Commercial Revenue, Direct Invoicing & Checkout Bridge (Rev · Alt+R)</span><span class="text-[10px] font-mono-code px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-200 border border-sky-400/30">${ENTITY_INFO.registrationNumber}</span>`;
+          }
+          if (subEl) {
+            subEl.textContent = `Entity: ${ENTITY_INFO.legalName} (${ENTITY_INFO.registrationNumber}) — Draft simulation quotes & commercial bridge.`;
+          }
+          const simTotal = state.invoices.reduce((acc, inv) => acc + (Number(inv.amountZar) || 0), 0);
+          bodyEl.innerHTML = `
+            <div class="p-3 rounded-xl bg-amber-500/12 border border-amber-400/30 text-xs text-amber-100">
+              <strong>DEMO / PITCH SIMULATION:</strong> Invoices listed here are simulated commercial pitch drafts generated under entity <strong>${ENTITY_INFO.registrationNumber}</strong>.
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div class="glass-elevated p-3">
+                <div class="text-[11px] text-slate-400">Registration Entity</div>
+                <div class="text-sm font-mono-code font-bold text-sky-300">${ENTITY_INFO.registrationNumber}</div>
+              </div>
+              <div class="glass-elevated p-3">
+                <div class="text-[11px] text-slate-400">Draft Pitch Quotes</div>
+                <div class="text-sm font-mono-code font-bold text-emerald-300">${state.invoices.length} drafts</div>
+              </div>
+              <div class="glass-elevated p-3">
+                <div class="text-[11px] text-slate-400">Simulated Draft Volume</div>
+                <div class="text-sm font-mono-code font-bold text-amber-300">${formatZar(simTotal)}</div>
+              </div>
+            </div>
+            <div class="space-y-2">
+              ${state.invoices.map((inv) => `<div class="glass-elevated p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div>
+                  <div class="font-mono-code font-bold text-sky-300">${inv.id} · <span class="text-amber-300">${inv.mode || 'SIMULATION_DRAFT'}</span></div>
+                  <div class="font-bold text-white mt-0.5">${escapeHtml(inv.buyerName)}</div>
+                  <div class="text-[11px] text-slate-300">${escapeHtml(inv.moduleName)} (${inv.sku}) · Reg ${inv.entityReg}</div>
+                </div>
+                <div class="text-right font-mono-code">
+                  <div class="text-sm font-bold text-emerald-300">${formatZar(inv.amountZar)}</div>
+                  <div class="text-[10px] text-slate-400">${inv.status}</div>
+                </div>
+              </div>`).join('')}
+            </div>
+          `;
+          return;
+        }
+
+        if (meta.code === 'Aud') {
+          if (titleEl) titleEl.textContent = 'AI Decision Telemetry & Departmental Audit Trail (Aud · Alt+A)';
+          if (subEl) subEl.textContent = 'Chained-hash audit log recording store links, pitch drafts, bot cycles, and telemetry events.';
+          bodyEl.innerHTML = `
+            <div class="space-y-2">
+              ${state.auditLog.map((entry) => `<div class="glass-elevated p-2.5 text-xs font-mono-code space-y-1">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-sky-300 font-bold">${entry.id} · [${entry.studio}] ${escapeHtml(entry.action)}</span>
+                  <span class="text-[10px] text-slate-400">${entry.timestamp.slice(0, 19)}</span>
+                </div>
+                <div class="text-slate-200 font-sans text-[11px]">${escapeHtml(entry.detail)}</div>
+                <div class="text-[10px] text-emerald-300/80 truncate">Entity ${entry.entity} · Hash ${entry.hash}</div>
+              </div>`).join('')}
+            </div>
+          `;
+          return;
+        }
+
+        // Sup, Fnd, Dgn, Bkm, Fin studios
+        if (meta.code === 'Sup') {
+          if (titleEl) titleEl.textContent = 'Supercomputer v034.1 Bridge (Sup · Alt+M)';
+          if (subEl) subEl.textContent = `Compute node ${ENTITY_INFO.supercomputerNode} streaming spatial & buyer chain telemetry.`;
+          bodyEl.innerHTML = `
+            <div class="glass-elevated p-4 space-y-2 text-xs font-mono-code">
+              <div class="text-sky-300 font-bold">NODE: ${ENTITY_INFO.supercomputerNode} · STATUS: NOMINAL</div>
+              <div>QBC_BUS Queue Depth: ${state.busMessages.length} frames</div>
+              <div>Active Buyer Chain Links (Sim): ${state.buyers.filter((b) => b.linkState !== 'STANDBY').length} / ${state.buyers.length}</div>
+              <button id="sup-ping-btn" class="mt-2 px-3 py-1.5 rounded-xl accent-badge font-sans font-semibold cursor-pointer">Dispatch Supercomputer Telemetry Ping</button>
+            </div>
+          `;
+          document.getElementById('sup-ping-btn')?.addEventListener('click', () => {
+            dispatchBus('SUPER_v034.1', 'Telemetry heartbeat verified across SA & QC nodes');
+            appendAudit('Sup', 'SUPERCOMPUTER_PING', 'Verified v034.1 telemetry bridge');
+            notify('Supercomputer v034.1 ping dispatched', 'info');
+          });
+          return;
+        }
+
+        if (meta.code === 'Fnd') {
+          if (titleEl) titleEl.textContent = 'Founder Mobile Companion (Fnd · Alt+P)';
+          if (subEl) subEl.textContent = `Mobile executive companion (${ENTITY_INFO.founderCompanion}) for rapid buyer & precinct demos.`;
+          const selB = state.buyers.find((b) => b.id === state.selectedBuyerId) || state.buyers[0];
+          bodyEl.innerHTML = `
+            <div class="glass-elevated p-4 space-y-3 text-xs">
+              <div class="font-bold text-sky-300">Active Pitch Target (Sim): ${escapeHtml(selB.archetypeName)}</div>
+              <div class="text-slate-300">Link Status: <span class="font-mono-code text-emerald-300">${selB.linkState}</span> · Sites: ${selB.linkedStores}</div>
+              <div class="flex flex-wrap gap-2">
+                <button id="fnd-focus-btn" class="px-3 py-1.5 rounded-xl font-semibold accent-badge cursor-pointer">Focus Target Landmark</button>
+                <button id="fnd-open-str-btn" class="px-3 py-1.5 rounded-xl font-semibold bg-amber-500/20 text-amber-200 border border-amber-400/30 cursor-pointer">Open Chain Link Studio</button>
+              </div>
+            </div>
+          `;
+          document.getElementById('fnd-focus-btn')?.addEventListener('click', () => focusLandmark3D(selB.landmarkId, true));
+          document.getElementById('fnd-open-str-btn')?.addEventListener('click', () => activateStudio('Str'));
+          return;
+        }
+
+        if (meta.code === 'Dgn') {
+          if (titleEl) titleEl.textContent = 'Live 3D Performance & Diagnostics Monitor (Dgn · Alt+D)';
+          if (subEl) subEl.textContent = 'Real-time frame pacing, WebGL geometry count, and dual localStorage health.';
+          bodyEl.innerHTML = `
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs font-mono-code">
+              <div class="glass-elevated p-3"><div class="text-slate-400">FRAME RATE</div><div class="text-lg font-bold text-emerald-300">${currentFps} FPS</div></div>
+              <div class="glass-elevated p-3"><div class="text-slate-400">ARTICULATED NPCs</div><div class="text-lg font-bold text-sky-300">${state.npcs.length}</div></div>
+              <div class="glass-elevated p-3"><div class="text-slate-400">AUTONOMOUS BOTS</div><div class="text-lg font-bold text-amber-300">${state.bots.length}</div></div>
+            </div>
+          `;
+          return;
+        }
+
+        if (meta.code === 'Bkm') {
+          if (titleEl) titleEl.textContent = 'Spatial Camera Bookmarks & Scene Presets Studio (Bkm · Alt+B)';
+          if (subEl) subEl.textContent = 'Save and recall 3D camera viewpoints and glassmorphism presets.';
+          bodyEl.innerHTML = `
+            <div class="space-y-2">
+              ${state.bookmarks.map((bkm) => `<div class="glass-elevated p-3 flex items-center justify-between gap-2 text-xs">
+                <div>
+                  <div class="font-bold text-white">${escapeHtml(bkm.name)}</div>
+                  <div class="font-mono-code text-[10px] text-slate-400">Theme: ${bkm.theme} · Target [${bkm.target.join(', ')}]</div>
+                </div>
+                <button data-bkm-id="${bkm.id}" class="apply-bkm-btn px-2.5 py-1.5 rounded-xl font-semibold accent-badge cursor-pointer">Recall View</button>
+              </div>`).join('')}
+            </div>
+          `;
+          bodyEl.querySelectorAll('.apply-bkm-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const bkm = state.bookmarks.find((item) => item.id === btn.getAttribute('data-bkm-id'));
+              if (!bkm) return;
+              applyTheme(bkm.theme);
+              camOrbit.desiredTarget = new THREE.Vector3(bkm.target[0], bkm.target[1], bkm.target[2]);
+              camOrbit.desiredPos = new THREE.Vector3(bkm.pos[0], bkm.pos[1], bkm.pos[2]);
+              dispatchBus('BOOKMARK', `Recalled camera bookmark: ${bkm.name}`);
+              notify(`Recalled ${bkm.name}`, 'info');
+            });
+          });
+          return;
+        }
+
+        // Finale ('Fin')
+        if (titleEl) titleEl.textContent = 'Finale Guided Tour Director & Release Preflight Gate (Fin · Alt+F)';
+        if (subEl) subEl.textContent = 'Release v6.0.0-demo1 checklist and guided buyer pitch walkthrough.';
+        bodyEl.innerHTML = `
+          <div class="glass-elevated p-4 space-y-3 text-xs">
+            <div class="font-bold text-emerald-300">Release v6.0.0-demo1 Preflight Verification</div>
+            <ul class="space-y-1.5 font-mono-code text-[11px] text-slate-200">
+              <li>[PASS] 6 Glassmorphism Themes & Surface/HUD Scale Sliders</li>
+              <li>[PASS] 40 Articulated NPCs (8 Depts) & 6 Autonomous Bots</li>
+              <li>[PASS] Prototype Store & SA/QC Chain Command Link Buyers Studio (Str / Alt+L)</li>
+              <li>[PASS] Dual localStorage (${STORAGE_KEYS.foundation} & ${STORAGE_KEYS.interior})</li>
+              <li>[PASS] Entity ${ENTITY_INFO.registrationNumber} Simulation Labeling Active</li>
+            </ul>
+            <button id="fin-tour-str-btn" class="px-3 py-1.5 rounded-xl font-semibold accent-badge cursor-pointer">Launch Chain Command Buyers Studio (Str)</button>
+          </div>
+        `;
+        document.getElementById('fin-tour-str-btn')?.addEventListener('click', () => activateStudio('Str'));
+      }
+
+      // -----------------------------------------------------------------------
+      // 7. SHELL RENDERING, THEMES, PTT, CAPTURE, COMMAND PALETTE & HOTKEYS
+      // -----------------------------------------------------------------------
+      function renderStudioTabs() {
+        const grid = document.getElementById('studio-tabs-grid');
+        if (!grid) return;
+        grid.innerHTML = STUDIOS.map((s) => {
+          const active = s.code === state.activeStudio;
+          return `<button data-studio="${s.code}" title="${s.name} (${s.shortcut})" class="studio-tab-btn px-2 py-1.5 rounded-xl text-xs font-mono-code font-semibold transition cursor-pointer ${
+            active ? 'accent-badge ring-1 ring-sky-400/50' : 'bg-slate-950/45 text-slate-300 hover:bg-white/10 border border-white/10'
+          }">${s.code}</button>`;
+        }).join('');
+
+        grid.querySelectorAll('.studio-tab-btn').forEach((btn) => {
+          btn.addEventListener('click', () => activateStudio(btn.getAttribute('data-studio')));
+        });
+      }
+
+      function renderLandmarkList() {
+        const list = document.getElementById('landmark-list');
+        if (!list) return;
+        list.innerHTML = LANDMARKS.map((lm) => {
+          const isSel = lm.id === state.selectedLandmarkId;
+          return `<button data-lm="${lm.id}" class="lm-item-btn w-full text-left px-2.5 py-1.5 rounded-xl text-xs transition cursor-pointer border ${
+            isSel ? 'accent-badge border-sky-400/40 font-semibold' : 'bg-slate-950/35 hover:bg-white/10 border-white/5 text-slate-200'
+          }">
+            <div class="truncate">${escapeHtml(lm.name)}</div>
+            <div class="text-[10px] font-mono-code text-slate-400 truncate">${lm.storesLinked} sim nodes · ${lm.status}</div>
+          </button>`;
+        }).join('');
+
+        list.querySelectorAll('.lm-item-btn').forEach((btn) => {
+          btn.addEventListener('click', () => selectLandmark(btn.getAttribute('data-lm'), true));
+        });
+      }
+
+      function renderBusFeed() {
+        const feed = document.getElementById('rail-bus-log');
+        if (!feed) return;
+        feed.innerHTML = state.busMessages
+          .slice(0, 18)
+          .map((m) => `<div class="text-slate-300 leading-snug"><span class="text-sky-400">[${m.ts}]</span> <span class="text-emerald-300">${escapeHtml(m.channel)}</span>: ${escapeHtml(m.msg)}</div>`)
+          .join('');
+      }
+
+      function applyTheme(themeName) {
+        state.theme = themeName;
+        document.documentElement.setAttribute('data-theme', themeName);
+        const s1 = document.getElementById('theme-select');
+        const s2 = document.getElementById('theme-select-mobile');
+        if (s1) s1.value = themeName;
+        if (s2) s2.value = themeName;
+        persistState();
+      }
+
+      function applySurfaceAlpha(val) {
+        const alpha = Number(val) || 0.76;
+        state.surfaceAlpha = alpha;
+        document.documentElement.style.setProperty('--surface-alpha', String(alpha));
+        document.querySelectorAll('.glass-panel').forEach((el) => {
+          el.style.opacity = String(Math.min(1, Math.max(0.65, alpha + 0.15)));
+        });
+        persistState();
+      }
+
+      function applyHudScale(val) {
+        const scale = Number(val) || 1;
+        state.hudScale = scale;
+        document.documentElement.style.setProperty('--hud-scale', String(scale));
+        persistState();
+      }
+
+      // PTT Comms Toggle
+      let pttActive = false;
+      function togglePtt() {
+        pttActive = !pttActive;
+        const dot = document.getElementById('ptt-dot');
+        const label = document.getElementById('ptt-label');
+        if (dot) dot.className = pttActive ? 'w-2 h-2 rounded-full bg-rose-400 animate-ping' : 'w-2 h-2 rounded-full bg-emerald-400';
+        if (label) label.textContent = pttActive ? 'LIVE' : 'PTT';
+        dispatchBus('PTT_COMMS', pttActive ? 'Voice channel OPENED to SA & QC Command' : 'Voice channel STANDBY');
+        notify(pttActive ? 'PTT Comms LIVE (Simulation)' : 'PTT Comms on Standby', pttActive ? 'warn' : 'info');
+      }
+
+      // Viewport Snapshot Capture
+      function captureViewportSnapshot() {
+        try {
+          if (renderer && scene && camera) {
+            renderer.render(scene, camera);
+          }
+          const canvas = document.getElementById('viewport-canvas');
+          if (!canvas) return;
+          const dataUrl = canvas.toDataURL('image/png');
+          const a = document.createElement('a');
+          a.href = dataUrl;
+          a.download = `quebec_world_v6_${state.selectedLandmarkId.toLowerCase()}.png`;
+          a.click();
+          dispatchBus('CAPTURE', `Saved viewport snapshot for ${state.selectedLandmarkId}`);
+          appendAudit('Dgn', 'CAPTURED_VIEWPORT_SNAPSHOT', `Exported PNG snapshot @ ${state.selectedLandmarkId}`);
+          notify('Viewport PNG snapshot captured', 'success');
+        } catch (err) {
+          notify('Snapshot capture unavailable in restricted frame', 'warn');
+        }
+      }
+
+      // Command Palette (Ctrl/Cmd + K)
+      const CMDK_ITEMS = [
+        { label: 'Open Prototype Store & Chain Command Buyers Studio (Str · Alt+L)', action: () => activateStudio('Str') },
+        { label: 'Cycle Selected Buyer Chain Link State (Sim)', action: () => { activateStudio('Str'); cycleBuyerLinkState(state.selectedBuyerId); } },
+        { label: 'Generate Pitch Brief & Draft Invoice to Rev (K2026244798)', action: () => generatePitchAndDraftInvoice(state.selectedBuyerId) },
+        { label: 'Open Departmental AI Synergy Studio (Syn · Alt+Y)', action: () => activateStudio('Syn') },
+        { label: 'Open Autonomous Bots Studio (Bot · Alt+G)', action: () => activateStudio('Bot') },
+        { label: 'Open Custom 4-Layer World Map (Map · Alt+W)', action: () => activateStudio('Map') },
+        { label: 'Open Commercial Revenue & Invoicing Studio (Rev · Alt+R)', action: () => activateStudio('Rev') },
+        { label: 'Open AI Decision & Audit Trail Studio (Aud · Alt+A)', action: () => activateStudio('Aud') },
+        { label: 'Focus Sandton Retail & REIT Precinct (3D)', action: () => selectLandmark('LM-SANDTON', true) },
+        { label: 'Focus Cape Harbour Cold-Chain & Retail Hub (3D)', action: () => selectLandmark('LM-VNA-CAPE', true) },
+        { label: 'Focus Vieux-Port & Saint-Laurent Twin (3D)', action: () => selectLandmark('LM-QUEBEC-OLDPORT', true) }
+      ];
+
+      function openCommandPalette() {
+        const modal = document.getElementById('cmdk-modal');
+        const input = document.getElementById('cmdk-input');
+        if (!modal || !input) return;
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        input.value = '';
+        renderCommandResults('');
+        setTimeout(() => input.focus(), 20);
+      }
+
+      function closeCommandPalette() {
+        const modal = document.getElementById('cmdk-modal');
+        if (!modal) return;
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      function renderCommandResults(query) {
+        const box = document.getElementById('cmdk-results');
+        if (!box) return;
+        const q = (query || '').trim().toLowerCase();
+        const matches = CMDK_ITEMS.filter((item) => !q || item.label.toLowerCase().includes(q));
+        box.innerHTML = matches
+          .map((m, idx) => `<button data-cmd-idx="${idx}" class="cmdk-opt w-full text-left px-3 py-2 rounded-xl text-xs hover:bg-white/10 text-slate-100 flex items-center justify-between cursor-pointer">
+            <span>${escapeHtml(m.label)}</span>
+            <span class="font-mono-code text-[10px] text-sky-300">RUN</span>
+          </button>`)
+          .join('');
+
+        box.querySelectorAll('.cmdk-opt').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.getAttribute('data-cmd-idx'));
+            const chosen = matches[idx];
+            closeCommandPalette();
+            if (chosen && typeof chosen.action === 'function') {
+              chosen.action();
+            }
+          });
+        });
+      }
+
+      // Keyboard Shortcuts (Alt+L for Str, Ctrl/Cmd+K, Esc, Alt+Y/G/W/M/P/R/D/B/F/A)
+      window.addEventListener('keydown', (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          const modal = document.getElementById('cmdk-modal');
+          if (modal && modal.classList.contains('flex')) {
+            closeCommandPalette();
+          } else {
+            openCommandPalette();
+          }
+          return;
+        }
+        if (e.key === 'Escape') {
+          closeCommandPalette();
+          return;
+        }
+        if (e.altKey && !e.ctrlKey && !e.metaKey) {
+          const map = {
+            l: 'Str',
+            y: 'Syn',
+            g: 'Bot',
+            w: 'Map',
+            m: 'Sup',
+            p: 'Fnd',
+            r: 'Rev',
+            d: 'Dgn',
+            b: 'Bkm',
+            f: 'Fin',
+            a: 'Aud'
+          };
+          const targetCode = map[e.key.toLowerCase()];
+          if (targetCode) {
+            e.preventDefault();
+            activateStudio(targetCode);
+          }
+        }
+      });
+
+      // -----------------------------------------------------------------------
+      // 8. INITIALIZATION
+      // -----------------------------------------------------------------------
+      window.addEventListener('DOMContentLoaded', () => {
+        applyTheme(state.theme || 'obsidian');
+        applyHudScale(state.hudScale || 1);
+        applySurfaceAlpha(state.surfaceAlpha || 0.76);
+
+        if (state.floatingHud) {
+          document.body.classList.add('floating-hud-mode');
+        }
+
+        renderStudioTabs();
+        renderLandmarkList();
+        renderBusFeed();
+        renderActiveStudio();
+        initThreeScene();
+        requestAnimationFrame(animateLoop);
+        persistState();
+
+        // Top Bar & Shell Listeners
+        document.getElementById('quick-str-badge')?.addEventListener('click', () => activateStudio('Str'));
+        document.getElementById('ptt-btn')?.addEventListener('click', togglePtt);
+        document.getElementById('capture-btn')?.addEventListener('click', captureViewportSnapshot);
+        document.getElementById('cmdk-btn')?.addEventListener('click', openCommandPalette);
+        document.getElementById('cmdk-close')?.addEventListener('click', closeCommandPalette);
+        document.getElementById('cmdk-input')?.addEventListener('input', (e) => renderCommandResults(e.target.value));
+        document.getElementById('clear-bus-btn')?.addEventListener('click', () => {
+          state.busMessages = [];
+          renderBusFeed();
+          persistState();
+        });
+
+        document.getElementById('float-hud-btn')?.addEventListener('click', () => {
+          state.floatingHud = !state.floatingHud;
+          document.body.classList.toggle('floating-hud-mode', state.floatingHud);
+          notify(state.floatingHud ? 'Floating Glass HUD Mode ON' : 'Docked Glass HUD Mode ON', 'info');
+          persistState();
+        });
+
+        document.getElementById('theme-select')?.addEventListener('change', (e) => applyTheme(e.target.value));
+        document.getElementById('theme-select-mobile')?.addEventListener('change', (e) => applyTheme(e.target.value));
+        document.getElementById('hud-scale-range')?.addEventListener('input', (e) => applyHudScale(e.target.value));
+        document.getElementById('surface-alpha-range')?.addEventListener('input', (e) => applySurfaceAlpha(e.target.value));
+
+        document.querySelectorAll('.cam-preset-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const mode = btn.getAttribute('data-cam');
+            const lm = LANDMARKS.find((l) => l.id === state.selectedLandmarkId) || LANDMARKS[0];
+            if (mode === 'close') {
+              focusLandmark3D(lm.id, true);
+            } else if (mode === 'overview') {
+              camOrbit.desiredTarget = new THREE.Vector3(0, 0, -2);
+              camOrbit.desiredPos = new THREE.Vector3(18, 15, 22);
+            } else if (mode === 'aerial') {
+              camOrbit.desiredTarget = new THREE.Vector3(0, 0, 0);
+              camOrbit.desiredPos = new THREE.Vector3(0.1, 34, 18);
+            }
+          });
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

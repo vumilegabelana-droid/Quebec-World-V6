@@ -1,0 +1,3478 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quebec World V6 — Master Control Prototype (v6.0.0-demo1)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    /* =========================================================================
+       MASTER PROTOTYPE DESIGN TOKENS & TACTICAL STYLING
+       Zero login wall · Offline-first · Humanoid 3D/Canvas3D + Speech Audio
+       ========================================================================= */
+    :root {
+      color-scheme: dark;
+      --bg-void: #040811;
+      --bg-panel: #0b1322;
+      --bg-elevated: #111d33;
+      --bg-input: #070d19;
+      --border-subtle: #203354;
+      --border-strong: #35588e;
+      --text-primary: #e8f0fe;
+      --text-secondary: #9cb0d1;
+      --text-muted: #677c9f;
+      --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background:
+        radial-gradient(circle at 10% 0%, rgba(56, 189, 248, 0.08), transparent 36%),
+        radial-gradient(circle at 90% 4%, rgba(232, 121, 249, 0.07), transparent 34%),
+        var(--bg-void);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: var(--bg-input);
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #22385c;
+      border-radius: 9999px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: #35588e;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-[#040811] text-[#e8f0fe] flex flex-col selection:bg-sky-500/30 selection:text-sky-200">
+
+  <!-- TOP COMMAND BAR (No Login Required · OPERATING_DEMO_ONLY · v6.0.0-demo1) -->
+  <header class="sticky top-0 z-30 bg-[#0b1322]/95 backdrop-blur border-b border-[#203354] px-3 sm:px-5 py-2.5">
+    <div class="max-w-[1720px] mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="mono text-xs sm:text-sm font-extrabold tracking-wider text-sky-400">QUEBEC WORLD V6 · MASTER</span>
+        <span class="mono text-[10px] px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-400/30">v6.0.0-demo1</span>
+        <span class="mono text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/30">OPERATING_DEMO_ONLY</span>
+        <span class="mono text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">ZERO LOGIN · HUMANOID &amp; VOICE</span>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs">
+        <div id="gatewayStatusPill" class="mono text-[10px] px-2.5 py-1 rounded-full bg-[#111d33] text-amber-300 border border-amber-400/30">
+          GW: STANDBY :8787
+        </div>
+        <button type="button" id="gwBridgeToggleBtn" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#111d33] text-sky-300 border border-sky-400/30 hover:bg-sky-500/15">
+          Bridge: ON
+        </button>
+        <button type="button" id="gwPingBtn" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#111d33] text-sky-300 border border-sky-400/30 hover:bg-sky-500/15">
+          Ping GW
+        </button>
+        <button type="button" id="gwSyncSnapshotBtn" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#111d33] text-emerald-300 border border-emerald-400/30 hover:bg-emerald-500/15">
+          Sync Snapshot
+        </button>
+        <button type="button" id="createBackupTopBtn" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-400 text-[#050912] hover:bg-amber-300">
+          + Backup
+        </button>
+        <button type="button" id="exportBundleBtn" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#111d33] text-white border border-[#203354] hover:border-sky-400">
+          Export JSON
+        </button>
+        <button type="button" id="importBundleBtn" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#111d33] text-white border border-[#203354] hover:border-sky-400">
+          Import JSON
+        </button>
+        <input type="file" id="importBundleFileInput" accept="application/json,.json" class="hidden" />
+        <button type="button" id="resetMasterBtn" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-rose-500/15 text-rose-300 border border-rose-400/30 hover:bg-rose-500/25">
+          Reset
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast Notification Banner -->
+  <div id="masterToast" class="fixed bottom-4 right-4 z-50 hidden max-w-sm mono text-xs px-3.5 py-2.5 rounded-xl border shadow-2xl bg-[#111d33] text-sky-200 border-sky-400/40"></div>
+
+  <!-- MAIN 3-COLUMN MASTER CONTROL WORKSPACE -->
+  <main class="flex-1 max-w-[1720px] w-full mx-auto p-3 sm:p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+    <!-- =====================================================================
+         LEFT COLUMN (4 cols): Humanoid 3D/Canvas3D/Radar Spatial Viewport
+         + Multi-Camera PTZ Surveillance Grid + 150-Craft & Quebec Bank V6
+         ===================================================================== -->
+    <div class="lg:col-span-4 flex flex-col gap-4">
+
+      <!-- 1. Spatial Viewport (3D Scene / Canvas 3D / 2D Radar) -->
+      <section class="bg-[#0b1322] border border-[#203354] rounded-2xl overflow-hidden shadow-xl">
+        <div class="flex flex-wrap items-center justify-between gap-1.5 px-3.5 py-2.5 bg-[#111d33] border-b border-[#203354]">
+          <div class="flex items-center gap-2">
+            <span class="mono text-xs font-bold uppercase tracking-wider text-sky-300">Spatial Viewport</span>
+            <span id="engineBadge" class="mono text-[10px] px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-400/30">3D SCENE</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-1">
+            <button type="button" id="mode3dSceneBtn" class="px-2 py-1 rounded text-[10px] mono font-bold bg-sky-500 text-[#040811]">3D Scene</button>
+            <button type="button" id="modeCanvas3dBtn" class="px-2 py-1 rounded text-[10px] mono font-semibold bg-[#070d19] text-amber-300 border border-amber-400/30 hover:bg-amber-500/15">Canvas 3D</button>
+            <button type="button" id="modeRadar2dBtn" class="px-2 py-1 rounded text-[10px] mono font-semibold bg-[#070d19] text-[#9cb0d1] border border-[#203354] hover:text-white">2D Radar</button>
+          </div>
+        </div>
+
+        <!-- District Focus & Tour Controls -->
+        <div class="px-3.5 py-2 bg-[#070d19] border-b border-[#203354] flex flex-wrap items-center justify-between gap-1.5">
+          <div class="flex flex-wrap items-center gap-1">
+            <button type="button" id="joziStartBtn" class="px-2 py-1 rounded text-[10px] mono font-bold bg-sky-500/20 text-sky-200 border border-sky-400/40 hover:bg-sky-500/30">Jozi Start</button>
+            <button type="button" data-focus-district="Johannesburg CBD" class="district-focus-btn px-2 py-1 rounded text-[10px] font-semibold bg-[#111d33] text-sky-300 border border-[#203354] hover:border-sky-400">CBD</button>
+            <button type="button" data-focus-district="Sandton" class="district-focus-btn px-2 py-1 rounded text-[10px] font-semibold bg-[#111d33] text-amber-300 border border-[#203354] hover:border-amber-400">Sandton</button>
+            <button type="button" data-focus-district="Glendale" class="district-focus-btn px-2 py-1 rounded text-[10px] font-semibold bg-[#111d33] text-emerald-300 border border-[#203354] hover:border-emerald-400">Glendale</button>
+            <button type="button" id="tourToggleBtn" class="px-2 py-1 rounded text-[10px] mono font-bold bg-[#111d33] text-emerald-300 border border-emerald-400/40 hover:bg-emerald-500/15">Tour: OFF</button>
+          </div>
+          <span id="viewportFocusReadout" class="mono text-[10px] text-[#9cb0d1]">Johannesburg CBD</span>
+        </div>
+
+        <!-- Layer Toggles -->
+        <div class="px-3.5 py-1.5 bg-[#09101d] border-b border-[#203354] flex flex-wrap items-center justify-between gap-1.5 mono text-[10px]">
+          <div class="flex flex-wrap items-center gap-1">
+            <button type="button" id="layerLabelsBtn" class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-200 border border-sky-400/40 font-bold">Labels: ON</button>
+            <button type="button" id="layerTrailsBtn" class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-200 border border-amber-400/40 font-bold">Trails: ON</button>
+            <button type="button" id="layerArcsBtn" class="px-2 py-0.5 rounded bg-fuchsia-500/20 text-fuchsia-200 border border-fuchsia-400/40 font-bold">Comms Arcs: ON</button>
+            <button type="button" id="layerFleetBtn" class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-200 border border-emerald-400/40 font-bold">Fleet: ON</button>
+          </div>
+          <span id="viewportHoverReadout" class="text-[#9cb0d1] truncate">30 Humanoids · Click rig to select</span>
+        </div>
+
+        <!-- Viewport Canvas Stage -->
+        <div class="relative w-full h-64 sm:h-72 bg-[#040811] select-none">
+          <div id="threeStage" class="w-full h-full"></div>
+          <canvas id="fallback2dCanvas" class="hidden w-full h-full"></canvas>
+
+          <div class="pointer-events-none absolute top-2.5 left-2.5 flex flex-col gap-1 mono text-[10px]">
+            <span id="hudLockCoord" class="px-2 py-0.5 rounded bg-[#040811]/85 border border-sky-400/30 text-sky-300">LOCK: NPC-01 (-42, 4.5, 18)</span>
+            <span id="hudSpeakingStatus" class="px-2 py-0.5 rounded bg-[#040811]/85 border border-emerald-400/30 text-emerald-300">VOICE: IDLE · SYNTH READY</span>
+            <span id="hudFleetBank" class="px-2 py-0.5 rounded bg-[#040811]/85 border border-amber-400/30 text-amber-300">FLEET 40/150 · 125,000 QBC</span>
+          </div>
+
+          <div id="diegeticLabelsLayer" class="pointer-events-none absolute inset-0 overflow-hidden"></div>
+
+          <div class="pointer-events-none absolute bottom-2 right-2 mono text-[10px] px-2 py-0.5 rounded bg-[#040811]/85 border border-[#203354] text-[#9cb0d1]">
+            Drag Orbit · Scroll Zoom · Click Humanoid
+          </div>
+        </div>
+
+        <!-- PTZ Pan / Tilt / Zoom Sliders -->
+        <div class="p-3 bg-[#070d19] border-t border-[#203354] grid grid-cols-3 gap-2 mono text-[10px]">
+          <label class="flex flex-col gap-1">
+            <span class="flex justify-between text-[#9cb0d1]"><span>PTZ PAN</span><span id="ptzPanLabel" class="text-white">0°</span></span>
+            <input id="ptzPanSlider" type="range" min="-180" max="180" step="1" value="0" class="accent-sky-400" />
+          </label>
+          <label class="flex flex-col gap-1">
+            <span class="flex justify-between text-[#9cb0d1]"><span>PTZ TILT</span><span id="ptzTiltLabel" class="text-white">24°</span></span>
+            <input id="ptzTiltSlider" type="range" min="-10" max="80" step="1" value="24" class="accent-sky-400" />
+          </label>
+          <label class="flex flex-col gap-1">
+            <span class="flex justify-between text-[#9cb0d1]"><span>PTZ ZOOM</span><span id="ptzZoomLabel" class="text-white">1.0x</span></span>
+            <input id="ptzZoomSlider" type="range" min="0.5" max="2.8" step="0.1" value="1.0" class="accent-sky-400" />
+          </label>
+        </div>
+      </section>
+
+      <!-- 2. Multi-Camera Surveillance Grid -->
+      <section class="bg-[#0b1322] border border-[#203354] rounded-2xl overflow-hidden shadow-xl">
+        <div class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 bg-[#111d33] border-b border-[#203354]">
+          <div class="flex items-center gap-2">
+            <span class="mono text-xs font-bold uppercase tracking-wider text-amber-300">Multi-Camera Grid</span>
+            <span id="activeCamPill" class="mono text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/30">CAM-01</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" id="quadGridBtn" class="px-2 py-1 rounded text-[10px] mono font-bold bg-[#070d19] text-sky-300 border border-sky-400/40 hover:bg-sky-500/15">Quad Grid: OFF</button>
+            <button type="button" id="lockCamToNpcBtn" class="px-2 py-1 rounded text-[10px] mono font-bold bg-amber-400 text-[#050912] hover:bg-amber-300">PTZ Lock NPC</button>
+          </div>
+        </div>
+
+        <div class="p-3 flex flex-col gap-2.5">
+          <div class="relative rounded-xl overflow-hidden border border-[#203354] bg-[#040811]">
+            <canvas id="surveillanceCanvas" class="w-full h-36 block"></canvas>
+            <div id="surveillanceHudText" class="pointer-events-none absolute top-2 left-2 mono text-[10px] px-2 py-0.5 rounded bg-[#040811]/85 text-amber-300 border border-amber-400/30">
+              CAM-01 · Johannesburg CBD [OPTIC]
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div id="camPresetBar" class="flex flex-wrap gap-1"></div>
+            <select id="camOpticModeSelect" class="bg-[#070d19] border border-[#203354] rounded-lg px-2 py-1 mono text-[10px] text-sky-200">
+              <option value="OPTIC">OPTIC</option>
+              <option value="NIGHT">NIGHT</option>
+              <option value="THERMAL">THERMAL</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. 150-Vehicle Crafting Fleet & Quebec Bank V6 Ledger -->
+      <section class="bg-[#0b1322] border border-[#203354] rounded-2xl overflow-hidden shadow-xl">
+        <div class="flex items-center justify-between px-3.5 py-2.5 bg-[#111d33] border-b border-[#203354]">
+          <span class="mono text-xs font-bold uppercase tracking-wider text-emerald-300">150-Craft Fleet &amp; Bank V6</span>
+          <span id="bankBalanceBadge" class="mono text-[11px] font-bold text-emerald-300">125,000 QBC</span>
+        </div>
+        <div class="p-3.5 flex flex-col gap-2.5">
+          <div class="grid grid-cols-3 gap-2 text-center mono">
+            <div class="bg-[#070d19] border border-[#203354] rounded-xl p-2">
+              <div class="text-[10px] text-[#9cb0d1]">LAND /50</div>
+              <div id="fleetLandVal" class="text-sm font-bold text-sky-300">18</div>
+            </div>
+            <div class="bg-[#070d19] border border-[#203354] rounded-xl p-2">
+              <div class="text-[10px] text-[#9cb0d1]">WATER /50</div>
+              <div id="fleetWaterVal" class="text-sm font-bold text-emerald-300">12</div>
+            </div>
+            <div class="bg-[#070d19] border border-[#203354] rounded-xl p-2">
+              <div class="text-[10px] text-[#9cb0d1]">AIR /50</div>
+              <div id="fleetAirVal" class="text-sm font-bold text-amber-300">10</div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-[#070d19] border border-[#203354] rounded-xl px-3 py-2 mono text-[10px] text-[#9cb0d1]">
+            <span id="craftPartsText">Iron: 640 · Eng: 94 · Avi: 78</span>
+            <button type="button" id="buildFleetUnitBtn" class="px-2.5 py-1 rounded-lg text-[11px] font-sans font-bold bg-emerald-500 text-[#040811] hover:bg-emerald-400">
+              + Craft (2,500 QBC)
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- =====================================================================
+         MIDDLE COLUMN (4 cols): All 30 NPCs Roster, Department Despatcher,
+         7 Equippable Skills, Voice Synth Controls, Call Dialer & Peer Relay
+         ===================================================================== -->
+    <div class="lg:col-span-4 flex flex-col gap-4">
+
+      <!-- 4. All 30 NPCs Roster, Despatcher, Skills, Voice Audio & Call Dialer -->
+      <section class="bg-[#0b1322] border border-[#203354] rounded-2xl overflow-hidden shadow-xl">
+        <div class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 bg-[#111d33] border-b border-[#203354]">
+          <div class="flex items-center gap-2">
+            <span class="mono text-xs font-bold uppercase tracking-wider text-sky-300">30 NPCs · Rig, Voice &amp; Dialer</span>
+            <span id="filteredRosterBadge" class="mono text-[10px] px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-400/30">30 / 30</span>
+          </div>
+          <select id="deptJumpSelect" class="bg-[#070d19] border border-[#203354] rounded-lg px-2 py-0.5 mono text-[10px] text-sky-200">
+            <option value="ALL">Jump: All Depts</option>
+            <option value="Security">Security (6)</option>
+            <option value="Logistics">Logistics (6)</option>
+            <option value="Quartermaster">Quartermaster (6)</option>
+            <option value="Engineering">Engineering (6)</option>
+            <option value="Comms">Comms (6)</option>
+          </select>
+        </div>
+
+        <div class="p-3.5 flex flex-col gap-2.5">
+          <!-- Department Filter Pills -->
+          <div id="deptFilterPills" class="flex flex-wrap gap-1">
+            <button type="button" data-dept-filter="ALL" class="dept-filter-pill px-2 py-1 rounded-lg text-[11px] font-bold bg-sky-500 text-[#040811]">All</button>
+            <button type="button" data-dept-filter="Security" class="dept-filter-pill px-2 py-1 rounded-lg text-[11px] font-semibold bg-[#070d19] text-[#9cb0d1] border border-[#203354] hover:text-white">Security</button>
+            <button type="button" data-dept-filter="Logistics" class="dept-filter-pill px-2 py-1 rounded-lg text-[11px] font-semibold bg-[#070d19] text-[#9cb0d1] border border-[#203354] hover:text-white">Logistics</button>
+            <button type="button" data-dept-filter="Quartermaster" class="dept-filter-pill px-2 py-1 rounded-lg text-[11px] font-semibold bg-[#070d19] text-[#9cb0d1] border border-[#203354] hover:text-white">Quartermaster</button>
+            <button type="button" data-dept-filter="Engineering" class="dept-filter-pill px-2 py-1 rounded-lg text-[11px] font-semibold bg-[#070d19] text-[#9cb0d1] border border-[#203354] hover:text-white">Engineering</button>
+            <button type="button" data-dept-filter="Comms" class="dept-filter-pill px-2 py-1 rounded-lg text-[11px] font-semibold bg-[#070d19] text-[#9cb0d1] border border-[#203354] hover:text-white">Comms</button>
+          </div>
+
+          <!-- District Filter Pills + Search -->
+          <div class="flex flex-wrap items-center gap-1">
+            <button type="button" data-district-filter="ALL" class="dist-filter-pill px-2 py-0.5 rounded text-[10px] mono font-bold bg-amber-400 text-[#040811]">All Districts</button>
+            <button type="button" data-district-filter="Johannesburg CBD" class="dist-filter-pill px-2 py-0.5 rounded text-[10px] mono bg-[#070d19] text-[#9cb0d1] border border-[#203354] hover:text-white">CBD</button>
+            <button type="button" data-district-filter="Sandton" class="dist-filter-pill px-2 py-0.5 rounded text-[10px] mono bg-[#070d19] text-[#9cb0d1] border border-[#203354] hover:text-white">Sandton</button>
+            <button type="button" data-district-filter="Glendale" class="dist-filter-pill px-2 py-0.5 rounded text-[10px] mono bg-[#070d19] text-[#9cb0d1] border border-[#203354] hover:text-white">Glendale</button>
+          </div>
+
+          <input id="rosterSearchInput" type="text" placeholder="Search NPC-01..30, name, department, district, skill, role..." class="w-full bg-[#070d19] border border-[#203354] rounded-lg px-2.5 py-1.5 text-xs text-white placeholder:text-[#677c9f]" />
+
+          <!-- Selected NPC Inspector, One-Click Department Despatch, 7 Skills, Voice Audio & Call Dialer -->
+          <div class="bg-[#070d19] border border-sky-400/40 rounded-xl p-3 flex flex-col gap-2">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span id="inspNpcTitle" class="text-sm font-extrabold text-white truncate">NPC-01 · Capt. Thabo Mokoena</span>
+                  <span id="inspNpcDeptBadge" class="mono text-[10px] px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-400/30">Security</span>
+                  <span id="inspSpeakingBadge" class="hidden mono text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 font-bold">SPEAKING</span>
+                </div>
+                <div id="inspNpcSub" class="mono text-[10px] text-[#9cb0d1] mt-0.5">Johannesburg CBD · (-42, 4.5, 18) · High-rise sector perimeter &amp; CCTV/PTZ watch</div>
+              </div>
+              <div class="text-right mono shrink-0">
+                <div class="text-[9px] text-fuchsia-300">SWARM WT</div>
+                <div id="inspNpcWeight" class="text-sm font-bold text-fuchsia-200">0.84</div>
+              </div>
+            </div>
+
+            <!-- Offline NPC Speech Synthesis Controls (Auto-Speak, Mute, Voice Profile & Test) -->
+            <div class="pt-1.5 border-t border-[#203354]/70 flex flex-col gap-1.5">
+              <div class="flex flex-wrap items-center justify-between gap-1.5">
+                <div class="flex flex-wrap items-center gap-1">
+                  <button type="button" id="voiceAutoToggleBtn" class="px-2 py-0.5 rounded text-[10px] mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">Auto-Speak: ON</button>
+                  <button type="button" id="voiceMuteToggleBtn" class="px-2 py-0.5 rounded text-[10px] mono font-semibold bg-[#111d33] text-sky-200 border border-[#203354] hover:border-sky-400">Mute: OFF</button>
+                  <button type="button" id="voiceTestBtn" class="px-2 py-0.5 rounded text-[10px] mono font-bold bg-sky-500 text-[#040811] hover:bg-sky-400">Speak Test</button>
+                  <button type="button" id="voiceStopBtn" class="px-2 py-0.5 rounded text-[10px] mono font-semibold bg-[#111d33] text-rose-300 border border-rose-400/30 hover:bg-rose-500/20">Stop</button>
+                </div>
+                <span id="voiceProfileLabel" class="mono text-[10px] text-emerald-300">Pitch 0.93 · Rate 1.04</span>
+              </div>
+              <select id="voiceSelectDropdown" class="w-full bg-[#111d33] border border-[#203354] rounded-lg px-2 py-1 mono text-[10px] text-sky-200">
+                <option value="AUTO">Voice: System Default / Offline Tone Fallback</option>
+              </select>
+            </div>
+
+            <!-- One-Click Department Despatch -->
+            <div class="flex flex-wrap items-center gap-1 pt-1.5 border-t border-[#203354]/70">
+              <span class="mono text-[10px] text-[#9cb0d1] mr-0.5">Despatch:</span>
+              <button type="button" data-despatch-to="Security" class="despatch-btn px-2 py-0.5 rounded text-[10px] mono font-bold bg-[#111d33] text-rose-300 border border-rose-400/30 hover:bg-rose-500/20">Security</button>
+              <button type="button" data-despatch-to="Logistics" class="despatch-btn px-2 py-0.5 rounded text-[10px] mono font-bold bg-[#111d33] text-sky-300 border border-sky-400/30 hover:bg-sky-500/20">Logistics</button>
+              <button type="button" data-despatch-to="Quartermaster" class="despatch-btn px-2 py-0.5 rounded text-[10px] mono font-bold bg-[#111d33] text-amber-300 border border-amber-400/30 hover:bg-amber-500/20">Quartermaster</button>
+              <button type="button" data-despatch-to="Engineering" class="despatch-btn px-2 py-0.5 rounded text-[10px] mono font-bold bg-[#111d33] text-emerald-300 border border-emerald-400/30 hover:bg-emerald-500/20">Engineering</button>
+              <button type="button" data-despatch-to="Comms" class="despatch-btn px-2 py-0.5 rounded text-[10px] mono font-bold bg-[#111d33] text-violet-300 border border-violet-400/30 hover:bg-violet-500/20">Comms</button>
+            </div>
+
+            <!-- 7 Equippable Skills Toggles -->
+            <div class="pt-1.5 border-t border-[#203354]/70">
+              <div class="mono text-[10px] text-[#9cb0d1] mb-1">Equipped Skills (7 Toggleable):</div>
+              <div id="inspSkillsList" class="flex flex-wrap gap-1"></div>
+            </div>
+
+            <!-- Comms Call Dialer -->
+            <div class="pt-1.5 border-t border-[#203354]/70 flex flex-wrap items-center justify-between gap-1.5">
+              <div class="flex items-center gap-1.5 mono text-[10px]">
+                <span id="dialerStatePill" class="px-2 py-0.5 rounded bg-[#111d33] text-[#9cb0d1] border border-[#203354]">IDLE</span>
+                <span id="dialerTimerText" class="text-sky-300">00:00</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-1">
+                <button type="button" id="dialRingBtn" class="px-2 py-0.5 rounded text-[10px] mono font-bold bg-amber-400 text-[#040811] hover:bg-amber-300">Ring</button>
+                <button type="button" id="dialConnectBtn" class="px-2 py-0.5 rounded text-[10px] mono font-bold bg-emerald-500 text-[#040811] hover:bg-emerald-400">Connect</button>
+                <button type="button" id="dialMuteBtn" class="px-2 py-0.5 rounded text-[10px] mono font-semibold bg-[#111d33] text-sky-200 border border-[#203354] hover:border-sky-400">Mute</button>
+                <button type="button" id="dialHangupBtn" class="px-2 py-0.5 rounded text-[10px] mono font-semibold bg-rose-500/20 text-rose-300 border border-rose-400/30 hover:bg-rose-500/30">Hangup</button>
+              </div>
+            </div>
+            <div id="dialPresetsRow" class="flex flex-wrap gap-1"></div>
+          </div>
+
+          <!-- Full 30-NPC Roster List -->
+          <div id="rosterListContainer" class="flex flex-col gap-1.5 max-h-56 overflow-y-auto pr-1"></div>
+        </div>
+      </section>
+
+      <!-- 5. NPC-to-NPC Directed & Autonomous Peer Communication -->
+      <section class="bg-[#0b1322] border border-[#203354] rounded-2xl overflow-hidden shadow-xl">
+        <div class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 bg-[#111d33] border-b border-[#203354]">
+          <div class="flex items-center gap-2">
+            <span class="mono text-xs font-bold uppercase tracking-wider text-fuchsia-300">NPC-to-NPC Comms</span>
+            <span id="peerCountPill" class="mono text-[10px] px-2 py-0.5 rounded-full bg-fuchsia-500/15 text-fuchsia-300 border border-fuchsia-400/30">0 relays</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" id="autoPeerLoopBtn" class="px-2 py-0.5 rounded text-[10px] mono font-bold bg-fuchsia-500/20 text-fuchsia-200 border border-fuchsia-400/40 hover:bg-fuchsia-500/30">Auto Peer: ON</button>
+            <button type="button" id="sendPeerHandoffBtn" class="px-2 py-0.5 rounded text-[10px] mono font-bold bg-sky-500 text-[#040811] hover:bg-sky-400">Handoff</button>
+          </div>
+        </div>
+
+        <div class="p-3.5 flex flex-col gap-2">
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-1.5">
+            <select id="peerTargetSelect" class="sm:col-span-5 bg-[#070d19] border border-[#203354] rounded-lg px-2 py-1.5 text-xs text-white"></select>
+            <input id="peerMessageInput" type="text" placeholder="Peer relay brief across districts or departments..." class="sm:col-span-7 bg-[#070d19] border border-[#203354] rounded-lg px-2.5 py-1.5 text-xs text-white placeholder:text-[#677c9f]" />
+          </div>
+          <div id="peerRelayLog" class="flex flex-col gap-1.5 max-h-40 overflow-y-auto pr-1"></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- =====================================================================
+         RIGHT COLUMN (4 cols): View Mode Switcher (Full Stack / Chat Only /
+         Founder & AI) + NPC Chat + Founder Training Studio + Continuous
+         Learning & Memory Backups
+         ===================================================================== -->
+    <div class="lg:col-span-4 flex flex-col gap-4">
+
+      <!-- Right Column Mode Switcher -->
+      <div class="bg-[#0b1322] border border-[#203354] rounded-2xl px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 shadow-lg">
+        <span class="mono text-[10px] font-bold uppercase tracking-wider text-[#9cb0d1]">Right Deck Mode</span>
+        <div id="rightModeBar" class="flex items-center gap-1">
+          <button type="button" data-right-mode="ALL" class="right-mode-btn px-2.5 py-1 rounded-lg text-[10px] mono font-bold bg-sky-500 text-[#040811]">Full Stack</button>
+          <button type="button" data-right-mode="CHAT" class="right-mode-btn px-2.5 py-1 rounded-lg text-[10px] mono font-semibold bg-[#070d19] text-[#9cb0d1] border border-[#203354] hover:text-white">Chat Only</button>
+          <button type="button" data-right-mode="STUDIO" class="right-mode-btn px-2.5 py-1 rounded-lg text-[10px] mono font-semibold bg-[#070d19] text-[#9cb0d1] border border-[#203354] hover:text-white">Founder &amp; AI</button>
+        </div>
+      </div>
+
+      <!-- 6. Department, Skill & Voice-Aware NPC Chat -->
+      <section id="cardNpcChat" class="bg-[#0b1322] border border-[#203354] rounded-2xl overflow-hidden shadow-xl">
+        <div class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 bg-[#111d33] border-b border-[#203354]">
+          <div class="flex items-center gap-2">
+            <span class="mono text-xs font-bold uppercase tracking-wider text-sky-300">NPC Comms Thread</span>
+            <span id="chatHeaderBadge" class="mono text-[10px] px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-400/30">NPC-01 · Security</span>
+          </div>
+          <button type="button" id="clearActiveChatBtn" class="px-2 py-0.5 rounded text-[10px] mono text-[#9cb0d1] hover:text-white bg-[#070d19] border border-[#203354]">Clear</button>
+        </div>
+
+        <div class="p-3.5 flex flex-col gap-2">
+          <div id="chatPromptChips" class="flex flex-wrap gap-1"></div>
+
+          <div id="chatMessagesBox" class="flex flex-col gap-2 h-64 overflow-y-auto p-2.5 rounded-xl bg-[#070d19] border border-[#203354]"></div>
+
+          <form id="chatSendForm" class="flex gap-2">
+            <input id="chatPromptInput" type="text" placeholder="Ask selected NPC about sector, PTZ, despatch, 150 craft, leases..." class="flex-1 bg-[#070d19] border border-[#203354] rounded-xl px-3 py-2 text-xs text-white placeholder:text-[#677c9f]" />
+            <button type="submit" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-sky-500 text-[#040811] hover:bg-sky-400 shrink-0">Send</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- 7. Founder Training Studio (qw_v6_npc_training_v1) -->
+      <section id="cardFounderStudio" class="bg-[#0b1322] border border-[#203354] rounded-2xl overflow-hidden shadow-xl">
+        <div class="flex items-center justify-between px-3.5 py-2.5 bg-[#111d33] border-b border-[#203354]">
+          <div class="flex items-center gap-2">
+            <span class="mono text-xs font-bold uppercase tracking-wider text-amber-300">Founder Training Studio</span>
+            <span id="lessonCountPill" class="mono text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/30">0 lessons</span>
+          </div>
+          <span class="mono text-[10px] text-emerald-300">qw_v6_npc_training_v1</span>
+        </div>
+
+        <form id="founderStudioForm" class="p-3.5 flex flex-col gap-2">
+          <input id="studioTriggerInput" type="text" placeholder="Trigger question / keywords (e.g. sandton corridor or glendale craft)" class="bg-[#070d19] border border-[#203354] rounded-lg px-2.5 py-1.5 text-xs text-white placeholder:text-[#677c9f]" />
+          <textarea id="studioReplyInput" rows="2" placeholder="Preferred NPC response or operational doctrine..." class="bg-[#070d19] border border-[#203354] rounded-lg px-2.5 py-1.5 text-xs text-white placeholder:text-[#677c9f]"></textarea>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <select id="studioScopeSelect" class="bg-[#070d19] border border-[#203354] rounded-lg px-2 py-1.5 text-xs text-amber-200">
+              <option value="SELECTED">Active NPC Only</option>
+              <option value="DEPT">Active Department</option>
+              <option value="ALL_30">All 30 NPCs</option>
+            </select>
+            <button type="submit" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-400 text-[#040811] hover:bg-amber-300">Train NPC(s)</button>
+          </div>
+
+          <div id="studioLessonsFeed" class="flex flex-col gap-1.5 max-h-36 overflow-y-auto pr-1 pt-1 border-t border-[#203354]/70"></div>
+        </form>
+      </section>
+
+      <!-- 8. Continuous Learning Engine (qw_v6_npc_learning_v1) & Memory Backups (qw_v6_memory_backups_v1) -->
+      <section id="cardLearningBackups" class="bg-[#0b1322] border border-[#203354] rounded-2xl overflow-hidden shadow-xl">
+        <div class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 bg-[#111d33] border-b border-[#203354]">
+          <div class="flex items-center gap-2">
+            <span class="mono text-xs font-bold uppercase tracking-wider text-emerald-300">Learning &amp; Backups</span>
+            <span id="epochStatusPill" class="mono text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">EPOCH 0 · AUTO</span>
+          </div>
+          <div class="flex items-center gap-1">
+            <button type="button" id="toggleAutoLearnBtn" class="px-2 py-0.5 rounded text-[10px] mono font-bold bg-emerald-500 text-[#040811] hover:bg-emerald-400">Pause</button>
+            <button type="button" id="stepEpochBtn" class="px-2 py-0.5 rounded text-[10px] mono font-bold bg-[#070d19] text-sky-300 border border-sky-400/40 hover:bg-sky-500/15">+1 Epoch</button>
+          </div>
+        </div>
+
+        <div class="p-3.5 flex flex-col gap-2.5">
+          <!-- Continuous Learning Rate & Telemetry -->
+          <div class="bg-[#070d19] border border-[#203354] rounded-xl p-2.5 flex flex-col gap-1.5">
+            <div class="flex items-center justify-between mono text-[10px]">
+              <span class="text-[#9cb0d1]">LEARNING RATE (α)</span>
+              <span id="alphaRateReadout" class="text-emerald-300 font-bold">0.025</span>
+            </div>
+            <input id="alphaRateSlider" type="range" min="0.005" max="0.08" step="0.005" value="0.025" class="accent-emerald-400" />
+            <div id="learningLogBox" class="flex flex-col gap-1 max-h-24 overflow-y-auto mono text-[10px] text-[#9cb0d1]"></div>
+          </div>
+
+          <!-- Memory Backup Snapshots -->
+          <div class="bg-[#070d19] border border-[#203354] rounded-xl p-2.5 flex flex-col gap-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="mono text-[10px] font-bold uppercase text-sky-300">Memory Backups</span>
+              <button type="button" id="createBackupBtn" class="px-2 py-1 rounded text-[10px] mono font-bold bg-sky-500 text-[#040811] hover:bg-sky-400">+ Snapshot</button>
+            </div>
+            <div id="backupsListBox" class="flex flex-col gap-1.5 max-h-36 overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =======================================================================
+      // 1. CONSTANTS, STORAGE KEYS & COMPLETE 30-NPC ROSTER (NPC-01 TO NPC-30)
+      // =======================================================================
+      const PROTO_META = {
+        version: 'v6.0.0-demo1',
+        mode: 'OPERATING_DEMO_ONLY',
+        gatewayBase: 'http://localhost:8787',
+        gatewayVersion: '034.1',
+        channel: 'quebec-world-v6-comms'
+      };
+
+      const KEYS = {
+        STATE: 'qw_v6_master_state_v1',
+        TRAINING: 'qw_v6_npc_training_v1',
+        LEARNING: 'qw_v6_npc_learning_v1',
+        BACKUPS: 'qw_v6_memory_backups_v1'
+      };
+
+      const DEPARTMENTS = ['Security', 'Logistics', 'Quartermaster', 'Engineering', 'Comms'];
+
+      const DEPT_STYLE = {
+        Security: { hex: 0xf43f5e, css: '#f43f5e', badge: 'bg-rose-500/15 text-rose-300 border-rose-400/30' },
+        Logistics: { hex: 0x38bdf8, css: '#38bdf8', badge: 'bg-sky-500/15 text-sky-300 border-sky-400/30' },
+        Quartermaster: { hex: 0xfbbf24, css: '#fbbf24', badge: 'bg-amber-500/15 text-amber-300 border-amber-400/30' },
+        Engineering: { hex: 0x34d399, css: '#34d399', badge: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/30' },
+        Comms: { hex: 0xa78bfa, css: '#a78bfa', badge: 'bg-violet-500/15 text-violet-300 border-violet-400/30' }
+      };
+
+      const ALL_SKILLS = [
+        { id: 'district_brief', label: 'district_brief', action: 'DISTRICT_BRIEF', actionLabel: 'District Brief' },
+        { id: 'ptz_camera_lock', label: 'ptz_camera_lock', action: 'PTZ_LOCK', actionLabel: 'Lock PTZ' },
+        { id: 'fleet_craft_advisor', label: 'fleet_craft_advisor', action: 'CRAFT_UNIT', actionLabel: 'Craft +1 Unit' },
+        { id: 'swarm_weight_tuner', label: 'swarm_weight_tuner', action: 'SWARM_TUNE', actionLabel: 'Boost WT +0.03' },
+        { id: 'field_despatch', label: 'field_despatch', action: 'DESPATCH_NOW', actionLabel: 'Despatch Unit' },
+        { id: 'comms_call_relay', label: 'comms_call_relay', action: 'CONNECT_CALL', actionLabel: 'Connect Call' },
+        { id: 'ledger_lease_query', label: 'ledger_lease_query', action: 'BANK_LEDGER', actionLabel: 'Bank V6 Audit' }
+      ];
+
+      const DISTRICT_HUBS = {
+        'Johannesburg CBD': { x: -38, y: 4.0, z: 18, readiness: '93.4%', landmark: 'Jozi Start Meridian & CBD Towers', camId: 'CAM-01' },
+        Sandton: { x: 38, y: 4.5, z: -22, readiness: '96.8%', landmark: 'Sandton Financial & Relay Hub', camId: 'CAM-02' },
+        Glendale: { x: 6, y: 3.0, z: 48, readiness: '92.1%', landmark: 'Glendale Craft Bay & Industrial Yard', camId: 'CAM-03' }
+      };
+
+      const NPC_ROSTER = [
+        { id: 'NPC-01', name: 'Capt. Thabo Mokoena', department: 'Security', district: 'Johannesburg CBD', role_focus: 'High-rise sector perimeter & CCTV/PTZ watch', skills: ['district_brief', 'ptz_camera_lock', 'field_despatch'], swarm_ai_weight: 0.84, coordinates: { x: -42, y: 4.5, z: 18 } },
+        { id: 'NPC-02', name: 'Sgt. Lerato Ndlovu', department: 'Security', district: 'Sandton', role_focus: 'Financial hub access control & escort', skills: ['district_brief', 'ptz_camera_lock', 'comms_call_relay'], swarm_ai_weight: 0.82, coordinates: { x: 38, y: 5.0, z: -24 } },
+        { id: 'NPC-03', name: 'Insp. Sipho Dlamini', department: 'Security', district: 'Glendale', role_focus: 'Industrial gate security & patrol', skills: ['district_brief', 'ptz_camera_lock', 'field_despatch'], swarm_ai_weight: 0.79, coordinates: { x: 6, y: 3.0, z: 46 } },
+        { id: 'NPC-04', name: 'Lt. Zanele Khumalo', department: 'Security', district: 'Johannesburg CBD', role_focus: 'Rapid response & incident containment', skills: ['ptz_camera_lock', 'field_despatch', 'swarm_weight_tuner'], swarm_ai_weight: 0.86, coordinates: { x: -34, y: 3.5, z: 26 } },
+        { id: 'NPC-05', name: 'Sgt. Kagiso Molefe', department: 'Security', district: 'Sandton', role_focus: 'Executive corridor surveillance & threat scan', skills: ['district_brief', 'ptz_camera_lock', 'field_despatch'], swarm_ai_weight: 0.81, coordinates: { x: 46, y: 5.5, z: -16 } },
+        { id: 'NPC-06', name: 'Cpl. Ayanda Sithole', department: 'Security', district: 'Glendale', role_focus: 'Craft bay security & perimeter sweeps', skills: ['ptz_camera_lock', 'fleet_craft_advisor', 'field_despatch'], swarm_ai_weight: 0.78, coordinates: { x: 14, y: 2.5, z: 52 } },
+        { id: 'NPC-07', name: 'Nomsa Zulu', department: 'Logistics', district: 'Johannesburg CBD', role_focus: 'Inner-city routing & dispatch coordination', skills: ['district_brief', 'field_despatch', 'fleet_craft_advisor'], swarm_ai_weight: 0.85, coordinates: { x: -28, y: 2.0, z: 12 } },
+        { id: 'NPC-08', name: 'Bongani Nkosi', department: 'Logistics', district: 'Sandton', role_focus: 'High-priority corridor transit & scheduling', skills: ['district_brief', 'field_despatch', 'ledger_lease_query'], swarm_ai_weight: 0.83, coordinates: { x: 32, y: 3.0, z: -30 } },
+        { id: 'NPC-09', name: 'Karabo Mabaso', department: 'Logistics', district: 'Glendale', role_focus: 'Heavy freight & supply transfer routing', skills: ['fleet_craft_advisor', 'field_despatch', 'ptz_camera_lock'], swarm_ai_weight: 0.80, coordinates: { x: -2, y: 2.0, z: 40 } },
+        { id: 'NPC-10', name: 'Tshepo Mahlangu', department: 'Logistics', district: 'Johannesburg CBD', role_focus: 'Multi-district convoy timing & bottleneck relief', skills: ['district_brief', 'field_despatch', 'swarm_weight_tuner'], swarm_ai_weight: 0.82, coordinates: { x: -48, y: 2.5, z: 8 } },
+        { id: 'NPC-11', name: 'Refilwe Mthembu', department: 'Logistics', district: 'Sandton', role_focus: 'Commercial transfer & lease-site deliveries', skills: ['district_brief', 'field_despatch', 'ledger_lease_query'], swarm_ai_weight: 0.81, coordinates: { x: 42, y: 3.5, z: -20 } },
+        { id: 'NPC-12', name: 'Lwazi Shabangu', department: 'Logistics', district: 'Glendale', role_focus: 'Air/water/land staging & departure slots', skills: ['fleet_craft_advisor', 'field_despatch', 'comms_call_relay'], swarm_ai_weight: 0.84, coordinates: { x: 10, y: 2.0, z: 58 } },
+        { id: 'NPC-13', name: 'Palesa Radebe', department: 'Quartermaster', district: 'Glendale', role_focus: 'Iron parts & raw material stock allocation', skills: ['fleet_craft_advisor', 'ledger_lease_query', 'field_despatch'], swarm_ai_weight: 0.85, coordinates: { x: 4, y: 2.5, z: 49 } },
+        { id: 'NPC-14', name: 'Sibusiso Hlongwane', department: 'Quartermaster', district: 'Johannesburg CBD', role_focus: 'Reserve equipment & field kit distribution', skills: ['district_brief', 'fleet_craft_advisor', 'field_despatch'], swarm_ai_weight: 0.79, coordinates: { x: -38, y: 2.0, z: 22 } },
+        { id: 'NPC-15', name: 'Mpho Chauke', department: 'Quartermaster', district: 'Sandton', role_focus: 'Corporate lease asset inventory & readiness', skills: ['ledger_lease_query', 'district_brief', 'comms_call_relay'], swarm_ai_weight: 0.82, coordinates: { x: 36, y: 4.0, z: -14 } },
+        { id: 'NPC-16', name: 'Dineo Modise', department: 'Quartermaster', district: 'Glendale', role_focus: 'Engine & avionics build-slot allocation', skills: ['fleet_craft_advisor', 'ledger_lease_query', 'swarm_weight_tuner'], swarm_ai_weight: 0.83, coordinates: { x: 12, y: 3.0, z: 44 } },
+        { id: 'NPC-17', name: 'Katlego Phiri', department: 'Quartermaster', district: 'Johannesburg CBD', role_focus: 'Supply ledger reconciliation & restock alerts', skills: ['ledger_lease_query', 'fleet_craft_advisor', 'district_brief'], swarm_ai_weight: 0.80, coordinates: { x: -30, y: 2.5, z: 16 } },
+        { id: 'NPC-18', name: 'Andile Van Wyk', department: 'Quartermaster', district: 'Sandton', role_focus: 'High-tier fleet & facility hardware staging', skills: ['fleet_craft_advisor', 'ledger_lease_query', 'field_despatch'], swarm_ai_weight: 0.81, coordinates: { x: 44, y: 3.5, z: -26 } },
+        { id: 'NPC-19', name: 'Dr. Lungelo Buthelezi', department: 'Engineering', district: 'Sandton', role_focus: '3D scene rendering, glTF hosts & PTZ calibration', skills: ['ptz_camera_lock', 'swarm_weight_tuner', 'district_brief'], swarm_ai_weight: 0.90, coordinates: { x: 40, y: 6.5, z: -22 } },
+        { id: 'NPC-20', name: 'Tebogo Baloyi', department: 'Engineering', district: 'Glendale', role_focus: '150-vehicle fabrication & propulsion systems', skills: ['fleet_craft_advisor', 'ptz_camera_lock', 'swarm_weight_tuner'], swarm_ai_weight: 0.88, coordinates: { x: 8, y: 3.5, z: 54 } },
+        { id: 'NPC-21', name: 'Keabetswe Ramaphosa', department: 'Engineering', district: 'Johannesburg CBD', role_focus: 'Structural telemetry & urban node diagnostics', skills: ['district_brief', 'ptz_camera_lock', 'swarm_weight_tuner'], swarm_ai_weight: 0.85, coordinates: { x: -36, y: 5.5, z: 14 } },
+        { id: 'NPC-22', name: 'Kabelo Tlhape', department: 'Engineering', district: 'Sandton', role_focus: 'Swarm AI weight tuning & compute offload', skills: ['swarm_weight_tuner', 'fleet_craft_advisor', 'ptz_camera_lock'], swarm_ai_weight: 0.89, coordinates: { x: 34, y: 5.0, z: -18 } },
+        { id: 'NPC-23', name: 'Unathi Majola', department: 'Engineering', district: 'Glendale', role_focus: 'Craft bay tooling, robotics & field repairs', skills: ['fleet_craft_advisor', 'field_despatch', 'ptz_camera_lock'], swarm_ai_weight: 0.84, coordinates: { x: 2, y: 3.0, z: 47 } },
+        { id: 'NPC-24', name: 'Wandile Ngcobo', department: 'Engineering', district: 'Johannesburg CBD', role_focus: 'Input/haptic bridge & frame-rate stability', skills: ['swarm_weight_tuner', 'ptz_camera_lock', 'comms_call_relay'], swarm_ai_weight: 0.86, coordinates: { x: -44, y: 4.0, z: 20 } },
+        { id: 'NPC-25', name: 'Zinhle Maseko', department: 'Comms', district: 'Johannesburg CBD', role_focus: 'Central broadcast relay & incident alerts', skills: ['comms_call_relay', 'district_brief', 'field_despatch'], swarm_ai_weight: 0.87, coordinates: { x: -32, y: 6.0, z: 10 } },
+        { id: 'NPC-26', name: 'Junior van der Merwe', department: 'Comms', district: 'Sandton', role_focus: 'Executive & stakeholder comms routing', skills: ['comms_call_relay', 'ledger_lease_query', 'district_brief'], swarm_ai_weight: 0.83, coordinates: { x: 48, y: 5.5, z: -28 } },
+        { id: 'NPC-27', name: 'Boitumelo Mbele', department: 'Comms', district: 'Glendale', role_focus: 'Craft bay & field crew voice/data links', skills: ['comms_call_relay', 'fleet_craft_advisor', 'ptz_camera_lock'], swarm_ai_weight: 0.82, coordinates: { x: 16, y: 3.5, z: 50 } },
+        { id: 'NPC-28', name: 'Nhlanhla Zwane', department: 'Comms', district: 'Johannesburg CBD', role_focus: 'Cross-department despatch coordination', skills: ['comms_call_relay', 'field_despatch', 'swarm_weight_tuner'], swarm_ai_weight: 0.85, coordinates: { x: -40, y: 4.5, z: 28 } },
+        { id: 'NPC-29', name: 'Neo Botha', department: 'Comms', district: 'Sandton', role_focus: 'Gateway event stream & sync monitoring', skills: ['comms_call_relay', 'swarm_weight_tuner', 'ptz_camera_lock'], swarm_ai_weight: 0.86, coordinates: { x: 30, y: 6.0, z: -12 } },
+        { id: 'NPC-30', name: 'Mbali Kheswa', department: 'Comms', district: 'Glendale', role_focus: 'District status briefings & call logs', skills: ['comms_call_relay', 'district_brief', 'ledger_lease_query'], swarm_ai_weight: 0.81, coordinates: { x: 0, y: 3.0, z: 56 } }
+      ];
+
+      const CAM_FEEDS = [
+        { id: 'CAM-01', name: 'Johannesburg CBD', district: 'Johannesburg CBD', look: { x: -38, y: 4, z: 18 } },
+        { id: 'CAM-02', name: 'Sandton', district: 'Sandton', look: { x: 38, y: 4.5, z: -22 } },
+        { id: 'CAM-03', name: 'Glendale', district: 'Glendale', look: { x: 6, y: 3, z: 48 } },
+        { id: 'CAM-04', name: 'Craft & Swarm Bay', district: 'Glendale', look: { x: 8, y: 3.5, z: 52 } }
+      ];
+
+      const CHAT_PRESETS = [
+        'Sector status & 3D coordinates',
+        'Lock PTZ camera on your post',
+        'Despatch team to sector',
+        '150-craft & parts status',
+        'Quebec Bank V6 & leases'
+      ];
+
+      const CALL_PRESETS = [
+        { label: 'CBD Alert', id: 'NPC-01' },
+        { label: 'Glendale Bay', id: 'NPC-20' },
+        { label: 'Swarm Lead', id: 'NPC-22' },
+        { label: 'Comms Relay', id: 'NPC-25' }
+      ];
+
+      // =======================================================================
+      // 2. OFFLINE STATE, VOICE ENGINE, BACKUPS & GATEWAY BRIDGE
+      // =======================================================================
+      function timeNow() {
+        return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      }
+
+      function readStorage(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch (_) {
+          return fallback;
+        }
+      }
+
+      function writeStorage(key, val) {
+        try {
+          localStorage.setItem(key, JSON.stringify(val));
+        } catch (_) {}
+      }
+
+      function createDefaultMasterState() {
+        const npcDepartments = {};
+        const npcSkills = {};
+        const npcRuntime = {};
+        const chats = {};
+
+        NPC_ROSTER.forEach((n, idx) => {
+          npcDepartments[n.id] = n.department;
+          npcSkills[n.id] = [...n.skills];
+          npcRuntime[n.id] = {
+            curX: n.coordinates.x,
+            curY: n.coordinates.y,
+            curZ: n.coordinates.z,
+            targetX: n.coordinates.x,
+            targetY: n.coordinates.y,
+            targetZ: n.coordinates.z,
+            speed: 0,
+            isSpeaking: false,
+            trail: [{ x: n.coordinates.x, y: 0.25, z: n.coordinates.z }]
+          };
+          chats[n.id] = [
+            {
+              id: `hello-${n.id}`,
+              sender: 'NPC',
+              text: `${n.name} (${n.id}) online in ${n.district} · ${n.department} · ${n.role_focus} · (${n.coordinates.x}, ${n.coordinates.y}, ${n.coordinates.z}) · WT ${n.swarm_ai_weight.toFixed(2)}.`,
+              ts: timeNow(),
+              freq: `${(146.0 + idx * 0.25).toFixed(3)} MHz`,
+              feedback: null,
+              actions: [
+                { type: 'PTZ_LOCK', label: 'Lock PTZ' },
+                { type: 'DESPATCH_NOW', label: 'Despatch Unit' }
+              ]
+            }
+          ];
+        });
+
+        return {
+          selectedNpcId: 'NPC-01',
+          deptFilter: 'ALL',
+          districtFilter: 'ALL',
+          searchQuery: '',
+          activeDistrict: 'Johannesburg CBD',
+          rightMode: 'ALL',
+          viewportMode: '3D', // '3D' | 'CANVAS3D' | 'RADAR2D'
+          layers: {
+            labels: true,
+            trails: true,
+            commsArcs: true,
+            fleet: true
+          },
+          voice: {
+            autoSpeak: true,
+            muted: false,
+            selectedVoiceName: 'AUTO'
+          },
+          ptz: { pan: 0, tilt: 24, zoom: 1.0 },
+          cameraGrid: {
+            activeCamId: 'CAM-01',
+            quadMode: false,
+            opticMode: 'OPTIC'
+          },
+          craft: {
+            land: 18,
+            water: 12,
+            air: 10,
+            ironParts: 640,
+            engines: 94,
+            avionics: 78
+          },
+          bank: {
+            qbcBalance: 125000,
+            craftSpend: 100000,
+            activeLeases: 14
+          },
+          dialer: {
+            status: 'IDLE',
+            muted: false,
+            seconds: 0
+          },
+          gatewayEnabled: true,
+          npcDepartments,
+          npcSkills,
+          npcRuntime,
+          chats,
+          peerRelays: [
+            {
+              id: 'relay-seed-1',
+              fromId: 'NPC-19',
+              fromDept: 'Engineering',
+              toId: 'NPC-01',
+              toDept: 'Security',
+              msg: 'Sandton PTZ calibration synced with Johannesburg CBD perimeter watch.',
+              at: timeNow()
+            }
+          ]
+        };
+      }
+
+      function createDefaultLearning() {
+        const weights = {};
+        NPC_ROSTER.forEach((n) => {
+          weights[n.id] = n.swarm_ai_weight;
+        });
+        return {
+          enabled: true,
+          rate: 0.025,
+          epoch: 0,
+          weights,
+          logs: ['Continuous Swarm AI & memory consolidation engine ready (α = 0.025).']
+        };
+      }
+
+      function createDefaultTraining() {
+        return {
+          lessons: [
+            {
+              id: 'seed-tr-1',
+              npcId: 'NPC-01',
+              department: 'Security',
+              district: 'Johannesburg CBD',
+              prompt: 'cbd perimeter ptz watch',
+              reply: 'Johannesburg CBD holds 93.4% readiness; CAM-01 PTZ locked to high-rise sector corridors at (-42, 4.5, 18).',
+              score: 2,
+              flaggedTuning: false,
+              updatedAt: timeNow()
+            },
+            {
+              id: 'seed-tr-2',
+              npcId: 'NPC-20',
+              department: 'Engineering',
+              district: 'Glendale',
+              prompt: '150 vehicle craft fabrication',
+              reply: 'Glendale bay tracks 150 total fleet slots (50 Land, 50 Water, 50 Air) with iron parts, engines, and avionics.',
+              score: 2,
+              flaggedTuning: false,
+              updatedAt: timeNow()
+            }
+          ]
+        };
+      }
+
+      let masterState = (function () {
+        const def = createDefaultMasterState();
+        const saved = readStorage(KEYS.STATE, null);
+        if (!saved || typeof saved !== 'object') return def;
+        const mergedRuntime = { ...def.npcRuntime };
+        if (saved.npcRuntime && typeof saved.npcRuntime === 'object') {
+          Object.keys(mergedRuntime).forEach((k) => {
+            mergedRuntime[k] = { ...mergedRuntime[k], ...(saved.npcRuntime[k] || {}), isSpeaking: false, speed: 0 };
+          });
+        }
+        return {
+          ...def,
+          ...saved,
+          layers: { ...def.layers, ...(saved.layers || {}) },
+          voice: { ...def.voice, ...(saved.voice || {}) },
+          ptz: { ...def.ptz, ...(saved.ptz || {}) },
+          cameraGrid: { ...def.cameraGrid, ...(saved.cameraGrid || {}) },
+          craft: { ...def.craft, ...(saved.craft || {}) },
+          bank: { ...def.bank, ...(saved.bank || {}) },
+          dialer: { ...def.dialer, ...(saved.dialer || {}) },
+          npcDepartments: { ...def.npcDepartments, ...(saved.npcDepartments || {}) },
+          npcSkills: { ...def.npcSkills, ...(saved.npcSkills || {}) },
+          npcRuntime: mergedRuntime,
+          chats: { ...def.chats, ...(saved.chats || {}) },
+          peerRelays: Array.isArray(saved.peerRelays) ? saved.peerRelays : def.peerRelays
+        };
+      })();
+
+      let learningState = (function () {
+        const def = createDefaultLearning();
+        const saved = readStorage(KEYS.LEARNING, null);
+        if (!saved || typeof saved !== 'object') return def;
+        return {
+          ...def,
+          ...saved,
+          weights: { ...def.weights, ...(saved.weights || {}) },
+          logs: Array.isArray(saved.logs) ? saved.logs : def.logs
+        };
+      })();
+
+      let trainingState = (function () {
+        const def = createDefaultTraining();
+        const saved = readStorage(KEYS.TRAINING, null);
+        if (!saved || !Array.isArray(saved.lessons)) return def;
+        return { ...def, ...saved, lessons: saved.lessons };
+      })();
+
+      let backupList = (function () {
+        const saved = readStorage(KEYS.BACKUPS, []);
+        return Array.isArray(saved) ? saved : [];
+      })();
+
+      const bcChannel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(PROTO_META.channel) : null;
+      let gwOnline = false;
+      let gwSource = null;
+      let activeCommsArcs = [];
+      let availableVoices = [];
+      let audioCtxInstance = null;
+      let speakClearTimer = null;
+
+      function getNpcVoiceProfile(npc) {
+        const idx = parseInt(String(npc.id || 'NPC-01').replace(/\D+/g, ''), 10) || 1;
+        const pitch = Number((0.84 + ((idx * 11) % 34) * 0.01).toFixed(2));
+        const deptRateMap = {
+          Security: 1.05,
+          Logistics: 1.02,
+          Quartermaster: 0.96,
+          Engineering: 0.99,
+          Comms: 1.08
+        };
+        const dept = masterState.npcDepartments[npc.id] || npc.department;
+        const rate = Number(((deptRateMap[dept] || 1.0) + ((idx % 3) - 1) * 0.03).toFixed(2));
+        return { pitch, rate };
+      }
+
+      function playSynthCue(freq = 560, durationSec = 0.09, secondFreq = null) {
+        if (masterState.voice.muted || masterState.dialer.muted) return;
+        try {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          if (!audioCtxInstance) audioCtxInstance = new Ctx();
+          if (audioCtxInstance.state === 'suspended') {
+            audioCtxInstance.resume().catch(() => {});
+          }
+          const now = audioCtxInstance.currentTime;
+          const osc = audioCtxInstance.createOscillator();
+          const gain = audioCtxInstance.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+          if (secondFreq) {
+            osc.frequency.setValueAtTime(secondFreq, now + durationSec * 0.5);
+          }
+          gain.gain.setValueAtTime(0.05, now);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
+          osc.connect(gain);
+          gain.connect(audioCtxInstance.destination);
+          osc.start(now);
+          osc.stop(now + durationSec + 0.01);
+        } catch (_) {}
+      }
+
+      function setNpcSpeakingFlag(npcId, flag, autoHoldMs = 2600) {
+        NPC_ROSTER.forEach((n) => {
+          if (masterState.npcRuntime[n.id]) {
+            masterState.npcRuntime[n.id].isSpeaking = false;
+          }
+        });
+        if (flag && npcId && masterState.npcRuntime[npcId]) {
+          masterState.npcRuntime[npcId].isSpeaking = true;
+        }
+        clearTimeout(speakClearTimer);
+        if (flag && npcId && autoHoldMs > 0) {
+          speakClearTimer = setTimeout(() => {
+            if (masterState.npcRuntime[npcId]) masterState.npcRuntime[npcId].isSpeaking = false;
+            renderVoiceHud();
+          }, autoHoldMs);
+        }
+        renderVoiceHud();
+      }
+
+      function stopNpcSpeech() {
+        try {
+          if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+          }
+        } catch (_) {}
+        setNpcSpeakingFlag(null, false, 0);
+      }
+
+      function speakNpcUtterance(npc, spokenText, opts = {}) {
+        const force = Boolean(opts.force);
+        if (!npc) return;
+        if (masterState.voice.muted || masterState.dialer.muted) {
+          renderVoiceHud();
+          return;
+        }
+        if (!force && !masterState.voice.autoSpeak) {
+          renderVoiceHud();
+          return;
+        }
+
+        const cleanLine = String(spokenText || '')
+          .replace(/^\[[^\]]+\]\s*/g, '')
+          .replace(/\s+/g, ' ')
+          .trim()
+          .slice(0, 220);
+        if (!cleanLine) return;
+
+        const profile = getNpcVoiceProfile(npc);
+        const approxMs = Math.min(6500, Math.max(1400, cleanLine.length * 52));
+        setNpcSpeakingFlag(npc.id, true, approxMs);
+
+        if ('speechSynthesis' in window) {
+          try {
+            window.speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(cleanLine);
+            utter.pitch = profile.pitch;
+            utter.rate = profile.rate;
+            utter.volume = 0.88;
+
+            if (masterState.voice.selectedVoiceName && masterState.voice.selectedVoiceName !== 'AUTO') {
+              const chosen = availableVoices.find((v) => v.name === masterState.voice.selectedVoiceName);
+              if (chosen) utter.voice = chosen;
+            }
+
+            utter.onend = () => {
+              setNpcSpeakingFlag(null, false, 0);
+            };
+            utter.onerror = () => {
+              setNpcSpeakingFlag(null, false, 0);
+              playSynthCue(520, 0.08, 680);
+            };
+
+            window.speechSynthesis.speak(utter);
+            return;
+          } catch (_) {}
+        }
+
+        playSynthCue(520, 0.09, 680);
+      }
+
+      function populateSystemVoices() {
+        const sel = document.getElementById('voiceSelectDropdown');
+        if (!sel || !('speechSynthesis' in window)) return;
+        try {
+          const list = window.speechSynthesis.getVoices() || [];
+          if (!list.length) return;
+          availableVoices = list;
+          const curVal = masterState.voice.selectedVoiceName || 'AUTO';
+          const opts = [`<option value="AUTO">Voice: Auto Profile / Offline Tone Fallback (${list.length} voices)</option>`];
+          list.forEach((v) => {
+            opts.push(`<option value="${esc(v.name)}">${esc(v.name)} (${esc(v.lang)})</option>`);
+          });
+          sel.innerHTML = opts.join('');
+          sel.value = Array.from(sel.options).some((o) => o.value === curVal) ? curVal : 'AUTO';
+        } catch (_) {}
+      }
+
+      function persistAll(broadcastState = true) {
+        writeStorage(KEYS.STATE, masterState);
+        writeStorage(KEYS.LEARNING, learningState);
+        writeStorage(KEYS.TRAINING, trainingState);
+        writeStorage(KEYS.BACKUPS, backupList);
+        if (broadcastState && bcChannel) {
+          try {
+            bcChannel.postMessage({ type: 'QW_V6_MASTER_SYNC', selectedNpcId: masterState.selectedNpcId, at: new Date().toISOString() });
+          } catch (_) {}
+        }
+      }
+
+      function setGatewayBadge(text, online) {
+        const el = document.getElementById('gatewayStatusPill');
+        if (!el) return;
+        el.textContent = text;
+        el.className = online
+          ? 'mono text-[10px] px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/40'
+          : 'mono text-[10px] px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/30';
+      }
+
+      async function emitEvent(type, payload = {}) {
+        const evt = {
+          type,
+          version: PROTO_META.version,
+          mode: PROTO_META.mode,
+          payload,
+          at: new Date().toISOString()
+        };
+        if (bcChannel) {
+          try {
+            bcChannel.postMessage({ type: 'QW_V6_EVENT', event: evt });
+          } catch (_) {}
+        }
+        if (!masterState.gatewayEnabled) return;
+        try {
+          const r = await fetch(`${PROTO_META.gatewayBase}/api/v1/world/events`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(evt)
+          });
+          if (r.ok) {
+            gwOnline = true;
+            setGatewayBadge('GW: ONLINE :8787', true);
+          }
+        } catch (_) {
+          gwOnline = false;
+          setGatewayBadge('GW: OFFLINE · LOCAL', false);
+        }
+      }
+
+      async function pingGateway() {
+        if (!masterState.gatewayEnabled) {
+          setGatewayBadge('GW: BRIDGE OFF', false);
+          showToast('Gateway bridge disabled — running 100% offline');
+          return;
+        }
+        setGatewayBadge('GW: PROBING :8787', false);
+        try {
+          const r = await fetch(`${PROTO_META.gatewayBase}/api/v1/world/health`);
+          if (r.ok) {
+            const d = await r.json();
+            gwOnline = true;
+            setGatewayBadge(`GW: ONLINE v${d.version || PROTO_META.gatewayVersion}`, true);
+            showToast(`Connected to ${d.service || 'QUEBEC SUPERCOMPUTER GATEWAY'}`, 'ok');
+            return;
+          }
+        } catch (_) {}
+        gwOnline = false;
+        setGatewayBadge('GW: OFFLINE · LOCAL', false);
+        showToast('Gateway :8787 offline — localStorage + BroadcastChannel active');
+      }
+
+      async function syncCitySnapshot() {
+        const snap = {
+          city: 'Johannesburg-Sandton-Glendale',
+          module: 'quebec-world-v6-master-prototype',
+          version: PROTO_META.version,
+          activeDistrict: masterState.activeDistrict,
+          selectedNpcId: masterState.selectedNpcId,
+          craft: masterState.craft,
+          bank: masterState.bank,
+          epoch: learningState.epoch,
+          lessonsCount: trainingState.lessons.length
+        };
+        await emitEvent('CITY_SNAPSHOT', snap);
+        if (!masterState.gatewayEnabled) {
+          showToast('Snapshot saved locally & broadcast on qubex/quebec-world-v6-comms', 'ok');
+          return;
+        }
+        try {
+          const r = await fetch(`${PROTO_META.gatewayBase}/api/v1/city/snapshot`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(snap)
+          });
+          if (r.ok) {
+            gwOnline = true;
+            setGatewayBadge('GW: SYNCED :8787', true);
+            showToast('City snapshot synced with Gateway :8787', 'ok');
+            return;
+          }
+        } catch (_) {}
+        showToast('Gateway unreachable — snapshot kept locally');
+      }
+
+      function attachSseStream() {
+        if (gwSource) {
+          try { gwSource.close(); } catch (_) {}
+          gwSource = null;
+        }
+        if (!masterState.gatewayEnabled || typeof EventSource === 'undefined') return;
+        try {
+          const es = new EventSource(`${PROTO_META.gatewayBase}/api/v1/world/stream`);
+          es.onopen = () => {
+            gwOnline = true;
+            setGatewayBadge('GW: STREAM :8787', true);
+          };
+          es.onmessage = (ev) => {
+            try {
+              const parsed = JSON.parse(ev.data);
+              if (parsed && parsed.type && parsed.type !== 'CITY_SNAPSHOT_ACK') {
+                pushLearningLog(`SSE: ${parsed.type}`);
+              }
+            } catch (_) {}
+          };
+          es.onerror = () => {
+            gwOnline = false;
+            setGatewayBadge('GW: OFFLINE · LOCAL', false);
+          };
+          gwSource = es;
+        } catch (_) {}
+      }
+
+      function showToast(msg, tone = 'info') {
+        const el = document.getElementById('masterToast');
+        if (!el) return;
+        el.textContent = msg;
+        el.className =
+          tone === 'ok'
+            ? 'fixed bottom-4 right-4 z-50 max-w-sm mono text-xs px-3.5 py-2.5 rounded-xl border shadow-2xl bg-[#09241b] text-emerald-200 border-emerald-400/50'
+            : 'fixed bottom-4 right-4 z-50 max-w-sm mono text-xs px-3.5 py-2.5 rounded-xl border shadow-2xl bg-[#111d33] text-sky-200 border-sky-400/40';
+        el.classList.remove('hidden');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.classList.add('hidden'), 3200);
+      }
+
+      function esc(s) {
+        return String(s ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // =======================================================================
+      // 3. NPC, DEPARTMENT, SKILL, SWARM AI, TRAINING & BACKUP HELPERS
+      // =======================================================================
+      function getNpc(id) {
+        return NPC_ROSTER.find((n) => n.id === id) || NPC_ROSTER[0];
+      }
+
+      function getDept(npcId) {
+        return masterState.npcDepartments[npcId] || getNpc(npcId).department;
+      }
+
+      function getSkills(npcId) {
+        const arr = masterState.npcSkills[npcId];
+        return Array.isArray(arr) ? arr : [...getNpc(npcId).skills];
+      }
+
+      function getWeight(npcId) {
+        const w = Number(learningState.weights[npcId]);
+        return Number.isFinite(w) ? Math.min(0.99, Math.max(0.1, Number(w.toFixed(4)))) : getNpc(npcId).swarm_ai_weight;
+      }
+
+      function getHumanoidScale(npcId) {
+        const wt = getWeight(npcId);
+        const dept = getDept(npcId);
+        const deptScale = dept === 'Quartermaster' || dept === 'Security' ? 1.05 : dept === 'Engineering' ? 1.0 : 0.96;
+        return Number((deptScale * (0.9 + (wt - 0.75) * 0.55)).toFixed(3));
+      }
+
+      function pushLearningLog(line) {
+        if (!Array.isArray(learningState.logs)) learningState.logs = [];
+        learningState.logs.unshift(`[${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}] ${line}`);
+        if (learningState.logs.length > 40) learningState.logs.length = 40;
+      }
+
+      function adjustWeight(npcId, delta, tag = '') {
+        const next = Math.min(0.99, Math.max(0.1, Number((getWeight(npcId) + delta).toFixed(4))));
+        learningState.weights[npcId] = next;
+        if (tag) pushLearningLog(`${npcId} WT -> ${next.toFixed(2)} (${tag})`);
+        return next;
+      }
+
+      function spawnCommsArc(fromId, toId, durationMs = 4200, color = 0xe879f9) {
+        if (!fromId || !toId || fromId === toId) return;
+        const idx = activeCommsArcs.findIndex((a) => a.fromId === fromId && a.toId === toId);
+        const item = { fromId, toId, until: performance.now() + durationMs, color };
+        if (idx >= 0) activeCommsArcs[idx] = item;
+        else activeCommsArcs.push(item);
+      }
+
+      function despatchNpcToDepartment(npcId, targetDept) {
+        if (!DEPARTMENTS.includes(targetDept)) return;
+        const npc = getNpc(npcId);
+        masterState.npcDepartments[npcId] = targetDept;
+
+        const hub = DISTRICT_HUBS[npc.district] || DISTRICT_HUBS['Johannesburg CBD'];
+        const num = parseInt(npcId.replace(/\D+/g, ''), 10) || 1;
+        const ang = ((num * 137.5) * Math.PI) / 180;
+        const rad = 5 + (num % 5) * 2.2;
+        const tx = Number((hub.x + Math.cos(ang) * rad).toFixed(1));
+        const tz = Number((hub.z + Math.sin(ang) * rad).toFixed(1));
+
+        masterState.npcRuntime[npcId] = masterState.npcRuntime[npcId] || {
+          curX: npc.coordinates.x,
+          curY: npc.coordinates.y,
+          curZ: npc.coordinates.z,
+          targetX: tx,
+          targetY: npc.coordinates.y,
+          targetZ: tz,
+          speed: 0,
+          isSpeaking: false,
+          trail: []
+        };
+        const rt = masterState.npcRuntime[npcId];
+        rt.trail.push({ x: rt.curX, y: 0.25, z: rt.curZ });
+        if (rt.trail.length > 24) rt.trail.shift();
+        rt.targetX = tx;
+        rt.targetZ = tz;
+        npc.coordinates.x = tx;
+        npc.coordinates.z = tz;
+
+        adjustWeight(npcId, learningState.rate * 0.5, `despatch -> ${targetDept}`);
+
+        const relayPartner = NPC_ROSTER.find((n) => n.id !== npcId && getDept(n.id) === 'Comms') || NPC_ROSTER[24];
+        spawnCommsArc(npcId, relayPartner.id, 4200, 0x38bdf8);
+
+        speakNpcUtterance(npc, `${npc.name} despatching to ${targetDept} in ${npc.district}.`);
+        rebuild3dHumanoidRigs();
+        persistAll();
+        renderAll();
+        showToast(`Despatched ${npc.name} (${npcId}) to ${targetDept}`, 'ok');
+        emitEvent('NPC_DEPARTMENT_DESPATCH', { npcId, name: npc.name, department: targetDept, district: npc.district, coords: npc.coordinates });
+      }
+
+      function matchLesson(npcId, dept, promptText) {
+        const q = String(promptText || '').toLowerCase().trim();
+        if (!q) return null;
+        const tokens = q.split(/[^a-z0-9]+/).filter((t) => t.length >= 2);
+        let best = null;
+        let bestScore = 0;
+        for (const l of trainingState.lessons) {
+          if (l.flaggedTuning) continue;
+          const trig = String(l.prompt || '').toLowerCase();
+          let score = 0;
+          if (l.npcId === npcId) score += 4;
+          if (l.department === dept) score += 2;
+          if (trig && (q.includes(trig) || trig.includes(q))) score += 6;
+          for (const tk of tokens) {
+            if (trig.includes(tk)) score += 2;
+          }
+          score += Number(l.score || 1) * 0.4;
+          if (score > bestScore && score >= 3) {
+            bestScore = score;
+            best = l;
+          }
+        }
+        return best;
+      }
+
+      function craftFleetUnit() {
+        const cost = 2500;
+        if (masterState.bank.qbcBalance < cost) {
+          showToast('Insufficient QBC balance (2,500 QBC required)');
+          return;
+        }
+        const total = masterState.craft.land + masterState.craft.water + masterState.craft.air;
+        if (total >= 150) {
+          showToast('150-vehicle crafting fleet cap reached');
+          return;
+        }
+        if (masterState.craft.ironParts < 15 || masterState.craft.engines < 2 || masterState.craft.avionics < 2) {
+          showToast('Need 15 Iron Parts, 2 Engines & 2 Avionics');
+          return;
+        }
+
+        if (masterState.craft.land <= masterState.craft.water && masterState.craft.land < 50) {
+          masterState.craft.land += 1;
+        } else if (masterState.craft.water <= masterState.craft.air && masterState.craft.water < 50) {
+          masterState.craft.water += 1;
+        } else if (masterState.craft.air < 50) {
+          masterState.craft.air += 1;
+        } else if (masterState.craft.land < 50) {
+          masterState.craft.land += 1;
+        } else if (masterState.craft.water < 50) {
+          masterState.craft.water += 1;
+        }
+
+        masterState.craft.ironParts -= 15;
+        masterState.craft.engines -= 2;
+        masterState.craft.avionics -= 2;
+        masterState.bank.qbcBalance -= cost;
+        masterState.bank.craftSpend += cost;
+
+        adjustWeight(masterState.selectedNpcId, learningState.rate * 0.5, 'craft build');
+        buildDistrictAndFleet();
+        persistAll();
+        renderAll();
+        const nextTotal = masterState.craft.land + masterState.craft.water + masterState.craft.air;
+        showToast(`Crafted unit (${nextTotal}/150) · -2,500 QBC`, 'ok');
+        emitEvent('CRAFT_UNIT_BUILT', { total: nextTotal, craft: masterState.craft, bank: masterState.bank });
+      }
+
+      function runSkillAction(npc, actionCode) {
+        const dept = getDept(npc.id);
+        const c = npc.coordinates;
+        const hub = DISTRICT_HUBS[npc.district] || DISTRICT_HUBS['Johannesburg CBD'];
+
+        if (actionCode === 'PTZ_LOCK') {
+          focusWorldOn(c.x, c.y, c.z, npc.district);
+          masterState.cameraGrid.activeCamId = hub.camId;
+          adjustWeight(npc.id, learningState.rate * 0.5, 'ptz lock');
+          speakNpcUtterance(npc, `PTZ camera ${hub.camId} locked onto ${npc.name} in ${npc.district}.`);
+          showToast(`PTZ locked onto ${npc.id} (${c.x}, ${c.y}, ${c.z})`, 'ok');
+        } else if (actionCode === 'DESPATCH_NOW') {
+          despatchNpcToDepartment(npc.id, dept);
+          return;
+        } else if (actionCode === 'CRAFT_UNIT') {
+          craftFleetUnit();
+          return;
+        } else if (actionCode === 'SWARM_TUNE') {
+          const w = adjustWeight(npc.id, 0.03, 'skill boost');
+          speakNpcUtterance(npc, `Swarm weight tuned to ${w.toFixed(2)}.`);
+          showToast(`${npc.id} Swarm AI weight -> ${w.toFixed(2)}`, 'ok');
+        } else if (actionCode === 'CONNECT_CALL') {
+          masterState.dialer.status = 'CONNECTED';
+          speakNpcUtterance(npc, `Voice line connected with ${npc.name}.`, { force: true });
+          showToast(`Connected voice relay to ${npc.name}`, 'ok');
+        } else if (actionCode === 'BANK_LEDGER' || actionCode === 'DISTRICT_BRIEF') {
+          focusWorldOn(hub.x, hub.y, hub.z, npc.district);
+          speakNpcUtterance(npc, `${npc.district} readiness ${hub.readiness}. Treasury ${masterState.bank.qbcBalance.toLocaleString()} QBC.`);
+          showToast(`${npc.district}: ${hub.readiness} readiness · ${masterState.bank.qbcBalance.toLocaleString()} QBC`, 'ok');
+        }
+        persistAll();
+        renderAll();
+      }
+
+      function generateNpcReply(npc, userMsg) {
+        const dept = getDept(npc.id);
+        const skills = getSkills(npc.id);
+        const wt = getWeight(npc.id);
+        const c = npc.coordinates;
+        const hub = DISTRICT_HUBS[npc.district] || DISTRICT_HUBS['Johannesburg CBD'];
+        const q = String(userMsg || '').toLowerCase();
+
+        const learned = matchLesson(npc.id, dept, userMsg);
+        if (learned) {
+          const bumped = adjustWeight(npc.id, learningState.rate * 0.4, 'learned recall');
+          return {
+            text: `[Trained · ${dept} · WT ${bumped.toFixed(2)}] ${learned.reply}`,
+            actions: skills.slice(0, 3).map((sid) => {
+              const sk = ALL_SKILLS.find((s) => s.id === sid) || ALL_SKILLS[0];
+              return { type: sk.action, label: sk.actionLabel };
+            })
+          };
+        }
+
+        const totalFleet = masterState.craft.land + masterState.craft.water + masterState.craft.air;
+        let body = '';
+        if (q.includes('ptz') || q.includes('cam') || q.includes('lock')) {
+          body = `Feed ${hub.camId} (${npc.district}) ready to lock onto (${c.x}, ${c.y}, ${c.z}) with PTZ pan ${masterState.ptz.pan}° / tilt ${masterState.ptz.tilt}° / zoom ${masterState.ptz.zoom.toFixed(1)}x.`;
+        } else if (q.includes('despatch') || q.includes('deploy')) {
+          body = `${dept} unit standing by in ${npc.district} (${hub.readiness} readiness) at (${c.x}, ${c.y}, ${c.z}) for immediate despatch.`;
+        } else if (q.includes('150') || q.includes('craft') || q.includes('fleet') || q.includes('iron') || q.includes('engine')) {
+          body = `150-vehicle crafting fleet stands at ${totalFleet}/150 (Land ${masterState.craft.land}, Water ${masterState.craft.water}, Air ${masterState.craft.air}) · Iron ${masterState.craft.ironParts}, Eng ${masterState.craft.engines}, Avi ${masterState.craft.avionics}.`;
+        } else if (q.includes('bank') || q.includes('qbc') || q.includes('lease')) {
+          body = `Quebec Bank V6 holds ${masterState.bank.qbcBalance.toLocaleString()} QBC across ${masterState.bank.activeLeases} active leases (craft spend: ${masterState.bank.craftSpend.toLocaleString()} QBC).`;
+        } else {
+          body = `${npc.role_focus} in ${npc.district} (${hub.landmark}, ${hub.readiness}) at (${c.x}, ${c.y}, ${c.z}). Skills: ${skills.join(', ')}.`;
+        }
+
+        const actions = skills.slice(0, 3).map((sid) => {
+          const sk = ALL_SKILLS.find((s) => s.id === sid) || ALL_SKILLS[0];
+          return { type: sk.action, label: sk.actionLabel };
+        });
+
+        return {
+          text: `[${dept} · ${npc.id} · WT ${wt.toFixed(2)}] ${body}`,
+          actions
+        };
+      }
+
+      function sendChatMessage(promptText) {
+        const clean = String(promptText || '').trim();
+        if (!clean) return;
+        const npc = getNpc(masterState.selectedNpcId);
+        const ts = timeNow();
+        masterState.chats[npc.id] = masterState.chats[npc.id] || [];
+        masterState.chats[npc.id].push({
+          id: `f-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+          sender: 'FOUNDER',
+          text: clean,
+          ts,
+          feedback: null,
+          actions: []
+        });
+
+        const reply = generateNpcReply(npc, clean);
+        masterState.chats[npc.id].push({
+          id: `n-${Date.now() + 1}-${Math.random().toString(36).slice(2, 5)}`,
+          sender: 'NPC',
+          text: reply.text,
+          ts,
+          feedback: null,
+          actions: reply.actions
+        });
+
+        if (learningState.enabled) {
+          adjustWeight(npc.id, learningState.rate * 0.3, 'chat turn');
+        }
+
+        const relayNpc = NPC_ROSTER.find((n) => n.id !== npc.id && n.district === npc.district);
+        if (relayNpc) spawnCommsArc(npc.id, relayNpc.id, 3200, 0x38bdf8);
+
+        speakNpcUtterance(npc, reply.text);
+        persistAll();
+        renderAll();
+        emitEvent('NPC_CHAT_TURN', { npcId: npc.id, dept: getDept(npc.id), prompt: clean, reply: reply.text });
+      }
+
+      function markMessageFeedback(msgId, mode) {
+        const npcId = masterState.selectedNpcId;
+        const thread = masterState.chats[npcId] || [];
+        const idx = thread.findIndex((m) => m.id === msgId);
+        if (idx < 0) return;
+        const msg = thread[idx];
+
+        let triggerText = '';
+        for (let i = idx - 1; i >= 0; i -= 1) {
+          if (thread[i].sender === 'FOUNDER') {
+            triggerText = thread[i].text;
+            break;
+          }
+        }
+
+        const npc = getNpc(npcId);
+        const dept = getDept(npcId);
+        const promptKey = (triggerText || npc.role_focus).toLowerCase().slice(0, 72);
+        const cleanReply = String(msg.text || '').replace(/^\[[^\]]+\]\s*/, '');
+
+        if (mode === 'pinned') {
+          msg.feedback = 'pinned';
+          const w = adjustWeight(npcId, 0.03, 'pin learned');
+          const existing = trainingState.lessons.find((l) => l.npcId === npcId && l.prompt.toLowerCase() === promptKey);
+          if (existing) {
+            existing.reply = cleanReply;
+            existing.score = Number(existing.score || 1) + 1;
+            existing.flaggedTuning = false;
+            existing.updatedAt = timeNow();
+          } else {
+            trainingState.lessons.unshift({
+              id: `tr-${Date.now()}`,
+              npcId,
+              department: dept,
+              district: npc.district,
+              prompt: promptKey,
+              reply: cleanReply,
+              score: 1,
+              flaggedTuning: false,
+              updatedAt: timeNow()
+            });
+          }
+          showToast(`Pinned Learned (+0.03 WT -> ${w.toFixed(2)})`, 'ok');
+        } else if (mode === 'tuning') {
+          msg.feedback = 'tuning';
+          const w = adjustWeight(npcId, -0.03, 'needs tuning');
+          const existing = trainingState.lessons.find((l) => l.npcId === npcId && l.prompt.toLowerCase() === promptKey);
+          if (existing) {
+            existing.flaggedTuning = true;
+            existing.score = Math.max(0, Number(existing.score || 1) - 1);
+            existing.updatedAt = timeNow();
+          } else {
+            trainingState.lessons.unshift({
+              id: `tr-tune-${Date.now()}`,
+              npcId,
+              department: dept,
+              district: npc.district,
+              prompt: promptKey,
+              reply: cleanReply,
+              score: 0,
+              flaggedTuning: true,
+              updatedAt: timeNow()
+            });
+          }
+          showToast(`Flagged Needs Tuning (-0.03 WT -> ${w.toFixed(2)})`, 'ok');
+        }
+
+        rebuild3dHumanoidRigs();
+        persistAll();
+        renderAll();
+      }
+
+      function sendPeerRelay(fromId, toId, noteText, speakRelay = true) {
+        if (!toId || toId === fromId) {
+          toId = (NPC_ROSTER.find((n) => n.id !== fromId) || NPC_ROSTER[1]).id;
+        }
+        const fromNpc = getNpc(fromId);
+        const toNpc = getNpc(toId);
+        const fromDept = getDept(fromId);
+        const toDept = getDept(toId);
+        const message =
+          String(noteText || '').trim() ||
+          `${fromNpc.district} -> ${toNpc.district} handoff (${fromNpc.role_focus.split('&')[0].trim()})`;
+
+        const entry = {
+          id: `rel-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+          fromId,
+          fromDept,
+          toId,
+          toDept,
+          msg: message,
+          at: timeNow()
+        };
+
+        masterState.peerRelays.unshift(entry);
+        if (masterState.peerRelays.length > 60) masterState.peerRelays.length = 60;
+
+        masterState.chats[fromId] = masterState.chats[fromId] || [];
+        masterState.chats[toId] = masterState.chats[toId] || [];
+        masterState.chats[fromId].push({
+          id: `pf-${entry.id}`,
+          sender: 'NPC',
+          text: `[Peer Handoff -> ${toId} ${toNpc.name} (${toDept})]: ${message}`,
+          ts: entry.at,
+          feedback: null,
+          actions: []
+        });
+        masterState.chats[toId].push({
+          id: `pt-${entry.id}`,
+          sender: 'NPC',
+          text: `[Peer Handoff <- ${fromId} ${fromNpc.name} (${fromDept})]: ${message}`,
+          ts: entry.at,
+          feedback: null,
+          actions: [{ type: 'PTZ_LOCK', label: 'Lock PTZ' }]
+        });
+
+        adjustWeight(fromId, learningState.rate * 0.35, 'peer send');
+        adjustWeight(toId, learningState.rate * 0.35, 'peer recv');
+
+        if (learningState.enabled) {
+          trainingState.lessons.unshift({
+            id: `peer-learn-${Date.now()}`,
+            npcId: toId,
+            department: toDept,
+            district: toNpc.district,
+            prompt: message.toLowerCase().slice(0, 52),
+            reply: `Relayed from ${fromNpc.name} (${fromDept}): ${message}`,
+            score: 1,
+            flaggedTuning: false,
+            updatedAt: entry.at
+          });
+          if (trainingState.lessons.length > 250) trainingState.lessons.length = 250;
+        }
+
+        spawnCommsArc(fromId, toId, 4600, 0xe879f9);
+        if (speakRelay) {
+          speakNpcUtterance(toNpc, `Relay from ${fromNpc.name}: ${message}`);
+        }
+        persistAll();
+        renderAll();
+        emitEvent('NPC_PEER_RELAY', entry);
+      }
+
+      function runContinuousLearningStep(force = false) {
+        if (!learningState.enabled && !force) return;
+        learningState.epoch = Number(learningState.epoch || 0) + 1;
+        const alpha = Number(learningState.rate || 0.025);
+        const selNpc = getNpc(masterState.selectedNpcId);
+        const peerNpc = NPC_ROSTER[(learningState.epoch * 3) % NPC_ROSTER.length];
+
+        adjustWeight(selNpc.id, alpha * 0.4, `epoch ${learningState.epoch}`);
+        if (peerNpc.id !== selNpc.id) {
+          adjustWeight(peerNpc.id, alpha * 0.25, 'swarm sweep');
+        }
+
+        if (learningState.enabled && learningState.epoch % 2 === 0) {
+          const relayTarget = NPC_ROSTER[(learningState.epoch * 7) % NPC_ROSTER.length];
+          if (relayTarget.id !== selNpc.id) {
+            sendPeerRelay(
+              selNpc.id,
+              relayTarget.id,
+              `Epoch #${learningState.epoch} continuous sync (${selNpc.district} <-> ${relayTarget.district})`,
+              false
+            );
+            return;
+          }
+        }
+
+        persistAll();
+        renderAll();
+      }
+
+      function createMemorySnapshot(label = 'Master Snapshot') {
+        const snap = {
+          id: `BKP-${Date.now().toString(36).toUpperCase()}`,
+          label,
+          createdAt: new Date().toLocaleString(),
+          version: PROTO_META.version,
+          mode: PROTO_META.mode,
+          state: JSON.parse(JSON.stringify(masterState)),
+          learning: JSON.parse(JSON.stringify(learningState)),
+          training: JSON.parse(JSON.stringify(trainingState))
+        };
+        backupList.unshift(snap);
+        if (backupList.length > 25) backupList.length = 25;
+        persistAll();
+        renderLearningAndBackups();
+        showToast(`Saved memory backup ${snap.id}`, 'ok');
+        emitEvent('MEMORY_BACKUP_SAVED', { id: snap.id, label });
+      }
+
+      function restoreMemorySnapshot(backupId) {
+        const found = backupList.find((b) => b.id === backupId);
+        if (!found) return;
+        masterState = { ...createDefaultMasterState(), ...JSON.parse(JSON.stringify(found.state || {})) };
+        learningState = { ...createDefaultLearning(), ...JSON.parse(JSON.stringify(found.learning || {})) };
+        trainingState = { ...createDefaultTraining(), ...JSON.parse(JSON.stringify(found.training || {})) };
+        buildDistrictAndFleet();
+        rebuild3dHumanoidRigs();
+        persistAll();
+        renderAll();
+        showToast(`Restored backup ${found.id}`, 'ok');
+        emitEvent('MEMORY_BACKUP_RESTORED', { id: found.id });
+      }
+
+      function exportFullJson() {
+        const payload = {
+          meta: PROTO_META,
+          exportedAt: new Date().toISOString(),
+          roster30: NPC_ROSTER,
+          state: masterState,
+          learning: learningState,
+          training: trainingState,
+          backups: backupList
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `quebec-world-v6-master-${Date.now()}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Exported full Quebec World V6 JSON bundle', 'ok');
+      }
+
+      function importFullJsonText(rawText) {
+        const parsed = JSON.parse(rawText);
+        if (parsed.state && typeof parsed.state === 'object') {
+          masterState = { ...createDefaultMasterState(), ...parsed.state };
+        }
+        if (parsed.learning && typeof parsed.learning === 'object') {
+          learningState = { ...createDefaultLearning(), ...parsed.learning };
+        }
+        if (parsed.training && Array.isArray(parsed.training.lessons)) {
+          trainingState = parsed.training;
+        }
+        if (Array.isArray(parsed.backups)) {
+          backupList = parsed.backups;
+        }
+        buildDistrictAndFleet();
+        rebuild3dHumanoidRigs();
+        persistAll();
+        renderAll();
+        showToast('Imported JSON state & training memory', 'ok');
+      }
+
+      // =======================================================================
+      // 4. HUMANOID RIG BUILDERS (THREE.JS 3D + CANVAS 3D) & SURVEILLANCE GRID
+      // =======================================================================
+      let scene = null;
+      let camera = null;
+      let renderer = null;
+      let tourEnabled = false;
+      let tourAngle = 0;
+      const humanoidRigs3d = new Map();
+      const fleet3dNodes = [];
+      const hubGroup = new THREE.Group();
+      const trailGroup = new THREE.Group();
+      const arcGroup = new THREE.Group();
+      const lookTarget = new THREE.Vector3(-38, 4, 18);
+      let pointerDown = false;
+      let lastPt = { x: 0, y: 0 };
+      let swYaw = -0.65;
+      let swPitch = 0.42;
+      let swDist = 76;
+
+      function syncViewportStageVisibility() {
+        const mode = masterState.viewportMode || '3D';
+        const hasWebgl = Boolean(scene && camera && renderer && typeof THREE !== 'undefined');
+        const effectiveMode = mode === '3D' && !hasWebgl ? 'CANVAS3D' : mode;
+        if (mode === '3D' && !hasWebgl) {
+          masterState.viewportMode = 'CANVAS3D';
+        }
+
+        const badge = document.getElementById('engineBadge');
+        const threeStage = document.getElementById('threeStage');
+        const fbCanvas = document.getElementById('fallback2dCanvas');
+
+        if (effectiveMode === '3D') {
+          if (badge) badge.textContent = '3D SCENE';
+          threeStage?.classList.remove('hidden');
+          fbCanvas?.classList.add('hidden');
+        } else if (effectiveMode === 'CANVAS3D') {
+          if (badge) badge.textContent = 'CANVAS 3D';
+          threeStage?.classList.add('hidden');
+          fbCanvas?.classList.remove('hidden');
+        } else {
+          if (badge) badge.textContent = '2D RADAR';
+          threeStage?.classList.add('hidden');
+          fbCanvas?.classList.remove('hidden');
+        }
+
+        const b3d = document.getElementById('mode3dSceneBtn');
+        const bC3d = document.getElementById('modeCanvas3dBtn');
+        const bR2d = document.getElementById('modeRadar2dBtn');
+        if (b3d) b3d.className = effectiveMode === '3D' ? 'px-2 py-1 rounded text-[10px] mono font-bold bg-sky-500 text-[#040811]' : 'px-2 py-1 rounded text-[10px] mono font-semibold bg-[#070d19] text-sky-300 border border-[#203354]';
+        if (bC3d) bC3d.className = effectiveMode === 'CANVAS3D' ? 'px-2 py-1 rounded text-[10px] mono font-bold bg-amber-400 text-[#040811]' : 'px-2 py-1 rounded text-[10px] mono font-semibold bg-[#070d19] text-amber-300 border border-amber-400/30';
+        if (bR2d) bR2d.className = effectiveMode === 'RADAR2D' ? 'px-2 py-1 rounded text-[10px] mono font-bold bg-emerald-400 text-[#040811]' : 'px-2 py-1 rounded text-[10px] mono font-semibold bg-[#070d19] text-[#9cb0d1] border border-[#203354]';
+      }
+
+      function buildDistrictAndFleet() {
+        if (!scene || typeof THREE === 'undefined') return;
+        while (hubGroup.children.length) hubGroup.remove(hubGroup.children[0]);
+        while (fleet3dNodes.length) {
+          const item = fleet3dNodes.pop();
+          scene.remove(item.mesh);
+        }
+
+        Object.entries(DISTRICT_HUBS).forEach(([name, hub]) => {
+          const col = name === 'Sandton' ? 0xfbbf24 : name === 'Glendale' ? 0x34d399 : 0x38bdf8;
+          const pad = new THREE.Mesh(
+            new THREE.CylinderGeometry(13, 14.5, 0.5, 28),
+            new THREE.MeshStandardMaterial({ color: col, roughness: 0.45, metalness: 0.35, transparent: true, opacity: 0.28 })
+          );
+          pad.position.set(hub.x, 0.25, hub.z);
+          hubGroup.add(pad);
+
+          const ring = new THREE.Mesh(
+            new THREE.RingGeometry(15, 15.8, 32),
+            new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide, transparent: true, opacity: 0.65 })
+          );
+          ring.rotation.x = -Math.PI / 2;
+          ring.position.set(hub.x, 0.12, hub.z);
+          hubGroup.add(ring);
+
+          const tower = new THREE.Mesh(
+            new THREE.BoxGeometry(4.5, name === 'Sandton' ? 12 : 8.5, 4.5),
+            new THREE.MeshStandardMaterial({ color: col, roughness: 0.35, metalness: 0.55 })
+          );
+          tower.position.set(hub.x, name === 'Sandton' ? 6 : 4.25, hub.z);
+          hubGroup.add(tower);
+        });
+        scene.add(hubGroup);
+
+        if (masterState.layers.fleet) {
+          const groups = [
+            { key: 'land', count: masterState.craft.land || 0, color: 0x38bdf8, base: { x: -16, y: 1.0, z: 24 }, geo: () => new THREE.BoxGeometry(1.5, 0.9, 1.0) },
+            { key: 'water', count: masterState.craft.water || 0, color: 0x34d399, base: { x: -4, y: 1.2, z: 54 }, geo: () => new THREE.ConeGeometry(0.75, 1.8, 8) },
+            { key: 'air', count: masterState.craft.air || 0, color: 0xfbbf24, base: { x: 24, y: 11.0, z: 4 }, geo: () => new THREE.OctahedronGeometry(0.85, 0) }
+          ];
+          groups.forEach((g) => {
+            const countVisual = Math.max(1, Math.min(10, Math.ceil(g.count / 5)));
+            for (let i = 0; i < countVisual; i += 1) {
+              const mesh = new THREE.Mesh(g.geo(), new THREE.MeshStandardMaterial({ color: g.color, roughness: 0.4, metalness: 0.45 }));
+              const ang = (i / countVisual) * Math.PI * 2;
+              const rad = 3.5 + (i % 3) * 2.2;
+              mesh.position.set(g.base.x + Math.cos(ang) * rad, g.base.y, g.base.z + Math.sin(ang) * rad);
+              scene.add(mesh);
+              fleet3dNodes.push({ mesh, key: g.key, base: g.base, ang, rad, idx: i });
+            }
+          });
+        }
+      }
+
+      // Build articulated humanoid rig (Hips, Spine/Torso, Head, Left/Right Arms, Left/Right Legs)
+      function createThreeHumanoidRig(npc, deptHex, scale) {
+        const root = new THREE.Group();
+        const suitMat = new THREE.MeshStandardMaterial({ color: deptHex, roughness: 0.42, metalness: 0.35 });
+        const skinMat = new THREE.MeshStandardMaterial({ color: 0x7c4d35, roughness: 0.55, metalness: 0.1 });
+        const limbMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.25 });
+        const hitTargets = [];
+
+        const hips = new THREE.Group();
+        hips.position.set(0, 0.96 * scale, 0);
+        hips.userData = { npcId: npc.id };
+        root.add(hips);
+
+        const pelvis = new THREE.Mesh(new THREE.BoxGeometry(0.46 * scale, 0.2 * scale, 0.26 * scale), limbMat);
+        pelvis.position.set(0, 0, 0);
+        pelvis.userData = { npcId: npc.id };
+        hips.add(pelvis);
+        hitTargets.push(pelvis);
+
+        const spine = new THREE.Group();
+        spine.position.set(0, 0.1 * scale, 0);
+        spine.userData = { npcId: npc.id };
+        hips.add(spine);
+
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(0.56 * scale, 0.72 * scale, 0.28 * scale), suitMat);
+        torso.position.set(0, 0.36 * scale, 0);
+        torso.userData = { npcId: npc.id };
+        spine.add(torso);
+        hitTargets.push(torso);
+
+        const head = new THREE.Group();
+        head.position.set(0, 0.84 * scale, 0);
+        head.userData = { npcId: npc.id };
+        spine.add(head);
+
+        const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.22 * scale, 14, 14), skinMat);
+        headMesh.position.set(0, 0.14 * scale, 0);
+        headMesh.userData = { npcId: npc.id };
+        head.add(headMesh);
+        hitTargets.push(headMesh);
+
+        const capMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.23 * scale, 0.24 * scale, 0.1 * scale, 14), suitMat);
+        capMesh.position.set(0, 0.3 * scale, 0.02 * scale);
+        capMesh.userData = { npcId: npc.id };
+        head.add(capMesh);
+
+        const voiceHalo = new THREE.Mesh(
+          new THREE.TorusGeometry(0.32 * scale, 0.032 * scale, 8, 20),
+          new THREE.MeshBasicMaterial({ color: 0x34d399 })
+        );
+        voiceHalo.position.set(0, 0.18 * scale, 0);
+        voiceHalo.visible = false;
+        head.add(voiceHalo);
+
+        const makeArm = (sideSign) => {
+          const pivot = new THREE.Group();
+          pivot.position.set(sideSign * 0.37 * scale, 0.66 * scale, 0);
+          const upper = new THREE.Mesh(new THREE.BoxGeometry(0.14 * scale, 0.56 * scale, 0.14 * scale), suitMat);
+          upper.position.set(0, -0.26 * scale, 0);
+          upper.userData = { npcId: npc.id };
+          pivot.add(upper);
+          hitTargets.push(upper);
+          spine.add(pivot);
+          return pivot;
+        };
+
+        const makeLeg = (sideSign) => {
+          const pivot = new THREE.Group();
+          pivot.position.set(sideSign * 0.15 * scale, -0.08 * scale, 0);
+          const legMesh = new THREE.Mesh(new THREE.BoxGeometry(0.16 * scale, 0.86 * scale, 0.16 * scale), limbMat);
+          legMesh.position.set(0, -0.43 * scale, 0);
+          legMesh.userData = { npcId: npc.id };
+          pivot.add(legMesh);
+          hitTargets.push(legMesh);
+          hips.add(pivot);
+          return pivot;
+        };
+
+        const leftArm = makeArm(-1);
+        const rightArm = makeArm(1);
+        const leftLeg = makeLeg(-1);
+        const rightLeg = makeLeg(1);
+
+        const selRing = new THREE.Mesh(
+          new THREE.RingGeometry(1.15 * scale, 1.55 * scale, 24),
+          new THREE.MeshBasicMaterial({ color: 0xfbbf24, side: THREE.DoubleSide })
+        );
+        selRing.rotation.x = -Math.PI / 2;
+        selRing.position.y = 0.12;
+        selRing.visible = npc.id === masterState.selectedNpcId;
+        root.add(selRing);
+
+        const wt = getWeight(npc.id);
+        const auraRad = 1.5 + wt * 1.35;
+        const auraRing = new THREE.Mesh(
+          new THREE.RingGeometry(auraRad - 0.13, auraRad, 28),
+          new THREE.MeshBasicMaterial({ color: 0xe879f9, side: THREE.DoubleSide, transparent: true, opacity: 0.42 })
+        );
+        auraRing.rotation.x = -Math.PI / 2;
+        auraRing.position.y = 0.08;
+        root.add(auraRing);
+
+        const destPin = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.18, 0.18, 3.0, 8),
+          new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.72 })
+        );
+        destPin.position.y = 1.5;
+        root.add(destPin);
+
+        return {
+          root,
+          hips,
+          spine,
+          head,
+          voiceHalo,
+          leftArm,
+          rightArm,
+          leftLeg,
+          rightLeg,
+          selRing,
+          auraRing,
+          destPin,
+          hitTargets
+        };
+      }
+
+      function rebuild3dHumanoidRigs() {
+        if (!scene || typeof THREE === 'undefined') return;
+        humanoidRigs3d.forEach((rig) => scene.remove(rig.root));
+        humanoidRigs3d.clear();
+
+        NPC_ROSTER.forEach((npc) => {
+          const rt = masterState.npcRuntime[npc.id] || {
+            curX: npc.coordinates.x,
+            curY: npc.coordinates.y,
+            curZ: npc.coordinates.z,
+            targetX: npc.coordinates.x,
+            targetY: npc.coordinates.y,
+            targetZ: npc.coordinates.z,
+            speed: 0,
+            isSpeaking: false,
+            trail: []
+          };
+          const deptHex = (DEPT_STYLE[getDept(npc.id)] && DEPT_STYLE[getDept(npc.id)].hex) || 0x38bdf8;
+          const scale = getHumanoidScale(npc.id);
+          const rig = createThreeHumanoidRig(npc, deptHex, scale);
+          rig.root.position.set(rt.curX, 0, rt.curZ);
+          scene.add(rig.root);
+          humanoidRigs3d.set(npc.id, rig);
+        });
+      }
+
+      function initThreeScene() {
+        const container = document.getElementById('threeStage');
+        if (!container || typeof THREE === 'undefined') {
+          syncViewportStageVisibility();
+          return;
+        }
+        try {
+          scene = new THREE.Scene();
+          scene.background = new THREE.Color(0x040811);
+          scene.fog = new THREE.FogExp2(0x040811, 0.0045);
+
+          const w = Math.max(240, container.clientWidth || 400);
+          const h = Math.max(200, container.clientHeight || 280);
+          camera = new THREE.PerspectiveCamera(50, w / h, 0.5, 500);
+          camera.position.set(-56, 24, 46);
+
+          renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+          renderer.setSize(w, h);
+          renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+          container.innerHTML = '';
+          container.appendChild(renderer.domElement);
+
+          scene.add(new THREE.AmbientLight(0x94a3b8, 0.95));
+          const sun = new THREE.DirectionalLight(0xffffff, 1.08);
+          sun.position.set(45, 75, 40);
+          scene.add(sun);
+          scene.add(new THREE.GridHelper(180, 36, 0x1e3a5f, 0x0f1d33));
+          scene.add(trailGroup);
+          scene.add(arcGroup);
+
+          buildDistrictAndFleet();
+          rebuild3dHumanoidRigs();
+
+          const dom = renderer.domElement;
+          const raycaster = new THREE.Raycaster();
+          const ndc = new THREE.Vector2();
+
+          const collectHitMeshes = () => {
+            const list = [];
+            humanoidRigs3d.forEach((r) => {
+              if (Array.isArray(r.hitTargets)) list.push(...r.hitTargets);
+            });
+            return list;
+          };
+
+          const setNdc = (e) => {
+            const rect = dom.getBoundingClientRect();
+            ndc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+            ndc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+          };
+
+          dom.addEventListener('pointerdown', (e) => {
+            pointerDown = true;
+            tourEnabled = false;
+            updateTourBtn();
+            lastPt = { x: e.clientX, y: e.clientY };
+
+            setNdc(e);
+            raycaster.setFromCamera(ndc, camera);
+            const hits = raycaster.intersectObjects(collectHitMeshes(), false);
+            if (hits.length > 0 && hits[0].object.userData && hits[0].object.userData.npcId) {
+              selectNpcById(hits[0].object.userData.npcId, false);
+            }
+          });
+
+          dom.addEventListener('pointermove', (e) => {
+            if (!pointerDown && camera) {
+              setNdc(e);
+              raycaster.setFromCamera(ndc, camera);
+              const hits = raycaster.intersectObjects(collectHitMeshes(), false);
+              const hEl = document.getElementById('viewportHoverReadout');
+              if (hEl) {
+                if (hits.length > 0 && hits[0].object.userData && hits[0].object.userData.npcId) {
+                  const hn = getNpc(hits[0].object.userData.npcId);
+                  const spk = masterState.npcRuntime[hn.id]?.isSpeaking ? ' · SPEAKING' : '';
+                  hEl.textContent = `${hn.id} · ${getDept(hn.id)} · WT ${getWeight(hn.id).toFixed(2)}${spk}`;
+                } else {
+                  hEl.textContent = '30 Humanoids · Click rig to select';
+                }
+              }
+              return;
+            }
+            if (!pointerDown || !camera) return;
+            const dx = e.clientX - lastPt.x;
+            const dy = e.clientY - lastPt.y;
+            lastPt = { x: e.clientX, y: e.clientY };
+
+            const off = camera.position.clone().sub(lookTarget);
+            const sph = new THREE.Spherical().setFromVector3(off);
+            sph.theta -= dx * 0.008;
+            sph.phi = Math.max(0.18, Math.min(Math.PI * 0.47, sph.phi - dy * 0.007));
+            off.setFromSpherical(sph);
+            camera.position.copy(lookTarget).add(off);
+          });
+
+          window.addEventListener('pointerup', () => {
+            pointerDown = false;
+          });
+
+          dom.addEventListener(
+            'wheel',
+            (e) => {
+              if (!camera) return;
+              e.preventDefault();
+              const dir = camera.position.clone().sub(lookTarget);
+              dir.setLength(Math.max(12, Math.min(130, dir.length() + e.deltaY * 0.04)));
+              camera.position.copy(lookTarget).add(dir);
+            },
+            { passive: false }
+          );
+
+          window.addEventListener('resize', onWindowResize);
+          syncViewportStageVisibility();
+        } catch (_) {
+          masterState.viewportMode = 'CANVAS3D';
+          syncViewportStageVisibility();
+        }
+      }
+
+      function onWindowResize() {
+        const container = document.getElementById('threeStage');
+        if (renderer && camera && container) {
+          const w = Math.max(240, container.clientWidth || 400);
+          const h = Math.max(200, container.clientHeight || 280);
+          camera.aspect = w / h;
+          camera.updateProjectionMatrix();
+          renderer.setSize(w, h);
+        }
+        drawSurveillanceFeed(performance.now() / 1000);
+      }
+
+      function project3dTo2d(wx, wy, wz, w, h) {
+        const dx = wx - lookTarget.x;
+        const dy = wy - lookTarget.y;
+        const dz = wz - lookTarget.z;
+        const cosY = Math.cos(swYaw);
+        const sinY = Math.sin(swYaw);
+        const rx = dx * cosY - dz * sinY;
+        const rz1 = dx * sinY + dz * cosY;
+        const cosP = Math.cos(swPitch);
+        const sinP = Math.sin(swPitch);
+        const ry = dy * cosP - rz1 * sinP;
+        const rz = dy * sinP + rz1 * cosP + swDist;
+        if (rz <= 2) return null;
+        const scale = Math.min(w, h) * 0.92 * Number(masterState.ptz.zoom || 1.0);
+        return {
+          sx: w * 0.5 + (rx / rz) * scale,
+          sy: h * 0.54 - (ry / rz) * scale,
+          depth: rz,
+          scale
+        };
+      }
+
+      // Render articulated humanoid skeleton in Canvas 3D with stride + speaking gesture
+      function drawCanvasHumanoid(ctx, npc, rt, nowSec, w, h) {
+        const sc = getHumanoidScale(npc.id);
+        const cx = rt.curX ?? npc.coordinates.x;
+        const cz = rt.curZ ?? npc.coordinates.z;
+        const moving = Number(rt.speed || 0) > 0.15;
+        const speaking = Boolean(rt.isSpeaking);
+        const stride = moving ? Math.sin(nowSec * 9) * 0.55 : 0;
+        const nod = speaking ? Math.sin(nowSec * 12) * 0.14 : 0;
+        const wave = speaking ? -0.65 + Math.sin(nowSec * 13) * 0.22 : stride * 0.7;
+
+        const hip3 = project3dTo2d(cx, 0.92 * sc, cz, w, h);
+        const neck3 = project3dTo2d(cx, 1.62 * sc, cz, w, h);
+        const head3 = project3dTo2d(cx, (1.88 + nod * 0.25) * sc, cz + Math.sin(nod) * 0.15, w, h);
+        const foot3 = project3dTo2d(cx, 0.04, cz, w, h);
+        const lFoot3 = project3dTo2d(cx - 0.15 * sc, 0.04, cz + Math.sin(stride) * 0.55 * sc, w, h);
+        const rFoot3 = project3dTo2d(cx + 0.15 * sc, 0.04, cz - Math.sin(stride) * 0.55 * sc, w, h);
+        const lHand3 = project3dTo2d(cx - 0.38 * sc, 1.08 * sc, cz - Math.sin(stride) * 0.45 * sc, w, h);
+        const rHand3 = project3dTo2d(cx + 0.38 * sc, speaking ? 1.56 * sc : 1.08 * sc, cz + Math.sin(wave) * 0.45 * sc, w, h);
+
+        if (!hip3 || !neck3 || !head3 || !foot3) return null;
+
+        const sel = npc.id === masterState.selectedNpcId;
+        const deptColor = DEPT_STYLE[getDept(npc.id)]?.css || '#38bdf8';
+
+        return {
+          depth: foot3.depth,
+          fn: () => {
+            ctx.save();
+            ctx.strokeStyle = sel ? '#fbbf24' : '#e879f9';
+            ctx.globalAlpha = sel ? 0.92 : 0.38;
+            ctx.beginPath();
+            ctx.ellipse(foot3.sx, foot3.sy, 11 * sc, 5 * sc, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+
+            // Legs
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = Math.max(1.5, 2.4 * sc);
+            if (lFoot3) {
+              ctx.beginPath();
+              ctx.moveTo(hip3.sx, hip3.sy);
+              ctx.lineTo(lFoot3.sx, lFoot3.sy);
+              ctx.stroke();
+            }
+            if (rFoot3) {
+              ctx.beginPath();
+              ctx.moveTo(hip3.sx, hip3.sy);
+              ctx.lineTo(rFoot3.sx, rFoot3.sy);
+              ctx.stroke();
+            }
+
+            // Torso (Spine)
+            ctx.strokeStyle = deptColor;
+            ctx.lineWidth = Math.max(3, 5.2 * sc);
+            ctx.beginPath();
+            ctx.moveTo(hip3.sx, hip3.sy);
+            ctx.lineTo(neck3.sx, neck3.sy);
+            ctx.stroke();
+
+            // Arms
+            ctx.strokeStyle = deptColor;
+            ctx.lineWidth = Math.max(1.5, 2.2 * sc);
+            if (lHand3) {
+              ctx.beginPath();
+              ctx.moveTo(neck3.sx, neck3.sy);
+              ctx.lineTo(lHand3.sx, lHand3.sy);
+              ctx.stroke();
+            }
+            if (rHand3) {
+              ctx.beginPath();
+              ctx.moveTo(neck3.sx, neck3.sy);
+              ctx.lineTo(rHand3.sx, rHand3.sy);
+              ctx.stroke();
+            }
+
+            // Head + Speaking Halo
+            ctx.fillStyle = '#e2e8f0';
+            ctx.beginPath();
+            ctx.arc(head3.sx, head3.sy, Math.max(3.2, 4.6 * sc), 0, Math.PI * 2);
+            ctx.fill();
+
+            if (speaking) {
+              ctx.strokeStyle = '#34d399';
+              ctx.lineWidth = 2;
+              ctx.beginPath();
+              ctx.arc(head3.sx, head3.sy, 7.5 + Math.sin(nowSec * 14) * 2, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+            ctx.restore();
+          }
+        };
+      }
+
+      function renderCanvas3dOrRadar(nowSec) {
+        const canvas = document.getElementById('fallback2dCanvas');
+        if (!canvas || canvas.classList.contains('hidden')) return;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        const w = (canvas.width = canvas.clientWidth || 360);
+        const h = (canvas.height = canvas.clientHeight || 260);
+        ctx.fillStyle = '#040811';
+        ctx.fillRect(0, 0, w, h);
+
+        if (masterState.viewportMode === 'RADAR2D') {
+          const toPt = (x, z) => ({ px: ((x + 70) / 140) * w, py: ((z + 70) / 140) * h });
+          Object.entries(DISTRICT_HUBS).forEach(([name, hub]) => {
+            const p = toPt(hub.x, hub.z);
+            ctx.strokeStyle = 'rgba(56,189,248,0.35)';
+            ctx.beginPath();
+            ctx.arc(p.px, p.py, 22, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.fillStyle = '#9cb0d1';
+            ctx.font = '10px monospace';
+            ctx.fillText(name.replace('Johannesburg ', ''), p.px - 18, p.py - 26);
+          });
+          NPC_ROSTER.forEach((npc) => {
+            const rt = masterState.npcRuntime[npc.id] || npc.coordinates;
+            const p = toPt(rt.curX ?? rt.x, rt.curZ ?? rt.z);
+            const sel = npc.id === masterState.selectedNpcId;
+            ctx.fillStyle = DEPT_STYLE[getDept(npc.id)]?.css || '#38bdf8';
+            ctx.beginPath();
+            ctx.arc(p.px, p.py, sel ? 6 : 3.5, 0, Math.PI * 2);
+            ctx.fill();
+            if (rt.isSpeaking) {
+              ctx.strokeStyle = '#34d399';
+              ctx.lineWidth = 2;
+              ctx.beginPath();
+              ctx.arc(p.px, p.py, 8.5, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+            if (sel) {
+              ctx.strokeStyle = '#fbbf24';
+              ctx.lineWidth = 2;
+              ctx.beginPath();
+              ctx.arc(p.px, p.py, 10 + Math.sin(nowSec * 5) * 2, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+          });
+          return;
+        }
+
+        for (let g = -72; g <= 72; g += 18) {
+          const a = project3dTo2d(g, 0, -72, w, h);
+          const b = project3dTo2d(g, 0, 72, w, h);
+          if (a && b) {
+            ctx.strokeStyle = 'rgba(32,51,84,0.5)';
+            ctx.beginPath();
+            ctx.moveTo(a.sx, a.sy);
+            ctx.lineTo(b.sx, b.sy);
+            ctx.stroke();
+          }
+          const c = project3dTo2d(-72, 0, g, w, h);
+          const d = project3dTo2d(72, 0, g, w, h);
+          if (c && d) {
+            ctx.strokeStyle = 'rgba(32,51,84,0.5)';
+            ctx.beginPath();
+            ctx.moveTo(c.sx, c.sy);
+            ctx.lineTo(d.sx, d.sy);
+            ctx.stroke();
+          }
+        }
+
+        const drawQueue = [];
+        Object.entries(DISTRICT_HUBS).forEach(([name, hub]) => {
+          const pb = project3dTo2d(hub.x, 0, hub.z, w, h);
+          const pt = project3dTo2d(hub.x, name === 'Sandton' ? 11 : 7.5, hub.z, w, h);
+          if (pb && pt) {
+            drawQueue.push({
+              depth: pb.depth,
+              fn: () => {
+                const col = name === 'Sandton' ? '#fbbf24' : name === 'Glendale' ? '#34d399' : '#38bdf8';
+                ctx.fillStyle = col;
+                const bw = Math.max(6, 4.4 * pb.scale * 0.045);
+                ctx.fillRect(pt.sx - bw * 0.5, pt.sy, bw, Math.max(4, pb.sy - pt.sy));
+                ctx.fillStyle = '#e8f0fe';
+                ctx.font = '10px monospace';
+                ctx.fillText(name.replace('Johannesburg ', ''), pt.sx - 18, pt.sy - 6);
+              }
+            });
+          }
+        });
+
+        NPC_ROSTER.forEach((npc) => {
+          const rt = masterState.npcRuntime[npc.id] || { curX: npc.coordinates.x, curY: npc.coordinates.y, curZ: npc.coordinates.z, speed: 0, isSpeaking: false };
+          const item = drawCanvasHumanoid(ctx, npc, rt, nowSec, w, h);
+          if (item) drawQueue.push(item);
+        });
+
+        drawQueue.sort((x, y) => y.depth - x.depth);
+        drawQueue.forEach((q) => q.fn());
+      }
+
+      function bindFallbackCanvasGestures() {
+        const fb = document.getElementById('fallback2dCanvas');
+        if (!fb || fb.dataset.bound) return;
+        fb.dataset.bound = '1';
+        fb.addEventListener('pointerdown', (e) => {
+          pointerDown = true;
+          tourEnabled = false;
+          updateTourBtn();
+          lastPt = { x: e.clientX, y: e.clientY };
+        });
+        fb.addEventListener('pointermove', (e) => {
+          if (!pointerDown) return;
+          const dx = e.clientX - lastPt.x;
+          const dy = e.clientY - lastPt.y;
+          lastPt = { x: e.clientX, y: e.clientY };
+          swYaw -= dx * 0.01;
+          swPitch = Math.max(0.12, Math.min(1.25, swPitch + dy * 0.008));
+        });
+        window.addEventListener('pointerup', () => {
+          pointerDown = false;
+        });
+        fb.addEventListener(
+          'wheel',
+          (e) => {
+            e.preventDefault();
+            swDist = Math.max(24, Math.min(165, swDist + e.deltaY * 0.05));
+          },
+          { passive: false }
+        );
+      }
+
+      function drawSurveillanceFeed(nowSec) {
+        const canvas = document.getElementById('surveillanceCanvas');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        const w = (canvas.width = canvas.clientWidth || 360);
+        const h = (canvas.height = canvas.clientHeight || 144);
+        const optic = masterState.cameraGrid.opticMode || 'OPTIC';
+        const quad = Boolean(masterState.cameraGrid.quadMode);
+        const activeCam = CAM_FEEDS.find((c) => c.id === masterState.cameraGrid.activeCamId) || CAM_FEEDS[0];
+
+        const paintFeed = (cam, x0, y0, pw, ph, highlight) => {
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(x0, y0, pw, ph);
+          ctx.clip();
+
+          ctx.fillStyle = optic === 'THERMAL' ? '#240718' : optic === 'NIGHT' ? '#051a0f' : '#071122';
+          ctx.fillRect(x0, y0, pw, ph);
+
+          const panOff = ((masterState.ptz.pan || 0) / 180) * (pw * 0.22);
+          ctx.strokeStyle = optic === 'THERMAL' ? 'rgba(251,146,60,0.25)' : optic === 'NIGHT' ? 'rgba(52,211,153,0.22)' : 'rgba(56,189,248,0.18)';
+          for (let gx = 0; gx <= pw; gx += 26) {
+            ctx.beginPath();
+            ctx.moveTo(x0 + gx + (panOff % 26), y0);
+            ctx.lineTo(x0 + gx + (panOff % 26), y0 + ph);
+            ctx.stroke();
+          }
+
+          const subset = cam.id === 'CAM-04' ? NPC_ROSTER.filter((n) => getDept(n.id) === 'Engineering' || n.district === 'Glendale') : NPC_ROSTER.filter((n) => n.district === cam.district);
+          subset.forEach((npc, idx) => {
+            const bx = x0 + pw * 0.5 + ((idx - subset.length / 2) * 16 + panOff + Math.sin(nowSec + idx) * 5);
+            const by = y0 + ph * 0.55 + Math.cos(nowSec * 0.8 + idx) * 8;
+            const locked = npc.id === masterState.selectedNpcId;
+            ctx.fillStyle = optic === 'THERMAL' ? (locked ? '#fde047' : '#fb7185') : optic === 'NIGHT' ? '#4ade80' : (DEPT_STYLE[getDept(npc.id)]?.css || '#38bdf8');
+            ctx.beginPath();
+            ctx.arc(bx, by, locked ? 4.2 : 2.6, 0, Math.PI * 2);
+            ctx.fill();
+          });
+
+          const sy = y0 + ((nowSec * 34) % Math.max(1, ph));
+          ctx.fillStyle = 'rgba(255,255,255,0.05)';
+          ctx.fillRect(x0, sy, pw, 2);
+
+          ctx.fillStyle = '#e8f0fe';
+          ctx.font = '10px monospace';
+          ctx.fillText(`${cam.id} · ${cam.name}`, x0 + 8, y0 + ph - 8);
+          if (quad) {
+            ctx.strokeStyle = highlight ? '#fbbf24' : '#203354';
+            ctx.lineWidth = highlight ? 2 : 1;
+            ctx.strokeRect(x0 + 0.5, y0 + 0.5, pw - 1, ph - 1);
+          }
+          ctx.restore();
+        };
+
+        if (quad) {
+          const hw = w / 2;
+          const hh = h / 2;
+          CAM_FEEDS.forEach((c, i) => paintFeed(c, (i % 2) * hw, Math.floor(i / 2) * hh, hw, hh, c.id === activeCam.id));
+        } else {
+          paintFeed(activeCam, 0, 0, w, h, true);
+        }
+
+        const hud = document.getElementById('surveillanceHudText');
+        if (hud) hud.textContent = `${activeCam.id} · ${activeCam.name} [${optic}]`;
+      }
+
+      function focusWorldOn(x, y, z, district = null) {
+        if (district) masterState.activeDistrict = district;
+        lookTarget.set(x, Math.max(1.5, y), z);
+        const zoom = Number(masterState.ptz.zoom || 1.0);
+        const panRad = ((masterState.ptz.pan || 0) * Math.PI) / 180;
+        const dist = 26 / Math.max(0.5, zoom);
+        if (camera) {
+          camera.position.set(x + Math.sin(panRad) * dist, Math.max(8, y + 12 / Math.max(0.6, zoom)), z + Math.cos(panRad) * dist);
+        }
+      }
+
+      function updateTourBtn() {
+        const b = document.getElementById('tourToggleBtn');
+        if (!b) return;
+        b.textContent = tourEnabled ? 'Tour: ON' : 'Tour: OFF';
+        b.className = tourEnabled
+          ? 'px-2 py-1 rounded text-[10px] mono font-bold bg-emerald-500 text-[#040811]'
+          : 'px-2 py-1 rounded text-[10px] mono font-bold bg-[#111d33] text-emerald-300 border border-emerald-400/40';
+      }
+
+      // =======================================================================
+      // 5. FULL UI RENDERERS
+      // =======================================================================
+      function getFilteredRoster() {
+        const q = (masterState.searchQuery || '').trim().toLowerCase();
+        return NPC_ROSTER.filter((npc) => {
+          const dept = getDept(npc.id);
+          const skills = getSkills(npc.id).join(' ').toLowerCase();
+          const okDept = masterState.deptFilter === 'ALL' || dept === masterState.deptFilter;
+          const okDist = masterState.districtFilter === 'ALL' || npc.district === masterState.districtFilter;
+          const okSearch =
+            !q ||
+            npc.id.toLowerCase().includes(q) ||
+            npc.name.toLowerCase().includes(q) ||
+            dept.toLowerCase().includes(q) ||
+            npc.district.toLowerCase().includes(q) ||
+            npc.role_focus.toLowerCase().includes(q) ||
+            skills.includes(q);
+          return okDept && okDist && okSearch;
+        });
+      }
+
+      function renderRightModeLayout() {
+        const mode = masterState.rightMode || 'ALL';
+        document.querySelectorAll('.right-mode-btn').forEach((btn) => {
+          const act = btn.getAttribute('data-right-mode') === mode;
+          btn.className = act
+            ? 'right-mode-btn px-2.5 py-1 rounded-lg text-[10px] mono font-bold bg-sky-500 text-[#040811]'
+            : 'right-mode-btn px-2.5 py-1 rounded-lg text-[10px] mono font-semibold bg-[#070d19] text-[#9cb0d1] border border-[#203354] hover:text-white';
+        });
+        document.getElementById('cardNpcChat')?.classList.toggle('hidden', mode === 'STUDIO');
+        document.getElementById('cardFounderStudio')?.classList.toggle('hidden', mode === 'CHAT');
+        document.getElementById('cardLearningBackups')?.classList.toggle('hidden', mode === 'CHAT');
+      }
+
+      function renderVoiceHud() {
+        const npc = getNpc(masterState.selectedNpcId);
+        const speakingNpc = NPC_ROSTER.find((n) => Boolean(masterState.npcRuntime[n.id]?.isSpeaking));
+        const profile = getNpcVoiceProfile(npc);
+
+        const spkHud = document.getElementById('hudSpeakingStatus');
+        if (spkHud) {
+          if (masterState.voice.muted || masterState.dialer.muted) {
+            spkHud.textContent = 'VOICE: MUTED';
+          } else if (speakingNpc) {
+            spkHud.textContent = `VOICE: SPEAKING (${speakingNpc.id})`;
+          } else {
+            spkHud.textContent = `VOICE: ${masterState.voice.autoSpeak ? 'AUTO ON' : 'MANUAL'} · SYNTH READY`;
+          }
+        }
+
+        const inspSpk = document.getElementById('inspSpeakingBadge');
+        if (inspSpk) {
+          inspSpk.classList.toggle('hidden', !masterState.npcRuntime[npc.id]?.isSpeaking);
+        }
+
+        const autoBtn = document.getElementById('voiceAutoToggleBtn');
+        if (autoBtn) {
+          autoBtn.textContent = `Auto-Speak: ${masterState.voice.autoSpeak ? 'ON' : 'OFF'}`;
+          autoBtn.className = masterState.voice.autoSpeak
+            ? 'px-2 py-0.5 rounded text-[10px] mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40'
+            : 'px-2 py-0.5 rounded text-[10px] mono font-semibold bg-[#111d33] text-[#9cb0d1] border border-[#203354]';
+        }
+
+        const muteBtn = document.getElementById('voiceMuteToggleBtn');
+        if (muteBtn) {
+          muteBtn.textContent = `Mute: ${masterState.voice.muted ? 'ON' : 'OFF'}`;
+          muteBtn.className = masterState.voice.muted
+            ? 'px-2 py-0.5 rounded text-[10px] mono font-bold bg-rose-500/25 text-rose-200 border border-rose-400/50'
+            : 'px-2 py-0.5 rounded text-[10px] mono font-semibold bg-[#111d33] text-sky-200 border border-[#203354] hover:border-sky-400';
+        }
+
+        const profLbl = document.getElementById('voiceProfileLabel');
+        if (profLbl) {
+          profLbl.textContent = `Pitch ${profile.pitch.toFixed(2)} · Rate ${profile.rate.toFixed(2)}`;
+        }
+      }
+
+      function renderViewportHud() {
+        const npc = getNpc(masterState.selectedNpcId);
+        const rt = masterState.npcRuntime[npc.id] || npc.coordinates;
+        const vp = document.getElementById('viewportFocusReadout');
+        if (vp) vp.textContent = masterState.activeDistrict;
+
+        const lockEl = document.getElementById('hudLockCoord');
+        if (lockEl) lockEl.textContent = `LOCK: ${npc.id} (${Number(rt.curX ?? rt.x).toFixed(1)}, ${Number(rt.curY ?? rt.y).toFixed(1)}, ${Number(rt.curZ ?? rt.z).toFixed(1)})`;
+
+        const fbEl = document.getElementById('hudFleetBank');
+        if (fbEl) {
+          const tot = masterState.craft.land + masterState.craft.water + masterState.craft.air;
+          fbEl.textContent = `FLEET ${tot}/150 · ${Number(masterState.bank.qbcBalance).toLocaleString()} QBC`;
+        }
+        renderVoiceHud();
+      }
+
+      function renderCameraAndFleetCards() {
+        const cam = CAM_FEEDS.find((c) => c.id === masterState.cameraGrid.activeCamId) || CAM_FEEDS[0];
+        const camPill = document.getElementById('activeCamPill');
+        if (camPill) camPill.textContent = cam.id;
+
+        const quadBtn = document.getElementById('quadGridBtn');
+        if (quadBtn) quadBtn.textContent = `Quad Grid: ${masterState.cameraGrid.quadMode ? 'ON' : 'OFF'}`;
+
+        const opticSel = document.getElementById('camOpticModeSelect');
+        if (opticSel) opticSel.value = masterState.cameraGrid.opticMode || 'OPTIC';
+
+        const presetBar = document.getElementById('camPresetBar');
+        if (presetBar) {
+          presetBar.innerHTML = CAM_FEEDS.map(
+            (c) => `<button type="button" data-cam-preset="${esc(c.id)}" class="px-2 py-1 rounded text-[10px] mono font-bold ${
+              c.id === cam.id ? 'bg-amber-400 text-[#040811]' : 'bg-[#070d19] text-[#9cb0d1] border border-[#203354] hover:text-white'
+            }">${esc(c.id)}</button>`
+          ).join('');
+        }
+
+        const panS = document.getElementById('ptzPanSlider');
+        const tiltS = document.getElementById('ptzTiltSlider');
+        const zoomS = document.getElementById('ptzZoomSlider');
+        if (panS) panS.value = String(masterState.ptz.pan || 0);
+        if (tiltS) tiltS.value = String(masterState.ptz.tilt || 24);
+        if (zoomS) zoomS.value = String(masterState.ptz.zoom || 1.0);
+
+        const panL = document.getElementById('ptzPanLabel');
+        const tiltL = document.getElementById('ptzTiltLabel');
+        const zoomL = document.getElementById('ptzZoomLabel');
+        if (panL) panL.textContent = `${masterState.ptz.pan || 0}°`;
+        if (tiltL) tiltL.textContent = `${masterState.ptz.tilt || 24}°`;
+        if (zoomL) zoomL.textContent = `${Number(masterState.ptz.zoom || 1).toFixed(1)}x`;
+
+        document.getElementById('fleetLandVal').textContent = String(masterState.craft.land);
+        document.getElementById('fleetWaterVal').textContent = String(masterState.craft.water);
+        document.getElementById('fleetAirVal').textContent = String(masterState.craft.air);
+        document.getElementById('craftPartsText').textContent = `Iron: ${masterState.craft.ironParts} · Eng: ${masterState.craft.engines} · Avi: ${masterState.craft.avionics}`;
+        document.getElementById('bankBalanceBadge').textContent = `${Number(masterState.bank.qbcBalance).toLocaleString()} QBC`;
+      }
+
+      function renderRosterAndInspector() {
+        const filtered = getFilteredRoster();
+        const badge = document.getElementById('filteredRosterBadge');
+        if (badge) badge.textContent = `${filtered.length} / ${NPC_ROSTER.length}`;
+
+        document.querySelectorAll('.dept-filter-pill').forEach((btn) => {
+          const active = btn.getAttribute('data-dept-filter') === masterState.deptFilter;
+          btn.className = active
+            ? 'dept-filter-pill px-2 py-1 rounded-lg text-[11px] font-bold bg-sky-500 text-[#040811]'
+            : 'dept-filter-pill px-2 py-1 rounded-lg text-[11px] font-semibold bg-[#070d19] text-[#9cb0d1] border border-[#203354] hover:text-white';
+        });
+
+        document.querySelectorAll('.dist-filter-pill').forEach((btn) => {
+          const active = btn.getAttribute('data-district-filter') === masterState.districtFilter;
+          btn.className = active
+            ? 'dist-filter-pill px-2 py-0.5 rounded text-[10px] mono font-bold bg-amber-400 text-[#040811]'
+            : 'dist-filter-pill px-2 py-0.5 rounded text-[10px] mono bg-[#070d19] text-[#9cb0d1] border border-[#203354] hover:text-white';
+        });
+
+        const jumpSel = document.getElementById('deptJumpSelect');
+        if (jumpSel) jumpSel.value = masterState.deptFilter;
+
+        const npc = getNpc(masterState.selectedNpcId);
+        const dept = getDept(npc.id);
+        const skills = getSkills(npc.id);
+        const wt = getWeight(npc.id);
+        const c = npc.coordinates;
+
+        document.getElementById('inspNpcTitle').textContent = `${npc.id} · ${npc.name}`;
+        const dBadge = document.getElementById('inspNpcDeptBadge');
+        if (dBadge) {
+          dBadge.textContent = dept;
+          dBadge.className = `mono text-[10px] px-2 py-0.5 rounded-full border ${DEPT_STYLE[dept]?.badge || 'bg-sky-500/15 text-sky-300 border-sky-400/30'}`;
+        }
+        document.getElementById('inspNpcSub').textContent = `${npc.district} · (${c.x}, ${c.y}, ${c.z}) · ${npc.role_focus}`;
+        document.getElementById('inspNpcWeight').textContent = wt.toFixed(2);
+
+        const skillsEl = document.getElementById('inspSkillsList');
+        if (skillsEl) {
+          skillsEl.innerHTML = ALL_SKILLS.map((sk) => {
+            const on = skills.includes(sk.id);
+            return `<button type="button" data-toggle-skill="${esc(sk.id)}" class="px-2 py-0.5 rounded text-[10px] mono font-semibold border ${
+              on ? 'bg-emerald-500/20 text-emerald-200 border-emerald-400/50' : 'bg-[#111d33] text-[#7d92b5] border-[#203354] hover:text-white'
+            }">${on ? '✓ ' : '+ '}${esc(sk.label)}</button>`;
+          }).join('');
+        }
+
+        const stPill = document.getElementById('dialerStatePill');
+        const tmText = document.getElementById('dialerTimerText');
+        const muteBtn = document.getElementById('dialMuteBtn');
+        if (stPill) {
+          stPill.textContent = masterState.dialer.status;
+          stPill.className =
+            masterState.dialer.status === 'CONNECTED'
+              ? 'px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 font-bold'
+              : masterState.dialer.status === 'RINGING'
+                ? 'px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/40 font-bold'
+                : 'px-2 py-0.5 rounded bg-[#111d33] text-[#9cb0d1] border border-[#203354]';
+        }
+        if (tmText) {
+          const m = String(Math.floor((masterState.dialer.seconds || 0) / 60)).padStart(2, '0');
+          const s = String((masterState.dialer.seconds || 0) % 60).padStart(2, '0');
+          tmText.textContent = `${m}:${s}`;
+        }
+        if (muteBtn) muteBtn.textContent = masterState.dialer.muted ? 'Unmute' : 'Mute';
+
+        const dialPresets = document.getElementById('dialPresetsRow');
+        if (dialPresets) {
+          dialPresets.innerHTML = CALL_PRESETS.map(
+            (cp) => `<button type="button" data-dial-npc="${esc(cp.id)}" class="px-2 py-0.5 rounded text-[10px] mono bg-[#111d33] text-sky-300 border border-[#203354] hover:border-sky-400">${esc(cp.label)} (${esc(cp.id)})</button>`
+          ).join('');
+        }
+
+        const listEl = document.getElementById('rosterListContainer');
+        if (listEl) {
+          listEl.innerHTML = filtered
+            .map((item) => {
+              const d = getDept(item.id);
+              const w = getWeight(item.id);
+              const sel = item.id === masterState.selectedNpcId;
+              const spk = masterState.npcRuntime[item.id]?.isSpeaking ? ' · 🔊' : '';
+              return `<button type="button" data-pick-npc="${esc(item.id)}" class="w-full text-left px-2.5 py-1.5 rounded-xl border flex items-center justify-between gap-2 ${
+                sel ? 'bg-[#111d33] border-sky-400 text-white' : 'bg-[#070d19] border-[#203354] text-[#cbd5e1] hover:border-sky-400/50'
+              }">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <span class="mono text-[10px] font-bold text-sky-300">${esc(item.id)}</span>
+                    <span class="text-xs font-bold truncate">${esc(item.name)}${spk}</span>
+                  </div>
+                  <div class="mono text-[10px] text-[#9cb0d1] truncate">${esc(d)} · ${esc(item.district)} · (${item.coordinates.x}, ${item.coordinates.y}, ${item.coordinates.z})</div>
+                </div>
+                <span class="mono text-[10px] text-fuchsia-300 shrink-0">WT ${w.toFixed(2)}</span>
+              </button>`;
+            })
+            .join('');
+        }
+
+        const peerSel = document.getElementById('peerTargetSelect');
+        if (peerSel) {
+          const prev = peerSel.value;
+          peerSel.innerHTML = NPC_ROSTER.filter((n) => n.id !== npc.id)
+            .map((n) => `<option value="${esc(n.id)}">${esc(n.id)} · ${esc(n.name)} (${esc(getDept(n.id))})</option>`)
+            .join('');
+          if (prev && prev !== npc.id) peerSel.value = prev;
+        }
+        renderVoiceHud();
+      }
+
+      function renderPeerRelaysAndChat() {
+        const peerPill = document.getElementById('peerCountPill');
+        if (peerPill) peerPill.textContent = `${masterState.peerRelays.length} relays`;
+
+        const peerLogEl = document.getElementById('peerRelayLog');
+        if (peerLogEl) {
+          peerLogEl.innerHTML = masterState.peerRelays
+            .slice(0, 10)
+            .map(
+              (r) => `<div class="bg-[#070d19] border border-[#203354] rounded-lg px-2.5 py-1.5 text-xs">
+                <div class="flex justify-between mono text-[10px] text-fuchsia-300">
+                  <span>${esc(r.fromId)} (${esc(r.fromDept)}) -> ${esc(r.toId)} (${esc(r.toDept)})</span>
+                  <span class="text-[#7c90b2]">${esc(r.at)}</span>
+                </div>
+                <div class="text-[#e2e8f0] mt-0.5">${esc(r.msg)}</div>
+              </div>`
+            )
+            .join('');
+        }
+
+        const npc = getNpc(masterState.selectedNpcId);
+        const dept = getDept(npc.id);
+        const hdrBadge = document.getElementById('chatHeaderBadge');
+        if (hdrBadge) hdrBadge.textContent = `${npc.id} · ${dept}`;
+
+        const chipsBox = document.getElementById('chatPromptChips');
+        if (chipsBox) {
+          chipsBox.innerHTML = CHAT_PRESETS.map(
+            (p) => `<button type="button" data-chat-preset="${esc(p)}" class="px-2 py-0.5 rounded-full text-[10px] mono bg-[#070d19] text-sky-300 border border-[#203354] hover:border-sky-400">${esc(p)}</button>`
+          ).join('');
+        }
+
+        const msgBox = document.getElementById('chatMessagesBox');
+        const msgs = masterState.chats[npc.id] || [];
+        if (msgBox) {
+          msgBox.innerHTML = msgs
+            .map((m) => {
+              const isFounder = m.sender === 'FOUNDER';
+              const actButtons =
+                !isFounder && Array.isArray(m.actions) && m.actions.length
+                  ? m.actions
+                      .map((a) => `<button type="button" data-run-action="${esc(a.type)}" class="px-2 py-0.5 rounded text-[10px] mono font-bold bg-sky-500/20 text-sky-200 border border-sky-400/40 hover:bg-sky-500/30">${esc(a.label)}</button>`)
+                      .join('')
+                  : '';
+              const speakBtn = !isFounder
+                ? `<button type="button" data-speak-line="${esc(m.id)}" class="px-2 py-0.5 rounded text-[10px] mono font-bold bg-violet-500/20 text-violet-200 border border-violet-400/40 hover:bg-violet-500/30">Speak</button>`
+                : '';
+              const fbButtons = !isFounder
+                ? `<button type="button" data-fb-msg="${esc(m.id)}" data-fb-mode="pinned" class="px-2 py-0.5 rounded text-[10px] mono font-bold border ${
+                    m.feedback === 'pinned' ? 'bg-emerald-500 text-[#040811] border-emerald-400' : 'bg-[#070d19] text-emerald-300 border-emerald-400/30'
+                  }">Pin Learned</button>
+                  <button type="button" data-fb-msg="${esc(m.id)}" data-fb-mode="tuning" class="px-2 py-0.5 rounded text-[10px] mono font-bold border ${
+                    m.feedback === 'tuning' ? 'bg-rose-500 text-[#040811] border-rose-400' : 'bg-[#070d19] text-rose-300 border-rose-400/30'
+                  }">Needs Tuning</button>`
+                : '';
+
+              return `<div class="rounded-xl px-3 py-2 text-xs border ${
+                isFounder ? 'bg-sky-500/15 border-sky-400/30 text-sky-100 self-end max-w-[90%]' : 'bg-[#111d33] border-[#203354] text-[#e8f0fe] self-start max-w-[95%]'
+              }">
+                <div class="mono text-[9px] text-[#9cb0d1] mb-0.5">${esc(m.sender)} · ${esc(m.ts || '')}</div>
+                <div>${esc(m.text)}</div>
+                ${actButtons || speakBtn || fbButtons ? `<div class="flex flex-wrap gap-1 mt-1.5 pt-1.5 border-t border-[#203354]/60">${actButtons}${speakBtn}${fbButtons}</div>` : ''}
+              </div>`;
+            })
+            .join('');
+          msgBox.scrollTop = msgBox.scrollHeight;
+        }
+      }
+
+      function renderFounderStudio() {
+        const pill = document.getElementById('lessonCountPill');
+        if (pill) pill.textContent = `${trainingState.lessons.length} lessons`;
+
+        const feed = document.getElementById('studioLessonsFeed');
+        if (!feed) return;
+        feed.innerHTML = trainingState.lessons
+          .slice(0, 12)
+          .map(
+            (l) => `<div class="bg-[#070d19] border border-[#203354] rounded-lg px-2.5 py-1.5 flex items-start justify-between gap-2 text-[11px]">
+              <div class="min-w-0">
+                <div class="mono text-[9px] text-amber-300">${esc(l.npcId)} · ${esc(l.department)} · score ${esc(String(l.score || 1))}${l.flaggedTuning ? ' · TUNING' : ''}</div>
+                <div class="font-semibold text-white truncate">Q: ${esc(l.prompt)}</div>
+                <div class="text-[#9cb0d1] truncate">A: ${esc(l.reply)}</div>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" data-boost-lesson="${esc(l.id)}" class="px-1.5 py-0.5 rounded text-[10px] mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">+1</button>
+                <button type="button" data-del-lesson="${esc(l.id)}" class="px-1.5 py-0.5 rounded text-[10px] mono font-bold bg-rose-500/20 text-rose-300 border border-rose-400/30">x</button>
+              </div>
+            </div>`
+          )
+          .join('');
+      }
+
+      function renderLearningAndBackups() {
+        const epPill = document.getElementById('epochStatusPill');
+        if (epPill) epPill.textContent = `EPOCH ${learningState.epoch || 0} · ${learningState.enabled ? 'AUTO' : 'PAUSED'}`;
+
+        const autoBtn = document.getElementById('toggleAutoLearnBtn');
+        if (autoBtn) autoBtn.textContent = learningState.enabled ? 'Pause' : 'Resume';
+
+        const alphaLbl = document.getElementById('alphaRateReadout');
+        const alphaSld = document.getElementById('alphaRateSlider');
+        if (alphaLbl) alphaLbl.textContent = Number(learningState.rate || 0.025).toFixed(3);
+        if (alphaSld) alphaSld.value = String(learningState.rate || 0.025);
+
+        const logBox = document.getElementById('learningLogBox');
+        if (logBox) {
+          logBox.innerHTML = (learningState.logs || [])
+            .slice(0, 7)
+            .map((line) => `<div class="truncate">${esc(line)}</div>`)
+            .join('');
+        }
+
+        const bBox = document.getElementById('backupsListBox');
+        if (bBox) {
+          if (!backupList.length) {
+            bBox.innerHTML = `<div class="mono text-[10px] text-[#7c90b2]">No snapshots saved yet. Click "+ Snapshot".</div>`;
+          } else {
+            bBox.innerHTML = backupList
+              .map(
+                (b) => `<div class="bg-[#111d33] border border-[#203354] rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="mono text-[10px] font-bold text-sky-300 truncate">${esc(b.id)} · ${esc(b.label)}</div>
+                    <div class="mono text-[9px] text-[#9cb0d1]">${esc(b.createdAt)}</div>
+                  </div>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button type="button" data-restore-bkp="${esc(b.id)}" class="px-2 py-0.5 rounded text-[10px] mono font-bold bg-emerald-500 text-[#040811] hover:bg-emerald-400">Restore</button>
+                    <button type="button" data-del-bkp="${esc(b.id)}" class="px-1.5 py-0.5 rounded text-[10px] mono font-bold bg-rose-500/20 text-rose-300 border border-rose-400/30">x</button>
+                  </div>
+                </div>`
+              )
+              .join('');
+          }
+        }
+      }
+
+      function renderAll() {
+        renderRightModeLayout();
+        syncViewportStageVisibility();
+        renderViewportHud();
+        renderCameraAndFleetCards();
+        renderRosterAndInspector();
+        renderPeerRelaysAndChat();
+        renderFounderStudio();
+        renderLearningAndBackups();
+      }
+
+      // =======================================================================
+      // 6. SELECTION, EVENT BINDING & ANIMATION LOOP
+      // =======================================================================
+      function selectNpcById(npcId, moveCam = true) {
+        const npc = getNpc(npcId);
+        masterState.selectedNpcId = npc.id;
+        humanoidRigs3d.forEach((rig, id) => {
+          if (rig.selRing) rig.selRing.visible = id === npc.id;
+        });
+        if (moveCam) {
+          focusWorldOn(npc.coordinates.x, npc.coordinates.y, npc.coordinates.z, npc.district);
+        }
+        persistAll();
+        renderAll();
+      }
+
+      function bindAllEvents() {
+        if ('speechSynthesis' in window) {
+          populateSystemVoices();
+          window.speechSynthesis.onvoiceschanged = populateSystemVoices;
+        }
+
+        // Header actions
+        document.getElementById('gwBridgeToggleBtn')?.addEventListener('click', () => {
+          masterState.gatewayEnabled = !masterState.gatewayEnabled;
+          const btn = document.getElementById('gwBridgeToggleBtn');
+          if (btn) btn.textContent = `Bridge: ${masterState.gatewayEnabled ? 'ON' : 'OFF'}`;
+          persistAll();
+          if (masterState.gatewayEnabled) {
+            pingGateway();
+            attachSseStream();
+          } else {
+            if (gwSource) { try { gwSource.close(); } catch (_) {} gwSource = null; }
+            setGatewayBadge('GW: BRIDGE OFF', false);
+          }
+        });
+        document.getElementById('gwPingBtn')?.addEventListener('click', pingGateway);
+        document.getElementById('gwSyncSnapshotBtn')?.addEventListener('click', syncCitySnapshot);
+        document.getElementById('createBackupTopBtn')?.addEventListener('click', () => createMemorySnapshot('Top-Bar Snapshot'));
+        document.getElementById('exportBundleBtn')?.addEventListener('click', exportFullJson);
+
+        const impInput = document.getElementById('importBundleFileInput');
+        document.getElementById('importBundleBtn')?.addEventListener('click', () => impInput?.click());
+        impInput?.addEventListener('change', (e) => {
+          const f = e.target.files && e.target.files[0];
+          if (!f) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try { importFullJsonText(String(reader.result || '')); }
+            catch (_) { showToast('Invalid JSON bundle'); }
+          };
+          reader.readAsText(f);
+          impInput.value = '';
+        });
+
+        document.getElementById('resetMasterBtn')?.addEventListener('click', () => {
+          stopNpcSpeech();
+          createMemorySnapshot('Pre-Reset Backup');
+          masterState = createDefaultMasterState();
+          learningState = createDefaultLearning();
+          trainingState = createDefaultTraining();
+          buildDistrictAndFleet();
+          rebuild3dHumanoidRigs();
+          persistAll();
+          renderAll();
+          showToast('Master state reset (snapshot saved)', 'ok');
+        });
+
+        // Spatial Viewport mode & district controls
+        document.getElementById('mode3dSceneBtn')?.addEventListener('click', () => {
+          masterState.viewportMode = '3D';
+          persistAll(false);
+          renderAll();
+        });
+        document.getElementById('modeCanvas3dBtn')?.addEventListener('click', () => {
+          masterState.viewportMode = 'CANVAS3D';
+          bindFallbackCanvasGestures();
+          persistAll(false);
+          renderAll();
+        });
+        document.getElementById('modeRadar2dBtn')?.addEventListener('click', () => {
+          masterState.viewportMode = 'RADAR2D';
+          bindFallbackCanvasGestures();
+          persistAll(false);
+          renderAll();
+        });
+
+        document.getElementById('joziStartBtn')?.addEventListener('click', () => {
+          tourEnabled = false;
+          updateTourBtn();
+          masterState.ptz = { pan: 0, tilt: 24, zoom: 1.0 };
+          focusWorldOn(-38, 4, 18, 'Johannesburg CBD');
+          persistAll(false);
+          renderAll();
+          showToast('Jozi Start meridian view active', 'ok');
+        });
+
+        document.querySelectorAll('.district-focus-btn').forEach((b) => {
+          b.addEventListener('click', () => {
+            const d = b.getAttribute('data-focus-district');
+            const hub = DISTRICT_HUBS[d];
+            if (hub) {
+              focusWorldOn(hub.x, hub.y, hub.z, d);
+              persistAll(false);
+              renderAll();
+              showToast(`Focused ${d}`);
+            }
+          });
+        });
+
+        document.getElementById('tourToggleBtn')?.addEventListener('click', () => {
+          tourEnabled = !tourEnabled;
+          updateTourBtn();
+        });
+
+        // Layer toggles
+        const syncLayerStyle = (btn, on, activeCls) => {
+          if (!btn) return;
+          btn.className = on ? `px-2 py-0.5 rounded border font-bold ${activeCls}` : 'px-2 py-0.5 rounded bg-[#070d19] text-[#7c90b2] border-[#203354]';
+        };
+        const refreshLayerBtns = () => {
+          const l = masterState.layers;
+          const b1 = document.getElementById('layerLabelsBtn');
+          const b2 = document.getElementById('layerTrailsBtn');
+          const b3 = document.getElementById('layerArcsBtn');
+          const b4 = document.getElementById('layerFleetBtn');
+          if (b1) b1.textContent = `Labels: ${l.labels ? 'ON' : 'OFF'}`;
+          if (b2) b2.textContent = `Trails: ${l.trails ? 'ON' : 'OFF'}`;
+          if (b3) b3.textContent = `Comms Arcs: ${l.commsArcs ? 'ON' : 'OFF'}`;
+          if (b4) b4.textContent = `Fleet: ${l.fleet ? 'ON' : 'OFF'}`;
+          syncLayerStyle(b1, l.labels, 'bg-sky-500/20 text-sky-200 border-sky-400/40');
+          syncLayerStyle(b2, l.trails, 'bg-amber-500/20 text-amber-200 border-amber-400/40');
+          syncLayerStyle(b3, l.commsArcs, 'bg-fuchsia-500/20 text-fuchsia-200 border-fuchsia-400/40');
+          syncLayerStyle(b4, l.fleet, 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40');
+        };
+        refreshLayerBtns();
+
+        document.getElementById('layerLabelsBtn')?.addEventListener('click', () => {
+          masterState.layers.labels = !masterState.layers.labels;
+          refreshLayerBtns();
+          persistAll(false);
+        });
+        document.getElementById('layerTrailsBtn')?.addEventListener('click', () => {
+          masterState.layers.trails = !masterState.layers.trails;
+          refreshLayerBtns();
+          persistAll(false);
+        });
+        document.getElementById('layerArcsBtn')?.addEventListener('click', () => {
+          masterState.layers.commsArcs = !masterState.layers.commsArcs;
+          refreshLayerBtns();
+          persistAll(false);
+        });
+        document.getElementById('layerFleetBtn')?.addEventListener('click', () => {
+          masterState.layers.fleet = !masterState.layers.fleet;
+          refreshLayerBtns();
+          buildDistrictAndFleet();
+          persistAll(false);
+        });
+
+        // PTZ sliders
+        ['ptzPanSlider', 'ptzTiltSlider', 'ptzZoomSlider'].forEach((id) => {
+          document.getElementById(id)?.addEventListener('input', () => {
+            masterState.ptz.pan = Number(document.getElementById('ptzPanSlider')?.value || 0);
+            masterState.ptz.tilt = Number(document.getElementById('ptzTiltSlider')?.value || 24);
+            masterState.ptz.zoom = Number(document.getElementById('ptzZoomSlider')?.value || 1.0);
+            const npc = getNpc(masterState.selectedNpcId);
+            focusWorldOn(npc.coordinates.x, npc.coordinates.y, npc.coordinates.z, masterState.activeDistrict);
+            persistAll(false);
+            renderCameraAndFleetCards();
+          });
+        });
+
+        // Multi-Camera Grid controls
+        document.getElementById('quadGridBtn')?.addEventListener('click', () => {
+          masterState.cameraGrid.quadMode = !masterState.cameraGrid.quadMode;
+          persistAll(false);
+          renderCameraAndFleetCards();
+        });
+        document.getElementById('lockCamToNpcBtn')?.addEventListener('click', () => {
+          const npc = getNpc(masterState.selectedNpcId);
+          focusWorldOn(npc.coordinates.x, npc.coordinates.y, npc.coordinates.z, npc.district);
+          showToast(`PTZ locked on ${npc.id} (${npc.name})`, 'ok');
+        });
+        document.getElementById('camPresetBar')?.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-cam-preset]');
+          if (!btn) return;
+          const cam = CAM_FEEDS.find((c) => c.id === btn.getAttribute('data-cam-preset'));
+          if (!cam) return;
+          masterState.cameraGrid.activeCamId = cam.id;
+          focusWorldOn(cam.look.x, cam.look.y, cam.look.z, cam.district);
+          persistAll(false);
+          renderCameraAndFleetCards();
+        });
+        document.getElementById('camOpticModeSelect')?.addEventListener('change', (e) => {
+          masterState.cameraGrid.opticMode = e.target.value;
+          persistAll(false);
+        });
+
+        // Craft button
+        document.getElementById('buildFleetUnitBtn')?.addEventListener('click', craftFleetUnit);
+
+        // Roster filters, search & selection
+        document.getElementById('deptFilterPills')?.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-dept-filter]');
+          if (!btn) return;
+          masterState.deptFilter = btn.getAttribute('data-dept-filter') || 'ALL';
+          const list = getFilteredRoster();
+          if (list.length && !list.some((n) => n.id === masterState.selectedNpcId)) {
+            selectNpcById(list[0].id, true);
+          } else {
+            persistAll();
+            renderAll();
+          }
+        });
+
+        document.getElementById('deptJumpSelect')?.addEventListener('change', (e) => {
+          masterState.deptFilter = e.target.value || 'ALL';
+          const list = getFilteredRoster();
+          if (list.length) selectNpcById(list[0].id, true);
+          else renderAll();
+        });
+
+        document.querySelectorAll('.dist-filter-pill').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            masterState.districtFilter = btn.getAttribute('data-district-filter') || 'ALL';
+            persistAll();
+            renderRosterAndInspector();
+          });
+        });
+
+        document.getElementById('rosterSearchInput')?.addEventListener('input', (e) => {
+          masterState.searchQuery = e.target.value || '';
+          renderRosterAndInspector();
+        });
+
+        document.getElementById('rosterListContainer')?.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-pick-npc]');
+          if (!btn) return;
+          selectNpcById(btn.getAttribute('data-pick-npc'), true);
+        });
+
+        // Voice audio controls
+        document.getElementById('voiceAutoToggleBtn')?.addEventListener('click', () => {
+          masterState.voice.autoSpeak = !masterState.voice.autoSpeak;
+          persistAll(false);
+          renderVoiceHud();
+        });
+        document.getElementById('voiceMuteToggleBtn')?.addEventListener('click', () => {
+          masterState.voice.muted = !masterState.voice.muted;
+          if (masterState.voice.muted) stopNpcSpeech();
+          persistAll(false);
+          renderVoiceHud();
+        });
+        document.getElementById('voiceTestBtn')?.addEventListener('click', () => {
+          const npc = getNpc(masterState.selectedNpcId);
+          speakNpcUtterance(npc, `${npc.name} reporting from ${npc.district} under ${getDept(npc.id)}.`, { force: true });
+        });
+        document.getElementById('voiceStopBtn')?.addEventListener('click', () => {
+          stopNpcSpeech();
+        });
+        document.getElementById('voiceSelectDropdown')?.addEventListener('change', (e) => {
+          masterState.voice.selectedVoiceName = e.target.value || 'AUTO';
+          persistAll(false);
+        });
+
+        // One-click department despatch
+        document.querySelectorAll('.despatch-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const dept = btn.getAttribute('data-despatch-to');
+            if (dept) despatchNpcToDepartment(masterState.selectedNpcId, dept);
+          });
+        });
+
+        // 7 toggleable skills
+        document.getElementById('inspSkillsList')?.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-toggle-skill]');
+          if (!btn) return;
+          const skId = btn.getAttribute('data-toggle-skill');
+          const cur = [...getSkills(masterState.selectedNpcId)];
+          const idx = cur.indexOf(skId);
+          if (idx >= 0) cur.splice(idx, 1);
+          else cur.push(skId);
+          masterState.npcSkills[masterState.selectedNpcId] = cur;
+          persistAll();
+          renderRosterAndInspector();
+        });
+
+        // Dialer controls
+        document.getElementById('dialRingBtn')?.addEventListener('click', () => {
+          masterState.dialer.status = 'RINGING';
+          playSynthCue(740, 0.14, 880);
+          persistAll(false);
+          renderRosterAndInspector();
+          showToast(`Ringing ${getNpc(masterState.selectedNpcId).name}...`);
+        });
+        document.getElementById('dialConnectBtn')?.addEventListener('click', () => {
+          const npc = getNpc(masterState.selectedNpcId);
+          masterState.dialer.status = 'CONNECTED';
+          speakNpcUtterance(npc, `Line open with ${npc.name} in ${npc.district}.`, { force: true });
+          persistAll(false);
+          renderRosterAndInspector();
+          showToast(`Connected to ${npc.name}`, 'ok');
+        });
+        document.getElementById('dialMuteBtn')?.addEventListener('click', () => {
+          masterState.dialer.muted = !masterState.dialer.muted;
+          if (masterState.dialer.muted) stopNpcSpeech();
+          persistAll(false);
+          renderRosterAndInspector();
+        });
+        document.getElementById('dialHangupBtn')?.addEventListener('click', () => {
+          masterState.dialer.status = 'IDLE';
+          masterState.dialer.seconds = 0;
+          stopNpcSpeech();
+          persistAll(false);
+          renderRosterAndInspector();
+        });
+        document.getElementById('dialPresetsRow')?.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-dial-npc]');
+          if (!btn) return;
+          selectNpcById(btn.getAttribute('data-dial-npc'), true);
+          const npc = getNpc(masterState.selectedNpcId);
+          masterState.dialer.status = 'CONNECTED';
+          speakNpcUtterance(npc, `Direct comms established with ${npc.name}.`, { force: true });
+          persistAll(false);
+          renderRosterAndInspector();
+          showToast(`Dialed ${npc.name}`, 'ok');
+        });
+
+        // NPC-to-NPC relays
+        document.getElementById('autoPeerLoopBtn')?.addEventListener('click', () => {
+          learningState.enabled = !learningState.enabled;
+          persistAll();
+          renderLearningAndBackups();
+        });
+        document.getElementById('sendPeerHandoffBtn')?.addEventListener('click', () => {
+          const targetId = document.getElementById('peerTargetSelect')?.value;
+          const noteInp = document.getElementById('peerMessageInput');
+          sendPeerRelay(masterState.selectedNpcId, targetId, noteInp?.value || '', true);
+          if (noteInp) noteInp.value = '';
+          showToast('Sent NPC-to-NPC peer handoff', 'ok');
+        });
+
+        // Right mode switcher
+        document.getElementById('rightModeBar')?.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-right-mode]');
+          if (!btn) return;
+          masterState.rightMode = btn.getAttribute('data-right-mode') || 'ALL';
+          persistAll(false);
+          renderRightModeLayout();
+        });
+
+        // NPC Chat
+        document.getElementById('chatPromptChips')?.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-chat-preset]');
+          if (btn) sendChatMessage(btn.getAttribute('data-chat-preset'));
+        });
+        document.getElementById('chatSendForm')?.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const inp = document.getElementById('chatPromptInput');
+          if (inp && inp.value.trim()) {
+            sendChatMessage(inp.value);
+            inp.value = '';
+            inp.focus();
+          }
+        });
+        document.getElementById('chatMessagesBox')?.addEventListener('click', (e) => {
+          const spkBtn = e.target.closest('[data-speak-line]');
+          if (spkBtn) {
+            const npc = getNpc(masterState.selectedNpcId);
+            const msg = (masterState.chats[npc.id] || []).find((m) => m.id === spkBtn.getAttribute('data-speak-line'));
+            if (msg) speakNpcUtterance(npc, msg.text, { force: true });
+            return;
+          }
+          const actBtn = e.target.closest('[data-run-action]');
+          if (actBtn) {
+            runSkillAction(getNpc(masterState.selectedNpcId), actBtn.getAttribute('data-run-action'));
+            return;
+          }
+          const fbBtn = e.target.closest('[data-fb-msg]');
+          if (fbBtn) {
+            markMessageFeedback(fbBtn.getAttribute('data-fb-msg'), fbBtn.getAttribute('data-fb-mode'));
+          }
+        });
+        document.getElementById('clearActiveChatBtn')?.addEventListener('click', () => {
+          const npc = getNpc(masterState.selectedNpcId);
+          masterState.chats[npc.id] = [];
+          persistAll();
+          renderPeerRelaysAndChat();
+        });
+
+        // Founder Training Studio
+        document.getElementById('founderStudioForm')?.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const trigEl = document.getElementById('studioTriggerInput');
+          const repEl = document.getElementById('studioReplyInput');
+          const scope = document.getElementById('studioScopeSelect')?.value || 'SELECTED';
+          const trig = (trigEl?.value || '').trim();
+          const rep = (repEl?.value || '').trim();
+          if (!trig || !rep) return;
+
+          const activeNpc = getNpc(masterState.selectedNpcId);
+          const activeDept = getDept(activeNpc.id);
+          let targets = [activeNpc];
+          if (scope === 'DEPT') targets = NPC_ROSTER.filter((n) => getDept(n.id) === activeDept);
+          else if (scope === 'ALL_30') targets = [...NPC_ROSTER];
+
+          targets.forEach((n) => {
+            adjustWeight(n.id, 0.04, 'founder lesson');
+            trainingState.lessons.unshift({
+              id: `fnd-${n.id}-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+              npcId: n.id,
+              department: getDept(n.id),
+              district: n.district,
+              prompt: trig.toLowerCase(),
+              reply: rep,
+              score: 2,
+              flaggedTuning: false,
+              updatedAt: timeNow()
+            });
+          });
+          if (trainingState.lessons.length > 250) trainingState.lessons.length = 250;
+
+          if (trigEl) trigEl.value = '';
+          if (repEl) repEl.value = '';
+          rebuild3dHumanoidRigs();
+          persistAll();
+          renderAll();
+          showToast(`Trained ${targets.length} NPC(s)`, 'ok');
+          emitEvent('FOUNDER_LESSON_SAVED', { scope, count: targets.length, prompt: trig });
+        });
+
+        document.getElementById('studioLessonsFeed')?.addEventListener('click', (e) => {
+          const boostBtn = e.target.closest('[data-boost-lesson]');
+          if (boostBtn) {
+            const l = trainingState.lessons.find((x) => x.id === boostBtn.getAttribute('data-boost-lesson'));
+            if (l) {
+              l.score = Number(l.score || 1) + 1;
+              l.flaggedTuning = false;
+              adjustWeight(l.npcId, 0.02, 'lesson +1');
+              persistAll();
+              renderAll();
+            }
+            return;
+          }
+          const delBtn = e.target.closest('[data-del-lesson]');
+          if (delBtn) {
+            const id = delBtn.getAttribute('data-del-lesson');
+            trainingState.lessons = trainingState.lessons.filter((x) => x.id !== id);
+            persistAll();
+            renderFounderStudio();
+          }
+        });
+
+        // Continuous Learning & Memory Backups
+        document.getElementById('toggleAutoLearnBtn')?.addEventListener('click', () => {
+          learningState.enabled = !learningState.enabled;
+          persistAll();
+          renderLearningAndBackups();
+        });
+        document.getElementById('stepEpochBtn')?.addEventListener('click', () => runContinuousLearningStep(true));
+        document.getElementById('alphaRateSlider')?.addEventListener('input', (e) => {
+          learningState.rate = Number(e.target.value || 0.025);
+          persistAll(false);
+          renderLearningAndBackups();
+        });
+        document.getElementById('createBackupBtn')?.addEventListener('click', () => createMemorySnapshot('Manual Snapshot'));
+        document.getElementById('backupsListBox')?.addEventListener('click', (e) => {
+          const resBtn = e.target.closest('[data-restore-bkp]');
+          if (resBtn) {
+            restoreMemorySnapshot(resBtn.getAttribute('data-restore-bkp'));
+            return;
+          }
+          const delBtn = e.target.closest('[data-del-bkp]');
+          if (delBtn) {
+            backupList = backupList.filter((b) => b.id !== delBtn.getAttribute('data-del-bkp'));
+            persistAll();
+            renderLearningAndBackups();
+          }
+        });
+
+        if (bcChannel) {
+          bcChannel.onmessage = (ev) => {
+            if (ev.data && ev.data.type === 'QW_V6_MASTER_SYNC') {
+              pushLearningLog('Synced update from another Quebec World V6 tab');
+              renderViewportHud();
+            }
+          };
+        }
+      }
+
+      // Animate articulated Three.js humanoid rigs (walking stride + speaking gesture)
+      function animateThreeHumanoid(rig, rt, nowSec) {
+        const speed = Number(rt.speed || 0);
+        const moving = speed > 0.15;
+        const speaking = Boolean(rt.isSpeaking);
+        const stride = moving ? Math.sin(nowSec * 9.5) * 0.62 : 0;
+        const armSwing = moving ? Math.cos(nowSec * 9.5) * 0.48 : 0;
+
+        if (rig.leftLeg) rig.leftLeg.rotation.x = stride;
+        if (rig.rightLeg) rig.rightLeg.rotation.x = -stride;
+        if (rig.leftArm) rig.leftArm.rotation.x = -armSwing;
+        if (rig.rightArm) {
+          rig.rightArm.rotation.x = speaking ? -0.78 + Math.sin(nowSec * 14) * 0.18 : armSwing;
+        }
+        if (rig.hips) {
+          rig.hips.position.y = (0.96 + (moving ? Math.abs(Math.sin(nowSec * 9.5)) * 0.06 : 0)) * (rig.root.scale.y || 1);
+        }
+        if (rig.head) {
+          rig.head.rotation.x = speaking ? Math.sin(nowSec * 12) * 0.16 : 0;
+          rig.head.rotation.y = speaking ? Math.cos(nowSec * 7) * 0.12 : 0;
+        }
+        if (rig.voiceHalo) {
+          rig.voiceHalo.visible = speaking;
+          if (speaking) {
+            const s = 1 + Math.sin(nowSec * 16) * 0.16;
+            rig.voiceHalo.scale.set(s, s, 1);
+          }
+        }
+      }
+
+      let prevTime = performance.now();
+      let learnTimerSec = 0;
+      let callTimerSec = 0;
+
+      function tick3dScene(dt, now, nowSec) {
+        fleet3dNodes.forEach((f) => {
+          f.mesh.visible = Boolean(masterState.layers.fleet);
+          if (!f.mesh.visible) return;
+          const a = f.ang + nowSec * (f.key === 'air' ? 0.65 : 0.25);
+          f.mesh.position.x = f.base.x + Math.cos(a) * f.rad;
+          f.mesh.position.z = f.base.z + Math.sin(a) * f.rad;
+          if (f.key === 'air') {
+            f.mesh.position.y = f.base.y + Math.sin(nowSec * 2.2 + f.idx) * 1.4;
+            f.mesh.rotation.y = -a;
+          }
+        });
+
+        if (scene && typeof THREE !== 'undefined') {
+          while (trailGroup.children.length) trailGroup.remove(trailGroup.children[0]);
+          trailGroup.visible = Boolean(masterState.layers.trails);
+
+          NPC_ROSTER.forEach((npc) => {
+            masterState.npcRuntime[npc.id] = masterState.npcRuntime[npc.id] || {
+              curX: npc.coordinates.x,
+              curY: npc.coordinates.y,
+              curZ: npc.coordinates.z,
+              targetX: npc.coordinates.x,
+              targetY: npc.coordinates.y,
+              targetZ: npc.coordinates.z,
+              speed: 0,
+              isSpeaking: false,
+              trail: []
+            };
+            const rt = masterState.npcRuntime[npc.id];
+            const dx = rt.targetX - rt.curX;
+            const dz = rt.targetZ - rt.curZ;
+            const dist = Math.hypot(dx, dz);
+            if (dist > 0.08) {
+              const step = Math.min(dist, dt * 8.5);
+              rt.speed = step / Math.max(0.016, dt);
+              rt.curX += (dx / dist) * step;
+              rt.curZ += (dz / dist) * step;
+              npc.coordinates.x = Number(rt.curX.toFixed(2));
+              npc.coordinates.z = Number(rt.curZ.toFixed(2));
+              const last = rt.trail[rt.trail.length - 1];
+              if (!last || Math.hypot(rt.curX - last.x, rt.curZ - last.z) > 1.8) {
+                rt.trail.push({ x: rt.curX, y: 0.25, z: rt.curZ });
+                if (rt.trail.length > 24) rt.trail.shift();
+              }
+            } else {
+              rt.speed = 0;
+              rt.curX = rt.targetX;
+              rt.curZ = rt.targetZ;
+            }
+
+            const rig = humanoidRigs3d.get(npc.id);
+            if (rig) {
+              rig.root.position.set(rt.curX, 0, rt.curZ);
+              if (dist > 0.08) {
+                rig.root.rotation.y = Math.atan2(dx, dz);
+              }
+              animateThreeHumanoid(rig, rt, nowSec);
+              const pulse = 1 + Math.sin(nowSec * 3.5 + getWeight(npc.id) * 6) * 0.08;
+              if (rig.auraRing) rig.auraRing.scale.set(pulse, pulse, 1);
+              if (rig.destPin) {
+                const moving = dist > 0.25;
+                rig.destPin.visible = moving;
+                if (moving) rig.destPin.position.set(rt.targetX - rt.curX, 1.5, rt.targetZ - rt.curZ);
+              }
+            }
+
+            if (trailGroup.visible && rt.trail.length > 1) {
+              const pts = rt.trail.map((p) => new THREE.Vector3(p.x, p.y, p.z));
+              pts.push(new THREE.Vector3(rt.curX, 0.25, rt.curZ));
+              trailGroup.add(
+                new THREE.Line(
+                  new THREE.BufferGeometry().setFromPoints(pts),
+                  new THREE.LineBasicMaterial({ color: DEPT_STYLE[getDept(npc.id)]?.hex || 0x38bdf8, transparent: true, opacity: 0.55 })
+                )
+              );
+            }
+          });
+
+          while (arcGroup.children.length) arcGroup.remove(arcGroup.children[0]);
+          arcGroup.visible = Boolean(masterState.layers.commsArcs);
+          for (let i = activeCommsArcs.length - 1; i >= 0; i -= 1) {
+            const arc = activeCommsArcs[i];
+            if (now >= arc.until) {
+              activeCommsArcs.splice(i, 1);
+              continue;
+            }
+            if (arcGroup.visible) {
+              const rA = masterState.npcRuntime[arc.fromId] || getNpc(arc.fromId).coordinates;
+              const rB = masterState.npcRuntime[arc.toId] || getNpc(arc.toId).coordinates;
+              const ax = rA.curX ?? rA.x;
+              const az = rA.curZ ?? rA.z;
+              const bx = rB.curX ?? rB.x;
+              const bz = rB.curZ ?? rB.z;
+              const span = Math.hypot(bx - ax, bz - az);
+              const topY = Math.max(4.5, span * 0.28 + Math.sin(nowSec * 6) * 0.6);
+              const curve = new THREE.QuadraticBezierCurve3(
+                new THREE.Vector3(ax, 2.2, az),
+                new THREE.Vector3((ax + bx) * 0.5, topY, (az + bz) * 0.5),
+                new THREE.Vector3(bx, 2.2, bz)
+              );
+              arcGroup.add(
+                new THREE.Line(
+                  new THREE.BufferGeometry().setFromPoints(curve.getPoints(20)),
+                  new THREE.LineBasicMaterial({ color: arc.color || 0xe879f9 })
+                )
+              );
+            }
+          }
+        }
+
+        const lblLayer = document.getElementById('diegeticLabelsLayer');
+        if (lblLayer) {
+          if (!masterState.layers.labels || masterState.viewportMode !== '3D' || !camera || !renderer) {
+            lblLayer.innerHTML = '';
+          } else {
+            const w = renderer.domElement.clientWidth || 360;
+            const h = renderer.domElement.clientHeight || 260;
+            const proj = new THREE.Vector3();
+            lblLayer.innerHTML = NPC_ROSTER.map((npc) => {
+              const rt = masterState.npcRuntime[npc.id] || npc.coordinates;
+              const cx = rt.curX ?? rt.x;
+              const cz = rt.curZ ?? rt.z;
+              const sel = npc.id === masterState.selectedNpcId;
+              const spk = rt.isSpeaking ? ' · 🔊' : '';
+              if (!sel && !rt.isSpeaking && Math.hypot(cx - lookTarget.x, cz - lookTarget.z) > 42) return '';
+              proj.set(cx, 2.45 * getHumanoidScale(npc.id), cz).project(camera);
+              if (proj.z > 1 || proj.x < -1.05 || proj.x > 1.05 || proj.y < -1.05 || proj.y > 1.05) return '';
+              const sx = (proj.x * 0.5 + 0.5) * w;
+              const sy = (-proj.y * 0.5 + 0.5) * h;
+              return `<div style="transform:translate(-50%,-100%);left:${sx.toFixed(0)}px;top:${sy.toFixed(0)}px;" class="absolute px-1.5 py-0.5 rounded mono text-[9px] whitespace-nowrap ${
+                rt.isSpeaking
+                  ? 'bg-emerald-400 text-[#040811] font-bold shadow'
+                  : sel
+                    ? 'bg-amber-400 text-[#040811] font-bold shadow'
+                    : 'bg-[#040811]/80 text-[#e8f0fe] border border-[#203354]'
+              }">${esc(npc.id)} · ${esc(getDept(npc.id).slice(0, 3).toUpperCase())}${esc(spk)}</div>`;
+            }).join('');
+          }
+        }
+      }
+
+      function mainLoop(now) {
+        requestAnimationFrame(mainLoop);
+        const dt = Math.min(0.1, (now - prevTime) / 1000);
+        prevTime = now;
+        const nowSec = now / 1000;
+
+        if (learningState.enabled) {
+          learnTimerSec += dt;
+          if (learnTimerSec >= 12) {
+            learnTimerSec = 0;
+            runContinuousLearningStep(false);
+          }
+        }
+
+        if (masterState.dialer.status === 'CONNECTED') {
+          callTimerSec += dt;
+          if (callTimerSec >= 1) {
+            callTimerSec -= 1;
+            masterState.dialer.seconds = (masterState.dialer.seconds || 0) + 1;
+            const tm = document.getElementById('dialerTimerText');
+            if (tm) {
+              const m = String(Math.floor(masterState.dialer.seconds / 60)).padStart(2, '0');
+              const s = String(masterState.dialer.seconds % 60).padStart(2, '0');
+              tm.textContent = `${m}:${s}`;
+            }
+          }
+        }
+
+        if (tourEnabled && camera) {
+          tourAngle += dt * 0.16;
+          lookTarget.set(Math.cos(tourAngle) * 28, 3.5, Math.sin(tourAngle) * 28);
+          camera.position.set(Math.cos(tourAngle) * 58, 24, Math.sin(tourAngle) * 58);
+        }
+
+        tick3dScene(dt, now, nowSec);
+
+        if (masterState.viewportMode === '3D' && scene && camera && renderer && typeof THREE !== 'undefined') {
+          camera.lookAt(lookTarget);
+          renderer.render(scene, camera);
+        } else {
+          renderCanvas3dOrRadar(nowSec);
+        }
+
+        drawSurveillanceFeed(nowSec);
+        renderViewportHud();
+      }
+
+      // Boot Master Prototype immediately with zero login
+      persistAll(false);
+      initThreeScene();
+      bindFallbackCanvasGestures();
+      bindAllEvents();
+      renderAll();
+      pingGateway();
+      attachSseStream();
+      requestAnimationFrame(mainLoop);
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quebec World V6 — Jupiter Autonomous Grid Economy &amp; Founder Mobile OS (v6.0.0-demo1)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
+    :root {
+      color-scheme: dark;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #020617;
+      color: #f8fafc;
+      overflow-x: hidden;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    .glass-panel {
+      background: linear-gradient(160deg, rgba(15, 23, 42, 0.92) 0%, rgba(8, 13, 28, 0.97) 100%);
+      border: 1px solid rgba(56, 189, 248, 0.24);
+      box-shadow: 0 20px 48px -14px rgba(0, 0, 0, 0.82);
+      backdrop-filter: blur(12px);
+    }
+
+    .founder-os-shell {
+      background: linear-gradient(172deg, rgba(17, 24, 39, 0.98) 0%, rgba(7, 11, 23, 0.99) 100%);
+      border: 1.5px solid rgba(56, 189, 248, 0.36);
+      box-shadow:
+        0 28px 68px -14px rgba(0, 0, 0, 0.9),
+        0 0 0 1px rgba(148, 163, 184, 0.14) inset,
+        0 0 46px rgba(34, 211, 238, 0.09);
+    }
+
+    .os-card {
+      background: rgba(15, 23, 42, 0.86);
+      border: 1px solid rgba(51, 65, 85, 0.82);
+    }
+
+    .custom-scroll::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.55);
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(71, 85, 105, 0.78);
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(34, 211, 238, 0.65);
+    }
+
+    canvas {
+      display: block;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-950 text-slate-100">
+  <!-- 1. Top Simulation & Mode Guardrail Banner -->
+  <header class="w-full bg-slate-950/95 border-b border-slate-800/90 px-3 py-2 flex flex-wrap items-center justify-between gap-2 z-30">
+    <div class="flex flex-wrap items-center gap-2 text-xs">
+      <span class="px-2.5 py-0.5 rounded-lg bg-cyan-500/15 border border-cyan-400/45 text-cyan-300 font-extrabold mono tracking-wide">
+        JUPITER // QUEBEC WORLD V6
+      </span>
+      <span class="px-2 py-0.5 rounded-lg bg-amber-500/15 border border-amber-400/45 text-amber-200 font-bold mono">
+        v6.0.0-demo1
+      </span>
+      <span class="text-slate-200 font-medium">
+        ENTITY <span class="mono text-cyan-300 font-bold">K2026244798</span> (SOUTH AFRICA) •
+        <span class="mono text-amber-300 font-bold">DEMO / PITCH SIMULATION — DISABLED_NON_SETTLEMENT</span>
+      </span>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-1.5 text-[11px] mono">
+      <span id="topFpsPill" class="px-2 py-0.5 rounded-lg bg-slate-900 border border-slate-700 text-emerald-300 font-semibold">
+        60 FPS
+      </span>
+      <span id="topGridEconPill" class="px-2 py-0.5 rounded-lg bg-cyan-950/85 border border-cyan-400/50 text-cyan-200 font-semibold">
+        GRID-ECON-01 • BAL 96.4%
+      </span>
+      <span id="topQaPill" class="px-2 py-0.5 rounded-lg bg-emerald-950/85 border border-emerald-500/45 text-emerald-300 font-semibold">
+        QA-MESH-01 • 98.4% • :8787
+      </span>
+      <span class="px-2 py-0.5 rounded-lg bg-rose-950/85 border border-rose-500/45 text-rose-200 font-semibold">
+        DISABLED_NON_SETTLEMENT
+      </span>
+      <span class="px-2 py-0.5 rounded-lg bg-slate-900 border border-emerald-500/40 text-emerald-300 font-semibold">
+        SETTLEMENT_REMOVED: true
+      </span>
+    </div>
+  </header>
+
+  <!-- Main Workspace: 3D City Viewport & Controls (7 cols) + Founder Mobile OS Dashboard (5 cols) -->
+  <main class="flex-1 w-full max-w-[1780px] mx-auto p-2.5 sm:p-3.5 grid grid-cols-1 xl:grid-cols-12 gap-3.5 items-start">
+
+    <!-- LEFT / CENTER COLUMN: Three.js 3D Jupiter Viewport, Camera Presets & Inspector -->
+    <section class="xl:col-span-7 flex flex-col gap-3">
+      <!-- Three.js 3D Viewport -->
+      <div class="relative w-full h-[410px] sm:h-[475px] lg:h-[525px] rounded-2xl overflow-hidden border border-cyan-500/35 bg-slate-950 shadow-2xl">
+        <div id="jupiter3dCanvasHost" class="w-full h-full cursor-grab active:cursor-grabbing"></div>
+
+        <!-- Top-Left HUD Overlay -->
+        <div class="absolute top-3 left-3 z-10 flex flex-wrap items-center gap-1.5 max-w-[76%] pointer-events-none">
+          <span class="px-2.5 py-1 rounded-lg bg-slate-950/85 border border-cyan-400/40 text-[10.5px] mono text-cyan-300 font-semibold">
+            47 GLASS NODES • SECTOR-40 (10C/10CC/10G/10F) • X5 FUTURE-TECH • AI-UNIV-RND-01 • GRID-ECON-01 (4 HUBS) • IRON-MFG-01 • STAGE-01
+          </span>
+          <span id="hudActiveCamBadge" class="px-2.5 py-1 rounded-lg bg-slate-950/85 border border-slate-700 text-[10.5px] mono text-slate-200">
+            CAM: OVERVIEW
+          </span>
+        </div>
+
+        <!-- Top-Right 3D Controls -->
+        <div class="absolute top-3 right-3 z-10 flex items-center gap-1.5">
+          <button id="toggle3dPauseBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-950/90 hover:bg-slate-900 border border-slate-700 text-[11px] mono text-cyan-200 font-semibold">
+            Pause 3D
+          </button>
+          <button id="reset3dCamBtn" type="button" class="px-2.5 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/50 text-[11px] mono text-cyan-200 font-semibold">
+            Reset View
+          </button>
+        </div>
+
+        <!-- Bottom Raycast Readout -->
+        <div class="absolute bottom-3 left-3 right-3 z-10 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+          <div id="raycastReadoutBar" class="px-3 py-1 rounded-xl bg-slate-950/90 border border-cyan-400/35 text-[11px] mono text-cyan-200 truncate max-w-full">
+            Click any 3D building, GRID-HUB-01..04, AI University campus/scholar, full-iron plane/boat/AI car, studio, stage, or shuttle • Drag to orbit • Scroll to zoom • WASD to pan
+          </div>
+        </div>
+      </div>
+
+      <!-- Camera Presets & Rapid World / Grid-Econ Triggers -->
+      <div class="glass-panel rounded-2xl p-3 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-cyan-300 mono">
+            Three.js Camera Presets &amp; GRID-ECON-01 / Building Controls
+          </span>
+          <span class="text-[11px] mono text-slate-400">
+            Pretoria / ZA • K2026244798
+          </span>
+        </div>
+
+        <div id="cameraPresetsBar" class="flex flex-wrap gap-1.5 text-[11px] mono">
+          <button type="button" data-preset="overview" class="cam-preset-btn px-2.5 py-1 rounded-lg bg-cyan-500/25 border border-cyan-400 text-cyan-200 font-bold">Overview</button>
+          <button type="button" data-preset="grid_econ" class="cam-preset-btn px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 font-semibold">GRID-ECON-01</button>
+          <button type="button" data-preset="ai_university" class="cam-preset-btn px-2.5 py-1 rounded-lg bg-violet-500/20 hover:bg-violet-500/30 border border-violet-400/50 text-violet-200 font-semibold">AI UNIV</button>
+          <button type="button" data-preset="sector_40" class="cam-preset-btn px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-200 font-semibold">SECTOR 40</button>
+          <button type="button" data-preset="future_tech_x5" class="cam-preset-btn px-2.5 py-1 rounded-lg bg-fuchsia-500/20 hover:bg-fuchsia-500/30 border border-fuchsia-400/50 text-fuchsia-200 font-semibold">FUTURE TECH X5</button>
+          <button type="button" data-preset="qa_mesh" class="cam-preset-btn px-2.5 py-1 rounded-lg bg-teal-500/20 hover:bg-teal-500/30 border border-teal-400/45 text-teal-200 font-semibold">QA &amp; MESH</button>
+          <button type="button" data-preset="interior" class="cam-preset-btn px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/45 text-sky-200 font-semibold">Glass Interior &amp; TV</button>
+          <button type="button" data-preset="iron_foundry" class="cam-preset-btn px-2.5 py-1 rounded-lg bg-zinc-700/45 hover:bg-zinc-600/55 border border-zinc-400/55 text-zinc-100 font-semibold">IRON-MFG-01</button>
+          <button type="button" data-preset="iron_fleet" class="cam-preset-btn px-2.5 py-1 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/45 text-indigo-200 font-semibold">FLEET-AI-150</button>
+          <button type="button" data-preset="music_studios" class="cam-preset-btn px-2.5 py-1 rounded-lg bg-purple-500/20 hover:bg-purple-500/30 border border-purple-400/50 text-purple-200 font-semibold">Music Studios</button>
+          <button type="button" data-preset="video_studios" class="cam-preset-btn px-2.5 py-1 rounded-lg bg-blue-500/20 hover:bg-blue-500/30 border border-blue-400/50 text-blue-200 font-semibold">Video Studios</button>
+          <button type="button" data-preset="master_stage" class="cam-preset-btn px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/50 text-rose-200 font-semibold">STAGE-MASTER-01</button>
+          <button type="button" data-preset="supply_flow" class="cam-preset-btn px-2.5 py-1 rounded-lg bg-orange-500/20 hover:bg-orange-500/30 border border-orange-400/50 text-orange-200 font-semibold">SUPPLY-FLOW-01</button>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-800/80 text-[11px] mono">
+          <div class="flex flex-wrap gap-1.5">
+            <button id="quickBalanceGridBtn" type="button" class="px-2.5 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/50 text-cyan-200 font-bold">⚡ Rebalance Grid</button>
+            <button id="quickDoorBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200">🚪 Door</button>
+            <button id="quickTvBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200">📺 TV/Mood</button>
+            <button id="quickBoardBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200">🪧 Board</button>
+            <button id="quickQaBtn" type="button" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-200 font-bold">🛡️ QA Sweep</button>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <label for="buildingNodePicker" class="text-slate-400">Building:</label>
+            <select id="buildingNodePicker" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-cyan-200 text-[11px]"></select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Selected Node Telemetry + Live Telemetry & Alerts -->
+      <div class="glass-panel rounded-2xl p-3 grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="mono text-[11px] font-bold text-cyan-300 uppercase">Node, Future-Tech X5 &amp; Grid Hub</span>
+            <span id="selectedNodePill" class="mono text-[10.5px] px-2 py-0.5 rounded bg-cyan-500/15 border border-cyan-400/40 text-cyan-200">
+              CORP-01 • SC-JUPITER-01
+            </span>
+          </div>
+          <div id="nodeTelemetryBox" class="mono text-[10.5px] text-slate-200 bg-slate-950/85 border border-slate-800 rounded-xl p-2.5 space-y-1"></div>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="mono text-[11px] font-bold text-emerald-300 uppercase">Live Telemetry &amp; Alerts</span>
+            <span id="voiceStatusPill" class="mono text-[10.5px] px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300">
+              VOICE: FEMALE
+            </span>
+          </div>
+          <div id="liveTelemetryStream" class="mono text-[10.5px] text-slate-300 bg-slate-950/85 border border-slate-800 rounded-xl p-2.5 h-[96px] overflow-y-auto custom-scroll space-y-1"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT COLUMN: Founder Mobile OS Dashboard (GRID-ECON-01 + Full Control) -->
+    <aside class="xl:col-span-5 w-full">
+      <div class="founder-os-shell rounded-[32px] p-3 sm:p-4 space-y-3">
+        <!-- Mobile OS Status Bar -->
+        <div class="flex items-center justify-between px-2 pt-0.5 text-[11px] mono text-slate-300">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span class="font-extrabold text-cyan-300">FOUNDER OS • GRID-ECON-01</span>
+            <span id="osUtcClock" class="text-slate-400">00:00:00 UTC</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button id="osVoiceToggleBtn" type="button" class="px-2 py-0.5 rounded-md bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[10px] text-cyan-200 font-semibold">
+              🔊 FEMALE
+            </button>
+            <span class="px-1.5 py-0.5 rounded-md bg-amber-950/85 border border-amber-500/45 text-[10px] text-amber-200 font-bold">
+              ZAR + 15% VAT
+            </span>
+          </div>
+        </div>
+
+        <!-- Mobile OS Notification Strip -->
+        <div id="osAlertBanner" class="px-3 py-2 rounded-2xl bg-cyan-500/10 border border-cyan-400/35 text-[11px] mono text-cyan-100 flex items-center justify-between gap-2">
+          <span id="osAlertBannerText" class="truncate">GRID-ECON-01 online • Autonomous microgrid balancing &amp; ZAR +15% VAT demo leasing active.</span>
+          <span class="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-[9.5px] text-amber-200 font-bold shrink-0">DEMO</span>
+        </div>
+
+        <!-- Founder Mobile OS 5 Primary Tabs -->
+        <nav id="founderOsTabBar" class="grid grid-cols-3 sm:grid-cols-5 gap-1 bg-slate-950/95 p-1 rounded-2xl border border-slate-800 text-[9.5px] mono font-bold">
+          <button type="button" data-tab="exec_grid" class="os-tab-btn py-2 px-1 rounded-xl bg-cyan-400 text-slate-950 text-center">EXEC / GRID</button>
+          <button type="button" data-tab="pip_3d" class="os-tab-btn py-2 px-1 rounded-xl text-slate-300 hover:bg-slate-800 text-center">3D PIP</button>
+          <button type="button" data-tab="univ_x5" class="os-tab-btn py-2 px-1 rounded-xl text-violet-200 hover:bg-slate-800 text-center">AI UNIV &amp; X5</button>
+          <button type="button" data-tab="fleet_qa" class="os-tab-btn py-2 px-1 rounded-xl text-emerald-200 hover:bg-slate-800 text-center">FLEET &amp; QA</button>
+          <button type="button" data-tab="leasing_audit" class="os-tab-btn py-2 px-1 rounded-xl text-amber-200 hover:bg-slate-800 text-center">LEASING/AUDIT</button>
+        </nav>
+
+        <!-- Mobile OS Active Screen Container -->
+        <div class="bg-slate-950/85 border border-slate-800/90 rounded-2xl p-3 min-h-[555px] max-h-[640px] overflow-y-auto custom-scroll space-y-3">
+
+          <!-- TAB 1: EXEC / GRID (Autonomous Microgrid Load-Balancing + PiP Preview) -->
+          <div id="os-screen-exec_grid" class="os-screen space-y-3">
+            <div class="grid grid-cols-2 gap-2 text-[11px] mono">
+              <div class="os-card rounded-2xl p-2.5 border border-cyan-500/35">
+                <div class="text-[10px] text-slate-400">GRID BALANCE INDEX</div>
+                <div id="execGridBalanceVal" class="text-sm font-extrabold text-cyan-300 mt-0.5">96.4% BALANCED</div>
+                <div id="execTotalMwVal" class="text-[10px] text-emerald-300 mt-0.5">148.0 MW / 180.0 MW CAP</div>
+              </div>
+              <div class="os-card rounded-2xl p-2.5 border border-amber-500/35">
+                <div class="text-[10px] text-slate-400">BESS &amp; PEAK SHAVING</div>
+                <div id="execBessAvgVal" class="text-sm font-extrabold text-amber-300 mt-0.5">83.5% RESERVE</div>
+                <div id="execPeakShavedVal" class="text-[10px] text-cyan-300 mt-0.5">14.2 MW SHAVED</div>
+              </div>
+            </div>
+
+            <!-- Autonomous Grid Load-Balancer Controls -->
+            <div class="os-card rounded-2xl p-2.5 space-y-2 border border-cyan-400/40">
+              <div class="flex items-center justify-between text-[11px] mono">
+                <span class="font-bold text-cyan-300">AUTONOMOUS MICROGRID LOAD-BALANCER</span>
+                <button id="focusGridEconCamBtn" type="button" class="px-2 py-0.5 rounded bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/45 text-cyan-200 text-[10px] font-bold">
+                  3D GRID
+                </button>
+              </div>
+              <div class="grid grid-cols-3 gap-1.5 text-[10px] mono font-bold">
+                <button id="rebalanceGridBtn" type="button" class="py-1.5 px-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/45 text-cyan-200">Rebalance</button>
+                <button id="peakShaveDrillBtn" type="button" class="py-1.5 px-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/45 text-amber-200">Peak Shave</button>
+                <button id="boostReserveBtn" type="button" class="py-1.5 px-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/45 text-emerald-200">+BESS Reserve</button>
+              </div>
+              <div id="osGridHubsList" class="space-y-1.5 text-[10px] mono"></div>
+            </div>
+
+            <!-- Live 3D PiP Monitor inside EXEC / GRID -->
+            <div class="os-card rounded-2xl p-2.5 space-y-2 border border-slate-700/80">
+              <div class="flex items-center justify-between text-[10px] mono">
+                <span class="font-bold text-cyan-300">LIVE 3D PIP MONITOR</span>
+                <button id="openFullPipTabBtn" type="button" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-cyan-200 font-bold">
+                  EXPAND PIP
+                </button>
+              </div>
+              <div class="relative w-full h-28 rounded-xl overflow-hidden border border-slate-800 bg-slate-950">
+                <div id="pipSlotA" class="w-full h-full"></div>
+                <div id="pipCaptionA" class="absolute bottom-1.5 left-1.5 px-2 py-0.5 rounded bg-slate-950/85 border border-slate-700 text-[9.5px] mono text-cyan-200">
+                  PIP: GRID-ECON-01 HUBS
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 2: 3D PIP -->
+          <div id="os-screen-pip_3d" class="os-screen hidden space-y-3">
+            <div class="os-card rounded-2xl p-2.5 space-y-2 border border-cyan-500/35">
+              <div class="flex items-center justify-between text-[10.5px] mono">
+                <span class="font-bold text-cyan-300">DEDICATED 3D PIP VIEWPORT</span>
+                <select id="pipCamSelect" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-cyan-200 text-[10px]">
+                  <option value="grid_econ">GRID-ECON-01 HUBS</option>
+                  <option value="ai_university">AI UNIVERSITY CAMPUS</option>
+                  <option value="sector_40">SECTOR 40 CLUSTER</option>
+                  <option value="future_tech_x5">FUTURE TECH X5</option>
+                  <option value="overview">CITY OVERVIEW</option>
+                </select>
+              </div>
+              <div class="relative w-full h-60 rounded-xl overflow-hidden border border-slate-800 bg-slate-950">
+                <div id="pipSlotB" class="w-full h-full"></div>
+                <div id="pipCaptionB" class="absolute bottom-2 left-2 px-2.5 py-0.5 rounded-lg bg-slate-950/90 border border-cyan-400/40 text-[10px] mono text-cyan-200">
+                  PIP-B: GRID-ECON-01 HUBS
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 3: AI UNIV & X5 (NPC Dictation + Map Balance + New Products + x5 Matrix) -->
+          <div id="os-screen-univ_x5" class="os-screen hidden space-y-3">
+            <div class="os-card rounded-2xl p-2.5 space-y-2 border border-violet-400/45">
+              <div class="flex items-center justify-between text-[11px] mono">
+                <span class="font-bold text-violet-300">AI-UNIV-RND-01 • NPC DICTATION &amp; R&amp;D</span>
+                <button id="univCamBtn" type="button" class="px-2 py-0.5 rounded bg-violet-500/20 border border-violet-400/45 text-violet-200 text-[10px] font-bold">
+                  3D CAMPUS
+                </button>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5 text-[10px] mono font-bold">
+                <button id="univDictateBalanceAction" type="button" class="py-1.5 px-2 rounded-xl bg-violet-500/20 hover:bg-violet-500/30 border border-violet-400/45 text-violet-200">
+                  🎓 Dictate Map Balance
+                </button>
+                <button id="univInventProductAction" type="button" class="py-1.5 px-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/45 text-emerald-200">
+                  🧪 + Invent Product (x5)
+                </button>
+              </div>
+              <div id="osInventedProductsBox" class="space-y-1 max-h-28 overflow-y-auto custom-scroll text-[10px] mono"></div>
+            </div>
+
+            <div class="os-card rounded-2xl p-2.5 space-y-2 border border-fuchsia-400/40">
+              <div class="flex items-center justify-between text-[10.5px] mono">
+                <span class="font-bold text-fuchsia-300">FUTURE-TECH-INV-X5 MATRIX (qty=5)</span>
+                <input id="x5SearchInput" type="text" placeholder="Filter SKU/Sector..." class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-0.5 text-[10px] text-cyan-200 w-28" />
+              </div>
+              <div id="osX5MatrixList" class="space-y-1 max-h-40 overflow-y-auto custom-scroll text-[10px] mono"></div>
+            </div>
+          </div>
+
+          <!-- TAB 4: FLEET & QA -->
+          <div id="os-screen-fleet_qa" class="os-screen hidden space-y-3">
+            <div class="os-card rounded-2xl p-2.5 space-y-2 border border-indigo-400/40">
+              <div class="flex items-center justify-between text-[11px] mono">
+                <span class="font-bold text-indigo-300">IRON-MFG-01 &amp; 12 AI CARS</span>
+                <span class="text-emerald-300 font-bold text-[10px]">FULL-IRON</span>
+              </div>
+              <div id="osAiFleetList" class="space-y-1 max-h-40 overflow-y-auto custom-scroll text-[10px] mono"></div>
+            </div>
+            <div class="os-card rounded-2xl p-2.5 space-y-2 border border-emerald-400/40">
+              <div class="flex items-center justify-between text-[11px] mono">
+                <span class="font-bold text-emerald-300">STUDIOS (8) • STAGE-01 • QA-MESH-01</span>
+                <button id="qaRunActionBtn" type="button" class="px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/45 text-emerald-200 text-[10px] font-bold">
+                  QA SWEEP
+                </button>
+              </div>
+              <div id="osStudiosQaBox" class="space-y-1 text-[10px] mono"></div>
+            </div>
+          </div>
+
+          <!-- TAB 5: LEASING / AUDIT (ZAR + 15% VAT Calculator + FNV-1a Chain) -->
+          <div id="os-screen-leasing_audit" class="os-screen hidden space-y-3">
+            <div class="os-card rounded-2xl p-2.5 space-y-2 border border-amber-400/45">
+              <div class="flex items-center justify-between text-[11px] mono">
+                <span class="font-bold text-amber-300">ZAR + 15% VAT DEMO LEASING</span>
+                <span class="text-[9.5px] text-rose-300 font-bold">DISABLED_NON_SETTLEMENT</span>
+              </div>
+
+              <div class="grid grid-cols-2 gap-1.5 text-[10px] mono">
+                <div>
+                  <label for="leaseTierSelect" class="text-slate-400 block mb-0.5">Leasing Tier</label>
+                  <select id="leaseTierSelect" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-amber-200 text-[10px]"></select>
+                </div>
+                <div>
+                  <label for="leaseMonthsSelect" class="text-slate-400 block mb-0.5">Demo Term</label>
+                  <select id="leaseMonthsSelect" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-cyan-200 text-[10px]">
+                    <option value="1">1 Month (Demo)</option>
+                    <option value="3">3 Months (Demo)</option>
+                    <option value="6">6 Months (Demo)</option>
+                    <option value="12">12 Months (Demo)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div id="leaseCalcSummaryCard" class="bg-slate-950/90 border border-slate-800 rounded-xl p-2 text-[10px] mono space-y-1"></div>
+
+              <button id="simulateDemoLeaseBtn" type="button" class="w-full py-1.5 px-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 text-[10.5px] mono font-bold">
+                Log Demo Lease Simulation (Non-Settlement)
+              </button>
+            </div>
+
+            <div class="os-card rounded-2xl p-2.5 space-y-2 border border-emerald-400/40">
+              <div class="flex items-center justify-between text-[11px] mono">
+                <span class="font-bold text-emerald-300">FNV-1A CHAINED AUDIT LOG</span>
+                <button id="verifyFnvaChainBtn" type="button" class="px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/45 text-emerald-200 text-[10px] font-bold">
+                  VERIFY CHAIN
+                </button>
+              </div>
+              <div id="fnvaChainStatusBox" class="text-[10px] mono text-emerald-300 bg-slate-950/90 border border-slate-800 rounded-lg px-2 py-1">
+                verifyFnvaChain(): READY
+              </div>
+              <div id="osAuditEntriesList" class="space-y-1 max-h-36 overflow-y-auto custom-scroll text-[9.5px] mono bg-slate-950/90 border border-slate-800 rounded-xl p-2"></div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Mobile OS Home Bar -->
+        <div class="flex items-center justify-center pt-0.5">
+          <button id="osHomeBarBtn" type="button" class="w-28 h-1.5 rounded-full bg-slate-700 hover:bg-cyan-400 transition-colors" title="Founder OS Home"></button>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // =========================================================================
+      // 1. FNV-1A 32-BIT HASHING, WEB AUDIO & SPEECH SYNTHESIS
+      // =========================================================================
+      function fnv1a32Hex(input, seed = 0x811c9dc5) {
+        let h = seed >>> 0;
+        const s = String(input);
+        for (let i = 0; i < s.length; i++) {
+          h ^= s.charCodeAt(i);
+          h = Math.imul(h, 0x01000193) >>> 0;
+        }
+        return ("00000000" + (h >>> 0).toString(16)).slice(-8);
+      }
+
+      const audioEngine = {
+        ctx: null,
+        ensure() {
+          try {
+            if (!this.ctx) {
+              const Ctx = window.AudioContext || window.webkitAudioContext;
+              if (Ctx) this.ctx = new Ctx();
+            }
+            if (this.ctx && this.ctx.state === "suspended") {
+              this.ctx.resume().catch(() => {});
+            }
+            return this.ctx;
+          } catch (e) {
+            return null;
+          }
+        },
+        play(freq = 587.33, dur = 0.2) {
+          try {
+            const ctx = this.ensure();
+            if (!ctx) return;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(freq, ctx.currentTime);
+            gain.gain.setValueAtTime(0.045, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0008, ctx.currentTime + dur);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(ctx.currentTime);
+            osc.stop(ctx.currentTime + dur + 0.02);
+          } catch (e) {
+            // Audio optional
+          }
+        },
+        chord() {
+          this.play(523.25, 0.18);
+          setTimeout(() => this.play(659.25, 0.18), 80);
+          setTimeout(() => this.play(783.99, 0.24), 160);
+        }
+      };
+
+      function speakVoice(msg, gender = "FEMALE") {
+        try {
+          if (!("speechSynthesis" in window)) return;
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(String(msg));
+          u.lang = "en-ZA";
+          u.rate = 1.02;
+          u.pitch = gender === "MALE" ? 0.85 : 1.15;
+          const voices = window.speechSynthesis.getVoices() || [];
+          const en = voices.filter((v) => /en/i.test(v.lang));
+          if (en.length > 0) {
+            const pick = en.find((v) =>
+              gender === "MALE"
+                ? /male|daniel|david|arthur|guy|ryan/i.test(v.name)
+                : /female|samantha|victoria|zira|moira|aria/i.test(v.name)
+            );
+            u.voice = pick || en[0];
+          }
+          window.speechSynthesis.speak(u);
+        } catch (e) {
+          // Speech optional
+        }
+      }
+
+      // =========================================================================
+      // 2. WORLD DATA: 47 NODES, GRID-ECON-01 HUBS, AI-UNIV & FULL-IRON FLEET
+      // =========================================================================
+      const AI_UNIV_POS = { x: 0, z: 26 };
+      const IRON_FOUNDRY_POS = { x: -24, z: 8 };
+      const MASTER_STAGE_POS = { x: 32, z: 22 };
+
+      const FUTURE_TECH_BY_SECTOR = {
+        CORPORATE: [
+          { sku: "HOLO-BOARD-X5", label: "Holographic Boardroom Matrix", qty: 5, color: "#22d3ee" },
+          { sku: "QUANT-LINK-X5", label: "Quantum Entangled Comms Link", qty: 5, color: "#38bdf8" },
+          { sku: "NEURO-POD-X5", label: "Neural Executive Focus Pod", qty: 5, color: "#818cf8" },
+          { sku: "AERO-VAULT-X5", label: "Aero-Levitation Asset Vault", qty: 5, color: "#34d399" }
+        ],
+        CALL_CENTRE: [
+          { sku: "VOICE-SYNTH-X5", label: "Real-Time Neural Voice Synth", qty: 5, color: "#fbbf24" },
+          { sku: "OPTIC-HUD-X5", label: "Optical Agent HUD Visor", qty: 5, color: "#f59e0b" },
+          { sku: "CRYO-RELAY-X5", label: "Cryo-Coiled Packet Relay", qty: 5, color: "#22d3ee" },
+          { sku: "LINGUA-CORE-X5", label: "Instant Polyglot Translation Core", qty: 5, color: "#a78bfa" }
+        ],
+        GOVERNMENT: [
+          { sku: "CHRONO-LEDGER-X5", label: "Chrono-Stamped Civic Registry", qty: 5, color: "#818cf8" },
+          { sku: "BIO-SHIELD-X5", label: "Atmospheric Bio-Shield Array", qty: 5, color: "#34d399" },
+          { sku: "CIVIC-GRID-X5", label: "Autonomous Municipal Grid Node", qty: 5, color: "#38bdf8" },
+          { sku: "AEGIS-BEACON-X5", label: "Orbital-Link Civic Beacon", qty: 5, color: "#f472b6" }
+        ],
+        FASHION: [
+          { sku: "SMART-WEAVE-X5", label: "Programmable Smart-Weave Bolt", qty: 5, color: "#f472b6" },
+          { sku: "PHOTON-LOOM-X5", label: "Photon-Cured Textile Loom", qty: 5, color: "#e879f9" },
+          { sku: "NANO-TINT-X5", label: "Chromatic Nano-Tint Dispenser", qty: 5, color: "#22d3ee" },
+          { sku: "ATMOS-CLOAK-X5", label: "Thermal-Adaptive Runway Cloak", qty: 5, color: "#fbbf24" }
+        ],
+        OTHER: [
+          { sku: "PLASMA-CELL-X5", label: "Compact Plasma-Core Cell", qty: 5, color: "#f97316" },
+          { sku: "SUBSEA-SONAR-X5", label: "Deep-Tunnel Quantum Sonar", qty: 5, color: "#2dd4bf" },
+          { sku: "MATTER-FAB-X5", label: "Molecular Matter Fabricator", qty: 5, color: "#c084fc" }
+        ]
+      };
+
+      function build47Nodes() {
+        const moods = ["DAYLIGHT_CYAN", "WARM_SPA_AMBER", "NEON_COBALT", "EMERALD_FOCUS"];
+        const boards = ["LIVE_TELEMETRY", "MARKET_DEMO", "OPS_TICKER"];
+        const defs = [
+          { key: "CORPORATE", prefix: "CORP", label: "Office Corporates", color: "#22d3ee" },
+          { key: "CALL_CENTRE", prefix: "CALL", label: "Call Centres", color: "#fbbf24" },
+          { key: "GOVERNMENT", prefix: "GOV", label: "Government Offices", color: "#818cf8" },
+          { key: "FASHION", prefix: "FASH", label: "Fashion Stores", color: "#f472b6" }
+        ];
+        const nodes = [];
+        for (let i = 1; i <= 47; i++) {
+          const id = `SC-JUPITER-${String(i).padStart(2, "0")}`;
+          const col = ((i - 1) % 8) - 3.5;
+          const row = Math.floor((i - 1) / 8) - 2.5;
+          let sectorKey = "OTHER";
+          let sectorCode = `OTHER-${String(i - 40).padStart(2, "0")}`;
+          let sectorLabel = "Civic / Foundry / Subsea Node";
+          let badgeColor = "#34d399";
+          if (i <= 40) {
+            const g = Math.floor((i - 1) / 10);
+            const n = ((i - 1) % 10) + 1;
+            const d = defs[g];
+            sectorKey = d.key;
+            sectorCode = `${d.prefix}-${String(n).padStart(2, "0")}`;
+            sectorLabel = d.label;
+            badgeColor = d.color;
+          }
+          nodes.push({
+            id,
+            sectorCode,
+            sectorKey,
+            sectorLabel,
+            badgeColor,
+            name: `${sectorCode} • ${sectorLabel.replace(/s$/, "")}`,
+            x: Math.round(col * 9.5 * 10) / 10,
+            z: Math.round(row * 9.5 * 10) / 10,
+            floors: 6 + ((i * 3) % 12),
+            doorOpen: i % 2 === 1,
+            tvOn: i % 3 !== 0,
+            mood: moods[i % moods.length],
+            billboard: boards[i % boards.length],
+            futureSkus: FUTURE_TECH_BY_SECTOR[sectorKey].map((t) => ({
+              sku: t.sku,
+              label: t.label,
+              qty: 5,
+              color: t.color
+            }))
+          });
+        }
+        return nodes;
+      }
+
+      function createGridHubs() {
+        return [
+          { id: "GRID-HUB-01", name: "Corporate & CBD Grid Hub", loadMw: 42.5, capMw: 50.0, bessPct: 84, x: -16, z: -14, color: "#22d3ee" },
+          { id: "GRID-HUB-02", name: "Call & Civic Grid Hub", loadMw: 46.0, capMw: 52.0, bessPct: 79, x: 16, z: -14, color: "#fbbf24" },
+          { id: "GRID-HUB-03", name: "Fashion & Stage Grid Hub", loadMw: 31.5, capMw: 40.0, bessPct: 86, x: 18, z: 12, color: "#f472b6" },
+          { id: "GRID-HUB-04", name: "Foundry, Univ & Fleet Hub", loadMw: 38.0, capMw: 45.0, bessPct: 85, x: -14, z: 18, color: "#34d399" }
+        ];
+      }
+
+      function createScholars() {
+        const names = [
+          "NPC-SCH-01 • Aria K.", "NPC-SCH-02 • Thabo M.", "NPC-SCH-03 • Lena V.", "NPC-SCH-04 • Zanele N.",
+          "NPC-SCH-05 • Kobus D.", "NPC-SCH-06 • Naledi P.", "NPC-SCH-07 • Tariq S.", "NPC-SCH-08 • Mia H.",
+          "NPC-SCH-09 • Sipho B.", "NPC-SCH-10 • Chloe R.", "NPC-SCH-11 • Devon L.", "NPC-SCH-12 • Amahle Z.",
+          "NPC-SCH-13 • Pieter W.", "NPC-SCH-14 • Nadia C.", "NPC-SCH-15 • Lucas G.", "NPC-SCH-16 • Zuri T."
+        ];
+        return names.map((label, idx) => ({
+          id: `NPC-SCH-${String(idx + 1).padStart(2, "0")}`,
+          name: label,
+          track: idx % 2 === 0 ? "MAP_BALANCE" : "PRODUCT_RND",
+          masteryPct: 88 + (idx % 10),
+          angle: (idx / names.length) * Math.PI * 2,
+          radius: 4.8 + (idx % 3) * 1.3
+        }));
+      }
+
+      const PRODUCT_SYNTH_POOL = [
+        { code: "VOLT-HARMONIC-X5", name: "Grid Phase-Lock Harmonics Node", sector: "CORPORATE" },
+        { code: "AERO-COMMS-X5", name: "Zero-Drop Call Routing Relay", sector: "CALL_CENTRE" },
+        { code: "CIVIC-SHIELD-X5", name: "Municipal Load Telemetry Core", sector: "GOVERNMENT" },
+        { code: "NANO-RUNWAY-X5", name: "Adaptive Smart-Weave Fabric", sector: "FASHION" },
+        { code: "CRYO-INGOT-X5", name: "Superconducting Iron Busbar", sector: "OTHER" }
+      ];
+
+      function createAiFleet12() {
+        const names = [
+          "AETHER-AI GT", "NEXUS-AI SEDAN", "KINETIX-AI APEX", "SYNAPSE-AI VOYAGER",
+          "VORTEX-AI CRUISER", "CORTEX-AI SENTINEL", "SOLARIS-AI VECTOR", "NOVA-AI STRIDER",
+          "ORION-AI MONARCH", "QUANTUM-AI PULSE", "CHRONO-AI DRIFT", "HELIX-AI TITAN"
+        ];
+        return names.map((name, idx) => ({
+          code: `AICAR-${String(idx + 1).padStart(2, "0")}`,
+          name,
+          weldPct: 98 - (idx % 3),
+          units: 3 + (idx % 2),
+          x: -16 + (idx % 6) * 6.5,
+          z: 14 + Math.floor(idx / 6) * 7.5
+        }));
+      }
+
+      const MUSIC_STUDIOS = [
+        { id: "MUS-STU-01", name: "Atmos Mastering Hall", bpm: 124, takes: 18 },
+        { id: "MUS-STU-02", name: "Analog Synth Lab", bpm: 118, takes: 21 },
+        { id: "MUS-STU-03", name: "Arena Scoring Room", bpm: 100, takes: 14 },
+        { id: "MUS-STU-04", name: "Spatial Vocal Booth", bpm: 120, takes: 16 }
+      ];
+
+      const VIDEO_STUDIOS = [
+        { id: "VID-STU-01", name: "LED Volume Stage 01", fps: 60, reels: 15 },
+        { id: "VID-STU-02", name: "Motion Crane Bay", fps: 120, reels: 11 },
+        { id: "VID-STU-03", name: "8K HDR Color Suite", fps: 48, reels: 19 },
+        { id: "VID-STU-04", name: "XR Broadcast Stage", fps: 60, reels: 17 }
+      ];
+
+      const SUPPLY_ROUTES = [
+        { id: "SF-01", label: "Mines -> IRON-MFG-01", fromX: -34, fromZ: -22, toX: -24, toZ: 8, rate: 540 },
+        { id: "SF-02", label: "IRON-MFG-01 -> GRID-ECON-01", fromX: -24, fromZ: 8, toX: -14, toZ: 18, rate: 500 },
+        { id: "SF-03", label: "Stage -> Studios & Fleet", fromX: 32, fromZ: 22, toX: 8, toZ: 16, rate: 380 }
+      ];
+
+      const COMMERCIAL_LEASING_TIERS = [
+        { code: "LEASE-L-01", name: "Single Sector Node + x5 Pod", monthlyZar: 24500 },
+        { code: "LEASE-L-02", name: "Corporate & Call Suite (5 Nodes)", monthlyZar: 98000 },
+        { code: "LEASE-L-03", name: "Microgrid + Studio Cluster", monthlyZar: 165000 },
+        { code: "LEASE-L-04", name: "Jupiter Full-Campus Demo License", monthlyZar: 290000 }
+      ];
+
+      // =========================================================================
+      // 3. STATE & FNV-1A CHAINED AUDIT ('verifyFnvaChain()')
+      // =========================================================================
+      const state = {
+        schema: "quebec.world.v6.jupiter_autonomous_grid_economy_and_founder_mobile_os",
+        version: "v6.0.0-demo1",
+        entityId: "K2026244798",
+        jurisdiction: "South Africa",
+        mode: "DEMO / PITCH SIMULATION",
+        policy: "DISABLED_NON_SETTLEMENT",
+        settlementRemoved: true,
+        activeTab: "exec_grid",
+        cameraPreset: "overview",
+        pipPreset: "grid_econ",
+        paused3d: false,
+        voiceGender: "FEMALE",
+        selectedNodeId: "SC-JUPITER-01",
+        selectedHubId: "GRID-HUB-01",
+        selectedLeaseTierCode: "LEASE-L-01",
+        selectedLeaseMonths: 3,
+        x5Filter: "",
+        mapBalanceScore: 96.4,
+        peakShavedMw: 14.2,
+        qaPassRate: 98.4,
+        gatewaySeq: 1,
+        masterBpm: 124,
+        stageCues: 0,
+        nodes: build47Nodes(),
+        gridHubs: createGridHubs(),
+        scholars: createScholars(),
+        inventedProducts: [
+          { code: "VOLT-HARMONIC-X5", name: "Grid Phase-Lock Harmonics Node", sector: "CORPORATE", qty: 5, mastery: 94 },
+          { code: "AERO-COMMS-X5", name: "Zero-Drop Call Routing Relay", sector: "CALL_CENTRE", qty: 5, mastery: 92 },
+          { code: "CIVIC-SHIELD-X5", name: "Municipal Load Telemetry Core", sector: "GOVERNMENT", qty: 5, mastery: 95 },
+          { code: "NANO-RUNWAY-X5", name: "Adaptive Smart-Weave Fabric", sector: "FASHION", qty: 5, mastery: 91 }
+        ],
+        aiCars: createAiFleet12(),
+        alerts: [],
+        auditChain: []
+      };
+
+      function appendAudit(action, detail) {
+        const prevHash = state.auditChain.length > 0
+          ? state.auditChain[state.auditChain.length - 1].hash
+          : fnv1a32Hex("GENESIS|K2026244798|v6.0.0-demo1|DISABLED_NON_SETTLEMENT");
+        const ts = new Date().toISOString().slice(11, 19);
+        const raw = `${ts}|${action}|${detail}|${prevHash}`;
+        const hash = fnv1a32Hex(raw);
+        state.auditChain.push({
+          seq: state.auditChain.length + 1,
+          ts,
+          action,
+          detail,
+          prevHash,
+          hash
+        });
+        if (state.auditChain.length > 60) state.auditChain.shift();
+      }
+
+      function verifyFnvaChain() {
+        if (state.auditChain.length === 0) return { valid: true, count: 0 };
+        let expectedPrev = fnv1a32Hex("GENESIS|K2026244798|v6.0.0-demo1|DISABLED_NON_SETTLEMENT");
+        for (let i = 0; i < state.auditChain.length; i++) {
+          const item = state.auditChain[i];
+          if (item.prevHash !== expectedPrev) {
+            return { valid: false, count: state.auditChain.length, brokenSeq: item.seq };
+          }
+          const recomputed = fnv1a32Hex(`${item.ts}|${item.action}|${item.detail}|${item.prevHash}`);
+          if (recomputed !== item.hash) {
+            return { valid: false, count: state.auditChain.length, brokenSeq: item.seq };
+          }
+          expectedPrev = item.hash;
+        }
+        return { valid: true, count: state.auditChain.length, headHash: expectedPrev };
+      }
+
+      function pushAlert(tag, msg) {
+        const ts = new Date().toISOString().slice(11, 19);
+        state.alerts.unshift({ ts, tag, msg });
+        if (state.alerts.length > 25) state.alerts.pop();
+        const el = document.getElementById("osAlertBannerText");
+        if (el) el.textContent = `[${tag}] ${msg}`;
+      }
+
+      appendAudit("INIT_GRID_ECON", "GRID-ECON-01 initialized in DEMO / PITCH SIMULATION (DISABLED_NON_SETTLEMENT, SETTLEMENT_REMOVED: true).");
+      appendAudit("AI_UNIV_SYNC", `AI-UNIV-RND-01 synced with 4 microgrid hubs, 16 scholars, and ${state.inventedProducts.length} x5 products.`);
+      pushAlert("GRID-ECON-01", "Autonomous microgrid load-balancer & ZAR +15% VAT leasing active.");
+
+      // =========================================================================
+      // 4. THREE.JS MAIN SCENE & PIP SCENE (47 NODES + 4 GRID HUBS + AI UNIV)
+      // =========================================================================
+      const mainCanvasHost = document.getElementById("jupiter3dCanvasHost");
+      const pipHostA = document.getElementById("pipSlotA");
+      const pipHostB = document.getElementById("pipSlotB");
+
+      const sceneState = {
+        scene: null,
+        camera: null,
+        renderer: null,
+        pipScene: null,
+        pipCamera: null,
+        pipRenderer: null,
+        raycaster: new THREE.Raycaster(),
+        ndc: new THREE.Vector2(),
+        buildingDoors: [],
+        buildingTvs: [],
+        gridHubRings: [],
+        gridPulseOrbs: [],
+        univSpire: null,
+        univRing: null,
+        scholarMeshes: [],
+        aiCarMeshes: [],
+        ironPlane: null,
+        ironBoat: null,
+        supplyShuttles: [],
+        foundryBeacon: null,
+        stageBeacon: null,
+        orbit: { tx: 0, tz: 0, radius: 92, pitch: 0.66, yaw: 0.52 },
+        dragging: false,
+        lastX: 0,
+        lastY: 0,
+        keys: {},
+        elapsed: 0,
+        frames: 0,
+        lastFpsAt: performance.now(),
+        fps: 60
+      };
+
+      function buildWorldGeometry(targetScene, isMain) {
+        targetScene.background = new THREE.Color("#020617");
+        targetScene.fog = new THREE.FogExp2("#020617", 0.0055);
+
+        targetScene.add(new THREE.HemisphereLight("#bae6fd", "#0f172a", 1.05));
+        const sun = new THREE.DirectionalLight("#e0f2fe", 1.25);
+        sun.position.set(45, 72, 36);
+        targetScene.add(sun);
+
+        const ground = new THREE.Mesh(
+          new THREE.PlaneGeometry(240, 240),
+          new THREE.MeshStandardMaterial({ color: "#060c1c", roughness: 0.85, metalness: 0.25 })
+        );
+        ground.rotation.x = -Math.PI / 2;
+        targetScene.add(ground);
+
+        const grid = new THREE.GridHelper(200, 40, "#1e3a8a", "#0f172a");
+        grid.position.y = 0.03;
+        targetScene.add(grid);
+
+        const glassMat = new THREE.MeshStandardMaterial({
+          color: "#38bdf8",
+          emissive: "#0284c7",
+          emissiveIntensity: 0.3,
+          transparent: true,
+          opacity: 0.72
+        });
+
+        // 47 Glass-Front Buildings
+        state.nodes.forEach((n) => {
+          const g = new THREE.Group();
+          g.position.set(n.x, 0, n.z);
+          const h = 3.2 + (n.floors % 10) * 0.72;
+
+          const body = new THREE.Mesh(
+            new THREE.BoxGeometry(4.4, h, 4.4),
+            new THREE.MeshStandardMaterial({ color: "#1e293b", roughness: 0.48, metalness: 0.58 })
+          );
+          body.position.y = h / 2;
+          body.userData = { nodeId: n.id };
+          g.add(body);
+
+          const frontGlass = new THREE.Mesh(new THREE.BoxGeometry(4.5, h * 0.8, 0.16), glassMat);
+          frontGlass.position.set(0, h * 0.52, 2.22);
+          frontGlass.userData = { nodeId: n.id };
+          g.add(frontGlass);
+
+          const door = new THREE.Mesh(
+            new THREE.BoxGeometry(1.1, 1.75, 0.22),
+            new THREE.MeshBasicMaterial({ color: n.doorOpen ? "#34d399" : "#f59e0b" })
+          );
+          door.position.set(0, 0.9, 2.28);
+          door.userData = { nodeId: n.id };
+          g.add(door);
+
+          const tv = new THREE.Mesh(
+            new THREE.BoxGeometry(1.45, 0.8, 0.14),
+            new THREE.MeshBasicMaterial({ color: n.tvOn ? "#22d3ee" : "#334155" })
+          );
+          tv.position.set(0, 2.35, 2.26);
+          tv.userData = { nodeId: n.id };
+          g.add(tv);
+
+          targetScene.add(g);
+          if (isMain) {
+            sceneState.buildingDoors.push({ nodeId: n.id, mesh: door });
+            sceneState.buildingTvs.push({ nodeId: n.id, mesh: tv });
+          }
+        });
+
+        // 4 GRID-ECON-01 Microgrid Hubs + Rotating Rings + Load-Pulse Orbs
+        state.gridHubs.forEach((hub, idx) => {
+          const hg = new THREE.Group();
+          hg.position.set(hub.x, 0, hub.z);
+
+          const core = new THREE.Mesh(
+            new THREE.CylinderGeometry(2.1, 2.4, 2.6, 16),
+            new THREE.MeshStandardMaterial({
+              color: "#0f172a",
+              emissive: hub.color,
+              emissiveIntensity: 0.32,
+              metalness: 0.8,
+              roughness: 0.25
+            })
+          );
+          core.position.y = 1.3;
+          core.userData = { hubId: hub.id };
+          hg.add(core);
+
+          const ring = new THREE.Mesh(
+            new THREE.TorusGeometry(3.2, 0.14, 10, 28),
+            new THREE.MeshBasicMaterial({ color: hub.color })
+          );
+          ring.rotation.x = Math.PI / 2;
+          ring.position.y = 2.8;
+          ring.userData = { hubId: hub.id };
+          hg.add(ring);
+
+          const orb = new THREE.Mesh(
+            new THREE.SphereGeometry(0.55, 12, 12),
+            new THREE.MeshBasicMaterial({ color: "#fef08a" })
+          );
+          orb.position.set(3.2, 2.8, 0);
+          hg.add(orb);
+
+          targetScene.add(hg);
+          if (isMain) {
+            sceneState.gridHubRings.push({ hub, ring, speed: 0.9 + idx * 0.2 });
+            sceneState.gridPulseOrbs.push({ hub, orb, phase: idx * 1.57 });
+          }
+        });
+
+        // AI-UNIV-RND-01 Campus & 16 Scholars
+        const univ = new THREE.Group();
+        univ.position.set(AI_UNIV_POS.x, 0, AI_UNIV_POS.z);
+
+        const spire = new THREE.Mesh(
+          new THREE.OctahedronGeometry(2.1, 1),
+          new THREE.MeshStandardMaterial({
+            color: "#a78bfa",
+            emissive: "#7c3aed",
+            emissiveIntensity: 0.55,
+            metalness: 0.8,
+            roughness: 0.2
+          })
+        );
+        spire.position.y = 4.6;
+        spire.userData = { univCampus: true };
+        univ.add(spire);
+        if (isMain) sceneState.univSpire = spire;
+
+        const uRing = new THREE.Mesh(
+          new THREE.TorusGeometry(4.4, 0.14, 10, 36),
+          new THREE.MeshBasicMaterial({ color: "#22d3ee" })
+        );
+        uRing.rotation.x = Math.PI / 2;
+        uRing.position.y = 3.2;
+        uRing.userData = { univCampus: true };
+        univ.add(uRing);
+        if (isMain) sceneState.univRing = uRing;
+
+        state.scholars.forEach((sch) => {
+          const sm = new THREE.Mesh(
+            new THREE.SphereGeometry(0.4, 12, 12),
+            new THREE.MeshStandardMaterial({
+              color: sch.track === "MAP_BALANCE" ? "#38bdf8" : "#f472b6",
+              emissive: sch.track === "MAP_BALANCE" ? "#0284c7" : "#db2777",
+              emissiveIntensity: 0.45
+            })
+          );
+          sm.position.set(Math.cos(sch.angle) * sch.radius, 1.1, Math.sin(sch.angle) * sch.radius);
+          sm.userData = { scholarId: sch.id };
+          univ.add(sm);
+          if (isMain) sceneState.scholarMeshes.push({ mesh: sm, sch });
+        });
+
+        targetScene.add(univ);
+
+        // IRON-MFG-01 Foundry + Full-Iron Plane & Boat
+        const foundry = new THREE.Group();
+        foundry.position.set(IRON_FOUNDRY_POS.x, 0, IRON_FOUNDRY_POS.z);
+        const fHall = new THREE.Mesh(
+          new THREE.BoxGeometry(8.2, 5.0, 6.8),
+          new THREE.MeshStandardMaterial({ color: "#3f3f46", metalness: 0.85, roughness: 0.3 })
+        );
+        fHall.position.y = 2.5;
+        foundry.add(fHall);
+        const fBeacon = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.9, 0),
+          new THREE.MeshBasicMaterial({ color: "#f59e0b" })
+        );
+        fBeacon.position.y = 6.5;
+        foundry.add(fBeacon);
+        targetScene.add(foundry);
+        if (isMain) {
+          sceneState.foundryBeacon = fBeacon;
+
+          const planeGroup = new THREE.Group();
+          const fuselage = new THREE.Mesh(
+            new THREE.BoxGeometry(3.4, 0.65, 0.85),
+            new THREE.MeshStandardMaterial({ color: "#cbd5e1", metalness: 0.9, roughness: 0.2 })
+          );
+          const wing = new THREE.Mesh(
+            new THREE.BoxGeometry(1.1, 0.16, 4.4),
+            new THREE.MeshStandardMaterial({ color: "#94a3b8", metalness: 0.88, roughness: 0.25 })
+          );
+          planeGroup.add(fuselage, wing);
+          targetScene.add(planeGroup);
+          sceneState.ironPlane = planeGroup;
+
+          const boatGroup = new THREE.Group();
+          const hull = new THREE.Mesh(
+            new THREE.BoxGeometry(3.6, 0.75, 1.25),
+            new THREE.MeshStandardMaterial({ color: "#64748b", metalness: 0.86, roughness: 0.28 })
+          );
+          boatGroup.add(hull);
+          targetScene.add(boatGroup);
+          sceneState.ironBoat = boatGroup;
+        }
+
+        // 12 AI Cars
+        state.aiCars.forEach((car, idx) => {
+          const cg = new THREE.Group();
+          cg.position.set(car.x, 0.55, car.z);
+          const hull = new THREE.Mesh(
+            new THREE.BoxGeometry(2.6, 0.85, 1.35),
+            new THREE.MeshStandardMaterial({ color: "#94a3b8", metalness: 0.88, roughness: 0.22 })
+          );
+          hull.userData = { aiCarCode: car.code };
+          cg.add(hull);
+          targetScene.add(cg);
+          if (isMain) sceneState.aiCarMeshes.push({ group: cg, baseX: car.x, baseZ: car.z, idx });
+        });
+
+        // 4 Music + 4 Video Studios
+        MUSIC_STUDIOS.forEach((ms, idx) => {
+          const m = new THREE.Mesh(
+            new THREE.BoxGeometry(4.2, 3.0, 3.8),
+            new THREE.MeshStandardMaterial({ color: "#4c1d95", metalness: 0.72, roughness: 0.35 })
+          );
+          m.position.set(22 + (idx % 2) * 5, 1.5, 15 + Math.floor(idx / 2) * 5);
+          m.userData = { musicStudioId: ms.id };
+          targetScene.add(m);
+        });
+
+        VIDEO_STUDIOS.forEach((vs, idx) => {
+          const v = new THREE.Mesh(
+            new THREE.BoxGeometry(4.6, 3.3, 4.0),
+            new THREE.MeshStandardMaterial({ color: "#0c4a6e", metalness: 0.75, roughness: 0.3 })
+          );
+          v.position.set(36 + (idx % 2) * 5, 1.65, 11 + Math.floor(idx / 2) * 5);
+          v.userData = { videoStudioId: vs.id };
+          targetScene.add(v);
+        });
+
+        // STAGE-MASTER-01
+        const stg = new THREE.Group();
+        stg.position.set(MASTER_STAGE_POS.x, 0, MASTER_STAGE_POS.z);
+        const deck = new THREE.Mesh(
+          new THREE.BoxGeometry(9.0, 0.8, 7.0),
+          new THREE.MeshStandardMaterial({ color: "#1e293b", metalness: 0.85, roughness: 0.25 })
+        );
+        deck.position.y = 0.4;
+        stg.add(deck);
+        const sBeacon = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.95, 0),
+          new THREE.MeshBasicMaterial({ color: "#fb7185" })
+        );
+        sBeacon.position.y = 5.2;
+        sBeacon.userData = { stageId: "STAGE-MASTER-01" };
+        stg.add(sBeacon);
+        targetScene.add(stg);
+        if (isMain) sceneState.stageBeacon = sBeacon;
+
+        // SUPPLY-FLOW-01 Shuttles
+        if (isMain) {
+          SUPPLY_ROUTES.forEach((rt, idx) => {
+            const shuttle = new THREE.Mesh(
+              new THREE.BoxGeometry(1.4, 0.75, 0.9),
+              new THREE.MeshBasicMaterial({ color: "#f59e0b" })
+            );
+            targetScene.add(shuttle);
+            sceneState.supplyShuttles.push({ mesh: shuttle, route: rt, phase: idx * 0.33, speed: 0.12 + idx * 0.025 });
+          });
+        }
+      }
+
+      function initThree() {
+        try {
+          if (!window.THREE) return;
+
+          const w1 = Math.max(240, mainCanvasHost.clientWidth || 720);
+          const h1 = Math.max(240, mainCanvasHost.clientHeight || 480);
+          const scene = new THREE.Scene();
+          const camera = new THREE.PerspectiveCamera(50, w1 / h1, 0.2, 420);
+          const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+          renderer.setSize(w1, h1);
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          mainCanvasHost.innerHTML = "";
+          mainCanvasHost.appendChild(renderer.domElement);
+
+          sceneState.scene = scene;
+          sceneState.camera = camera;
+          sceneState.renderer = renderer;
+          buildWorldGeometry(scene, true);
+
+          const pScene = new THREE.Scene();
+          const pw = Math.max(160, pipHostA.clientWidth || 280);
+          const ph = Math.max(100, pipHostA.clientHeight || 130);
+          const pCam = new THREE.PerspectiveCamera(48, pw / ph, 0.2, 400);
+          const pRen = new THREE.WebGLRenderer({ antialias: true });
+          pRen.setSize(pw, ph);
+          pRen.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+          pipHostA.innerHTML = "";
+          pipHostA.appendChild(pRen.domElement);
+
+          sceneState.pipScene = pScene;
+          sceneState.pipCamera = pCam;
+          sceneState.pipRenderer = pRen;
+          buildWorldGeometry(pScene, false);
+
+          window.addEventListener("resize", () => {
+            if (!sceneState.renderer || !sceneState.camera) return;
+            const nw = Math.max(240, mainCanvasHost.clientWidth || 720);
+            const nh = Math.max(240, mainCanvasHost.clientHeight || 480);
+            sceneState.camera.aspect = nw / nh;
+            sceneState.camera.updateProjectionMatrix();
+            sceneState.renderer.setSize(nw, nh);
+            syncPipSlot();
+          });
+
+          const dom = renderer.domElement;
+          dom.addEventListener("pointerdown", (e) => {
+            sceneState.dragging = true;
+            sceneState.lastX = e.clientX;
+            sceneState.lastY = e.clientY;
+            dom.dataset.px = String(e.clientX);
+            dom.dataset.py = String(e.clientY);
+          });
+
+          window.addEventListener("pointermove", (e) => {
+            if (!sceneState.dragging) return;
+            const dx = e.clientX - sceneState.lastX;
+            const dy = e.clientY - sceneState.lastY;
+            sceneState.lastX = e.clientX;
+            sceneState.lastY = e.clientY;
+            sceneState.orbit.yaw -= dx * 0.007;
+            sceneState.orbit.pitch = Math.max(0.18, Math.min(1.38, sceneState.orbit.pitch + dy * 0.006));
+          });
+
+          window.addEventListener("pointerup", (e) => {
+            if (!sceneState.dragging) return;
+            sceneState.dragging = false;
+            const d = Math.hypot(
+              e.clientX - Number(dom.dataset.px || e.clientX),
+              e.clientY - Number(dom.dataset.py || e.clientY)
+            );
+            if (d < 6) runRaycastPick(e);
+          });
+
+          dom.addEventListener("wheel", (e) => {
+            e.preventDefault();
+            sceneState.orbit.radius = Math.max(11, Math.min(165, sceneState.orbit.radius + e.deltaY * 0.05));
+          }, { passive: false });
+
+          window.addEventListener("keydown", (e) => { sceneState.keys[e.key.toLowerCase()] = true; });
+          window.addEventListener("keyup", (e) => { sceneState.keys[e.key.toLowerCase()] = false; });
+        } catch (err) {
+          pushAlert("3D WARN", "WebGL fallback active; GRID-ECON-01 & Founder OS controls operational.");
+        }
+      }
+
+      function syncPipSlot() {
+        if (!sceneState.pipRenderer || !sceneState.pipCamera) return;
+        const host = state.activeTab === "pip_3d" ? pipHostB : pipHostA;
+        if (!host) return;
+        const w = Math.max(160, host.clientWidth || 280);
+        const h = Math.max(100, host.clientHeight || 130);
+        sceneState.pipCamera.aspect = w / h;
+        sceneState.pipCamera.updateProjectionMatrix();
+        sceneState.pipRenderer.setSize(w, h);
+        if (sceneState.pipRenderer.domElement.parentElement !== host) {
+          host.innerHTML = "";
+          host.appendChild(sceneState.pipRenderer.domElement);
+        }
+      }
+
+      function runRaycastPick(e) {
+        if (!sceneState.renderer || !sceneState.camera || !sceneState.scene) return;
+        const rect = sceneState.renderer.domElement.getBoundingClientRect();
+        sceneState.ndc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        sceneState.ndc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        sceneState.raycaster.setFromCamera(sceneState.ndc, sceneState.camera);
+        const hits = sceneState.raycaster.intersectObjects(sceneState.scene.children, true);
+        if (!hits.length) return;
+
+        for (let i = 0; i < hits.length; i++) {
+          const ud = hits[i].object.userData || {};
+          if (ud.hubId) {
+            const hub = state.gridHubs.find((h) => h.id === ud.hubId);
+            if (hub) {
+              state.selectedHubId = hub.id;
+              document.getElementById("raycastReadoutBar").textContent =
+                `Selected ${hub.id} (${hub.name}) • Load ${hub.loadMw.toFixed(1)}/${hub.capMw.toFixed(1)} MW • BESS ${hub.bessPct}%`;
+              audioEngine.play(783.99, 0.15);
+              renderAll();
+              return;
+            }
+          }
+          if (ud.scholarId) {
+            const sch = state.scholars.find((s) => s.id === ud.scholarId);
+            if (sch) {
+              document.getElementById("raycastReadoutBar").textContent =
+                `AI Scholar ${sch.name} • ${sch.track} • Mastery ${sch.masteryPct}%`;
+              audioEngine.play(783.99, 0.15);
+              return;
+            }
+          }
+          if (ud.univCampus) {
+            document.getElementById("raycastReadoutBar").textContent =
+              `AI-UNIV-RND-01 Campus • Balance ${state.mapBalanceScore.toFixed(1)}% • ${state.inventedProducts.length} x5 Products`;
+            audioEngine.play(659.25, 0.15);
+            return;
+          }
+          if (ud.nodeId) {
+            selectNode(ud.nodeId, false);
+            audioEngine.play(587.33, 0.15);
+            return;
+          }
+          if (ud.aiCarCode) {
+            const car = state.aiCars.find((c) => c.code === ud.aiCarCode);
+            if (car) {
+              document.getElementById("raycastReadoutBar").textContent =
+                `Selected ${car.code} (${car.name}) • Weld ${car.weldPct}% • Units ${car.units}`;
+              audioEngine.play(659.25, 0.15);
+              return;
+            }
+          }
+          if (ud.stageId) {
+            document.getElementById("raycastReadoutBar").textContent =
+              `Selected ${ud.stageId} • ${state.masterBpm} BPM • Cues ${state.stageCues}`;
+            audioEngine.play(880, 0.15);
+            return;
+          }
+        }
+      }
+
+      // Required camPreset('grid_econ') + All World Camera Presets
+      function camPreset(preset) {
+        state.cameraPreset = preset;
+        const orb = sceneState.orbit;
+        const node = state.nodes.find((n) => n.id === state.selectedNodeId) || state.nodes[0];
+
+        if (preset === "overview") { orb.tx = 0; orb.tz = 0; orb.radius = 92; orb.pitch = 0.66; orb.yaw = 0.52; }
+        else if (preset === "grid_econ") { orb.tx = 0; orb.tz = 0; orb.radius = 44; orb.pitch = 0.58; orb.yaw = 0.45; }
+        else if (preset === "ai_university") { orb.tx = AI_UNIV_POS.x; orb.tz = AI_UNIV_POS.z; orb.radius = 20; orb.pitch = 0.45; orb.yaw = 0.42; }
+        else if (preset === "sector_40") { orb.tx = 0; orb.tz = 0; orb.radius = 58; orb.pitch = 0.62; orb.yaw = 0.48; }
+        else if (preset === "future_tech_x5") { orb.tx = node.x; orb.tz = node.z; orb.radius = 19; orb.pitch = 0.44; orb.yaw = 0.38; }
+        else if (preset === "qa_mesh") { orb.tx = -8; orb.tz = 4; orb.radius = 36; orb.pitch = 0.54; orb.yaw = 0.45; }
+        else if (preset === "interior") { orb.tx = node.x; orb.tz = node.z; orb.radius = 13; orb.pitch = 0.35; orb.yaw = 0.06; }
+        else if (preset === "iron_foundry") { orb.tx = IRON_FOUNDRY_POS.x; orb.tz = IRON_FOUNDRY_POS.z; orb.radius = 22; orb.pitch = 0.46; orb.yaw = 0.55; }
+        else if (preset === "iron_fleet") { orb.tx = -4; orb.tz = 16; orb.radius = 30; orb.pitch = 0.5; orb.yaw = 0.42; }
+        else if (preset === "music_studios") { orb.tx = 25; orb.tz = 18; orb.radius = 22; orb.pitch = 0.48; orb.yaw = 0.45; }
+        else if (preset === "video_studios") { orb.tx = 39; orb.tz = 14; orb.radius = 22; orb.pitch = 0.48; orb.yaw = 0.35; }
+        else if (preset === "master_stage") { orb.tx = MASTER_STAGE_POS.x; orb.tz = MASTER_STAGE_POS.z; orb.radius = 20; orb.pitch = 0.44; orb.yaw = 0.42; }
+        else if (preset === "supply_flow") { orb.tx = -4; orb.tz = 4; orb.radius = 54; orb.pitch = 0.62; orb.yaw = 0.48; }
+
+        document.querySelectorAll(".cam-preset-btn").forEach((b) => {
+          const active = b.getAttribute("data-preset") === preset;
+          b.className = active
+            ? "cam-preset-btn px-2.5 py-1 rounded-lg bg-cyan-500/25 border border-cyan-400 text-cyan-200 font-bold"
+            : "cam-preset-btn px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200";
+        });
+        const badge = document.getElementById("hudActiveCamBadge");
+        if (badge) badge.textContent = `CAM: ${preset.toUpperCase()}`;
+      }
+
+      // =========================================================================
+      // 5. GRID-ECON-01 LOAD-BALANCER, AI UNIV R&D & ZAR + 15% VAT LEASING
+      // =========================================================================
+      function selectNode(nodeId, moveCam = false) {
+        const node = state.nodes.find((n) => n.id === nodeId);
+        if (!node) return;
+        state.selectedNodeId = node.id;
+        const dd = document.getElementById("buildingNodePicker");
+        if (dd) dd.value = node.id;
+        if (moveCam) {
+          sceneState.orbit.tx = node.x;
+          sceneState.orbit.tz = node.z;
+          sceneState.orbit.radius = 18;
+        }
+        document.getElementById("raycastReadoutBar").textContent =
+          `Selected ${node.sectorCode} (${node.id}) • Door: ${node.doorOpen ? "OPEN" : "CLOSED"} • TV: ${node.tvOn ? "ON" : "OFF"} • x5 Locked`;
+        renderAll();
+      }
+
+      function rebalanceGridLoad() {
+        const totalMw = state.gridHubs.reduce((acc, h) => acc + h.loadMw, 0);
+        const avgMw = Number((totalMw / state.gridHubs.length).toFixed(1));
+        state.gridHubs.forEach((h, idx) => {
+          const target = Math.min(h.capMw - 2.0, Number((avgMw + (idx - 1.5) * 1.4).toFixed(1)));
+          h.loadMw = Math.max(18.0, target);
+          h.bessPct = Math.min(98, h.bessPct + 2);
+        });
+        state.mapBalanceScore = Math.min(99.9, Number((state.mapBalanceScore + 0.5).toFixed(1)));
+        audioEngine.chord();
+        speakVoice(`Autonomous grid load balanced across 4 hubs. Map balance index is ${state.mapBalanceScore} percent.`, state.voiceGender);
+        appendAudit("GRID_REBALANCE", `Balanced 4 hubs around ${avgMw} MW avg • Map balance ${state.mapBalanceScore}%.`);
+        pushAlert("GRID-ECON-01", `Rebalanced 4 hubs • Balance ${state.mapBalanceScore}%.`);
+        renderAll();
+      }
+
+      function runPeakShaveDrill() {
+        state.peakShavedMw = Number((state.peakShavedMw + 2.4).toFixed(1));
+        state.gridHubs.forEach((h) => {
+          h.loadMw = Math.max(16.0, Number((h.loadMw - 1.8).toFixed(1)));
+          h.bessPct = Math.max(45, h.bessPct - 3);
+        });
+        state.mapBalanceScore = Math.min(99.9, Number((state.mapBalanceScore + 0.4).toFixed(1)));
+        audioEngine.chord();
+        speakVoice(`Peak shaving drill complete. Total peak shaved is ${state.peakShavedMw} megawatts.`, state.voiceGender);
+        appendAudit("PEAK_SHAVE_DRILL", `Shaved cumulative ${state.peakShavedMw} MW across GRID-HUB-01..04.`);
+        pushAlert("PEAK SHAVE", `Cumulative shaved ${state.peakShavedMw} MW • Balance ${state.mapBalanceScore}%.`);
+        renderAll();
+      }
+
+      function boostBessReserve() {
+        state.gridHubs.forEach((h) => {
+          h.bessPct = Math.min(100, h.bessPct + 5);
+        });
+        audioEngine.play(659.25, 0.18);
+        speakVoice("Battery energy storage reserves boosted across all four microgrid hubs.", state.voiceGender);
+        appendAudit("BESS_RESERVE_BOOST", "Boosted BESS reserves +5% across GRID-HUB-01..04.");
+        pushAlert("BESS BOOST", "Microgrid battery reserves increased +5%.");
+        renderAll();
+      }
+
+      function dictateMapBalanceFromUniv() {
+        state.mapBalanceScore = Math.min(99.9, Number((state.mapBalanceScore + 0.6).toFixed(1)));
+        state.scholars.forEach((s) => {
+          s.masteryPct = Math.min(99.9, Number((s.masteryPct + 1.2).toFixed(1)));
+        });
+        audioEngine.chord();
+        speakVoice(`AI University dictated Jupiter map balance drill. Balance index is now ${state.mapBalanceScore} percent.`, state.voiceGender);
+        appendAudit("UNIV_BALANCE_DICTATION", `NPC scholars executed map balance drill -> ${state.mapBalanceScore}%.`);
+        pushAlert("AI UNIV", `Map balance dictated -> ${state.mapBalanceScore}%.`);
+        renderAll();
+      }
+
+      function synthesizeProductFromUniv() {
+        const idx = state.inventedProducts.length;
+        const tpl = PRODUCT_SYNTH_POOL[idx % PRODUCT_SYNTH_POOL.length];
+        const ver = idx + 1;
+        const prod = {
+          code: `${tpl.code.replace(/-X5$/, "")}-V${ver}-X5`,
+          name: `${tpl.name} Mk.${ver}`,
+          sector: tpl.sector,
+          qty: 5,
+          mastery: Math.min(99.5, 90 + (ver % 9))
+        };
+        state.inventedProducts.unshift(prod);
+        state.mapBalanceScore = Math.min(99.9, Number((state.mapBalanceScore + 0.3).toFixed(1)));
+        audioEngine.chord();
+        speakVoice(`AI University synthesized new product ${prod.name}, quantity 5.`, state.voiceGender);
+        appendAudit("UNIV_PRODUCT_SYNTH", `Invented ${prod.code} (${prod.name}) for ${prod.sector} @ qty=5.`);
+        pushAlert("NEW PRODUCT", `Invented ${prod.code} • qty=5.`);
+        renderAll();
+      }
+
+      function logDemoLeaseSimulation() {
+        const tier = COMMERCIAL_LEASING_TIERS.find((t) => t.code === state.selectedLeaseTierCode) || COMMERCIAL_LEASING_TIERS[0];
+        const months = state.selectedLeaseMonths;
+        const subZar = tier.monthlyZar * months;
+        const vatZar = Math.round(subZar * 0.15);
+        const totalZar = subZar + vatZar;
+        audioEngine.chord();
+        speakVoice(`Logged non-settlement demo lease for ${tier.name}, ${months} months, total R${totalZar.toLocaleString()} including 15 percent VAT.`, state.voiceGender);
+        appendAudit("DEMO_LEASE_SIM", `Tier ${tier.code} x${months}m: R${subZar.toLocaleString()} + R${vatZar.toLocaleString()} VAT = R${totalZar.toLocaleString()} (DISABLED_NON_SETTLEMENT).`);
+        pushAlert("DEMO LEASE", `${tier.code} x${months}m • R${totalZar.toLocaleString()} incl. VAT (Non-Settlement).`);
+        renderAll();
+      }
+
+      function toggleDoor() {
+        const node = state.nodes.find((n) => n.id === state.selectedNodeId);
+        if (!node) return;
+        node.doorOpen = !node.doorOpen;
+        sceneState.buildingDoors.forEach((d) => {
+          if (d.nodeId === node.id && d.mesh && d.mesh.material) {
+            d.mesh.material.color.set(node.doorOpen ? "#34d399" : "#f59e0b");
+          }
+        });
+        audioEngine.play(node.doorOpen ? 659.25 : 440, 0.14);
+        appendAudit("DOOR_TOGGLE", `${node.sectorCode} (${node.id}) door -> ${node.doorOpen ? "OPEN" : "CLOSED"}.`);
+        pushAlert("DOOR", `${node.sectorCode} door ${node.doorOpen ? "OPEN" : "CLOSED"}.`);
+        renderAll();
+      }
+
+      function toggleTvMood() {
+        const node = state.nodes.find((n) => n.id === state.selectedNodeId);
+        if (!node) return;
+        const moods = ["DAYLIGHT_CYAN", "WARM_SPA_AMBER", "NEON_COBALT", "EMERALD_FOCUS"];
+        node.tvOn = !node.tvOn;
+        node.mood = moods[(moods.indexOf(node.mood) + 1) % moods.length];
+        sceneState.buildingTvs.forEach((t) => {
+          if (t.nodeId === node.id && t.mesh && t.mesh.material) {
+            t.mesh.material.color.set(node.tvOn ? "#22d3ee" : "#334155");
+          }
+        });
+        audioEngine.play(587.33, 0.14);
+        appendAudit("TV_MOOD", `${node.sectorCode} (${node.id}) TV ${node.tvOn ? "ON" : "OFF"} • ${node.mood}.`);
+        pushAlert("MEDIA", `${node.sectorCode} TV ${node.tvOn ? "ON" : "OFF"} • ${node.mood}.`);
+        renderAll();
+      }
+
+      function cycleBoard() {
+        const node = state.nodes.find((n) => n.id === state.selectedNodeId);
+        if (!node) return;
+        const boards = ["LIVE_TELEMETRY", "MARKET_DEMO", "OPS_TICKER"];
+        node.billboard = boards[(boards.indexOf(node.billboard) + 1) % boards.length];
+        audioEngine.play(523.25, 0.14);
+        appendAudit("BILLBOARD", `${node.sectorCode} (${node.id}) board -> ${node.billboard}.`);
+        pushAlert("BOARD", `${node.sectorCode} -> ${node.billboard}.`);
+        renderAll();
+      }
+
+      function runQaSweep() {
+        state.gatewaySeq += 1;
+        state.qaPassRate = Number(Math.max(97.5, Math.min(99.9, 98.2 + (state.gatewaySeq % 5) * 0.3)).toFixed(1));
+        audioEngine.chord();
+        speakVoice(`QA mesh pass rate is ${state.qaPassRate} percent on gateway sequence ${state.gatewaySeq}.`, state.voiceGender);
+        appendAudit("QA_SWEEP", `QA-MESH-01 ${state.qaPassRate}% • :8787 seq #${state.gatewaySeq}.`);
+        pushAlert("QA-MESH-01", `${state.qaPassRate}% pass • :8787 seq #${state.gatewaySeq}.`);
+        renderAll();
+      }
+
+      // =========================================================================
+      // 6. UI RENDERING
+      // =========================================================================
+      function switchTab(tabId) {
+        state.activeTab = tabId;
+        document.querySelectorAll(".os-tab-btn").forEach((b) => {
+          const active = b.getAttribute("data-tab") === tabId;
+          b.className = active
+            ? "os-tab-btn py-2 px-1 rounded-xl bg-cyan-400 text-slate-950 text-center"
+            : "os-tab-btn py-2 px-1 rounded-xl text-slate-300 hover:bg-slate-800 text-center";
+        });
+        document.querySelectorAll(".os-screen").forEach((p) => {
+          p.classList.toggle("hidden", p.id !== `os-screen-${tabId}`);
+        });
+        syncPipSlot();
+        renderAll();
+      }
+
+      function renderAll() {
+        const totalMw = state.gridHubs.reduce((s, h) => s + h.loadMw, 0);
+        const totalCap = state.gridHubs.reduce((s, h) => s + h.capMw, 0);
+        const avgBess = (state.gridHubs.reduce((s, h) => s + h.bessPct, 0) / state.gridHubs.length).toFixed(1);
+
+        const topGrid = document.getElementById("topGridEconPill");
+        if (topGrid) topGrid.textContent = `GRID-ECON-01 • BAL ${state.mapBalanceScore.toFixed(1)}%`;
+
+        const topQa = document.getElementById("topQaPill");
+        if (topQa) topQa.textContent = `QA-MESH-01 • ${state.qaPassRate.toFixed(1)}% • :8787`;
+
+        const vPill = document.getElementById("voiceStatusPill");
+        if (vPill) vPill.textContent = `VOICE: ${state.voiceGender}`;
+        const vBtn = document.getElementById("osVoiceToggleBtn");
+        if (vBtn) vBtn.textContent = `🔊 ${state.voiceGender}`;
+
+        const eBal = document.getElementById("execGridBalanceVal");
+        if (eBal) eBal.textContent = `${state.mapBalanceScore.toFixed(1)}% BALANCED`;
+        const eMw = document.getElementById("execTotalMwVal");
+        if (eMw) eMw.textContent = `${totalMw.toFixed(1)} MW / ${totalCap.toFixed(1)} MW CAP`;
+        const eBess = document.getElementById("execBessAvgVal");
+        if (eBess) eBess.textContent = `${avgBess}% RESERVE`;
+        const eShave = document.getElementById("execPeakShavedVal");
+        if (eShave) eShave.textContent = `${state.peakShavedMw.toFixed(1)} MW SHAVED`;
+
+        const hubsEl = document.getElementById("osGridHubsList");
+        if (hubsEl) {
+          hubsEl.innerHTML = state.gridHubs.map((h) => {
+            const pct = Math.min(100, Math.round((h.loadMw / h.capMw) * 100));
+            return `
+              <div class="bg-slate-950/90 border border-slate-800 rounded-xl px-2.5 py-1.5 space-y-1">
+                <div class="flex justify-between font-bold">
+                  <span style="color:${h.color}">${h.id} • ${h.name}</span>
+                  <span class="text-slate-200">${h.loadMw.toFixed(1)}/${h.capMw.toFixed(1)}MW (${pct}%) • BESS ${h.bessPct}%</span>
+                </div>
+                <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                  <div class="h-full rounded-full" style="width:${pct}%; background:${h.color}"></div>
+                </div>
+              </div>
+            `;
+          }).join("");
+        }
+
+        const node = state.nodes.find((n) => n.id === state.selectedNodeId) || state.nodes[0];
+        const hub = state.gridHubs.find((h) => h.id === state.selectedHubId) || state.gridHubs[0];
+        const sPill = document.getElementById("selectedNodePill");
+        if (sPill) sPill.textContent = `${node.sectorCode} • ${node.id}`;
+
+        const nBox = document.getElementById("nodeTelemetryBox");
+        if (nBox) {
+          nBox.innerHTML = `
+            <div class="flex items-center justify-between font-bold" style="color:${node.badgeColor}">
+              <span>${node.name} (${node.id}) • ${node.floors}F</span>
+              <span class="text-emerald-300">x5 LOCKED</span>
+            </div>
+            <div class="text-slate-300">Door: <b class="text-emerald-300">${node.doorOpen ? "OPEN" : "CLOSED"}</b> • TV: <b class="text-cyan-300">${node.tvOn ? "ON" : "OFF"}</b> • Hub: <b class="text-amber-200">${hub.id} (${hub.loadMw.toFixed(1)}MW)</b></div>
+            <div class="text-[10px] text-fuchsia-200">Future-Tech X5: ${node.futureSkus.map((s) => `${s.sku}:x${s.qty}`).join(" • ")}</div>
+          `;
+        }
+
+        const streamEl = document.getElementById("liveTelemetryStream");
+        if (streamEl) {
+          streamEl.innerHTML = state.alerts.slice(0, 5).map((a) => `
+            <div class="flex items-start gap-1.5">
+              <span class="text-slate-500 shrink-0">${a.ts}</span>
+              <span class="text-cyan-300 font-bold shrink-0">[${a.tag}]</span>
+              <span class="text-slate-200 truncate">${a.msg}</span>
+            </div>
+          `).join("");
+        }
+
+        // AI UNIV & X5 Tab
+        const invBox = document.getElementById("osInventedProductsBox");
+        if (invBox) {
+          invBox.innerHTML = state.inventedProducts.map((p) => `
+            <div class="flex justify-between bg-slate-950/90 border border-slate-800 rounded-lg px-2 py-1">
+              <span class="truncate"><b class="text-emerald-300">${p.code}</b> ${p.name}</span>
+              <span class="text-cyan-300 font-bold shrink-0">${p.mastery}% • x${p.qty}</span>
+            </div>
+          `).join("");
+        }
+
+        const x5List = document.getElementById("osX5MatrixList");
+        if (x5List) {
+          const q = (state.x5Filter || "").trim().toLowerCase();
+          const filtered = state.nodes.filter((n) =>
+            !q ||
+            n.sectorCode.toLowerCase().includes(q) ||
+            n.sectorLabel.toLowerCase().includes(q) ||
+            n.futureSkus.some((s) => s.sku.toLowerCase().includes(q))
+          );
+          x5List.innerHTML = filtered.slice(0, 14).map((n) => `
+            <div class="flex justify-between bg-slate-950/90 border border-slate-800 rounded-lg px-2 py-1">
+              <span class="truncate"><b class="text-cyan-300">${n.sectorCode}</b> ${n.futureSkus.map((s) => s.sku).join(", ")}</span>
+              <span class="text-fuchsia-300 font-bold shrink-0">qty:5</span>
+            </div>
+          `).join("");
+        }
+
+        // FLEET & QA Tab
+        const fleetEl = document.getElementById("osAiFleetList");
+        if (fleetEl) {
+          fleetEl.innerHTML = state.aiCars.map((c) => `
+            <div class="flex justify-between bg-slate-950/90 border border-slate-800 rounded-lg px-2 py-1">
+              <span class="truncate"><b class="text-indigo-300">${c.code}</b> ${c.name}</span>
+              <span class="text-emerald-300 font-bold shrink-0">Weld ${c.weldPct}% • x${c.units}</span>
+            </div>
+          `).join("");
+        }
+        const studQaEl = document.getElementById("osStudiosQaBox");
+        if (studQaEl) {
+          studQaEl.innerHTML = [
+            `<div class="flex justify-between bg-slate-950/90 border border-slate-800 rounded-lg px-2 py-1"><span><b class="text-emerald-300">QA-MESH-01</b> • 127.0.0.1:8787 seq #${state.gatewaySeq}</span><span class="text-cyan-300 font-bold">${state.qaPassRate.toFixed(1)}% PASS</span></div>`,
+            ...MUSIC_STUDIOS.slice(0, 2).map((m) => `<div class="flex justify-between bg-slate-950/90 border border-slate-800 rounded-lg px-2 py-1"><span><b class="text-fuchsia-300">${m.id}</b> ${m.name}</span><span class="text-slate-300">${m.bpm}BPM • ${m.takes}t</span></div>`),
+            ...VIDEO_STUDIOS.slice(0, 2).map((v) => `<div class="flex justify-between bg-slate-950/90 border border-slate-800 rounded-lg px-2 py-1"><span><b class="text-sky-300">${v.id}</b> ${v.name}</span><span class="text-slate-300">${v.fps}FPS • ${v.reels}r</span></div>`)
+          ].join("");
+        }
+
+        // LEASING & AUDIT Tab (ZAR + 15% VAT Calculator)
+        const tier = COMMERCIAL_LEASING_TIERS.find((t) => t.code === state.selectedLeaseTierCode) || COMMERCIAL_LEASING_TIERS[0];
+        const months = state.selectedLeaseMonths;
+        const subZar = tier.monthlyZar * months;
+        const vatZar = Math.round(subZar * 0.15);
+        const totalZar = subZar + vatZar;
+        const calcCard = document.getElementById("leaseCalcSummaryCard");
+        if (calcCard) {
+          calcCard.innerHTML = `
+            <div class="flex justify-between text-slate-300"><span>Base Demo Rate (${months}m):</span><span class="font-bold text-amber-200">R ${subZar.toLocaleString()}</span></div>
+            <div class="flex justify-between text-slate-300"><span>SA VAT (15%):</span><span class="font-bold text-cyan-300">R ${vatZar.toLocaleString()}</span></div>
+            <div class="flex justify-between font-extrabold text-emerald-300 pt-1 border-t border-slate-800"><span>Total Demo Allocation (ZAR):</span><span>R ${totalZar.toLocaleString()}</span></div>
+            <div class="text-[9px] text-rose-300">Policy: DISABLED_NON_SETTLEMENT • SETTLEMENT_REMOVED: true</div>
+          `;
+        }
+
+        const auditListEl = document.getElementById("osAuditEntriesList");
+        if (auditListEl) {
+          auditListEl.innerHTML = state.auditChain.slice().reverse().slice(0, 12).map((a) => `
+            <div class="border-b border-slate-900 pb-1 last:border-b-0">
+              <div class="flex justify-between text-emerald-300 font-bold"><span>#${a.seq} ${a.action}</span><span>0x${a.hash}</span></div>
+              <div class="text-slate-300 truncate">${a.detail}</div>
+            </div>
+          `).join("");
+        }
+      }
+
+      // =========================================================================
+      // 7. EVENT BINDINGS & ANIMATION LOOP
+      // =========================================================================
+      function bindEvents() {
+        const dd = document.getElementById("buildingNodePicker");
+        dd.innerHTML = state.nodes.map((n) => `<option value="${n.id}">${n.sectorCode} • ${n.id}</option>`).join("");
+        dd.value = state.selectedNodeId;
+        dd.addEventListener("change", (e) => selectNode(e.target.value, true));
+
+        const leaseSel = document.getElementById("leaseTierSelect");
+        leaseSel.innerHTML = COMMERCIAL_LEASING_TIERS.map((t) =>
+          `<option value="${t.code}">${t.code} • R${t.monthlyZar.toLocaleString()}/m</option>`
+        ).join("");
+        leaseSel.value = state.selectedLeaseTierCode;
+        leaseSel.addEventListener("change", (e) => {
+          state.selectedLeaseTierCode = e.target.value;
+          renderAll();
+        });
+
+        document.getElementById("leaseMonthsSelect").addEventListener("change", (e) => {
+          state.selectedLeaseMonths = Number(e.target.value) || 1;
+          renderAll();
+        });
+
+        document.querySelectorAll(".cam-preset-btn").forEach((b) => {
+          b.addEventListener("click", () => camPreset(b.getAttribute("data-preset")));
+        });
+
+        document.getElementById("toggle3dPauseBtn").addEventListener("click", (e) => {
+          state.paused3d = !state.paused3d;
+          e.target.textContent = state.paused3d ? "Resume 3D" : "Pause 3D";
+        });
+        document.getElementById("reset3dCamBtn").addEventListener("click", () => camPreset("overview"));
+
+        // Quick Bar & Grid Actions
+        document.getElementById("quickBalanceGridBtn").addEventListener("click", rebalanceGridLoad);
+        document.getElementById("quickDoorBtn").addEventListener("click", toggleDoor);
+        document.getElementById("quickTvBtn").addEventListener("click", toggleTvMood);
+        document.getElementById("quickBoardBtn").addEventListener("click", cycleBoard);
+        document.getElementById("quickQaBtn").addEventListener("click", runQaSweep);
+
+        document.getElementById("focusGridEconCamBtn").addEventListener("click", () => camPreset("grid_econ"));
+        document.getElementById("rebalanceGridBtn").addEventListener("click", rebalanceGridLoad);
+        document.getElementById("peakShaveDrillBtn").addEventListener("click", runPeakShaveDrill);
+        document.getElementById("boostReserveBtn").addEventListener("click", boostBessReserve);
+        document.getElementById("openFullPipTabBtn").addEventListener("click", () => switchTab("pip_3d"));
+
+        // Tabs & Home Button
+        document.querySelectorAll(".os-tab-btn").forEach((b) => {
+          b.addEventListener("click", () => switchTab(b.getAttribute("data-tab")));
+        });
+        document.getElementById("osHomeBarBtn").addEventListener("click", () => switchTab("exec_grid"));
+
+        // Voice Switch
+        document.getElementById("osVoiceToggleBtn").addEventListener("click", () => {
+          state.voiceGender = state.voiceGender === "FEMALE" ? "MALE" : "FEMALE";
+          speakVoice(`Voice switched to ${state.voiceGender.toLowerCase()} English.`, state.voiceGender);
+          renderAll();
+        });
+
+        // AI UNIV & X5 Tab
+        document.getElementById("univCamBtn").addEventListener("click", () => camPreset("ai_university"));
+        document.getElementById("univDictateBalanceAction").addEventListener("click", dictateMapBalanceFromUniv);
+        document.getElementById("univInventProductAction").addEventListener("click", synthesizeProductFromUniv);
+        document.getElementById("x5SearchInput").addEventListener("input", (e) => {
+          state.x5Filter = e.target.value || "";
+          renderAll();
+        });
+
+        // Fleet, QA, Leasing & Audit
+        document.getElementById("qaRunActionBtn").addEventListener("click", runQaSweep);
+        document.getElementById("simulateDemoLeaseBtn").addEventListener("click", logDemoLeaseSimulation);
+        document.getElementById("verifyFnvaChainBtn").addEventListener("click", () => {
+          const res = verifyFnvaChain();
+          const el = document.getElementById("fnvaChainStatusBox");
+          audioEngine.play(res.valid ? 783.99 : 330, 0.18);
+          if (el) {
+            el.textContent = res.valid
+              ? `verifyFnvaChain(): VALID (${res.count} blocks • head 0x${res.headHash})`
+              : `verifyFnvaChain(): BROKEN at #${res.brokenSeq}`;
+          }
+        });
+
+        document.getElementById("pipCamSelect").addEventListener("change", (e) => {
+          state.pipPreset = e.target.value;
+          const cap = document.getElementById("pipCaptionB");
+          if (cap) cap.textContent = `PIP-B: ${state.pipPreset.toUpperCase()}`;
+        });
+      }
+
+      function animateLoop(now) {
+        requestAnimationFrame(animateLoop);
+        const tNow = now || performance.now();
+        const dt = Math.min(0.05, Math.max(0.001, (tNow - (sceneState.lastTick || tNow)) / 1000));
+        sceneState.lastTick = tNow;
+
+        sceneState.frames += 1;
+        if (tNow - sceneState.lastFpsAt >= 750) {
+          sceneState.fps = Math.max(24, Math.min(120, Math.round((sceneState.frames * 1000) / (tNow - sceneState.lastFpsAt))));
+          sceneState.frames = 0;
+          sceneState.lastFpsAt = tNow;
+          const fpsEl = document.getElementById("topFpsPill");
+          if (fpsEl) fpsEl.textContent = `${sceneState.fps} FPS`;
+        }
+
+        const clk = document.getElementById("osUtcClock");
+        if (clk) clk.textContent = `${new Date().toISOString().slice(11, 19)} UTC`;
+
+        if (state.paused3d || !sceneState.renderer || !sceneState.scene || !sceneState.camera) return;
+        sceneState.elapsed += dt;
+        const t = sceneState.elapsed;
+
+        const pan = 24 * dt;
+        if (sceneState.keys["w"] || sceneState.keys["arrowup"]) sceneState.orbit.tz -= pan;
+        if (sceneState.keys["s"] || sceneState.keys["arrowdown"]) sceneState.orbit.tz += pan;
+        if (sceneState.keys["a"] || sceneState.keys["arrowleft"]) sceneState.orbit.tx -= pan;
+        if (sceneState.keys["d"] || sceneState.keys["arrowright"]) sceneState.orbit.tx += pan;
+
+        // Animate GRID-HUB Rings & Pulse Orbs
+        sceneState.gridHubRings.forEach((gr) => {
+          if (gr.ring) gr.ring.rotation.z = t * gr.speed;
+        });
+        sceneState.gridPulseOrbs.forEach((po) => {
+          if (po.orb) {
+            const ang = t * 1.8 + po.phase;
+            po.orb.position.set(Math.cos(ang) * 3.2, 2.8 + Math.sin(ang * 2) * 0.25, Math.sin(ang) * 3.2);
+          }
+        });
+
+        // Animate AI University Spire, Ring & Scholars
+        if (sceneState.univSpire) {
+          sceneState.univSpire.rotation.y = t * 1.3;
+          sceneState.univSpire.position.y = 4.6 + Math.sin(t * 2.1) * 0.25;
+        }
+        if (sceneState.univRing) {
+          sceneState.univRing.rotation.z = t * 0.9;
+        }
+        sceneState.scholarMeshes.forEach((item, idx) => {
+          if (!item.mesh || !item.sch) return;
+          const ang = item.sch.angle + t * (0.45 + (idx % 3) * 0.12);
+          item.mesh.position.set(
+            Math.cos(ang) * item.sch.radius,
+            1.05 + Math.abs(Math.sin(t * 3 + idx)) * 0.22,
+            Math.sin(ang) * item.sch.radius
+          );
+        });
+
+        // Animate Full-Iron Plane, Boat, 12 AI Cars & Supply Shuttles
+        if (sceneState.ironPlane) {
+          const pa = t * 0.52;
+          sceneState.ironPlane.position.set(Math.cos(pa) * 34, 13.5 + Math.sin(t * 1.5) * 1.1, Math.sin(pa) * 34);
+          sceneState.ironPlane.rotation.y = -pa;
+        }
+        if (sceneState.ironBoat) {
+          const ba = -t * 0.36;
+          sceneState.ironBoat.position.set(Math.cos(ba) * 26, 0.55, Math.sin(ba) * 26);
+          sceneState.ironBoat.rotation.y = -ba + Math.PI / 2;
+        }
+
+        sceneState.aiCarMeshes.forEach((cm) => {
+          if (!cm.group) return;
+          const ang = t * 0.6 + cm.idx * 0.52;
+          cm.group.position.set(cm.baseX + Math.cos(ang) * 4.0, 0.55, cm.baseZ + Math.sin(ang) * 4.0);
+          cm.group.rotation.y = -ang;
+        });
+
+        sceneState.supplyShuttles.forEach((sh) => {
+          const p = (sh.phase + t * sh.speed) % 1;
+          const x = sh.route.fromX + (sh.route.toX - sh.route.fromX) * p;
+          const z = sh.route.fromZ + (sh.route.toZ - sh.route.fromZ) * p;
+          const y = 1.0 + Math.sin(p * Math.PI) * 2.3;
+          sh.mesh.position.set(x, y, z);
+          sh.mesh.lookAt(sh.route.toX, y, sh.route.toZ);
+        });
+
+        if (sceneState.foundryBeacon) {
+          sceneState.foundryBeacon.rotation.y = t * 1.4;
+          sceneState.foundryBeacon.position.y = 6.5 + Math.sin(t * 2.2) * 0.3;
+        }
+        if (sceneState.stageBeacon) {
+          sceneState.stageBeacon.rotation.y = -t * 1.8;
+          sceneState.stageBeacon.position.y = 5.2 + Math.sin(t * (state.masterBpm / 28)) * 0.35;
+        }
+
+        // Main Camera
+        const orb = sceneState.orbit;
+        const cx = orb.tx + orb.radius * Math.sin(orb.pitch) * Math.sin(orb.yaw);
+        const cy = Math.max(2.2, orb.radius * Math.cos(orb.pitch));
+        const cz = orb.tz + orb.radius * Math.sin(orb.pitch) * Math.cos(orb.yaw);
+        sceneState.camera.position.set(cx, cy, cz);
+        sceneState.camera.lookAt(orb.tx, 1.5, orb.tz);
+        sceneState.renderer.render(sceneState.scene, sceneState.camera);
+
+        // PiP Camera
+        if (sceneState.pipRenderer && sceneState.pipScene && sceneState.pipCamera) {
+          const node = state.nodes.find((n) => n.id === state.selectedNodeId) || state.nodes[0];
+          if (state.pipPreset === "overview") {
+            sceneState.pipCamera.position.set(56, 58, 56);
+            sceneState.pipCamera.lookAt(0, 0, 0);
+          } else if (state.pipPreset === "ai_university") {
+            sceneState.pipCamera.position.set(AI_UNIV_POS.x + 11, 9.5, AI_UNIV_POS.z + 11);
+            sceneState.pipCamera.lookAt(AI_UNIV_POS.x, 2.2, AI_UNIV_POS.z);
+          } else if (state.pipPreset === "sector_40") {
+            sceneState.pipCamera.position.set(0, 42, 42);
+            sceneState.pipCamera.lookAt(0, 1.5, 0);
+          } else if (state.pipPreset === "future_tech_x5") {
+            sceneState.pipCamera.position.set(node.x + 10, 8, node.z + 10);
+            sceneState.pipCamera.lookAt(node.x, 1.5, node.z);
+          } else {
+            sceneState.pipCamera.position.set(22, 24, 24);
+            sceneState.pipCamera.lookAt(0, 1.5, 0);
+          }
+          sceneState.pipRenderer.render(sceneState.pipScene, sceneState.pipCamera);
+        }
+      }
+
+      window.addEventListener("DOMContentLoaded", () => {
+        bindEvents();
+        initThree();
+        renderAll();
+        requestAnimationFrame(animateLoop);
+      });
+    })();
+  </script>
+</body>
+</html>
