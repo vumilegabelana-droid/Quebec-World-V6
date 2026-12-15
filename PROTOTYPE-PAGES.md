@@ -1,4 +1,147 @@
-Quebec-World-V6/
+import http from "node:http";
+import { URL } from "node:url";
+
+const HOST = "127.0.0.1";
+const PORT = 8787;
+
+const GUARDRAILS = Object.freeze({
+  entity: "K2026244798",
+  release: "v6.0.0-demo1",
+  operating_demo: true,
+  live_release: false,
+  DISABLED_NON_SETTLEMENT: true,
+  piiIncluded: false
+});
+
+const registeredGates = [];
+const auditLog = [];
+
+function fnv1a32Hex(value) {
+  const str = typeof value === "string" ? value : JSON.stringify(value ?? "");
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < str.length; i++) {
+    hash ^= str.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash.toString(16).padStart(8, "0");
+}
+
+function appendAudit(eventType, payload = {}) {
+  const prevHash = auditLog.length > 0 ? auditLog[auditLog.length - 1].hash : "00000000";
+  const entryCore = {
+    index: auditLog.length,
+    timestamp: new Date().toISOString(),
+    eventType,
+    entity: GUARDRAILS.entity,
+    release: GUARDRAILS.release,
+    operating_demo: GUARDRAILS.operating_demo,
+    DISABLED_NON_SETTLEMENT: GUARDRAILS.DISABLED_NON_SETTLEMENT,
+    payload,
+    prevHash
+  };
+  const entry = { ...entryCore, hash: fnv1a32Hex(entryCore) };
+  auditLog.push(entry);
+  return entry;
+}
+
+function sendJson(res, statusCode, body) {
+  res.writeHead(statusCode, {
+    "Content-Type": "application/json; charset=utf-8",
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type"
+  });
+  res.end(JSON.stringify(body, null, 2));
+}
+
+function readBodyJson(req) {
+  return new Promise((resolve, reject) => {
+    let raw = "";
+    req.on("data", (chunk) => {
+      raw += chunk.toString("utf8");
+      if (raw.length > 262144) {
+        reject(new Error("Payload too large"));
+      }
+    });
+    req.on("end", () => {
+      if (!raw.trim()) {
+        resolve({});
+        return;
+      }
+      try {
+        resolve(JSON.parse(raw));
+      } catch (err) {
+        reject(err);
+      }
+    });
+    req.on("error", reject);
+  });
+}
+
+const server = http.createServer(async (req, res) => {
+  const parsedUrl = new URL(req.url || "/", `http://${HOST}:${PORT}`);
+  const pathname = parsedUrl.pathname;
+
+  if (req.method === "OPTIONS") {
+    res.writeHead(204, {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type"
+    });
+    res.end();
+    return;
+  }
+
+  if (req.method === "GET" && pathname === "/health") {
+    sendJson(res, 200, {
+      ok: true,
+      service: "qw6-gateway-8787",
+      host: HOST,
+      port: PORT,
+      ...GUARDRAILS,
+      registeredCount: registeredGates.length,
+      auditCount: auditLog.length
+    });
+    return;
+  }
+
+  if (req.method === "POST" && pathname === "/api/qr/register") {
+    try {
+      const body = await readBodyJson(req);
+      const record = {
+        id: `QR-${String(registeredGates.length + 1).padStart(4, "0")}`,
+        registeredAt: new Date().toISOString(),
+        ...GUARDRAILS,
+        gate: body.gate || body,
+        digest: fnv1a32Hex(body.gate || body)
+      };
+      registeredGates.push(record);
+      const auditEntry = appendAudit("QR_REGISTERED", { id: record.id, digest: record.digest });
+      sendJson(res, 201, { ok: true, record, auditEntry });
+    } catch (err) {
+      sendJson(res, 400, { ok: false, error: err.message || "Invalid JSON" });
+    }
+    return;
+  }
+
+  if (req.method === "GET" && pathname === "/api/qr/audit") {
+    sendJson(res, 200, {
+      ok: true,
+      ...GUARDRAILS,
+      seed: "0x811c9dc5",
+      registeredGates,
+      auditLog
+    });
+    return;
+  }
+
+  sendJson(res, 404, { ok: false, error: "Not found" });
+});
+
+server.listen(PORT, HOST, () => {
+  appendAudit("GATEWAY_STARTED", { host: HOST, port: PORT });
+  console.log(`Quebec World V6 gateway listening on http://${HOST}:${PORT}`);
+});Quebec-World-V6/
 ├── gateway/
 │   ├── server-8787.mjs        # Main HTTP bridge bound to 127.0.0.1:8787
 │   ├── guardrails.mjs         # Shared V6 non-settlement & zero-PII locks
