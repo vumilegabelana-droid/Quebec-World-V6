@@ -470,4 +470,398 @@ export function createOpenWorldController(options = {}) {
     window.addEventListener("beforeunload", () => world.destroy());
   </script>
 </body>
+</html><!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quebec World V6 — Playable Open World</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0b1020;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      color: #f1f5f9;
+    }
+    #scene-root { position: fixed; inset: 0; width: 100%; height: 100%; }
+
+    /* Login Gate Overlay */
+    .login-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: rgba(7, 11, 22, 0.86);
+      backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .login-overlay.hidden { display: none; }
+    .login-card {
+      width: 100%;
+      max-width: 460px;
+      background: #131b33;
+      border: 1px solid #2b3a67;
+      border-radius: 14px;
+      padding: 20px;
+      display: grid;
+      gap: 12px;
+    }
+    .login-card h2 { margin: 0; font-size: 1.25rem; }
+    .sub { color: #94a3b8; font-size: 0.85rem; }
+    label { display: grid; gap: 5px; font-size: 0.82rem; color: #cbd5e1; }
+    input, select {
+      background: #0b1122;
+      color: #f8fafc;
+      border: 1px solid #2b3a67;
+      border-radius: 8px;
+      padding: 9px 10px;
+      font-size: 0.9rem;
+    }
+    .row-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+    button, a.btn {
+      background: #38bdf8;
+      color: #06101d;
+      border: 0;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-weight: 600;
+      font-size: 0.82rem;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    button.alt, a.alt {
+      background: #1e294b;
+      color: #f1f5f9;
+      border: 1px solid #334155;
+    }
+
+    /* Playable HUD */
+    .hud-top {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      z-index: 15;
+      width: min(370px, calc(100vw - 24px));
+      background: rgba(19, 27, 51, 0.9);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 0.82rem;
+      display: grid;
+      gap: 8px;
+    }
+    .hud-title { display: flex; justify-content: space-between; align-items: center; }
+    .hud-title strong { font-size: 0.95rem; }
+    .status-line { color: #cbd5e1; line-height: 1.35; }
+    .controls-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .controls-grid select { padding: 6px 8px; font-size: 0.8rem; }
+    .toast {
+      font-size: 0.78rem;
+      color: #bae6fd;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 7px;
+      padding: 6px 8px;
+    }
+
+    /* Touch / Click D-Pad */
+    .dpad {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      z-index: 15;
+      display: grid;
+      grid-template-columns: repeat(3, 44px);
+      grid-template-rows: repeat(2, 44px);
+      gap: 6px;
+    }
+    .dpad button {
+      padding: 0;
+      font-size: 1rem;
+      background: rgba(19, 27, 51, 0.88);
+      color: #f8fafc;
+      border: 1px solid #334155;
+      user-select: none;
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="scene-root"></div>
+
+  <!-- Player Login Overlay -->
+  <div id="loginOverlay" class="login-overlay">
+    <div class="login-card">
+      <h2>Quebec World V6 — Open World Entry</h2>
+      <div class="sub">Entity <strong>K2026244798</strong> | Release <strong>v6.0.0-demo1</strong> | Demo Mode (Zero PII)</div>
+
+      <label>
+        Saved Explorer Roster
+        <select id="savedProfileSelect">
+          <option value="">-- New Explorer Profile --</option>
+        </select>
+      </label>
+
+      <label>
+        Explorer Callsign
+        <input id="callsignInput" type="text" placeholder="e.g. Jozi-Pilot-01" value="Explorer-01" />
+      </label>
+
+      <div style="display:grid; grid-template-columns:1fr 110px; gap:10px;">
+        <label>
+          Starting Landmark
+          <select id="loginLandmarkSelect"></select>
+        </label>
+        <label>
+          Suit Color
+          <input id="suitColorInput" type="color" value="#38bdf8" style="height:38px; padding:2px;" />
+        </label>
+      </div>
+
+      <div class="row-btns">
+        <button id="enterWorldBtn" type="button">Log In & Enter World</button>
+        <button id="guestEnterBtn" type="button" class="alt">Quick Guest Entry</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- In-World HUD -->
+  <div class="hud-top">
+    <div class="hud-title">
+      <strong id="hudPlayerName">Explorer: Guest</strong>
+      <button id="switchPlayerBtn" type="button" class="alt" style="padding:4px 8px; font-size:0.75rem;">Switch Player</button>
+    </div>
+    <div id="hudCoords" class="status-line">Zone: Jozi | Pos: (0, 0, 0)</div>
+
+    <div class="controls-grid">
+      <select id="warpSelect" title="Fast Travel Landmark"></select>
+      <select id="vehicleSelect" title="Board / Exit Vehicle"></select>
+      <select id="rocketSelect" title="Select Rocket"></select>
+      <button id="launchRocketBtn" type="button">Launch Rocket</button>
+    </div>
+
+    <div class="row-btns">
+      <button id="buildModuleBtn" type="button">Build Node (+Receipt)</button>
+      <a id="shareSpotQrBtn" class="alt btn" href="./master-qr.html">Spot QR</a>
+      <button id="exportAuditBtn" type="button" class="alt">Audit JSON</button>
+    </div>
+
+    <div id="hudToast" class="toast">Use WASD / Arrow keys (Shift to sprint) or D-pad to explore.</div>
+  </div>
+
+  <!-- Touch / Mouse D-Pad -->
+  <div class="dpad" aria-label="Movement Controls">
+    <div></div>
+    <button type="button" data-key="KeyW">W</button>
+    <div></div>
+    <button type="button" data-key="KeyA">A</button>
+    <button type="button" data-key="KeyS">S</button>
+    <button type="button" data-key="KeyD">D</button>
+  </div>
+
+  <script type="module">
+    import { QW6_DISTRICTS } from "./src/config/districts.js";
+    import { QW6_VEHICLES, QW6_ROCKETS } from "./src/config/fleet-and-space.js";
+    import { initQw6HubReceiver } from "./src/session/qw6-3d-hub-receiver.js";
+    import { initQw6WorldScene } from "./src/world/scene-init.js";
+    import { createPlayerRoster, createOpenWorldController } from "./src/world/open-world-player.js";
+    import { createAuditChain } from "./src/session/audit-chain.js";
+    import { buildGameLaunchUrl } from "./src/ui/qr-canvas.js";
+
+    const audit = createAuditChain();
+    const roster = createPlayerRoster();
+    const session = initQw6HubReceiver(window);
+
+    const loginOverlay = document.getElementById("loginOverlay");
+    const savedProfileSelect = document.getElementById("savedProfileSelect");
+    const callsignInput = document.getElementById("callsignInput");
+    const loginLandmarkSelect = document.getElementById("loginLandmarkSelect");
+    const suitColorInput = document.getElementById("suitColorInput");
+
+    const hudPlayerName = document.getElementById("hudPlayerName");
+    const hudCoords = document.getElementById("hudCoords");
+    const hudToast = document.getElementById("hudToast");
+    const warpSelect = document.getElementById("warpSelect");
+    const vehicleSelect = document.getElementById("vehicleSelect");
+    const rocketSelect = document.getElementById("rocketSelect");
+    const shareSpotQrBtn = document.getElementById("shareSpotQrBtn");
+
+    // Populate dropdowns
+    QW6_DISTRICTS.forEach((d) => {
+      const opt1 = new Option(`${d.name} (${d.id})`, d.id);
+      const opt2 = new Option(`Warp: ${d.name}`, d.id);
+      loginLandmarkSelect.add(opt1);
+      warpSelect.add(opt2);
+    });
+    loginLandmarkSelect.value = session.districtId || "LM-JOZI";
+    warpSelect.value = session.districtId || "LM-JOZI";
+
+    vehicleSelect.add(new Option("On Foot (Exit Vehicle)", ""));
+    QW6_VEHICLES.forEach((v) => {
+      vehicleSelect.add(new Option(`Pilot: ${v.id} (${v.name})`, v.id));
+    });
+
+    QW6_ROCKETS.forEach((r) => {
+      rocketSelect.add(new Option(`${r.id} — ${r.name}`, r.id));
+    });
+
+    function refreshRosterDropdown() {
+      const profiles = roster.listProfiles();
+      savedProfileSelect.innerHTML = `<option value="">-- New Explorer Profile --</option>`;
+      profiles.forEach((p) => {
+        savedProfileSelect.add(new Option(`${p.callsign} (${p.homeLandmark})`, p.id));
+      });
+    }
+    refreshRosterDropdown();
+
+    savedProfileSelect.addEventListener("change", () => {
+      const selected = roster.listProfiles().find((p) => p.id === savedProfileSelect.value);
+      if (selected) {
+        callsignInput.value = selected.callsign;
+        loginLandmarkSelect.value = selected.homeLandmark;
+        suitColorInput.value = selected.accentHex;
+      }
+    });
+
+    const container = document.getElementById("scene-root");
+    const world = initQw6WorldScene(container);
+
+    const playerCtrl = createOpenWorldController({
+      scene: world.scene,
+      camera: world.camera,
+      terrainRig: world.terrainRig,
+      vehiclesRig: world.vehiclesRig,
+      rocketsRig: world.rocketsRig,
+      audit,
+      onStateChange: (st) => {
+        hudPlayerName.textContent = `Explorer: ${st.player?.callsign || "Guest"}`;
+        hudCoords.textContent = `Zone: ${st.district?.name || "Jozi"} | Pos: (${st.position.x}, ${st.position.y}, ${st.position.z})${st.boardedVehicleId ? ` | In ${st.boardedVehicleId}` : ""}`;
+        shareSpotQrBtn.href = buildGameLaunchUrl({
+          routeKey: "world3d",
+          landmark: st.district?.id || "LM-JOZI",
+          vehicleId: st.boardedVehicleId || "VEH-01",
+          rocketId: rocketSelect.value
+        });
+      }
+    });
+
+    // Hook player movement into animation frame
+    let lastTick = performance.now();
+    function playerLoop(now) {
+      const dt = Math.min((now - lastTick) / 1000, 0.1);
+      lastTick = now;
+      playerCtrl.update(dt);
+      requestAnimationFrame(playerLoop);
+    }
+    requestAnimationFrame(playerLoop);
+
+    function enterWorld(profile) {
+      playerCtrl.setPlayer(profile);
+      warpSelect.value = profile.homeLandmark;
+      loginOverlay.classList.add("hidden");
+      hudToast.textContent = `Welcome ${profile.callsign}! Roam with WASD/Arrows, pilot vehicles, or build modules.`;
+    }
+
+    document.getElementById("enterWorldBtn").addEventListener("click", () => {
+      const profile = roster.loginOrCreate({
+        callsign: callsignInput.value,
+        landmark: loginLandmarkSelect.value,
+        accentHex: suitColorInput.value
+      });
+      refreshRosterDropdown();
+      enterWorld(profile);
+    });
+
+    document.getElementById("guestEnterBtn").addEventListener("click", () => {
+      enterWorld({
+        id: "PLR-GUEST",
+        callsign: "Guest-Explorer",
+        accentHex: "#2dd4bf",
+        homeLandmark: session.districtId || "LM-JOZI"
+      });
+    });
+
+    document.getElementById("switchPlayerBtn").addEventListener("click", () => {
+      loginOverlay.classList.remove("hidden");
+    });
+
+    warpSelect.addEventListener("change", () => {
+      const d = playerCtrl.teleportToLandmark(warpSelect.value);
+      vehicleSelect.value = "";
+      hudToast.textContent = `Arrived at ${d.name} (${d.role}).`;
+    });
+
+    vehicleSelect.addEventListener("change", () => {
+      const boarded = playerCtrl.toggleVehicleBoard(vehicleSelect.value);
+      hudToast.textContent = boarded
+        ? `Piloting ${boarded.id} (${boarded.name}) — ${boarded.mode} mode.`
+        : "Exited vehicle; exploring on foot.";
+    });
+
+    document.getElementById("launchRocketBtn").addEventListener("click", () => {
+      const launch = playerCtrl.triggerRocketLaunch(rocketSelect.value);
+      hudToast.textContent = `Launch sequence active: ${launch.rocketId} (${launch.name}) -> ${launch.target}!`;
+    });
+
+    document.getElementById("buildModuleBtn").addEventListener("click", () => {
+      const res = playerCtrl.constructModuleAtPlayer("OUTPOST_MODULE");
+      hudToast.textContent = res.ok
+        ? `Built ${res.record.buildId} | Receipt ${res.record.receiptId} logged!`
+        : res.reason;
+    });
+
+    document.getElementById("exportAuditBtn").addEventListener("click", () => {
+      const blob = new Blob([audit.exportJson(true)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "qw6-open-world-audit.json";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    });
+
+    // Touch / pointer bindings for on-screen D-Pad
+    document.querySelectorAll(".dpad button[data-key]").forEach((btn) => {
+      const code = btn.getAttribute("data-key");
+      btn.addEventListener("pointerdown", () => playerCtrl.setInputKey(code, true));
+      btn.addEventListener("pointerup", () => playerCtrl.setInputKey(code, false));
+      btn.addEventListener("pointerleave", () => playerCtrl.setInputKey(code, false));
+    });
+
+    // Auto-resume if player already logged in during this browser session or arrived via QR gate
+    const existing = roster.getActivePlayer();
+    if (session.rawGate) {
+      enterWorld({
+        id: existing?.id || "PLR-QR-GATE",
+        callsign: existing?.callsign || "QR-Explorer",
+        accentHex: existing?.accentHex || "#38bdf8",
+        homeLandmark: session.districtId
+      });
+    } else if (existing) {
+      callsignInput.value = existing.callsign;
+      loginLandmarkSelect.value = existing.homeLandmark;
+      suitColorInput.value = existing.accentHex;
+    }
+
+    window.addEventListener("beforeunload", () => {
+      playerCtrl.destroy();
+      world.destroy();
+    });
+  </script>
+</body>
 </html>
