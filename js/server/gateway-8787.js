@@ -414,5 +414,248 @@ server.listen(PORT, HOST, async () => {
   } catch (err) {
     console.warn(`[QW-V6] Initial snapshot write warning: ${String(err?.message || err)}`);
   }
-  console.log(`[QW-V6] Gateway 8787 listening on http://${HOST}:${PORT} (file: ${SNAPSHOT_FILE})`);
+  console.log(`[QW-V6] Gateway 8787 listening on import http from "node:http";
+import crypto from "node:crypto";
+
+const HOST = "0.0.0.0";
+const PORT = 8787;
+const PEER_TTL_MS = 15000;
+const MAX_AUDIT_ENTRIES = 500;
+const FNV_OFFSET_BASIS = 0x811c9dc5;
+const FNV_PRIME = 0x01000193;
+
+const DEMO_GUARDRAILS = Object.freeze({
+  entity: "Entity K2026244798",
+  reg: "2026/244798/07",
+  csd: "MAAA1704550",
+  release: "v6.0.0-demo1",
+  worldRadius: 2550,
+  worldSpan: 5100,
+  operating_demo: true,
+  live_release: false,
+  DISABLED_NON_SETTLEMENT: true,
+  SETTLEMENT_REMOVED: true,
+  mode: "LOCAL_GATEWAY_8787"
+});
+
+const peers = new Map();
+const auditChain = [];
+let chainHeadHash = FNV_OFFSET_BASIS.toString(16).padStart(8, "0");
+
+function fnv1a32Hex(input, seed = FNV_OFFSET_BASIS) {
+  const bytes = Buffer.from(String(input ?? ""), "utf8");
+  let hash = seed >>> 0;
+  for (let i = 0; i < bytes.length; i++) {
+    hash ^= bytes[i];
+    hash = Math.imul(hash, FNV_PRIME) >>> 0;
+  }
+  return hash.toString(16).padStart(8, "0");
+}
+
+function appendAuditEntry(eventType, actorId, summary, extra = {}) {
+  const seq = auditChain.length + 1;
+  const ts = new Date().toISOString();
+  const prevHash = chainHeadHash;
+  const canonical = `${seq}|${ts}|${eventType}|${actorId}|${summary}|${prevHash}|${JSON.stringify(extra)}`;
+  const hash = fnv1a32Hex(canonical, FNV_OFFSET_BASIS);
+  chainHeadHash = hash;
+
+  const entry = {
+    seq,
+    ts,
+    eventType,
+    actorId,
+    summary,
+    prevHash,
+    hash,
+    algorithm: "FNV-1a-32",
+    operating_demo: true,
+    live_release: false,
+    DISABLED_NON_SETTLEMENT: true,
+    SETTLEMENT_REMOVED: true
+  };
+
+  auditChain.push(entry);
+  if (auditChain.length > MAX_AUDIT_ENTRIES) {
+    auditChain.shift();
+  }
+  return entry;
+}
+
+function pruneExpiredPeers(nowMs = Date.now()) {
+  for (const [id, peer] of peers.entries()) {
+    if (nowMs - peer.lastSeenMs > PEER_TTL_MS) {
+      peers.delete(id);
+    }
+  }
+}
+
+function setCorsHeaders(res) {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+}
+
+function sendJson(res, statusCode, payload) {
+  setCorsHeaders(res);
+  res.writeHead(statusCode, { "Content-Type": "application/json; charset=utf-8" });
+  res.end(JSON.stringify(payload));
+}
+
+function readJsonBody(req, maxBytes = 64 * 1024) {
+  return new Promise((resolve, reject) => {
+    let total = 0;
+    const chunks = [];
+    req.on("data", (chunk) => {
+      total += chunk.length;
+      if (total > maxBytes) {
+        reject(new Error("Payload too large"));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on("end", () => {
+      try {
+        const raw = Buffer.concat(chunks).toString("utf8").trim();
+        resolve(raw ? JSON.parse(raw) : {});
+      } catch (err) {
+        reject(err);
+      }
+    });
+    req.on("error", reject);
+  });
+}
+
+function clampCoord(val, limit = DEMO_GUARDRAILS.worldRadius) {
+  const num = Number(val);
+  if (!Number.isFinite(num)) return 0;
+  return Math.max(-limit, Math.min(limit, num));
+}
+
+function sanitizeColor(color) {
+  return typeof color === "string" && /^#[0-9a-fA-F]{6}$/.test(color)
+    ? color
+    : "#38bdf8";
+}
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url || "/", `http://${req.headers.host || "127.0.0.1:8787"}`);
+
+  if (req.method === "OPTIONS") {
+    setCorsHeaders(res);
+    res.writeHead(204);
+    res.end();
+    return;
+  }
+
+  if (req.method === "GET" && url.pathname === "/health") {
+    pruneExpiredPeers();
+    sendJson(res, 200, {
+      ok: true,
+      host: HOST,
+      port: PORT,
+      activePeers: peers.size,
+      auditEntries: auditChain.length,
+      chainHeadHash,
+      guardrails: DEMO_GUARDRAILS
+    });
+    return;
+  }
+
+  if (req.method === "GET" && url.pathname === "/api/world/presence") {
+    pruneExpiredPeers();
+    sendJson(res, 200, {
+      ok: true,
+      peers: Array.from(peers.values()),
+      chainHeadHash,
+      guardrails: DEMO_GUARDRAILS
+    });
+    return;
+  }
+
+  if (req.method === "POST" && url.pathname === "/api/world/presence") {
+    try {
+      const body = await readJsonBody(req);
+      const rawId = String(body.id || "").trim().slice(0, 40);
+      const id = rawId || `PLR-${crypto.randomBytes(3).toString("hex")}`;
+      const callsign = String(body.callsign || "Explorer-01").trim().slice(0, 24) || "Explorer-01";
+      const zoneId = String(body.zoneId || "LM-JOZI").trim().slice(0, 20) || "LM-JOZI";
+      const color = sanitizeColor(body.color);
+      const x = clampCoord(body.x);
+      const z = clampCoord(body.z);
+      const yaw = Number.isFinite(Number(body.yaw)) ? Number(body.yaw) : 0;
+      const beacons = Number.isFinite(Number(body.beacons)) ? Math.max(0, Math.floor(Number(body.beacons))) : 0;
+
+      const nowMs = Date.now();
+      pruneExpiredPeers(nowMs);
+      const isNewJoin = !peers.has(id);
+
+      const peerRecord = {
+        id,
+        callsign,
+        zoneId,
+        color,
+        x,
+        z,
+        yaw,
+        beacons,
+        lastSeenMs: nowMs,
+        operating_demo: true,
+        live_release: false,
+        DISABLED_NON_SETTLEMENT: true,
+        SETTLEMENT_REMOVED: true
+      };
+      peers.set(id, peerRecord);
+
+      if (isNewJoin || body.event === "BEACON" || body.event === "HUB_WP") {
+        appendAuditEntry(
+          isNewJoin ? "PEER_JOIN" : String(body.event || "PRESENCE_TICK"),
+          id,
+          `${callsign} in ${zoneId} (${x.toFixed(1)}, ${z.toFixed(1)}) beacons=${beacons}`,
+          { zoneId, beacons }
+        );
+      }
+
+      const otherPeers = Array.from(peers.values()).filter((p) => p.id !== id);
+      sendJson(res, 200, {
+        ok: true,
+        peer: peerRecord,
+        peers: otherPeers,
+        chainHeadHash,
+        guardrails: DEMO_GUARDRAILS
+      });
+    } catch (err) {
+      sendJson(res, 400, { ok: false, error: err.message || "Invalid JSON payload" });
+    }
+    return;
+  }
+
+  if (req.method === "GET" && url.pathname === "/api/audit/logs") {
+    const limitParam = Number(url.searchParams.get("limit") || "50");
+    const limit = Number.isFinite(limitParam) ? Math.max(1, Math.min(200, limitParam)) : 50;
+    const recent = auditChain.slice(-limit);
+    sendJson(res, 200, {
+      ok: true,
+      count: recent.length,
+      total: auditChain.length,
+      chainHeadHash,
+      entries: recent,
+      guardrails: DEMO_GUARDRAILS
+    });
+    return;
+  }
+
+  sendJson(res, 404, { ok: false, error: "Not found" });
+});
+
+appendAuditEntry(
+  "GATEWAY_BOOT",
+  "SYS-01",
+  `Quebec World V6 gateway started on ${HOST}:${PORT} (2550-unit radius, non-settlement demo)`
+);
+
+server.listen(PORT, HOST, () => {
+  console.log(`[QW6 Gateway] Listening on http://${HOST}:${PORT} (${DEMO_GUARDRAILS.release})`);
+});http://${HOST}:${PORT} (file: ${SNAPSHOT_FILE})`);
 });
