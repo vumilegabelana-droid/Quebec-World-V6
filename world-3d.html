@@ -1495,4 +1495,258 @@
     })();
   </script>
 </body>
-</html>
+</html>      // =====================================================================
+      // HUMAN DIGITAL CHARACTER RIG (MALE SENTRY AVATAR)
+      // =====================================================================
+      const sentryGroup = new THREE.Group();
+      sentryGroup.name = 'PlayerSentryHuman';
+
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0x8d5524, roughness: 0.55, metalness: 0.08 });
+      const hairMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.85 });
+      const jacketMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4, metalness: 0.35 });
+      const trimMat = new THREE.MeshStandardMaterial({
+        color: 0x38bdf8,
+        emissive: 0x0284c7,
+        emissiveIntensity: 0.45,
+        roughness: 0.3,
+      });
+      const pantsMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.65, metalness: 0.15 });
+      const bootMat = new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.45, metalness: 0.4 });
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+
+      // Pelvis / Hip Core
+      const pelvisMesh = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.38, 0.55), pantsMat);
+      pelvisMesh.position.y = 1.65;
+      pelvisMesh.castShadow = true;
+      sentryGroup.add(pelvisMesh);
+
+      // Upper Torso / Tactical Jacket
+      const torsoGroup = new THREE.Group();
+      torsoGroup.position.y = 1.84;
+
+      const chestMesh = new THREE.Mesh(new THREE.BoxGeometry(1.12, 1.05, 0.62), jacketMat);
+      chestMesh.position.y = 0.52;
+      chestMesh.castShadow = true;
+
+      const chestCore = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.48, 0.66), trimMat);
+      chestCore.position.y = 0.58;
+
+      const collarMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 0.18, 12), trimMat);
+      collarMesh.position.y = 1.08;
+
+      torsoGroup.add(chestMesh, chestCore, collarMesh);
+      sentryGroup.add(torsoGroup);
+
+      // Neck & Articulated Head
+      const headGroup = new THREE.Group();
+      headGroup.position.y = 3.05;
+
+      const neckMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.21, 0.24, 10), skinMat);
+      neckMesh.position.y = 0.06;
+
+      const headMesh = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.72, 0.64), skinMat);
+      headMesh.position.y = 0.48;
+      headMesh.castShadow = true;
+
+      const hairCap = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.24, 0.68), hairMat);
+      hairCap.position.y = 0.78;
+
+      const leftEye = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.07, 0.06), eyeMat);
+      leftEye.position.set(-0.15, 0.52, 0.32);
+
+      const rightEye = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.07, 0.06), eyeMat);
+      rightEye.position.set(0.15, 0.52, 0.32);
+
+      const earBand = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.12, 0.14), trimMat);
+      earBand.position.set(0, 0.52, 0.02);
+
+      headGroup.add(neckMesh, headMesh, hairCap, leftEye, rightEye, earBand);
+      sentryGroup.add(headGroup);
+
+      // Helper to build articulated arms & legs
+      function createArm(sideSign) {
+        const shoulderPivot = new THREE.Group();
+        shoulderPivot.position.set(sideSign * 0.72, 2.82, 0);
+
+        const shoulderPad = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 10), trimMat);
+        const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.14, 0.62, 10), jacketMat);
+        upperArm.position.y = -0.32;
+        upperArm.castShadow = true;
+
+        const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.11, 0.56, 10), skinMat);
+        forearm.position.y = -0.88;
+        forearm.castShadow = true;
+
+        const hand = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.22, 0.18), skinMat);
+        hand.position.y = -1.24;
+
+        shoulderPivot.add(shoulderPad, upperArm, forearm, hand);
+        return shoulderPivot;
+      }
+
+      function createLeg(sideSign) {
+        const hipPivot = new THREE.Group();
+        hipPivot.position.set(sideSign * 0.27, 1.55, 0);
+
+        const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.17, 0.74, 10), pantsMat);
+        thigh.position.y = -0.37;
+        thigh.castShadow = true;
+
+        const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.14, 0.68, 10), pantsMat);
+        shin.position.y = -1.04;
+        shin.castShadow = true;
+
+        const boot = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.22, 0.48), bootMat);
+        boot.position.set(0, -1.44, 0.08);
+        boot.castShadow = true;
+
+        const bootSole = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.06, 0.5), trimMat);
+        bootSole.position.set(0, -1.52, 0.08);
+
+        hipPivot.add(thigh, shin, boot, bootSole);
+        return hipPivot;
+      }
+
+      const leftArmPivot = createArm(-1);
+      const rightArmPivot = createArm(1);
+      const leftLegPivot = createLeg(-1);
+      const rightLegPivot = createLeg(1);
+
+      sentryGroup.add(leftArmPivot, rightArmPivot, leftLegPivot, rightLegPivot);
+      scene.add(sentryGroup);      // =====================================================================
+      // REUSABLE HUMANOID RIG BUILDER (SENTRY + NPC CREW)
+      // =====================================================================
+      function createHumanCharacterMesh(options = {}) {
+        const {
+          name = 'HumanoidRig',
+          skinColor = 0x8d5524,
+          hairColor = 0x111827,
+          jacketColor = 0x0f172a,
+          trimColor = 0x38bdf8,
+          pantsColor = 0x1e293b,
+          bootColor = 0x090d16,
+          eyeColor = 0x38bdf8,
+        } = options;
+
+        const root = new THREE.Group();
+        root.name = name;
+
+        const skinMat = new THREE.MeshStandardMaterial({ color: skinColor, roughness: 0.55, metalness: 0.08 });
+        const hairMat = new THREE.MeshStandardMaterial({ color: hairColor, roughness: 0.85 });
+        const jacketMat = new THREE.MeshStandardMaterial({ color: jacketColor, roughness: 0.4, metalness: 0.35 });
+        const trimMat = new THREE.MeshStandardMaterial({
+          color: trimColor,
+          emissive: trimColor,
+          emissiveIntensity: 0.35,
+          roughness: 0.3,
+        });
+        const pantsMat = new THREE.MeshStandardMaterial({ color: pantsColor, roughness: 0.65, metalness: 0.15 });
+        const bootMat = new THREE.MeshStandardMaterial({ color: bootColor, roughness: 0.45, metalness: 0.4 });
+        const eyeMat = new THREE.MeshBasicMaterial({ color: eyeColor });
+
+        const pelvis = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.38, 0.55), pantsMat);
+        pelvis.position.y = 1.65;
+        pelvis.castShadow = true;
+        root.add(pelvis);
+
+        const torso = new THREE.Group();
+        torso.position.y = 1.84;
+
+        const chest = new THREE.Mesh(new THREE.BoxGeometry(1.12, 1.05, 0.62), jacketMat);
+        chest.position.y = 0.52;
+        chest.castShadow = true;
+
+        const chestCore = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.48, 0.66), trimMat);
+        chestCore.position.y = 0.58;
+
+        const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 0.18, 12), trimMat);
+        collar.position.y = 1.08;
+
+        torso.add(chest, chestCore, collar);
+        root.add(torso);
+
+        const head = new THREE.Group();
+        head.position.y = 3.05;
+
+        const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.21, 0.24, 10), skinMat);
+        neck.position.y = 0.06;
+
+        const skull = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.72, 0.64), skinMat);
+        skull.position.y = 0.48;
+        skull.castShadow = true;
+
+        const hair = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.24, 0.68), hairMat);
+        hair.position.y = 0.78;
+
+        const leftEye = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.07, 0.06), eyeMat);
+        leftEye.position.set(-0.15, 0.52, 0.32);
+
+        const rightEye = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.07, 0.06), eyeMat);
+        rightEye.position.set(0.15, 0.52, 0.32);
+
+        const earBand = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.12, 0.14), trimMat);
+        earBand.position.set(0, 0.52, 0.02);
+
+        head.add(neck, skull, hair, leftEye, rightEye, earBand);
+        root.add(head);
+
+        function buildArm(sideSign) {
+          const pivot = new THREE.Group();
+          pivot.position.set(sideSign * 0.72, 2.82, 0);
+
+          const pad = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 10), trimMat);
+          const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.14, 0.62, 10), jacketMat);
+          upper.position.y = -0.32;
+          upper.castShadow = true;
+
+          const lower = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.11, 0.56, 10), skinMat);
+          lower.position.y = -0.88;
+          lower.castShadow = true;
+
+          const hand = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.22, 0.18), skinMat);
+          hand.position.y = -1.24;
+
+          pivot.add(pad, upper, lower, hand);
+          return pivot;
+        }
+
+        function buildLeg(sideSign) {
+          const pivot = new THREE.Group();
+          pivot.position.set(sideSign * 0.27, 1.55, 0);
+
+          const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.17, 0.74, 10), pantsMat);
+          thigh.position.y = -0.37;
+          thigh.castShadow = true;
+
+          const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.14, 0.68, 10), pantsMat);
+          shin.position.y = -1.04;
+          shin.castShadow = true;
+
+          const boot = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.22, 0.48), bootMat);
+          boot.position.set(0, -1.44, 0.08);
+          boot.castShadow = true;
+
+          const sole = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.06, 0.5), trimMat);
+          sole.position.set(0, -1.52, 0.08);
+
+          pivot.add(thigh, shin, boot, sole);
+          return pivot;
+        }
+
+        const leftArm = buildArm(-1);
+        const rightArm = buildArm(1);
+        const leftLeg = buildLeg(-1);
+        const rightLeg = buildLeg(1);
+
+        root.add(leftArm, rightArm, leftLeg, rightLeg);
+
+        return {
+          root,
+          torso,
+          head,
+          leftArm,
+          rightArm,
+          leftLeg,
+          rightLeg,
+        };
+      }
