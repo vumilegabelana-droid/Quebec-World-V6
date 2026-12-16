@@ -3021,4 +3021,172 @@
         const mode = state.boardedVehicleId ? `Piloting ${state.boardedVehicleId}` : 'On Foot Sentry';
         document.getElementById('hud-status-line').textContent =
           `${district.name} · ${lm.id} (${Math.round(state.pos.x)}, ${Math.round(state.pos.y)}, ${Math.round(state.pos.z)}) · ${mode}`;
+      }      // =====================================================================
+      // VISITOR ALLOCATION: 4 ROVER / SEDAN VEHICLES + VISIBLE DIGITAL HUMAN
+      // =====================================================================
+      const VISITOR_ROVER_SEDAN_POOL = [
+        {
+          id: 'VEH-ROVER-01',
+          name: 'Apex All-Terrain Rover',
+          kind: 'ROVER',
+          color: 0xf59e0b,
+          trim: 0x38bdf8,
+          speed: 34,
+        },
+        {
+          id: 'VEH-SEDAN-02',
+          name: 'Sovereign Executive Sedan',
+          kind: 'SEDAN',
+          color: 0x38bdf8,
+          trim: 0x34d399,
+          speed: 38,
+        },
+        {
+          id: 'VEH-ROVER-03',
+          name: 'Highland Scout Rover',
+          kind: 'ROVER',
+          color: 0xf97316,
+          trim: 0xfbbf24,
+          speed: 33,
+        },
+        {
+          id: 'VEH-SEDAN-04',
+          name: 'Quantum Tourer Sedan',
+          kind: 'SEDAN',
+          color: 0xa855f7,
+          trim: 0x38bdf8,
+          speed: 37,
+        },
+      ];
+
+      // Deterministic or session-seeded allocation from the 4 rover/sedan units
+      function allocateVisitorRoverOrSedan() {
+        const paramAlloc = (urlParams.get('vehicle') || urlParams.get('alloc') || '').toUpperCase();
+        const directMatch = VISITOR_ROVER_SEDAN_POOL.find((v) => v.id === paramAlloc);
+        if (directMatch) return directMatch;
+
+        // Deterministic per-visit hash so every visitor gets one of the 4 rover/sedan units
+        const visitSeedStr = `${navigator.userAgent || 'qw6'}|${window.location.href}|${new Date().toISOString().slice(0, 13)}`;
+        const hHex = fnv1aHex(visitSeedStr, FNV_OFFSET_BASIS);
+        const hNum = parseInt(hHex.slice(2), 16) >>> 0;
+        return VISITOR_ROVER_SEDAN_POOL[hNum % VISITOR_ROVER_SEDAN_POOL.length];
       }
+
+      const allocatedVisitorVehicleSpec = allocateVisitorRoverOrSedan();
+
+      // Build visible 3D Rover or Sedan mesh with open cockpit so the digital human is clearly seen
+      function createAllocatedVehicleMesh(spec) {
+        const g = new THREE.Group();
+        g.name = `AllocatedVisitorVehicle_${spec.id}`;
+
+        const bodyMat = new THREE.MeshStandardMaterial({
+          color: spec.color,
+          roughness: 0.32,
+          metalness: 0.55,
+        });
+        const trimMatLocal = new THREE.MeshStandardMaterial({
+          color: spec.trim,
+          emissive: spec.trim,
+          emissiveIntensity: 0.35,
+          roughness: 0.25,
+        });
+        const tireMat = new THREE.MeshStandardMaterial({
+          color: 0x090d16,
+          roughness: 0.85,
+          metalness: 0.2,
+        });
+
+        if (spec.kind === 'ROVER') {
+          // Rugged 4x4 Rover chassis + roll cage + oversized wheels
+          const chassis = new THREE.Mesh(new THREE.BoxGeometry(4.2, 1.3, 6.8), bodyMat);
+          chassis.position.y = 1.45;
+          chassis.castShadow = true;
+
+          const hood = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.7, 2.2), bodyMat);
+          hood.position.set(0, 1.85, 2.1);
+
+          const roofBar = new THREE.Mesh(new THREE.BoxGeometry(3.9, 0.28, 3.2), trimMatLocal);
+          roofBar.position.set(0, 3.65, -0.35);
+
+          g.add(chassis, hood, roofBar);
+
+          const wheelGeo = new THREE.CylinderGeometry(1.05, 1.05, 0.9, 14);
+          wheelGeo.rotateZ(Math.PI / 2);
+          [
+            [-2.25, 1.05, 2.2],
+            [2.25, 1.05, 2.2],
+            [-2.25, 1.05, -2.2],
+            [2.25, 1.05, -2.2],
+          ].forEach(([wx, wy, wz]) => {
+            const wheel = new THREE.Mesh(wheelGeo, tireMat);
+            wheel.position.set(wx, wy, wz);
+            wheel.castShadow = true;
+            g.add(wheel);
+          });
+        } else {
+          // Sleek Sedan lower body + trunk + cabin pillars + road wheels
+          const lowerBody = new THREE.Mesh(new THREE.BoxGeometry(3.7, 1.15, 7.2), bodyMat);
+          lowerBody.position.y = 1.15;
+          lowerBody.castShadow = true;
+
+          const trunk = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.55, 1.8), bodyMat);
+          trunk.position.set(0, 1.85, -2.4);
+
+          const lightStrip = new THREE.Mesh(new THREE.BoxGeometry(3.75, 0.22, 7.25), trimMatLocal);
+          lightStrip.position.y = 1.55;
+
+          g.add(lowerBody, trunk, lightStrip);
+
+          const wheelGeo = new THREE.CylinderGeometry(0.82, 0.82, 0.72, 14);
+          wheelGeo.rotateZ(Math.PI / 2);
+          [
+            [-1.95, 0.82, 2.3],
+            [1.95, 0.82, 2.3],
+            [-1.95, 0.82, -2.3],
+            [1.95, 0.82, -2.3],
+          ].forEach(([wx, wy, wz]) => {
+            const wheel = new THREE.Mesh(wheelGeo, tireMat);
+            wheel.position.set(wx, wy, wz);
+            wheel.castShadow = true;
+            g.add(wheel);
+          });
+        }
+
+        return g;
+      }
+
+      const visitorVehicleMesh = createAllocatedVehicleMesh(allocatedVisitorVehicleSpec);
+      scene.add(visitorVehicleMesh);
+
+      // Ensure every visitor starts boarded in their allocated Rover/Sedan with digital human visible
+      state.boardedVehicleId = allocatedVisitorVehicleSpec.id;
+      const allocStartY = Math.max(5.2, sampleTerrainHeight(state.pos.x, state.pos.z)) + 0.35;
+      state.pos.set(state.pos.x, allocStartY, state.pos.z);
+      visitorVehicleMesh.position.set(state.pos.x, allocStartY, state.pos.z);
+      sentryGroup.visible = true;      if (vehicleSelectEl) {
+        VISITOR_ROVER_SEDAN_POOL.slice()
+          .reverse()
+          .forEach((vp) => {
+            const opt = document.createElement('option');
+            opt.value = vp.id;
+            opt.textContent = `${vp.id} · ${vp.name} (${vp.kind})`;
+            vehicleSelectEl.insertBefore(opt, vehicleSelectEl.firstChild.nextSibling);
+          });
+        vehicleSelectEl.value = allocatedVisitorVehicleSpec.id;
+      }        const vObj = vehiclesMap[vid];
+        if (!vObj) return;
+        state.boardedVehicleId = vid;
+        const basePos = vObj.pos || (vObj.group && vObj.group.position) || state.pos;
+        state.pos.set(basePos.x, basePos.y + 1.4, basePos.z);
+        state.velY = 0;
+        sentryGroup.visible = true;
+        audit.appendEvent('VEHICLE_BOARDED', { vehicleId: vid, name: vObj.name, mode: vObj.mode || vObj.kind });
+        updateHud();
+        refreshQrModal();
+        showToast(`Boarded ${vid} (${vObj.name})`);      const initialEvt = audit.appendEvent('WORLD_BOOT', {
+        entryLandmark: startLmObj.id,
+        allocatedVehicle: allocatedVisitorVehicleSpec.id,
+        vehicleKind: allocatedVisitorVehicleSpec.kind,
+        characterType: 'DIGITAL_HUMAN',
+        worldUnits: WORLD_SIZE,
+      });
