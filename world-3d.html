@@ -2132,7 +2132,48 @@ if (resetGatewayBtn) {
   });
   clearTimeout(timer);
   // ...if (activeGatewayUrl) {
-  url.searchParams.set("gateway", activeGatewayUrl);
+  url.searchParams.set("gateway", activeGatewayUrl);const BLUEPRINT_AND_HUB_FILES = Object.freeze([
+  { path: "./worlds/master-blueprint.js", fns: ["installMasterBlueprintMap"] },
+  { path: "./worlds/terrain-features.js", fns: ["installTerrainFeatures"] },
+  { path: "./worlds/jozi-blueprint.js", fns: ["installJoziBlueprint"] },
+  { path: "./worlds/capetown-hub.js", fns: ["installCapeTownHub"] },
+  { path: "./worlds/durban-hub.js", fns: ["installDurbanHub"] },
+  { path: "./worlds/islands10-hub.js", fns: ["installIslands10Hub"] },
+  { path: "./worlds/states54-hub.js", fns: ["installStates54Hub"] },
+  { path: "./worlds/lab-hub.js", fns: ["installLabHub"] },
+  { path: "./worlds/fleet-and-space.js", fns: ["installFleetAndSpace"] },
+  { path: "./worlds/smart-tv-stereo.js", fns: ["installSmartTvStereoHub"] }
+]);const activeHubModules = [];
+let loadedBlueprintCount = 0;
+
+async function loadAllBlueprintsAndHubs(scene, ctx) {
+  const settled = await Promise.allSettled(
+    BLUEPRINT_AND_HUB_FILES.map(async (entry) => {
+      const mod = await import(entry.path);
+      const fnName = entry.fns.find((name) => typeof mod[name] === "function");
+      if (!fnName) {
+        throw new Error(`No installer function found in ${entry.path}`);
+      }
+      const instance = mod[fnName](scene, ctx);
+      if (instance && instance.group && typeof ctx.seatFlush === "function") {
+        ctx.seatFlush(instance.group, 0);
+      }
+      return { path: entry.path, fnName, instance };
+    })
+  );
+
+  settled.forEach((item) => {
+    if (item.status === "fulfilled" && item.value?.instance) {
+      loadedBlueprintCount += 1;
+      activeHubModules.push(item.value.instance);
+    }
+  });
+
+  if (typeof updateHud === "function") {
+    updateHud();
+  }
+  return activeHubModules;
+}
 }
 }
 }
