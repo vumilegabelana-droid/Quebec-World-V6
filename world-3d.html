@@ -1807,4 +1807,1211 @@
       return ("00000000" + (h >>> 0).toString(16)).slice(-8);
     }
 
+    function createAuditChain() {<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quebec World V6 — 3D World &amp; GitHub JS Reader</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0b1020;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      color: #f1f5f9;
+    }
+    #scene-root {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    .hud {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      z-index: 15;
+      max-width: 390px;
+      background: rgba(19, 27, 51, 0.9);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 0.84rem;
+    }
+    .hud h1 {
+      margin: 0 0 6px;
+      font-size: 0.98rem;
+    }
+    .hud-row {
+      color: #cbd5e1;
+      margin: 3px 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.75rem;
+    }
+    .hud-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 9px;
+    }
+    .hud-actions button,
+    .hud-actions select {
+      background: #1e294b;
+      color: #f1f5f9;
+      border: 1px solid #334155;
+      border-radius: 7px;
+      padding: 5px 8px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .hud-actions button.primary {
+      background: #38bdf8;
+      color: #06101d;
+      border-color: #38bdf8;
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="scene-root"></div>
+  <div class="hud">
+    <h1>Quebec World V6 — 3D Scene</h1>
+    <div id="focusDistrict" class="hud-row">Landmark: LM-AIRPORT (-350, 14, -475)</div>
+    <div id="focusFleet" class="hud-row">Vehicle: VEH-01 | Rocket: RKT-01</div>
+    <div id="focusReceipt" class="hud-row">Receipt: MFG-RCP-QW6-0001 | Demo: true</div>
+    <div id="jsReaderStatus" class="hud-row">GitHub js/: scanning vumilegabelana-droid/Quebec-World-V6...</div>
+    <div class="hud-actions">
+      <select id="landmarkSelect" aria-label="Select Landmark">
+        <option value="LM-AIRPORT">LM-AIRPORT (Airport)</option>
+        <option value="LM-JOZI">LM-JOZI (Jozi)</option>
+        <option value="LM-CPT">LM-CPT (Cape Town)</option>
+        <option value="LM-DBN">LM-DBN (Durban)</option>
+        <option value="LM-MFG">LM-MFG (Mfg Receipt)</option>
+        <option value="LM-JUPITER">LM-JUPITER (Jupiter)</option>
+        <option value="LM-MARS">LM-MARS (Mars)</option>
+      </select>
+      <button id="travelBtn" type="button" class="primary">Travel</button>
+      <button id="buildBtn" type="button">Build + Receipt</button>
+      <button id="reloadJsBtn" type="button">Sync GitHub js/</button>
+      <button id="exportAuditBtn" type="button">Export Audit JSON</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from "three";
+
+    const GUARDRAILS = Object.freeze({
+      entity: "K2026244798",
+      release: "v6.0.0-demo1",
+      operating_demo: true,
+      live_release: false,
+      manual_review_required: true,
+      DISABLED_NON_SETTLEMENT: true,
+      zero_qbc_floor_rent: 0,
+      piiIncluded: false
+    });
+
+    const DEFAULT_LANDMARKS = [
+      { id: "LM-AIRPORT", name: "Quantum Airport Hub", x: -350, y: 14, z: -475 },
+      { id: "LM-JOZI", name: "Jozi Sector", x: -180, y: 12, z: -120 },
+      { id: "LM-CPT", name: "Cape Town Sector", x: -520, y: 10, z: 360 },
+      { id: "LM-DBN", name: "Durban Corridor", x: 340, y: 8, z: 290 },
+      { id: "LM-MFG", name: "Manufacturing Receipt Foundry", x: 90, y: 10, z: -210 },
+      { id: "LM-JUPITER", name: "Jupiter Telemetry Array", x: 480, y: 14, z: -420 },
+      { id: "LM-MARS", name: "Mars Launch Control", x: 610, y: 16, z: 440 }
+    ];
+
+    const DEFAULT_VEHICLES = ["VEH-01", "VEH-02", "VEH-03", "VEH-04"];
+    const DEFAULT_ROCKETS = ["RKT-01", "RKT-02", "RKT-03", "RKT-04"];
+
+    function fnv1aHex(input) {
+      let h = 0x811c9dc5;
+      const str = String(input);
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 0x01000193) >>> 0;
+      }
+      return ("00000000" + (h >>> 0).toString(16)).slice(-8);
+    }
+
     function createAuditChain() {
+      let prevHash = "00000000";
+      const entries = [];
+      function appendEvent(type, payload = {}) {
+        const idx = entries.length + 1;
+        const ts = new Date().toISOString();
+        const body = JSON.stringify({ idx, ts, type, payload, prevHash, guardrails: GUARDRAILS });
+        const hash = fnv1aHex(body);
+        const record = { idx, ts, type, payload, prevHash, hash };
+        entries.push(record);
+        prevHash = hash;
+        return record;
+      }
+      function exportJson(pretty = true) {
+        return JSON.stringify({ guardrails: GUARDRAILS, entries }, null, pretty ? 2 : 0);
+      }
+      return { appendEvent, exportJson };
+    }
+
+    function decodeBase64Utf8(b64) {
+      const clean = String(b64 || "").replace(/\s+/g, "");
+      const bin = atob(clean);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new TextDecoder().decode(bytes);
+    }
+
+    async function fetchGitHubJsDirectory(owner = "vumilegabelana-droid", repo = "Quebec-World-V6", dirPath = "js") {
+      const branches = ["main", "master"];
+      for (const ref of branches) {
+        const apiUrl = `https://api.github.com/repos/${owner}/${repo}/contents/${encodeURIComponent(dirPath)}?ref=${encodeURIComponent(ref)}`;
+        try {
+          const res = await fetch(apiUrl, { headers: { Accept: "application/vnd.github+json" } });
+          if (!res.ok) continue;
+          const items = await res.json();
+          if (!Array.isArray(items)) continue;
+
+          const jsFiles = items.filter(
+            (entry) => entry && entry.type === "file" && /\.m?js$/i.test(entry.name || "")
+          );
+          const loaded = [];
+
+          for (const file of jsFiles) {
+            let sourceText = "";
+            if (file.content) {
+              sourceText = decodeBase64Utf8(file.content);
+            } else if (file.download_url) {
+              const rawRes = await fetch(file.download_url);
+              if (rawRes.ok) sourceText = await rawRes.text();
+            }
+            if (sourceText) {
+              loaded.push({
+                name: file.name,
+                path: file.path || `${dirPath}/${file.name}`,
+                branch: ref,
+                text: sourceText
+              });
+            }
+          }
+
+          return { branch: ref, files: loaded };
+        } catch (_err) {
+          // Try next branch
+        }
+      }
+      return { branch: null, files: [] };
+    }
+
+    function extractConfigFromJsFiles(files) {
+      let landmarks = DEFAULT_LANDMARKS.slice();
+      let vehicles = DEFAULT_VEHICLES.slice();
+      let rockets = DEFAULT_ROCKETS.slice();
+      let receiptId = "MFG-RCP-QW6-0001";
+      let span = 2550;
+      let characterGender = "male";
+      let characterPose = null;
+      const blueprintRecords = [];
+
+      for (const file of files) {
+        const txt = file.text || "";
+
+        // Extract landmark coordinate entries like { id: "LM-JOZI", ..., x: -180, y: 12, z: -120 }
+        const lmMatches = [...txt.matchAll(/id\s*:\s*["'](LM-[A-Z0-9-]+)["'][\s\S]{0,240}?x\s*:\s*(-?\d+(?:\.\d+)?)[\s\S]{0,120}?z\s*:\s*(-?\d+(?:\.\d+)?)/g)];
+        if (lmMatches.length > 0) {
+          const yMatch = txt.match(/y\s*:\s*(-?\d+(?:\.\d+)?)/);
+          const defaultY = yMatch ? Number(yMatch[1]) : 12;
+          const byId = new Map(landmarks.map((l) => [l.id, { ...l }]));
+          for (const m of lmMatches) {
+            const id = m[1];
+            const x = Number(m[2]);
+            const z = Number(m[3]);
+            const prev = byId.get(id) || { id, name: id, y: defaultY };
+            byId.set(id, { ...prev, x, z });
+          }
+          landmarks = [...byId.values()];
+        }
+
+        // Extract VEH-01..04 and RKT-01..04
+        const vehMatches = [...txt.matchAll(/\bVEH-\d{2}\b/g)].map((m) => m[0]);
+        if (vehMatches.length > 0) {
+          vehicles = [...new Set(vehMatches)];
+        }
+        const rktMatches = [...txt.matchAll(/\bRKT-\d{2}\b/g)].map((m) => m[0]);
+        if (rktMatches.length > 0) {
+          rockets = [...new Set(rktMatches)];
+        }
+
+        // Extract receipt ID
+        const rcpMatch = txt.match(/\bMFG-(?:RCP|TECH)-QW6-\d{4}|\bMFG-[A-Z0-9-]+\b/);
+        if (rcpMatch) {
+          receiptId = rcpMatch[0];
+        }
+
+        // Extract span
+        const spanMatch = txt.match(/\bspan\s*:\s*(\d{3,5})\b/);
+        if (spanMatch) {
+          span = Number(spanMatch[1]);
+        }
+
+        // Extract character gender
+        const genderMatch = txt.match(/gender\s*:\s*["'](male|female)["']/i);
+        if (genderMatch) {
+          characterGender = genderMatch[1].toLowerCase();
+        }
+
+        // Extract character coordinates if present
+        const charBlock = txt.match(/character\s*:\s*\{[\s\S]{0,240}?\}/);
+        if (charBlock) {
+          const cx = charBlock[0].match(/\bx\s*:\s*(-?\d+(?:\.\d+)?)/);
+          const cy = charBlock[0].match(/\by\s*:\s*(-?\d+(?:\.\d+)?)/);
+          const cz = charBlock[0].match(/\bz\s*:\s*(-?\d+(?:\.\d+)?)/);
+          if (cx && cz) {
+            characterPose = {
+              x: Number(cx[1]),
+              y: cy ? Number(cy[1]) : 14,
+              z: Number(cz[1])
+            };
+          }
+        }
+
+        blueprintRecords.push({
+          file: file.path,
+          bytes: txt.length
+        });
+      }
+
+      return {
+        landmarks,
+        vehicles,
+        rockets,
+        receiptId,
+        span,
+        characterGender,
+        characterPose,
+        blueprintRecords
+      };
+    }
+
+    function parseIncomingSession(landmarks, vehicles, rockets, receiptId) {
+      const url = new URL(window.location.href);
+      const params = url.searchParams;
+      const hashParams = new URLSearchParams((window.location.hash || "").replace(/^#/, ""));
+      const gate = params.get("gate") || params.get("qw6_qr") || hashParams.get("qw6") || "";
+      const requestedLandmark = params.get("landmark") || hashParams.get("landmark") || "LM-AIRPORT";
+      const landmark = landmarks.find((l) => l.id === requestedLandmark) || landmarks[0];
+
+      return {
+        ...GUARDRAILS,
+        gate,
+        verified: Boolean(gate),
+        districtId: landmark.id,
+        districtName: landmark.name,
+        spawn: { x: landmark.x, y: landmark.y ?? 14, z: landmark.z },
+        vehicleId: params.get("vehicle") || vehicles[0] || "VEH-01",
+        rocketId: params.get("rocket") || rockets[0] || "RKT-01",
+        receiptId: params.get("receipt") || receiptId
+      };
+    }
+
+    function initQw6WorldScene(container, initialConfig) {
+      let config = initialConfig;
+      let session = parseIncomingSession(
+        config.landmarks,
+        config.vehicles,
+        config.rockets,
+        config.receiptId
+      );
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0b1020);
+      scene.fog = new THREE.FogExp2(0x0b1020, 0.00055);
+
+      const width = container.clientWidth || window.innerWidth || 1280;
+      const height = container.clientHeight || window.innerHeight || 720;
+
+      const camera = new THREE.PerspectiveCamera(50, width / height, 0.5, 4500);
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(width, height);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      container.innerHTML = "";
+      container.appendChild(renderer.domElement);
+
+      scene.add(new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 1.1));
+      const dirLight = new THREE.DirectionalLight(0xfff7ed, 1.6);
+      dirLight.position.set(420, 620, 380);
+      scene.add(dirLight);
+
+      const terrain = new THREE.Mesh(
+        new THREE.PlaneGeometry(config.span, config.span, 32, 32),
+        new THREE.MeshStandardMaterial({ color: 0x132238, roughness: 0.88 })
+      );
+      terrain.rotation.x = -Math.PI / 2;
+      scene.add(terrain);
+
+      const grid = new THREE.GridHelper(config.span, 51, 0x2563eb, 0x1e293b);
+      grid.position.y = 0.2;
+      scene.add(grid);
+
+      const ocean = new THREE.Mesh(
+        new THREE.PlaneGeometry(6000, 6000, 40, 40),
+        new THREE.MeshStandardMaterial({
+          color: 0x0c4a6e,
+          roughness: 0.35,
+          metalness: 0.4,
+          transparent: true,
+          opacity: 0.82
+        })
+      );
+      ocean.rotation.x = -Math.PI / 2;
+      ocean.position.y = -2;
+      scene.add(ocean);
+
+      const landmarksGroup = new THREE.Group();
+      scene.add(landmarksGroup);
+
+      function rebuildLandmarks(list) {
+        while (landmarksGroup.children.length > 0) {
+          landmarksGroup.remove(landmarksGroup.children[0]);
+        }
+        list.forEach((lm, idx) => {
+          const grp = new THREE.Group();
+          grp.name = lm.id;
+          grp.position.set(lm.x, lm.y ?? 12, lm.z);
+
+          const h = 14 + (idx % 3) * 6;
+          const base = new THREE.Mesh(
+            new THREE.BoxGeometry(26, h, 26),
+            new THREE.MeshStandardMaterial({ color: idx === 0 ? 0x38bdf8 : 0x475569, roughness: 0.5 })
+          );
+          base.position.y = h * 0.5;
+          grp.add(base);
+
+          const beacon = new THREE.Mesh(
+            new THREE.CylinderGeometry(1.2, 1.2, 28, 12),
+            new THREE.MeshBasicMaterial({ color: 0x34d399 })
+          );
+          beacon.position.y = 22;
+          grp.add(beacon);
+
+          landmarksGroup.add(grp);
+        });
+      }
+
+      rebuildLandmarks(config.landmarks);
+
+      const sentry = new THREE.Mesh(
+        new THREE.CapsuleGeometry(1.4, 3.2, 6, 12),
+        new THREE.MeshStandardMaterial({
+          color: config.characterGender === "female" ? 0xf472b6 : 0xfbbf24,
+          roughness: 0.35
+        })
+      );
+
+      const startX = config.characterPose?.x ?? session.spawn.x;
+      const startY = config.characterPose?.y ?? session.spawn.y;
+      const startZ = config.characterPose?.z ?? session.spawn.z;
+
+      sentry.position.set(startX, startY + 3, startZ);
+      scene.add(sentry);
+
+      camera.position.set(startX + 48, startY + 34, startZ + 58);
+      camera.lookAt(startX, startY + 4, startZ);
+
+      let activeDistrict = config.landmarks.find((l) => l.id === session.districtId) || config.landmarks[0];
+      let activeVehicle = session.vehicleId;
+      let activeRocket = session.rocketId;
+      let activeReceipt = session.receiptId;
+      let receiptCounter = 1;
+      let rafId = 0;
+      let clock = 0;
+
+      function updateHud() {
+        document.getElementById("focusDistrict").textContent =
+          `Landmark: ${activeDistrict.id} (${Math.round(sentry.position.x)}, ${Math.round(sentry.position.y - 3)}, ${Math.round(sentry.position.z)})`;
+        document.getElementById("focusFleet").textContent =
+          `Vehicle: ${activeVehicle} | Rocket: ${activeRocket} | Char: ${config.characterGender}`;
+        document.getElementById("focusReceipt").textContent =
+          `Receipt: ${activeReceipt} | Demo: ${GUARDRAILS.operating_demo}`;
+      }
+
+      updateHud();
+
+      function onResize() {
+        const w = container.clientWidth || window.innerWidth || 1280;
+        const h = container.clientHeight || window.innerHeight || 720;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+      }
+
+      window.addEventListener("resize", onResize);
+
+      function animate() {
+        rafId = requestAnimationFrame(animate);
+        clock += 0.016;
+        ocean.position.y = -2 + Math.sin(clock * 1.4) * 0.45;
+        renderer.render(scene, camera);
+      }
+
+      animate();
+
+      return {
+        teleportToLandmark(id) {
+          const found = config.landmarks.find((l) => l.id === id) || config.landmarks[0];
+          activeDistrict = found;
+          const y = found.y ?? 14;
+          sentry.position.set(found.x, y + 3, found.z);
+          camera.position.set(found.x + 48, y + 34, found.z + 58);
+          camera.lookAt(found.x, y + 4, found.z);
+          updateHud();
+        },
+        placeBuildingWithReceipt(lmId) {
+          const target = config.landmarks.find((l) => l.id === lmId) || activeDistrict;
+          receiptCounter += 1;
+          activeReceipt = `MFG-RCP-QW6-${String(receiptCounter).padStart(4, "0")}`;
+          const pad = new THREE.Mesh(
+            new THREE.BoxGeometry(10, 6, 10),
+            new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.4 })
+          );
+          const y = target.y ?? 14;
+          pad.position.set(target.x + 18, y + 3, target.z + 14);
+          scene.add(pad);
+          updateHud();
+          return { receiptId: activeReceipt, districtId: target.id };
+        },
+        applyExtractedConfig(nextConfig) {
+          config = nextConfig;
+          rebuildLandmarks(config.landmarks);
+          activeVehicle = config.vehicles[0] || activeVehicle;
+          activeRocket = config.rockets[0] || activeRocket;
+          activeReceipt = config.receiptId || activeReceipt;
+          sentry.material.color.setHex(config.characterGender === "female" ? 0xf472b6 : 0xfbbf24);
+          if (config.characterPose) {
+            sentry.position.set(
+              config.characterPose.x,
+              (config.characterPose.y ?? 14) + 3,
+              config.characterPose.z
+            );
+          }
+          updateHud();
+        },
+        destroy() {
+          cancelAnimationFrame(rafId);
+          window.removeEventListener("resize", onResize);
+          renderer.dispose();
+        }
+      };
+    }
+
+    const audit = createAuditChain();
+    const container = document.getElementById("scene-root");
+    const landmarkSelect = document.getElementById("landmarkSelect");
+    const statusEl = document.getElementById("jsReaderStatus");
+
+    const baseConfig = {
+      landmarks: DEFAULT_LANDMARKS,
+      vehicles: DEFAULT_VEHICLES,
+      rockets: DEFAULT_ROCKETS,
+      receiptId: "MFG-RCP-QW6-0001",
+      span: 2550,
+      characterGender: "male",
+      characterPose: null
+    };
+
+    const world = initQw6WorldScene(container, baseConfig);
+    window.QW6_WORLD_3D = world;
+
+    async function syncFromGitHubJs() {
+      statusEl.textContent = "GitHub js/: fetching files...";
+      const { branch, files } = await fetchGitHubJsDirectory(
+        "vumilegabelana-droid",
+        "Quebec-World-V6",
+        "js"
+      );
+
+      if (!files.length) {
+        statusEl.textContent = "GitHub js/: no remote js/ files yet (using V6 defaults)";
+        audit.appendEvent("GITHUB_JS_SYNC_EMPTY", { guardrails: GUARDRAILS });
+        return;
+      }
+
+      const extracted = extractConfigFromJsFiles(files);
+      window.QW6_GITHUB_JS_FILES = files;
+      window.QW6_GITHUB_JS_EXTRACTED = extracted;
+
+      // Refresh landmark dropdown with any updated landmarks
+      landmarkSelect.innerHTML = extracted.landmarks
+        .map((lm) => `<option value="${lm.id}">${lm.id} (${lm.name})</option>`)
+        .join("");
+
+      world.applyExtractedConfig(extracted);
+      statusEl.textContent =
+        `GitHub js/ (${branch}): read ${files.map((f) => f.name).join(", ")}`;
+      audit.appendEvent("GITHUB_JS_APPLIED", {
+        branch,
+        files: files.map((f) => f.path),
+        receiptId: extracted.receiptId,
+        characterGender: extracted.characterGender
+      });
+    }
+
+    document.getElementById("travelBtn").addEventListener("click", () => {
+      world.teleportToLandmark(landmarkSelect.value);
+      audit.appendEvent("LANDMARK_TRAVEL", { landmarkId: landmarkSelect.value });
+    });
+
+    document.getElementById("buildBtn").addEventListener("click", () => {
+      const rcp = world.placeBuildingWithReceipt(landmarkSelect.value);
+      audit.appendEvent("BUILDING_BUILT", rcp);
+    });
+
+    document.getElementById("reloadJsBtn").addEventListener("click", syncFromGitHubJs);
+
+    document.getElementById("exportAuditBtn").addEventListener("click", () => {
+      const blob = new Blob([audit.exportJson(true)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "qw6-audit-chain.json";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    });
+
+    syncFromGitHubJs();
+    window.addEventListener("beforeunload", () => world.destroy());
+  </script>
+</body>
+</html><!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quebec World V6 — 3D Hub &amp; GitHub HTML Finder</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0b1020;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      color: #f1f5f9;
+    }
+    #scene-root {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    .hud {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      z-index: 15;
+      max-width: 430px;
+      background: rgba(19, 27, 51, 0.9);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 0.84rem;
+    }
+    .hud h1 {
+      margin: 0 0 6px;
+      font-size: 0.98rem;
+    }
+    .hud-row {
+      color: #cbd5e1;
+      margin: 3px 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.74rem;
+      line-height: 1.35;
+    }
+    .hud-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 9px;
+    }
+    .hud-actions button,
+    .hud-actions select {
+      background: #1e294b;
+      color: #f1f5f9;
+      border: 1px solid #334155;
+      border-radius: 7px;
+      padding: 5px 8px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .hud-actions button.primary {
+      background: #38bdf8;
+      color: #06101d;
+      border-color: #38bdf8;
+    }
+    .route-links {
+      margin-top: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 0.73rem;
+    }
+    .route-links a {
+      color: #7dd3fc;
+      text-decoration: none;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      padding: 3px 7px;
+      border-radius: 6px;
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="scene-root"></div>
+  <div class="hud">
+    <h1>Quebec World V6 — 3D World &amp; HTML Finder</h1>
+    <div id="focusDistrict" class="hud-row">Landmark: LM-AIRPORT (-350, 14, -475)</div>
+    <div id="focusFleet" class="hud-row">Vehicle: VEH-01 | Rocket: RKT-01 | Char: male</div>
+    <div id="focusReceipt" class="hud-row">Receipt: MFG-RCP-QW6-0001 | Demo: true</div>
+    <div id="htmlFinderStatus" class="hud-row">GitHub HTML finder: scanning vumilegabelana-droid/Quebec-World-V6...</div>
+    <div class="hud-actions">
+      <select id="landmarkSelect" aria-label="Select Landmark">
+        <option value="LM-AIRPORT">LM-AIRPORT (Airport)</option>
+        <option value="LM-JOZI">LM-JOZI (Jozi)</option>
+        <option value="LM-CPT">LM-CPT (Cape Town)</option>
+        <option value="LM-DBN">LM-DBN (Durban)</option>
+        <option value="LM-MFG">LM-MFG (Mfg Receipt)</option>
+        <option value="LM-JUPITER">LM-JUPITER (Jupiter)</option>
+        <option value="LM-MARS">LM-MARS (Mars)</option>
+      </select>
+      <button id="travelBtn" type="button" class="primary">Travel</button>
+      <button id="buildBtn" type="button">Build + Receipt</button>
+      <button id="scanHtmlBtn" type="button">Scan GitHub HTML</button>
+      <button id="exportAuditBtn" type="button">Export Audit JSON</button>
+    </div>
+    <div id="discoveredHtmlLinks" class="route-links"></div>
+  </div>
+
+  <script type="module">
+    import * as THREE from "three";
+
+    const GUARDRAILS = Object.freeze({
+      entity: "K2026244798",
+      release: "v6.0.0-demo1",
+      operating_demo: true,
+      live_release: false,
+      manual_review_required: true,
+      DISABLED_NON_SETTLEMENT: true,
+      zero_qbc_floor_rent: 0,
+      piiIncluded: false
+    });
+
+    const KNOWN_V6_HTML_PAGES = [
+      "index.html",
+      "world-3d.html",
+      "master-qr.html",
+      "qr-scanner.html",
+      "founder-mobile.html",
+      "qw6-qr-social-entry.html",
+      "smart-tv-multi-transport-stereo.html",
+      "signin.html"
+    ];
+
+    const DEFAULT_LANDMARKS = [
+      { id: "LM-AIRPORT", name: "Quantum Airport Hub", x: -350, y: 14, z: -475 },
+      { id: "LM-JOZI", name: "Jozi Sector", x: -180, y: 12, z: -120 },
+      { id: "LM-CPT", name: "Cape Town Sector", x: -520, y: 10, z: 360 },
+      { id: "LM-DBN", name: "Durban Corridor", x: 340, y: 8, z: 290 },
+      { id: "LM-MFG", name: "Manufacturing Receipt Foundry", x: 90, y: 10, z: -210 },
+      { id: "LM-JUPITER", name: "Jupiter Telemetry Array", x: 480, y: 14, z: -420 },
+      { id: "LM-MARS", name: "Mars Launch Control", x: 610, y: 16, z: 440 }
+    ];
+
+    const DEFAULT_VEHICLES = ["VEH-01", "VEH-02", "VEH-03", "VEH-04"];
+    const DEFAULT_ROCKETS = ["RKT-01", "RKT-02", "RKT-03", "RKT-04"];
+
+    function fnv1aHex(input) {
+      let h = 0x811c9dc5;
+      const str = String(input);
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 0x01000193) >>> 0;
+      }
+      return ("00000000" + (h >>> 0).toString(16)).slice(-8);
+    }
+
+    function createAuditChain() {
+      let prevHash = "00000000";
+      const entries = [];
+      function appendEvent(type, payload = {}) {
+        const idx = entries.length + 1;
+        const ts = new Date().toISOString();
+        const body = JSON.stringify({ idx, ts, type, payload, prevHash, guardrails: GUARDRAILS });
+        const hash = fnv1aHex(body);
+        const record = { idx, ts, type, payload, prevHash, hash };
+        entries.push(record);
+        prevHash = hash;
+        return record;
+      }
+      function exportJson(pretty = true) {
+        return JSON.stringify({ guardrails: GUARDRAILS, entries }, null, pretty ? 2 : 0);
+      }
+      return { appendEvent, exportJson };
+    }
+
+    function decodeBase64Utf8(b64) {
+      const clean = String(b64 || "").replace(/\s+/g, "");
+      const bin = atob(clean);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new TextDecoder().decode(bytes);
+    }
+
+    async function fetchHtmlContent(owner, repo, ref, entry) {
+      if (entry.content) {
+        return decodeBase64Utf8(entry.content);
+      }
+      if (entry.download_url) {
+        const rawRes = await fetch(entry.download_url);
+        if (rawRes.ok) return await rawRes.text();
+      }
+      const rawFallback = `https://raw.githubusercontent.com/${owner}/${repo}/${ref}/${entry.path}`;
+      const r = await fetch(rawFallback);
+      if (!r.ok) return "";
+      return await r.text();
+    }
+
+    async function discoverGitHubHtmlFiles(owner = "vumilegabelana-droid", repo = "Quebec-World-V6") {
+      const branches = ["main", "master"];
+      for (const ref of branches) {
+        const treeUrl = `https://api.github.com/repos/${owner}/${repo}/git/trees/${encodeURIComponent(ref)}?recursive=1`;
+        try {
+          const res = await fetch(treeUrl, { headers: { Accept: "application/vnd.github+json" } });
+          if (res.ok) {
+            const data = await res.json();
+            const blobs = Array.isArray(data.tree)
+              ? data.tree.filter((item) => item && item.type === "blob" && /\.html?$/i.test(item.path || ""))
+              : [];
+
+            const htmlDocs = [];
+            for (const blob of blobs) {
+              const rawRes = await fetch(
+                `https://raw.githubusercontent.com/${owner}/${repo}/${encodeURIComponent(ref)}/${blob.path}`
+              );
+              const htmlText = rawRes.ok ? await rawRes.text() : "";
+              htmlDocs.push({
+                path: blob.path,
+                name: blob.path.split("/").pop(),
+                branch: ref,
+                html: htmlText
+              });
+            }
+            if (htmlDocs.length > 0) {
+              return { branch: ref, files: htmlDocs };
+            }
+          }
+        } catch (_err) {
+          // Fallback to contents API or known V6 HTML pages
+        }
+
+        try {
+          const rootUrl = `https://api.github.com/repos/${owner}/${repo}/contents?ref=${encodeURIComponent(ref)}`;
+          const cRes = await fetch(rootUrl, { headers: { Accept: "application/vnd.github+json" } });
+          if (cRes.ok) {
+            const items = await cRes.json();
+            const rootHtml = Array.isArray(items)
+              ? items.filter((it) => it && it.type === "file" && /\.html?$/i.test(it.name || ""))
+              : [];
+            const htmlDocs = [];
+            for (const it of rootHtml) {
+              const htmlText = await fetchHtmlContent(owner, repo, ref, it);
+              htmlDocs.push({
+                path: it.path || it.name,
+                name: it.name,
+                branch: ref,
+                html: htmlText
+              });
+            }
+            if (htmlDocs.length > 0) {
+              return { branch: ref, files: htmlDocs };
+            }
+          }
+        } catch (_err) {}
+      }
+
+      // Fallback probe against known Quebec World V6 HTML routes
+      const fallbackDocs = [];
+      for (const page of KNOWN_V6_HTML_PAGES) {
+        try {
+          const r = await fetch(`./${page}`);
+          if (r.ok) {
+            const txt = await r.text();
+            if (/<html/i.test(txt) || /<!doctype html/i.test(txt)) {
+              fallbackDocs.push({ path: page, name: page, branch: "local", html: txt });
+            }
+          }
+        } catch (_err) {}
+      }
+      return { branch: fallbackDocs.length ? "local" : null, files: fallbackDocs };
+    }
+
+    function applyHtmlFilesToConfig(htmlFiles) {
+      let landmarks = DEFAULT_LANDMARKS.slice();
+      let vehicles = DEFAULT_VEHICLES.slice();
+      let rockets = DEFAULT_ROCKETS.slice();
+      let receiptId = "MFG-RCP-QW6-0001";
+      let span = 2550;
+      let characterGender = "male";
+      let activeChannel = 1;
+      let stereoGain = 0.25;
+      let gateCode = "QW6-K2026244798-DEMO1-GATE";
+      const links = [];
+
+      const parser = new DOMParser();
+
+      for (const docItem of htmlFiles) {
+        const html = docItem.html || "";
+        const parsed = parser.parseFromString(html, "text/html");
+        const title = (parsed.querySelector("title")?.textContent || docItem.name).trim();
+        links.push({ path: docItem.path, name: docItem.name, title });
+
+        // Extract landmark IDs and coordinates if present in inline scripts/HTML
+        const lmMatches = [
+          ...html.matchAll(
+            /id\s*:\s*["'](LM-[A-Z0-9-]+)["'][\s\S]{0,220}?x\s*:\s*(-?\d+(?:\.\d+)?)[\s\S]{0,120}?z\s*:\s*(-?\d+(?:\.\d+)?)/g
+          )
+        ];
+        if (lmMatches.length > 0) {
+          const byId = new Map(landmarks.map((l) => [l.id, { ...l }]));
+          for (const m of lmMatches) {
+            const id = m[1];
+            const prev = byId.get(id) || { id, name: id, y: 12 };
+            byId.set(id, { ...prev, x: Number(m[2]), z: Number(m[3]) });
+          }
+          landmarks = [...byId.values()];
+        }
+
+        const vehFound = [...html.matchAll(/\bVEH-\d{2}\b/g)].map((m) => m[0]);
+        if (vehFound.length) vehicles = [...new Set([...vehicles, ...vehFound])];
+
+        const rktFound = [...html.matchAll(/\bRKT-\d{2}\b/g)].map((m) => m[0]);
+        if (rktFound.length) rockets = [...new Set([...rockets, ...rktFound])];
+
+        const rcpMatch = html.match(/\bMFG-(?:RCP|TECH)-QW6-\d{4}\b/);
+        if (rcpMatch) receiptId = rcpMatch[0];
+
+        const gateMatch = html.match(/\bQW6-K2026244798-[A-Z0-9-]+\b/);
+        if (gateMatch) gateCode = gateMatch[0];
+
+        const chMatch = html.match(/activeChannel\s*:\s*(\d+)/);
+        if (chMatch) activeChannel = Number(chMatch[1]);
+
+        const gainMatch = html.match(/stereoGain\s*:\s*(0?\.\d+|1\.0)/);
+        if (gainMatch) stereoGain = Number(gainMatch[1]);
+
+        const genderMatch = html.match(/gender\s*:\s*["'](male|female)["']/i);
+        if (genderMatch) characterGender = genderMatch[1].toLowerCase();
+
+        const spanMatch = html.match(/\b2550\b/);
+        if (spanMatch) span = 2550;
+      }
+
+      return {
+        landmarks,
+        vehicles,
+        rockets,
+        receiptId,
+        span,
+        characterGender,
+        activeChannel,
+        stereoGain,
+        gateCode,
+        links
+      };
+    }
+
+    function initQw6WorldScene(container, initialConfig) {
+      let config = initialConfig;
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0b1020);
+      scene.fog = new THREE.FogExp2(0x0b1020, 0.00055);
+
+      const width = container.clientWidth || window.innerWidth || 1280;
+      const height = container.clientHeight || window.innerHeight || 720;
+
+      const camera = new THREE.PerspectiveCamera(50, width / height, 0.5, 4500);
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(width, height);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      container.innerHTML = "";
+      container.appendChild(renderer.domElement);
+
+      scene.add(new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 1.1));
+      const dirLight = new THREE.DirectionalLight(0xfff7ed, 1.6);
+      dirLight.position.set(420, 620, 380);
+      scene.add(dirLight);
+
+      const terrain = new THREE.Mesh(
+        new THREE.PlaneGeometry(config.span, config.span, 32, 32),
+        new THREE.MeshStandardMaterial({ color: 0x132238, roughness: 0.88 })
+      );
+      terrain.rotation.x = -Math.PI / 2;
+      scene.add(terrain);
+
+      const grid = new THREE.GridHelper(config.span, 51, 0x2563eb, 0x1e293b);
+      grid.position.y = 0.2;
+      scene.add(grid);
+
+      const ocean = new THREE.Mesh(
+        new THREE.PlaneGeometry(6000, 6000, 40, 40),
+        new THREE.MeshStandardMaterial({
+          color: 0x0c4a6e,
+          roughness: 0.35,
+          metalness: 0.4,
+          transparent: true,
+          opacity: 0.82
+        })
+      );
+      ocean.rotation.x = -Math.PI / 2;
+      ocean.position.y = -2;
+      scene.add(ocean);
+
+      const landmarksGroup = new THREE.Group();
+      scene.add(landmarksGroup);
+
+      function rebuildLandmarks(list) {
+        while (landmarksGroup.children.length > 0) {
+          landmarksGroup.remove(landmarksGroup.children[0]);
+        }
+        list.forEach((lm, idx) => {
+          const grp = new THREE.Group();
+          grp.name = lm.id;
+          grp.position.set(lm.x, lm.y ?? 12, lm.z);
+
+          const h = 14 + (idx % 3) * 6;
+          const base = new THREE.Mesh(
+            new THREE.BoxGeometry(26, h, 26),
+            new THREE.MeshStandardMaterial({ color: idx === 0 ? 0x38bdf8 : 0x475569, roughness: 0.5 })
+          );
+          base.position.y = h * 0.5;
+          grp.add(base);
+
+          const beacon = new THREE.Mesh(
+            new THREE.CylinderGeometry(1.2, 1.2, 28, 12),
+            new THREE.MeshBasicMaterial({ color: 0x34d399 })
+          );
+          beacon.position.y = 22;
+          grp.add(beacon);
+
+          landmarksGroup.add(grp);
+        });
+      }
+
+      rebuildLandmarks(config.landmarks);
+
+      const startLm = config.landmarks[0];
+      const sentry = new THREE.Mesh(
+        new THREE.CapsuleGeometry(1.4, 3.2, 6, 12),
+        new THREE.MeshStandardMaterial({
+          color: config.characterGender === "female" ? 0xf472b6 : 0xfbbf24,
+          roughness: 0.35
+        })
+      );
+      sentry.position.set(startLm.x, (startLm.y ?? 14) + 3, startLm.z);
+      scene.add(sentry);
+
+      camera.position.set(startLm.x + 48, (startLm.y ?? 14) + 34, startLm.z + 58);
+      camera.lookAt(startLm.x, (startLm.y ?? 14) + 4, startLm.z);
+
+      let activeDistrict = startLm;
+      let receiptCounter = 1;
+      let rafId = 0;
+      let clock = 0;
+
+      function updateHud() {
+        document.getElementById("focusDistrict").textContent =
+          `Landmark: ${activeDistrict.id} (${Math.round(sentry.position.x)}, ${Math.round(sentry.position.y - 3)}, ${Math.round(sentry.position.z)})`;
+        document.getElementById("focusFleet").textContent =
+          `Vehicle: ${config.vehicles[0] || "VEH-01"} | Rocket: ${config.rockets[0] || "RKT-01"} | Char: ${config.characterGender}`;
+        document.getElementById("focusReceipt").textContent =
+          `Receipt: ${config.receiptId} | CH-${config.activeChannel} | Demo: ${GUARDRAILS.operating_demo}`;
+      }
+
+      updateHud();
+
+      function onResize() {
+        const w = container.clientWidth || window.innerWidth || 1280;
+        const h = container.clientHeight || window.innerHeight || 720;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+      }
+
+      window.addEventListener("resize", onResize);
+
+      function animate() {
+        rafId = requestAnimationFrame(animate);
+        clock += 0.016;
+        ocean.position.y = -2 + Math.sin(clock * 1.4) * 0.45;
+        renderer.render(scene, camera);
+      }
+
+      animate();
+
+      return {
+        teleportToLandmark(id) {
+          const found = config.landmarks.find((l) => l.id === id) || config.landmarks[0];
+          activeDistrict = found;
+          const y = found.y ?? 14;
+          sentry.position.set(found.x, y + 3, found.z);
+          camera.position.set(found.x + 48, y + 34, found.z + 58);
+          camera.lookAt(found.x, y + 4, found.z);
+          updateHud();
+        },
+        placeBuildingWithReceipt(lmId) {
+          const target = config.landmarks.find((l) => l.id === lmId) || activeDistrict;
+          receiptCounter += 1;
+          config = {
+            ...config,
+            receiptId: `MFG-RCP-QW6-${String(receiptCounter).padStart(4, "0")}`
+          };
+          const pad = new THREE.Mesh(
+            new THREE.BoxGeometry(10, 6, 10),
+            new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.4 })
+          );
+          const y = target.y ?? 14;
+          pad.position.set(target.x + 18, y + 3, target.z + 14);
+          scene.add(pad);
+          updateHud();
+          return { receiptId: config.receiptId, districtId: target.id };
+        },
+        applyHtmlConfig(nextConfig) {
+          config = nextConfig;
+          rebuildLandmarks(config.landmarks);
+          sentry.material.color.setHex(config.characterGender === "female" ? 0xf472b6 : 0xfbbf24);
+          updateHud();
+        },
+        destroy() {
+          cancelAnimationFrame(rafId);
+          window.removeEventListener("resize", onResize);
+          renderer.dispose();
+        }
+      };
+    }
+
+    const audit = createAuditChain();
+    const container = document.getElementById("scene-root");
+    const landmarkSelect = document.getElementById("landmarkSelect");
+    const statusEl = document.getElementById("htmlFinderStatus");
+    const linksEl = document.getElementById("discoveredHtmlLinks");
+
+    const initialConfig = {
+      landmarks: DEFAULT_LANDMARKS,
+      vehicles: DEFAULT_VEHICLES,
+      rockets: DEFAULT_ROCKETS,
+      receiptId: "MFG-RCP-QW6-0001",
+      span: 2550,
+      characterGender: "male",
+      activeChannel: 1,
+      stereoGain: 0.25,
+      gateCode: "QW6-K2026244798-DEMO1-GATE",
+      links: []
+    };
+
+    const world = initQw6WorldScene(container, initialConfig);
+    window.QW6_WORLD_3D = world;
+
+    function renderDiscoveredLinks(links) {
+      if (!links || !links.length) {
+        linksEl.innerHTML = "";
+        return;
+      }
+      linksEl.innerHTML = links
+        .filter((item) => item.name !== "world-3d.html")
+        .map((item) => `<a href="./${item.path}" title="${item.title}">${item.name}</a>`)
+        .join("");
+    }
+
+    async function scanAndApplyGitHubHtml() {
+      statusEl.textContent = "GitHub HTML finder: discovering HTML files...";
+      const { branch, files } = await discoverGitHubHtmlFiles("vumilegabelana-droid", "Quebec-World-V6");
+
+      if (!files.length) {
+        statusEl.textContent = "GitHub HTML finder: no HTML files returned (using V6 defaults)";
+        audit.appendEvent("GITHUB_HTML_SCAN_EMPTY", { guardrails: GUARDRAILS });
+        return;
+      }
+
+      const applied = applyHtmlFilesToConfig(files);
+      window.QW6_GITHUB_HTML_FILES = files;
+      window.QW6_GITHUB_HTML_APPLIED = applied;
+
+      landmarkSelect.innerHTML = applied.landmarks
+        .map((lm) => `<option value="${lm.id}">${lm.id} (${lm.name})</option>`)
+        .join("");
+
+      world.applyHtmlConfig(applied);
+      renderDiscoveredLinks(applied.links);
+
+      statusEl.textContent =
+        `GitHub HTML (${branch}): ${files.map((f) => f.name).join(", ")}`;
+      audit.appendEvent("GITHUB_HTML_APPLIED", {
+        branch,
+        files: files.map((f) => f.path),
+        receiptId: applied.receiptId,
+        gateCode: applied.gateCode
+      });
+    }
+
+    document.getElementById("travelBtn").addEventListener("click", () => {
+      world.teleportToLandmark(landmarkSelect.value);
+      audit.appendEvent("LANDMARK_TRAVEL", { landmarkId: landmarkSelect.value });
+    });
+
+    document.getElementById("buildBtn").addEventListener("click", () => {
+      const rcp = world.placeBuildingWithReceipt(landmarkSelect.value);
+      audit.appendEvent("BUILDING_BUILT", rcp);
+    });
+
+    document.getElementById("scanHtmlBtn").addEventListener("click", scanAndApplyGitHubHtml);
+
+    document.getElementById("exportAuditBtn").addEventListener("click", () => {
+      const blob = new Blob([audit.exportJson(true)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "qw6-audit-chain.json";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    });
+
+    scanAndApplyGitHubHtml();
+    window.addEventListener("beforeunload", () => world.destroy());
+  </script>
+</body>
+</html>
