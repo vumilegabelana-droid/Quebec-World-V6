@@ -1,4 +1,110 @@
-<!const radarCanvas = document.getElementById("radar-map");
+<!const hudQrBtn = document.getElementById("hud-qr-btn");
+const hudQrModal = document.getElementById("hud-qr-modal");
+const hudQrTitle = document.getElementById("hud-qr-title");
+const hudQrMeta = document.getElementById("hud-qr-meta");
+const hudQrCanvas = document.getElementById("hud-qr-canvas");
+const hudQrUrl = document.getElementById("hud-qr-url");
+
+function renderQrToTargetCanvas(targetCanvas, text) {
+  if (!targetCanvas) return;
+  const ctx = targetCanvas.getContext("2d");
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, targetCanvas.width, targetCanvas.height);
+
+  if (typeof window.qrcode === "function") {
+    const qr = window.qrcode(0, "M");
+    qr.addData(text);
+    qr.make();
+    const count = qr.getModuleCount();
+    const quiet = 4;
+    const total = count + quiet * 2;
+    const cell = Math.max(1, Math.floor(targetCanvas.width / total));
+    const pad = Math.floor((targetCanvas.width - cell * total) / 2);
+    ctx.fillStyle = "#070b16";
+    for (let r = 0; r < count; r++) {
+      for (let c = 0; c < count; c++) {
+        if (qr.isDark(r, c)) {
+          ctx.fillRect(pad + (c + quiet) * cell, pad + (r + quiet) * cell, cell, cell);
+        }
+      }
+    }
+  }
+}
+
+function getLivePlayerPassSnapshot() {
+  const activeZoneId =
+    (typeof currentZoneId === "string" && zoneMap.has(currentZoneId) && currentZoneId) ||
+    (zoneMap.has(player?.zoneId) && player.zoneId) ||
+    "LM-JOZI";
+
+  const snap = {
+    ...player,
+    zoneId: activeZoneId,
+    callsign: (player?.callsign || callsignInput?.value || "Explorer-01").trim().slice(0, 24),
+    color: /^#[0-9a-f]{6}$/i.test(player?.color || "") ? player.color : (colorInput?.value || "#38bdf8")
+  };
+
+  const url = new URL("world-3d.html", window.location.href);
+  url.searchParams.set("callsign", snap.callsign);
+  url.searchParams.set("zone", snap.zoneId);
+  url.searchParams.set("color", snap.color);
+  url.searchParams.set("autostart", "1");
+  url.searchParams.set("demo_mode", "non-settlement");
+  const gw = typeof getCurrentGateway === "function" ? getCurrentGateway() : "";
+  if (gw) url.searchParams.set("gateway", gw);
+
+  return { snap, worldLink: url.toString() };
+}
+
+function openHudQrPassModal() {
+  const { snap, worldLink } = getLivePlayerPassSnapshot();
+  if (hudQrTitle) hudQrTitle.textContent = `${snap.callsign} · QR Pass`;
+  if (hudQrMeta) hudQrMeta.textContent = `Zone: ${snap.zoneId} · Non-Settlement Demo`;
+  if (hudQrUrl) hudQrUrl.textContent = worldLink;
+  renderQrToTargetCanvas(hudQrCanvas, worldLink);
+  hudQrModal?.classList.add("open");
+}
+
+function closeHudQrPassModal() {
+  hudQrModal?.classList.remove("open");
+}
+
+hudQrBtn?.addEventListener("click", openHudQrPassModal);
+document.getElementById("hud-close-qr-btn")?.addEventListener("click", closeHudQrPassModal);
+
+hudQrModal?.addEventListener("click", (ev) => {
+  if (ev.target === hudQrModal) closeHudQrPassModal();
+});
+
+document.getElementById("hud-dl-qr-png")?.addEventListener("click", () => {
+  const { snap, worldLink } = getLivePlayerPassSnapshot();
+  renderQrToTargetCanvas(hudQrCanvas, worldLink);
+  if (!hudQrCanvas) return;
+  const safeSlug = (snap.id || snap.callsign || "explorer").toLowerCase().replace(/[^a-z0-9-]+/g, "-");
+  const a = document.createElement("a");
+  a.href = hudQrCanvas.toDataURL("image/png");
+  a.download = `qw6-${safeSlug}-${snap.zoneId.toLowerCase()}-qr.png`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+});
+
+document.getElementById("hud-dl-pass-html")?.addEventListener("click", () => {
+  const { snap, worldLink } = getLivePlayerPassSnapshot();
+  renderQrToTargetCanvas(hudQrCanvas, worldLink);
+  const pngData = hudQrCanvas ? hudQrCanvas.toDataURL("image/png") : "";
+  const safeSlug = (snap.id || snap.callsign || "explorer").toLowerCase().replace(/[^a-z0-9-]+/g, "-");
+  const passHtml = `<!DOCTYPE html><html><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/><title>${snap.callsign} — Quebec World V6 QR Pass</title></head><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#070b16;color:#f8fafc;font-family:system-ui;"><div style="background:#0e172a;border:1px solid rgba(148,163,184,0.25);padding:20px;border-radius:16px;text-align:center;max-width:360px;"><h2 style="margin:0 0 6px;">${snap.callsign}</h2><p style="margin:0 0 12px;color:#94a3b8;font-size:12px;">Zone: ${snap.zoneId} · Non-Settlement Demo</p>${pngData ? `<img src="${pngData}" width="176" height="176" alt="3D World QR" style="background:#fff;padding:8px;border-radius:10px;"/>` : ""}<p style="margin:14px 0 0;"><a href="${worldLink}" style="display:inline-block;padding:10px 16px;border-radius:10px;background:#34d399;color:#03150e;font-weight:700;text-decoration:none;">Open 3D World</a></p></div></body></html>`;
+  const blob = new Blob([passHtml], { type: "text/html" });
+  const blobUrl = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = blobUrl;
+  a.download = `qw6-pass-${safeSlug}-${snap.zoneId.toLowerCase()}.html`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
+});const radarCanvas = document.getElementById("radar-map");
 const radarCtx = radarCanvas ? radarCanvas.getContext("2d") : null;
 
 // Key terrain landmarks across the 2,550-unit blueprint
