@@ -430,7 +430,198 @@
           Sit on Couch
         </button>
       </div>
-    </div>
+    </div>    <!-- Smart Buildings Automation & QbC Vault Controller -->
+    <div id="qw6-smart-bldg-automation-card" class="glass-sub rounded-xl p-2.5 space-y-2 border border-sky-400/35">
+      <div class="flex items-center justify-between gap-1">
+        <span class="text-[11px] font-bold text-sky-300">Smart Buildings Automation</span>
+        <span id="qw6-sb-auto-badge" class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/35">
+          AUTO: ON
+        </span>
+      </div>
+
+      <div class="flex gap-1.5">
+        <select id="qw6-sb-target-select" class="flex-1 rounded-lg bg-slate-950 border border-slate-800 px-2 py-1 text-[10px] text-white focus:border-sky-400 focus:outline-none"></select>
+        <button id="qw6-sb-auto-toggle-btn" type="button" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-indigo-500/25 text-indigo-200 border border-indigo-400/40">
+          Toggle Auto
+        </button>
+      </div>
+
+      <div id="qw6-sb-metrics-line" class="font-mono text-[10px] text-emerald-300">
+        Vault: 0 QbC · HVAC: AUTO · Grid: 98%
+      </div>
+
+      <div class="grid grid-cols-3 gap-1">
+        <button id="qw6-sb-deposit-btn" type="button" class="px-1.5 py-1.5 rounded-lg bg-emerald-400 text-slate-950 font-extrabold text-[10px]">
+          +50 Vault
+        </button>
+        <button id="qw6-sb-withdraw-btn" type="button" class="px-1.5 py-1.5 rounded-lg bg-amber-400 text-slate-950 font-extrabold text-[10px]">
+          -50 QbC
+        </button>
+        <button id="qw6-sb-step-btn" type="button" class="px-1.5 py-1.5 rounded-lg bg-sky-400 text-slate-950 font-extrabold text-[10px]">
+          Run Cycle
+        </button>
+      </div>
+
+      <div id="qw6-sb-status-log" class="font-mono text-[10px] text-slate-300 max-h-20 overflow-y-auto thin-scroll bg-slate-950/80 rounded-lg p-1.5 border border-slate-800 space-y-0.5">
+        <div>[DEMO] Smart building automation &amp; QbC vaults armed</div>
+      </div>
+    </div>      // =====================================================================
+      // 12B. SMART BUILDINGS AUTOMATION & QbC VAULT CONTROLLER
+      // =====================================================================
+      const sbSelectEl = document.getElementById('qw6-sb-target-select');
+      const sbAutoBadge = document.getElementById('qw6-sb-auto-badge');
+      const sbMetricsEl = document.getElementById('qw6-sb-metrics-line');
+      const sbLogEl = document.getElementById('qw6-sb-status-log');
+
+      const SMART_MODES = ['ACTIVE', 'ECO', 'BOOST'];
+      const smartBuildingState = new Map();
+
+      function registerSmartBuilding(bldg) {
+        if (!bldg || !bldg.id || smartBuildingState.has(bldg.id)) return;
+        const seed = (Math.abs(Math.round((bldg.x || 0) * 7 + (bldg.z || 0) * 13)) % 25) + 80;
+        smartBuildingState.set(bldg.id, {
+          id: bldg.id,
+          name: bldg.name || bldg.id,
+          x: bldg.x || 0,
+          z: bldg.z || 0,
+          vaultQbC: 0,
+          modeIndex: 0,
+          gridPct: seed,
+          pulseBoost: 0,
+        });
+        if (sbSelectEl && !Array.from(sbSelectEl.options).some((o) => o.value === bldg.id)) {
+          const opt = document.createElement('option');
+          opt.value = bldg.id;
+          opt.textContent = `${bldg.id} · ${bldg.name || 'Smart Building'}`;
+          sbSelectEl.appendChild(opt);
+        }
+      }
+
+      function syncAllSmartBuildings() {
+        colliders
+          .filter((c) => c && typeof c.id === 'string' && c.id.startsWith('BLD-'))
+          .forEach(registerSmartBuilding);
+      }
+      syncAllSmartBuildings();
+
+      let smartAutoEnabled = true;
+
+      function appendSmartLog(msg, tone = 'text-slate-200') {
+        if (!sbLogEl) return;
+        const row = document.createElement('div');
+        row.className = `border-b border-slate-800/70 pb-0.5 ${tone}`;
+        row.textContent = msg;
+        sbLogEl.prepend(row);
+      }
+
+      function getSelectedSmartBuilding() {
+        syncAllSmartBuildings();
+        const id = sbSelectEl ? sbSelectEl.value : 'BLD-APT-TERMINAL';
+        return smartBuildingState.get(id) || smartBuildingState.values().next().value || null;
+      }
+
+      function renderSmartBuildingMetrics() {
+        const b = getSelectedSmartBuilding();
+        if (!b || !sbMetricsEl) return;
+        const modeName = SMART_MODES[b.modeIndex % SMART_MODES.length];
+        sbMetricsEl.textContent = `Vault: ${b.vaultQbC} QbC · Mode: ${modeName} · Grid: ${b.gridPct}%`;
+      }
+
+      function runSmartAutomationStep(b, reason = 'AUTO_TICK') {
+        if (!b) return;
+        b.modeIndex = (b.modeIndex + 1) % SMART_MODES.length;
+        const modeName = SMART_MODES[b.modeIndex];
+        b.gridPct = modeName === 'BOOST' ? 99 : modeName === 'ACTIVE' ? 94 : 84;
+        b.pulseBoost = 1.0;
+
+        // Automated microgrid trickle from building vault in non-settlement demo mode
+        if (b.vaultQbC >= 10 && modeName === 'BOOST') {
+          b.vaultQbC -= 10;
+          gradState.qbcBalance += 10;
+          syncFactionFromDropdown();
+        }
+
+        renderSmartBuildingMetrics();
+        appendSmartLog(`[${b.id}] ${modeName} · Grid ${b.gridPct}% · Vault ${b.vaultQbC} QbC`, 'text-sky-300');
+        audit.appendEvent('SMART_BUILDING_AUTOMATION_CYCLE', {
+          buildingId: b.id,
+          mode: modeName,
+          gridPct: b.gridPct,
+          vaultQbC: b.vaultQbC,
+          reason,
+        });
+      }
+
+      document.getElementById('qw6-sb-auto-toggle-btn')?.addEventListener('click', () => {
+        smartAutoEnabled = !smartAutoEnabled;
+        if (sbAutoBadge) {
+          sbAutoBadge.textContent = smartAutoEnabled ? 'AUTO: ON' : 'AUTO: PAUSED';
+          sbAutoBadge.className = smartAutoEnabled
+            ? 'font-mono text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/35'
+            : 'font-mono text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/35';
+        }
+        audit.appendEvent('SMART_BUILDING_AUTO_TOGGLED', { enabled: smartAutoEnabled });
+        showToast(smartAutoEnabled ? 'Smart building automation resumed' : 'Smart building automation paused');
+      });
+
+      document.getElementById('qw6-sb-deposit-btn')?.addEventListener('click', () => {
+        const b = getSelectedSmartBuilding();
+        if (!b) return;
+        const amount = 50;
+        if (gradState.qbcBalance < amount) {
+          // Seed initial demo allowance if player balance is 0 so testing works immediately
+          gradState.qbcBalance += amount;
+        }
+        gradState.qbcBalance -= amount;
+        b.vaultQbC += amount;
+        b.pulseBoost = 1.0;
+        syncFactionFromDropdown();
+        renderSmartBuildingMetrics();
+        const msg = `[VAULT +50] ${b.id} now holds ${b.vaultQbC} QbC`;
+        appendSmartLog(msg, 'text-emerald-300');
+        audit.appendEvent('SMART_BUILDING_QBC_DEPOSITED', { buildingId: b.id, amount, vaultQbC: b.vaultQbC });
+        showToast(msg);
+      });
+
+      document.getElementById('qw6-sb-withdraw-btn')?.addEventListener('click', () => {
+        const b = getSelectedSmartBuilding();
+        if (!b) return;
+        const amount = Math.min(50, b.vaultQbC);
+        if (amount <= 0) {
+          appendSmartLog(`[VAULT] ${b.id} has 0 QbC to draw`, 'text-amber-300');
+          showToast(`${b.id} vault is empty`);
+          return;
+        }
+        b.vaultQbC -= amount;
+        gradState.qbcBalance += amount;
+        syncFactionFromDropdown();
+        renderSmartBuildingMetrics();
+        const msg = `[VAULT -${amount}] Returned ${amount} QbC from ${b.id}`;
+        appendSmartLog(msg, 'text-amber-300');
+        audit.appendEvent('SMART_BUILDING_QBC_WITHDRAWN', { buildingId: b.id, amount, vaultQbC: b.vaultQbC });
+        showToast(msg);
+      });
+
+      document.getElementById('qw6-sb-step-btn')?.addEventListener('click', () => {
+        const b = getSelectedSmartBuilding();
+        runSmartAutomationStep(b, 'MANUAL_STEP');
+        showToast(`Ran automation cycle on ${b ? b.id : 'building'}`);
+      });
+
+      sbSelectEl?.addEventListener('change', renderSmartBuildingMetrics);
+      renderSmartBuildingMetrics();
+
+      setInterval(() => {
+        if (!smartAutoEnabled) return;
+        syncAllSmartBuildings();
+        const list = Array.from(smartBuildingState.values());
+        if (!list.length) return;
+        const idx = Math.floor(Date.now() / 6000) % list.length;
+        runSmartAutomationStep(list[idx], 'INTERVAL_6S');
+      }, 6000);        sunLight.intensity = 2.35 + Math.sin(elapsed * 2.2) * 0.08;
+        smartBuildingState.forEach((sb) => {
+          if (sb.pulseBoost > 0) sb.pulseBoost = Math.max(0, sb.pulseBoost - dt * 0.8);
+        });
 
     <!-- 150-Vehicle Blueprint + 4 Allocated Rover/Sedan Pool -->
     <div class="space-y-1.5">
