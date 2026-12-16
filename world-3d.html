@@ -1967,4 +1967,272 @@
           row.textContent = `[${builderId}] ${receiptId} @ ${slot.corridorId} · ${rec.hash}`;
           logEl.prepend(row);
         }
+      }    <!-- 150-Vehicle Blueprint (VEH-001..VEH-150) -->
+    <div class="space-y-1.5">
+      <div class="flex items-center justify-between">
+        <label for="select-vehicle" class="block text-[11px] font-semibold text-slate-300">
+          150-Vehicle Fleet Blueprint (VEH-001..150)
+        </label>
+        <span id="fleet-count-badge" class="font-mono text-[10px] text-amber-300">150 Active</span>
+      </div>
+      <div class="flex gap-1.5">
+        <select id="select-vehicle" class="flex-1 rounded-xl bg-slate-900 border border-slate-700 px-2.5 py-2 text-xs text-white focus:border-sky-400 focus:outline-none">
+          <option value="">On Foot (Sentry)</option>
+        </select>
+        <button id="btn-board-vehicle" type="button" class="px-3 py-2 rounded-xl text-xs font-bold bg-amber-400/20 text-amber-200 border border-amber-400/40 hover:bg-amber-400/30 transition">
+          Board
+        </button>
+      </div>
+    </div>
+
+    <!-- Smart Building Internal Devices & Vehicle Telemetry Mesh -->
+    <div class="glass-sub rounded-xl p-2.5 space-y-2">
+      <div class="flex items-center justify-between">
+        <span class="text-[11px] font-bold text-white">Smart Building Internal Devices</span>
+        <span id="iot-sync-badge" class="font-mono text-[10px] text-sky-300">40 Devices Linked</span>
+      </div>
+      <div class="flex gap-1.5">
+        <select id="select-smart-building" class="flex-1 rounded-lg bg-slate-950 border border-slate-800 px-2 py-1.5 text-[11px] text-slate-200">
+          <option value="BLD-APT-TERMINAL">Airport Terminal · 5 Devices</option>
+          <option value="BLD-JOZI-SPIRE">Jozi Command Spire · 5 Devices</option>
+          <option value="BLD-CPT-PAVILION">Cape Town Pavilion · 5 Devices</option>
+          <option value="BLD-DBN-PORT">Durban River Port · 5 Devices</option>
+          <option value="BLD-MFG-FOUNDRY">Receipt Foundry · 5 Devices</option>
+          <option value="BLD-JUP-ARRAY">Jupiter Array · 5 Devices</option>
+          <option value="BLD-MRS-BUNKER">Mars Bunker · 5 Devices</option>
+        </select>
+        <button id="btn-pulse-iot" type="button" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-400/20 text-emerald-200 border border-emerald-400/40 hover:bg-emerald-400/30 transition">
+          Sync Mesh
+        </button>
+      </div>
+      <div id="smart-device-list" class="font-mono text-[10px] text-slate-300 space-y-1 max-h-24 overflow-y-auto thin-scroll"></div>
+    </div>      // =====================================================================
+      // 5A. 150-VEHICLE USABLE BLUEPRINT (VEH-001..VEH-150, INSTANCED)
+      // =====================================================================
+      const TOTAL_FLEET_COUNT = 150;
+      const FLEET_CLASSES = [
+        { code: 'GND', label: 'Ground Cruiser', mode: 'ground', color: 0xf59e0b, speed: 0.42 },
+        { code: 'AIR', label: 'Aero Interceptor', mode: 'air', color: 0x38bdf8, speed: 0.55 },
+        { code: 'SEA', label: 'OceanSort AI Vessel', mode: 'sea', color: 0x2dd4bf, speed: 0.34 },
+        { code: 'RVR', label: 'RiverGuard AI Patrol', mode: 'sea', color: 0x60a5fa, speed: 0.38 },
+        { code: 'TBM', label: 'Geo-Hauler / TBM', mode: 'ground', color: 0xa855f7, speed: 0.28 },
+      ];
+
+      const fleetChassisGeo = new THREE.BoxGeometry(6.4, 2.1, 3.2);
+      const fleetChassisMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        roughness: 0.32,
+        metalness: 0.5,
+      });
+      const fleetInstancedMesh = new THREE.InstancedMesh(fleetChassisGeo, fleetChassisMat, TOTAL_FLEET_COUNT);
+      fleetInstancedMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      fleetInstancedMesh.castShadow = true;
+      scene.add(fleetInstancedMesh);
+
+      const fleetBeaconGeo = new THREE.BoxGeometry(2.2, 0.45, 2.4);
+      const fleetBeaconMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+      const fleetBeaconMesh = new THREE.InstancedMesh(fleetBeaconGeo, fleetBeaconMat, TOTAL_FLEET_COUNT);
+      fleetBeaconMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      scene.add(fleetBeaconMesh);
+
+      const vehiclesMap = {};
+      const vehicleList = [];
+      const vehicleSelectEl = document.getElementById('select-vehicle');
+      const tmpColor = new THREE.Color();
+      const tmpDummy = new THREE.Object3D();
+
+      const sectorAnchors = [
+        { cx: -435, cz: -555, baseRad: 65 },  // Quantum Airport
+        { cx: -735, cz: -420, baseRad: 80 },  // Jozi Highlands
+        { cx: -875, cz: 520, baseRad: 95 },   // Cape Town Bay
+        { cx: -230, cz: 640, baseRad: 90 },   // Durban River Port
+        { cx: 145, cz: 90, baseRad: 85 },     // Receipt Foundry
+        { cx: 795, cz: -380, baseRad: 95 },   // Jupiter Array
+        { cx: 915, cz: 360, baseRad: 95 },    // Mars Bunker
+      ];
+
+      for (let i = 0; i < TOTAL_FLEET_COUNT; i++) {
+        const id = `VEH-${String(i + 1).padStart(3, '0')}`;
+        const cls = FLEET_CLASSES[i % FLEET_CLASSES.length];
+        const anchor = sectorAnchors[i % sectorAnchors.length];
+        const ringTier = Math.floor(i / sectorAnchors.length);
+        const rad = anchor.baseRad + (ringTier % 8) * 18;
+        const phase = (i * 0.61803398875 * Math.PI * 2) % (Math.PI * 2);
+
+        const entry = {
+          index: i,
+          id,
+          name: `${cls.label} #${i + 1}`,
+          code: cls.code,
+          mode: cls.mode,
+          color: cls.color,
+          speed: cls.speed * (0.85 + (i % 5) * 0.08),
+          cx: anchor.cx,
+          cz: anchor.cz,
+          rad,
+          phase,
+          pos: new THREE.Vector3(anchor.cx, 12, anchor.cz),
+          yaw: 0,
+        };
+
+        vehiclesMap[id] = entry;
+        vehicleList.push(entry);
+
+        tmpColor.setHex(cls.color);
+        fleetInstancedMesh.setColorAt(i, tmpColor);
+
+        if (vehicleSelectEl) {
+          const opt = document.createElement('option');
+          opt.value = id;
+          opt.textContent = `${id} · ${cls.label} (${cls.mode.toUpperCase()})`;
+          vehicleSelectEl.appendChild(opt);
+        }
       }
+      if (fleetInstancedMesh.instanceColor) {
+        fleetInstancedMesh.instanceColor.needsUpdate = true;
+      }
+
+      // =====================================================================
+      // 5B. BUILDING INTERNAL SMART DEVICES & VEHICLE TELEMETRY LINKS
+      // =====================================================================
+      const INTERNAL_DEVICE_TYPES = [
+        { suffix: 'STV-01', label: 'Smart TV & Media Cabin Hub', protocol: 'Wi-Fi-6E / Local' },
+        { suffix: 'MGD-02', label: 'Battery-29 Microgrid Controller', protocol: 'CAN-Bus / SSE' },
+        { suffix: 'SEC-03', label: 'QR Gate & Access Terminal', protocol: 'ISO-18004 / FNV1a' },
+        { suffix: 'HVC-04', label: 'Autonomous Climate & Air Node', protocol: 'Zigbee-Mesh' },
+        { suffix: 'FLT-05', label: 'Fleet Dock & V2G Telemetry Router', protocol: 'V2X-Link' },
+      ];
+
+      const buildingSmartDevices = {};
+      const smartCoreGroup = new THREE.Group();
+      smartCoreGroup.name = 'BuildingSmartInternalDevices';
+      scene.add(smartCoreGroup);
+
+      DISTRICT_BUILDINGS.forEach((b, bIdx) => {
+        const by = Math.max(5.0, sampleTerrainHeight(b.x, b.z));
+        const devices = INTERNAL_DEVICE_TYPES.map((dt, dIdx) => {
+          const devId = `${b.id}-${dt.suffix}`;
+          const assignedVehicleId = `VEH-${String(((bIdx * 5 + dIdx) % TOTAL_FLEET_COUNT) + 1).padStart(3, '0')}`;
+
+          // Visible glowing interior/window smart-node core inside each building
+          const nodeOrb = new THREE.Mesh(
+            new THREE.OctahedronGeometry(1.15, 0),
+            new THREE.MeshBasicMaterial({ color: dIdx % 2 === 0 ? 0x38bdf8 : 0x34d399 })
+          );
+          nodeOrb.position.set(
+            b.x + (dIdx - 2) * 3.2,
+            by + Math.min(b.h - 3, 4.5 + dIdx * 3.2),
+            b.z
+          );
+          smartCoreGroup.add(nodeOrb);
+
+          return {
+            devId,
+            buildingId: b.id,
+            buildingName: b.name,
+            label: dt.label,
+            protocol: dt.protocol,
+            linkedVehicleId: assignedVehicleId,
+            status: 'ONLINE',
+            orb: nodeOrb,
+          };
+        });
+        buildingSmartDevices[b.id] = devices;
+      });
+
+      // Also register Airport Terminal internal devices
+      buildingSmartDevices['BLD-APT-TERMINAL'] = INTERNAL_DEVICE_TYPES.map((dt, dIdx) => ({
+        devId: `BLD-APT-TERMINAL-${dt.suffix}`,
+        buildingId: 'BLD-APT-TERMINAL',
+        buildingName: 'Airport Terminal',
+        label: dt.label,
+        protocol: dt.protocol,
+        linkedVehicleId: `VEH-${String(dIdx + 1).padStart(3, '0')}`,
+        status: 'ONLINE',
+      }));
+
+      function renderSmartDeviceList(buildingId) {
+        const listEl = document.getElementById('smart-device-list');
+        if (!listEl) return;
+        const devs = buildingSmartDevices[buildingId] || buildingSmartDevices['BLD-APT-TERMINAL'] || [];
+        listEl.innerHTML = devs
+          .map(
+            (d) =>
+              `<div class="flex items-center justify-between border-b border-slate-800/80 pb-1">` +
+              `<span class="text-slate-200 truncate pr-1">${d.devId.split('-').slice(-2).join('-')} · ${d.label}</span>` +
+              `<span class="text-emerald-300 shrink-0">⇄ ${d.linkedVehicleId}</span>` +
+              `</div>`
+          )
+          .join('');
+      }
+
+      const smartBldSelect = document.getElementById('select-smart-building');
+      if (smartBldSelect) {
+        smartBldSelect.addEventListener('change', () => renderSmartDeviceList(smartBldSelect.value));
+        renderSmartDeviceList(smartBldSelect.value);
+      }
+
+      const btnPulseIot = document.getElementById('btn-pulse-iot');
+      if (btnPulseIot) {
+        btnPulseIot.addEventListener('click', () => {
+          const bId = smartBldSelect ? smartBldSelect.value : 'BLD-APT-TERMINAL';
+          const devs = buildingSmartDevices[bId] || [];
+          const activeVeh = state.boardedVehicleId || (devs[0] && devs[0].linkedVehicleId) || 'VEH-001';
+          if (devs[0]) devs[0].linkedVehicleId = activeVeh;
+          renderSmartDeviceList(bId);
+          audit.appendEvent('SMART_BUILDING_IOT_SYNC', {
+            buildingId: bId,
+            deviceCount: devs.length,
+            linkedVehicleId: activeVeh,
+            operating_demo: true,
+            DISABLED_NON_SETTLEMENT: true,
+          });
+          showToast(`Synced ${devs.length} internal smart devices in ${bId} with ${activeVeh}`);
+        });
+      }        const vObj = vehiclesMap[vid];
+        if (!vObj) return;
+        state.boardedVehicleId = vid;
+        state.pos.copy(vObj.pos).add(new THREE.Vector3(0, 2.2, 0));
+        state.velY = 0;
+        audit.appendEvent('VEHICLE_BOARDED', { vehicleId: vid, name: vObj.name, mode: vObj.mode });
+        updateHud();
+        refreshQrModal();
+        showToast(`Boarded ${vid} (${vObj.name})`);        // Update all 150 instanced vehicles (VEH-001..VEH-150)
+        for (let i = 0; i < vehicleList.length; i++) {
+          const v = vehicleList[i];
+          const ang = elapsed * v.speed + v.phase;
+          const vx = v.cx + Math.cos(ang) * v.rad;
+          const vz = v.cz + Math.sin(ang) * v.rad;
+          let vy;
+
+          if (v.mode === 'sea') {
+            vy = 4.2 + Math.sin(elapsed * 2 + v.phase) * 0.3;
+          } else if (v.mode === 'air') {
+            vy = Math.max(19, sampleTerrainHeight(vx, vz) + 24 + Math.sin(elapsed * 1.5 + v.phase) * 3.0);
+          } else {
+            vy = Math.max(5.2, sampleTerrainHeight(vx, vz)) + 1.1;
+          }
+
+          v.pos.set(vx, vy, vz);
+          v.yaw = -ang;
+
+          tmpDummy.position.set(vx, vy, vz);
+          tmpDummy.rotation.set(0, v.yaw, 0);
+          tmpDummy.updateMatrix();
+          fleetInstancedMesh.setMatrixAt(i, tmpDummy.matrix);
+
+          tmpDummy.position.set(vx, vy + 1.25, vz);
+          tmpDummy.updateMatrix();
+          fleetBeaconMesh.setMatrixAt(i, tmpDummy.matrix);
+        }
+        fleetInstancedMesh.instanceMatrix.needsUpdate = true;
+        fleetBeaconMesh.instanceMatrix.needsUpdate = true;
+
+        // Pulse internal smart-device orbs inside buildings
+        smartCoreGroup.rotation.y = elapsed * 0.35;        if (state.boardedVehicleId && vehiclesMap[state.boardedVehicleId]) {
+          const bv = vehiclesMap[state.boardedVehicleId];
+          state.pos.set(bv.pos.x, bv.pos.y + 2.2, bv.pos.z);
+          sentryGroup.rotation.y = bv.yaw;
+          state.velY = 0;
+          state.grounded = true;
+        }
