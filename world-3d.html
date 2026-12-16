@@ -2708,4 +2708,317 @@
           testHammer.position.y = 13.5 + Math.sin(elapsed * 2.2) * 1.2;
         }
         runwayBeacon.rotation.y = elapsed * 1.4;
-        runwayBeacon.position.y = fwBaseY + 6.5 + Math.sin(elapsed * 2.5) * 0.6;
+        runwayBeacon.position.y = fwBaseY + 6.5 + Math.sin(elapsed * 2.5) * 0.6;      // =====================================================================
+      // DISTRICT REGISTRY, AI BUILDING NAMING & GLASS-BILLBOARD CURTAIN WALL
+      // =====================================================================
+      const DISTRICT_DIRECTORY = Object.freeze({
+        'air-corridor': { code: 'DST-01', name: 'QUANTUM AIR CORRIDOR', accent: '#38bdf8' },
+        'west-highlands': { code: 'DST-02', name: 'JOZI HIGHLANDS DISTRICT', accent: '#f59e0b' },
+        'west-coast': { code: 'DST-03', name: 'CAPE MARITIME DISTRICT', accent: '#38bdf8' },
+        'river-delta': { code: 'DST-04', name: 'DURBAN PORT DISTRICT', accent: '#2dd4bf' },
+        'central-islets': { code: 'DST-05', name: 'FOUNDRY CORE DISTRICT', accent: '#a855f7' },
+        'east-north': { code: 'DST-06', name: 'JUPITER RELAY DISTRICT', accent: '#fb923c' },
+        'east-south': { code: 'DST-07', name: 'MARS LAUNCH DISTRICT', accent: '#ef4444' },
+        'south-east-bay': { code: 'DST-08', name: 'IRON BAY FOUNDRY DISTRICT', accent: '#f97316' },
+        'north-central-plaza': { code: 'DST-09', name: 'FASHION 2026 PLAZA DISTRICT', accent: '#ec4899' },
+      });
+
+      const AI_PREFIXES = [
+        'AETHER', 'QUANTUM', 'SOVEREIGN', 'NEXUS', 'HORIZON',
+        'APEX', 'ORION', 'SOLARIS', 'VORTEX', 'STRATOS',
+      ];
+      const AI_CORES = [
+        'LOGIC', 'GRID', 'SYNTH', 'DYNAMICS', 'VECTOR',
+        'AERO', 'MATRIX', 'CORE', 'PULSE', 'PRIME',
+      ];
+      const AI_SUFFIXES = [
+        'TOWER', 'LABS', 'EXCHANGE', 'HUB', 'CITADEL',
+        'ATRIUM', 'STATION', 'FOUNDRY', 'CENTER', 'NODE',
+      ];
+
+      let aiNameCounter = 0;
+
+      function resolveDistrictForCoords(x, z) {
+        let closestLm = LANDMARKS.airport;
+        let bestDist = Infinity;
+        Object.values(LANDMARKS).forEach((lm) => {
+          const d = Math.hypot(x - lm.x, z - lm.z);
+          if (d < bestDist) {
+            bestDist = d;
+            closestLm = lm;
+          }
+        });
+        return (
+          DISTRICT_DIRECTORY[closestLm.sector] || {
+            code: 'DST-00',
+            name: 'QUEBEC CENTRAL SECTOR',
+            accent: '#38bdf8',
+          }
+        );
+      }
+
+      function createAiBuildingIdentity(x, z, explicitName = '') {
+        const district = resolveDistrictForCoords(x, z);
+        if (explicitName && explicitName.trim().length > 0) {
+          return {
+            buildingName: explicitName.trim().toUpperCase(),
+            districtCode: district.code,
+            districtName: district.name,
+            accentHex: district.accent,
+            aiGenerated: false,
+          };
+        }
+
+        aiNameCounter += 1;
+        const hashSeed = (Math.abs(Math.round(x * 13 + z * 29)) + aiNameCounter * 7) >>> 0;
+        const p = AI_PREFIXES[hashSeed % AI_PREFIXES.length];
+        const c = AI_CORES[(hashSeed >>> 3) % AI_CORES.length];
+        const s = AI_SUFFIXES[(hashSeed >>> 6) % AI_SUFFIXES.length];
+        const unitTag = String(aiNameCounter).padStart(2, '0');
+
+        return {
+          buildingName: `${p} ${c} ${s} ${unitTag}`,
+          districtCode: district.code,
+          districtName: district.name,
+          accentHex: district.accent,
+          aiGenerated: true,
+        };
+      }
+
+      function createBillboardCanvasTexture(buildingName, districtName, accentHex, tagCode) {
+        const canvas = document.createElement('canvas');
+        canvas.width = 1024;
+        canvas.height = 320;
+        const ctx = canvas.getContext('2d');
+
+        // Dark architectural glass-backing panel
+        ctx.fillStyle = '#070d1a';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // Subtle glass grid reflection lines inside the billboard frame
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+        ctx.lineWidth = 2;
+        for (let gx = 64; gx < canvas.width; gx += 64) {
+          ctx.beginPath();
+          ctx.moveTo(gx, 0);
+          ctx.lineTo(gx, canvas.height);
+          ctx.stroke();
+        }
+
+        // Neon accent border frame
+        ctx.strokeStyle = accentHex;
+        ctx.lineWidth = 8;
+        ctx.strokeRect(12, 12, canvas.width - 24, canvas.height - 24);
+
+        // Top District Header Pill
+        ctx.fillStyle = accentHex;
+        ctx.fillRect(28, 28, canvas.width - 56, 52);
+
+        ctx.fillStyle = '#050914';
+        ctx.font = '700 26px "JetBrains Mono", monospace';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`${tagCode} · ${districtName}`, 46, 54);
+
+        // Primary Building Name (auto-fit width so long AI names never clip)
+        ctx.fillStyle = '#f8fafc';
+        let fontSize = 68;
+        ctx.font = `800 ${fontSize}px Inter, system-ui, sans-serif`;
+        while (ctx.measureText(buildingName).width > canvas.width - 96 && fontSize > 32) {
+          fontSize -= 4;
+          ctx.font = `800 ${fontSize}px Inter, system-ui, sans-serif`;
+        }
+        ctx.fillText(buildingName, 46, 166);
+
+        // Bottom Telemetry & Guardrail Sub-bar
+        ctx.fillStyle = accentHex;
+        ctx.font = '600 22px "JetBrains Mono", monospace';
+        ctx.fillText('QUEBEC WORLD V6 · K2026244798 · SMART GLASS CURTAIN WALL', 46, 258);
+
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.anisotropy = 4;
+        tex.needsUpdate = true;
+        return tex;
+      }
+
+      // =====================================================================
+      // GLASS CURTAIN WALL + COMPATIBLE BILLBOARD & BUILDING NAME SPANDREL
+      // =====================================================================
+      function applyBuildingExterior(targetGroup, spec) {
+        const { w, h, d, roof, id = 'BLD-UNIT', name = '', x = 0, z = 0 } = spec;
+        const identity = createAiBuildingIdentity(x, z, name);
+        const accentColor = roof || 0x38bdf8;
+        const accentHex = identity.accentHex || '#38bdf8';
+
+        const frameMat = new THREE.MeshStandardMaterial({
+          color: 0x0b1220,
+          roughness: 0.35,
+          metalness: 0.75,
+        });
+
+        // Reflective architectural glass curtain material
+        const glassPaneMat = new THREE.MeshStandardMaterial({
+          color: 0x0e2942,
+          emissive: accentColor,
+          emissiveIntensity: 0.22,
+          roughness: 0.12,
+          metalness: 0.88,
+          transparent: true,
+          opacity: 0.86,
+        });
+
+        const mullionMat = new THREE.MeshStandardMaterial({
+          color: 0x1e293b,
+          roughness: 0.4,
+          metalness: 0.7,
+        });
+
+        const entranceMat = new THREE.MeshStandardMaterial({
+          color: 0x34d399,
+          emissive: 0x10b981,
+          emissiveIntensity: 0.65,
+          roughness: 0.25,
+        });
+
+        const halfW = w * 0.5;
+        const halfD = d * 0.5;
+
+        // 1. Structural Corner Exoskeleton Pilasters
+        const colGeo = new THREE.BoxGeometry(1.6, h + 1.5, 1.6);
+        [
+          [-halfW, -halfD],
+          [halfW, -halfD],
+          [-halfW, halfD],
+          [halfW, halfD],
+        ].forEach(([cx, cz]) => {
+          const col = new THREE.Mesh(colGeo, frameMat);
+          col.position.set(cx, h * 0.5, cz);
+          col.castShadow = true;
+          targetGroup.add(col);
+        });
+
+        // 2. Compatible Glass Curtain Wall + Dedicated Billboard Spandrel Slot
+        // Reserve the upper-mid horizontal band (64% height) strictly for the Billboard + Building Name
+        const billboardHeight = Math.min(5.4, Math.max(3.4, h * 0.22));
+        const billboardWidth = Math.min(w * 0.82, billboardHeight * 3.1);
+        const billboardCenterY = Math.max(8.5, Math.min(h - billboardHeight * 0.75, h * 0.66));
+        const billboardBottomY = billboardCenterY - billboardHeight * 0.5 - 0.6;
+        const billboardTopY = billboardCenterY + billboardHeight * 0.5 + 0.6;
+
+        // Lower Glass Window Curtain Zone (above entrance canopy up to billboard spandrel)
+        const lowerGlassStart = 6.2;
+        const lowerGlassHeight = Math.max(0, billboardBottomY - lowerGlassStart);
+        if (lowerGlassHeight > 1.2) {
+          const lowerGlass = new THREE.Mesh(
+            new THREE.BoxGeometry(w * 0.88, lowerGlassHeight, d + 0.36),
+            glassPaneMat
+          );
+          lowerGlass.position.y = lowerGlassStart + lowerGlassHeight * 0.5;
+          targetGroup.add(lowerGlass);
+        }
+
+        // Upper Glass Window Curtain Zone (above billboard spandrel up to roof parapet)
+        const upperGlassEnd = h - 1.2;
+        const upperGlassHeight = Math.max(0, upperGlassEnd - billboardTopY);
+        if (upperGlassHeight > 1.0) {
+          const upperGlass = new THREE.Mesh(
+            new THREE.BoxGeometry(w * 0.88, upperGlassHeight, d + 0.36),
+            glassPaneMat
+          );
+          upperGlass.position.y = billboardTopY + upperGlassHeight * 0.5;
+          targetGroup.add(upperGlass);
+        }
+
+        // Vertical Glass Curtain Mullions (framing the glass bays cleanly around the billboard)
+        const bayCount = Math.max(3, Math.floor(w / 6));
+        for (let b = 1; b < bayCount; b++) {
+          const mx = -halfW + (w / bayCount) * b;
+          const mullionFront = new THREE.Mesh(new THREE.BoxGeometry(0.32, h - 2.0, 0.45), mullionMat);
+          mullionFront.position.set(mx, h * 0.5, halfD + 0.12);
+          const mullionBack = mullionFront.clone();
+          mullionBack.position.z = -halfD - 0.12;
+          targetGroup.add(mullionFront, mullionBack);
+        }
+
+        // 3. Integrated Glass-Merged Billboard & Building Name Plaque (Front & Back Façades)
+        const billboardTex = createBillboardCanvasTexture(
+          identity.buildingName,
+          identity.districtName,
+          accentHex,
+          `${identity.districtCode} · ${id}`
+        );
+
+        const housingMat = frameMat;
+        const screenMat = new THREE.MeshStandardMaterial({
+          map: billboardTex,
+          emissiveMap: billboardTex,
+          emissive: 0xffffff,
+          emissiveIntensity: 0.72,
+          roughness: 0.18,
+          metalness: 0.25,
+        });
+
+        // Front & Rear Glass-Integrated Billboards
+        [1, -1].forEach((dirZ) => {
+          const housing = new THREE.Mesh(
+            new THREE.BoxGeometry(billboardWidth + 0.8, billboardHeight + 0.8, 0.55),
+            housingMat
+          );
+          housing.position.set(0, billboardCenterY, dirZ * (halfD + 0.26));
+
+          const screen = new THREE.Mesh(
+            new THREE.PlaneGeometry(billboardWidth, billboardHeight),
+            screenMat
+          );
+          screen.position.set(0, billboardCenterY, dirZ * (halfD + 0.56));
+          if (dirZ < 0) screen.rotation.y = Math.PI;
+
+          targetGroup.add(housing, screen);
+        });
+
+        // 4. Exterior Entrance Canopy & Glowing Portal
+        const canopy = new THREE.Mesh(new THREE.BoxGeometry(Math.min(12, w * 0.4), 1.1, 4.5), frameMat);
+        canopy.position.set(0, 5.2, halfD + 2.1);
+        canopy.castShadow = true;
+
+        const doorPortal = new THREE.Mesh(new THREE.BoxGeometry(Math.min(7, w * 0.25), 4.4, 0.8), entranceMat);
+        doorPortal.position.set(0, 2.2, halfD + 0.35);
+
+        // 5. Rooftop Parapet & Solar Telemetry Deck
+        const parapet = new THREE.Mesh(new THREE.BoxGeometry(w * 1.04, 1.6, d * 1.04), frameMat);
+        parapet.position.y = h + 2.2;
+
+        const solarPanel = new THREE.Mesh(
+          new THREE.BoxGeometry(w * 0.55, 0.5, d * 0.55),
+          new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.25, metalness: 0.7 })
+        );
+        solarPanel.position.y = h + 3.2;
+
+        targetGroup.add(canopy, doorPortal, parapet, solarPanel);
+
+        return identity;
+      }        // Apply full glass curtain wall + auto AI billboard & building name
+        const identity = applyBuildingExterior(bGroup, {
+          id: receiptId,
+          name: '',
+          x: slot.x,
+          z: slot.z,
+          w,
+          h,
+          d,
+          roof: slot.accent,
+        });
+        autoInfraGroup.add(bGroup);
+
+        colliders.push({
+          id: receiptId,
+          name: `${identity.buildingName} (${identity.districtName})`,
+          x: slot.x,
+          z: slot.z,
+          radius: Math.max(w, d) * 0.58,
+        });      function updateHud() {
+        const lm = LANDMARKS[state.landmarkKey] || LANDMARKS.airport;
+        const district = resolveDistrictForCoords(state.pos.x, state.pos.z);
+        const mode = state.boardedVehicleId ? `Piloting ${state.boardedVehicleId}` : 'On Foot Sentry';
+        document.getElementById('hud-status-line').textContent =
+          `${district.name} · ${lm.id} (${Math.round(state.pos.x)}, ${Math.round(state.pos.y)}, ${Math.round(state.pos.z)}) · ${mode}`;
+      }
