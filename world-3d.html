@@ -1,4 +1,532 @@
-<!DOCTYPE html>
+<!  <!-- Top Bar: Guardrails, Live 2,550-Unit Map + Text Travel, Aux Comms & Enter Building -->
+  <header
+    id="top-hud"
+    class="fixed top-0 inset-x-0 z-30 p-2 sm:p-3 pointer-events-none"
+    style="padding-top: max(8px, env(safe-area-inset-top));"
+  >
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <!-- Left: Entity, Session User, Tone & Live Telemetry -->
+      <div class="pointer-events-auto glass-hud rounded-2xl px-3 py-2 flex items-center gap-2.5 min-w-0">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.9)] shrink-0"></span>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="text-xs sm:text-sm font-bold text-white tracking-tight">QUEBEC WORLD V6</span>
+            <span id="hud-user-pill" class="font-mono text-[10px] px-1.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-400/35">
+              GUEST · TONE:CALM
+            </span>
+            <span class="hidden xl:inline-block font-mono text-[10px] px-1.5 py-0.5 rounded-md bg-sky-500/20 text-sky-300 border border-sky-400/35">
+              K2026244798 · v6.0.0-demo1
+            </span>
+          </div>
+          <div id="hud-status-line" class="font-mono text-[11px] text-slate-300 truncate">
+            LM-AIRPORT (-427, 14, -547) · Nav: Ready
+          </div>
+        </div>
+      </div>
+
+      <!-- Center: 2,550-Unit (±1275) Top-Bar Map + Text Destination Travel -->
+      <div class="pointer-events-auto glass-hud rounded-2xl px-2.5 py-1.5 flex items-center gap-2">
+        <canvas
+          id="top-world-map"
+          width="84"
+          height="84"
+          title="Full 2,550-unit (±1275) world map — click to set travel target"
+          class="w-16 h-16 sm:w-20 sm:h-20 rounded-xl bg-slate-950 border border-sky-400/35 cursor-crosshair shrink-0"
+        ></canvas>
+        <div class="space-y-1 min-w-[148px] sm:min-w-[180px]">
+          <div class="flex items-center justify-between gap-1">
+            <span class="font-mono text-[10px] text-sky-300 font-bold">2,550u MAP</span>
+            <span id="nav-vector-readout" class="font-mono text-[10px] text-emerald-300 truncate">0m · 000°</span>
+          </div>
+          <div class="flex gap-1">
+            <input
+              id="map-text-dest-input"
+              list="map-text-destinations"
+              type="text"
+              placeholder="Type or pick place..."
+              class="w-full rounded-lg bg-slate-950 border border-slate-700 px-2 py-1 text-[11px] text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none"
+            />
+            <datalist id="map-text-destinations">
+              <option value="Quantum Airport Hub (LM-AIRPORT)"></option>
+              <option value="Jozi Highlands (LM-JOZI)"></option>
+              <option value="Cape Town Bay (LM-CAPETOWN)"></option>
+              <option value="Durban River Port (LM-DURBAN)"></option>
+              <option value="Manufacturing Receipt Foundry (LM-RECEIPT)"></option>
+              <option value="Jupiter Telemetry Array (LM-JUPITER)"></option>
+              <option value="Mars Launch Control Bunker (LM-MARS)"></option>
+              <option value="Iron World Bay & Testing (LM-IRONBAY)"></option>
+              <option value="Fashion World 2026 District (LM-FASHION)"></option>
+            </datalist>
+            <button
+              id="btn-map-text-go"
+              type="button"
+              class="px-2 py-1 rounded-lg text-[11px] font-bold bg-sky-400 text-slate-950 hover:bg-sky-300 shrink-0"
+            >
+              Go
+            </button>
+          </div>
+          <div class="flex items-center gap-1">
+            <button
+              id="btn-toggle-enter-bldg"
+              type="button"
+              class="flex-1 px-2 py-0.5 rounded-md font-mono text-[10px] font-bold bg-indigo-500/25 text-indigo-200 border border-indigo-400/40 hover:bg-indigo-500/35 truncate"
+            >
+              Enter Building
+            </button>
+            <button
+              id="btn-toggle-aux"
+              type="button"
+              class="px-2 py-0.5 rounded-md font-mono text-[10px] font-bold bg-emerald-500/20 text-emerald-200 border border-emerald-400/40 hover:bg-emerald-500/30"
+            >
+              Aux Tone
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Drawers & QR Gate -->
+      <div class="pointer-events-auto flex items-center gap-1.5 flex-wrap">
+        <button
+          id="btn-toggle-nav"
+          type="button"
+          class="glass-hud hover:border-sky-400/50 px-3 py-2 rounded-xl text-xs font-semibold text-slate-100 transition active:scale-95"
+        >
+          Map, Fleet &amp; Build
+        </button>
+        <button
+          id="btn-toggle-audit"
+          type="button"
+          class="glass-hud hover:border-emerald-400/50 px-3 py-2 rounded-xl text-xs font-semibold text-slate-100 transition active:scale-95"
+        >
+          Audit Chain
+        </button>
+        <button
+          id="btn-open-qr"
+          type="button"
+          class="px-3.5 py-2 rounded-xl text-xs font-extrabold text-slate-950 bg-gradient-to-r from-sky-400 to-emerald-400 shadow-lg hover:brightness-105 transition active:scale-95"
+        >
+          QR Gate
+        </button>
+      </div>
+    </div>
+  </header>  <!-- Aux Peer Comms Drawer (Same-Tone Channel) -->
+  <aside
+    id="drawer-aux"
+    class="hidden fixed right-2.5 sm:right-3.5 z-30 w-[min(360px,calc(100vw-20px))] max-h-[calc(100dvh-235px)] overflow-y-auto thin-scroll glass-hud rounded-2xl p-3.5 sm:p-4 space-y-3"
+    style="top: calc(max(8px, env(safe-area-inset-top)) + 98px);"
+  >
+    <div class="flex items-center justify-between border-b border-slate-700/70 pb-2">
+      <div>
+        <h2 class="text-xs font-bold uppercase tracking-wider text-emerald-300">Aux Peer Comms · Same Tone</h2>
+        <p id="aux-tone-subtitle" class="text-[11px] text-slate-400">Active Tone: CALM · Logged-in peers</p>
+      </div>
+      <button id="btn-close-aux" type="button" class="text-xs px-2 py-1 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700">✕</button>
+    </div>
+
+    <div class="flex gap-1.5">
+      <select id="select-aux-tone" class="rounded-xl bg-slate-900 border border-slate-700 px-2.5 py-1.5 text-xs text-white">
+        <option value="CALM">Tone: CALM</option>
+        <option value="TACTICAL">Tone: TACTICAL</option>
+        <option value="EXECUTIVE">Tone: EXECUTIVE</option>
+        <option value="CREATIVE">Tone: CREATIVE</option>
+        <option value="ALERT">Tone: ALERT</option>
+      </select>
+      <button id="btn-reopen-login" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-sky-300 hover:bg-slate-700">
+        Switch User
+      </button>
+    </div>
+
+    <div id="aux-message-feed" class="font-mono text-[10px] space-y-1.5 max-h-48 overflow-y-auto thin-scroll bg-slate-950/75 rounded-xl p-2.5 border border-slate-800"></div>
+
+    <div class="flex gap-1.5">
+      <input
+        id="aux-message-input"
+        type="text"
+        placeholder="Send on Aux in your tone..."
+        class="flex-1 rounded-xl bg-slate-900 border border-slate-700 px-2.5 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none"
+      />
+      <button id="btn-send-aux" type="button" class="px-3 py-2 rounded-xl text-xs font-bold bg-emerald-400 text-slate-950 hover:bg-emerald-300">
+        Send
+      </button>
+    </div>
+  </aside>
+
+  <!-- Session Login & Aux Tone Gate Modal -->
+  <div
+    id="login-gate-modal"
+    role="dialog"
+    aria-modal="true"
+    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm"
+  >
+    <div class="w-full max-w-md glass-hud rounded-3xl p-5 space-y-4">
+      <div class="border-b border-slate-700/70 pb-3">
+        <span class="font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/35">
+          K2026244798 · v6.0.0-demo1 · operating_demo:true
+        </span>
+        <h2 class="mt-1.5 text-lg font-extrabold text-white">Quebec World V6 — Session Sign-In</h2>
+        <p class="text-xs text-slate-400">
+          Choose your callsign and Aux communication tone to connect with logged-in users in the same tone.
+        </p>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label for="login-handle-input" class="block text-xs font-semibold text-slate-300 mb-1">Callsign / Handle</label>
+          <input
+            id="login-handle-input"
+            type="text"
+            maxlength="24"
+            value="Sentry-01"
+            class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-xs text-white focus:border-sky-400 focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label for="login-tone-select" class="block text-xs font-semibold text-slate-300 mb-1">Aux Tone Channel</label>
+          <select id="login-tone-select" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-xs text-white focus:border-sky-400 focus:outline-none">
+            <option value="CALM">CALM — Steady &amp; measured</option>
+            <option value="TACTICAL">TACTICAL — Crisp &amp; operational</option>
+            <option value="EXECUTIVE">EXECUTIVE — Concise &amp; strategic</option>
+            <option value="CREATIVE">CREATIVE — Expressive &amp; open</option>
+            <option value="ALERT">ALERT — High-priority status</option>
+          </select>
+        </div>
+
+        <button
+          id="btn-confirm-login"
+          type="button"
+          class="w-full py-2.5 rounded-xl text-xs font-extrabold text-slate-950 bg-gradient-to-r from-sky-400 to-emerald-400 hover:brightness-105 transition"
+        >
+          Enter World &amp; Link Aux
+        </button>
+      </div>
+    </div>
+  </div>      // =====================================================================
+      // 6B. SESSION LOGIN + AUX SAME-TONE COMMS + ENTER BUILDINGS + 2550 MAP
+      // =====================================================================
+      const sessionState = {
+        loggedIn: false,
+        handle: 'Sentry-01',
+        tone: 'CALM',
+        enteredBuildingId: '',
+        enteredBuildingName: '',
+        navTarget: null, // { label, x, z }
+      };
+
+      const auxChannel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('qw6_aux_tone_v6') : null;
+      const auxFeedEl = document.getElementById('aux-message-feed');
+
+      function appendAuxMessage(sender, tone, text, isSelf = false) {
+        if (!auxFeedEl) return;
+        const row = document.createElement('div');
+        row.className = isSelf
+          ? 'border-b border-slate-800/80 pb-1 text-emerald-200'
+          : 'border-b border-slate-800/80 pb-1 text-sky-200';
+        row.textContent = `[${tone}] ${sender}: ${text}`;
+        auxFeedEl.prepend(row);
+      }
+
+      function syncUserBadge() {
+        const pill = document.getElementById('hud-user-pill');
+        const sub = document.getElementById('aux-tone-subtitle');
+        const sel = document.getElementById('select-aux-tone');
+        if (pill) {
+          pill.textContent = `${sessionState.handle.toUpperCase()} · TONE:${sessionState.tone}`;
+        }
+        if (sub) {
+          sub.textContent = `Active Tone: ${sessionState.tone} · Same-tone peer channel`;
+        }
+        if (sel) sel.value = sessionState.tone;
+      }
+
+      function sendAuxToneMessage(rawText) {
+        const msg = (rawText || '').trim();
+        if (!msg) return;
+        const payload = {
+          type: 'AUX_TONE_MSG',
+          sender: sessionState.handle,
+          tone: sessionState.tone,
+          text: msg,
+          ts: Date.now(),
+        };
+        if (auxChannel) auxChannel.postMessage(payload);
+        appendAuxMessage(sessionState.handle, sessionState.tone, msg, true);
+        audit.appendEvent('AUX_TONE_BROADCAST', {
+          sender: sessionState.handle,
+          tone: sessionState.tone,
+          chars: msg.length,
+        });
+      }
+
+      if (auxChannel) {
+        auxChannel.onmessage = (ev) => {
+          const data = ev.data;
+          if (!data || data.type !== 'AUX_TONE_MSG') return;
+          // Deliver only to users tuned to the same communication tone
+          if (data.tone === sessionState.tone) {
+            appendAuxMessage(data.sender || 'Peer', data.tone, data.text || '', false);
+          }
+        };
+      }
+
+      // Seed an initial peer message in the active tone so users see how same-tone comms work
+      appendAuxMessage('Ops-Relay', 'CALM', 'Aux channel ready on CALM tone. All systems nominal.', false);
+
+      document.getElementById('btn-confirm-login')?.addEventListener('click', () => {
+        const hVal = (document.getElementById('login-handle-input')?.value || 'Sentry-01').trim() || 'Sentry-01';
+        const tVal = document.getElementById('login-tone-select')?.value || 'CALM';
+        sessionState.loggedIn = true;
+        sessionState.handle = hVal;
+        sessionState.tone = tVal;
+        document.getElementById('login-gate-modal')?.classList.add('hidden');
+        syncUserBadge();
+        audit.appendEvent('USER_SESSION_LOGIN', {
+          handle: sessionState.handle,
+          tone: sessionState.tone,
+          operating_demo: true,
+          DISABLED_NON_SETTLEMENT: true,
+        });
+        showToast(`Logged in as ${sessionState.handle} (${sessionState.tone} tone)`);
+      });
+
+      document.getElementById('btn-reopen-login')?.addEventListener('click', () => {
+        document.getElementById('login-gate-modal')?.classList.remove('hidden');
+      });
+
+      document.getElementById('select-aux-tone')?.addEventListener('change', (e) => {
+        sessionState.tone = e.target.value || 'CALM';
+        syncUserBadge();
+        showToast(`Switched Aux tone channel to ${sessionState.tone}`);
+      });
+
+      document.getElementById('btn-toggle-aux')?.addEventListener('click', () => {
+        document.getElementById('drawer-world')?.classList.add('hidden');
+        document.getElementById('drawer-audit')?.classList.add('hidden');
+        document.getElementById('drawer-aux')?.classList.toggle('hidden');
+      });
+
+      document.getElementById('btn-close-aux')?.addEventListener('click', () => {
+        document.getElementById('drawer-aux')?.classList.add('hidden');
+      });
+
+      document.getElementById('btn-send-aux')?.addEventListener('click', () => {
+        const inp = document.getElementById('aux-message-input');
+        if (!inp) return;
+        sendAuxToneMessage(inp.value);
+        inp.value = '';
+      });
+
+      document.getElementById('aux-message-input')?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          sendAuxToneMessage(e.target.value);
+          e.target.value = '';
+        }
+      });
+
+      // Enter / Exit Buildings Logic
+      const enterBldgBtn = document.getElementById('btn-toggle-enter-bldg');
+
+      function findNearestBuildingCollider(maxRadius = 90) {
+        let best = null;
+        let bestD = maxRadius;
+        for (let i = 0; i < colliders.length; i++) {
+          const c = colliders[i];
+          if (!c.id || !c.id.startsWith('BLD-')) continue;
+          const d = Math.hypot(state.pos.x - c.x, state.pos.z - c.z);
+          if (d < bestD) {
+            bestD = d;
+            best = c;
+          }
+        }
+        return best;
+      }
+
+      function updateEnterButtonLabel() {
+        if (!enterBldgBtn) return;
+        if (sessionState.enteredBuildingId) {
+          enterBldgBtn.textContent = `Exit ${sessionState.enteredBuildingId.replace('BLD-', '')}`;
+        } else {
+          enterBldgBtn.textContent = 'Enter Building';
+        }
+      }
+
+      enterBldgBtn?.addEventListener('click', () => {
+        if (sessionState.enteredBuildingId) {
+          const prevId = sessionState.enteredBuildingId;
+          sessionState.enteredBuildingId = '';
+          sessionState.enteredBuildingName = '';
+          const exitX = state.pos.x + 10;
+          const exitZ = state.pos.z + 10;
+          const exitY = Math.max(5.2, sampleTerrainHeight(exitX, exitZ)) + 0.35;
+          state.pos.set(exitX, exitY, exitZ);
+          updateEnterButtonLabel();
+          updateHud();
+          audit.appendEvent('BUILDING_EXITED', { buildingId: prevId });
+          showToast(`Exited ${prevId} back into district`);
+          return;
+        }
+
+        const targetBld = findNearestBuildingCollider(140) || colliders.find((c) => c.id.startsWith('BLD-'));
+        if (!targetBld) return;
+
+        sessionState.enteredBuildingId = targetBld.id;
+        sessionState.enteredBuildingName = targetBld.name;
+        const insideY = Math.max(5.5, sampleTerrainHeight(targetBld.x, targetBld.z)) + 1.2;
+        state.pos.set(targetBld.x, insideY, targetBld.z);
+        state.velY = 0;
+        updateEnterButtonLabel();
+        updateHud();
+        audit.appendEvent('BUILDING_ENTERED', {
+          buildingId: targetBld.id,
+          buildingName: targetBld.name,
+          x: targetBld.x,
+          z: targetBld.z,
+        });
+        showToast(`Entered ${targetBld.name} (${targetBld.id})`);
+      });
+
+      // Full 2,550-Unit (±1275) Top-Bar Map + Text Travel & Navigation
+      const topMapCanvas = document.getElementById('top-world-map');
+      const topMapCtx = topMapCanvas ? topMapCanvas.getContext('2d') : null;
+
+      function setNavigationTarget(label, x, z, warpNow = false) {
+        const cx = THREE.MathUtils.clamp(Number(x), -1275, 1275);
+        const cz = THREE.MathUtils.clamp(Number(z), -1275, 1275);
+        sessionState.navTarget = { label, x: cx, z: cz };
+
+        if (warpNow) {
+          const cy = Math.max(5.2, sampleTerrainHeight(cx, cz)) + 0.35;
+          state.pos.set(cx, cy, cz);
+          state.velY = 0;
+          if (state.boardedVehicleId === allocatedVisitorVehicleSpec.id) {
+            visitorVehicleMesh.position.set(cx, cy, cz);
+          }
+          audit.appendEvent('MAP_TRAVEL_ARRIVED', { label, x: cx, z: cz });
+          showToast(`Traveled to ${label} (${Math.round(cx)}, ${Math.round(cz)})`);
+        } else {
+          audit.appendEvent('MAP_NAV_TARGET_SET', { label, x: cx, z: cz });
+          showToast(`Nav route set to ${label}`);
+        }
+      }
+
+      function travelByTextQuery(queryText) {
+        const q = (queryText || '').trim().toLowerCase();
+        if (!q) return;
+
+        const lmMatch = Object.values(LANDMARKS).find(
+          (lm) =>
+            lm.name.toLowerCase().includes(q) ||
+            lm.id.toLowerCase().includes(q) ||
+            lm.key.toLowerCase().includes(q)
+        );
+        if (lmMatch) {
+          setNavigationTarget(`${lmMatch.name} (${lmMatch.id})`, lmMatch.x + 8, lmMatch.z + 8, true);
+          return;
+        }
+
+        const bldMatch = colliders.find(
+          (c) => c.id.startsWith('BLD-') && (c.name.toLowerCase().includes(q) || c.id.toLowerCase().includes(q))
+        );
+        if (bldMatch) {
+          setNavigationTarget(`${bldMatch.name} (${bldMatch.id})`, bldMatch.x + 10, bldMatch.z + 10, true);
+          return;
+        }
+
+        // Support "x, z" coordinate text input inside the ±1275 range
+        const coordMatch = q.match(/(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/);
+        if (coordMatch) {
+          setNavigationTarget(`Coords (${coordMatch[1]}, ${coordMatch[2]})`, parseFloat(coordMatch[1]), parseFloat(coordMatch[2]), true);
+          return;
+        }
+
+        showToast(`No matching landmark/building for "${queryText}"`);
+      }
+
+      document.getElementById('btn-map-text-go')?.addEventListener('click', () => {
+        const inp = document.getElementById('map-text-dest-input');
+        if (inp) travelByTextQuery(inp.value);
+      });
+
+      document.getElementById('map-text-dest-input')?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          travelByTextQuery(e.target.value);
+        }
+      });
+
+      topMapCanvas?.addEventListener('click', (e) => {
+        const rect = topMapCanvas.getBoundingClientRect();
+        const u = THREE.MathUtils.clamp((e.clientX - rect.left) / rect.width, 0, 1);
+        const v = THREE.MathUtils.clamp((e.clientY - rect.top) / rect.height, 0, 1);
+        const worldX = (u * 2 - 1) * 1275;
+        const worldZ = (v * 2 - 1) * 1275;
+        const inp = document.getElementById('map-text-dest-input');
+        const label = `Map Pin (${Math.round(worldX)}, ${Math.round(worldZ)})`;
+        if (inp) inp.value = label;
+        setNavigationTarget(label, worldX, worldZ, true);
+      });
+
+      function renderTopMapAndNav() {
+        if (!topMapCtx || !topMapCanvas) return;
+        const w = topMapCanvas.width;
+        const h = topMapCanvas.height;
+        topMapCtx.clearRect(0, 0, w, h);
+
+        // 2,550-unit (±1275) world frame
+        topMapCtx.fillStyle = '#050b16';
+        topMapCtx.fillRect(0, 0, w, h);
+
+        topMapCtx.strokeStyle = 'rgba(56, 189, 248, 0.2)';
+        topMapCtx.lineWidth = 1;
+        topMapCtx.strokeRect(1, 1, w - 2, h - 2);
+
+        const toPx = (val) => ((THREE.MathUtils.clamp(val, -1275, 1275) + 1275) / 2550) * (w - 8) + 4;
+
+        // Plot landmarks
+        Object.values(LANDMARKS).forEach((lm) => {
+          topMapCtx.fillStyle = '#94a3b8';
+          topMapCtx.fillRect(toPx(lm.x) - 1.5, toPx(lm.z) - 1.5, 3, 3);
+        });
+
+        const px = toPx(state.pos.x);
+        const pz = toPx(state.pos.z);
+
+        // Draw navigation line & distance/bearing from current location
+        const navEl = document.getElementById('nav-vector-readout');
+        if (sessionState.navTarget) {
+          const tx = toPx(sessionState.navTarget.x);
+          const tz = toPx(sessionState.navTarget.z);
+          topMapCtx.strokeStyle = '#34d399';
+          topMapCtx.lineWidth = 1.5;
+          topMapCtx.beginPath();
+          topMapCtx.moveTo(px, pz);
+          topMapCtx.lineTo(tx, tz);
+          topMapCtx.stroke();
+
+          topMapCtx.fillStyle = '#f59e0b';
+          topMapCtx.beginPath();
+          topMapCtx.arc(tx, tz, 3, 0, Math.PI * 2);
+          topMapCtx.fill();
+
+          if (navEl) {
+            const dx = sessionState.navTarget.x - state.pos.x;
+            const dz = sessionState.navTarget.z - state.pos.z;
+            const distM = Math.round(Math.hypot(dx, dz));
+            const deg = Math.round(((Math.atan2(dx, dz) * 180) / Math.PI + 360) % 360);
+            navEl.textContent = `${distM}m · ${String(deg).padStart(3, '0')}°`;
+          }
+        } else if (navEl) {
+          navEl.textContent = '±1275u · Ready';
+        }
+
+        // Player sentry dot on map
+        topMapCtx.fillStyle = '#38bdf8';
+        topMapCtx.beginPath();
+        topMapCtx.arc(px, pz, 3.5, 0, Math.PI * 2);
+        topMapCtx.fill();
+      }        updateHud();
+        renderTopMapAndNav();DOCTYPE html>
 <html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
