@@ -1,4 +1,308 @@
-<!-- FIRST PARAGRAPH OF WORLD HTML DASHBOARD: LIVE DEMO WELCOME + FULL MAP TRAVEL + GUEST RELIEF -->
+<!-- LIVE 3D MAP WITH LIVE BUILDINGS MAP ON WELCOME / WORLD DASHBOARD (world-3d.html) -->
+<section
+  id="qw6-welcome-live-3d-buildings-map"
+  aria-label="Live 3D Buildings Map"
+  class="rounded-2xl bg-slate-950/92 border border-sky-400/40 p-3 text-xs text-slate-100 shadow-2xl space-y-2"
+>
+  <div class="flex items-center justify-between gap-2 border-b border-slate-800 pb-1.5">
+    <div>
+      <div class="font-bold text-sky-300">Live 3D Map · Live Buildings</div>
+      <div id="qw6-live3d-map-meta" class="font-mono text-[10px] text-slate-400">
+        2,550u (±1275) · Syncing live buildings &amp; player marker
+      </div>
+    </div>
+    <div class="flex items-center gap-1">
+      <button
+        id="qw6-live3d-rotate-btn"
+        type="button"
+        class="px-2 py-1 rounded-lg bg-sky-500/20 border border-sky-400/40 text-sky-200 font-bold text-[10px] hover:bg-sky-500/30 transition"
+      >
+        Orbit: ON
+      </button>
+      <button
+        id="qw6-live3d-sync-btn"
+        type="button"
+        class="px-2 py-1 rounded-lg bg-emerald-400 text-slate-950 font-extrabold text-[10px] hover:bg-emerald-300 transition"
+      >
+        Refresh Bldgs
+      </button>
+    </div>
+  </div>
+
+  <!-- Embedded Live 3D Buildings Mini-Viewport -->
+  <div class="relative w-full h-44 rounded-xl overflow-hidden bg-slate-950 border border-slate-800">
+    <div id="qw6-live3d-bldg-canvas-host" class="w-full h-full"></div>
+    <div class="pointer-events-none absolute top-2 left-2 font-mono text-[10px] px-2 py-0.5 rounded bg-slate-950/80 text-sky-300 border border-sky-400/30">
+      LIVE 3D BUILDINGS VIEW
+    </div>
+    <div
+      id="qw6-live3d-bldg-count"
+      class="pointer-events-none absolute top-2 right-2 font-mono text-[10px] px-2 py-0.5 rounded bg-slate-950/80 text-emerald-300 border border-emerald-400/30"
+    >
+      0 Bldgs
+    </div>
+  </div>
+
+  <!-- Quick Jump to Any Live Building on the 3D Buildings Map -->
+  <div class="flex items-center gap-1.5">
+    <select
+      id="qw6-live3d-bldg-jump-select"
+      class="flex-1 rounded-lg bg-slate-900 border border-slate-700 px-2 py-1.5 text-[11px] text-white focus:border-sky-400 focus:outline-none"
+    ></select>
+    <button
+      id="qw6-live3d-bldg-jump-btn"
+      type="button"
+      class="px-2.5 py-1.5 rounded-lg bg-indigo-400 text-slate-950 font-extrabold text-[11px] hover:bg-indigo-300 transition"
+    >
+      Go Bldg
+    </button>
+  </div>
+</section>
+
+<script>
+  (function () {
+    const hostEl = document.getElementById('qw6-live3d-bldg-canvas-host');
+    const countEl = document.getElementById('qw6-live3d-bldg-count');
+    const metaEl = document.getElementById('qw6-live3d-map-meta');
+    const jumpSelect = document.getElementById('qw6-live3d-bldg-jump-select');
+    const jumpBtn = document.getElementById('qw6-live3d-bldg-jump-btn');
+    const rotateBtn = document.getElementById('qw6-live3d-rotate-btn');
+    const syncBtn = document.getElementById('qw6-live3d-sync-btn');
+
+    if (!hostEl || typeof THREE === 'undefined') return;
+
+    const miniScene = new THREE.Scene();
+    miniScene.background = new THREE.Color(0x040914);
+
+    const width = Math.max(240, hostEl.clientWidth || 320);
+    const height = Math.max(140, hostEl.clientHeight || 176);
+
+    const miniCamera = new THREE.PerspectiveCamera(48, width / height, 1, 1200);
+    miniCamera.position.set(0, 175, 215);
+    miniCamera.lookAt(0, 0, 0);
+
+    const miniRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    miniRenderer.setSize(width, height);
+    miniRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    hostEl.innerHTML = '';
+    hostEl.appendChild(miniRenderer.domElement);
+
+    miniScene.add(new THREE.AmbientLight(0x94a3b8, 1.1));
+    const dirLight = new THREE.DirectionalLight(0x38bdf8, 1.4);
+    dirLight.position.set(120, 220, 140);
+    miniScene.add(dirLight);
+
+    // 2,550-unit (±1275) scaled onto a 220x220 mini-map deck
+    const WORLD_HALF = 1275;
+    const MINI_HALF = 110;
+    const toMini = (val) => (Math.max(-WORLD_HALF, Math.min(WORLD_HALF, Number(val) || 0)) / WORLD_HALF) * MINI_HALF;
+
+    const deckMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(MINI_HALF * 2, 2, MINI_HALF * 2),
+      new THREE.MeshStandardMaterial({ color: 0x0b172a, roughness: 0.75, metalness: 0.25 })
+    );
+    deckMesh.position.y = -1;
+    miniScene.add(deckMesh);
+
+    const gridHelper = new THREE.GridHelper(MINI_HALF * 2, 10, 0x38bdf8, 0x1e293b);
+    gridHelper.position.y = 0.05;
+    miniScene.add(gridHelper);
+
+    const buildingsLayer = new THREE.Group();
+    miniScene.add(buildingsLayer);
+
+    // Live user / digital human beacon on the 3D buildings map
+    const playerMarker = new THREE.Mesh(
+      new THREE.ConeGeometry(4.2, 11, 8),
+      new THREE.MeshStandardMaterial({
+        color: 0x34d399,
+        emissive: 0x10b981,
+        emissiveIntensity: 0.85,
+      })
+    );
+    playerMarker.rotation.x = Math.PI;
+    playerMarker.position.y = 6;
+    miniScene.add(playerMarker);
+
+    let autoOrbit = true;
+    let orbitAngle = 0.65;
+    let cachedBuildings = [];
+
+    function collectLiveWorldBuildings() {
+      const found = [];
+      const seenIds = new Set();
+
+      if (typeof colliders !== 'undefined' && Array.isArray(colliders)) {
+        colliders.forEach((c, idx) => {
+          if (!c || typeof c.x !== 'number' || typeof c.z !== 'number') return;
+          const idStr = String(c.id || `BLD-LIVE-${idx + 1}`);
+          if (!idStr.startsWith('BLD-') && !idStr.startsWith('UNI-')) return;
+          if (seenIds.has(idStr)) return;
+          seenIds.add(idStr);
+          found.push({
+            id: idStr,
+            name: c.name || idStr,
+            x: c.x,
+            z: c.z,
+            scale: Math.max(3, Math.min(12, (c.radius || 18) * 0.24)),
+            isUni: idStr.includes('UNI-') || String(c.name || '').includes('UNI-'),
+          });
+        });
+      }
+
+      if (typeof LANDMARKS !== 'undefined' && LANDMARKS) {
+        Object.values(LANDMARKS).forEach((lm) => {
+          const lmId = `LM-${lm.id || lm.key}`;
+          if (seenIds.has(lmId)) return;
+          seenIds.add(lmId);
+          found.push({
+            id: lmId,
+            name: lm.name || lmId,
+            x: lm.x,
+            z: lm.z,
+            scale: 5,
+            isUni: false,
+          });
+        });
+      }
+
+      return found;
+    }
+
+    function rebuildLiveBuildingsInMini3D() {
+      cachedBuildings = collectLiveWorldBuildings();
+      while (buildingsLayer.children.length > 0) {
+        const ch = buildingsLayer.children.pop();
+        if (ch.geometry) ch.geometry.dispose();
+        if (ch.material) ch.material.dispose();
+      }
+
+      const prevSelected = jumpSelect ? jumpSelect.value : '';
+      if (jumpSelect) jumpSelect.innerHTML = '';
+
+      cachedBuildings.forEach((b) => {
+        const mx = toMini(b.x);
+        const mz = toMini(b.z);
+        const bh = b.isUni ? b.scale * 2.2 : b.scale * 1.4;
+
+        const bMesh = new THREE.Mesh(
+          new THREE.BoxGeometry(b.scale, bh, b.scale),
+          new THREE.MeshStandardMaterial({
+            color: b.isUni ? 0x818cf8 : 0x38bdf8,
+            emissive: b.isUni ? 0x4f46e5 : 0x0284c7,
+            emissiveIntensity: 0.45,
+            roughness: 0.3,
+            metalness: 0.5,
+          })
+        );
+        bMesh.position.set(mx, bh * 0.5 + 0.1, mz);
+        buildingsLayer.add(bMesh);
+
+        if (jumpSelect) {
+          const opt = document.createElement('option');
+          opt.value = b.id;
+          opt.textContent = `${b.id} · ${b.name} (${Math.round(b.x)}, ${Math.round(b.z)})`;
+          jumpSelect.appendChild(opt);
+        }
+      });
+
+      if (jumpSelect && prevSelected) {
+        const exists = Array.from(jumpSelect.options).some((o) => o.value === prevSelected);
+        if (exists) jumpSelect.value = prevSelected;
+      }
+
+      if (countEl) {
+        countEl.textContent = `${cachedBuildings.length} Bldgs`;
+      }
+    }
+
+    function jumpToSelectedBuilding() {
+      const targetId = jumpSelect ? jumpSelect.value : '';
+      const target = cachedBuildings.find((b) => b.id === targetId);
+      if (!target) return;
+
+      const tx = Math.max(-WORLD_HALF, Math.min(WORLD_HALF, target.x + 8));
+      const tz = Math.max(-WORLD_HALF, Math.min(WORLD_HALF, target.z + 8));
+
+      if (typeof state !== 'undefined' && state && state.pos) {
+        const ty =
+          typeof sampleTerrainHeight === 'function'
+            ? Math.max(5.2, sampleTerrainHeight(tx, tz)) + 0.35
+            : state.pos.y;
+        state.pos.set(tx, ty, tz);
+        state.velY = 0;
+        if (typeof visitorVehicleMesh !== 'undefined' && visitorVehicleMesh) {
+          visitorVehicleMesh.position.set(tx, ty, tz);
+        }
+        if (typeof sentryGroup !== 'undefined' && sentryGroup) {
+          sentryGroup.position.set(tx, ty, tz);
+        }
+      }
+
+      if (typeof showToast === 'function') {
+        showToast(`Warped to ${target.name} (${Math.round(tx)}, ${Math.round(tz)})`);
+      }
+
+      try {
+        if (typeof audit !== 'undefined' && audit && typeof audit.appendEvent === 'function') {
+          audit.appendEvent('WELCOME_3D_MAP_BUILDING_JUMP', {
+            buildingId: target.id,
+            buildingName: target.name,
+            x: tx,
+            z: tz,
+            operating_demo: true,
+            DISABLED_NON_SETTLEMENT: true,
+          });
+        }
+      } catch (_) {}
+    }
+
+    rotateBtn?.addEventListener('click', () => {
+      autoOrbit = !autoOrbit;
+      rotateBtn.textContent = autoOrbit ? 'Orbit: ON' : 'Orbit: OFF';
+    });
+
+    syncBtn?.addEventListener('click', () => {
+      rebuildLiveBuildingsInMini3D();
+      if (typeof showToast === 'function') showToast('Refreshed live 3D buildings map');
+    });
+
+    jumpBtn?.addEventListener('click', jumpToSelectedBuilding);
+
+    rebuildLiveBuildingsInMini3D();
+    setTimeout(rebuildLiveBuildingsInMini3D, 900);
+    setInterval(rebuildLiveBuildingsInMini3D, 4000);
+
+    function animateMini3DMap() {
+      requestAnimationFrame(animateMini3DMap);
+
+      if (autoOrbit) {
+        orbitAngle += 0.004;
+      }
+      const radius = 235;
+      miniCamera.position.set(
+        Math.cos(orbitAngle) * radius,
+        155,
+        Math.sin(orbitAngle) * radius
+      );
+      miniCamera.lookAt(0, 4, 0);
+
+      if (typeof state !== 'undefined' && state && state.pos) {
+        const pmx = toMini(state.pos.x);
+        const pmz = toMini(state.pos.z);
+        playerMarker.position.set(pmx, 7.5, pmz);
+
+        if (metaEl) {
+          metaEl.textContent = `2,550u (±1275) · Pos (${Math.round(state.pos.x)}, ${Math.round(state.pos.z)})`;
+        }
+      }
+
+      miniRenderer.render(miniScene, miniCamera);
+    }
+
+    animateMini3DMap();
+  })();
+</script><!-- FIRST PARAGRAPH OF WORLD HTML DASHBOARD: LIVE DEMO WELCOME + FULL MAP TRAVEL + GUEST RELIEF -->
 <section
   id="qw6-first-paragraph-dashboard"
   aria-label="Quebec World V6 Open World Live Demo Welcome"
@@ -5318,5 +5622,306 @@
 
     refreshBuildingOptions();
     setInterval(refreshBuildingOptions, 1500);
+  })();
+</script><!-- SEPARATE BLOCK 1: 3D SMART TV SCREEN + COUCH MESH INSIDE THE ROOM (world-3d.html) -->
+<script>
+  (function () {
+    const ROOM_TV_SLIDES = [
+      { code: 'CH-01', title: 'WORLD TELEMETRY & 2,550u MAP', sub: '±1275 Bounds · Active Mesh', bg: '#061529', fg: '#38bdf8' },
+      { code: 'CH-02', title: '10 UNIVERSITIES & 20 FACTIONS', sub: 'Study · Graduate · Co-Teach · TVET', bg: '#130b2e', fg: '#a855f7' },
+      { code: 'CH-03', title: 'IRON WORLD BAY STRESS LAB', sub: 'Alloy Tensile & Smelt Telemetry', bg: '#261006', fg: '#fb923c' },
+      { code: 'CH-04', title: 'FASHION WORLD 2026 RUNWAY', sub: '5 Flagship Stores & Holo-Deck', bg: '#29081b', fg: '#f472b6' },
+      { code: 'CH-05', title: 'JBD LEASES & QbC STORE DISPATCH', sub: 'operating_demo:true · Zero Settlement', bg: '#052219', fg: '#34d399' },
+    ];
+
+    let roomGroup = null;
+    let tvScreenMat = null;
+    let couchSeatPos = null;
+    let lastChannelIdx = -1;
+
+    function drawTvCanvas(slide) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 288;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = slide.bg;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.strokeStyle = slide.fg;
+      ctx.lineWidth = 6;
+      ctx.strokeRect(10, 10, canvas.width - 20, canvas.height - 20);
+
+      ctx.fillStyle = slide.fg;
+      ctx.font = '700 22px monospace';
+      ctx.fillText(`SMART TV · ${slide.code}`, 28, 52);
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '800 28px sans-serif';
+      ctx.fillText(slide.title, 28, 138);
+
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '600 20px monospace';
+      ctx.fillText(slide.sub, 28, 206);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    function detectChannelIndex() {
+      const txt = document.getElementById('qw6-room-tv-channel')?.textContent || '';
+      const m = txt.match(/CH-0([1-5])/);
+      return m ? Math.max(0, Math.min(4, parseInt(m[1], 10) - 1)) : 0;
+    }
+
+    function syncTvTexture(force = false) {
+      if (!tvScreenMat) return;
+      const idx = detectChannelIndex();
+      if (!force && idx === lastChannelIdx) return;
+      lastChannelIdx = idx;
+      const nextTex = drawTvCanvas(ROOM_TV_SLIDES[idx]);
+      if (tvScreenMat.map) tvScreenMat.map.dispose();
+      tvScreenMat.map = nextTex;
+      tvScreenMat.emissiveMap = nextTex;
+      tvScreenMat.needsUpdate = true;
+    }
+
+    function buildRoomTvAndCouch() {
+      if (typeof scene === 'undefined' || !scene || roomGroup) return;
+
+      const rx = -110;
+      const rz = -620;
+      const ry =
+        typeof sampleTerrainHeight === 'function'
+          ? Math.max(5.4, sampleTerrainHeight(rx, rz))
+          : 12;
+
+      roomGroup = new THREE.Group();
+      roomGroup.name = 'SmartRoomTvAndCouchProp';
+      roomGroup.position.set(rx, ry, rz);
+
+      // Room Floor Deck
+      const floor = new THREE.Mesh(
+        new THREE.BoxGeometry(20, 0.6, 18),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.55, metalness: 0.3 })
+      );
+      floor.position.y = 0.3;
+      floor.receiveShadow = true;
+
+      // Couch Base + Backrest + Armrests
+      const couchMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7, metalness: 0.15 });
+      const cushionMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.5, metalness: 0.2 });
+
+      const couchSeat = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.9, 2.2), cushionMat);
+      couchSeat.position.set(0, 1.05, 3.2);
+      couchSeat.castShadow = true;
+
+      const couchBack = new THREE.Mesh(new THREE.BoxGeometry(6.4, 1.7, 0.65), couchMat);
+      couchBack.position.set(0, 1.85, 4.0);
+      couchBack.castShadow = true;
+
+      const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.3, 2.2), couchMat);
+      leftArm.position.set(-3.2, 1.35, 3.2);
+
+      const rightArm = leftArm.clone();
+      rightArm.position.x = 3.2;
+
+      // Smart TV Frame + Screen Facing the Couch
+      const tvBezel = new THREE.Mesh(
+        new THREE.BoxGeometry(7.2, 4.2, 0.35),
+        new THREE.MeshStandardMaterial({ color: 0x020617, roughness: 0.3, metalness: 0.8 })
+      );
+      tvBezel.position.set(0, 3.4, -4.2);
+
+      tvScreenMat = new THREE.MeshStandardMaterial({
+        map: drawTvCanvas(ROOM_TV_SLIDES[0]),
+        emissiveMap: drawTvCanvas(ROOM_TV_SLIDES[0]),
+        emissive: 0xffffff,
+        emissiveIntensity: 0.7,
+        roughness: 0.2,
+      });
+
+      const tvScreen = new THREE.Mesh(new THREE.PlaneGeometry(6.7, 3.7), tvScreenMat);
+      tvScreen.position.set(0, 3.4, -3.98);
+
+      roomGroup.add(floor, couchSeat, couchBack, leftArm, rightArm, tvBezel, tvScreen);
+      scene.add(roomGroup);
+      couchSeatPos = { x: rx, y: ry + 1.25, z: rz + 3.2 };
+      syncTvTexture(true);
+    }
+
+    buildRoomTvAndCouch();
+    setInterval(() => {
+      buildRoomTvAndCouch();
+      syncTvTexture(false);
+    }, 250);
+
+    setInterval(() => {
+      if (!couchSeatPos || typeof state === 'undefined' || !state || !state.pos) return;
+      const statusTxt = document.getElementById('qw6-room-tv-channel')?.textContent || '';
+      if (statusTxt.includes('Seated on Couch')) {
+        state.pos.set(couchSeatPos.x, couchSeatPos.y, couchSeatPos.z);
+        state.velY = 0;
+        if (typeof sentryGroup !== 'undefined' && sentryGroup) {
+          sentryGroup.position.set(couchSeatPos.x, couchSeatPos.y, couchSeatPos.z);
+        }
+      }
+    }, 120);
+  })();
+</script><!-- SEPARATE BLOCK 2: 3D ROUTE BEACON & PATH BEAM TO ACTIVE DESTINATION (world-3d.html) -->
+<script>
+  (function () {
+    let routeLine = null;
+    let routeBeacon = null;
+
+    function ensureRouteMeshes() {
+      if (typeof scene === 'undefined' || !scene) return;
+      if (!routeLine) {
+        const lineGeo = new THREE.BufferGeometry().setFromPoints([
+          new THREE.Vector3(0, 6, 0),
+          new THREE.Vector3(0, 6, 1),
+        ]);
+        const lineMat = new THREE.LineBasicMaterial({ color: 0x34d399 });
+        routeLine = new THREE.Line(lineGeo, lineMat);
+        routeLine.visible = false;
+        routeLine.name = 'Active2550MapRouteLine';
+        scene.add(routeLine);
+      }
+      if (!routeBeacon) {
+        routeBeacon = new THREE.Mesh(
+          new THREE.CylinderGeometry(1.5, 4.5, 24, 12, 1, true),
+          new THREE.MeshBasicMaterial({
+            color: 0xf59e0b,
+            transparent: true,
+            opacity: 0.45,
+            side: THREE.DoubleSide,
+          })
+        );
+        routeBeacon.visible = false;
+        routeBeacon.name = 'Active2550MapTargetBeacon';
+        scene.add(routeBeacon);
+      }
+    }
+
+    function readActiveTarget() {
+      if (typeof sessionState !== 'undefined' && sessionState && sessionState.navTarget) {
+        return sessionState.navTarget;
+      }
+      const readout = document.getElementById('qw6-nav-info')?.textContent || '';
+      const m = readout.match(/\((-?\d+),\s*(-?\d+)\)/);
+      if (m) return { x: parseFloat(m[1]), z: parseFloat(m[2]) };
+      return null;
+    }
+
+    setInterval(() => {
+      ensureRouteMeshes();
+      if (!routeLine || !routeBeacon || typeof state === 'undefined' || !state || !state.pos) return;
+
+      const tgt = readActiveTarget();
+      if (!tgt) {
+        routeLine.visible = false;
+        routeBeacon.visible = false;
+        return;
+      }
+
+      const tx = Math.max(-1275, Math.min(1275, Number(tgt.x) || 0));
+      const tz = Math.max(-1275, Math.min(1275, Number(tgt.z) || 0));
+      const sy = Math.max(5.5, state.pos.y + 1.5);
+      const ty =
+        typeof sampleTerrainHeight === 'function'
+          ? Math.max(6.0, sampleTerrainHeight(tx, tz)) + 1.5
+          : 14;
+
+      const positions = routeLine.geometry.attributes.position;
+      positions.setXYZ(0, state.pos.x, sy, state.pos.z);
+      positions.setXYZ(1, tx, ty, tz);
+      positions.needsUpdate = true;
+      routeLine.visible = true;
+
+      routeBeacon.position.set(tx, ty + 11, tz);
+      routeBeacon.rotation.y += 0.04;
+      routeBeacon.visible = true;
+    }, 80);
+  })();
+</script><!-- SEPARATE BLOCK 3: ONE-CLICK DEMO & AUDIT SNAPSHOT EXPORT FOR MANUAL REVIEW (world-3d.html) -->
+<div
+  id="qw6-snapshot-export-bar"
+  class="fixed bottom-3 left-3 z-40 flex items-center gap-2 rounded-xl bg-slate-950/90 border border-slate-700 px-2.5 py-1.5 text-[11px] text-slate-200 shadow-lg"
+>
+  <span class="font-mono text-[10px] text-sky-300">Demo Snapshot</span>
+  <button
+    id="qw6-copy-snapshot-btn"
+    type="button"
+    class="px-2 py-1 rounded-lg bg-sky-400 text-slate-950 font-bold text-[10px] hover:bg-sky-300 transition"
+  >
+    Copy JSON
+  </button>
+  <button
+    id="qw6-download-snapshot-btn"
+    type="button"
+    class="px-2 py-1 rounded-lg bg-emerald-400 text-slate-950 font-bold text-[10px] hover:bg-emerald-300 transition"
+  >
+    Save .JSON
+  </button>
+</div>
+
+<script>
+  (function () {
+    function buildDemoSnapshotPayload() {
+      const qbcText = document.getElementById('qw6-qbc-balance-badge')?.textContent || '0 QbC';
+      const leaseText = document.getElementById('qw6-corp-lease-badge')?.textContent || '0 Leased';
+      const dispatchText = document.getElementById('qw6-dispatch-fleet-badge')?.textContent || '0 Dispatched';
+      const pos =
+        typeof state !== 'undefined' && state && state.pos
+          ? { x: Math.round(state.pos.x), y: Math.round(state.pos.y), z: Math.round(state.pos.z) }
+          : { x: 0, y: 0, z: 0 };
+
+      let chain = [];
+      try {
+        if (typeof audit !== 'undefined' && audit && Array.isArray(audit.chain)) {
+          chain = audit.chain.slice(-25);
+        }
+      } catch (_) {}
+
+      return {
+        entity: 'K2026244798',
+        release: 'v6.0.0-demo1',
+        operating_demo: true,
+        DISABLED_NON_SETTLEMENT: true,
+        exportedAt: new Date().toISOString(),
+        position: pos,
+        qbcBalance: qbcText.trim(),
+        corporateLeases: leaseText.trim(),
+        fleetDispatches: dispatchText.trim(),
+        recentAuditEvents: chain,
+      };
+    }
+
+    document.getElementById('qw6-copy-snapshot-btn')?.addEventListener('click', async () => {
+      const jsonStr = JSON.stringify(buildDemoSnapshotPayload(), null, 2);
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(jsonStr);
+          if (typeof showToast === 'function') showToast('Copied demo JSON snapshot to clipboard');
+          return;
+        }
+      } catch (_) {}
+      window.prompt('Copy Quebec World V6 Demo Snapshot JSON:', jsonStr);
+    });
+
+    document.getElementById('qw6-download-snapshot-btn')?.addEventListener('click', () => {
+      const jsonStr = JSON.stringify(buildDemoSnapshotPayload(), null, 2);
+      const blob = new Blob([jsonStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `quebec-world-v6-demo-snapshot-${Date.now()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      if (typeof showToast === 'function') showToast('Downloaded demo JSON snapshot');
+    });
   })();
 </script>
