@@ -2231,8 +2231,200 @@
         // Pulse internal smart-device orbs inside buildings
         smartCoreGroup.rotation.y = elapsed * 0.35;        if (state.boardedVehicleId && vehiclesMap[state.boardedVehicleId]) {
           const bv = vehiclesMap[state.boardedVehicleId];
-          state.pos.set(bv.pos.x, bv.pos.y + 2.2, bv.pos.z);
+          state.pos.set(bv.pos.x, bv.pos.y + 2.2, bv.pos.z);    <!-- Technology Blueprint & Cross-Device Profiles (Laptop, Smart TV, Mobile, Console) -->
+    <div class="glass-sub rounded-xl p-2.5 space-y-2">
+      <div class="flex items-center justify-between">
+        <span class="text-[11px] font-bold text-white">Tech Blueprint &amp; Device Bridge</span>
+        <span id="device-profile-badge" class="font-mono text-[10px] text-sky-300">LAPTOP · 60Hz</span>
+      </div>
+
+      <div class="grid grid-cols-2 gap-1.5">
+        <button type="button" data-device-profile="laptop" class="device-profile-btn px-2 py-1.5 rounded-lg text-[10px] font-bold bg-sky-500/25 text-sky-200 border border-sky-400/50 transition">
+          Laptop (KB + Trackpad)
+        </button>
+        <button type="button" data-device-profile="smart-tv" class="device-profile-btn px-2 py-1.5 rounded-lg text-[10px] font-bold bg-slate-900 text-slate-300 border border-slate-700 transition">
+          Smart TV (10-ft HUD)
+        </button>
+        <button type="button" data-device-profile="mobile" class="device-profile-btn px-2 py-1.5 rounded-lg text-[10px] font-bold bg-slate-900 text-slate-300 border border-slate-700 transition">
+          Mobile (Touch + D-Pad)
+        </button>
+        <button type="button" data-device-profile="console" class="device-profile-btn px-2 py-1.5 rounded-lg text-[10px] font-bold bg-slate-900 text-slate-300 border border-slate-700 transition">
+          Console (Pad + Trigger)
+        </button>
+      </div>
+
+      <div id="tech-blueprint-spec" class="font-mono text-[10px] text-slate-300 bg-slate-950/75 rounded-lg p-2 border border-slate-800 space-y-0.5">
+        <div>ARCH: WebGL2 / Three.js r128 · Local/Wi-Fi Mesh</div>
+        <div>NODES: 4 Quantum Relay Pylons + Optical Rings</div>
+        <div>MODE: operating_demo=true · Zero PII</div>
+      </div>
+    </div>      // =====================================================================
+      // 5C. 3D TECHNOLOGY BLUEPRINT ARRAY & CROSS-DEVICE HARDWARE BRIDGE
+      // =====================================================================
+      const techBlueprintGroup = new THREE.Group();
+      techBlueprintGroup.name = 'TechnologyBlueprintArray';
+      scene.add(techBlueprintGroup);
+
+      const TECH_BLUEPRINT_NODES = [
+        { code: 'TB-LAPTOP-01', label: 'Workstation Mesh Pylon', x: -395, z: -530, color: 0x38bdf8 },
+        { code: 'TB-TV-02', label: 'Smart TV Broadcast Spire', x: -705, z: -395, color: 0x34d399 },
+        { code: 'TB-MOBILE-03', label: 'Mobile Edge Relay Node', x: 175, z: 115, color: 0xa855f7 },
+        { code: 'TB-CONSOLE-04', label: 'Console Low-Latency Core', x: 825, z: -350, color: 0xf59e0b },
+      ];
+
+      const techOrbitRings = [];
+      const pylonMat = new THREE.MeshStandardMaterial({
+        color: 0x1e293b,
+        roughness: 0.35,
+        metalness: 0.75,
+      });
+
+      TECH_BLUEPRINT_NODES.forEach((tn) => {
+        const ty = Math.max(5.2, sampleTerrainHeight(tn.x, tn.z));
+        const unit = new THREE.Group();
+        unit.position.set(tn.x, ty, tn.z);
+
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 4.4, 2.0, 12), pylonMat);
+        base.position.y = 1.0;
+        base.castShadow = true;
+
+        const spire = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.75, 1.4, 26, 10),
+          new THREE.MeshStandardMaterial({
+            color: tn.color,
+            emissive: tn.color,
+            emissiveIntensity: 0.45,
+            roughness: 0.25,
+            metalness: 0.6,
+          })
+        );
+        spire.position.y = 14.0;
+        spire.castShadow = true;
+
+        const ring = new THREE.Mesh(
+          new THREE.TorusGeometry(6.2, 0.35, 10, 32),
+          new THREE.MeshBasicMaterial({ color: tn.color })
+        );
+        ring.position.y = 22.0;
+        ring.rotation.x = Math.PI / 3;
+
+        unit.add(base, spire, ring);
+        techBlueprintGroup.add(unit);
+        techOrbitRings.push(ring);
+
+        colliders.push({
+          id: tn.code,
+          name: tn.label,
+          x: tn.x,
+          z: tn.z,
+          radius: 4.5,
+        });
+      });
+
+      const DEVICE_PROFILES = Object.freeze({
+        laptop: {
+          id: 'LAPTOP',
+          badge: 'LAPTOP · KB/PTR',
+          camDist: 18,
+          hudScale: '1',
+          summary: 'Input: WASD/Arrows + Pointer Drag · View: 18u Tactical',
+        },
+        'smart-tv': {
+          id: 'SMART_TV',
+          badge: 'SMART TV · 10-FT',
+          camDist: 25,
+          hudScale: '1.12',
+          summary: 'Input: D-Pad / Remote / Arrows · View: 25u Living-Room Wide',
+        },
+        mobile: {
+          id: 'MOBILE',
+          badge: 'MOBILE · TOUCH',
+          camDist: 16,
+          hudScale: '1',
+          summary: 'Input: Touch D-Pad + Jump + Swipe · View: 16u Close Follow',
+        },
+        console: {
+          id: 'CONSOLE',
+          badge: 'CONSOLE · PAD',
+          camDist: 21,
+          hudScale: '1.06',
+          summary: 'Input: Gamepad Stick / Buttons + D-Pad · View: 21u Arena',
+        },
+      });
+
+      let activeDeviceProfile = 'laptop';
+
+      function applyDeviceProfile(profileKey, logEvent = true) {
+        const prof = DEVICE_PROFILES[profileKey] || DEVICE_PROFILES.laptop;
+        activeDeviceProfile = profileKey;
+        state.camDist = prof.camDist;
+
+        const topHud = document.getElementById('top-hud');
+        if (topHud) {
+          topHud.style.transform = prof.hudScale === '1' ? '' : `scale(${prof.hudScale})`;
+          topHud.style.transformOrigin = 'top center';
+        }
+
+        const badgeEl = document.getElementById('device-profile-badge');
+        if (badgeEl) badgeEl.textContent = prof.badge;
+
+        const specEl = document.getElementById('tech-blueprint-spec');
+        if (specEl) {
+          specEl.innerHTML =
+            `<div>PROFILE: ${prof.id} · ${prof.summary}</div>` +
+            `<div>MESH: 4 Blueprint Pylons + 150 Vehicles + Building IoT</div>` +
+            `<div>GUARD: operating_demo=true · Zero PII</div>`;
+        }
+
+        document.querySelectorAll('.device-profile-btn').forEach((btn) => {
+          const isMatch = btn.getAttribute('data-device-profile') === profileKey;
+          btn.className = isMatch
+            ? 'device-profile-btn px-2 py-1.5 rounded-lg text-[10px] font-bold bg-sky-500/25 text-sky-200 border border-sky-400/50 transition'
+            : 'device-profile-btn px-2 py-1.5 rounded-lg text-[10px] font-bold bg-slate-900 text-slate-300 border border-slate-700 transition';
+        });
+
+        if (logEvent) {
+          audit.appendEvent('TECH_DEVICE_PROFILE_SET', {
+            deviceProfile: prof.id,
+            camDist: prof.camDist,
+            operating_demo: true,
+            DISABLED_NON_SETTLEMENT: true,
+          });
+          showToast(`Tech Blueprint switched to ${prof.id} profile`);
+        }
+      }
+
+      document.querySelectorAll('.device-profile-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          applyDeviceProfile(btn.getAttribute('data-device-profile'), true);
+        });
+      });
+
+      // Optional Gamepad API polling for Gaming Console controllers
+      function pollGamepadInput() {
+        if (typeof navigator.getGamepads !== 'function') return { x: 0, z: 0, jump: false };
+        const pads = navigator.getGamepads();
+        const gp = pads && pads[0];
+        if (!gp) return { x: 0, z: 0, jump: false };
+        const deadzone = 0.22;
+        const rawX = gp.axes[0] || 0;
+        const rawY = gp.axes[1] || 0;
+        const x = Math.abs(rawX) > deadzone ? rawX : 0;
+        const z = Math.abs(rawY) > deadzone ? -rawY : 0;
+        const jump = Boolean((gp.buttons[0] && gp.buttons[0].pressed) || (gp.buttons[7] && gp.buttons[7].pressed));
+        return { x, z, jump };
+      }
           sentryGroup.rotation.y = bv.yaw;
           state.velY = 0;
           state.grounded = true;
+        }        // Rotate Technology Blueprint orbital rings
+        for (let r = 0; r < techOrbitRings.length; r++) {
+          techOrbitRings[r].rotation.z = elapsed * (0.75 + r * 0.15);
+        }        const padInput = pollGamepadInput();
+        if (padInput.jump && state.grounded) {
+          state.velY = 16;
+          state.grounded = false;
         }
+
+        let moveForward = padVec.z + padInput.z;
+        let moveRight = padVec.x + padInput.x;
