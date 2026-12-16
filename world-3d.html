@@ -55,7 +55,7 @@
     }
 
     .glass-hud {
-      background: rgba(9, 15, 29, 0.84);
+      background: rgba(9, 15, 29, 0.86);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
       border: 1px solid rgba(148, 163, 184, 0.22);
@@ -63,7 +63,7 @@
     }
 
     .glass-sub {
-      background: rgba(15, 23, 42, 0.8);
+      background: rgba(15, 23, 42, 0.82);
       border: 1px solid rgba(148, 163, 184, 0.16);
     }
 
@@ -135,19 +135,19 @@
     </div>
   </header>
 
-  <!-- Toast Banner (Positioned safely above bottom controls) -->
+  <!-- Toast Banner -->
   <div
     id="toast-banner"
     role="status"
     aria-live="polite"
     class="pointer-events-none fixed left-1/2 -translate-x-1/2 z-40 opacity-0 transition-opacity duration-200 glass-hud border border-sky-400/45 rounded-2xl px-4 py-2 text-xs sm:text-sm font-semibold text-sky-100 max-w-[92vw] text-center"
-    style="bottom: max(154px, calc(env(safe-area-inset-bottom) + 144px));"
+    style="bottom: max(164px, calc(env(safe-area-inset-bottom) + 154px));"
   ></div>
 
   <!-- Left Drawer: Landmarks, VEH-01..04, RKT-01..04 & Manufacturing Receipts -->
   <aside
     id="drawer-world"
-    class="hidden fixed left-2.5 sm:left-3.5 z-30 w-[min(360px,calc(100vw-20px))] max-h-[calc(100dvh-180px)] overflow-y-auto thin-scroll glass-hud rounded-2xl p-3.5 sm:p-4 space-y-3.5"
+    class="hidden fixed left-2.5 sm:left-3.5 z-30 w-[min(360px,calc(100vw-20px))] max-h-[calc(100dvh-215px)] overflow-y-auto thin-scroll glass-hud rounded-2xl p-3.5 sm:p-4 space-y-3.5"
     style="top: calc(max(10px, env(safe-area-inset-top)) + 68px);"
   >
     <div class="flex items-center justify-between border-b border-slate-700/70 pb-2">
@@ -251,7 +251,7 @@
   <!-- Right Drawer: FNV-1a Chained Audit Log & JSON Export -->
   <aside
     id="drawer-audit"
-    class="hidden fixed right-2.5 sm:right-3.5 z-30 w-[min(360px,calc(100vw-20px))] max-h-[calc(100dvh-180px)] overflow-y-auto thin-scroll glass-hud rounded-2xl p-3.5 sm:p-4 space-y-3"
+    class="hidden fixed right-2.5 sm:right-3.5 z-30 w-[min(360px,calc(100vw-20px))] max-h-[calc(100dvh-215px)] overflow-y-auto thin-scroll glass-hud rounded-2xl p-3.5 sm:p-4 space-y-3"
     style="top: calc(max(10px, env(safe-area-inset-top)) + 68px);"
   >
     <div class="flex items-center justify-between border-b border-slate-700/70 pb-2">
@@ -272,10 +272,10 @@
     <div id="audit-entries-list" class="font-mono text-[10px] space-y-1.5 max-h-64 overflow-y-auto thin-scroll bg-slate-950/75 rounded-xl p-2.5 border border-slate-800"></div>
   </aside>
 
-  <!-- Touch / Pointer Virtual D-Pad (Bottom Left) -->
+  <!-- Touch / Pointer Virtual D-Pad (Bottom Left, Clear of All Drawers) -->
   <div
     class="fixed z-30 grid grid-cols-3 gap-1.5"
-    style="left: max(14px, env(safe-area-inset-left)); bottom: max(16px, env(safe-area-inset-bottom));"
+    style="left: max(14px, env(safe-area-inset-left)); bottom: max(18px, env(safe-area-inset-bottom));"
     aria-label="Virtual movement D-Pad"
   >
     <div></div>
@@ -286,10 +286,10 @@
     <button type="button" data-move="right" class="dpad-btn w-11 h-11 rounded-xl glass-hud font-mono text-sm font-bold text-white active:bg-sky-500/35">D</button>
   </div>
 
-  <!-- Bottom-Right Jump & Movement Hint (Never overlaps D-Pad) -->
+  <!-- Bottom-Right Jump & Movement Hint -->
   <div
     class="fixed z-20 flex items-center gap-2"
-    style="right: max(14px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom));"
+    style="right: max(14px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom));"
   >
     <button
       id="btn-jump"
@@ -303,7 +303,7 @@
     </div>
   </div>
 
-  <!-- Live QR Gate Modal (Hidden on Load, Toggled via QR Gate Button) -->
+  <!-- Live QR Gate Modal -->
   <div
     id="qr-gate-modal"
     role="dialog"
@@ -466,7 +466,6 @@
 
       const audit = createAuditChain();
 
-      // Deterministic 2,550-unit (±1275) terrain sampler with ocean basin
       function sampleTerrainHeight(x, z) {
         const ridge = Math.sin(x * 0.0038) * Math.cos(z * 0.0038) * 15.0;
         const swell = Math.sin((x + z) * 0.0019) * 8.0;
@@ -804,6 +803,9 @@
         colliders.push({ id: `MKR-${lm.id}`, name: lm.name, x: lm.x, z: lm.z, radius: 3.4 });
       });
 
+      const constructedNodesGroup = new THREE.Group();
+      constructedNodesGroup.name = 'ConstructedNodes';
+      scene.add(constructedNodesGroup);
       scene.add(buildingsGroup);
 
       const treesGroup = new THREE.Group();
@@ -926,7 +928,6 @@
         };
       });
 
-      // Player Sentry Avatar (starts at main Airport Hub)
       const sentryGroup = new THREE.Group();
       sentryGroup.name = 'PlayerSentry';
       const sentryBody = new THREE.Mesh(
@@ -951,7 +952,11 @@
         boardedVehicleId: '',
         selectedRocketId: initialRocket,
         builtNodesCount: 0,
-        pos: new THREE.Vector3(startLmObj.x + 8, Math.max(8, sampleTerrainHeight(startLmObj.x + 8, startLmObj.z + 8)) + 0.5, startLmObj.z + 8),
+        pos: new THREE.Vector3(
+          startLmObj.x + 8,
+          Math.max(8, sampleTerrainHeight(startLmObj.x + 8, startLmObj.z + 8)) + 0.5,
+          startLmObj.z + 8
+        ),
         velY: 0,
         grounded: true,
         yaw: 0.55,
@@ -1092,7 +1097,8 @@
       function renderAuditList() {
         const listEl = document.getElementById('audit-entries-list');
         const entries = audit.getEntries();
-        document.getElementById('audit-count-label').textContent = `${entries.length} entry${entries.length === 1 ? '' : ' entries'}`;
+        document.getElementById('audit-count-label').textContent =
+          `${entries.length} entry${entries.length === 1 ? '' : ' entries'}`;
         listEl.innerHTML = entries
           .slice()
           .reverse()
@@ -1107,13 +1113,20 @@
         document.getElementById('drawer-audit').classList.add('hidden');
         document.getElementById('drawer-world').classList.toggle('hidden');
       });
+
       document.getElementById('btn-toggle-audit').addEventListener('click', () => {
         document.getElementById('drawer-world').classList.add('hidden');
         renderAuditList();
         document.getElementById('drawer-audit').classList.toggle('hidden');
       });
-      document.getElementById('btn-close-nav').addEventListener('click', () => document.getElementById('drawer-world').classList.add('hidden'));
-      document.getElementById('btn-close-audit').addEventListener('click', () => document.getElementById('drawer-audit').classList.add('hidden'));
+
+      document.getElementById('btn-close-nav').addEventListener('click', () => {
+        document.getElementById('drawer-world').classList.add('hidden');
+      });
+
+      document.getElementById('btn-close-audit').addEventListener('click', () => {
+        document.getElementById('drawer-audit').classList.add('hidden');
+      });
 
       document.querySelectorAll('[data-warp]').forEach((btn) => {
         btn.addEventListener('click', () => teleportSentry(btn.getAttribute('data-warp'), true));
@@ -1128,5 +1141,358 @@
           showToast('Sentry back on foot.');
           return;
         }
+        const vObj = vehiclesMap[vid];
+        if (!vObj) return;
         state.boardedVehicleId = vid;
-        audit.appendEvent('VEHICLE_BOARDED
+        state.pos.copy(vObj.group.position).add(new THREE.Vector3(0, 2.2, 0));
+        state.velY = 0;
+        audit.appendEvent('VEHICLE_BOARDED', { vehicleId: vid, name: vObj.name });
+        updateHud();
+        refreshQrModal();
+        showToast(`Boarded ${vid} (${vObj.name})`);
+      });
+
+      document.getElementById('btn-launch-rocket').addEventListener('click', () => {
+        const rid = document.getElementById('select-rocket').value;
+        const rObj = rocketsMap[rid];
+        if (!rObj) return;
+        state.selectedRocketId = rid;
+        rObj.state = 'ascending';
+        rObj.timer = 0;
+        rObj.plume.visible = true;
+        audit.appendEvent('ROCKET_LAUNCHED', { rocketId: rid, target: rObj.target });
+        refreshQrModal();
+        showToast(`${rid} (${rObj.name}) ignited for ${rObj.target}!`);
+      });
+
+      document.getElementById('btn-build-node').addEventListener('click', () => {
+        state.builtNodesCount += 1;
+        const seqStr = String(state.builtNodesCount).padStart(4, '0');
+        const receiptId = `MFG-RCP-QW6-${seqStr}`;
+        const nx = Number((state.pos.x + 5).toFixed(1));
+        const nz = Number((state.pos.z + 5).toFixed(1));
+        const ny = Math.max(5.2, sampleTerrainHeight(nx, nz));
+
+        const nodeMesh = new THREE.Mesh(
+          new THREE.BoxGeometry(5.5, 6.5, 5.5),
+          new THREE.MeshStandardMaterial({
+            color: 0x38bdf8,
+            emissive: 0x0284c7,
+            emissiveIntensity: 0.35,
+            roughness: 0.35,
+            metalness: 0.4,
+          })
+        );
+        nodeMesh.position.set(nx, ny + 3.25, nz);
+        nodeMesh.castShadow = true;
+        nodeMesh.receiveShadow = true;
+        constructedNodesGroup.add(nodeMesh);
+        colliders.push({ id: receiptId, name: 'Constructed Node', x: nx, z: nz, radius: 3.4 });
+
+        const rec = audit.appendEvent('NODE_CONSTRUCTED', {
+          receiptId,
+          x: nx,
+          y: ny,
+          z: nz,
+          operating_demo: true,
+          DISABLED_NON_SETTLEMENT: true,
+        });
+
+        document.getElementById('receipt-id-badge').textContent = receiptId;
+        document.getElementById('receipt-count-text').textContent =
+          `${state.builtNodesCount} node${state.builtNodesCount === 1 ? '' : 's'} constructed`;
+
+        const logEl = document.getElementById('receipt-log');
+        const row = document.createElement('div');
+        row.className = 'text-emerald-200';
+        row.textContent = `${receiptId} @ (${nx}, ${nz}) · ${rec.hash}`;
+        logEl.prepend(row);
+        showToast(`Constructed node · Receipt ${receiptId}`);
+      });
+
+      document.getElementById('btn-export-audit').addEventListener('click', () => {
+        const jsonStr = audit.exportJson();
+        const blob = new Blob([jsonStr], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `quebec-world-v6-audit-${QW6_GUARDRAILS.entity}-${QW6_GUARDRAILS.release}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('Exported FNV-1a audit JSON (Zero PII).');
+      });
+
+      // QR Gate Modal Logic
+      const qrModal = document.getElementById('qr-gate-modal');
+      const qrLmSelect = document.getElementById('qr-landmark-select');
+      const qrVehSelect = document.getElementById('qr-vehicle-select');
+      const qrRktSelect = document.getElementById('qr-rocket-select');
+      const qrUrlOut = document.getElementById('qr-url-output');
+      const qrMatrixBox = document.getElementById('qr-matrix-box');
+      const qrHashTag = document.getElementById('qr-hash-tag');
+
+      function buildGatePassUrl() {
+        const base = window.location.href.split('?')[0];
+        const lmKey = qrLmSelect.value || state.landmarkKey || 'airport';
+        const vehId = qrVehSelect.value || 'VEH-01';
+        const rktId = qrRktSelect.value || state.selectedRocketId || 'RKT-01';
+        const params = new URLSearchParams({
+          landmark: lmKey,
+          vehicle: vehId,
+          rocket: rktId,
+          entity: QW6_GUARDRAILS.entity,
+          release: QW6_GUARDRAILS.release,
+          operating_demo: 'true',
+          DISABLED_NON_SETTLEMENT: 'true',
+        });
+        return `${base}?${params.toString()}`;
+      }
+
+      function renderDeterministicMatrix(text) {
+        const size = 21;
+        const gridEl = document.createElement('div');
+        gridEl.style.display = 'grid';
+        gridEl.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
+        gridEl.style.width = '100%';
+        gridEl.style.height = '100%';
+        gridEl.style.gap = '0px';
+
+        let h = 0x811c9dc5;
+        for (let i = 0; i < text.length; i++) {
+          h ^= text.charCodeAt(i);
+          h = Math.imul(h, 0x01000193) >>> 0;
+        }
+
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            const inTopLeft = r < 7 && c < 7;
+            const inTopRight = r < 7 && c >= size - 7;
+            const inBotLeft = r >= size - 7 && c < 7;
+            let dark = false;
+
+            if (inTopLeft || inTopRight || inBotLeft) {
+              const lr = inTopLeft ? r : inTopRight ? r : r - (size - 7);
+              const lc = inTopLeft ? c : inTopRight ? c - (size - 7) : c;
+              dark = lr === 0 || lr === 6 || lc === 0 || lc === 6 || (lr >= 2 && lr <= 4 && lc >= 2 && lc <= 4);
+            } else {
+              const mix = (h ^ Math.imul(r + 1, 2654435761) ^ Math.imul(c + 1, 2246822519)) >>> 0;
+              dark = (mix & 1) === 1;
+            }
+
+            const cell = document.createElement('span');
+            cell.style.backgroundColor = dark ? '#090f1d' : '#ffffff';
+            gridEl.appendChild(cell);
+          }
+        }
+
+        qrMatrixBox.innerHTML = '';
+        qrMatrixBox.appendChild(gridEl);
+      }
+
+      function refreshQrModal() {
+        const gateUrl = buildGatePassUrl();
+        qrUrlOut.value = gateUrl;
+        const passHash = fnv1aHex(gateUrl, FNV_OFFSET_BASIS);
+        qrHashTag.textContent = `FNV-1a: ${passHash}`;
+        renderDeterministicMatrix(gateUrl);
+      }
+
+      document.getElementById('btn-open-qr').addEventListener('click', () => {
+        qrLmSelect.value = state.landmarkKey || 'airport';
+        if (state.boardedVehicleId) qrVehSelect.value = state.boardedVehicleId;
+        qrRktSelect.value = state.selectedRocketId || 'RKT-01';
+        refreshQrModal();
+        qrModal.classList.remove('hidden');
+      });
+
+      document.getElementById('btn-close-qr').addEventListener('click', () => {
+        qrModal.classList.add('hidden');
+      });
+
+      qrModal.addEventListener('click', (e) => {
+        if (e.target === qrModal) qrModal.classList.add('hidden');
+      });
+
+      qrLmSelect.addEventListener('change', refreshQrModal);
+      qrVehSelect.addEventListener('change', refreshQrModal);
+      qrRktSelect.addEventListener('change', refreshQrModal);
+
+      document.getElementById('btn-copy-qr-url').addEventListener('click', async () => {
+        const val = qrUrlOut.value;
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(val);
+          } else {
+            qrUrlOut.select();
+            document.execCommand('copy');
+          }
+          showToast('Gate Pass URL copied to clipboard.');
+        } catch (_) {
+          qrUrlOut.select();
+          showToast('Gate Pass URL selected.');
+        }
+      });
+
+      document.getElementById('btn-apply-qr-warp').addEventListener('click', () => {
+        const targetLm = qrLmSelect.value || 'airport';
+        const targetVeh = qrVehSelect.value;
+        const targetRkt = qrRktSelect.value;
+        if (targetRkt) {
+          state.selectedRocketId = targetRkt;
+          document.getElementById('select-rocket').value = targetRkt;
+        }
+        qrModal.classList.add('hidden');
+        teleportSentry(targetLm, true);
+        if (targetVeh && vehiclesMap[targetVeh]) {
+          state.boardedVehicleId = targetVeh;
+          document.getElementById('select-vehicle').value = targetVeh;
+          state.pos.copy(vehiclesMap[targetVeh].group.position).add(new THREE.Vector3(0, 2.2, 0));
+          updateHud();
+        }
+      });
+
+      // =====================================================================
+      // 8. MAIN ANIMATION LOOP & RESIZE
+      // =====================================================================
+      const initialEvt = audit.appendEvent('WORLD_BOOT', {
+        entryLandmark: startLmObj.id,
+        worldUnits: WORLD_SIZE,
+      });
+      refreshQrModal();
+      updateHud();
+      showToast(`Spawned at ${startLmObj.name} (${startLmObj.id}) · Audit ${initialEvt.hash}`);
+
+      const clock = new THREE.Clock();
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.05);
+        const elapsed = clock.elapsedTime;
+
+        const wPos = oceanGeo.attributes.position;
+        for (let i = 0; i < wPos.count; i++) {
+          const ox = wPos.getX(i);
+          const oz = wPos.getZ(i);
+          const baseY = oceanBaseY[i * 3 + 1];
+          const wave = Math.sin(ox * 0.03 + elapsed * 1.8) * 0.45 + Math.cos(oz * 0.03 + elapsed * 1.4) * 0.35;
+          wPos.setY(i, baseY + wave);
+        }
+        wPos.needsUpdate = true;
+
+        Object.values(vehiclesMap).forEach((v) => {
+          const ang = elapsed * 0.42 + v.phase;
+          const vx = v.cx + Math.cos(ang) * v.rad;
+          const vz = v.cz + Math.sin(ang) * v.rad;
+          let vy;
+          if (v.mode === 'sea') {
+            vy = 4.2 + Math.sin(elapsed * 2 + v.phase) * 0.3;
+          } else if (v.mode === 'air') {
+            vy = Math.max(18, sampleTerrainHeight(vx, vz) + 22 + Math.sin(elapsed * 1.5 + v.phase) * 2.5);
+          } else {
+            vy = Math.max(5.5, sampleTerrainHeight(vx, vz)) + 1.2;
+          }
+          v.group.position.set(vx, vy, vz);
+          v.group.rotation.y = -ang;
+        });
+
+        Object.values(rocketsMap).forEach((r) => {
+          if (r.state === 'ascending') {
+            r.timer += dt;
+            r.group.position.y += 42 * dt;
+            r.plume.scale.y = 0.85 + Math.sin(elapsed * 35) * 0.25;
+            if (r.timer >= 3.2) {
+              r.state = 'orbit';
+              r.timer = 0;
+              r.plume.visible = false;
+            }
+          } else if (r.state === 'orbit') {
+            r.timer += dt;
+            const oAng = elapsed * 0.55;
+            r.group.position.x = r.x + Math.cos(oAng) * 45;
+            r.group.position.z = r.z + Math.sin(oAng) * 45;
+            r.group.position.y = r.baseY + 135 + Math.sin(elapsed * 2.2) * 5;
+            if (r.timer >= 6.0) {
+              r.state = 'pad';
+              r.timer = 0;
+              r.group.position.set(r.x, r.baseY, r.z);
+            }
+          }
+        });
+
+        let moveForward = padVec.z;
+        let moveRight = padVec.x;
+        if (pressedKeys.has('KeyW') || pressedKeys.has('ArrowUp')) moveForward += 1;
+        if (pressedKeys.has('KeyS') || pressedKeys.has('ArrowDown')) moveForward -= 1;
+        if (pressedKeys.has('KeyD') || pressedKeys.has('ArrowRight')) moveRight += 1;
+        if (pressedKeys.has('KeyA') || pressedKeys.has('ArrowLeft')) moveRight -= 1;
+
+        const len = Math.hypot(moveForward, moveRight);
+        if (len > 0) {
+          moveForward /= len;
+          moveRight /= len;
+
+          const fwdX = Math.sin(state.yaw);
+          const fwdZ = Math.cos(state.yaw);
+          const rightX = Math.cos(state.yaw);
+          const rightZ = -Math.sin(state.yaw);
+
+          const dirX = fwdX * moveForward + rightX * moveRight;
+          const dirZ = fwdZ * moveForward + rightZ * moveRight;
+          const speed = state.boardedVehicleId ? 44 : 26;
+
+          const rawNextX = THREE.MathUtils.clamp(state.pos.x + dirX * speed * dt, -1240, 1240);
+          const rawNextZ = THREE.MathUtils.clamp(state.pos.z + dirZ * speed * dt, -1240, 1240);
+          const resolved = resolveCollisions(rawNextX, rawNextZ, 1.8);
+
+          state.pos.x = resolved.x;
+          state.pos.z = resolved.z;
+          sentryGroup.rotation.y = Math.atan2(dirX, dirZ);
+        }
+
+        const groundY = Math.max(4.6, sampleTerrainHeight(state.pos.x, state.pos.z)) + 0.35;
+        if (state.boardedVehicleId && vehiclesMap[state.boardedVehicleId]) {
+          state.pos.y = vehiclesMap[state.boardedVehicleId].group.position.y + 2.2;
+          state.velY = 0;
+          state.grounded = true;
+        } else {
+          state.velY -= 38 * dt;
+          state.pos.y += state.velY * dt;
+          if (state.pos.y <= groundY) {
+            state.pos.y = groundY;
+            state.velY = 0;
+            state.grounded = true;
+          } else {
+            state.grounded = false;
+          }
+        }
+
+        sentryGroup.position.copy(state.pos);
+        updateHud();
+
+        const horizDist = Math.cos(state.pitch) * state.camDist;
+        const camX = state.pos.x - Math.sin(state.yaw) * horizDist;
+        const camZ = state.pos.z - Math.cos(state.yaw) * horizDist;
+        const camY = Math.max(
+          sampleTerrainHeight(camX, camZ) + 3.5,
+          state.pos.y + Math.sin(state.pitch) * state.camDist + 2.0
+        );
+
+        camera.position.set(camX, camY, camZ);
+        camera.lookAt(state.pos.x, state.pos.y + 2.2, state.pos.z);
+
+        renderer.render(scene, camera);
+      }
+
+      animate();
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight, false);
+      });
+    })();
+  </script>
+</body>
+</html>
