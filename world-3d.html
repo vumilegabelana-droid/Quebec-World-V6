@@ -1014,7 +1014,171 @@
       <div id="receipt-log" class="font-mono text-[10px] text-slate-300 max-h-20 overflow-y-auto thin-scroll space-y-1">
         <div class="text-slate-500">Manifest ready: MFG-RCP-QW6-0001 (Zero PII).</div>
       </div>
-    </div>
+    </div>    <!-- Quantum Rocket Blueprint (RKT-Q01 · BP-RKT-QUANTUM-01) -->
+    <div id="qw6-quantum-rocket-box" class="glass-sub rounded-xl p-2.5 space-y-2 border border-cyan-400/40">
+      <div class="flex items-center justify-between">
+        <span class="text-[11px] font-bold text-cyan-300">Quantum Rocket · RKT-Q01</span>
+        <span id="qw6-qrocket-mode-badge" class="font-mono text-[10px] text-emerald-300">PHASE_CLIMB</span>
+      </div>
+      <div class="grid grid-cols-2 gap-1.5">
+        <button id="qw6-qrocket-summon-btn" type="button" class="px-2 py-1.5 rounded-lg bg-cyan-500/20 border border-cyan-400/45 text-cyan-200 font-bold text-[10px]">
+          Deploy RKT-Q01
+        </button>
+        <button id="qw6-qrocket-launch-btn" type="button" class="px-2 py-1.5 rounded-lg bg-gradient-to-r from-cyan-400 to-indigo-400 text-slate-950 font-extrabold text-[10px]">
+          Quantum Jump
+        </button>
+      </div>
+      <div id="qw6-qrocket-readout" class="font-mono text-[10px] text-slate-300">
+        BP-RKT-QUANTUM-01 · Ceiling 360u · Dual-Ring Slip Field Ready
+      </div>
+    </div>      // =====================================================================
+      // 5E. QUANTUM ROCKET BLUEPRINT (RKT-Q01 · BP-RKT-QUANTUM-01)
+      // =====================================================================
+      const QUANTUM_ROCKET_BLUEPRINT = Object.freeze({
+        id: 'RKT-Q01',
+        code: 'BP-RKT-QUANTUM-01',
+        name: 'Quantum Slip-Core Rocket',
+        destination: 'Quantum Outer-Space Corridor (360u)',
+        padX: -395,
+        padZ: -520,
+        cruiseX: 0,
+        cruiseZ: -420,
+        ceilingY: 360,
+        modes: ['PHASE_CLIMB', 'SLIP_ARC', 'DOCK_HOLD'],
+      });
+
+      const qPadY = Math.max(6.0, sampleTerrainHeight(QUANTUM_ROCKET_BLUEPRINT.padX, QUANTUM_ROCKET_BLUEPRINT.padZ));
+      const qPadMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(9.5, 11.5, 1.6, 20),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5, metalness: 0.65 })
+      );
+      qPadMesh.position.set(QUANTUM_ROCKET_BLUEPRINT.padX, qPadY + 0.8, QUANTUM_ROCKET_BLUEPRINT.padZ);
+      scene.add(qPadMesh);
+      colliders.push({
+        id: 'PAD-RKT-Q01',
+        name: 'Quantum Rocket Pad',
+        x: QUANTUM_ROCKET_BLUEPRINT.padX,
+        z: QUANTUM_ROCKET_BLUEPRINT.padZ,
+        radius: 11,
+      });
+
+      const quantumRocketGroup = new THREE.Group();
+      quantumRocketGroup.name = 'QuantumRocketBlueprintRKTQ01';
+
+      const qHullMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(2.0, 2.8, 22, 18),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.25, metalness: 0.82 })
+      );
+      qHullMesh.position.y = 11;
+
+      const qNoseMesh = new THREE.Mesh(
+        new THREE.ConeGeometry(2.0, 6.2, 18),
+        new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.55, roughness: 0.2 })
+      );
+      qNoseMesh.position.y = 25.1;
+
+      const qCoreOrb = new THREE.Mesh(
+        new THREE.OctahedronGeometry(1.75, 1),
+        new THREE.MeshStandardMaterial({ color: 0x67e8f9, emissive: 0x06b6d4, emissiveIntensity: 1.1, roughness: 0.15 })
+      );
+      qCoreOrb.position.y = 12.5;
+
+      const qOuterRing = new THREE.Mesh(
+        new THREE.TorusGeometry(4.6, 0.26, 12, 36),
+        new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 0.85, roughness: 0.2 })
+      );
+      qOuterRing.position.y = 12.5;
+      qOuterRing.rotation.x = Math.PI * 0.42;
+
+      const qInnerRing = new THREE.Mesh(
+        new THREE.TorusGeometry(3.2, 0.2, 12, 32),
+        new THREE.MeshStandardMaterial({ color: 0xa855f7, emissive: 0x7e22ce, emissiveIntensity: 0.8, roughness: 0.2 })
+      );
+      qInnerRing.position.y = 12.5;
+      qInnerRing.rotation.y = Math.PI * 0.35;
+
+      const qPlumeMesh = new THREE.Mesh(
+        new THREE.ConeGeometry(2.1, 8.5, 16),
+        new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.85 })
+      );
+      qPlumeMesh.rotation.x = Math.PI;
+      qPlumeMesh.position.y = -3.8;
+      qPlumeMesh.visible = false;
+
+      quantumRocketGroup.add(qHullMesh, qNoseMesh, qCoreOrb, qOuterRing, qInnerRing, qPlumeMesh);
+      quantumRocketGroup.position.set(QUANTUM_ROCKET_BLUEPRINT.padX, qPadY + 1.6, QUANTUM_ROCKET_BLUEPRINT.padZ);
+      scene.add(quantumRocketGroup);
+
+      const quantumFlightState = {
+        active: false,
+        modeIndex: 0,
+        timer: 0,
+      };
+
+      function updateQuantumBadge() {
+        const badge = document.getElementById('qw6-qrocket-mode-badge');
+        const mode = QUANTUM_ROCKET_BLUEPRINT.modes[quantumFlightState.modeIndex % QUANTUM_ROCKET_BLUEPRINT.modes.length];
+        if (badge) badge.textContent = quantumFlightState.active ? mode : 'PAD READY';
+      }
+
+      document.getElementById('qw6-qrocket-summon-btn')?.addEventListener('click', () => {
+        quantumFlightState.active = false;
+        quantumFlightState.timer = 0;
+        qPlumeMesh.visible = false;
+        quantumRocketGroup.position.set(QUANTUM_ROCKET_BLUEPRINT.padX, qPadY + 1.6, QUANTUM_ROCKET_BLUEPRINT.padZ);
+        quantumRocketGroup.rotation.set(0, 0, 0);
+        guestSpaceFlight.boardedRocketId = QUANTUM_ROCKET_BLUEPRINT.id;
+        guestSpaceFlight.inSpace = false;
+        state.boardedVehicleId = '';
+        state.seatedOnCouch = false;
+        state.pos.set(QUANTUM_ROCKET_BLUEPRINT.padX, qPadY + 9.6, QUANTUM_ROCKET_BLUEPRINT.padZ);
+        state.velY = 0;
+        updateQuantumBadge();
+        updateHud();
+        audit.appendEvent('ROCKET_QUANTUM_BLUEPRINT_BOARDED', {
+          rocketId: QUANTUM_ROCKET_BLUEPRINT.id,
+          blueprintCode: QUANTUM_ROCKET_BLUEPRINT.code,
+        });
+        showToast('Boarded Quantum Rocket RKT-Q01 at pad');
+      });
+
+      document.getElementById('qw6-qrocket-launch-btn')?.addEventListener('click', () => {
+        quantumFlightState.active = true;
+        quantumFlightState.modeIndex = (quantumFlightState.modeIndex + 1) % QUANTUM_ROCKET_BLUEPRINT.modes.length;
+        quantumFlightState.timer = 0;
+        qPlumeMesh.visible = true;
+        guestSpaceFlight.boardedRocketId = QUANTUM_ROCKET_BLUEPRINT.id;
+        guestSpaceFlight.inSpace = true;
+        state.boardedVehicleId = '';
+        state.seatedOnCouch = false;
+        const mode = QUANTUM_ROCKET_BLUEPRINT.modes[quantumFlightState.modeIndex];
+        updateQuantumBadge();
+        updateHud();
+        audit.appendEvent('ROCKET_QUANTUM_BLUEPRINT_ENGAGED', {
+          rocketId: QUANTUM_ROCKET_BLUEPRINT.id,
+          blueprintCode: QUANTUM_ROCKET_BLUEPRINT.code,
+          mode,
+          ceilingY: QUANTUM_ROCKET_BLUEPRINT.ceilingY,
+        });
+        showToast(`RKT-Q01 Quantum Jump (${mode}) → 360u Outer Space`);
+      });        // Quantum Rocket (RKT-Q01) ring spin & outer-space slip flight
+        qOuterRing.rotation.z = elapsed * 2.4;
+        qInnerRing.rotation.x = elapsed * 3.1;
+        qCoreOrb.rotation.y = elapsed * 1.9;
+        if (quantumFlightState.active) {
+          quantumFlightState.timer += dt;
+          qPlumeMesh.scale.y = 0.85 + Math.sin(elapsed * 38) * 0.28;
+          const qTargetX = QUANTUM_ROCKET_BLUEPRINT.cruiseX + Math.cos(quantumFlightState.timer * 0.55) * 110;
+          const qTargetZ = QUANTUM_ROCKET_BLUEPRINT.cruiseZ + Math.sin(quantumFlightState.timer * 0.55) * 110;
+          const qTargetY = qPadY + QUANTUM_ROCKET_BLUEPRINT.ceilingY;
+          quantumRocketGroup.position.x = THREE.MathUtils.lerp(quantumRocketGroup.position.x, qTargetX, dt * 1.5);
+          quantumRocketGroup.position.z = THREE.MathUtils.lerp(quantumRocketGroup.position.z, qTargetZ, dt * 1.5);
+          quantumRocketGroup.position.y = THREE.MathUtils.lerp(quantumRocketGroup.position.y, qTargetY, dt * 1.7);
+          if (guestSpaceFlight.boardedRocketId === QUANTUM_ROCKET_BLUEPRINT.id) {
+            state.pos.set(quantumRocketGroup.position.x, quantumRocketGroup.position.y + 9.5, quantumRocketGroup.position.z);
+            state.velY = 0;
+          }
+        }
 
     <!-- Smart Building Internal Devices & Device Profiles -->
     <div class="glass-sub rounded-xl p-2.5 space-y-2">
