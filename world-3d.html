@@ -1,4 +1,1446 @@
-<!DOCTYPE html>
+<!<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Quebec World V6 — Playable 3D Open World (K2026244798 · v6.0.0-demo1)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #060b16;
+      color: #f1f5f9;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      user-select: none;
+    }
+
+    #world-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    .glass-hud {
+      background: rgba(9, 15, 29, 0.82);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.52);
+    }
+
+    .glass-sub {
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+
+    .thin-scroll::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .thin-scroll::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.45);
+    }
+    .thin-scroll::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.5);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body>
+  <!-- Full-Viewport Three.js 3D Open World Canvas -->
+  <canvas id="world-canvas" aria-label="Quebec World V6 3D Open World"></canvas>
+
+  <!-- Top Bar: Guardrails, Sentry Telemetry, Drawer Toggles & QR Gate Button -->
+  <header
+    id="top-hud"
+    class="fixed top-0 inset-x-0 z-30 p-2.5 sm:p-3.5 pointer-events-none"
+    style="padding-top: max(10px, env(safe-area-inset-top));"
+  >
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="pointer-events-auto glass-hud rounded-2xl px-3 py-2 flex items-center gap-2.5 min-w-0">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.9)] shrink-0"></span>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="text-xs sm:text-sm font-bold text-white tracking-tight">QUEBEC WORLD V6</span>
+            <span class="font-mono text-[10px] px-1.5 py-0.5 rounded-md bg-sky-500/20 text-sky-300 border border-sky-400/35">
+              K2026244798 · v6.0.0-demo1
+            </span>
+            <span class="hidden md:inline-block font-mono text-[10px] px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-400/35">
+              operating_demo:true · DISABLED_NON_SETTLEMENT:true
+            </span>
+          </div>
+          <div id="hud-status-line" class="font-mono text-[11px] text-slate-300 truncate">
+            LM-AIRPORT (-435, 14, -555) · On Foot Sentry
+          </div>
+        </div>
+      </div>
+
+      <div class="pointer-events-auto flex items-center gap-1.5 sm:gap-2 flex-wrap">
+        <button
+          id="btn-toggle-nav"
+          type="button"
+          class="glass-hud hover:border-sky-400/50 px-3 py-2 rounded-xl text-xs font-semibold text-slate-100 transition active:scale-95"
+        >
+          Map, Fleet &amp; Build
+        </button>
+        <button
+          id="btn-toggle-audit"
+          type="button"
+          class="glass-hud hover:border-emerald-400/50 px-3 py-2 rounded-xl text-xs font-semibold text-slate-100 transition active:scale-95"
+        >
+          Audit Chain
+        </button>
+        <button
+          id="btn-open-qr"
+          type="button"
+          class="px-3.5 py-2 rounded-xl text-xs font-extrabold text-slate-950 bg-gradient-to-r from-sky-400 to-emerald-400 shadow-lg hover:brightness-105 transition active:scale-95"
+        >
+          QR Gate
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast Banner -->
+  <div
+    id="toast-banner"
+    role="status"
+    aria-live="polite"
+    class="pointer-events-none fixed left-1/2 -translate-x-1/2 z-40 opacity-0 transition-opacity duration-200 glass-hud border border-sky-400/45 rounded-2xl px-4 py-2 text-xs sm:text-sm font-semibold text-sky-100 max-w-[92vw] text-center"
+    style="bottom: max(152px, calc(env(safe-area-inset-bottom) + 142px));"
+  ></div>
+
+  <!-- Left Drawer: Landmarks, VEH-01..04, RKT-01..04 & Manufacturing Receipts -->
+  <aside
+    id="drawer-world"
+    class="hidden fixed left-2.5 sm:left-3.5 z-30 w-[min(360px,calc(100vw-20px))] max-h-[calc(100dvh-175px)] overflow-y-auto thin-scroll glass-hud rounded-2xl p-3.5 sm:p-4 space-y-3.5"
+    style="top: calc(max(10px, env(safe-area-inset-top)) + 62px);"
+  >
+    <div class="flex items-center justify-between border-b border-slate-700/70 pb-2">
+      <div>
+        <h2 class="text-xs font-bold uppercase tracking-wider text-sky-300">Landmarks, Fleet, Space &amp; Build</h2>
+        <p class="text-[11px] text-slate-400">2,550-unit (±1275) world · Sentry @ Airport Hub</p>
+      </div>
+      <button id="btn-close-nav" type="button" class="text-xs px-2 py-1 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700">✕</button>
+    </div>
+
+    <!-- Fast-Travel Landmarks -->
+    <div class="space-y-1.5">
+      <div class="text-[11px] font-semibold text-slate-300">Fast-Travel Landmarks</div>
+      <div class="grid grid-cols-2 gap-1.5">
+        <button type="button" data-warp="airport" class="px-2.5 py-2 rounded-xl text-left text-xs font-semibold bg-sky-500/20 text-sky-200 border border-sky-400/45 hover:bg-sky-500/30 transition">
+          Quantum Airport
+          <span class="block font-mono text-[10px] text-sky-300/80">LM-AIRPORT</span>
+        </button>
+        <button type="button" data-warp="jozi" class="px-2.5 py-2 rounded-xl text-left text-xs font-semibold glass-sub text-slate-200 hover:border-amber-400/50 transition">
+          Jozi Highlands
+          <span class="block font-mono text-[10px] text-amber-300/80">LM-JOZI</span>
+        </button>
+        <button type="button" data-warp="cape-town" class="px-2.5 py-2 rounded-xl text-left text-xs font-semibold glass-sub text-slate-200 hover:border-sky-400/50 transition">
+          Cape Town Bay
+          <span class="block font-mono text-[10px] text-sky-300/80">LM-CAPETOWN</span>
+        </button>
+        <button type="button" data-warp="durban" class="px-2.5 py-2 rounded-xl text-left text-xs font-semibold glass-sub text-slate-200 hover:border-teal-400/50 transition">
+          Durban Port
+          <span class="block font-mono text-[10px] text-teal-300/80">LM-DURBAN</span>
+        </button>
+        <button type="button" data-warp="mfg-receipt" class="px-2.5 py-2 rounded-xl text-left text-xs font-semibold glass-sub text-slate-200 hover:border-purple-400/50 transition">
+          Mfg Receipt Foundry
+          <span class="block font-mono text-[10px] text-purple-300/80">LM-RECEIPT</span>
+        </button>
+        <button type="button" data-warp="jupiter" class="px-2.5 py-2 rounded-xl text-left text-xs font-semibold glass-sub text-slate-200 hover:border-orange-400/50 transition">
+          Jupiter Relay
+          <span class="block font-mono text-[10px] text-orange-300/80">LM-JUPITER</span>
+        </button>
+        <button type="button" data-warp="mars" class="col-span-2 px-2.5 py-2 rounded-xl text-left text-xs font-semibold glass-sub text-slate-200 hover:border-rose-400/50 transition">
+          Mars Launch Control Bunker
+          <span class="block font-mono text-[10px] text-rose-300/80">LM-MARS</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Vehicle Boarding (VEH-01..04) -->
+    <div class="space-y-1.5">
+      <label for="select-vehicle" class="block text-[11px] font-semibold text-slate-300">
+        Vehicles (VEH-01..VEH-04)
+      </label>
+      <div class="flex gap-1.5">
+        <select id="select-vehicle" class="flex-1 rounded-xl bg-slate-900 border border-slate-700 px-2.5 py-2 text-xs text-white focus:border-sky-400 focus:outline-none">
+          <option value="">On Foot (Sentry)</option>
+          <option value="VEH-01">VEH-01 · Ground Cruiser</option>
+          <option value="VEH-02">VEH-02 · Aero Interceptor</option>
+          <option value="VEH-03">VEH-03 · OceanSort AI-01</option>
+          <option value="VEH-04">VEH-04 · RiverGuard AI</option>
+        </select>
+        <button id="btn-board-vehicle" type="button" class="px-3 py-2 rounded-xl text-xs font-bold bg-amber-400/20 text-amber-200 border border-amber-400/40 hover:bg-amber-400/30 transition">
+          Board
+        </button>
+      </div>
+    </div>
+
+    <!-- Rocket Launch / Orbit (RKT-01..04) -->
+    <div class="space-y-1.5">
+      <label for="select-rocket" class="block text-[11px] font-semibold text-slate-300">
+        Rockets (RKT-01..RKT-04 Launch &amp; Orbit)
+      </label>
+      <div class="flex gap-1.5">
+        <select id="select-rocket" class="flex-1 rounded-xl bg-slate-900 border border-slate-700 px-2.5 py-2 text-xs text-white focus:border-sky-400 focus:outline-none">
+          <option value="RKT-01">RKT-01 · LEO Booster</option>
+          <option value="RKT-02">RKT-02 · Mars Transit</option>
+          <option value="RKT-03">RKT-03 · Milky Way Deep</option>
+          <option value="RKT-04">RKT-04 · Cargo Hauler</option>
+        </select>
+        <button id="btn-launch-rocket" type="button" class="px-3 py-2 rounded-xl text-xs font-bold bg-emerald-400/20 text-emerald-200 border border-emerald-400/40 hover:bg-emerald-400/30 transition">
+          Launch
+        </button>
+      </div>
+    </div>
+
+    <!-- Node Building & Manufacturing Receipts (MFG-RCP-QW6-0001) -->
+    <div class="glass-sub rounded-xl p-2.5 space-y-2">
+      <div class="flex items-center justify-between">
+        <span class="text-[11px] font-bold text-white">Node Construction &amp; Receipt</span>
+        <span id="receipt-id-badge" class="font-mono text-[10px] text-emerald-300">MFG-RCP-QW6-0001</span>
+      </div>
+      <div class="flex items-center justify-between gap-2">
+        <span id="receipt-count-text" class="text-[11px] text-slate-400">0 nodes constructed</span>
+        <button id="btn-build-node" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-sky-400 text-slate-950 hover:bg-sky-300 transition">
+          + Place Node
+        </button>
+      </div>
+      <div id="receipt-log" class="font-mono text-[10px] text-slate-300 max-h-24 overflow-y-auto thin-scroll space-y-1">
+        <div class="text-slate-500">Manifest ready: MFG-RCP-QW6-0001 (Zero PII).</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Right Drawer: FNV-1a Chained Audit Log & JSON Export -->
+  <aside
+    id="drawer-audit"
+    class="hidden fixed right-2.5 sm:right-3.5 z-30 w-[min(360px,calc(100vw-20px))] max-h-[calc(100dvh-175px)] overflow-y-auto thin-scroll glass-hud rounded-2xl p-3.5 sm:p-4 space-y-3"
+    style="top: calc(max(10px, env(safe-area-inset-top)) + 62px);"
+  >
+    <div class="flex items-center justify-between border-b border-slate-700/70 pb-2">
+      <div>
+        <h2 class="text-xs font-bold uppercase tracking-wider text-emerald-300">FNV-1a Chained Audit Log</h2>
+        <p class="text-[11px] text-slate-400">Seed 0x811c9dc5 · Non-settlement demo</p>
+      </div>
+      <button id="btn-close-audit" type="button" class="text-xs px-2 py-1 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700">✕</button>
+    </div>
+
+    <div class="flex items-center justify-between gap-2">
+      <span id="audit-count-label" class="font-mono text-[11px] text-slate-300">1 entry</span>
+      <button id="btn-export-audit" type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-400 text-slate-950 hover:bg-emerald-300 transition">
+        Export Audit JSON
+      </button>
+    </div>
+
+    <div id="audit-entries-list" class="font-mono text-[10px] space-y-1.5 max-h-64 overflow-y-auto thin-scroll bg-slate-950/75 rounded-xl p-2.5 border border-slate-800"></div>
+  </aside>
+
+  <!-- Touch / Pointer Virtual D-Pad (Bottom Left) -->
+  <div
+    class="fixed z-30 grid grid-cols-3 gap-1.5"
+    style="left: max(14px, env(safe-area-inset-left)); bottom: max(16px, env(safe-area-inset-bottom));"
+    aria-label="Virtual movement D-Pad"
+  >
+    <div></div>
+    <button type="button" data-move="fwd" class="dpad-btn w-11 h-11 rounded-xl glass-hud font-mono text-sm font-bold text-white active:bg-sky-500/35">W</button>
+    <div></div>
+    <button type="button" data-move="left" class="dpad-btn w-11 h-11 rounded-xl glass-hud font-mono text-sm font-bold text-white active:bg-sky-500/35">A</button>
+    <button type="button" data-move="back" class="dpad-btn w-11 h-11 rounded-xl glass-hud font-mono text-sm font-bold text-white active:bg-sky-500/35">S</button>
+    <button type="button" data-move="right" class="dpad-btn w-11 h-11 rounded-xl glass-hud font-mono text-sm font-bold text-white active:bg-sky-500/35">D</button>
+  </div>
+
+  <!-- Bottom-Right Jump & Movement Hint -->
+  <div
+    class="fixed z-20 flex items-center gap-2"
+    style="right: max(14px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom));"
+  >
+    <button
+      id="btn-jump"
+      type="button"
+      class="px-3.5 py-2.5 rounded-xl glass-hud text-xs font-bold text-sky-200 hover:border-sky-400/50 active:scale-95 transition"
+    >
+      Jump
+    </button>
+    <div class="hidden sm:block glass-hud rounded-xl px-3 py-2 text-[11px] font-mono text-slate-300">
+      WASD / Arrows · Drag to Orbit
+    </div>
+  </div>
+
+  <!-- Live QR Gate Modal (Hidden on Load, Toggled via QR Gate Button) -->
+  <div
+    id="qr-gate-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="qr-gate-title"
+    class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-950/75 backdrop-blur-sm"
+  >
+    <div class="thin-scroll w-full max-w-xl max-h-[90dvh] overflow-y-auto glass-hud rounded-3xl p-4 sm:p-6 space-y-4">
+      <div class="flex items-start justify-between gap-3 border-b border-slate-700/70 pb-3">
+        <div>
+          <span class="font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/35">
+            K2026244798 · v6.0.0-demo1 · operating_demo:true · DISABLED_NON_SETTLEMENT:true
+          </span>
+          <h2 id="qr-gate-title" class="mt-1.5 text-lg font-extrabold text-white">Quebec World V6 — QR Gate Pass</h2>
+          <p class="text-xs text-slate-400">
+            Generate or deploy a V6 gate URL across landmarks, vehicles, rockets, and manufacturing receipts.
+          </p>
+        </div>
+        <button id="btn-close-qr" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200">✕</button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
+        <div class="sm:col-span-5 flex flex-col items-center glass-sub rounded-2xl p-3">
+          <div id="qr-matrix-box" class="w-36 h-36 rounded-xl bg-white p-2 flex items-center justify-center"></div>
+          <span id="qr-hash-tag" class="mt-2 font-mono text-[10px] text-sky-300 truncate max-w-full">
+            FNV-1a: 0x811c9dc5
+          </span>
+        </div>
+
+        <div class="sm:col-span-7 space-y-2.5">
+          <div>
+            <label for="qr-landmark-select" class="block text-xs font-semibold text-slate-300 mb-1">Target Landmark</label>
+            <select id="qr-landmark-select" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-xs text-white">
+              <option value="airport">Quantum Airport Hub (LM-AIRPORT)</option>
+              <option value="jozi">Jozi Highlands (LM-JOZI)</option>
+              <option value="cape-town">Cape Town Bay (LM-CAPETOWN)</option>
+              <option value="durban">Durban Port (LM-DURBAN)</option>
+              <option value="mfg-receipt">Manufacturing Receipt Foundry (LM-RECEIPT)</option>
+              <option value="jupiter">Jupiter Telemetry Array (LM-JUPITER)</option>
+              <option value="mars">Mars Launch Control Bunker (LM-MARS)</option>
+            </select>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label for="qr-vehicle-select" class="block text-[11px] font-semibold text-slate-300 mb-1">Vehicle</label>
+              <select id="qr-vehicle-select" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-2.5 py-2 text-xs text-white">
+                <option value="VEH-01">VEH-01</option>
+                <option value="VEH-02">VEH-02</option>
+                <option value="VEH-03">VEH-03</option>
+                <option value="VEH-04">VEH-04</option>
+              </select>
+            </div>
+            <div>
+              <label for="qr-rocket-select" class="block text-[11px] font-semibold text-slate-300 mb-1">Rocket</label>
+              <select id="qr-rocket-select" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-2.5 py-2 text-xs text-white">
+                <option value="RKT-01">RKT-01</option>
+                <option value="RKT-02">RKT-02</option>
+                <option value="RKT-03">RKT-03</option>
+                <option value="RKT-04">RKT-04</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label for="qr-url-output" class="block text-xs font-semibold text-slate-300 mb-1">Gate Pass URL</label>
+            <input id="qr-url-output" type="text" readonly class="w-full rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 font-mono text-[11px] text-sky-200" />
+          </div>
+
+          <div class="flex flex-wrap gap-2 pt-1">
+            <button id="btn-copy-qr-url" type="button" class="px-3 py-2 rounded-xl text-xs font-bold bg-sky-500/20 text-sky-200 border border-sky-400/40 hover:bg-sky-500/30">
+              Copy URL
+            </button>
+            <button id="btn-apply-qr-warp" type="button" class="px-3 py-2 rounded-xl text-xs font-extrabold bg-gradient-to-r from-sky-400 to-emerald-400 text-slate-950">
+              Warp Sentry Here
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =====================================================================
+      // 1. GUARDRAILS, FNV-1a CHAINED AUDIT LOG & LANDMARK COORDINATES
+      // =====================================================================
+      const QW6_GUARDRAILS = Object.freeze({
+        entity: 'K2026244798',
+        release: 'v6.0.0-demo1',
+        operating_demo: true,
+        DISABLED_NON_SETTLEMENT: true,
+        piiIncluded: false,
+        defaultReceiptId: 'MFG-RCP-QW6-0001',
+      });
+
+      const FNV_OFFSET_BASIS = 0x811c9dc5;
+      const FNV_PRIME = 0x01000193;
+
+      function fnv1aHex(str, seed = FNV_OFFSET_BASIS) {
+        let h = seed >>> 0;
+        for (let i = 0; i < str.length; i++) {
+          h ^= str.charCodeAt(i);
+          h = Math.imul(h, FNV_PRIME) >>> 0;
+        }
+        return '0x' + h.toString(16).padStart(8, '0');
+      }
+
+      function createAuditChain() {
+        const entries = [];
+        let prevHash = '0x811c9dc5';
+
+        function appendEvent(type, payload = {}) {
+          const seq = entries.length + 1;
+          const timestamp = new Date().toISOString();
+          const canonical = JSON.stringify({
+            seq,
+            type,
+            timestamp,
+            prevHash,
+            entity: QW6_GUARDRAILS.entity,
+            release: QW6_GUARDRAILS.release,
+            operating_demo: QW6_GUARDRAILS.operating_demo,
+            DISABLED_NON_SETTLEMENT: QW6_GUARDRAILS.DISABLED_NON_SETTLEMENT,
+            payload,
+          });
+          const hash = fnv1aHex(canonical, FNV_OFFSET_BASIS);
+          const record = { seq, type, timestamp, prevHash, hash, payload };
+          entries.push(record);
+          prevHash = hash;
+          return record;
+        }
+
+        function exportJson() {
+          return JSON.stringify(
+            {
+              entity: QW6_GUARDRAILS.entity,
+              release: QW6_GUARDRAILS.release,
+              operating_demo: QW6_GUARDRAILS.operating_demo,
+              DISABLED_NON_SETTLEMENT: QW6_GUARDRAILS.DISABLED_NON_SETTLEMENT,
+              piiIncluded: false,
+              chainHead: prevHash,
+              count: entries.length,
+              entries,
+            },
+            null,
+            2
+          );
+        }
+
+        return {
+          appendEvent,
+          exportJson,
+          getEntries: () => entries.slice(),
+          getHeadHash: () => prevHash,
+        };
+      }
+
+      const audit = createAuditChain();
+
+      // Deterministic 2,550-unit (±1275) terrain sampler with ocean basin
+      function sampleTerrainHeight(x, z) {
+        const ridge = Math.sin(x * 0.0038) * Math.cos(z * 0.0038) * 15.0;
+        const swell = Math.sin((x + z) * 0.0019) * 8.0;
+        const riverCurve = Math.sin(x * 0.005) * 160;
+        const riverChannel = Math.exp(-Math.pow((z - riverCurve) / 68, 2)) * -19.0;
+        // Outer coastal shelf drop-off near edges so ocean surrounds islands
+        const edgeDist = Math.max(Math.abs(x), Math.abs(z));
+        const coastDrop = edgeDist > 980 ? -Math.min(24, ((edgeDist - 980) / 295) * 24) : 0;
+        return Number((14.0 + ridge + swell + riverChannel + coastDrop).toFixed(3));
+      }
+
+      const LANDMARKS = {
+        airport: {
+          key: 'airport',
+          id: 'LM-AIRPORT',
+          name: 'Quantum Airport Hub',
+          sector: 'air-corridor',
+          x: -435,
+          z: -555,
+          accent: 0x38bdf8,
+        },
+        jozi: {
+          key: 'jozi',
+          id: 'LM-JOZI',
+          name: 'Jozi Highlands',
+          sector: 'west-highlands',
+          x: -735,
+          z: -420,
+          accent: 0xf59e0b,
+        },
+        'cape-town': {
+          key: 'cape-town',
+          id: 'LM-CAPETOWN',
+          name: 'Cape Town Bay',
+          sector: 'west-coast',
+          x: -875,
+          z: 520,
+          accent: 0x38bdf8,
+        },
+        durban: {
+          key: 'durban',
+          id: 'LM-DURBAN',
+          name: 'Durban River Port',
+          sector: 'river-delta',
+          x: -230,
+          z: 640,
+          accent: 0x2dd4bf,
+        },
+        'mfg-receipt': {
+          key: 'mfg-receipt',
+          id: 'LM-RECEIPT',
+          name: 'Manufacturing Receipt Foundry',
+          sector: 'central-islets',
+          x: 145,
+          z: 90,
+          accent: 0xa855f7,
+        },
+        jupiter: {
+          key: 'jupiter',
+          id: 'LM-JUPITER',
+          name: 'Jupiter Telemetry Array',
+          sector: 'east-north',
+          x: 795,
+          z: -380,
+          accent: 0xfb923c,
+        },
+        mars: {
+          key: 'mars',
+          id: 'LM-MARS',
+          name: 'Mars Launch Control Bunker',
+          sector: 'east-south',
+          x: 915,
+          z: 360,
+          accent: 0xef4444,
+        },
+      };
+
+      // =====================================================================
+      // 2. TOAST & URL PARAMETER PARSING (OPENS DIRECTLY AT AIRPORT SENTRY)
+      // =====================================================================
+      let toastTimer = null;
+      function showToast(message) {
+        const el = document.getElementById('toast-banner');
+        if (!el) return;
+        el.textContent = message;
+        el.classList.remove('opacity-0');
+        el.classList.add('opacity-100');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.remove('opacity-100');
+          el.classList.add('opacity-0');
+        }, 2800);
+      }
+
+      const urlParams = new URLSearchParams(window.location.search);
+      const paramLandmark = (urlParams.get('landmark') || urlParams.get('spawn') || '').toLowerCase();
+      const initialLandmarkKey = LANDMARKS[paramLandmark] ? paramLandmark : 'airport';
+      const initialVehicle = urlParams.get('vehicle') || '';
+      const initialRocket = urlParams.get('rocket') || 'RKT-01';
+
+      // =====================================================================
+      // 3. THREE.JS SCENE, 2,550-UNIT TERRAIN, ANIMATED OCEAN & AIRPORT HUB
+      // =====================================================================
+      const canvasEl = document.getElementById('world-canvas');
+      const renderer = new THREE.WebGLRenderer({ canvas: canvasEl, antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight, false);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x091326);
+      scene.fog = new THREE.FogExp2(0x091326, 0.00068);
+
+      const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.5, 4200);
+
+      const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 1.0);
+      scene.add(hemiLight);
+
+      const sunLight = new THREE.DirectionalLight(0xfff4de, 2.35);
+      sunLight.position.set(220, 320, 180);
+      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.set(1024, 1024);
+      const sc = sunLight.shadow.camera;
+      sc.left = -350;
+      sc.right = 350;
+      sc.top = 350;
+      sc.bottom = -350;
+      sc.near = 20;
+      sc.far = 1100;
+      scene.add(sunLight);
+
+      // 2,550-unit (±1275) terrain & subtle blueprint grid
+      const WORLD_SIZE = 2550;
+      const terrainGeo = new THREE.PlaneGeometry(WORLD_SIZE, WORLD_SIZE, 128, 128);
+      terrainGeo.rotateX(-Math.PI / 2);
+      const tPos = terrainGeo.attributes.position;
+      for (let i = 0; i < tPos.count; i++) {
+        tPos.setY(i, sampleTerrainHeight(tPos.getX(i), tPos.getZ(i)));
+      }
+      terrainGeo.computeVertexNormals();
+      const terrainMesh = new THREE.Mesh(
+        terrainGeo,
+        new THREE.MeshStandardMaterial({ color: 0x1c382e, roughness: 0.88, metalness: 0.08 })
+      );
+      terrainMesh.receiveShadow = true;
+      scene.add(terrainMesh);
+
+      const gridHelper = new THREE.GridHelper(WORLD_SIZE, 85, 0x38bdf8, 0x1e293b);
+      gridHelper.position.y = 0.35;
+      gridHelper.material.transparent = true;
+      gridHelper.material.opacity = 0.22;
+      scene.add(gridHelper);
+
+      // Animated Ocean plane extending across and beyond the 2,550-unit world
+      const oceanGeo = new THREE.PlaneGeometry(5200, 5200, 100, 100);
+      oceanGeo.rotateX(-Math.PI / 2);
+      const oceanBaseY = oceanGeo.attributes.position.array.slice();
+      const oceanMesh = new THREE.Mesh(
+        oceanGeo,
+        new THREE.MeshStandardMaterial({
+          color: 0x07476b,
+          roughness: 0.22,
+          metalness: 0.45,
+          transparent: true,
+          opacity: 0.88,
+        })
+      );
+      oceanMesh.position.y = 4.2;
+      oceanMesh.receiveShadow = true;
+      scene.add(oceanMesh);
+
+      // Collision registry: { id, name, x, z, radius }
+      const colliders = [];
+
+      // Quantum Airport Hub (LM-AIRPORT around x: -350 to -550, z: -475 to -650)
+      const airportGroup = new THREE.Group();
+      airportGroup.name = 'QuantumAirportHub';
+      const aptCenterX = -445;
+      const aptCenterZ = -560;
+      const aptBaseY = Math.max(6, sampleTerrainHeight(aptCenterX, aptCenterZ));
+      airportGroup.position.set(aptCenterX, aptBaseY, aptCenterZ);
+
+      // Apron & Runway
+      const apronMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(140, 1.0, 96),
+        new THREE.MeshStandardMaterial({ color: 0x273244, roughness: 0.75, metalness: 0.15 })
+      );
+      apronMesh.position.set(0, 0.5, 0);
+      apronMesh.receiveShadow = true;
+      airportGroup.add(apronMesh);
+
+      const runwayMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(240, 0.65, 22),
+        new THREE.MeshStandardMaterial({ color: 0x151c28, roughness: 0.85 })
+      );
+      runwayMesh.position.set(25, 0.35, -24);
+      runwayMesh.receiveShadow = true;
+      airportGroup.add(runwayMesh);
+
+      // Runway centerline markings & animated edge beacons
+      const beaconMat = new THREE.MeshStandardMaterial({
+        color: 0x38bdf8,
+        emissive: 0x38bdf8,
+        emissiveIntensity: 1.5,
+      });
+      for (let i = -5; i <= 5; i++) {
+        const stripe = new THREE.Mesh(
+          new THREE.BoxGeometry(10, 0.7, 0.9),
+          new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 })
+        );
+        stripe.position.set(25 + i * 20, 0.38, -24);
+        airportGroup.add(stripe);
+
+        for (const side of [-11.5, 11.5]) {
+          const bx = aptCenterX + 25 + i * 20;
+          const bz = aptCenterZ - 24 + side;
+          const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.65, 8, 8), beaconMat);
+          beacon.position.set(25 + i * 20, 1.2, side);
+          airportGroup.add(beacon);
+          colliders.push({ id: `BCN-${i}-${side > 0 ? 'N' : 'S'}`, name: 'Runway Beacon', x: bx, z: bz, radius: 1.2 });
+        }
+      }
+
+      // Airport Control Tower (-515, z: -595 in world)
+      const towerX = -515;
+      const towerZ = -595;
+      const towerBase = new THREE.Mesh(
+        new THREE.BoxGeometry(16, 46, 16),
+        new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.55, metalness: 0.25 })
+      );
+      towerBase.position.set(towerX - aptCenterX, 23, towerZ - aptCenterZ);
+      towerBase.castShadow = true;
+      towerBase.receiveShadow = true;
+
+      const towerCab = new THREE.Mesh(
+        new THREE.CylinderGeometry(11.5, 9.5, 8, 8),
+        new THREE.MeshStandardMaterial({
+          color: 0x38bdf8,
+          roughness: 0.2,
+          metalness: 0.5,
+          transparent: true,
+          opacity: 0.78,
+        })
+      );
+      towerCab.position.set(towerX - aptCenterX, 50, towerZ - aptCenterZ);
+      airportGroup.add(towerBase, towerCab);
+      colliders.push({ id: 'BLD-APT-TOWER', name: 'Airport Control Tower', x: towerX, z: towerZ, radius: 11 });
+
+      // Airport Terminal Building (-455, z: -605 in world)
+      const termX = -455;
+      const termZ = -605;
+      const terminalMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(68, 18, 28),
+        new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6, metalness: 0.3 })
+      );
+      terminalMesh.position.set(termX - aptCenterX, 9, termZ - aptCenterZ);
+      terminalMesh.castShadow = true;
+      terminalMesh.receiveShadow = true;
+
+      const terminalRoof = new THREE.Mesh(
+        new THREE.BoxGeometry(71, 2.2, 31),
+        new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.35, metalness: 0.5 })
+      );
+      terminalRoof.position.set(termX - aptCenterX, 19.1, termZ - aptCenterZ);
+      airportGroup.add(terminalMesh, terminalRoof);
+      colliders.push({ id: 'BLD-APT-TERMINAL', name: 'Airport Terminal', x: termX, z: termZ, radius: 36 });
+
+      // Airport Hangar (-375, z: -595 in world)
+      const hgrX = -375;
+      const hgrZ = -595;
+      const hangarMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(42, 15, 30),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.65, metalness: 0.4 })
+      );
+      hangarMesh.position.set(hgrX - aptCenterX, 7.5, hgrZ - aptCenterZ);
+      hangarMesh.castShadow = true;
+      hangarMesh.receiveShadow = true;
+      airportGroup.add(hangarMesh);
+      colliders.push({ id: 'BLD-APT-HANGAR', name: 'Airport Hangar', x: hgrX, z: hgrZ, radius: 24 });
+
+      scene.add(airportGroup);
+
+      // =====================================================================
+      // 4. EXISTING BUILDINGS FOR JOZI, CAPE TOWN, DURBAN, MFG RECEIPT,
+      //    JUPITER & MARS + TREES ABOVE WATER
+      // =====================================================================
+      const DISTRICT_BUILDINGS = [
+        { id: 'BLD-JOZI-SPIRE', name: 'Jozi Command Spire', x: -735, z: -420, w: 36, h: 64, d: 36, wall: 0x3b4d6b, roof: 0xf59e0b },
+        { id: 'BLD-JOZI-HALL', name: 'Jozi Highland Hall', x: -790, z: -395, w: 42, h: 22, d: 28, wall: 0x475569, roof: 0xd97706 },
+        { id: 'BLD-CPT-PAVILION', name: 'Cape Town Bay Pavilion', x: -875, z: 520, w: 44, h: 20, d: 30, wall: 0x1e3a5f, roof: 0x38bdf8 },
+        { id: 'BLD-CPT-LIGHTHOUSE', name: 'Cape Maritime Beacon', x: -930, z: 495, w: 16, h: 48, d: 16, wall: 0xe2e8f0, roof: 0x0ea5e9 },
+        { id: 'BLD-DBN-PORT', name: 'Durban River Port Terminal', x: -230, z: 640, w: 48, h: 19, d: 32, wall: 0x134e4a, roof: 0x2dd4bf },
+        { id: 'BLD-MFG-FOUNDRY', name: 'Manufacturing Receipt Foundry', x: 145, z: 90, w: 52, h: 24, d: 38, wall: 0x3b2f63, roof: 0xa855f7 },
+        { id: 'BLD-JUP-ARRAY', name: 'Jupiter Telemetry Array', x: 795, z: -380, w: 40, h: 52, d: 40, wall: 0x312e81, roof: 0xfb923c },
+        { id: 'BLD-MRS-BUNKER', name: 'Mars Launch Control Bunker', x: 915, z: 360, w: 46, h: 24, d: 36, wall: 0x451a1a, roof: 0xef4444 },
+      ];
+
+      const buildingsGroup = new THREE.Group();
+      buildingsGroup.name = 'DistrictBuildings';
+
+      DISTRICT_BUILDINGS.forEach((b) => {
+        const by = Math.max(5.0, sampleTerrainHeight(b.x, b.z));
+        const bGroup = new THREE.Group();
+        bGroup.position.set(b.x, by, b.z);
+
+        const body = new THREE.Mesh(
+          new THREE.BoxGeometry(b.w, b.h, b.d),
+          new THREE.MeshStandardMaterial({ color: b.wall, roughness: 0.55, metalness: 0.25 })
+        );
+        body.position.y = b.h * 0.5;
+        body.castShadow = true;
+        body.receiveShadow = true;
+
+        const cap = new THREE.Mesh(
+          new THREE.BoxGeometry(b.w * 1.05, 2.4, b.d * 1.05),
+          new THREE.MeshStandardMaterial({ color: b.roof, roughness: 0.35, metalness: 0.5 })
+        );
+        cap.position.y = b.h + 1.2;
+        cap.castShadow = true;
+
+        bGroup.add(body, cap);
+        buildingsGroup.add(bGroup);
+        colliders.push({
+          id: b.id,
+          name: b.name,
+          x: b.x,
+          z: b.z,
+          radius: Math.max(b.w, b.d) * 0.55,
+        });
+      });
+
+      // Landmark beacon columns at each of the 7 hubs
+      Object.values(LANDMARKS).forEach((lm) => {
+        const ly = Math.max(5.0, sampleTerrainHeight(lm.x, lm.z));
+        const post = new THREE.Mesh(
+          new THREE.CylinderGeometry(1.8, 2.8, 10, 8),
+          new THREE.MeshStandardMaterial({
+            color: lm.accent,
+            emissive: lm.accent,
+            emissiveIntensity: 0.35,
+            roughness: 0.4,
+          })
+        );
+        post.position.set(lm.x, ly + 5, lm.z);
+        post.castShadow = true;
+        buildingsGroup.add(post);
+        colliders.push({ id: `MKR-${lm.id}`, name: lm.name, x: lm.x, z: lm.z, radius: 3.4 });
+      });
+
+      scene.add(buildingsGroup);
+
+      // Trees placed cleanly above water level
+      const treesGroup = new THREE.Group();
+      treesGroup.name = 'WorldTrees';
+      const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 });
+      const foliageMat = new THREE.MeshStandardMaterial({ color: 0x1b6b3e, roughness: 0.82 });
+      const trunkGeo = new THREE.CylinderGeometry(0.65, 1.0, 5.5, 6);
+      const canopyGeo = new THREE.ConeGeometry(4.2, 11.5, 7);
+
+      let rngSeed = 2026244798;
+      function nextRand() {
+        rngSeed = (rngSeed * 1664525 + 1013904223) >>> 0;
+        return rngSeed / 4294967296;
+      }
+
+      for (let i = 0; i < 180; i++) {
+        const tx = (nextRand() * 2 - 1) * 960;
+        const tz = (nextRand() * 2 - 1) * 960;
+        const ty = sampleTerrainHeight(tx, tz);
+        // Only place trees above ocean level (ocean y = 4.2) and away from runway/buildings
+        if (ty < 5.5) continue;
+        if (Math.hypot(tx - aptCenterX, tz - aptCenterZ) < 120) continue;
+
+        let blocked = false;
+        for (let c = 0; c < colliders.length; c++) {
+          if (Math.hypot(tx - colliders[c].x, tz - colliders[c].z) < colliders[c].radius + 6) {
+            blocked = true;
+            break;
+          }
+        }
+        if (blocked) continue;
+
+        const tree = new THREE.Group();
+        const trunk = new THREE.Mesh(trunkGeo, trunkMat);
+        trunk.position.y = 2.75;
+        trunk.castShadow = true;
+        const crown = new THREE.Mesh(canopyGeo, foliageMat);
+        crown.position.y = 9.5;
+        crown.castShadow = true;
+        tree.add(trunk, crown);
+        tree.position.set(tx, ty, tz);
+        treesGroup.add(tree);
+        colliders.push({ id: `TREE-${i}`, name: 'Tree', x: tx, z: tz, radius: 2.8 });
+      }
+      scene.add(treesGroup);
+
+      // =====================================================================
+      // 5. VEHICLES (VEH-01..VEH-04), ROCKETS (RKT-01..RKT-04) & SENTRY AVATAR
+      // =====================================================================
+      const vehicleSpecs = [
+        { id: 'VEH-01', name: 'Ground Cruiser', color: 0xf59e0b, cx: -410, cz: -490, rad: 48, mode: 'ground' },
+        { id: 'VEH-02', name: 'Aero Interceptor', color: 0x38bdf8, cx: -420, cz: -520, rad: 95, mode: 'air' },
+        { id: 'VEH-03', name: 'OceanSort AI-01', color: 0x2dd4bf, cx: -220, cz: 690, rad: 85, mode: 'sea' },
+        { id: 'VEH-04', name: 'RiverGuard AI', color: 0x60a5fa, cx: -120, cz: 260, rad: 95, mode: 'sea' },
+      ];
+
+      const vehiclesMap = {};
+      vehicleSpecs.forEach((vs, idx) => {
+        const g = new THREE.Group();
+        const hull = new THREE.Mesh(
+          new THREE.BoxGeometry(7.2, 2.4, 3.6),
+          new THREE.MeshStandardMaterial({ color: vs.color, roughness: 0.35, metalness: 0.45 })
+        );
+        hull.castShadow = true;
+        g.add(hull);
+        scene.add(g);
+        vehiclesMap[vs.id] = { ...vs, group: g, phase: idx * 1.55 };
+      });
+
+      const rocketSpecs = [
+        { id: 'RKT-01', name: 'LEO Booster', target: 'Low Earth Orbit', color: 0x38bdf8, x: 760, z: -320 },
+        { id: 'RKT-02', name: 'Mars Transit', target: 'Mars Orbit', color: 0xef4444, x: 880, z: 320 },
+        { id: 'RKT-03', name: 'Milky Way Deep', target: 'Deep Space Corridor', color: 0xa855f7, x: 830, z: -340 },
+        { id: 'RKT-04', name: 'Cargo Hauler', target: 'Orbital Depot', color: 0xf59e0b, x: 950, z: 340 },
+      ];
+
+      const rocketsMap = {};
+      rocketSpecs.forEach((rs) => {
+        const py = Math.max(6.0, sampleTerrainHeight(rs.x, rs.z));
+        const pad = new THREE.Mesh(
+          new THREE.CylinderGeometry(8, 10, 1.5, 16),
+          new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.7 })
+        );
+        pad.position.set(rs.x, py + 0.75, rs.z);
+        scene.add(pad);
+        colliders.push({ id: `PAD-${rs.id}`, name: `${rs.id} Pad`, x: rs.x, z: rs.z, radius: 9.5 });
+
+        const rGroup = new THREE.Group();
+        const body = new THREE.Mesh(
+          new THREE.CylinderGeometry(2.1, 2.5, 20, 16),
+          new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3, metalness: 0.55 })
+        );
+        body.position.y = 10;
+        body.castShadow = true;
+
+        const cone = new THREE.Mesh(
+          new THREE.ConeGeometry(2.1, 5.5, 16),
+          new THREE.MeshStandardMaterial({ color: rs.color, roughness: 0.35 })
+        );
+        cone.position.y = 22.75;
+
+        const plume = new THREE.Mesh(
+          new THREE.ConeGeometry(1.8, 7.0, 12),
+          new THREE.MeshBasicMaterial({ color: 0xfb923c, transparent: true, opacity: 0.88 })
+        );
+        plume.rotation.x = Math.PI;
+        plume.position.y = -3.2;
+        plume.visible = false;
+
+        rGroup.add(body, cone, plume);
+        rGroup.position.set(rs.x, py + 1.5, rs.z);
+        scene.add(rGroup);
+
+        rocketsMap[rs.id] = {
+          ...rs,
+          group: rGroup,
+          plume,
+          baseY: py + 1.5,
+          state: 'pad', // 'pad' | 'launching' | 'orbit'
+          timer: 0,
+        };
+      });
+
+      // Player Sentry Avatar (starts directly at Quantum Airport Hub)
+      const sentryGroup = new THREE.Group();
+      sentryGroup.name = 'PlayerSentry';
+      const sentryBody = new THREE.Mesh(
+        new THREE.BoxGeometry(1.5, 3.2, 1.2),
+        new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.35, metalness: 0.3 })
+      );
+      sentryBody.position.y = 1.6;
+      sentryBody.castShadow = true;
+
+      const sentryHead = new THREE.Mesh(
+        new THREE.BoxGeometry(1.1, 1.0, 1.1),
+        new THREE.MeshStandardMaterial({ color: 0x34d399, emissive: 0x10b981, emissiveIntensity: 0.4 })
+      );
+      sentryHead.position.y = 3.75;
+
+      sentryGroup.add(sentryBody, sentryHead);
+      scene.add(sentryGroup);
+
+      const state = {
+        landmarkKey: initialLandmarkKey,
+        boardedVehicleId: '',
+        selectedRocketId: initialRocket,
+        builtNodesCount: 0,
+        pos: new THREE.Vector3(-435, Math.max(8, sampleTerrainHeight(-435, -555)) + 0.5, -555),
+        velY: 0,
+        grounded: true,
+        yaw: 0.55,
+        pitch: 0.28,
+        camDist: 18,
+      };
+
+      function teleportSentry(key, announce = true) {
+        const lm = LANDMARKS[key] || LANDMARKS.airport;
+        state.landmarkKey = lm.key;
+        state.boardedVehicleId = '';
+        document.getElementById('select-vehicle').value = '';
+
+        const sx = lm.x + 8;
+        const sz = lm.z + 8;
+        const sy = Math.max(5.0, sampleTerrainHeight(sx, sz)) + 0.5;
+        state.pos.set(sx, sy, sz);
+        state.velY = 0;
+        state.grounded = true;
+        sentryGroup.position.copy(state.pos);
+
+        audit.appendEvent('SENTRY_WARP', { landmarkId: lm.id, x: sx, y: sy, z: sz });
+        updateHud();
+        refreshQrModal();
+        if (announce) showToast(`Sentry deployed at ${lm.name} (${lm.id})`);
+      }
+
+      // =====================================================================
+      // 6. MOVEMENT INPUT (WASD / ARROWS + D-PAD), COLLISIONS & CAMERA ORBIT
+      // =====================================================================
+      const pressedKeys = new Set();
+      const padVec = { x: 0, z: 0 };
+
+      window.addEventListener('keydown', (e) => {
+        const activeTag = document.activeElement?.tagName;
+        if (activeTag === 'INPUT' || activeTag === 'SELECT') return;
+        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+          e.preventDefault();
+        }
+        pressedKeys.add(e.code);
+        if (e.code === 'Space' && state.grounded) {
+          state.velY = 16;
+          state.grounded = false;
+        }
+        if (e.key === 'Escape') {
+          document.getElementById('qr-gate-modal').classList.add('hidden');
+          document.getElementById('drawer-world').classList.add('hidden');
+          document.getElementById('drawer-audit').classList.add('hidden');
+        }
+      });
+
+      window.addEventListener('keyup', (e) => pressedKeys.delete(e.code));
+
+      document.getElementById('btn-jump').addEventListener('click', () => {
+        if (state.grounded) {
+          state.velY = 16;
+          state.grounded = false;
+        }
+      });
+
+      const dpadDirs = {
+        fwd: { x: 0, z: 1 },
+        back: { x: 0, z: -1 },
+        left: { x: -1, z: 0 },
+        right: { x: 1, z: 0 },
+      };
+
+      document.querySelectorAll('.dpad-btn').forEach((btn) => {
+        const d = dpadDirs[btn.getAttribute('data-move')] || { x: 0, z: 0 };
+        const onDown = (ev) => {
+          ev.preventDefault();
+          padVec.x = d.x;
+          padVec.z = d.z;
+        };
+        const onUp = () => {
+          padVec.x = 0;
+          padVec.z = 0;
+        };
+        btn.addEventListener('pointerdown', onDown);
+        btn.addEventListener('pointerup', onUp);
+        btn.addEventListener('pointerleave', onUp);
+        btn.addEventListener('pointercancel', onUp);
+      });
+
+      let isDragging = false;
+      let prevX = 0;
+      let prevY = 0;
+
+      canvasEl.addEventListener('pointerdown', (e) => {
+        isDragging = true;
+        prevX = e.clientX;
+        prevY = e.clientY;
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (!isDragging) return;
+        const dx = e.clientX - prevX;
+        const dy = e.clientY - prevY;
+        prevX = e.clientX;
+        prevY = e.clientY;
+        state.yaw -= dx * 0.006;
+        state.pitch = THREE.MathUtils.clamp(state.pitch + dy * 0.005, 0.06, 1.15);
+      });
+
+      window.addEventListener('pointerup', () => {
+        isDragging = false;
+      });
+
+      function resolveCollisions(nextX, nextZ, radius = 1.8) {
+        let x = nextX;
+        let z = nextZ;
+        for (let i = 0; i < colliders.length; i++) {
+          const c = colliders[i];
+          const dx = x - c.x;
+          const dz = z - c.z;
+          const minDist = c.radius + radius;
+          const dSq = dx * dx + dz * dz;
+          if (dSq < minDist * minDist && dSq > 0.0001) {
+            const dist = Math.sqrt(dSq);
+            const push = (minDist - dist) / dist;
+            x += dx * push;
+            z += dz * push;
+          }
+        }
+        return { x, z };
+      }
+
+      // =====================================================================
+      // 7. DRAWERS, VEHICLES, ROCKETS, NODE BUILDING, AUDIT LOG & QR MODAL
+      // =====================================================================
+      function updateHud() {
+        const lm = LANDMARKS[state.landmarkKey] || LANDMARKS.airport;
+        const mode = state.boardedVehicleId ? `Piloting ${state.boardedVehicleId}` : 'On Foot Sentry';
+        document.getElementById('hud-status-line').textContent =
+          `${lm.id} (${Math.round(state.pos.x)}, ${Math.round(state.pos.y)}, ${Math.round(state.pos.z)}) · ${mode}`;
+      }
+
+      function renderAuditList() {
+        const listEl = document.getElementById('audit-entries-list');
+        const entries = audit.getEntries();
+        document.getElementById('audit-count-label').textContent = `${entries.length} entry${entries.length === 1 ? '' : ' entries'}`;
+        listEl.innerHTML = entries
+          .slice()
+          .reverse()
+          .map(
+            (e) =>
+              `<div class="border-b border-slate-800/80 pb-1"><span class="text-emerald-300">#${e.seq} ${e.type}</span> <span class="text-slate-400">${e.hash}</span></div>`
+          )
+          .join('');
+      }
+
+      document.getElementById('btn-toggle-nav').addEventListener('click', () => {
+        document.getElementById('drawer-audit').classList.add('hidden');
+        document.getElementById('drawer-world').classList.toggle('hidden');
+      });
+      document.getElementById('btn-toggle-audit').addEventListener('click', () => {
+        document.getElementById('drawer-world').classList.add('hidden');
+        renderAuditList();
+        document.getElementById('drawer-audit').classList.toggle('hidden');
+      });
+      document.getElementById('btn-close-nav').addEventListener('click', () => document.getElementById('drawer-world').classList.add('hidden'));
+      document.getElementById('btn-close-audit').addEventListener('click', () => document.getElementById('drawer-audit').classList.add('hidden'));
+
+      document.querySelectorAll('[data-warp]').forEach((btn) => {
+        btn.addEventListener('click', () => teleportSentry(btn.getAttribute('data-warp'), true));
+      });
+
+      document.getElementById('btn-board-vehicle').addEventListener('click', () => {
+        const vid = document.getElementById('select-vehicle').value;
+        if (!vid) {
+          state.boardedVehicleId = '';
+          audit.appendEvent('VEHICLE_EXITED', {});
+          updateHud();
+          showToast('Sentry back on foot.');
+          return;
+        }
+        state.boardedVehicleId = vid;
+        audit.appendEvent('VEHICLE_BOARDED', { vehicleId: vid });
+        updateHud();
+        showToast(`Boarded ${vid} (${vehiclesMap[vid]?.name || 'Vehicle'})`);
+      });
+
+      document.getElementById('btn-launch-rocket').addEventListener('click', () => {
+        const rid = document.getElementById('select-rocket').value;
+        state.selectedRocketId = rid;
+        const r = rocketsMap[rid];
+        if (r) {
+          r.state = 'launching';
+          r.timer = 0;
+          r.plume.visible = true;
+          audit.appendEvent('ROCKET_LAUNCH_TRIGGERED', { rocketId: rid, target: r.target });
+          showToast(`Launching ${r.id} (${r.name}) toward ${r.target}!`);
+        }
+      });
+
+      // Node building + Manufacturing Receipt (MFG-RCP-QW6-0001)
+      document.getElementById('btn-build-node').addEventListener('click', () => {
+        state.builtNodesCount += 1;
+        const seqStr = String(state.builtNodesCount).padStart(3, '0');
+        const receiptId = `${QW6_GUARDRAILS.defaultReceiptId}-N${seqStr}`;
+
+        const nx = Number((state.pos.x + Math.sin(state.yaw) * 7).toFixed(1));
+        const nz = Number((state.pos.z + Math.cos(state.yaw) * 7).toFixed(1));
+        const ny = Math.max(5.0, sampleTerrainHeight(nx, nz));
+
+        const nodeMesh = new THREE.Mesh(
+          new THREE.BoxGeometry(6, 6, 6),
+          new THREE.MeshStandardMaterial({ color: 0xa855f7, roughness: 0.35, metalness: 0.5 })
+        );
+        nodeMesh.position.set(nx, ny + 3, nz);
+        nodeMesh.castShadow = true;
+        nodeMesh.receiveShadow = true;
+        scene.add(nodeMesh);
+        colliders.push({ id: `NODE-${seqStr}`, name: 'Constructed Node', x: nx, z: nz, radius: 4.2 });
+
+        document.getElementById('receipt-id-badge').textContent = receiptId;
+        document.getElementById('receipt-count-text').textContent = `${state.builtNodesCount} node${state.builtNodesCount === 1 ? '' : 's'} constructed`;
+
+        const logEl = document.getElementById('receipt-log');
+        const item = document.createElement('div');
+        item.textContent = `${receiptId} @ (${nx}, ${nz})`;
+        logEl.prepend(item);
+
+        audit.appendEvent('NODE_BUILT_RECEIPT', { receiptId, x: nx, y: ny, z: nz });
+        showToast(`Constructed Node & logged ${receiptId}`);
+      });
+
+      document.getElementById('btn-export-audit').addEventListener('click', () => {
+        const blob = new Blob([audit.exportJson()], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'quebec-world-v6-audit-chain.json';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Exported FNV-1a audit chain JSON.');
+      });
+
+      // QR Gate Modal (Hidden on Load)
+      const qrModal = document.getElementById('qr-gate-modal');
+      const qrLandmarkSel = document.getElementById('qr-landmark-select');
+      const qrVehicleSel = document.getElementById('qr-vehicle-select');
+      const qrRocketSel = document.getElementById('qr-rocket-select');
+      const qrUrlOut = document.getElementById('qr-url-output');
+      const qrMatrixBox = document.getElementById('qr-matrix-box');
+
+      function computeGateUrl() {
+        const base = window.location.href.split('#')[0].split('?')[0] || 'https://vumilegabelana-droid.github.io/Quebec-World-V6/quebec-world-v6-open-world.html';
+        const u = new URL(base);
+        u.searchParams.set('entity', QW6_GUARDRAILS.entity);
+        u.searchParams.set('release', QW6_GUARDRAILS.release);
+        u.searchParams.set('landmark', qrLandmarkSel.value);
+        u.searchParams.set('vehicle', qrVehicleSel.value);
+        u.searchParams.set('rocket', qrRocketSel.value);
+        u.searchParams.set('demo', '1');
+        return u.toString();
+      }
+
+      function renderMatrixSvg(payload) {
+        const n = 21;
+        const hex = fnv1aHex(payload).replace(/^0x/, '');
+        const seedNum = parseInt(hex, 16) >>> 0;
+        let rects = '';
+        for (let r = 0; r < n; r++) {
+          for (let c = 0; c < n; c++) {
+            const finder = (r < 7 && c < 7) || (r < 7 && c >= n - 7) || (r >= n - 7 && c < 7);
+            const dark = finder
+              ? (r === 0 || r === 6 || c === 0 || c === 6) || (r >= 2 && r <= 4 && c >= 2 && c <= 4)
+              : (((seedNum >> ((r * 5 + c) % 24)) ^ (r * 13 + c * 7)) & 1) === 1;
+            if (dark) rects += `<rect x="${c}" y="${r}" width="1" height="1" fill="#060b16"/>`;
+          }
+        }
+        qrMatrixBox.innerHTML = `<svg viewBox="0 0 ${n} ${n}" class="w-full h-full" shape-rendering="crispEdges"><rect width="${n}" height="${n}" fill="#ffffff"/>${rects}</svg>`;
+        document.getElementById('qr-hash-tag').textContent = `FNV-1a: ${fnv1aHex(payload)}`;
+      }
+
+      function refreshQrModal() {
+        qrLandmarkSel.value = state.landmarkKey;
+        qrRocketSel.value = state.selectedRocketId;
+        const urlStr = computeGateUrl();
+        qrUrlOut.value = urlStr;
+        renderMatrixSvg(urlStr);
+      }
+
+      document.getElementById('btn-open-qr').addEventListener('click', () => {
+        refreshQrModal();
+        qrModal.classList.remove('hidden');
+        audit.appendEvent('QR_GATE_MODAL_OPENED', { landmark: state.landmarkKey });
+      });
+      document.getElementById('btn-close-qr').addEventListener('click', () => qrModal.classList.add('hidden'));
+      qrLandmarkSel.addEventListener('change', () => {
+        const u = computeGateUrl();
+        qrUrlOut.value = u;
+        renderMatrixSvg(u);
+      });
+      qrVehicleSel.addEventListener('change', () => {
+        const u = computeGateUrl();
+        qrUrlOut.value = u;
+        renderMatrixSvg(u);
+      });
+      qrRocketSel.addEventListener('change', () => {
+        const u = computeGateUrl();
+        qrUrlOut.value = u;
+        renderMatrixSvg(u);
+      });
+
+      document.getElementById('btn-copy-qr-url').addEventListener('click', () => {
+        qrUrlOut.select();
+        qrUrlOut.setSelectionRange(0, qrUrlOut.value.length);
+        try {
+          document.execCommand('copy');
+          showToast('Gate Pass URL copied.');
+        } catch (_) {
+          showToast('Select and copy the Gate Pass URL.');
+        }
+      });
+
+      document.getElementById('btn-apply-qr-warp').addEventListener('click', () => {
+        state.selectedRocketId = qrRocketSel.value;
+        qrModal.classList.add('hidden');
+        teleportSentry(qrLandmarkSel.value, true);
+      });
+
+      // =====================================================================
+      // 8. RESIZE & MAIN 3D ANIMATION LOOP
+      // =====================================================================
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight, false);
+      });
+
+      audit.appendEvent('WORLD_INITIALIZED_AIRPORT_SENTRY', {
+        landmark: LANDMARKS[initialLandmarkKey].id,
+        x: state.pos.x,
+        y: state.pos.y,
+        z: state.pos.z,
+      });
+      updateHud();
+      showToast(`Sentry active at ${LANDMARKS[initialLandmarkKey].name} · World ready`);
+
+      let prevTime = performance.now();
+      let simTime = 0;
+
+      function animate(now) {
+        const dt = Math.min((now - prevTime) / 1000, 0.08);
+        prevTime = now;
+        simTime += dt;
+
+        // Animate ocean waves
+        const oPos = oceanMesh.geometry.attributes.position;
+        for (let i = 0; i < oPos.count; i++) {
+          const ox = oceanBaseY[i * 3];
+          const oz = oceanBaseY[i * 3 + 2];
+          const w = Math.sin(ox * 0.012 + simTime * 1.35) * 1.25 + Math.cos(oz * 0.012 + simTime * 1.05) * 0.95;
+          oPos.setY(i, w);
+        }
+        oPos.needsUpdate = true;
+
+        // Pulse airport beacons
+        beaconMat.emissiveIntensity = 1.15 + Math.sin(simTime * 4.2) * 0.65;
+
+        // Animate vehicles VEH-01..04
+        Object.values(vehiclesMap).forEach((v) => {
+          const ang = simTime * 0.24 + v.phase;
+          const vx = v.cx + Math.cos(ang) * v.rad;
+          const vz = v.cz + Math.sin(ang) * v.rad;
+          let vy = 5.0;
+          if (v.mode === 'ground') vy = Math.max(5.2, sampleTerrainHeight(vx, vz)) + 1.2;
+          else if (v.mode === 'air') vy = Math.max(28, sampleTerrainHeight(vx, vz) + 24) + Math.sin(simTime * 1.4 + v.phase) * 3.0;
+          else if (v.mode === 'sea') vy = 4.6;
+          v.group.position.set(vx, vy, vz);
+          v.group.rotation.y = -ang;
+        });
+
+        // Animate rockets RKT-01..04 (launch & orbital loop)
+        Object.values(rocketsMap).forEach((r, idx) => {
+          if (r.state === 'launching') {
+            r.timer += dt;
+            r.group.position.y = r.baseY + Math.pow(r.timer, 2.05) * 22;
+            if (r.timer > 4.2) {
+              r.state = 'orbit';
+              r.timer = 0;
+            }
+          } else if (r.state === 'orbit') {
+            r.timer += dt;
+            const orbitAng = simTime * 0.45 + idx * 1.5;
+            const ox = r.x + Math.cos(orbitAng) * 55;
+            const oz = r.z + Math.sin(orbitAng) * 55;
+            const oy = r.baseY + 260 + Math.sin(simTime * 1.2 + idx) * 12;
+            r.group.position.set(ox, oy, oz);
+            r.group.rotation.z = 0.35;
+            if (r.timer > 8.0) {
+              r.state = 'pad';
+              r.timer = 0;
+              r.plume.visible = false;
+              r.group.rotation.z = 0;
+              r.group.position.set(r.x, r.baseY, r.z);
+            }
+          }
+        });
+
+        // Player sentry movement (WASD / Arrows + D-Pad)
+        let moveX = padVec.x;
+        let moveZ = padVec.z;
+        if (pressedKeys.has('KeyA') || pressedKeys.has('ArrowLeft')) moveX -= 1;
+        if (pressedKeys.has('KeyD') || pressedKeys.has('ArrowRight')) moveX += 1;
+        if (pressedKeys.has('KeyW') || pressedKeys.has('ArrowUp')) moveZ += 1;
+        if (pressedKeys.has('KeyS') || pressedKeys.has('ArrowDown')) moveZ -= 1;
+
+        const mag = Math.hypot(moveX, moveZ);
+        if (mag > 0.01 && !state.boardedVehicleId) {
+          moveX /= mag;
+          moveZ /= mag;
+          const speed = pressedKeys.has('ShiftLeft') || pressedKeys.has('ShiftRight') ? 54 : 30;
+          const fwdX = -Math.sin(state.yaw);
+          const fwdZ = -Math.cos(state.yaw);
+          const rightX = Math.cos(state.yaw);
+          const rightZ = -Math.sin(state.yaw);
+
+          const dirX = fwdX * moveZ + rightX * moveX;
+          const dirZ = fwdZ * moveZ + rightZ * moveX;
+
+          let nx = THREE.MathUtils.clamp(state.pos.x + dirX * speed * dt, -1240, 1240);
+          let nz = THREE.MathUtils.clamp(state.pos.z + dirZ * speed * dt, -1240, 1240);
+
+          const resolved = resolveCollisions(nx, nz, 1.8);
+          state.pos.x = resolved.x;
+          state.pos.z = resolved.z;
+          sentryGroup.rotation.y = Math.atan2(dirX, dirZ);
+        }
+
+        // Ground / jump physics
+        const floorY = Math.max(4.6, sampleTerrainHeight(state.pos.x, state.pos.z));
+        if (!state.grounded || state.pos.y > floorY) {
+          state.velY -= 36 * dt;
+          state.pos.y += state.velY * dt;
+          if (state.pos.y <= floorY) {
+            state.pos.y = floorY;
+            state.velY = 0;
+            state.grounded = true;
+          }
+        } else {
+          state.pos.y = floorY;
+        }
+
+        if (state.boardedVehicleId && vehiclesMap[state.boardedVehicleId]) {
+          const vp = vehiclesMap[state.boardedVehicleId].group.position;
+          state.pos.set(vp.x, vp.y + 1.5, vp.z);
+        }
+        sentryGroup.position.copy(state.pos);
+
+        // Third-person camera framing overlooking sentry, buildings, runway & ocean
+        const dist = state.boardedVehicleId ? 28 : state.camDist;
+        const hDist = Math.cos(state.pitch) * dist;
+        const vDist = Math.sin(state.pitch) * dist + 5.5;
+        camera.position.set(
+          state.pos.x + Math.sin(state.yaw) * hDist,
+          state.pos.y + vDist,
+          state.pos.z + Math.cos(state.yaw) * hDist
+        );
+        camera.lookAt(state.pos.x, state.pos.y + 3.0, state.pos.z);
+
+        updateHud();
+        renderer.render(scene, camera);
+        requestAnimationFrame(animate);
+      }
+
+      requestAnimationFrame(animate);
+    })();
+  </script>
+</body>
+</html>DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
