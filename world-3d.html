@@ -5104,4 +5104,219 @@
     syncSelectedFactionFromDropdown();
     updateGradHud();
   })();
+</script><!-- CORPORATE BUILDING LEASES + JUNIOR BUSINESS DEVELOPMENT + FACTION/QbC DIGITAL-TO-PHYSICAL DELIVERY FOR world-3d.html -->
+<div
+  id="qw6-corp-lease-jbd-delivery-panel"
+  class="fixed bottom-3 left-1/2 -translate-x-1/2 z-30 w-[min(430px,calc(100vw-24px))] rounded-2xl bg-slate-950/92 border border-sky-400/40 p-3 text-xs text-slate-100 shadow-2xl space-y-2.5"
+>
+  <div class="flex items-center justify-between gap-2 border-b border-slate-800 pb-1.5">
+    <div>
+      <div class="font-bold text-sky-300">Corporate Leases · Junior BizDev · Physical Delivery</div>
+      <div id="qw6-corp-jbd-sub" class="font-mono text-[10px] text-slate-400">
+        JBD Lead: Junior Business Development · Demo Delivery Queue
+      </div>
+    </div>
+    <span
+      id="qw6-corp-lease-badge"
+      class="font-mono text-[10px] px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-200 border border-sky-400/40"
+    >
+      0 Leased
+    </span>
+  </div>
+
+  <!-- 1. Corporate Building Lease + Junior Business Development -->
+  <div class="grid grid-cols-12 gap-1.5">
+    <select
+      id="qw6-corp-bldg-select"
+      class="col-span-5 rounded-lg bg-slate-900 border border-slate-700 px-2 py-1.5 text-[11px] text-white focus:border-sky-400 focus:outline-none"
+    ></select>
+    <input
+      id="qw6-corp-lessee-input"
+      type="text"
+      placeholder="Corporate / JBD note..."
+      value="JBD Commercial Lease"
+      class="col-span-4 rounded-lg bg-slate-900 border border-slate-700 px-2 py-1.5 text-[11px] text-white focus:border-sky-400 focus:outline-none"
+    />
+    <button
+      id="qw6-corp-lease-btn"
+      type="button"
+      class="col-span-3 rounded-lg bg-sky-400 text-slate-950 font-extrabold text-[11px] px-2 py-1.5 hover:bg-sky-300 transition"
+    >
+      Lease Bldg
+    </button>
+  </div>
+
+  <!-- 2. Faction Earners / QbC Holders: Digital Store -> Physical World Delivery -->
+  <div class="grid grid-cols-12 gap-1.5">
+    <select
+      id="qw6-digital-store-item"
+      class="col-span-6 rounded-lg bg-slate-900 border border-slate-700 px-2 py-1.5 text-[11px] text-white focus:border-emerald-400 focus:outline-none"
+    >
+      <option value="MAT-ALLOY-KIT|120|Alloy Sample & Stress Kit">Alloy Sample Kit (120 QbC)</option>
+      <option value="MAT-SOLAR-NODE|180|Microgrid Sensor Pack">Microgrid Sensor Pack (180 QbC)</option>
+      <option value="MAT-APPAREL-2026|140|Fashion 2026 Swatch & Fit">Fashion 2026 Swatch Pack (140 QbC)</option>
+      <option value="MAT-TVET-LAB|160|TVET Robotics Field Pack">TVET Robotics Field Pack (160 QbC)</option>
+    </select>
+    <input
+      id="qw6-phys-zone-input"
+      type="text"
+      placeholder="Physical drop zone..."
+      value="Jozi / Vlakfontein Hub"
+      class="col-span-3 rounded-lg bg-slate-900 border border-slate-700 px-2 py-1.5 text-[11px] text-white focus:border-emerald-400 focus:outline-none"
+    />
+    <button
+      id="qw6-order-phys-delivery-btn"
+      type="button"
+      class="col-span-3 rounded-lg bg-emerald-400 text-slate-950 font-extrabold text-[11px] px-2 py-1.5 hover:bg-emerald-300 transition"
+    >
+      Deliver
+    </button>
+  </div>
+
+  <!-- Lease, JBD & Physical Dispatch Log -->
+  <div
+    id="qw6-corp-delivery-log"
+    class="font-mono text-[10px] space-y-1 max-h-20 overflow-y-auto rounded-lg bg-slate-900/90 border border-slate-800 p-2 text-slate-300"
+  >
+    <div>[JBD + STORE] Corporate leases &amp; QbC physical material dispatches · operating_demo:true · DISABLED_NON_SETTLEMENT:true</div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    const bldSelect = document.getElementById('qw6-corp-bldg-select');
+    const lesseeInput = document.getElementById('qw6-corp-lessee-input');
+    const leaseBtn = document.getElementById('qw6-corp-lease-btn');
+    const storeSelect = document.getElementById('qw6-digital-store-item');
+    const zoneInput = document.getElementById('qw6-phys-zone-input');
+    const deliverBtn = document.getElementById('qw6-order-phys-delivery-btn');
+    const leaseBadge = document.getElementById('qw6-corp-lease-badge');
+    const logEl = document.getElementById('qw6-corp-delivery-log');
+
+    const leasedBuildings = new Map();
+    let dispatchCounter = 0;
+
+    function appendCorpLog(line, tone = 'text-slate-200') {
+      if (!logEl) return;
+      const div = document.createElement('div');
+      div.className = `border-b border-slate-800/70 pb-0.5 ${tone}`;
+      div.textContent = line;
+      logEl.prepend(div);
+      while (logEl.children.length > 20) {
+        logEl.removeChild(logEl.lastChild);
+      }
+    }
+
+    function refreshBuildingOptions() {
+      if (!bldSelect) return;
+      const existingValues = new Set(Array.from(bldSelect.options).map((o) => o.value));
+      const sourceList =
+        typeof colliders !== 'undefined' && Array.isArray(colliders)
+          ? colliders.filter((c) => c && typeof c.id === 'string' && c.id.startsWith('BLD-'))
+          : [];
+
+      if (sourceList.length === 0 && !existingValues.has('BLD-CORP-01')) {
+        const opt = document.createElement('option');
+        opt.value = 'BLD-CORP-01';
+        opt.textContent = 'BLD-CORP-01 · Corporate Hub';
+        bldSelect.appendChild(opt);
+      }
+
+      sourceList.forEach((b) => {
+        if (existingValues.has(b.id)) return;
+        existingValues.add(b.id);
+        const opt = document.createElement('option');
+        opt.value = b.id;
+        opt.textContent = `${b.id} · ${b.name || 'District Structure'}`;
+        bldSelect.appendChild(opt);
+      });
+    }
+
+    function readCurrentDemoQbc() {
+      const badge = document.getElementById('qw6-qbc-balance-badge');
+      if (!badge) return null;
+      const match = (badge.textContent || '').match(/(-?\d+)\s*QbC/i);
+      return match ? parseInt(match[1], 10) : null;
+    }
+
+    function writeDemoQbc(nextVal) {
+      const badge = document.getElementById('qw6-qbc-balance-badge');
+      if (badge) badge.textContent = `${nextVal} QbC`;
+    }
+
+    leaseBtn?.addEventListener('click', () => {
+      refreshBuildingOptions();
+      const bldId = (bldSelect && bldSelect.value) || 'BLD-CORP-01';
+      const note = (lesseeInput && lesseeInput.value ? lesseeInput.value.trim() : '') || 'Corporate Lease';
+      leasedBuildings.set(bldId, {
+        buildingId: bldId,
+        note,
+        division: 'Junior Business Development',
+        leasedAt: new Date().toISOString(),
+      });
+
+      if (leaseBadge) {
+        leaseBadge.textContent = `${leasedBuildings.size} Leased`;
+      }
+
+      const msg = `[CORP LEASE · JBD] ${bldId} leased under "${note}" (Junior Business Development)`;
+      appendCorpLog(msg, 'text-sky-300');
+      if (typeof showToast === 'function') showToast(msg);
+
+      try {
+        if (typeof audit !== 'undefined' && audit && typeof audit.appendEvent === 'function') {
+          audit.appendEvent('CORPORATE_BUILDING_LEASED', {
+            buildingId: bldId,
+            leaseNote: note,
+            division: 'Junior Business Development',
+            totalLeased: leasedBuildings.size,
+            operating_demo: true,
+            DISABLED_NON_SETTLEMENT: true,
+          });
+        }
+      } catch (_) {}
+    });
+
+    deliverBtn?.addEventListener('click', () => {
+      const rawItem = (storeSelect && storeSelect.value) || 'MAT-ALLOY-KIT|120|Alloy Sample & Stress Kit';
+      const [sku, costStr, itemTitle] = rawItem.split('|');
+      const qbcCost = parseInt(costStr || '120', 10);
+      const dropZone = (zoneInput && zoneInput.value ? zoneInput.value.trim() : '') || 'Physical Hub';
+
+      const currentBal = readCurrentDemoQbc();
+      if (currentBal !== null) {
+        if (currentBal < qbcCost) {
+          const warn = `[STORE] Need ${qbcCost} QbC for ${itemTitle} (Current: ${currentBal} QbC). Earn on faction/UNI/TVET first.`;
+          appendCorpLog(warn, 'text-amber-300');
+          if (typeof showToast === 'function') showToast(warn);
+          return;
+        }
+        writeDemoQbc(currentBal - qbcCost);
+      }
+
+      dispatchCounter += 1;
+      const ticketId = `PHYS-DLV-${String(dispatchCounter).padStart(4, '0')}`;
+      const msg = `[${ticketId}] Bought ${itemTitle} (${qbcCost} QbC) → Physical drop: ${dropZone} (JBD / Ops queued)`;
+      appendCorpLog(msg, 'text-emerald-300');
+      if (typeof showToast === 'function') showToast(`Queued physical delivery ${ticketId} → ${dropZone}`);
+
+      try {
+        if (typeof audit !== 'undefined' && audit && typeof audit.appendEvent === 'function') {
+          audit.appendEvent('FACTION_QBC_PHYSICAL_DELIVERY_QUEUED', {
+            dispatchId: ticketId,
+            sku,
+            itemTitle,
+            qbcCost,
+            physicalDropZone: dropZone,
+            division: 'Junior Business Development',
+            operating_demo: true,
+            DISABLED_NON_SETTLEMENT: true,
+          });
+        }
+      } catch (_) {}
+    });
+
+    refreshBuildingOptions();
+    setInterval(refreshBuildingOptions, 1500);
+  })();
 </script>
