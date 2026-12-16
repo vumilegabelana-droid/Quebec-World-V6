@@ -1681,4 +1681,130 @@
     bridge.destroy();
     world?.destroy?.();
   });
-</script>
+</script><!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quebec World V6 — 3D Hub &amp; Blueprint</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0b1020;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      color: #f1f5f9;
+    }
+    #scene-root {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    .hud {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      z-index: 10;
+      max-width: 360px;
+      background: rgba(19, 27, 51, 0.88);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 0.85rem;
+    }
+    .hud h1 {
+      margin: 0 0 6px;
+      font-size: 1rem;
+    }
+    .hud-row {
+      color: #cbd5e1;
+      margin: 3px 0;
+    }
+    .hud-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .hud-actions a,
+    .hud-actions button {
+      background: #38bdf8;
+      color: #06101d;
+      border: 0;
+      border-radius: 7px;
+      padding: 6px 10px;
+      font-weight: 600;
+      font-size: 0.78rem;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .hud-actions button.alt {
+      background: #1e294b;
+      color: #f1f5f9;
+      border: 1px solid #334155;
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="scene-root"></div>
+  <div class="hud">
+    <h1>Quebec World V6 — 3D Scene</h1>
+    <div id="focusDistrict" class="hud-row">District: Loading...</div>
+    <div id="focusFleet" class="hud-row">Fleet &amp; Space: Loading...</div>
+    <div id="focusReceipt" class="hud-row">Receipt &amp; Guardrails: Loading...</div>
+    <div class="hud-actions">
+      <a href="./master-qr.html">Master QR</a>
+      <a href="./qr-scanner.html">Scanner</a>
+      <button id="exportAuditBtn" type="button" class="alt">Export Audit JSON</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from "three";
+
+    const GUARDRAILS = Object.freeze({
+      entity: "K2026244798",
+      release: "v6.0.0-demo1",
+      operating_demo: true,
+      live_release: false,
+      manual_review_required: true,
+      DISABLED_NON_SETTLEMENT: true,
+      piiIncluded: false
+    });
+
+    const LANDMARKS = [
+      { id: "LM-AIRPORT", name: "Quantum Airport Hub", x: -350, y: 14, z: -475 },
+      { id: "LM-JOZI", name: "Jozi", x: -180, y: 12, z: -120 },
+      { id: "LM-CPT", name: "Cape Town", x: -520, y: 10, z: 360 },
+      { id: "LM-DBN", name: "Durban", x: 340, y: 8, z: 290 },
+      { id: "LM-MFG", name: "Manufacturing Receipt", x: 90, y: 10, z: -210 },
+      { id: "LM-JUPITER", name: "Jupiter", x: 480, y: 14, z: -420 },
+      { id: "LM-MARS", name: "Mars", x: 610, y: 16, z: 440 }
+    ];
+
+    const VEHICLES = ["VEH-01", "VEH-02", "VEH-03", "VEH-04"];
+    const ROCKETS = ["RKT-01", "RKT-02", "RKT-03", "RKT-04"];
+
+    function fnv1aHex(input) {
+      let h = 0x811c9dc5;
+      const str = String(input);
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 0x01000193) >>> 0;
+      }
+      return ("00000000" + (h >>> 0).toString(16)).slice(-8);
+    }
+
+    function createAuditChain() {
