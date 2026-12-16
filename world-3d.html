@@ -1749,4 +1749,222 @@
           leftLeg,
           rightLeg,
         };
+      }      // =====================================================================
+      // 4B. EXTERIOR ARCHITECTURAL CLADDING & AUTO NPC ROADS / STRUCTURES
+      // =====================================================================
+      function applyBuildingExterior(targetGroup, spec) {
+        const { w, h, d, roof } = spec;
+        const frameMat = new THREE.MeshStandardMaterial({
+          color: 0x0f172a,
+          roughness: 0.4,
+          metalness: 0.65,
+        });
+        const windowMat = new THREE.MeshStandardMaterial({
+          color: roof || 0x38bdf8,
+          emissive: roof || 0x38bdf8,
+          emissiveIntensity: 0.45,
+          roughness: 0.2,
+          metalness: 0.8,
+        });
+        const entranceMat = new THREE.MeshStandardMaterial({
+          color: 0x34d399,
+          emissive: 0x10b981,
+          emissiveIntensity: 0.6,
+          roughness: 0.25,
+        });
+
+        // 1. Corner vertical pilasters / structural exoskeleton columns
+        const colGeo = new THREE.BoxGeometry(1.6, h + 1.5, 1.6);
+        const halfW = w * 0.5;
+        const halfD = d * 0.5;
+        [
+          [-halfW, -halfD],
+          [halfW, -halfD],
+          [-halfW, halfD],
+          [halfW, halfD],
+        ].forEach(([cx, cz]) => {
+          const col = new THREE.Mesh(colGeo, frameMat);
+          col.position.set(cx, h * 0.5, cz);
+          col.castShadow = true;
+          targetGroup.add(col);
+        });
+
+        // 2. Multi-floor illuminated exterior window bands (front & back)
+        const floors = Math.max(2, Math.floor(h / 9));
+        const bandGeo = new THREE.BoxGeometry(w * 0.84, 1.5, d + 0.55);
+        for (let f = 1; f < floors; f++) {
+          const band = new THREE.Mesh(bandGeo, windowMat);
+          band.position.y = f * (h / floors);
+          targetGroup.add(band);
+        }
+
+        // 3. Exterior Entrance Canopy & Glowing Portal
+        const canopy = new THREE.Mesh(new THREE.BoxGeometry(Math.min(12, w * 0.4), 1.1, 4.5), frameMat);
+        canopy.position.set(0, 5.2, halfD + 2.1);
+        canopy.castShadow = true;
+
+        const doorPortal = new THREE.Mesh(new THREE.BoxGeometry(Math.min(7, w * 0.25), 4.4, 0.8), entranceMat);
+        doorPortal.position.set(0, 2.2, halfD + 0.35);
+
+        // 4. Rooftop parapet & solar/telemetry deck
+        const parapet = new THREE.Mesh(new THREE.BoxGeometry(w * 1.04, 1.6, d * 1.04), frameMat);
+        parapet.position.y = h + 2.2;
+
+        const solarPanel = new THREE.Mesh(
+          new THREE.BoxGeometry(w * 0.55, 0.5, d * 0.55),
+          new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.25, metalness: 0.7 })
+        );
+        solarPanel.position.y = h + 3.2;
+
+        targetGroup.add(canopy, doorPortal, parapet, solarPanel);
+      }
+
+      // Upgrade all existing district buildings with exterior architecture
+      buildingsGroup.children.forEach((child, idx) => {
+        const spec = DISTRICT_BUILDINGS[idx];
+        if (spec) applyBuildingExterior(child, spec);
+      });
+
+      // =====================================================================
+      // AUTONOMOUS NPC ROAD NETWORK & AUTO-ASSIGNED ROAD STRUCTURES
+      // =====================================================================
+      const autoInfraGroup = new THREE.Group();
+      autoInfraGroup.name = 'AutoNpcRoadsAndStructures';
+      scene.add(autoInfraGroup);
+
+      const ROAD_CORRIDORS = [
+        { id: 'RD-APT-JOZI', from: { x: -435, z: -555 }, to: { x: -735, z: -420 }, accent: 0xf59e0b },
+        { id: 'RD-APT-FOUNDRY', from: { x: -435, z: -555 }, to: { x: 145, z: 90 }, accent: 0xa855f7 },
+        { id: 'RD-FOUNDRY-DBN', from: { x: 145, z: 90 }, to: { x: -230, z: 640 }, accent: 0x2dd4bf },
+        { id: 'RD-FOUNDRY-JUP', from: { x: 145, z: 90 }, to: { x: 795, z: -380 }, accent: 0xfb923c },
+        { id: 'RD-JUP-MARS', from: { x: 795, z: -380 }, to: { x: 915, z: 360 }, accent: 0xef4444 },
+      ];
+
+      const roadRoadbedMat = new THREE.MeshStandardMaterial({
+        color: 0x1e293b,
+        roughness: 0.85,
+        metalness: 0.15,
+      });
+      const roadLineMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+
+      // Generate road segments & build-plot slots along each corridor
+      const autoBuildQueue = [];
+
+      ROAD_CORRIDORS.forEach((corridor) => {
+        const dx = corridor.to.x - corridor.from.x;
+        const dz = corridor.to.z - corridor.from.z;
+        const dist = Math.hypot(dx, dz);
+        const angle = Math.atan2(dx, dz);
+        const segments = Math.max(6, Math.floor(dist / 24));
+
+        for (let s = 1; s < segments; s++) {
+          const t = s / segments;
+          const rx = corridor.from.x + dx * t;
+          const rz = corridor.from.z + dz * t;
+          const ry = Math.max(4.65, sampleTerrainHeight(rx, rz));
+
+          // Asphalt road segment
+          const seg = new THREE.Mesh(new THREE.BoxGeometry(11, 0.55, 25), roadRoadbedMat);
+          seg.position.set(rx, ry + 0.25, rz);
+          seg.rotation.y = angle;
+          seg.receiveShadow = true;
+
+          // Center telemetry lane stripe
+          const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.62, 11), roadLineMat);
+          stripe.position.set(rx, ry + 0.28, rz);
+          stripe.rotation.y = angle;
+
+          autoInfraGroup.add(seg, stripe);
+
+          // Queue roadside building sites every 4 segments where terrain is above water
+          if (s % 4 === 0 && ry > 5.4) {
+            const side = (s / 4) % 2 === 0 ? 1 : -1;
+            const perpX = Math.cos(angle) * 24 * side;
+            const perpZ = -Math.sin(angle) * 24 * side;
+            const bx = Number((rx + perpX).toFixed(1));
+            const bz = Number((rz + perpZ).toFixed(1));
+            const by = sampleTerrainHeight(bx, bz);
+
+            if (by > 5.5) {
+              autoBuildQueue.push({
+                corridorId: corridor.id,
+                x: bx,
+                z: bz,
+                y: by,
+                angle,
+                accent: corridor.accent,
+                built: false,
+              });
+            }
+          }
+        }
+      });
+
+      function constructRoadsideBuilding(slot, builderId) {
+        if (!slot || slot.built) return;
+        slot.built = true;
+
+        // Avoid overlapping existing colliders
+        for (let c = 0; c < colliders.length; c++) {
+          if (Math.hypot(slot.x - colliders[c].x, slot.z - colliders[c].z) < colliders[c].radius + 14) {
+            return;
+          }
+        }
+
+        state.builtNodesCount += 1;
+        const seqStr = String(state.builtNodesCount).padStart(4, '0');
+        const receiptId = `MFG-RCP-QW6-${seqStr}`;
+        const w = 18 + (state.builtNodesCount % 3) * 4;
+        const h = 16 + (state.builtNodesCount % 4) * 6;
+        const d = 16 + (state.builtNodesCount % 2) * 4;
+
+        const bGroup = new THREE.Group();
+        bGroup.position.set(slot.x, slot.y, slot.z);
+        bGroup.rotation.y = slot.angle;
+
+        const shell = new THREE.Mesh(
+          new THREE.BoxGeometry(w, h, d),
+          new THREE.MeshStandardMaterial({ color: 0x263449, roughness: 0.55, metalness: 0.3 })
+        );
+        shell.position.y = h * 0.5;
+        shell.castShadow = true;
+        shell.receiveShadow = true;
+        bGroup.add(shell);
+
+        // Apply full exterior facade (pilasters, windows, entrance canopy, solar roof)
+        applyBuildingExterior(bGroup, { w, h, d, roof: slot.accent });
+        autoInfraGroup.add(bGroup);
+
+        colliders.push({
+          id: receiptId,
+          name: `Auto Road Structure (${slot.corridorId})`,
+          x: slot.x,
+          z: slot.z,
+          radius: Math.max(w, d) * 0.58,
+        });
+
+        const rec = audit.appendEvent('NPC_AUTO_BUILD', {
+          builderId,
+          corridorId: slot.corridorId,
+          receiptId,
+          x: slot.x,
+          y: Number(slot.y.toFixed(1)),
+          z: slot.z,
+          operating_demo: true,
+          DISABLED_NON_SETTLEMENT: true,
+        });
+
+        const badgeEl = document.getElementById('receipt-id-badge');
+        const countEl = document.getElementById('receipt-count-text');
+        const logEl = document.getElementById('receipt-log');
+        if (badgeEl) badgeEl.textContent = receiptId;
+        if (countEl) {
+          countEl.textContent = `${state.builtNodesCount} node${state.builtNodesCount === 1 ? '' : 's'} constructed`;
+        }
+        if (logEl) {
+          const row = document.createElement('div');
+          row.className = 'text-sky-200';
+          row.textContent = `[${builderId}] ${receiptId} @ ${slot.corridorId} · ${rec.hash}`;
+          logEl.prepend(row);
+        }
       }
