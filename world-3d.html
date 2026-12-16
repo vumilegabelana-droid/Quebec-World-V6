@@ -3686,6 +3686,618 @@
         renderer.setSize(window.innerWidth, window.innerHeight, false);
       });
     })();
-  </script>
+  </script>    <!-- Full Mars & Jupiter Islands (Guest Interactions) -->
+    <div class="glass-sub rounded-xl p-2.5 space-y-2 border border-orange-400/35">
+      <div class="flex items-center justify-between">
+        <span class="text-[11px] font-bold text-orange-300">Mars &amp; Jupiter Islands · Guest</span>
+        <span id="qw6-guest-island-badge" class="font-mono text-[10px] text-amber-300">ISL-MARS · ISL-JUP</span>
+      </div>
+      <div class="grid grid-cols-2 gap-1.5">
+        <button type="button" data-warp="mars-island" class="px-2 py-1.5 rounded-lg text-left text-[10px] font-bold bg-rose-500/20 text-rose-200 border border-rose-400/40 hover:bg-rose-500/30">
+          Mars Island
+          <span class="block font-mono text-[9px] text-rose-300/80">ISL-MARS (915, 360)</span>
+        </button>
+        <button type="button" data-warp="jupiter-island" class="px-2 py-1.5 rounded-lg text-left text-[10px] font-bold bg-amber-500/20 text-amber-200 border border-amber-400/40 hover:bg-amber-500/30">
+          Jupiter Island
+          <span class="block font-mono text-[9px] text-amber-300/80">ISL-JUP (795, -380)</span>
+        </button>
+      </div>
+      <div class="grid grid-cols-3 gap-1">
+        <button id="qw6-guest-shuttle-btn" type="button" class="px-1.5 py-1.5 rounded-lg bg-sky-400 text-slate-950 font-extrabold text-[10px]">
+          Guest Pod
+        </button>
+        <button id="qw6-guest-scan-btn" type="button" class="px-1.5 py-1.5 rounded-lg bg-emerald-400 text-slate-950 font-extrabold text-[10px]">
+          Dock (+60)
+        </button>
+        <button id="qw6-guest-grav-btn" type="button" class="px-1.5 py-1.5 rounded-lg bg-indigo-500/25 border border-indigo-400/40 text-indigo-200 font-bold text-[10px]">
+          Grav: STD
+        </button>
+      </div>
+      <div id="qw6-guest-island-status" class="font-mono text-[10px] text-slate-300">
+        Guest mode ready · Board Pod, Dock beacon, or toggle Island Gravity
+      </div>
+    </div>
 </body>
-</html>
+</html>      // =====================================================================
+      // GUEST INTERACTIVE MARS & JUPITER ISLANDS
+      // =====================================================================
+      const GUEST_ISLANDS = {
+        mars: {
+          key: 'mars-island',
+          id: 'ISL-MARS',
+          name: 'Mars Red Crater Island',
+          centerX: 915,
+          centerZ: 360,
+          radius: 135,
+          gravityScale: 0.38,
+          podId: 'POD-MARS-GUEST',
+          color: 0x9a3412,
+          accent: 0xef4444,
+        },
+        jupiter: {
+          key: 'jupiter-island',
+          id: 'ISL-JUP',
+          name: 'Jupiter Storm Spire Island',
+          centerX: 795,
+          centerZ: -380,
+          radius: 145,
+          gravityScale: 1.45,
+          podId: 'POD-JUP-GUEST',
+          color: 0xb45309,
+          accent: 0xfbbf24,
+        },
+      };
+
+      LANDMARKS['mars-island'] = {
+        key: 'mars-island',
+        id: 'LM-MARS-ISL',
+        name: 'Mars Red Crater Island',
+        sector: 'east-south',
+        x: GUEST_ISLANDS.mars.centerX,
+        z: GUEST_ISLANDS.mars.centerZ,
+        accent: GUEST_ISLANDS.mars.accent,
+      };
+      LANDMARKS['jupiter-island'] = {
+        key: 'jupiter-island',
+        id: 'LM-JUP-ISL',
+        name: 'Jupiter Storm Spire Island',
+        sector: 'east-north',
+        x: GUEST_ISLANDS.jupiter.centerX,
+        z: GUEST_ISLANDS.jupiter.centerZ,
+        accent: GUEST_ISLANDS.jupiter.accent,
+      };
+
+      const guestIslandsGroup = new THREE.Group();
+      guestIslandsGroup.name = 'GuestMarsAndJupiterIslands';
+
+      function buildGuestIsland(cfg) {
+        const baseY = Math.max(4.6, sampleTerrainHeight(cfg.centerX, cfg.centerZ));
+        const grp = new THREE.Group();
+        grp.position.set(cfg.centerX, baseY, cfg.centerZ);
+
+        // Main island deck + secondary satellite shelf
+        const mainDeck = new THREE.Mesh(
+          new THREE.CylinderGeometry(cfg.radius * 0.68, cfg.radius * 0.85, 8, 28),
+          new THREE.MeshStandardMaterial({ color: cfg.color, roughness: 0.78, metalness: 0.15 })
+        );
+        mainDeck.position.y = 3.5;
+        mainDeck.receiveShadow = true;
+
+        const satDeck = new THREE.Mesh(
+          new THREE.CylinderGeometry(cfg.radius * 0.28, cfg.radius * 0.36, 6, 20),
+          new THREE.MeshStandardMaterial({ color: cfg.color, roughness: 0.8, metalness: 0.2 })
+        );
+        satDeck.position.set(cfg.radius * 0.72, 2.5, cfg.radius * 0.35);
+
+        // Central Spire + Rotating Orbital Ring
+        const spire = new THREE.Mesh(
+          new THREE.CylinderGeometry(5, 13, 56, 12),
+          new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.35, metalness: 0.7 })
+        );
+        spire.position.y = 32;
+
+        const ring = new THREE.Mesh(
+          new THREE.TorusGeometry(24, 1.2, 10, 36),
+          new THREE.MeshStandardMaterial({
+            color: cfg.accent,
+            emissive: cfg.accent,
+            emissiveIntensity: 0.65,
+            roughness: 0.25,
+          })
+        );
+        ring.rotation.x = Math.PI * 0.38;
+        ring.position.y = 44;
+
+        // 4 Interactive Guest Dock Beacons around island perimeter
+        const beacons = [];
+        for (let i = 0; i < 4; i++) {
+          const a = (i / 4) * Math.PI * 2;
+          const bx = Math.cos(a) * (cfg.radius * 0.45);
+          const bz = Math.sin(a) * (cfg.radius * 0.45);
+          const pad = new THREE.Mesh(
+            new THREE.CylinderGeometry(5.5, 6.5, 1.2, 16),
+            new THREE.MeshStandardMaterial({
+              color: cfg.accent,
+              emissive: cfg.accent,
+              emissiveIntensity: 0.45,
+              roughness: 0.3,
+            })
+          );
+          pad.position.set(bx, 7.8, bz);
+          grp.add(pad);
+          beacons.push({ pad, angle: a });
+          colliders.push({
+            id: `${cfg.id}-PAD-${i + 1}`,
+            name: `${cfg.name} Dock #${i + 1}`,
+            x: cfg.centerX + bx,
+            z: cfg.centerZ + bz,
+            radius: 6.5,
+          });
+        }
+
+        // Guest Shuttle Pod parked on island
+        const pod = new THREE.Group();
+        const hull = new THREE.Mesh(
+          new THREE.BoxGeometry(4.6, 2.2, 7.6),
+          new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.28, metalness: 0.6 })
+        );
+        hull.position.y = 1.4;
+        const stripe = new THREE.Mesh(
+          new THREE.BoxGeometry(4.8, 0.45, 7.8),
+          new THREE.MeshBasicMaterial({ color: cfg.accent })
+        );
+        stripe.position.y = 1.6;
+        pod.add(hull, stripe);
+        pod.position.set(16, baseY + 7.6, 14);
+        guestIslandsGroup.add(pod);
+
+        grp.add(mainDeck, satDeck, spire, ring);
+        guestIslandsGroup.add(grp);
+        colliders.push({ id: `BLD-${cfg.id}`, name: cfg.name, x: cfg.centerX, z: cfg.centerZ, radius: 14 });
+
+        return { cfg, grp, ring, beacons, pod, baseY };
+      }
+
+      const builtGuestIslands = [
+        buildGuestIsland(GUEST_ISLANDS.mars),
+        buildGuestIsland(GUEST_ISLANDS.jupiter),
+      ];
+      scene.add(guestIslandsGroup);
+
+      // Re-wire newly added [data-warp] buttons (mars-island & jupiter-island)
+      document.querySelectorAll('[data-warp="mars-island"], [data-warp="jupiter-island"]').forEach((btn) => {
+        btn.addEventListener('click', () => teleportSentry(btn.getAttribute('data-warp'), true));
+      });
+
+      const guestIslandState = {
+        lowGravActive: false,
+        podBoardedId: '',
+        dockedCount: 0,
+      };
+
+      function getNearestGuestIsland() {
+        let best = builtGuestIslands[0];
+        let bestD = Infinity;
+        builtGuestIslands.forEach((item) => {
+          const d = Math.hypot(state.pos.x - item.cfg.centerX, state.pos.z - item.cfg.centerZ);
+          if (d < bestD) {
+            bestD = d;
+            best = item;
+          }
+        });
+        return { item: best, dist: bestD };
+      }
+
+      function updateGuestStatusLabel(text) {
+        const el = document.getElementById('qw6-guest-island-status');
+        if (el) el.textContent = text;
+      }
+
+      document.getElementById('qw6-guest-shuttle-btn')?.addEventListener('click', () => {
+        const { item } = getNearestGuestIsland();
+        if (guestIslandState.podBoardedId) {
+          guestIslandState.podBoardedId = '';
+          updateGuestStatusLabel(`Exited Guest Pod on ${item.cfg.id}`);
+          audit.appendEvent('GUEST_ISLAND_POD_EXITED', { islandId: item.cfg.id });
+          showToast('Exited Guest Shuttle Pod');
+          return;
+        }
+        guestIslandState.podBoardedId = item.cfg.podId;
+        state.boardedVehicleId = '';
+        state.pos.set(item.pod.position.x, item.pod.position.y + 1.6, item.pod.position.z);
+        updateGuestStatusLabel(`Boarded ${item.cfg.podId} at ${item.cfg.name}`);
+        audit.appendEvent('GUEST_ISLAND_POD_BOARDED', { islandId: item.cfg.id, podId: item.cfg.podId });
+        showToast(`Boarded ${item.cfg.podId} (${item.cfg.name})`);
+      });
+
+      document.getElementById('qw6-guest-scan-btn')?.addEventListener('click', () => {
+        const { item } = getNearestGuestIsland();
+        guestIslandState.dockedCount += 1;
+        if (typeof gradState !== 'undefined') {
+          gradState.qbcBalance += 60;
+          if (typeof syncFactionFromDropdown === 'function') syncFactionFromDropdown();
+        }
+        const msg = `[GUEST DOCK #${guestIslandState.dockedCount}] ${item.cfg.id} scanned (+60 QbC)`;
+        updateGuestStatusLabel(msg);
+        audit.appendEvent('GUEST_ISLAND_BEACON_DOCKED', { islandId: item.cfg.id, dockedCount: guestIslandState.dockedCount, earnedQbC: 60 });
+        showToast(msg);
+      });
+
+      document.getElementById('qw6-guest-grav-btn')?.addEventListener('click', () => {
+        guestIslandState.lowGravActive = !guestIslandState.lowGravActive;
+        const btn = document.getElementById('qw6-guest-grav-btn');
+        if (btn) btn.textContent = guestIslandState.lowGravActive ? 'Grav: LOW-G' : 'Grav: STD';
+        const modeLabel = guestIslandState.lowGravActive ? 'LOW-G / JOVIAN TUNED' : 'STANDARD';
+        updateGuestStatusLabel(`Island Gravity: ${modeLabel}`);
+        audit.appendEvent('GUEST_ISLAND_GRAVITY_TOGGLED', { lowGravActive: guestIslandState.lowGravActive });
+        showToast(`Island Gravity set to ${modeLabel}`);
+      });
+
+      function updateGuestIslands(elapsed) {
+        builtGuestIslands.forEach((item, idx) => {
+          item.ring.rotation.z = elapsed * (0.45 + idx * 0.2);
+          item.beacons.forEach((b, bIdx) => {
+            const pulse = 1 + Math.sin(elapsed * 3 + bIdx + idx) * 0.18;
+            b.pad.scale.set(pulse, 1, pulse);
+          });
+          if (guestIslandState.podBoardedId === item.cfg.podId) {
+            const px = item.cfg.centerX + Math.cos(elapsed * 0.5) * 34;
+            const pz = item.cfg.centerZ + Math.sin(elapsed * 0.5) * 34;
+            const py = item.baseY + 12 + Math.sin(elapsed * 2) * 1.5;
+            item.pod.position.set(px, py, pz);
+            item.pod.rotation.y = -elapsed * 0.5;
+            state.pos.set(px, py + 1.5, pz);
+          }
+        });
+      }        updateGuestIslands(elapsed);
+        if (guestIslandState.lowGravActive && !state.grounded) {
+          const { item } = getNearestGuestIsland();
+          state.velY += 38 * dt * (1 - item.cfg.gravityScale * 0.55);
+        }    <!-- 54 Islands · Supercomputer Island · 4 Farms · 312 Homes · 10 Core Islands -->
+    <div class="glass-sub rounded-xl p-2.5 space-y-2 border border-cyan-400/35">
+      <div class="flex items-center justify-between">
+        <span class="text-[11px] font-bold text-cyan-300">54 Islands · Supercomp · 4 Farms · 312 Homes</span>
+        <span id="qw6-arch-badge" class="font-mono text-[10px] text-emerald-300">54 ISL · 312 HOM</span>
+      </div>
+
+      <div class="flex gap-1.5">
+        <select id="qw6-arch-island-select" class="flex-1 rounded-lg bg-slate-900 border border-slate-700 px-2 py-1 text-[10px] text-white"></select>
+        <button id="qw6-arch-warp-btn" type="button" class="px-2.5 py-1 rounded-lg bg-cyan-400 text-slate-950 font-extrabold text-[10px]">
+          Go Island
+        </button>
+      </div>
+
+      <div class="grid grid-cols-3 gap-1">
+        <button id="qw6-supercomp-warp-btn" type="button" class="px-1.5 py-1.5 rounded-lg bg-indigo-500/25 border border-indigo-400/40 text-indigo-200 font-bold text-[10px]">
+          Supercomp
+        </button>
+        <button id="qw6-supercomp-pulse-btn" type="button" class="px-1.5 py-1.5 rounded-lg bg-sky-400 text-slate-950 font-extrabold text-[10px]">
+          Rack Pulse
+        </button>
+        <button id="qw6-farm-harvest-btn" type="button" class="px-1.5 py-1.5 rounded-lg bg-emerald-400 text-slate-950 font-extrabold text-[10px]">
+          4 Farms (+80)
+        </button>
+      </div>
+
+      <div id="qw6-arch-status" class="font-mono text-[10px] text-slate-300">
+        10 Core Islands + 44 Archipelagos (54 Total) · 4 Farms · 312 Homes ready
+      </div>
+    </div>      // =====================================================================
+      // FULL BLUEPRINT: 54 ISLANDS, SUPERCOMPUTER ISLAND, 4 FARMS, 312 HOMES, 10 ISLANDS
+      // =====================================================================
+      const TEN_CORE_ISLANDS = [
+        { code: 'ISL-01', name: 'Aether Flight Atoll', x: -560, z: -760, r: 46, accent: 0x38bdf8 },
+        { code: 'ISL-02', name: 'Jozi Ridge Isle', x: -940, z: -560, r: 48, accent: 0xf59e0b },
+        { code: 'ISL-03', name: 'Cape Tide Key', x: -1040, z: 360, r: 46, accent: 0x2dd4bf },
+        { code: 'ISL-04', name: 'Durban Delta Cay', x: -420, z: 880, r: 48, accent: 0x60a5fa },
+        { code: 'ISL-05', name: 'Foundry Meridian Isle', x: 340, z: 210, r: 46, accent: 0xa855f7 },
+        { code: 'ISL-06', name: 'Iron Slag Peninsula Isle', x: 760, z: 880, r: 48, accent: 0xf97316 },
+        { code: 'ISL-07', name: 'Atelier Runway Isle', x: -240, z: -860, r: 44, accent: 0xec4899 },
+        { code: 'ISL-08', name: 'Grid Relay Atoll', x: 260, z: -480, r: 46, accent: 0x34d399 },
+        { code: 'ISL-09', name: 'Jovian Outer Isle', x: 980, z: -560, r: 50, accent: 0xfbbf24 },
+        { code: 'ISL-10', name: 'Martian South Key', x: 1060, z: 540, r: 50, accent: 0xef4444 },
+      ];
+
+      const FIFTY_FOUR_ISLANDS = [];
+      TEN_CORE_ISLANDS.forEach((core, idx) => {
+        FIFTY_FOUR_ISLANDS.push({
+          index: idx,
+          code: core.code,
+          name: core.name,
+          isCore10: true,
+          x: core.x,
+          z: core.z,
+          radius: core.r,
+          accent: core.accent,
+        });
+      });
+
+      // Add 44 additional archipelago islands (ISL-11..ISL-54) across the ±1275 sea/basin ring
+      for (let i = 10; i < 54; i++) {
+        const angle = ((i - 10) / 44) * Math.PI * 2 + 0.14;
+        const ringBand = i % 3;
+        const radDist = ringBand === 0 ? 1140 : ringBand === 1 ? 860 : 620;
+        const ix = Number(THREE.MathUtils.clamp(Math.cos(angle) * radDist, -1210, 1210).toFixed(1));
+        const iz = Number(THREE.MathUtils.clamp(Math.sin(angle) * radDist, -1210, 1210).toFixed(1));
+        const idCode = `ISL-${String(i + 1).padStart(2, '0')}`;
+        FIFTY_FOUR_ISLANDS.push({
+          index: i,
+          code: idCode,
+          name: `Archipelago Sector ${idCode}`,
+          isCore10: false,
+          x: ix,
+          z: iz,
+          radius: 24 + (i % 4) * 5,
+          accent: i % 2 === 0 ? 0x38bdf8 : 0x2dd4bf,
+        });
+      }
+
+      // Register fast-travel keys for the 10 Core Islands
+      TEN_CORE_ISLANDS.forEach((c) => {
+        const slug = c.code.toLowerCase();
+        LANDMARKS[slug] = {
+          key: slug,
+          id: `LM-${c.code}`,
+          name: `${c.code} · ${c.name}`,
+          sector: 'archipelago-54',
+          x: c.x,
+          z: c.z,
+          accent: c.accent,
+        };
+      });
+
+      // InstancedMesh for all 54 Islands
+      const islandDeckInst = new THREE.InstancedMesh(
+        new THREE.CylinderGeometry(1, 1.18, 5.5, 18),
+        new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.75, metalness: 0.2 }),
+        FIFTY_FOUR_ISLANDS.length
+      );
+      const islandRimInst = new THREE.InstancedMesh(
+        new THREE.CylinderGeometry(1.04, 1.04, 0.85, 18),
+        new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x0ea5e9, emissiveIntensity: 0.4, roughness: 0.3 }),
+        FIFTY_FOUR_ISLANDS.length
+      );
+      const archSelect = document.getElementById('qw6-arch-island-select');
+      const archDummy = new THREE.Object3D();
+      const archColor = new THREE.Color();
+
+      FIFTY_FOUR_ISLANDS.forEach((isl, i) => {
+        const iy = Math.max(4.4, sampleTerrainHeight(isl.x, isl.z));
+        archDummy.position.set(isl.x, iy + 2.2, isl.z);
+        archDummy.scale.set(isl.radius, 1, isl.radius);
+        archDummy.rotation.set(0, 0, 0);
+        archDummy.updateMatrix();
+        islandDeckInst.setMatrixAt(i, archDummy.matrix);
+
+        archDummy.position.set(isl.x, iy + 5.1, isl.z);
+        archDummy.scale.set(isl.radius, 1, isl.radius);
+        archDummy.updateMatrix();
+        islandRimInst.setMatrixAt(i, archDummy.matrix);
+
+        archColor.setHex(isl.isCore10 ? isl.accent : 0x1e3a5f);
+        islandDeckInst.setColorAt(i, archColor);
+        archColor.setHex(isl.accent);
+        islandRimInst.setColorAt(i, archColor);
+
+        if (archSelect) {
+          const opt = document.createElement('option');
+          opt.value = isl.code;
+          opt.textContent = isl.isCore10
+            ? `[CORE 10] ${isl.code} · ${isl.name} (${isl.x}, ${isl.z})`
+            : `${isl.code} · ${isl.name} (${isl.x}, ${isl.z})`;
+          archSelect.appendChild(opt);
+        }
+      });
+      if (islandDeckInst.instanceColor) islandDeckInst.instanceColor.needsUpdate = true;
+      if (islandRimInst.instanceColor) islandRimInst.instanceColor.needsUpdate = true;
+      scene.add(islandDeckInst, islandRimInst);
+
+      // Supercomputer Island (ISL-SUPERCOMP) at (0, 0) with Real 3D Buildings
+      const SUPERCOMP_POS = { x: 0, z: 0 };
+      LANDMARKS['supercomputer-island'] = {
+        key: 'supercomputer-island',
+        id: 'LM-SUPERCOMP',
+        name: 'Supercomputer Core Island',
+        sector: 'supercomputer-core',
+        x: SUPERCOMP_POS.x,
+        z: SUPERCOMP_POS.z,
+        accent: 0x38bdf8,
+      };
+
+      const supercompGroup = new THREE.Group();
+      supercompGroup.name = 'SupercomputerIslandWithRealBuildings';
+      const scBaseY = Math.max(5.2, sampleTerrainHeight(SUPERCOMP_POS.x, SUPERCOMP_POS.z));
+      supercompGroup.position.set(SUPERCOMP_POS.x, scBaseY, SUPERCOMP_POS.z);
+
+      const scPlatform = new THREE.Mesh(
+        new THREE.CylinderGeometry(88, 102, 7, 32),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.55, metalness: 0.45 })
+      );
+      scPlatform.position.y = 3.5;
+      supercompGroup.add(scPlatform);
+
+      const SUPERCOMP_REAL_BUILDINGS = [
+        { id: 'BLD-SC-RACKHALL', name: 'Supercomputer Rack Hall A', x: 0, z: -18, w: 34, h: 36, d: 24, roof: 0x38bdf8 },
+        { id: 'BLD-SC-COOLING', name: 'Cryo Cooling Tower Block', x: -34, z: 12, w: 22, h: 28, d: 22, roof: 0x2dd4bf },
+        { id: 'BLD-SC-GRID', name: 'Substation & Battery-29 Hall', x: 34, z: 12, w: 22, h: 24, d: 22, roof: 0xf59e0b },
+        { id: 'BLD-SC-UPLINK', name: 'Optical Telemetry Relay Spire', x: 0, z: 32, w: 18, h: 44, d: 18, roof: 0xa855f7 },
+      ];
+
+      SUPERCOMP_REAL_BUILDINGS.forEach((rb) => {
+        const bldg = new THREE.Group();
+        bldg.position.set(rb.x, 7, rb.z);
+        const coreMesh = new THREE.Mesh(
+          new THREE.BoxGeometry(rb.w, rb.h, rb.d),
+          new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.6 })
+        );
+        coreMesh.position.y = rb.h * 0.5;
+        const capMesh = new THREE.Mesh(
+          new THREE.BoxGeometry(rb.w * 1.06, 2.0, rb.d * 1.06),
+          new THREE.MeshStandardMaterial({ color: rb.roof, emissive: rb.roof, emissiveIntensity: 0.35 })
+        );
+        capMesh.position.y = rb.h + 1.0;
+        bldg.add(coreMesh, capMesh);
+        applyBuildingExterior(bldg, {
+          id: rb.id,
+          name: rb.name,
+          w: rb.w,
+          h: rb.h,
+          d: rb.d,
+          roof: rb.roof,
+          x: SUPERCOMP_POS.x + rb.x,
+          z: SUPERCOMP_POS.z + rb.z,
+        });
+        supercompGroup.add(bldg);
+        colliders.push({
+          id: rb.id,
+          name: rb.name,
+          x: SUPERCOMP_POS.x + rb.x,
+          z: SUPERCOMP_POS.z + rb.z,
+          radius: Math.max(rb.w, rb.d) * 0.56,
+        });
+      });
+
+      const scCoreHalo = new THREE.Mesh(
+        new THREE.TorusGeometry(16, 0.9, 10, 32),
+        new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 0.9 })
+      );
+      scCoreHalo.rotation.x = Math.PI / 2;
+      scCoreHalo.position.set(0, 48, -18);
+      supercompGroup.add(scCoreHalo);
+      scene.add(supercompGroup);
+
+      // 4 Farms (FRM-01..FRM-04)
+      const FOUR_FARMS = [
+        { code: 'FRM-01', name: 'Highland Grain & Solar Farm', x: -580, z: -180 },
+        { code: 'FRM-02', name: 'Delta Hydro & Crop Farm', x: -320, z: 380 },
+        { code: 'FRM-03', name: 'Meridian Orchard & Bio-Farm', x: 420, z: -120 },
+        { code: 'FRM-04', name: 'South Basin Agro-Grid Farm', x: 260, z: 540 },
+      ];
+      const farmsGroup = new THREE.Group();
+      farmsGroup.name = 'FourWorldFarms';
+      const cropMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.85 });
+      const siloMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.45, metalness: 0.4 });
+
+      FOUR_FARMS.forEach((frm) => {
+        const fy = Math.max(5.2, sampleTerrainHeight(frm.x, frm.z));
+        const fg = new THREE.Group();
+        fg.position.set(frm.x, fy, frm.z);
+
+        for (let r = -1; r <= 1; r++) {
+          const plot = new THREE.Mesh(new THREE.BoxGeometry(28, 0.7, 7), cropMat);
+          plot.position.set(0, 0.35, r * 10);
+          fg.add(plot);
+        }
+        const silo = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.2, 16, 14), siloMat);
+        silo.position.set(20, 8, -12);
+        fg.add(silo);
+        farmsGroup.add(fg);
+        colliders.push({ id: `BLD-${frm.code}`, name: frm.name, x: frm.x, z: frm.z, radius: 22 });
+      });
+      scene.add(farmsGroup);
+
+      // 312 Homes (HOM-001..HOM-312) via InstancedMesh across residential zones
+      const TOTAL_HOMES_COUNT = 312;
+      const homesWallInst = new THREE.InstancedMesh(
+        new THREE.BoxGeometry(6.2, 4.4, 5.4),
+        new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.65, metalness: 0.15 }),
+        TOTAL_HOMES_COUNT
+      );
+      const homesRoofInst = new THREE.InstancedMesh(
+        new THREE.ConeGeometry(4.8, 2.2, 4),
+        new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5, metalness: 0.25 }),
+        TOTAL_HOMES_COUNT
+      );
+      homesRoofInst.rotation.y = Math.PI / 4;
+
+      const homeClusters = [
+        { cx: -660, cz: -460, count: 64 },
+        { cx: -780, cz: 440, count: 62 },
+        { cx: -180, cz: 540, count: 62 },
+        { cx: 120, cz: -240, count: 62 },
+        { cx: 640, cz: 420, count: 62 },
+      ];
+
+      let homeIdx = 0;
+      const homeDummy = new THREE.Object3D();
+      const homeColor = new THREE.Color();
+      const roofPalette = [0x38bdf8, 0xf59e0b, 0x34d399, 0xa855f7, 0xf97316];
+
+      homeClusters.forEach((cl, cIdx) => {
+        const cols = 8;
+        for (let k = 0; k < cl.count && homeIdx < TOTAL_HOMES_COUNT; k++) {
+          const row = Math.floor(k / cols);
+          const col = k % cols;
+          const hx = cl.cx + (col - 3.5) * 12;
+          const hz = cl.cz + (row - 3.5) * 12;
+          const hy = Math.max(5.0, sampleTerrainHeight(hx, hz));
+
+          homeDummy.position.set(hx, hy + 2.2, hz);
+          homeDummy.scale.set(1, 1, 1);
+          homeDummy.rotation.set(0, 0, 0);
+          homeDummy.updateMatrix();
+          homesWallInst.setMatrixAt(homeIdx, homeDummy.matrix);
+
+          homeDummy.position.set(hx, hy + 5.4, hz);
+          homeDummy.updateMatrix();
+          homesRoofInst.setMatrixAt(homeIdx, homeDummy.matrix);
+
+          homeColor.setHex(cIdx % 2 === 0 ? 0xcbd5e1 : 0x94a3b8);
+          homesWallInst.setColorAt(homeIdx, homeColor);
+
+          homeColor.setHex(roofPalette[(homeIdx + cIdx) % roofPalette.length]);
+          homesRoofInst.setColorAt(homeIdx, homeColor);
+
+          homeIdx += 1;
+        }
+      });
+      if (homesWallInst.instanceColor) homesWallInst.instanceColor.needsUpdate = true;
+      if (homesRoofInst.instanceColor) homesRoofInst.instanceColor.needsUpdate = true;
+      scene.add(homesWallInst, homesRoofInst);
+
+      // UI Controls for 54 Islands, Supercomputer Island & 4 Farms
+      let supercompPulseCount = 0;
+      let farmHarvestCount = 0;
+
+      function setArchStatus(msg) {
+        const el = document.getElementById('qw6-arch-status');
+        if (el) el.textContent = msg;
+      }
+
+      document.getElementById('qw6-arch-warp-btn')?.addEventListener('click', () => {
+        const code = archSelect ? archSelect.value : 'ISL-01';
+        const isl = FIFTY_FOUR_ISLANDS.find((x) => x.code === code) || FIFTY_FOUR_ISLANDS[0];
+        setNavigationTarget(`${isl.code} · ${isl.name}`, isl.x + 6, isl.z + 6, true);
+        setArchStatus(`At ${isl.code} (${isl.name}) · 54 Islands · 4 Farms · 312 Homes`);
+        audit.appendEvent('ARCHIPELAGO_54_ISLAND_WARP', { islandCode: isl.code, isCore10: isl.isCore10 });
+      });
+
+      document.getElementById('qw6-supercomp-warp-btn')?.addEventListener('click', () => {
+        setNavigationTarget('Supercomputer Core Island (ISL-SUPERCOMP)', SUPERCOMP_POS.x + 14, SUPERCOMP_POS.z + 24, true);
+        setArchStatus('At Supercomputer Island (0, 0) · 4 Real Buildings Active');
+        audit.appendEvent('SUPERCOMPUTER_ISLAND_WARP', { x: SUPERCOMP_POS.x, z: SUPERCOMP_POS.z });
+      });
+
+      document.getElementById('qw6-supercomp-pulse-btn')?.addEventListener('click', () => {
+        supercompPulseCount += 1;
+        const msg = `[SUPERCOMP #${supercompPulseCount}] 4 buildings online · Rack telemetry synced`;
+        setArchStatus(msg);
+        showToast(msg);
+        audit.appendEvent('SUPERCOMPUTER_RACK_PULSE', { pulseCount: supercompPulseCount });
+      });
+
+      document.getElementById('qw6-farm-harvest-btn')?.addEventListener('click', () => {
+        farmHarvestCount += 1;
+        if (typeof gradState !== 'undefined') {
+          gradState.qbcBalance += 80;
+          if (typeof syncFactionFromDropdown === 'function') syncFactionFromDropdown();
+        }
+        const msg = `[4 FARMS #${farmHarvestCount}] Harvest synced across FRM-01..04 (+80 QbC)`;
+        setArchStatus(msg);
+        showToast(msg);
+        audit.appendEvent('FOUR_FARMS_HARVEST_SYNC', { harvestCount: farmHarvestCount, earnedQbC: 80 });
+      });
+
+      function updateArchitectureBlueprint(elapsed) {
+        scCoreHalo.rotation.z = elapsed * 0.65;
+      }        updateArchitectureBlueprint(elapsed);
