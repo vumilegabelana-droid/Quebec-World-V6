@@ -762,7 +762,226 @@
           fleetBeaconMesh.setMatrixAt(i, tmpDummy.matrix);
           tmpDummy.scale.set(1, 1, 1);
 
-    <!-- Rockets (RKT-01..04) -->
+    <!-- Rockets (RKT-01..04) -->    <!-- 4-Rocket Blueprints & Guest Outer-Space Flight -->
+    <div id="qw6-rocket-space-box" class="glass-sub rounded-xl p-2.5 space-y-2 border border-indigo-400/35">
+      <div class="flex items-center justify-between">
+        <span class="text-[11px] font-bold text-indigo-300">4-Rocket Blueprints · Outer Space</span>
+        <span id="qw6-rkt-flight-badge" class="font-mono text-[10px] text-emerald-300">PAD STANDBY</span>
+      </div>
+      <div class="grid grid-cols-2 gap-1.5">
+        <button id="qw6-rkt-board-guest-btn" type="button" class="px-2 py-1.5 rounded-lg bg-indigo-500/25 border border-indigo-400/40 text-indigo-200 font-bold text-[10px]">
+          Board Rocket
+        </button>
+        <button id="qw6-rkt-space-launch-btn" type="button" class="px-2 py-1.5 rounded-lg bg-gradient-to-r from-sky-400 to-emerald-400 text-slate-950 font-extrabold text-[10px]">
+          Fly Outer Space
+        </button>
+      </div>
+      <button id="qw6-rkt-return-btn" type="button" class="w-full px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 font-bold text-[10px] hover:border-sky-400">
+        Return to Surface / Hub
+      </button>
+      <div id="qw6-rkt-blueprint-readout" class="font-mono text-[10px] text-slate-300">
+        RKT-01 · LEO Booster · Ceiling 180u · Guest Ready
+      </div>
+    </div>      // =====================================================================
+      // 5D. 4-ROCKET BLUEPRINTS & OUTER-SPACE GUEST FLIGHT ENGINE
+      // =====================================================================
+      const ROCKET_BLUEPRINTS = {
+        'RKT-01': {
+          id: 'RKT-01',
+          code: 'BP-RKT-LEO-01',
+          name: 'LEO Orbital Shuttle',
+          destination: 'Low Earth Orbit',
+          ceilingY: 185,
+          ascentSpeed: 48,
+          cruiseX: 0,
+          cruiseZ: 320,
+          landX: -427,
+          landZ: -547,
+          accent: 0x38bdf8,
+        },
+        'RKT-02': {
+          id: 'RKT-02',
+          code: 'BP-RKT-MARS-02',
+          name: 'Mars Transit Liner',
+          destination: 'Mars Orbit (ISL-MARS)',
+          ceilingY: 225,
+          ascentSpeed: 54,
+          cruiseX: 915,
+          cruiseZ: 360,
+          landX: 915,
+          landZ: 360,
+          accent: 0xef4444,
+        },
+        'RKT-03': {
+          id: 'RKT-03',
+          code: 'BP-RKT-JUP-03',
+          name: 'Jupiter Deep Cruiser',
+          destination: 'Jupiter Orbit (ISL-JUP)',
+          ceilingY: 265,
+          ascentSpeed: 60,
+          cruiseX: 795,
+          cruiseZ: -380,
+          landX: 795,
+          landZ: -380,
+          accent: 0xfbbf24,
+        },
+        'RKT-04': {
+          id: 'RKT-04',
+          code: 'BP-RKT-MW-04',
+          name: 'Milky Way Star Skiff',
+          destination: 'Deep Outer Space Corridor',
+          ceilingY: 320,
+          ascentSpeed: 68,
+          cruiseX: 420,
+          cruiseZ: -780,
+          landX: 145,
+          landZ: 90,
+          accent: 0xa855f7,
+        },
+      };
+
+      Object.keys(ROCKET_BLUEPRINTS).forEach((rid) => {
+        if (rocketsMap[rid]) {
+          rocketsMap[rid].blueprint = ROCKET_BLUEPRINTS[rid];
+        }
+      });
+
+      // Outer-space starfield points around the upper sky
+      const starCount = 900;
+      const starPositions = new Float32Array(starCount * 3);
+      for (let i = 0; i < starCount; i++) {
+        const theta = nextRand() * Math.PI * 2;
+        const phi = Math.acos(2 * nextRand() - 1);
+        const rad = 750 + nextRand() * 1100;
+        starPositions[i * 3] = rad * Math.sin(phi) * Math.cos(theta);
+        starPositions[i * 3 + 1] = Math.max(70, rad * Math.cos(phi));
+        starPositions[i * 3 + 2] = rad * Math.sin(phi) * Math.sin(theta);
+      }
+      const starGeo = new THREE.BufferGeometry();
+      starGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+      const starMat = new THREE.PointsMaterial({
+        color: 0xe2e8f0,
+        size: 5.5,
+        transparent: true,
+        opacity: 0.0,
+      });
+      const outerSpaceStars = new THREE.Points(starGeo, starMat);
+      outerSpaceStars.name = 'OuterSpaceStarfield';
+      scene.add(outerSpaceStars);
+
+      const guestSpaceFlight = {
+        boardedRocketId: '',
+        inSpace: false,
+      };
+
+      function getActiveRocketSpec() {
+        const sel = document.getElementById('select-rocket');
+        const rid = (sel && sel.value) || state.selectedRocketId || 'RKT-01';
+        state.selectedRocketId = rid;
+        return ROCKET_BLUEPRINTS[rid] || ROCKET_BLUEPRINTS['RKT-01'];
+      }
+
+      function refreshRocketBlueprintUi() {
+        const bp = getActiveRocketSpec();
+        const readout = document.getElementById('qw6-rkt-blueprint-readout');
+        const badge = document.getElementById('qw6-rkt-flight-badge');
+        if (readout) {
+          readout.textContent = `${bp.id} · ${bp.name} · Ceiling ${bp.ceilingY}u · ${bp.destination}`;
+        }
+        if (badge) {
+          if (guestSpaceFlight.inSpace) badge.textContent = `OUTER SPACE · ${bp.id}`;
+          else if (guestSpaceFlight.boardedRocketId) badge.textContent = `ABOARD ${guestSpaceFlight.boardedRocketId}`;
+          else badge.textContent = 'PAD STANDBY';
+        }
+      }
+
+      document.getElementById('select-rocket')?.addEventListener('change', refreshRocketBlueprintUi);
+      refreshRocketBlueprintUi();
+
+      document.getElementById('qw6-rkt-board-guest-btn')?.addEventListener('click', () => {
+        const bp = getActiveRocketSpec();
+        const rObj = rocketsMap[bp.id];
+        if (!rObj) return;
+        guestSpaceFlight.boardedRocketId = bp.id;
+        state.boardedVehicleId = '';
+        state.seatedOnCouch = false;
+        state.pos.set(rObj.group.position.x, rObj.group.position.y + 8, rObj.group.position.z);
+        state.velY = 0;
+        refreshRocketBlueprintUi();
+        updateHud();
+        audit.appendEvent('GUEST_BOARDED_ROCKET_BLUEPRINT', {
+          rocketId: bp.id,
+          blueprintCode: bp.code,
+          destination: bp.destination,
+        });
+        showToast(`Guest aboard ${bp.id} (${bp.name})`);
+      });
+
+      document.getElementById('qw6-rkt-space-launch-btn')?.addEventListener('click', () => {
+        const bp = getActiveRocketSpec();
+        const rObj = rocketsMap[bp.id];
+        if (!rObj) return;
+        guestSpaceFlight.boardedRocketId = bp.id;
+        guestSpaceFlight.inSpace = true;
+        state.boardedVehicleId = '';
+        state.seatedOnCouch = false;
+        rObj.state = 'space_cruise';
+        rObj.plume.visible = true;
+        refreshRocketBlueprintUi();
+        updateHud();
+        audit.appendEvent('GUEST_OUTER_SPACE_LAUNCH', {
+          rocketId: bp.id,
+          blueprintCode: bp.code,
+          destination: bp.destination,
+          ceilingY: bp.ceilingY,
+        });
+        showToast(`Launching ${bp.id} into outer space → ${bp.destination}`);
+      });
+
+      document.getElementById('qw6-rkt-return-btn')?.addEventListener('click', () => {
+        const bp = getActiveRocketSpec();
+        const rObj = rocketsMap[bp.id];
+        guestSpaceFlight.inSpace = false;
+        guestSpaceFlight.boardedRocketId = '';
+        if (rObj) {
+          rObj.state = 'pad';
+          rObj.timer = 0;
+          rObj.plume.visible = false;
+          rObj.group.position.set(rObj.x, rObj.baseY, rObj.z);
+          rObj.group.rotation.z = 0;
+        }
+        const ly = Math.max(5.2, sampleTerrainHeight(bp.landX, bp.landZ)) + 0.35;
+        state.pos.set(bp.landX, ly, bp.landZ);
+        state.velY = 0;
+        refreshRocketBlueprintUi();
+        updateHud();
+        audit.appendEvent('GUEST_RETURNED_FROM_SPACE', { rocketId: bp.id, landX: bp.landX, landZ: bp.landZ });
+        showToast(`Returned ${bp.id} guest to (${Math.round(bp.landX)}, ${Math.round(bp.landZ)})`);
+      });        // 4-Rocket outer-space flight & starfield reveal
+        Object.values(rocketsMap).forEach((r) => {
+          const bp = r.blueprint || ROCKET_BLUEPRINTS['RKT-01'];
+          if (r.state === 'space_cruise') {
+            r.timer += dt;
+            r.plume.visible = true;
+            r.plume.scale.y = 0.9 + Math.sin(elapsed * 32) * 0.25;
+            const targetY = r.baseY + bp.ceilingY;
+            const targetX = bp.cruiseX + Math.cos(r.timer * 0.45) * 85;
+            const targetZ = bp.cruiseZ + Math.sin(r.timer * 0.45) * 85;
+            r.group.position.x = THREE.MathUtils.lerp(r.group.position.x, targetX, dt * 1.4);
+            r.group.position.z = THREE.MathUtils.lerp(r.group.position.z, targetZ, dt * 1.4);
+            r.group.position.y = THREE.MathUtils.lerp(r.group.position.y, targetY, dt * 1.6);
+            r.group.rotation.z = Math.PI * 0.22;
+
+            if (guestSpaceFlight.boardedRocketId === r.id) {
+              state.pos.set(r.group.position.x, r.group.position.y + 9, r.group.position.z);
+              state.velY = 0;
+            }
+          }
+        });
+
+        outerSpaceStars.rotation.y = elapsed * 0.015;
+        const spaceFactor = THREE.MathUtils.clamp((state.pos.y - 80) / 140, 0, 1);
+        starMat.opacity = spaceFactor * 0.95;
     <div class="space-y-1.5">
       <label for="select-rocket" class="block text-[11px] font-semibold text-slate-300">
         Rockets (RKT-01..RKT-04 Launch &amp; Orbit)
