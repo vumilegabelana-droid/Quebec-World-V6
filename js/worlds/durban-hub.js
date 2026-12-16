@@ -4,9 +4,12 @@ export const DURBAN_HUB_META = Object.freeze({
   zoneId: "LM-DBN",
   title: "Durban Coast Hub",
   sectors: ["East Port Container Terminal", "Golden Mile Promenade", "Orbital Launch Pad Relay"],
-  anchor: [-56, 0, -20],
+  anchor: [-680, 0, -160],
+  baseTopY: 0.4,
   scaleMetersPerUnit: 1,
   entity: "Entity K2026244798",
+  reg: "2026/244798/07",
+  csd: "MAAA1704550",
   release: "v6.0.0-demo1",
   operating_demo: true,
   live_release: false,
@@ -14,47 +17,59 @@ export const DURBAN_HUB_META = Object.freeze({
   SETTLEMENT_REMOVED: true
 });
 
+const DX = DURBAN_HUB_META.anchor[0];
+const DZ = DURBAN_HUB_META.anchor[2];
+const D_DECK_Y = DURBAN_HUB_META.baseTopY;
+
 export const DURBAN_WAYPOINTS = Object.freeze([
-  { id: "DBN-PORT", name: "Durban East Port", x: -56, z: -20, color: "#fbbf24" },
-  { id: "DBN-PROMENADE", name: "Golden Mile Strip", x: -72, z: -6, color: "#38bdf8" },
-  { id: "DBN-PAD", name: "Coast Launch Relay", x: -42, z: -36, color: "#34d399" }
+  { id: "DBN-PORT", name: "Durban East Port", x: DX, z: DZ, color: "#fbbf24" },
+  { id: "DBN-PROMENADE", name: "Golden Mile Strip", x: DX - 75, z: DZ + 65, color: "#38bdf8" },
+  { id: "DBN-PAD", name: "Coast Launch Relay", x: DX + 85, z: DZ - 80, color: "#34d399" }
 ]);
+
+function seatOnDeck(object3D, deckY = D_DECK_Y) {
+  object3D.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(object3D);
+  if (!box.isEmpty()) {
+    object3D.position.y += deckY - box.min.y;
+    object3D.updateMatrixWorld(true);
+  }
+  return object3D;
+}
 
 function makePortSign(text, accent = "#fbbf24") {
   const canvas = document.createElement("canvas");
-  canvas.width = 320;
-  canvas.height = 72;
+  canvas.width = 360;
+  canvas.height = 80;
   const ctx = canvas.getContext("2d");
 
-  ctx.fillStyle = "rgba(7, 11, 22, 0.9)";
-  ctx.fillRect(6, 6, 308, 60);
+  ctx.fillStyle = "rgba(7, 11, 22, 0.92)";
+  ctx.fillRect(6, 6, 348, 68);
   ctx.strokeStyle = accent;
-  ctx.lineWidth = 3;
-  ctx.strokeRect(6, 6, 308, 60);
+  ctx.lineWidth = 4;
+  ctx.strokeRect(6, 6, 348, 68);
 
   ctx.fillStyle = "#f8fafc";
-  ctx.font = "bold 19px system-ui, sans-serif";
+  ctx.font = "bold 20px system-ui, sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(text, 160, 36);
+  ctx.fillText(text, 180, 40);
 
   const tex = new THREE.CanvasTexture(canvas);
   const sprite = new THREE.Sprite(
     new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false })
   );
-  sprite.scale.set(6.5, 1.45, 1);
+  sprite.scale.set(22, 4.9, 1);
   return sprite;
 }
 
 export function installDurbanHub(scene) {
   const durbanGroup = new THREE.Group();
-  durbanGroup.name = "DurbanCoastHub";
+  durbanGroup.name = "DurbanCoastHub2550";
 
-  const [ax, , az] = DURBAN_HUB_META.anchor;
-
-  // Indian Ocean Channel Strip (West/South-West edge of the hub)
+  // Ocean Channel Strip on ground (y = 0.02)
   const oceanStrip = new THREE.Mesh(
-    new THREE.PlaneGeometry(36, 86),
+    new THREE.PlaneGeometry(140, 320),
     new THREE.MeshStandardMaterial({
       color: "#0369a1",
       emissive: "#0284c7",
@@ -64,79 +79,79 @@ export function installDurbanHub(scene) {
     })
   );
   oceanStrip.rotation.x = -Math.PI / 2;
-  oceanStrip.position.set(ax - 34, 0.03, az);
+  oceanStrip.position.set(DX - 125, 0.02, DZ);
   durbanGroup.add(oceanStrip);
 
-  // Port Apron & Logistics Yard
+  // Port Apron seated on ground (y = 0)
   const portApron = new THREE.Mesh(
-    new THREE.BoxGeometry(36, 0.35, 76),
+    new THREE.BoxGeometry(150, 0.4, 280),
     new THREE.MeshStandardMaterial({ color: "#13223e", roughness: 0.8, metalness: 0.15 })
   );
-  portApron.position.set(ax, 0.17, az);
+  portApron.position.set(DX, 0, DZ);
+  seatOnDeck(portApron, 0);
   durbanGroup.add(portApron);
 
-  // Port Logistics Lane
-  const logisticsLane = new THREE.Mesh(
-    new THREE.BoxGeometry(5.5, 0.12, 72),
-    new THREE.MeshStandardMaterial({ color: "#0f172a", roughness: 0.85 })
-  );
-  logisticsLane.position.set(ax + 8, 0.36, az);
-  durbanGroup.add(logisticsLane);
-
-  // Cargo Containers Stack
+  // Stacked Cargo Containers seated flush on D_DECK_Y
   const containerColors = ["#fbbf24", "#38bdf8", "#34d399"];
+  const stackGroup = new THREE.Group();
   for (let row = 0; row < 3; row++) {
     const box = new THREE.Mesh(
-      new THREE.BoxGeometry(5.2, 2.2, 2.4),
+      new THREE.BoxGeometry(20, 7.5, 9.5),
       new THREE.MeshStandardMaterial({
         color: containerColors[row % containerColors.length],
         roughness: 0.5,
         metalness: 0.3
       })
     );
-    box.position.set(ax - 4, 1.45 + row * 2.25, az + 6);
-    durbanGroup.add(box);
+    box.position.set(0, 3.75 + row * 7.6, 0);
+    stackGroup.add(box);
   }
+  stackGroup.position.set(DX - 14, 0, DZ + 22);
+  seatOnDeck(stackGroup, D_DECK_Y);
+  durbanGroup.add(stackGroup);
 
-  // Port Gantry Crane & Rotating Beacon
+  // Gantry Crane seated flush on D_DECK_Y
+  const craneGroup = new THREE.Group();
   const craneTower = new THREE.Mesh(
-    new THREE.BoxGeometry(2.2, 14, 2.2),
+    new THREE.BoxGeometry(7.5, 44, 7.5),
     new THREE.MeshStandardMaterial({ color: "#1e293b", metalness: 0.55, roughness: 0.35 })
   );
-  craneTower.position.set(ax - 12, 7.3, az - 10);
-  durbanGroup.add(craneTower);
+  craneTower.position.set(0, 22, 0);
+  craneGroup.add(craneTower);
 
   const craneArm = new THREE.Mesh(
-    new THREE.BoxGeometry(14, 1.1, 1.4),
+    new THREE.BoxGeometry(46, 3.4, 4.5),
     new THREE.MeshStandardMaterial({ color: "#fbbf24", emissive: "#d97706", emissiveIntensity: 0.3 })
   );
-  craneArm.position.set(ax - 8, 14.2, az - 10);
-  durbanGroup.add(craneArm);
+  craneArm.position.set(12, 44, 0);
+  craneGroup.add(craneArm);
 
+  craneGroup.position.set(DX - 42, 0, DZ - 34);
+  seatOnDeck(craneGroup, D_DECK_Y);
+  durbanGroup.add(craneGroup);
+
+  // Rotating Launch Beacon
   const launchBeacon = new THREE.Mesh(
-    new THREE.TorusGeometry(2.4, 0.2, 10, 28),
+    new THREE.TorusGeometry(8.5, 0.65, 12, 32),
     new THREE.MeshStandardMaterial({ color: "#34d399", emissive: "#059669", emissiveIntensity: 0.5 })
   );
-  launchBeacon.position.set(ax + 12, 5.5, az - 16);
+  launchBeacon.position.set(DX + 85, D_DECK_Y + 24, DZ - 80);
   durbanGroup.add(launchBeacon);
 
-  // Interactive Waypoint Signs & Rings
+  // Waypoint Signs & Rings
   const checkpointRings = [];
   DURBAN_WAYPOINTS.forEach((wp) => {
     const sign = makePortSign(wp.name, wp.color);
-    sign.position.set(wp.x, wp.id === "DBN-PORT" ? 17.5 : 11, wp.z);
+    sign.position.set(wp.x, D_DECK_Y + (wp.id === "DBN-PORT" ? 54 : 26), wp.z);
     durbanGroup.add(sign);
 
     const ring = new THREE.Mesh(
-      new THREE.TorusGeometry(4.2, 0.18, 10, 32),
-      new THREE.MeshStandardMaterial({
-        color: wp.color,
-        emissive: wp.color,
-        emissiveIntensity: 0.5
-      })
+      new THREE.TorusGeometry(12, 0.55, 10, 32),
+      new THREE.MeshStandardMaterial({ color: wp.color, emissive: wp.color, emissiveIntensity: 0.5 })
     );
     ring.rotation.x = Math.PI / 2;
-    ring.position.set(wp.x + 5, 0.42, wp.z + 4);
+    ring.position.set(wp.x + 16, 0, wp.z + 14);
+    seatOnDeck(ring, D_DECK_Y + 0.15);
     durbanGroup.add(ring);
 
     checkpointRings.push({ waypoint: wp, mesh: ring, lastTriggered: 0 });
@@ -146,6 +161,7 @@ export function installDurbanHub(scene) {
 
   return {
     group: durbanGroup,
+    meta: DURBAN_HUB_META,
     waypoints: DURBAN_WAYPOINTS,
     update(dt, roverPosition, onWaypointReached) {
       launchBeacon.rotation.y += dt * 1.4;
@@ -157,7 +173,7 @@ export function installDurbanHub(scene) {
           roverPosition.x - cp.mesh.position.x,
           roverPosition.z - cp.mesh.position.z
         );
-        if (dist < 4.5 && now - cp.lastTriggered > 8000) {
+        if (dist < 16 && now - cp.lastTriggered > 8000) {
           cp.lastTriggered = now;
           if (typeof onWaypointReached === "function") {
             onWaypointReached(cp.waypoint);
