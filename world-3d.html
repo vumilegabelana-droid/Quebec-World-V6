@@ -1882,4 +1882,153 @@ smartTvStereo.update(dt, rover.position, (info) => {
     color: #cbd5e1;
     word-break: break-word;
   }
-</style>
+</style><!-- Inside <div class="hud-btns"> -->
+<button type="button" id="toggle-telem-btn">Telemetry</button>
+
+<!-- Right after <header class="top-hud"> -->
+<aside class="telem-drawer" id="telem-drawer" aria-label="Gateway and Audit Telemetry">
+  <div class="telem-head">
+    <strong>:8787 Gateway &amp; FNV-1a Audit Log</strong>
+    <div style="display:flex;gap:6px;">
+      <button type="button" id="refresh-telem-btn">Sync Now</button>
+      <button type="button" id="close-telem-btn">Close</button>
+    </div>
+  </div>
+
+  <div class="telem-grid">
+    <div class="telem-card">
+      <span>GATEWAY STATUS</span>
+      <b id="telem-gw-status">LOCAL_FALLBACK</b>
+    </div>
+    <div class="telem-card">
+      <span>CHAIN HEAD (811c9dc5)</span>
+      <b id="telem-head-hash">811c9dc5</b>
+    </div>
+  </div>
+
+  <div class="telem-section-title">Active Peers (<span id="telem-peer-count">1</span>)</div>
+  <ul class="telem-list" id="telem-peers-list"></ul>
+
+  <div class="telem-section-title">Recent FNV-1a Audit Entries</div>
+  <ul class="telem-list" id="telem-audit-list"></ul>
+</aside>const telemDrawer = document.getElementById("telem-drawer");
+const telemGwStatus = document.getElementById("telem-gw-status");
+const telemHeadHash = document.getElementById("telem-head-hash");
+const telemPeerCount = document.getElementById("telem-peer-count");
+const telemPeersList = document.getElementById("telem-peers-list");
+const telemAuditList = document.getElementById("telem-audit-list");
+
+const localAuditLog = [
+  {
+    seq: 1,
+    eventType: "DEMO_INIT",
+    hash: "811c9dc5",
+    prevHash: "811c9dc5",
+    summary: "Non-settlement demo initialized (Entity K2026244798 · v6.0.0-demo1)"
+  }
+];
+let remoteAuditEntries = [];
+let remoteHeadHash = null;
+
+function recordLocalAudit(eventType, summary) {
+  const prev = localAuditLog[localAuditLog.length - 1];
+  const prevHash = prev ? prev.hash : "811c9dc5";
+  const seq = localAuditLog.length + 1;
+  const hash = fnv1a32(`${seq}|${eventType}|${player.id}|${summary}|${prevHash}`, 0x811c9dc5);
+  localAuditLog.push({ seq, eventType, hash, prevHash, summary });
+  if (localAuditLog.length > 60) localAuditLog.shift();
+}
+
+async function fetchGatewayAuditLogs() {
+  if (!gatewayOnline) {
+    remoteAuditEntries = [];
+    remoteHeadHash = null;
+    return;
+  }
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 900);
+    const resp = await fetch(`${WORLD_META.gatewayUrl}/api/audit/logs?limit=12`, {
+      signal: ctrl.signal
+    });
+    clearTimeout(timer);
+    if (resp.ok) {
+      const data = await resp.json();
+      if (Array.isArray(data.entries)) remoteAuditEntries = data.entries;
+      if (typeof data.chainHeadHash === "string") remoteHeadHash = data.chainHeadHash;
+    }
+  } catch (_) {
+    remoteAuditEntries = [];
+    remoteHeadHash = null;
+  }
+}
+
+function renderTelemetryDrawer() {
+  telemGwStatus.textContent = gatewayOnline ? "ONLINE :8787" : "LOCAL_FALLBACK";
+  telemGwStatus.style.color = gatewayOnline ? "#34d399" : "#fbbf24";
+
+  const latestLocal = localAuditLog[localAuditLog.length - 1]?.hash || "811c9dc5";
+  telemHeadHash.textContent = remoteHeadHash || latestLocal;
+
+  const allPeers = [
+    {
+      id: player.id,
+      callsign: `${player.callsign} (You)`,
+      zoneId: player.zoneId,
+      x: rover.position.x,
+      z: rover.position.z
+    },
+    ...Array.from(peers.entries()).map(([id, p]) => ({
+      id,
+      callsign: id,
+      zoneId: p.zoneId || "ACTIVE",
+      x: p.tx,
+      z: p.tz
+    }))
+  ];
+
+  telemPeerCount.textContent = String(allPeers.length);
+  telemPeersList.innerHTML = allPeers
+    .map(
+      (p) =>
+        `<li class="telem-item">${p.callsign} · ${p.zoneId} · (${Number(p.x || 0).toFixed(0)}, ${Number(p.z || 0).toFixed(0)})</li>`
+    )
+    .join("");
+
+  const entries = gatewayOnline && remoteAuditEntries.length > 0
+    ? remoteAuditEntries.slice(-8).reverse()
+    : localAuditLog.slice(-8).reverse();
+
+  telemAuditList.innerHTML = entries
+    .map(
+      (e) =>
+        `<li class="telem-item">#${e.seq} [${e.hash}] ${e.eventType}: ${e.summary}</li>`
+    )
+    .join("");
+}
+
+document.getElementById("toggle-telem-btn").addEventListener("click", async () => {
+  const willOpen = !telemDrawer.classList.contains("open");
+  telemDrawer.classList.toggle("open", willOpen);
+  if (willOpen) {
+    await fetchGatewayAuditLogs();
+    renderTelemetryDrawer();
+  }
+});
+
+document.getElementById("close-telem-btn").addEventListener("click", () => {
+  telemDrawer.classList.remove("open");
+});
+
+document.getElementById("refresh-telem-btn").addEventListener("click", async () => {
+  await syncMultiplayerState();
+  await fetchGatewayAuditLogs();
+  renderTelemetryDrawer();
+});
+
+// Keep the telemetry drawer fresh while open
+setInterval(async () => {
+  if (!telemDrawer.classList.contains("open")) return;
+  await fetchGatewayAuditLogs();
+  renderTelemetryDrawer();
+}, 1500);
