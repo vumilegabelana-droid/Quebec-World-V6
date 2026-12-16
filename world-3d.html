@@ -1440,4 +1440,245 @@
     })();
   </script>
 </body>
-</html>
+</html><style>
+  .qw6-dock {
+    position: fixed;
+    right: 14px;
+    bottom: 14px;
+    z-index: 25;
+    width: min(380px, calc(100vw - 28px));
+    background: rgba(15, 23, 42, 0.9);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    border-radius: 12px;
+    padding: 12px 14px;
+    color: #f1f5f9;
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    font-size: 0.82rem;
+  }
+  .qw6-dock-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .qw6-dock-title {
+    font-weight: 700;
+    font-size: 0.86rem;
+  }
+  .qw6-dock-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .qw6-dock select,
+  .qw6-dock button {
+    border-radius: 7px;
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    background: #1e293b;
+    color: #f8fafc;
+    padding: 6px 8px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .qw6-dock button.primary {
+    background: #38bdf8;
+    color: #06101d;
+    border-color: #38bdf8;
+  }
+  .qw6-dock-meta {
+    color: #cbd5e1;
+    line-height: 1.4;
+    margin-top: 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.74rem;
+  }
+</style>
+
+<aside id="qw6-open-world-dock" class="qw6-dock" aria-label="Quebec World V6 Open World Controls">
+  <div class="qw6-dock-head">
+    <span class="qw6-dock-title">QW6 Open World · K2026244798</span>
+    <button id="qw6ToggleDockBtn" type="button">Hide</button>
+  </div>
+  <div id="qw6DockBody">
+    <div id="qw6FocusSummary" class="qw6-dock-meta">
+      Guardrails: operating_demo=true · DISABLED_NON_SETTLEMENT=true · Zero PII
+    </div>
+    <div class="qw6-dock-grid">
+      <select id="qw6LandmarkSelect" aria-label="Fast Travel Landmark">
+        <option value="LM-AIRPORT">Airport Hub (LM-AIRPORT)</option>
+        <option value="LM-JOZI">Jozi (LM-JOZI)</option>
+        <option value="LM-CPT">Cape Town (LM-CPT)</option>
+        <option value="LM-DBN">Durban (LM-DBN)</option>
+        <option value="LM-MFG">Manufacturing Receipt</option>
+        <option value="LM-JUPITER">Jupiter Sector</option>
+        <option value="LM-MARS">Mars Launch Control</option>
+      </select>
+      <button id="qw6TravelBtn" type="button" class="primary">Travel / Focus</button>
+
+      <select id="qw6VehicleSelect" aria-label="Select Vehicle">
+        <option value="VEH-01">VEH-01 Ground Cruiser</option>
+        <option value="VEH-02">VEH-02 Aero Interceptor</option>
+        <option value="VEH-03">VEH-03 OceanSort AI-01</option>
+        <option value="VEH-04">VEH-04 RiverGuard AI</option>
+      </select>
+      <button id="qw6BoardVehicleBtn" type="button">Board / Focus Vehicle</button>
+
+      <select id="qw6RocketSelect" aria-label="Select Rocket">
+        <option value="RKT-01">RKT-01 LEO</option>
+        <option value="RKT-02">RKT-02 Mars</option>
+        <option value="RKT-03">RKT-03 Milky Way</option>
+        <option value="RKT-04">RKT-04 Cargo</option>
+      </select>
+      <button id="qw6LaunchRocketBtn" type="button">Launch Rocket</button>
+
+      <button id="qw6BuildReceiptBtn" type="button">Build + Receipt</button>
+      <button id="qw6ExportAuditBtn" type="button">Export Audit JSON</button>
+    </div>
+    <div id="qw6StatusLine" class="qw6-dock-meta">WASD/Arrows to roam · Tab pause active</div>
+  </div>
+</aside>
+
+<script type="module">
+  import { initQw6HubReceiver } from "./src/session/qw6-3d-hub-receiver.js";
+  import { createThreeJsSessionBridge } from "./src/session/qw6-threejs-session-bridge.js";
+  import { createAuditChain } from "./src/session/audit-chain.js";
+  import { initQw6WorldScene } from "./src/world/scene-init.js";
+
+  const dock = document.getElementById("qw6-open-world-dock");
+  const dockBody = document.getElementById("qw6DockBody");
+  const toggleDockBtn = document.getElementById("qw6ToggleDockBtn");
+  const focusSummary = document.getElementById("qw6FocusSummary");
+  const statusLine = document.getElementById("qw6StatusLine");
+  const landmarkSelect = document.getElementById("qw6LandmarkSelect");
+  const vehicleSelect = document.getElementById("qw6VehicleSelect");
+  const rocketSelect = document.getElementById("qw6RocketSelect");
+
+  toggleDockBtn.addEventListener("click", () => {
+    const collapsed = dockBody.style.display === "none";
+    dockBody.style.display = collapsed ? "" : "none";
+    toggleDockBtn.textContent = collapsed ? "Hide" : "Show";
+  });
+
+  const audit = createAuditChain();
+  const session = initQw6HubReceiver(window);
+  window.QW6_HUB_SESSION = session;
+
+  if (session.districtId && [...landmarkSelect.options].some((o) => o.value === session.districtId)) {
+    landmarkSelect.value = session.districtId;
+  }
+  if (session.vehicleId && [...vehicleSelect.options].some((o) => o.value === session.vehicleId)) {
+    vehicleSelect.value = session.vehicleId;
+  }
+  if (session.rocketId && [...rocketSelect.options].some((o) => o.value === session.rocketId)) {
+    rocketSelect.value = session.rocketId;
+  }
+
+  audit.appendEvent("WORLD_3D_OPEN_WORLD_READY", {
+    entity: "K2026244798",
+    release: "v6.0.0-demo1",
+    districtId: session.districtId || "LM-AIRPORT",
+    vehicleId: session.vehicleId || "VEH-01",
+    rocketId: session.rocketId || "RKT-01",
+    receiptId: session.receiptId || "MFG-RCP-QW6-0001"
+  });
+
+  const sceneHost =
+    document.getElementById("scene-root") ||
+    document.getElementById("worldCanvas") ||
+    dock;
+
+  const world = initQw6WorldScene(sceneHost, {
+    session,
+    onFocusChange: (focus) => {
+      if (!focus) return;
+      const lm = focus.district?.id || landmarkSelect.value;
+      const veh = focus.vehicle?.id || vehicleSelect.value;
+      const rkt = focus.rocket?.id || rocketSelect.value;
+      const rcp = focus.receipt?.receiptId || "MFG-RCP-QW6-0001";
+      focusSummary.textContent = `Spot: ${lm} · ${veh} · ${rkt} · ${rcp}`;
+    }
+  });
+
+  const bridge = createThreeJsSessionBridge({
+    camera: world?.camera || null,
+    controls: world?.controls || null,
+    targetWindow: window,
+    onSessionApply: (applied) => {
+      if (applied?.district?.id) landmarkSelect.value = applied.district.id;
+      if (applied?.vehicle?.id) vehicleSelect.value = applied.vehicle.id;
+      if (applied?.rocket?.id) rocketSelect.value = applied.rocket.id;
+    }
+  });
+
+  function dispatchSessionUpdate(partial) {
+    const nextSession = Object.assign({}, window.QW6_HUB_SESSION || {}, partial, {
+      operating_demo: true,
+      DISABLED_NON_SETTLEMENT: true
+    });
+    window.QW6_HUB_SESSION = nextSession;
+    bridge.applySessionToScene(nextSession);
+    window.dispatchEvent(new CustomEvent("qw6:session-ready", { detail: nextSession }));
+    audit.appendEvent("WORLD_3D_ACTION", nextSession);
+    statusLine.textContent = `Updated: ${nextSession.districtId || "LM-AIRPORT"} | ${nextSession.vehicleId || "VEH-01"} | ${nextSession.rocketId || "RKT-01"}`;
+  }
+
+  document.getElementById("qw6TravelBtn").addEventListener("click", () => {
+    world?.teleportToLandmark?.(landmarkSelect.value, false);
+    dispatchSessionUpdate({ districtId: landmarkSelect.value });
+  });
+
+  document.getElementById("qw6BoardVehicleBtn").addEventListener("click", () => {
+    world?.boardVehicle?.(vehicleSelect.value);
+    dispatchSessionUpdate({ vehicleId: vehicleSelect.value });
+  });
+
+  document.getElementById("qw6LaunchRocketBtn").addEventListener("click", () => {
+    world?.launchRocket?.(rocketSelect.value);
+    dispatchSessionUpdate({ rocketId: rocketSelect.value });
+  });
+
+  document.getElementById("qw6BuildReceiptBtn").addEventListener("click", () => {
+    const receipt = world?.placeBuildingWithReceipt?.(landmarkSelect.value) || {
+      receiptId: "MFG-RCP-QW6-0001",
+      districtId: landmarkSelect.value
+    };
+    if (window.QWV6?.loadState && window.QWV6?.saveState) {
+      const st = window.QWV6.loadState();
+      st.assembledUnits = (Number(st.assembledUnits) || 0) + 1;
+      st.simCredits = (Number(st.simCredits) || 0) + 250;
+      window.QWV6.saveState(st);
+    }
+    audit.appendEvent("MANUFACTURING_RECEIPT_ISSUED", receipt);
+    statusLine.textContent = `Receipt issued: ${receipt.receiptId || "MFG-RCP-QW6-0001"} at ${landmarkSelect.value}`;
+  });
+
+  document.getElementById("qw6ExportAuditBtn").addEventListener("click", () => {
+    const blob = new Blob([audit.exportJson(true)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "qw6-audit-chain.json";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  });
+
+  const handleVisibility = () => {
+    const hidden = document.hidden;
+    world?.setPaused?.(hidden);
+    statusLine.textContent = hidden ? "Paused (tab hidden)" : "Active · WASD/Arrows to roam";
+  };
+
+  document.addEventListener("visibilitychange", handleVisibility);
+
+  window.addEventListener("beforeunload", () => {
+    document.removeEventListener("visibilitychange", handleVisibility);
+    bridge.destroy();
+    world?.destroy?.();
+  });
+</script>
