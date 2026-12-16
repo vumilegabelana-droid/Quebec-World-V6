@@ -3858,4 +3858,237 @@
         }
       }
 
-      document.getElementById('btn-live-mic')?.addEventListener('click', toggleLiveMicForVoiceComms);
+      document.getElementById('btn-live-mic')?.addEventListener('click', toggleLiveMicForVoiceComms);<!-- ADD INSIDE <script> OF world-3d.html (SAFE BOOT & RENDER GUARD) -->
+<script>
+  window.QW6_WORLD_SAFE = window.QW6_WORLD_SAFE || {
+    runSafe(label, fn) {
+      try {
+        return fn();
+      } catch (err) {
+        console.warn(`[QW6 world-3d.html] ${label} skipped:`, err && err.message ? err.message : err);
+        return null;
+      }
+    },
+    forceEnterWorld(modalId = 'login-gate-modal') {
+      const modal = document.getElementById(modalId);
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.style.display = 'none';
+      }
+      document.body.classList.remove('overflow-hidden');
+    }
+  };
+</script><!-- ADD INSIDE <script> OF world-3d.html (AI BUILDING NAME + GLASS BILLBOARD) -->
+<script>
+  function qw6BuildGlassBillboardTexture(title, district, accentHex = '#38bdf8') {
+    const c = document.createElement('canvas');
+    c.width = 1024;
+    c.height = 256;
+    const ctx = c.getContext('2d');
+
+    ctx.fillStyle = '#070e1c';
+    ctx.fillRect(0, 0, c.width, c.height);
+
+    ctx.strokeStyle = accentHex;
+    ctx.lineWidth = 8;
+    ctx.strokeRect(10, 10, c.width - 20, c.height - 20);
+
+    ctx.fillStyle = accentHex;
+    ctx.fillRect(24, 24, c.width - 48, 44);
+
+    ctx.fillStyle = '#050914';
+    ctx.font = '700 22px monospace';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`DISTRICT: ${district}`, 38, 46);
+
+    ctx.fillStyle = '#f8fafc';
+    let size = 62;
+    ctx.font = `800 ${size}px sans-serif`;
+    while (ctx.measureText(title).width > c.width - 80 && size > 28) {
+      size -= 4;
+      ctx.font = `800 ${size}px sans-serif`;
+    }
+    ctx.fillText(title, 38, 142);
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '600 20px monospace';
+    ctx.fillText('K2026244798 · v6.0.0-demo1 · operating_demo:true', 38, 214);
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.needsUpdate = true;
+    return tex;
+  }
+
+  function qw6AttachGlassWindowBillboard(buildingGroup, spec, districtName = 'QUEBEC CENTRAL') {
+    const w = spec.w || 28;
+    const h = spec.h || 24;
+    const d = spec.d || 24;
+    const accent = spec.roof || 0x38bdf8;
+    const accentHex = '#' + accent.toString(16).padStart(6, '0');
+    const title = (spec.name && spec.name.trim()) ? spec.name.trim().toUpperCase() : `AETHER NODE ${spec.id || '01'}`;
+
+    const signH = Math.min(4.8, h * 0.2);
+    const signW = Math.min(w * 0.82, signH * 3.4);
+    const signY = Math.max(7.5, Math.min(h - signH, h * 0.65));
+
+    const glassMat = new THREE.MeshStandardMaterial({
+      color: 0x0f2942,
+      emissive: accent,
+      emissiveIntensity: 0.2,
+      roughness: 0.15,
+      metalness: 0.85,
+      transparent: true,
+      opacity: 0.85,
+    });
+
+    const lowerH = Math.max(1.5, signY - signH * 0.5 - 6.0);
+    const lowerGlass = new THREE.Mesh(new THREE.BoxGeometry(w * 0.88, lowerH, d + 0.3), glassMat);
+    lowerGlass.position.y = 6.0 + lowerH * 0.5;
+    buildingGroup.add(lowerGlass);
+
+    const tex = qw6BuildGlassBillboardTexture(title, districtName, accentHex);
+    const signMat = new THREE.MeshStandardMaterial({
+      map: tex,
+      emissiveMap: tex,
+      emissive: 0xffffff,
+      emissiveIntensity: 0.65,
+      roughness: 0.2,
+    });
+
+    [1, -1].forEach((sideZ) => {
+      const board = new THREE.Mesh(new THREE.PlaneGeometry(signW, signH), signMat);
+      board.position.set(0, signY, sideZ * (d * 0.5 + 0.48));
+      if (sideZ < 0) board.rotation.y = Math.PI;
+      buildingGroup.add(board);
+    });
+  }
+</script><!-- ADD UNDER <body> OF world-3d.html (2550 MAP, TEXT TRAVEL, ENTER BLDG & LIVE MIC) -->
+<div id="qw6-world-bar" class="fixed top-3 left-1/2 -translate-x-1/2 z-40 flex flex-wrap items-center gap-2 rounded-2xl bg-slate-950/90 border border-sky-400/35 px-3 py-2 text-xs text-white shadow-xl">
+  <canvas id="qw6-map-2550" width="64" height="64" class="w-14 h-14 rounded-lg bg-slate-900 border border-slate-700 cursor-crosshair"></canvas>
+  <div class="flex flex-col gap-1">
+    <div class="flex items-center gap-1">
+      <input id="qw6-travel-text" type="text" placeholder="Destination or x,z..." class="w-36 rounded-lg bg-slate-900 border border-slate-700 px-2 py-1 text-[11px] text-white" />
+      <button id="qw6-travel-go" type="button" class="px-2.5 py-1 rounded-lg bg-sky-400 text-slate-950 font-bold text-[11px]">Travel</button>
+    </div>
+    <div class="flex items-center gap-1.5">
+      <button id="qw6-enter-bldg-btn" type="button" class="px-2 py-1 rounded-lg bg-indigo-500/25 border border-indigo-400/40 text-indigo-200 font-semibold text-[11px]">Enter Building</button>
+      <button id="qw6-live-mic-btn" type="button" class="px-2 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 font-semibold text-[11px]">Live Mic: Off</button>
+      <span id="qw6-nav-info" class="font-mono text-[10px] text-emerald-300">±1275u</span>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    const mapCanvas = document.getElementById('qw6-map-2550');
+    const mapCtx = mapCanvas ? mapCanvas.getContext('2d') : null;
+    const travelInput = document.getElementById('qw6-travel-text');
+    const travelBtn = document.getElementById('qw6-travel-go');
+    const enterBtn = document.getElementById('qw6-enter-bldg-btn');
+    const micBtn = document.getElementById('qw6-live-mic-btn');
+    const navInfo = document.getElementById('qw6-nav-info');
+
+    let insideBuildingId = '';
+    let micStream = null;
+
+    function getWorldStateRef() {
+      return (typeof state !== 'undefined' && state && state.pos) ? state : null;
+    }
+
+    function warpTo(x, z, label = 'World Point') {
+      const st = getWorldStateRef();
+      const cx = Math.max(-1275, Math.min(1275, Number(x) || 0));
+      const cz = Math.max(-1275, Math.min(1275, Number(z) || 0));
+      if (st) {
+        const cy = (typeof sampleTerrainHeight === 'function')
+          ? Math.max(5.2, sampleTerrainHeight(cx, cz)) + 0.35
+          : st.pos.y;
+        st.pos.set(cx, cy, cz);
+        st.velY = 0;
+      }
+      if (navInfo) navInfo.textContent = `${label} (${Math.round(cx)},${Math.round(cz)})`;
+    }
+
+    travelBtn?.addEventListener('click', () => {
+      const q = (travelInput?.value || '').trim().toLowerCase();
+      if (!q) return;
+      const xy = q.match(/(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/);
+      if (xy) {
+        warpTo(parseFloat(xy[1]), parseFloat(xy[2]), 'Custom');
+        return;
+      }
+      if (typeof LANDMARKS !== 'undefined') {
+        const hit = Object.values(LANDMARKS).find(
+          (lm) => lm.name.toLowerCase().includes(q) || lm.id.toLowerCase().includes(q) || lm.key.toLowerCase().includes(q)
+        );
+        if (hit) {
+          warpTo(hit.x + 8, hit.z + 8, hit.id);
+          return;
+        }
+      }
+      if (typeof colliders !== 'undefined') {
+        const bld = colliders.find((c) => c.id && c.id.startsWith('BLD-') && c.name.toLowerCase().includes(q));
+        if (bld) warpTo(bld.x + 8, bld.z + 8, bld.id);
+      }
+    });
+
+    mapCanvas?.addEventListener('click', (e) => {
+      const r = mapCanvas.getBoundingClientRect();
+      const u = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+      const v = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
+      warpTo((u * 2 - 1) * 1275, (v * 2 - 1) * 1275, 'Map');
+    });
+
+    enterBtn?.addEventListener('click', () => {
+      const st = getWorldStateRef();
+      if (!st) return;
+      if (insideBuildingId) {
+        insideBuildingId = '';
+        enterBtn.textContent = 'Enter Building';
+        st.pos.x += 10;
+        st.pos.z += 10;
+        return;
+      }
+      const list = (typeof colliders !== 'undefined') ? colliders.filter((c) => c.id && c.id.startsWith('BLD-')) : [];
+      const target = list[0];
+      if (!target) return;
+      insideBuildingId = target.id;
+      enterBtn.textContent = `Exit ${target.id.replace('BLD-', '')}`;
+      st.pos.set(target.x, Math.max(6.5, st.pos.y + 1.2), target.z);
+    });
+
+    micBtn?.addEventListener('click', async () => {
+      if (micStream) {
+        micStream.getTracks().forEach((t) => t.stop());
+        micStream = null;
+        micBtn.textContent = 'Live Mic: Off';
+        return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+      try {
+        micStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+        micBtn.textContent = 'Live Mic: ON';
+      } catch (_) {
+        micBtn.textContent = 'Live Mic: Off';
+      }
+    });
+
+    setInterval(() => {
+      const st = getWorldStateRef();
+      if (!mapCtx || !mapCanvas || !st) return;
+      const w = mapCanvas.width;
+      const h = mapCanvas.height;
+      mapCtx.fillStyle = '#050b16';
+      mapCtx.fillRect(0, 0, w, h);
+      mapCtx.strokeStyle = 'rgba(56,189,248,0.25)';
+      mapCtx.strokeRect(1, 1, w - 2, h - 2);
+
+      const px = ((Math.max(-1275, Math.min(1275, st.pos.x)) + 1275) / 2550) * (w - 6) + 3;
+      const pz = ((Math.max(-1275, Math.min(1275, st.pos.z)) + 1275) / 2550) * (h - 6) + 3;
+      mapCtx.fillStyle = '#38bdf8';
+      mapCtx.beginPath();
+      mapCtx.arc(px, pz, 3, 0, Math.PI * 2);
+      mapCtx.fill();
+    }, 150);
+  })();
+</script>
