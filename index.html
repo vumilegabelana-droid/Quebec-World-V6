@@ -343,4 +343,91 @@
     });
   </script>
 </body>
-</html>
+</html>      <div class="zone-grid" id="zone-grid" aria-label="Quick Zone Selector"></div>    const ZONE_DIRECTORY = Object.freeze([
+      { id: "LM-JOZI", label: "Jozi Hub", coords: "(0, 0)" },
+      { id: "LM-CAPE", label: "Cape Town", coords: "(680, -160)" },
+      { id: "LM-DBN", label: "Durban Coast", coords: "(-680, -160)" },
+      { id: "LM-ISL10", label: "10 Islands", coords: "(0, -920)" },
+      { id: "LM-ST54", label: "54 States", coords: "(820, -920)" },
+      { id: "LM-LAB", label: "Sky Tech & Lab", coords: "(-820, -920)" },
+      { id: "LM-SC01", label: "Supercomputer", coords: "(-320, -420)" },
+      { id: "LM-FLEET", label: "Fleet & Launch", coords: "(320, -420)" },
+      { id: "LM-MEDIA", label: "Smart TV & Stereo", coords: "(-320, 240)" }
+    ]);
+
+    const zoneGrid = document.getElementById("zone-grid");
+
+    function syncActiveZoneCard(activeId) {
+      if (!zoneGrid) return;
+      zoneGrid.querySelectorAll(".zone-card").forEach((card) => {
+        const isCurrent = card.dataset.zoneId === activeId;
+        card.classList.toggle("active", isCurrent);
+        card.setAttribute("aria-pressed", String(isCurrent));
+      });
+    }
+
+    function selectZoneAndSync(nextZoneId) {
+      if (!validZones.has(nextZoneId)) return;
+      zoneSelect.value = nextZoneId;
+
+      // Keep the browser URL's ?zone= parameter in sync without reloading index.html
+      const currentPageUrl = new URL(window.location.href);
+      currentPageUrl.searchParams.set("zone", nextZoneId);
+      window.history.replaceState({}, "", currentPageUrl.toString());
+
+      syncActiveZoneCard(nextZoneId);
+      refreshUi(true);
+    }
+
+    if (zoneGrid) {
+      ZONE_DIRECTORY.forEach((item) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "zone-card";
+        btn.dataset.zoneId = item.id;
+        btn.innerHTML = `<strong>${item.label}</strong><span>${item.id} · ${item.coords}</span>`;
+        btn.addEventListener("click", () => selectZoneAndSync(item.id));
+        zoneGrid.appendChild(btn);
+      });
+      syncActiveZoneCard(zoneSelect.value);
+    }    zoneSelect.addEventListener("change", () => selectZoneAndSync(zoneSelect.value));        <button type="button" id="copy-link-btn">Copy Share Link</button>    const copyLinkBtn = document.getElementById("copy-link-btn");
+    let copyResetTimer = null;
+
+    async function copyTextWithFallback(text) {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        try {
+          await navigator.clipboard.writeText(text);
+          return true;
+        } catch (_) {}
+      }
+      const helper = document.createElement("textarea");
+      helper.value = text;
+      helper.setAttribute("readonly", "");
+      helper.style.position = "fixed";
+      helper.style.opacity = "0";
+      document.body.appendChild(helper);
+      helper.select();
+      helper.setSelectionRange(0, text.length);
+      let ok = false;
+      try {
+        ok = document.execCommand("copy");
+      } catch (_) {
+        ok = false;
+      }
+      document.body.removeChild(helper);
+      return ok;
+    }
+
+    copyLinkBtn?.addEventListener("click", async () => {
+      const shareUrl = buildWorldUrl();
+      const copied = await copyTextWithFallback(shareUrl);
+
+      if (copyResetTimer) clearTimeout(copyResetTimer);
+      copyLinkBtn.textContent = copied ? "Copied Share Link!" : "Select URL Below";
+      copyLinkBtn.classList.toggle("primary", copied);
+
+      copyResetTimer = setTimeout(() => {
+        copyLinkBtn.textContent = "Copy Share Link";
+        copyLinkBtn.classList.remove("primary");
+      }, 2200);
+    });
