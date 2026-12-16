@@ -2419,7 +2419,132 @@ async function loadAllBlueprintsAndHubs(scene, ctx) {
   if (typeof updateHud === "function") {
     updateHud();
   }
-  return activeHubModules;
+  return activeHubModules;function applyQrOrQueryParamsOnLoad() {
+  const params = new URLSearchParams(window.location.search);
+  const qCallsign = (params.get("callsign") || "").trim();
+  const qZone = (params.get("zone") || "").trim();
+  const qColor = (params.get("color") || "").trim();
+  const qGateway = params.get("gateway");
+  const autostart = params.get("autostart") === "1";
+
+  if (qCallsign && callsignInput) {
+    callsignInput.value = qCallsign.slice(0, 24);
+  }
+  if (qZone && zoneMap.has(qZone) && zoneSelect) {
+    zoneSelect.value = qZone;
+  }
+  if (qColor && /^#[0-9a-f]{6}$/i.test(qColor) && colorInput) {
+    colorInput.value = qColor;
+  }
+  if (qGateway !== null && gatewayInput) {
+    const cleanGw = getCurrentGatewayFromValue(qGateway);
+    gatewayInput.value = cleanGw;
+    try {
+      if (cleanGw) localStorage.setItem("qw6_gateway_url_v6", cleanGw);
+      else localStorage.removeItem("qw6_gateway_url_v6");
+    } catch (_) {}
+  }
+
+  if (autostart) {
+    enter3dWorldNow();
+  }
+}
+
+function getCurrentGatewayFromValue(raw) {
+  const trimmed = String(raw ?? "").trim();
+  if (!trimmed) return "";
+  try {
+    const u = new URL(trimmed);
+    return u.protocol === "http:" || u.protocol === "https:"
+      ? u.toString().replace(/\/+$/, "")
+      : "";
+  } catch (_) {
+    return "";
+  }
+}
+
+applyQrOrQueryParamsOnLoad();<style>
+  .hud-qr-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 35;
+    padding: 16px;
+    background: rgba(4, 7, 15, 0.78);
+    backdrop-filter: blur(8px);
+    align-items: center;
+    justify-content: center;
+  }
+  .hud-qr-modal.open {
+    display: flex;
+  }
+  .hud-qr-card {
+    width: min(360px, 100%);
+    padding: 16px;
+    border-radius: 16px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    box-shadow: 0 22px 54px rgba(0, 0, 0, 0.65);
+    text-align: center;
+  }
+  .hud-qr-card h2 {
+    margin: 0 0 4px;
+    font-size: 16px;
+  }
+  .hud-qr-sub {
+    margin: 0 0 12px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .hud-qr-canvas-wrap {
+    display: inline-flex;
+    padding: 8px;
+    border-radius: 12px;
+    background: #ffffff;
+    margin-bottom: 10px;
+  }
+  .hud-qr-url {
+    padding: 7px 9px;
+    border-radius: 9px;
+    background: #080e1c;
+    border: 1px solid var(--line);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10px;
+    color: var(--ok);
+    word-break: break-all;
+    text-align: left;
+    margin-bottom: 12px;
+  }
+  .hud-qr-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .hud-qr-actions button.full-span {
+    grid-column: 1 / -1;
+  }
+</style><!-- Inside <div class="hud-btns"> -->
+<button type="button" id="hud-qr-btn">QR Pass</button>
+
+<!-- Right after <aside class="telem-drawer" id="telem-drawer"> -->
+<div class="hud-qr-modal" id="hud-qr-modal" role="dialog" aria-modal="true" aria-label="3D World QR Pass">
+  <div class="hud-qr-card">
+    <h2 id="hud-qr-title">Explorer-01 · QR Pass</h2>
+    <p class="hud-qr-sub" id="hud-qr-meta">Zone: LM-JOZI · Non-Settlement Demo</p>
+
+    <div class="hud-qr-canvas-wrap">
+      <canvas id="hud-qr-canvas" width="176" height="176"></canvas>
+    </div>
+
+    <div class="hud-qr-url" id="hud-qr-url"></div>
+
+    <div class="hud-qr-actions">
+      <button class="play" type="button" id="hud-dl-qr-png">Download QR PNG</button>
+      <button class="accent" type="button" id="hud-dl-pass-html">Download Pass</button>
+      <button type="button" class="full-span" id="hud-close-qr-btn">Back to 3D World</button>
+    </div>
+  </div>
+</div>
 }
 }
 }
