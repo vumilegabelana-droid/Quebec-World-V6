@@ -639,7 +639,128 @@
           Board
         </button>
       </div>
-    </div>
+    </div>    <!-- 150-Fleet Solar & Bulletproof Blueprint Filter -->
+    <div id="qw6-fleet-bp-bar" class="glass-sub rounded-xl p-2.5 space-y-2 border border-sky-400/30">
+      <div class="flex items-center justify-between">
+        <span class="text-[11px] font-bold text-sky-300">150-Fleet Blueprint Mapping</span>
+        <span id="qw6-fleet-bp-counts" class="font-mono text-[10px] text-emerald-300">75 SOLAR · 75 ARMOR</span>
+      </div>
+      <div class="grid grid-cols-3 gap-1">
+        <button type="button" data-fleet-bp-filter="ALL" class="fleet-bp-filter-btn px-2 py-1 rounded-lg text-[10px] font-bold bg-sky-400 text-slate-950">
+          All (150)
+        </button>
+        <button type="button" data-fleet-bp-filter="SOLAR_BODY" class="fleet-bp-filter-btn px-2 py-1 rounded-lg text-[10px] font-bold bg-slate-900 text-sky-200 border border-slate-700">
+          Solar
+        </button>
+        <button type="button" data-fleet-bp-filter="BULLETPROOF_BODY" class="fleet-bp-filter-btn px-2 py-1 rounded-lg text-[10px] font-bold bg-slate-900 text-amber-200 border border-slate-700">
+          Armor
+        </button>
+      </div>
+    </div>      // =====================================================================
+      // 5C. 150-FLEET SOLAR BODY & BULLETPROOF BODY MAPPING
+      // =====================================================================
+      const FLEET_SOLAR_PROFILES = [
+        { code: 'SOL-SUV-PV', bodyHex: 0x0284c7, beaconHex: 0x38bdf8, solarTrickle: 18, armorRating: 35 },
+        { code: 'SOL-PICKUP-DECK', bodyHex: 0x059669, beaconHex: 0x34d399, solarTrickle: 22, armorRating: 42 },
+      ];
+
+      const FLEET_ARMOR_PROFILES = [
+        { code: 'BP-SEDAN-B6', bodyHex: 0x334155, beaconHex: 0xf59e0b, solarTrickle: 0, armorRating: 92 },
+        { code: 'BP-VAN-B7', bodyHex: 0x27272a, beaconHex: 0xef4444, solarTrickle: 0, armorRating: 98 },
+      ];
+
+      let activeFleetBpFilter = 'ALL';
+      let solarFleetCount = 0;
+      let armorFleetCount = 0;
+
+      vehicleList.forEach((v, idx) => {
+        const isSolar = idx % 2 === 0;
+        if (isSolar) {
+          const prof = FLEET_SOLAR_PROFILES[idx % FLEET_SOLAR_PROFILES.length];
+          v.blueprint = {
+            armorType: 'SOLAR_BODY',
+            code: prof.code,
+            bodyHex: prof.bodyHex,
+            beaconHex: prof.beaconHex,
+            solarTrickle: prof.solarTrickle,
+            armorRating: prof.armorRating,
+          };
+          solarFleetCount += 1;
+        } else {
+          const prof = FLEET_ARMOR_PROFILES[idx % FLEET_ARMOR_PROFILES.length];
+          v.blueprint = {
+            armorType: 'BULLETPROOF_BODY',
+            code: prof.code,
+            bodyHex: prof.bodyHex,
+            beaconHex: prof.beaconHex,
+            solarTrickle: prof.solarTrickle,
+            armorRating: prof.armorRating,
+          };
+          armorFleetCount += 1;
+        }
+      });
+
+      const fleetBpCountsEl = document.getElementById('qw6-fleet-bp-counts');
+      if (fleetBpCountsEl) {
+        fleetBpCountsEl.textContent = `${solarFleetCount} SOLAR · ${armorFleetCount} ARMOR`;
+      }
+
+      function applyFleetBlueprintColors(filterMode = 'ALL') {
+        activeFleetBpFilter = filterMode;
+        const dimColor = new THREE.Color(0x1e293b);
+        const bodyCol = new THREE.Color();
+        const beaconCol = new THREE.Color();
+
+        for (let i = 0; i < vehicleList.length; i++) {
+          const v = vehicleList[i];
+          const bp = v.blueprint;
+          const matches = filterMode === 'ALL' || bp.armorType === filterMode;
+
+          if (matches) {
+            bodyCol.setHex(bp.bodyHex);
+            beaconCol.setHex(bp.beaconHex);
+          } else {
+            bodyCol.copy(dimColor);
+            beaconCol.copy(dimColor);
+          }
+
+          fleetInstancedMesh.setColorAt(i, bodyCol);
+          fleetBeaconMesh.setColorAt(i, beaconCol);
+        }
+
+        if (fleetInstancedMesh.instanceColor) fleetInstancedMesh.instanceColor.needsUpdate = true;
+        if (fleetBeaconMesh.instanceColor) fleetBeaconMesh.instanceColor.needsUpdate = true;
+      }
+
+      applyFleetBlueprintColors('ALL');
+
+      document.querySelectorAll('.fleet-bp-filter-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const mode = btn.getAttribute('data-fleet-bp-filter') || 'ALL';
+          applyFleetBlueprintColors(mode);
+          document.querySelectorAll('.fleet-bp-filter-btn').forEach((b) => {
+            const active = (b.getAttribute('data-fleet-bp-filter') || 'ALL') === mode;
+            b.className = active
+              ? 'fleet-bp-filter-btn px-2 py-1 rounded-lg text-[10px] font-bold bg-sky-400 text-slate-950'
+              : 'fleet-bp-filter-btn px-2 py-1 rounded-lg text-[10px] font-bold bg-slate-900 text-slate-200 border border-slate-700';
+          });
+          audit.appendEvent('FLEET_150_BLUEPRINT_FILTER_SET', {
+            filterMode: mode,
+            solarFleetCount,
+            armorFleetCount,
+          });
+          showToast(`Fleet 150 view: ${mode}`);
+        });
+      });          const isBulletproof = v.blueprint && v.blueprint.armorType === 'BULLETPROOF_BODY';
+          const pulse = isBulletproof
+            ? 1.15
+            : 0.92 + Math.sin(elapsed * 3.0 + v.phase) * 0.14;
+          tmpDummy.position.set(vx, vy + 1.25, vz);
+          tmpDummy.rotation.set(0, v.yaw, 0);
+          tmpDummy.scale.set(isBulletproof ? 1.18 : 1.0, pulse, isBulletproof ? 1.18 : 1.0);
+          tmpDummy.updateMatrix();
+          fleetBeaconMesh.setMatrixAt(i, tmpDummy.matrix);
+          tmpDummy.scale.set(1, 1, 1);
 
     <!-- Rockets (RKT-01..04) -->
     <div class="space-y-1.5">
