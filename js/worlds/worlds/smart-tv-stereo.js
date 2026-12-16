@@ -251,5 +251,33 @@ export function installSmartTvStereoHub(scene) {
         }
       });
     }
-  };
+  };import {
+  installSmartTvStereoHub,
+  SMART_TV_STEREO_META
+} from "./worlds/smart-tv-stereo.js";
+
+const smartTvStereo = installSmartTvStereoHub(scene);
+const mediaBar = document.getElementById("media-bar");
+const mediaActiveTag = document.getElementById("media-active-tag");
+
+function syncMediaUi(channelName) {
+  const current = channelName || smartTvStereo.getChannel();
+  mediaActiveTag.textContent = `TV/AUX: ${current}`;
+  mediaBar.querySelectorAll("button[data-ch]").forEach((btn) => {
+    btn.classList.toggle("accent", btn.dataset.ch === current);
+  });
+}
+
+SMART_TV_STEREO_META.channels.forEach((ch) => {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.dataset.ch = ch;
+  btn.textContent = ch;
+  btn.addEventListener("click", () => {
+    smartTvStereo.setChannel(ch);
+    syncMediaUi(ch);
+  });
+  mediaBar.appendChild(btn);
+});
+syncMediaUi(smartTvStereo.getChannel());
 }
