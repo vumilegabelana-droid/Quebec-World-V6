@@ -4229,4 +4229,376 @@
       mapCtx.fill();
     }, 150);
   })();
+</script><!-- LIVE VISIBLE NPC TELEMETRY BLUEPRINT + USER-TO-NPC COMMUNICATION FOR world-3d.html -->
+<div
+  id="qw6-npc-live-panel"
+  class="fixed bottom-3 right-3 z-30 w-[min(350px,calc(100vw-24px))] rounded-2xl bg-slate-950/92 border border-sky-400/35 p-3 text-xs text-slate-100 shadow-2xl space-y-2.5"
+>
+  <div class="flex items-center justify-between gap-2 border-b border-slate-800 pb-1.5">
+    <div>
+      <div class="font-bold text-sky-300">Live NPC Telemetry &amp; Comms</div>
+      <div id="qw6-npc-telemetry-summary" class="font-mono text-[10px] text-slate-400">
+        Telemetry: Active · NPCs working live
+      </div>
+    </div>
+    <span id="qw6-npc-active-count" class="font-mono text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/35">
+      4 NPCs Live
+    </span>
+  </div>
+
+  <div class="flex items-center gap-1.5">
+    <select
+      id="qw6-npc-target-select"
+      class="flex-1 rounded-lg bg-slate-900 border border-slate-700 px-2 py-1.5 text-[11px] text-white focus:border-sky-400 focus:outline-none"
+    ></select>
+    <button
+      id="qw6-npc-focus-btn"
+      type="button"
+      class="px-2.5 py-1.5 rounded-lg bg-sky-400 text-slate-950 font-bold text-[11px] hover:bg-sky-300 transition"
+    >
+      Locate
+    </button>
+  </div>
+
+  <div
+    id="qw6-npc-live-feed"
+    class="font-mono text-[10px] space-y-1 max-h-28 overflow-y-auto rounded-lg bg-slate-900/90 border border-slate-800 p-2 text-slate-300"
+  ></div>
+
+  <div class="flex items-center gap-1.5">
+    <input
+      id="qw6-npc-chat-input"
+      type="text"
+      placeholder="Speak with selected NPC..."
+      class="flex-1 rounded-lg bg-slate-900 border border-slate-700 px-2.5 py-1.5 text-[11px] text-white placeholder:text-slate-500 focus:border-emerald-400 focus:outline-none"
+    />
+    <button
+      id="qw6-npc-chat-send"
+      type="button"
+      class="px-3 py-1.5 rounded-lg bg-emerald-400 text-slate-950 font-extrabold text-[11px] hover:bg-emerald-300 transition"
+    >
+      Speak
+    </button>
+  </div>
+</div>
+
+<script>
+  (function () {
+    const NPC_TELEMETRY_BLUEPRINT = [
+      {
+        id: 'NPC-OPS-01',
+        name: 'Kaelen · Apron Telemetry Lead',
+        role: 'Runway & Fleet Telemetry',
+        cx: -435,
+        cz: -555,
+        radius: 18,
+        speed: 0.45,
+        taskStream: [
+          'Verifying runway beacon & 4-vehicle dispatch telemetry',
+          'Syncing airport sector sensor packets (latency 14ms)',
+          'Logging apron traffic clearance into demo ledger',
+        ],
+        replyTemplate: (msg, task) =>
+          `Kaelen (${task}): Copy that — currently ${task.toLowerCase()}. Your note "${msg}" is logged.`,
+      },
+      {
+        id: 'NPC-CIV-02',
+        name: 'Zuri · Road & Structure Builder',
+        role: 'Autonomous Road & Building Ops',
+        cx: -735,
+        cz: -420,
+        radius: 16,
+        speed: 0.38,
+        taskStream: [
+          'Surveying road corridor grade & glass curtain alignment',
+          'Checking building spandrel billboard illumination',
+          'Confirming terrain clearance along active route',
+        ],
+        replyTemplate: (msg, task) =>
+          `Zuri (${task}): Road & structure telemetry green. Regarding "${msg}", build bay is standing by.`,
+      },
+      {
+        id: 'NPC-IOT-03',
+        name: 'Tamsin · Smart Room & IoT Tech',
+        role: 'Interior Room, Smart TV & Couch Node',
+        cx: -110,
+        cz: -620,
+        radius: 15,
+        speed: 0.42,
+        taskStream: [
+          'Calibrating room Smart TV signal & lounge seating sensors',
+          'Monitoring interior climate & lighting telemetry',
+          'Testing guest entry doorway & room transition state',
+        ],
+        replyTemplate: (msg, task) =>
+          `Tamsin (${task}): Room Smart TV & lounge nodes are live. Got your message: "${msg}".`,
+      },
+      {
+        id: 'NPC-FE-04',
+        name: 'Bram · Iron Bay & Map Telemetry',
+        role: 'Metallurgy Stress & 2,550u Map Relay',
+        cx: 560,
+        cz: 740,
+        radius: 17,
+        speed: 0.36,
+        taskStream: [
+          'Streaming Iron World Bay stress-test rig telemetry',
+          'Calibrating ±1275 full-map navigation beacons',
+          'Checking alloy thermal & structural load readouts',
+        ],
+        replyTemplate: (msg, task) =>
+          `Bram (${task}): Bay & ±1275 map telemetry steady. Noted "${msg}" on active channel.`,
+      },
+    ];
+
+    const selectEl = document.getElementById('qw6-npc-target-select');
+    const feedEl = document.getElementById('qw6-npc-live-feed');
+    const inputEl = document.getElementById('qw6-npc-chat-input');
+    const sendBtn = document.getElementById('qw6-npc-chat-send');
+    const focusBtn = document.getElementById('qw6-npc-focus-btn');
+    const summaryEl = document.getElementById('qw6-npc-telemetry-summary');
+
+    const liveNpcEntities = [];
+    const npcGroup = new THREE.Group();
+    npcGroup.name = 'LiveTelemetryNpcWorldGroup';
+
+    function addNpcFeedLine(text, toneClass = 'text-slate-200') {
+      if (!feedEl) return;
+      const line = document.createElement('div');
+      line.className = `border-b border-slate-800/70 pb-1 ${toneClass}`;
+      line.textContent = text;
+      feedEl.prepend(line);
+      while (feedEl.children.length > 24) {
+        feedEl.removeChild(feedEl.lastChild);
+      }
+    }
+
+    function createFloatingStatusBadgeCanvas(labelText, taskText, accentHex) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 128;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = 'rgba(7, 13, 26, 0.92)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.strokeStyle = accentHex;
+      ctx.lineWidth = 4;
+      ctx.strokeRect(4, 4, canvas.width - 8, canvas.height - 8);
+
+      ctx.fillStyle = accentHex;
+      ctx.font = '700 24px monospace';
+      ctx.fillText(labelText, 18, 42);
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '600 20px sans-serif';
+      const clipped = taskText.length > 46 ? taskText.slice(0, 44) + '…' : taskText;
+      ctx.fillText(clipped, 18, 86);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    function updateNpcBadgeTexture(ent) {
+      if (!ent || !ent.badgeMat) return;
+      const task = ent.spec.taskStream[ent.taskIndex % ent.spec.taskStream.length];
+      const nextTex = createFloatingStatusBadgeCanvas(
+        `${ent.spec.id} · LIVE`,
+        task,
+        ent.accentHex
+      );
+      if (ent.badgeMat.map) ent.badgeMat.map.dispose();
+      ent.badgeMat.map = nextTex;
+      ent.badgeMat.needsUpdate = true;
+    }
+
+    function buildLiveNpcRig(spec, idx) {
+      const accents = ['#38bdf8', '#f59e0b', '#34d399', '#f97316'];
+      const accentHex = accents[idx % accents.length];
+      const accentNum = parseInt(accentHex.slice(1), 16);
+
+      const root = new THREE.Group();
+      root.name = `LiveNpc_${spec.id}`;
+
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0x8d5524, roughness: 0.55 });
+      const suitMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4, metalness: 0.4 });
+      const trimMat = new THREE.MeshStandardMaterial({
+        color: accentNum,
+        emissive: accentNum,
+        emissiveIntensity: 0.4,
+        roughness: 0.3,
+      });
+
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.15, 0.58), suitMat);
+      torso.position.y = 2.25;
+      torso.castShadow = true;
+
+      const coreBadge = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.35, 0.64), trimMat);
+      coreBadge.position.y = 2.4;
+
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.68, 0.62), skinMat);
+      head.position.y = 3.25;
+      head.castShadow = true;
+
+      const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.0, 0.3), trimMat);
+      leftArm.position.set(-0.72, 2.2, 0);
+
+      const rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.0, 0.3), trimMat);
+      rightArm.position.set(0.72, 2.2, 0);
+
+      const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.32, 1.35, 0.36), suitMat);
+      leftLeg.position.set(-0.26, 0.95, 0);
+
+      const rightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.32, 1.35, 0.36), suitMat);
+      rightLeg.position.set(0.26, 0.95, 0);
+
+      // Overhead live telemetry plaque visible in 3D world
+      const badgeMat = new THREE.MeshBasicMaterial({
+        map: createFloatingStatusBadgeCanvas(`${spec.id} · LIVE`, spec.taskStream[0], accentHex),
+        side: THREE.DoubleSide,
+      });
+      const badgePlane = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 1.4), badgeMat);
+      badgePlane.position.set(0, 4.65, 0);
+
+      root.add(torso, coreBadge, head, leftArm, rightArm, leftLeg, rightLeg, badgePlane);
+      npcGroup.add(root);
+
+      return {
+        spec,
+        idx,
+        accentHex,
+        root,
+        leftArm,
+        rightArm,
+        leftLeg,
+        rightLeg,
+        badgePlane,
+        badgeMat,
+        taskIndex: 0,
+        phase: idx * 1.57,
+      };
+    }
+
+    function initLiveNpcsInScene() {
+      if (typeof scene === 'undefined' || !scene) return;
+      if (!scene.children.includes(npcGroup)) {
+        scene.add(npcGroup);
+      }
+      if (liveNpcEntities.length > 0) return;
+
+      NPC_TELEMETRY_BLUEPRINT.forEach((spec, idx) => {
+        const ent = buildLiveNpcRig(spec, idx);
+        liveNpcEntities.push(ent);
+
+        if (selectEl) {
+          const opt = document.createElement('option');
+          opt.value = spec.id;
+          opt.textContent = `${spec.id} · ${spec.name}`;
+          selectEl.appendChild(opt);
+        }
+
+        addNpcFeedLine(`[${spec.id}] Active: ${spec.taskStream[0]}`, 'text-sky-300');
+      });
+    }
+
+    function speakToSelectedNpc() {
+      const msg = (inputEl && inputEl.value ? inputEl.value.trim() : '');
+      if (!msg) return;
+
+      const selectedId = (selectEl && selectEl.value) || 'NPC-OPS-01';
+      const ent = liveNpcEntities.find((n) => n.spec.id === selectedId) || liveNpcEntities[0];
+      const currentTask = ent ? ent.spec.taskStream[ent.taskIndex % ent.spec.taskStream.length] : 'Active Telemetry';
+
+      addNpcFeedLine(`You → ${selectedId}: ${msg}`, 'text-emerald-300');
+      if (ent) {
+        const reply = ent.spec.replyTemplate(msg, currentTask);
+        addNpcFeedLine(reply, 'text-sky-200');
+      }
+
+      if (inputEl) inputEl.value = '';
+      if (typeof showToast === 'function') showToast(`Spoke with ${selectedId}`);
+
+      try {
+        if (typeof audit !== 'undefined' && audit && typeof audit.appendEvent === 'function') {
+          audit.appendEvent('NPC_LIVE_COMMS_EXCHANGE', {
+            npcId: selectedId,
+            telemetryTask: currentTask,
+            messageLength: msg.length,
+            operating_demo: true,
+            DISABLED_NON_SETTLEMENT: true,
+          });
+        }
+      } catch (_) {}
+    }
+
+    focusBtn?.addEventListener('click', () => {
+      const selectedId = (selectEl && selectEl.value) || 'NPC-OPS-01';
+      const ent = liveNpcEntities.find((n) => n.spec.id === selectedId);
+      if (!ent) return;
+      if (typeof state !== 'undefined' && state && state.pos) {
+        state.pos.set(ent.root.position.x + 6, ent.root.position.y, ent.root.position.z + 6);
+        state.velY = 0;
+      }
+      if (typeof showToast === 'function') showToast(`Located ${ent.spec.name}`);
+    });
+
+    sendBtn?.addEventListener('click', speakToSelectedNpc);
+    inputEl?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        speakToSelectedNpc();
+      }
+    });
+
+    // Ensure NPCs are visible immediately and stay alive across login / world entry
+    initLiveNpcsInScene();
+    setTimeout(initLiveNpcsInScene, 400);
+    setTimeout(initLiveNpcsInScene, 1400);
+
+    // Cycle NPC telemetry work tasks and animate NPCs in 3D space
+    let telemetryTick = 0;
+    setInterval(() => {
+      initLiveNpcsInScene();
+      telemetryTick += 1;
+      if (liveNpcEntities.length === 0) return;
+
+      const activeEnt = liveNpcEntities[telemetryTick % liveNpcEntities.length];
+      activeEnt.taskIndex = (activeEnt.taskIndex + 1) % activeEnt.spec.taskStream.length;
+      const nextTask = activeEnt.spec.taskStream[activeEnt.taskIndex];
+      updateNpcBadgeTexture(activeEnt);
+
+      if (summaryEl) {
+        summaryEl.textContent = `${activeEnt.spec.id}: ${nextTask}`;
+      }
+      addNpcFeedLine(`[TELEMETRY ${activeEnt.spec.id}] ${nextTask}`, 'text-slate-400');
+    }, 4500);
+
+    setInterval(() => {
+      if (liveNpcEntities.length === 0) return;
+      const t = performance.now() * 0.001;
+      liveNpcEntities.forEach((ent) => {
+        const ang = t * ent.spec.speed + ent.phase;
+        const nx = ent.spec.cx + Math.cos(ang) * ent.spec.radius;
+        const nz = ent.spec.cz + Math.sin(ang) * ent.spec.radius;
+        const ny =
+          typeof sampleTerrainHeight === 'function'
+            ? Math.max(5.2, sampleTerrainHeight(nx, nz)) + 0.35
+            : 14;
+
+        ent.root.position.set(nx, ny, nz);
+        ent.root.rotation.y = -ang + Math.PI / 2;
+
+        const stride = Math.sin(t * 7.5 + ent.phase);
+        ent.leftLeg.rotation.x = stride * 0.55;
+        ent.rightLeg.rotation.x = -stride * 0.55;
+        ent.leftArm.rotation.x = -stride * 0.45;
+        ent.rightArm.rotation.x = stride * 0.45;
+
+        if (typeof camera !== 'undefined' && camera && ent.badgePlane) {
+          ent.badgePlane.lookAt(camera.position);
+        }
+      });
+    }, 33);
+  })();
 </script>
