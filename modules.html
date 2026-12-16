@@ -1,4 +1,124 @@
-<!doctype html>export function createUserQrPassRegistration({
+<!const radarCanvas = document.getElementById("radar-map");
+const radarCtx = radarCanvas ? radarCanvas.getContext("2d") : null;
+
+// Key terrain landmarks across the 2,550-unit blueprint
+const RADAR_TERRAIN_MARKS = Object.freeze([
+  { kind: "mountain", x: 420, z: -640 },
+  { kind: "mountain", x: -460, z: -660 },
+  { kind: "mountain", x: 1080, z: -480 },
+  { kind: "mountain", x: -1080, z: -480 },
+  { kind: "mine", x: -210, z: 140 },
+  { kind: "mine", x: 220, z: 150 },
+  { kind: "mine", x: -490, z: -320 }
+]);
+
+// Supports both full 2,550-unit radius view and local hub zoom toggle on tap
+let radarZoomRadius = WORLD_META.worldRadius;
+
+radarCanvas?.addEventListener("click", () => {
+  radarZoomRadius = radarZoomRadius === WORLD_META.worldRadius ? 950 : WORLD_META.worldRadius;
+});
+
+function worldToRadar(wx, wz, size, spanRadius) {
+  const half = size / 2;
+  const clampedX = Math.max(-spanRadius, Math.min(spanRadius, wx));
+  const clampedZ = Math.max(-spanRadius, Math.min(spanRadius, wz));
+  return {
+    rx: half + (clampedX / spanRadius) * (half - 7),
+    ry: half + (clampedZ / spanRadius) * (half - 7)
+  };
+}
+
+function drawRadarMinimap() {
+  if (!radarCtx || !radarCanvas) return;
+  const w = radarCanvas.width;
+  const h = radarCanvas.height;
+  const half = w / 2;
+  const spanR = radarZoomRadius;
+
+  radarCtx.clearRect(0, 0, w, h);
+
+  // Radar background & range rings
+  radarCtx.fillStyle = "#060b16";
+  radarCtx.beginPath();
+  radarCtx.arc(half, half, half - 1, 0, Math.PI * 2);
+  radarCtx.fill();
+
+  radarCtx.strokeStyle = "rgba(56, 189, 248, 0.16)";
+  radarCtx.lineWidth = 1;
+  [0.35, 0.7, 0.96].forEach((frac) => {
+    radarCtx.beginPath();
+    radarCtx.arc(half, half, (half - 2) * frac, 0, Math.PI * 2);
+    radarCtx.stroke();
+  });
+
+  // Crosshair axes
+  radarCtx.beginPath();
+  radarCtx.moveTo(half, 3);
+  radarCtx.lineTo(half, h - 3);
+  radarCtx.moveTo(3, half);
+  radarCtx.lineTo(w - 3, half);
+  radarCtx.stroke();
+
+  // Terrain features (mountains = slate triangles, mines = amber diamonds)
+  RADAR_TERRAIN_MARKS.forEach((mark) => {
+    const { rx, ry } = worldToRadar(mark.x, mark.z, w, spanR);
+    if (mark.kind === "mountain") {
+      radarCtx.fillStyle = "#64748b";
+      radarCtx.beginPath();
+      radarCtx.moveTo(rx, ry - 3);
+      radarCtx.lineTo(rx + 2.6, ry + 2);
+      radarCtx.lineTo(rx - 2.6, ry + 2);
+      radarCtx.closePath();
+      radarCtx.fill();
+    } else {
+      radarCtx.fillStyle = "#fbbf24";
+      radarCtx.beginPath();
+      radarCtx.moveTo(rx, ry - 2.6);
+      radarCtx.lineTo(rx + 2.6, ry);
+      radarCtx.lineTo(rx, ry + 2.6);
+      radarCtx.lineTo(rx - 2.6, ry);
+      radarCtx.closePath();
+      radarCtx.fill();
+    }
+  });
+
+  // Hub zones
+  ZONES.forEach((zne) => {
+    const { rx, ry } = worldToRadar(zne.x, zne.z, w, spanR);
+    radarCtx.fillStyle = zne.color || "#38bdf8";
+    radarCtx.beginPath();
+    radarCtx.arc(rx, ry, 2.7, 0, Math.PI * 2);
+    radarCtx.fill();
+  });
+
+  // Active multiplayer peers
+  peers.forEach((peer) => {
+    const { rx, ry } = worldToRadar(peer.tx, peer.tz, w, spanR);
+    radarCtx.fillStyle = "#34d399";
+    radarCtx.beginPath();
+    radarCtx.arc(rx, ry, 2.8, 0, Math.PI * 2);
+    radarCtx.fill();
+  });
+
+  // Local player rover + yaw indicator
+  const me = worldToRadar(rover.position.x, rover.position.z, w, spanR);
+  radarCtx.save();
+  radarCtx.translate(me.rx, me.ry);
+  radarCtx.rotate(-rover.rotation.y);
+  radarCtx.fillStyle = "#ffffff";
+  radarCtx.beginPath();
+  radarCtx.arc(0, 0, 3.6, 0, Math.PI * 2);
+  radarCtx.fill();
+
+  radarCtx.strokeStyle = "#38bdf8";
+  radarCtx.lineWidth = 1.6;
+  radarCtx.beginPath();
+  radarCtx.moveTo(0, 0);
+  radarCtx.lineTo(0, -7);
+  radarCtx.stroke();
+  radarCtx.restore();
+}doctype html>export function createUserQrPassRegistration({
   baseUrl = 'https://vumilegabelana-droid.github.io/Quebec-World-V6/',
   registryTokens = [],
   onPassIssued = null
