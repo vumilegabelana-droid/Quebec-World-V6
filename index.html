@@ -1,60 +1,2175 @@
-Quebec World V6 — Open-World Hub
-Open for all explorers: test the instant 3D open-world demo with zero sign-up, or register a local explorer pass to save your spawn, vehicle, and rocket.
-Entity: K2026244798
-Release: v6.0.0-demo1
-operating_demo: true
-DISABLED_NON_SETTLEMENT: true
-Zero PII
-Test Instant Demo (3D World) Open 3D World Master QR Gate QR Scanner
-1. Test Open-World Demo
-Jump straight into world-3d.html as a guest explorer. Pick a starting landmark, vehicle, or rocket to test roaming, buildings, and QR passes right away.
-Demo Spawn Landmark
-              Jozi Highlands (LM-JOZI)
-              Cape Town Coast (LM-CAPETOWN)
-              Durban River Port (LM-DURBAN)
-              Manufacturing Receipt Hub (LM-RECEIPT)
-              Jupiter Relay (LM-JUPITER)
-              Mars Launch Sector (LM-MARS)
-            
-Starting Vehicle
-              VEH-01 — Ground Cruiser
-              VEH-02 — Aero Interceptor
-              VEH-03 — OceanSort AI-01
-              VEH-04 — RiverGuard AI
-            
-Starting Rocket
-              RKT-01 — LEO Booster
-              RKT-02 — Mars Transit
-              RKT-03 — Milky Way Deep
-              RKT-04 — Cargo Hauler
-            
-Launch Demo World Quick Guest Pass
-2. Register Explorer Pass (Demo Mode)
-Register a non-settlement explorer handle and callsign (no personal contact PII required) to save your loadout and launch into the 3D world.
-Explorer Callsign / Display Name
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Quebec World V6 — Live 3D Open World Demo (K2026244798)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/three@0.170.0/build/three.min.js"></script>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #040914;
+      color: #f8fafc;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      touch-action: none;
+    }
+    .glass-hud {
+      background: rgba(7, 13, 26, 0.86);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+    }
+    .thin-scroll::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .thin-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body>
+  <!-- Main 3D Open World Viewport -->
+  <div id="qw6-world-canvas-host" class="fixed inset-0 w-full h-full"></div>
 
-Handle (@handle)
+  <!-- Top Bar: Session Status, 2,550-Unit Map + Text Travel, Enter Building, Live Mic & Drawers -->
+  <header
+    id="top-hud"
+    class="fixed top-0 inset-x-0 z-30 p-2 pointer-events-none"
+    style="padding-top: max(8px, env(safe-area-inset-top));"
+  >
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <!-- Left: Identity, Callsign, Guardrails & Live Telemetry -->
+      <div class="pointer-events-auto glass-hud rounded-2xl px-3 py-2 flex items-center gap-2.5 min-w-0">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.9)] shrink-0"></span>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="text-xs sm:text-sm font-extrabold text-white tracking-tight">QUEBEC WORLD V6</span>
+            <span id="hud-user-pill" class="font-mono text-[10px] px-1.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-400/35">
+              SENTRY-01
+            </span>
+            <span class="hidden lg:inline-block font-mono text-[10px] px-1.5 py-0.5 rounded-md bg-sky-500/20 text-sky-300 border border-sky-400/35">
+              K2026244798 · v6.0.0-demo1
+            </span>
+          </div>
+          <div id="hud-status-line" class="font-mono text-[11px] text-slate-300 truncate">
+            QUANTUM AIR CORRIDOR · LM-AIRPORT (-435, 14, -555) · VEH-ROVER-01
+          </div>
+        </div>
+      </div>
 
-Starting Landmark
-              Jozi Highlands (LM-JOZI)
-              Cape Town Coast (LM-CAPETOWN)
-              Durban River Port (LM-DURBAN)
-              Manufacturing Receipt Hub (LM-RECEIPT)
-              Jupiter Relay (LM-JUPITER)
-              Mars Launch Sector (LM-MARS)
-            
-Preferred Vehicle & Rocket
-                VEH-01
-                VEH-02
-                VEH-03
-                VEH-04
-              
-                RKT-01
-                RKT-02
-                RKT-03
-                RKT-04
-              
-Register & Enter 3D World Save Pass Only
-Active Session & Saved Explorer Passes
-Mode: operating_demo=true · DISABLED_NON_SETTLEMENT=true · Ready for Guest Demo or Registration.
-Full Profile & Roster (signin.html) Founder Mobile OS 3D Smart TV Stereo QR Social & Print
+      <!-- Center: Full 2,550-Unit (±1275) Map + Text Travel + Enter Building + Live Mic -->
+      <div class="pointer-events-auto glass-hud rounded-2xl px-2.5 py-1.5 flex items-center gap-2">
+        <canvas
+          id="top-world-map"
+          width="84"
+          height="84"
+          title="2,550-unit (±1275) world map — tap/click to travel"
+          class="w-16 h-16 sm:w-20 sm:h-20 rounded-xl bg-slate-950 border border-sky-400/35 cursor-crosshair shrink-0"
+        ></canvas>
+        <div class="space-y-1 min-w-[165px] sm:min-w-[210px]">
+          <div class="flex items-center justify-between gap-1">
+            <span class="font-mono text-[10px] text-sky-300 font-bold">2,550u MAP (±1275)</span>
+            <span id="nav-vector-readout" class="font-mono text-[10px] text-emerald-300 truncate">Ready · 0m</span>
+          </div>
+          <div class="flex gap-1">
+            <input
+              id="map-text-dest-input"
+              list="map-text-destinations"
+              type="text"
+              placeholder="Place, UNI, BLD or x,z..."
+              class="w-full rounded-lg bg-slate-950 border border-slate-700 px-2 py-1 text-[11px] text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none"
+            />
+            <datalist id="map-text-destinations">
+              <option value="Quantum Airport Hub (LM-AIRPORT)"></option>
+              <option value="Jozi Highlands (LM-JOZI)"></option>
+              <option value="Cape Town Bay (LM-CAPETOWN)"></option>
+              <option value="Durban River Port (LM-DURBAN)"></option>
+              <option value="Manufacturing Receipt Foundry (LM-RECEIPT)"></option>
+              <option value="Jupiter Telemetry Array (LM-JUPITER)"></option>
+              <option value="Mars Launch Control Bunker (LM-MARS)"></option>
+              <option value="Iron World Bay & Testing (LM-IRONBAY)"></option>
+              <option value="Fashion World 2026 District (LM-FASHION)"></option>
+              <option value="UNI-01 · Quebec Institute of Aero & Flight"></option>
+              <option value="UNI-02 · Jozi Highland Engineering University"></option>
+              <option value="UNI-05 · Foundry Core Manufacturing University"></option>
+              <option value="UNI-07 · Fashion 2026 Design & Textile Academy"></option>
+              <option value="UNI-10 · Sovereign Civic, Audit & Governance College"></option>
+            </datalist>
+            <button
+              id="btn-map-text-go"
+              type="button"
+              class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-sky-400 text-slate-950 hover:bg-sky-300 shrink-0"
+            >
+              Go
+            </button>
+          </div>
+          <div class="flex items-center gap-1">
+            <button
+              id="btn-toggle-enter-bldg"
+              type="button"
+              class="flex-1 px-2 py-0.5 rounded-md font-mono text-[10px] font-bold bg-indigo-500/25 text-indigo-200 border border-indigo-400/40 hover:bg-indigo-500/35 truncate"
+            >
+              Enter Building
+            </button>
+            <button
+              id="btn-live-mic"
+              type="button"
+              class="px-2 py-0.5 rounded-md font-mono text-[10px] font-bold bg-emerald-500/20 text-emerald-200 border border-emerald-400/40 hover:bg-emerald-500/30 shrink-0"
+            >
+              Live Mic: Off
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Hub Drawer Toggle & Session Sign-In -->
+      <div class="pointer-events-auto flex items-center gap-1.5">
+        <button
+          id="btn-toggle-ops-hub"
+          type="button"
+          class="glass-hud hover:border-sky-400/50 px-3 py-2 rounded-xl text-xs font-bold text-slate-100 transition active:scale-95"
+        >
+          Welcome &amp; Ops Hub
+        </button>
+        <button
+          id="btn-reopen-login"
+          type="button"
+          class="px-3 py-2 rounded-xl text-xs font-extrabold text-slate-950 bg-gradient-to-r from-sky-400 to-emerald-400 shadow-lg hover:brightness-105 transition active:scale-95"
+        >
+          Sign In
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Collapsible Welcome, Live 3D Buildings Map, 10 Universities / 20 Factions, QbC/TVET, JBD Leases & Fleet Ops Hub -->
+  <aside
+    id="drawer-ops-hub"
+    class="hidden fixed right-2.5 z-30 w-[min(430px,calc(100vw-20px))] max-h-[calc(100dvh-112px)] overflow-y-auto thin-scroll glass-hud rounded-2xl p-3.5 space-y-3 text-xs"
+    style="top: calc(max(8px, env(safe-area-inset-top)) + 96px);"
+  >
+    <div class="flex items-center justify-between border-b border-slate-700/70 pb-2">
+      <div>
+        <h2 class="text-xs font-extrabold uppercase tracking-wider text-sky-300">Quebec World V6 · Welcome &amp; Ops Hub</h2>
+        <p class="font-mono text-[10px] text-amber-300">operating_demo:true · DISABLED_NON_SETTLEMENT:true</p>
+      </div>
+      <button id="btn-close-ops-hub" type="button" class="text-xs px-2 py-1 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700">✕</button>
+    </div>
+
+    <!-- First Paragraph: Welcome to Open World Live Demo + Guest Relief (4 Vehicles, Roads, Rooms, Smart TV, Couch & Full Map) -->
+    <section
+      id="qw6-first-paragraph-dashboard"
+      aria-label="Quebec World V6 Open World Live Demo Welcome"
+      class="rounded-2xl bg-slate-950/90 border border-sky-400/35 p-3.5 text-slate-100 space-y-2.5"
+    >
+      <div class="flex flex-wrap items-center justify-between gap-1.5">
+        <span class="font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/35">
+          OPEN WORLD LIVE DEMO · 2,550u (±1275) · v6.0.0-demo1
+        </span>
+        <span class="font-mono text-[10px] text-slate-400">K2026244798</span>
+      </div>
+
+      <p id="qw6-first-paragraph-copy" class="text-xs leading-relaxed text-slate-200">
+        Welcome to the <strong class="text-white">Quebec World V6 Open World Live Demo</strong>—a live relief building and guest interaction showcase where you arrive as a digital human character with access to <strong class="text-sky-300">4 allocated vehicles</strong>, travel along <strong class="text-sky-300">connected roads</strong> and <strong class="text-emerald-300">across the full 2,550-unit map</strong>, <strong class="text-indigo-300">enter buildings and interior rooms</strong>, and interact directly inside rooms to <strong class="text-emerald-300">use the Smart TV</strong> or <strong class="text-amber-300">sit on the couch</strong>.
+      </p>
+
+      <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
+        <button id="qw6-p1-fullmap-btn" type="button" class="px-2.5 py-1 rounded-xl text-[11px] font-extrabold bg-emerald-400 text-slate-950 hover:bg-emerald-300 transition">
+          Travel Full Map
+        </button>
+        <button id="qw6-p1-road-btn" type="button" class="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-sky-400 text-slate-950 hover:bg-sky-300 transition">
+          Drive Roads (4 Vehicles)
+        </button>
+        <button id="qw6-p1-room-btn" type="button" class="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-indigo-500/25 text-indigo-200 border border-indigo-400/40 hover:bg-indigo-500/35 transition">
+          Enter Room
+        </button>
+        <button id="qw6-p1-tv-btn" type="button" class="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-emerald-500/20 text-emerald-200 border border-emerald-400/40 hover:bg-emerald-500/30 transition">
+          Use Smart TV
+        </button>
+        <button id="qw6-p1-couch-btn" type="button" class="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-amber-500/20 text-amber-200 border border-amber-400/40 hover:bg-amber-500/30 transition">
+          Sit on Couch
+        </button>
+      </div>
+      <div id="qw6-p1-status" class="font-mono text-[10px] text-slate-400">
+        Status: Live Demo Ready · Digital Human Active
+      </div>
+    </section>
+
+    <!-- Live 3D Map with Live Buildings Map -->
+    <section
+      id="qw6-welcome-live-3d-buildings-map"
+      aria-label="Live 3D Buildings Map"
+      class="rounded-2xl bg-slate-950/92 border border-sky-400/35 p-3 space-y-2"
+    >
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <div class="font-bold text-sky-300">Live 3D Map · Live Buildings</div>
+          <div id="qw6-live3d-map-meta" class="font-mono text-[10px] text-slate-400">
+            2,550u (±1275) · Syncing live buildings
+          </div>
+        </div>
+        <div class="flex items-center gap-1">
+          <button id="qw6-live3d-rotate-btn" type="button" class="px-2 py-1 rounded-lg bg-sky-500/20 border border-sky-400/40 text-sky-200 font-bold text-[10px]">
+            Orbit: ON
+          </button>
+          <button id="qw6-live3d-sync-btn" type="button" class="px-2 py-1 rounded-lg bg-emerald-400 text-slate-950 font-extrabold text-[10px]">
+            Refresh
+          </button>
+        </div>
+      </div>
+
+      <div class="relative w-full h-36 rounded-xl overflow-hidden bg-slate-950 border border-slate-800">
+        <div id="qw6-live3d-bldg-canvas-host" class="w-full h-full"></div>
+        <span class="pointer-events-none absolute top-1.5 left-1.5 font-mono text-[9px] px-1.5 py-0.5 rounded bg-slate-950/85 text-sky-300 border border-sky-400/30">
+          LIVE 3D BUILDINGS
+        </span>
+        <span id="qw6-live3d-bldg-count" class="pointer-events-none absolute top-1.5 right-1.5 font-mono text-[9px] px-1.5 py-0.5 rounded bg-slate-950/85 text-emerald-300 border border-emerald-400/30">
+          0 Bldgs
+        </span>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <select id="qw6-live3d-bldg-jump-select" class="flex-1 rounded-lg bg-slate-900 border border-slate-700 px-2 py-1.5 text-[11px] text-white"></select>
+        <button id="qw6-live3d-bldg-jump-btn" type="button" class="px-2.5 py-1.5 rounded-lg bg-indigo-400 text-slate-950 font-extrabold text-[11px]">
+          Go Bldg
+        </button>
+      </div>
+    </section>
+
+    <!-- 4-Vehicle Visitor Allocation & 150-Fleet Haul Dispatch -->
+    <section class="rounded-2xl bg-slate-950/92 border border-emerald-400/35 p-3 space-y-2">
+      <div class="flex items-center justify-between gap-2">
+        <div class="font-bold text-emerald-300">Visitor Vehicles (4) &amp; Fleet Haul (150)</div>
+        <span id="qw6-dispatch-fleet-badge" class="font-mono text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/35">
+          0 Dispatched
+        </span>
+      </div>
+      <div class="grid grid-cols-2 gap-1.5">
+        <select id="qw6-visitor-veh-select" class="rounded-lg bg-slate-900 border border-slate-700 px-2 py-1.5 text-[11px] text-white">
+          <option value="VEH-ROVER-01">VEH-ROVER-01 · Apex Rover</option>
+          <option value="VEH-SEDAN-02">VEH-SEDAN-02 · Sovereign Sedan</option>
+          <option value="VEH-ROVER-03">VEH-ROVER-03 · Highland Rover</option>
+          <option value="VEH-SEDAN-04">VEH-SEDAN-04 · Quantum Sedan</option>
+        </select>
+        <button id="qw6-visitor-veh-switch-btn" type="button" class="rounded-lg bg-sky-400 text-slate-950 font-extrabold text-[11px] px-2 py-1.5">
+          Board Visitor Unit
+        </button>
+      </div>
+      <div class="grid grid-cols-3 gap-1.5">
+        <button id="qw6-room-couch-toggle" type="button" class="px-2 py-1 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-200 font-bold text-[10px]">
+          Sit / Stand Couch
+        </button>
+        <button id="qw6-room-tv-cycle" type="button" class="px-2 py-1 rounded-lg bg-sky-500/20 border border-sky-400/40 text-sky-200 font-bold text-[10px]">
+          Switch Smart TV
+        </button>
+        <button id="qw6-room-lounge-warp" type="button" class="px-2 py-1 rounded-lg bg-indigo-500/25 border border-indigo-400/40 text-indigo-200 font-bold text-[10px]">
+          Room Lounge
+        </button>
+      </div>
+      <div id="qw6-room-tv-channel" class="font-mono text-[10px] text-slate-400">
+        Smart TV: CH-01 World Telemetry · Posture: Standing
+      </div>
+      <div class="flex items-center gap-1.5">
+        <select id="qw6-dispatch-veh-select" class="flex-1 rounded-lg bg-slate-900 border border-slate-700 px-2 py-1.5 text-[11px] text-white"></select>
+        <button id="qw6-dispatch-veh-btn" type="button" class="px-2.5 py-1.5 rounded-lg bg-emerald-400 text-slate-950 font-extrabold text-[11px]">
+          Assign Haul
+        </button>
+      </div>
+    </section>
+
+    <!-- 10 Mainland Universities + 20 Factions + Graduation QbC + NPC Teaching & TVET -->
+    <section class="rounded-2xl bg-slate-950/92 border border-indigo-400/35 p-3 space-y-2">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <div class="font-bold text-indigo-300">10 Universities · 20 Factions · QbC &amp; TVET</div>
+          <div id="qw6-uni-active-campus" class="font-mono text-[10px] text-slate-400">Campus: UNI-01</div>
+        </div>
+        <span id="qw6-qbc-balance-badge" class="font-mono text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/40">
+          0 QbC
+        </span>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <select id="qw6-uni-select" class="flex-1 rounded-lg bg-slate-900 border border-slate-700 px-2 py-1.5 text-[11px] text-white"></select>
+        <button id="qw6-uni-visit-btn" type="button" class="px-2.5 py-1.5 rounded-lg bg-indigo-400 text-slate-950 font-extrabold text-[11px]">
+          Visit Campus
+        </button>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <select id="qw6-faction-select" class="flex-1 rounded-lg bg-slate-900 border border-slate-700 px-2 py-1.5 text-[11px] text-white"></select>
+        <button id="qw6-faction-enroll-btn" type="button" class="px-2.5 py-1.5 rounded-lg bg-emerald-400 text-slate-950 font-extrabold text-[11px]">
+          Select Career
+        </button>
+      </div>
+
+      <div class="rounded-xl bg-slate-900/90 border border-slate-800 p-2 text-[11px] space-y-0.5">
+        <div id="qw6-faction-title" class="font-bold text-white">FAC-01 · Quantum Flight &amp; Corridor Guild</div>
+        <div id="qw6-faction-career" class="font-mono text-[10px] text-amber-300">Launch Career: Flight Systems &amp; Airspace Architect</div>
+        <div id="qw6-faction-syllabus" class="text-[10px] text-slate-300">Study flight telemetry and corridor navigation across mainland hubs.</div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-1.5">
+        <button id="qw6-graduate-faction-btn" type="button" class="px-2 py-1.5 rounded-lg bg-amber-400 text-slate-950 font-extrabold text-[11px]">
+          Graduate (+250 QbC)
+        </button>
+        <button id="qw6-collect-qbc-btn" type="button" class="px-2 py-1.5 rounded-lg bg-emerald-400 text-slate-950 font-extrabold text-[11px]">
+          Faction Shift (+150 QbC)
+        </button>
+        <button id="qw6-npc-uni-class-btn" type="button" class="px-2 py-1.5 rounded-lg bg-indigo-500/25 border border-indigo-400/40 text-indigo-200 font-bold text-[10px]">
+          Co-Teach w/ NPC (+100 QbC)
+        </button>
+        <button id="qw6-tvet-session-btn" type="button" class="px-2 py-1.5 rounded-lg bg-sky-500/25 border border-sky-400/40 text-sky-200 font-bold text-[10px]">
+          Mentor TVET (+120 QbC)
+        </button>
+      </div>
+      <div id="qw6-grad-status-line" class="font-mono text-[10px] text-slate-400">
+        Status: Studying · Graduate to join faction &amp; earn QbC
+      </div>
+    </section>
+
+    <!-- Corporate Leases + Junior Business Development + Digital Store -> Physical Delivery -->
+    <section class="rounded-2xl bg-slate-950/92 border border-sky-400/35 p-3 space-y-2">
+      <div class="flex items-center justify-between gap-2">
+        <div class="font-bold text-sky-300">Corporate Lease · Junior BizDev · Physical Drop</div>
+        <span id="qw6-corp-lease-badge" class="font-mono text-[10px] px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-200 border border-sky-400/40">
+          0 Leased
+        </span>
+      </div>
+
+      <div class="grid grid-cols-12 gap-1.5">
+        <select id="qw6-corp-bldg-select" class="col-span-5 rounded-lg bg-slate-900 border border-slate-700 px-2 py-1.5 text-[11px] text-white"></select>
+        <input id="qw6-corp-lessee-input" type="text" value="Junior Business Development" class="col-span-4 rounded-lg bg-slate-900 border border-slate-700 px-2 py-1.5 text-[11px] text-white" />
+        <button id="qw6-corp-lease-btn" type="button" class="col-span-3 rounded-lg bg-sky-400 text-slate-950 font-extrabold text-[11px] px-2 py-1.5">
+          Lease
+        </button>
+      </div>
+
+      <div class="grid grid-cols-12 gap-1.5">
+        <select id="qw6-digital-store-item" class="col-span-6 rounded-lg bg-slate-900 border border-slate-700 px-2 py-1.5 text-[11px] text-white">
+          <option value="MAT-ALLOY-KIT|120|Alloy Sample Kit">Alloy Sample Kit (120 QbC)</option>
+          <option value="MAT-SOLAR-NODE|180|Microgrid Sensor Pack">Microgrid Sensor Pack (180 QbC)</option>
+          <option value="MAT-APPAREL-2026|140|Fashion 2026 Swatch">Fashion 2026 Swatch (140 QbC)</option>
+          <option value="MAT-TVET-LAB|160|TVET Robotics Field Pack">TVET Robotics Pack (160 QbC)</option>
+        </select>
+        <input id="qw6-phys-zone-input" type="text" value="Vlakfontein / Jozi Hub" class="col-span-3 rounded-lg bg-slate-900 border border-slate-700 px-2 py-1.5 text-[11px] text-white" />
+        <button id="qw6-order-phys-delivery-btn" type="button" class="col-span-3 rounded-lg bg-emerald-400 text-slate-950 font-extrabold text-[11px] px-2 py-1.5">
+          Deliver
+        </button>
+      </div>
+
+      <div id="qw6-ops-activity-log" class="font-mono text-[10px] space-y-1 max-h-24 overflow-y-auto thin-scroll rounded-lg bg-slate-900/90 border border-slate-800 p-2 text-slate-300">
+        <div>[DEMO] operating_demo:true · DISABLED_NON_SETTLEMENT:true · Ready.</div>
+      </div>
+
+      <div class="flex items-center gap-1.5 pt-0.5">
+        <button id="qw6-copy-snapshot-btn" type="button" class="flex-1 px-2 py-1.5 rounded-lg bg-sky-400 text-slate-950 font-extrabold text-[10px]">
+          Copy Snapshot JSON
+        </button>
+        <button id="qw6-download-snapshot-btn" type="button" class="flex-1 px-2 py-1.5 rounded-lg bg-emerald-400 text-slate-950 font-extrabold text-[10px]">
+          Save Snapshot .JSON
+        </button>
+      </div>
+    </section>
+  </aside>
+
+  <!-- Live Visible NPC Telemetry & Direct User-to-NPC Comms Panel -->
+  <div
+    id="qw6-npc-live-panel"
+    class="fixed bottom-3 right-2.5 z-30 w-[min(350px,calc(100vw-20px))] rounded-2xl bg-slate-950/92 border border-sky-400/35 p-3 text-xs text-slate-100 shadow-2xl space-y-2"
+  >
+    <div class="flex items-center justify-between gap-2 border-b border-slate-800 pb-1.5">
+      <div>
+        <div class="font-bold text-sky-300">Live NPC Telemetry &amp; Comms</div>
+        <div id="qw6-npc-telemetry-summary" class="font-mono text-[10px] text-slate-400 truncate">
+          Telemetry: Active · NPCs working live
+        </div>
+      </div>
+      <span class="font-mono text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/35 shrink-0">
+        4 NPCs Live
+      </span>
+    </div>
+
+    <div class="flex items-center gap-1.5">
+      <select id="qw6-npc-target-select" class="flex-1 rounded-lg bg-slate-900 border border-slate-700 px-2 py-1.5 text-[11px] text-white"></select>
+      <button id="qw6-npc-focus-btn" type="button" class="px-2.5 py-1.5 rounded-lg bg-sky-400 text-slate-950 font-extrabold text-[11px]">
+        Locate
+      </button>
+    </div>
+
+    <div id="qw6-npc-live-feed" class="font-mono text-[10px] space-y-1 max-h-20 overflow-y-auto thin-scroll rounded-lg bg-slate-900/90 border border-slate-800 p-2 text-slate-300"></div>
+
+    <div class="flex items-center gap-1.5">
+      <input
+        id="qw6-npc-chat-input"
+        type="text"
+        placeholder="Speak with selected NPC..."
+        class="flex-1 rounded-lg bg-slate-900 border border-slate-700 px-2.5 py-1.5 text-[11px] text-white placeholder:text-slate-500 focus:border-emerald-400 focus:outline-none"
+      />
+      <button id="qw6-npc-chat-send" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-400 text-slate-950 font-extrabold text-[11px]">
+        Speak
+      </button>
+    </div>
+  </div>
+
+  <!-- On-Screen Touch / Arrow Movement Pad (Bottom-Left) -->
+  <div
+    id="qw6-move-pad"
+    class="fixed bottom-3 left-2.5 z-30 glass-hud rounded-2xl p-2 flex flex-col items-center gap-1 select-none"
+  >
+    <button data-dir="fwd" type="button" class="qw6-dir-btn w-9 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold">▲</button>
+    <div class="flex items-center gap-1">
+      <button data-dir="left" type="button" class="qw6-dir-btn w-9 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold">◀</button>
+      <button data-dir="back" type="button" class="qw6-dir-btn w-9 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold">▼</button>
+      <button data-dir="right" type="button" class="qw6-dir-btn w-9 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold">▶</button>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div
+    id="qw6-toast"
+    class="hidden fixed bottom-24 left-1/2 -translate-x-1/2 z-50 px-3.5 py-2 rounded-xl bg-slate-900/95 border border-sky-400/50 text-xs font-semibold text-white shadow-xl"
+  ></div>
+
+  <!-- Session Sign-In Modal (No Aux Tone; Live Mic Prompted On Demand) -->
+  <div
+    id="login-gate-modal"
+    role="dialog"
+    aria-modal="true"
+    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm"
+  >
+    <div class="w-full max-w-md glass-hud rounded-3xl p-5 space-y-4">
+      <div class="border-b border-slate-700/70 pb-3">
+        <span class="font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/35">
+          K2026244798 · v6.0.0-demo1 · operating_demo:true
+        </span>
+        <h1 class="mt-1.5 text-lg font-extrabold text-white">Quebec World V6 — Live Demo Sign-In</h1>
+        <p class="text-xs text-slate-400 mt-1">
+          Enter as a digital human character with 1 of 4 allocated rover/sedan vehicles, full 2,550-unit map travel, 10 universities &amp; 20 factions, and on-demand Live Mic when speaking with others.
+        </p>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label for="login-handle-input" class="block text-xs font-semibold text-slate-300 mb-1">Callsign / Handle</label>
+          <input
+            id="login-handle-input"
+            type="text"
+            maxlength="24"
+            value="Sentry-01"
+            class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-xs text-white focus:border-sky-400 focus:outline-none"
+          />
+        </div>
+
+        <button
+          id="btn-confirm-login"
+          type="button"
+          class="w-full py-2.5 rounded-xl text-xs font-extrabold text-slate-950 bg-gradient-to-r from-sky-400 to-emerald-400 hover:brightness-105 transition"
+        >
+          Enter World
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // =====================================================================
+      // 1. DEMO GUARDRAILS, FNV-1a AUDIT CHAIN & TOAST HELPER
+      // =====================================================================
+      const DEMO_GUARDRAILS = Object.freeze({
+        entity: 'K2026244798',
+        release: 'v6.0.0-demo1',
+        operating_demo: true,
+        DISABLED_NON_SETTLEMENT: true,
+        worldSize: 2550,
+        worldHalf: 1275,
+      });
+
+      const FNV_OFFSET_BASIS = 0x811c9dc5;
+      function fnv1aHex(str, seed = FNV_OFFSET_BASIS) {
+        let h = seed >>> 0;
+        for (let i = 0; i < str.length; i++) {
+          h ^= str.charCodeAt(i);
+          h = Math.imul(h, 0x01000193) >>> 0;
+        }
+        return '0x' + h.toString(16).padStart(8, '0');
+      }
+
+      const audit = {
+        chain: [],
+        lastHash: '0x00000000',
+        appendEvent(type, payload = {}) {
+          const seq = this.chain.length + 1;
+          const ts = new Date().toISOString();
+          const canonical = JSON.stringify({ seq, ts, type, prev: this.lastHash, payload });
+          const hash = fnv1aHex(canonical, FNV_OFFSET_BASIS);
+          const entry = {
+            seq,
+            ts,
+            type,
+            prevHash: this.lastHash,
+            hash,
+            operating_demo: true,
+            DISABLED_NON_SETTLEMENT: true,
+            ...payload,
+          };
+          this.chain.push(entry);
+          this.lastHash = hash;
+          return entry;
+        },
+      };
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('qw6-toast');
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.add('hidden');
+        }, 2600);
+      }
+
+      const opsLogEl = document.getElementById('qw6-ops-activity-log');
+      function appendOpsLog(msg, tone = 'text-slate-200') {
+        if (!opsLogEl) return;
+        const row = document.createElement('div');
+        row.className = `border-b border-slate-800/70 pb-0.5 ${tone}`;
+        row.textContent = msg;
+        opsLogEl.prepend(row);
+        while (opsLogEl.children.length > 25) {
+          opsLogEl.removeChild(opsLogEl.lastChild);
+        }
+      }
+
+      // =====================================================================
+      // 2. DISTRICT REGISTRY, AI BUILDING NAMING & GLASS-SPANDREL BILLBOARD
+      // =====================================================================
+      const LANDMARKS = Object.freeze({
+        airport: { key: 'airport', id: 'LM-AIRPORT', name: 'Quantum Airport Hub', sector: 'air-corridor', x: -435, z: -555 },
+        jozi: { key: 'jozi', id: 'LM-JOZI', name: 'Jozi Highlands', sector: 'west-highlands', x: -735, z: -420 },
+        capetown: { key: 'capetown', id: 'LM-CAPETOWN', name: 'Cape Town Bay', sector: 'west-coast', x: -875, z: 520 },
+        durban: { key: 'durban', id: 'LM-DURBAN', name: 'Durban River Port', sector: 'river-delta', x: -230, z: 640 },
+        receipt: { key: 'receipt', id: 'LM-RECEIPT', name: 'Manufacturing Receipt Foundry', sector: 'central-islets', x: 145, z: 90 },
+        jupiter: { key: 'jupiter', id: 'LM-JUPITER', name: 'Jupiter Telemetry Array', sector: 'east-north', x: 795, z: -380 },
+        mars: { key: 'mars', id: 'LM-MARS', name: 'Mars Launch Control Bunker', sector: 'east-south', x: 915, z: 360 },
+        ironbay: { key: 'ironbay', id: 'LM-IRONBAY', name: 'Iron World Bay & Testing', sector: 'south-east-bay', x: 560, z: 740 },
+        fashion: { key: 'fashion', id: 'LM-FASHION', name: 'Fashion World 2026 District', sector: 'north-central-plaza', x: -110, z: -620 },
+      });
+
+      const DISTRICT_DIRECTORY = Object.freeze({
+        'air-corridor': { code: 'DST-01', name: 'QUANTUM AIR CORRIDOR', accent: '#38bdf8' },
+        'west-highlands': { code: 'DST-02', name: 'JOZI HIGHLANDS DISTRICT', accent: '#f59e0b' },
+        'west-coast': { code: 'DST-03', name: 'CAPE MARITIME DISTRICT', accent: '#38bdf8' },
+        'river-delta': { code: 'DST-04', name: 'DURBAN PORT DISTRICT', accent: '#2dd4bf' },
+        'central-islets': { code: 'DST-05', name: 'FOUNDRY CORE DISTRICT', accent: '#a855f7' },
+        'east-north': { code: 'DST-06', name: 'JUPITER RELAY DISTRICT', accent: '#fb923c' },
+        'east-south': { code: 'DST-07', name: 'MARS LAUNCH DISTRICT', accent: '#ef4444' },
+        'south-east-bay': { code: 'DST-08', name: 'IRON BAY FOUNDRY DISTRICT', accent: '#f97316' },
+        'north-central-plaza': { code: 'DST-09', name: 'FASHION 2026 PLAZA DISTRICT', accent: '#ec4899' },
+      });
+
+      const AI_PREFIXES = ['AETHER', 'QUANTUM', 'SOVEREIGN', 'NEXUS', 'HORIZON', 'APEX', 'ORION', 'SOLARIS', 'VORTEX', 'STRATOS'];
+      const AI_CORES = ['LOGIC', 'GRID', 'SYNTH', 'DYNAMICS', 'VECTOR', 'AERO', 'MATRIX', 'CORE', 'PULSE', 'PRIME'];
+      const AI_SUFFIXES = ['TOWER', 'LABS', 'EXCHANGE', 'HUB', 'CITADEL', 'ATRIUM', 'STATION', 'FOUNDRY', 'CENTER', 'NODE'];
+      let aiBuildingCounter = 0;
+
+      function resolveDistrictForCoords(x, z) {
+        let bestLm = LANDMARKS.airport;
+        let bestDist = Infinity;
+        Object.values(LANDMARKS).forEach((lm) => {
+          const d = Math.hypot(x - lm.x, z - lm.z);
+          if (d < bestDist) {
+            bestDist = d;
+            bestLm = lm;
+          }
+        });
+        return DISTRICT_DIRECTORY[bestLm.sector] || {
+          code: 'DST-00',
+          name: 'QUEBEC CENTRAL SECTOR',
+          accent: '#38bdf8',
+        };
+      }
+
+      function createAiBuildingIdentity(x, z, explicitName = '') {
+        const district = resolveDistrictForCoords(x, z);
+        if (explicitName && explicitName.trim().length > 0) {
+          return {
+            buildingName: explicitName.trim().toUpperCase(),
+            districtCode: district.code,
+            districtName: district.name,
+            accentHex: district.accent,
+            aiGenerated: false,
+          };
+        }
+        aiBuildingCounter += 1;
+        const seed = (Math.abs(Math.round(x * 13 + z * 29)) + aiBuildingCounter * 7) >>> 0;
+        const p = AI_PREFIXES[seed % AI_PREFIXES.length];
+        const c = AI_CORES[(seed >>> 3) % AI_CORES.length];
+        const s = AI_SUFFIXES[(seed >>> 6) % AI_SUFFIXES.length];
+        return {
+          buildingName: `${p} ${c} ${s} ${String(aiBuildingCounter).padStart(2, '0')}`,
+          districtCode: district.code,
+          districtName: district.name,
+          accentHex: district.accent,
+          aiGenerated: true,
+        };
+      }
+
+      function createBillboardCanvasTexture(buildingName, districtName, accentHex, tagCode) {
+        const canvas = document.createElement('canvas');
+        canvas.width = 1024;
+        canvas.height = 320;
+        const ctx = canvas.getContext('2d');
+
+        ctx.fillStyle = '#070d1a';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+        ctx.lineWidth = 2;
+        for (let gx = 64; gx < canvas.width; gx += 64) {
+          ctx.beginPath();
+          ctx.moveTo(gx, 0);
+          ctx.lineTo(gx, canvas.height);
+          ctx.stroke();
+        }
+
+        ctx.strokeStyle = accentHex;
+        ctx.lineWidth = 8;
+        ctx.strokeRect(12, 12, canvas.width - 24, canvas.height - 24);
+
+        ctx.fillStyle = accentHex;
+        ctx.fillRect(28, 28, canvas.width - 56, 52);
+
+        ctx.fillStyle = '#050914';
+        ctx.font = '700 24px monospace';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`${tagCode} · ${districtName}`, 44, 54);
+
+        ctx.fillStyle = '#f8fafc';
+        let fSize = 64;
+        ctx.font = `800 ${fSize}px sans-serif`;
+        while (ctx.measureText(buildingName).width > canvas.width - 92 && fSize > 30) {
+          fSize -= 4;
+          ctx.font = `800 ${fSize}px sans-serif`;
+        }
+        ctx.fillText(buildingName, 44, 166);
+
+        ctx.fillStyle = accentHex;
+        ctx.font = '600 20px monospace';
+        ctx.fillText('QUEBEC WORLD V6 · K2026244798 · GLASS CURTAIN WALL', 44, 258);
+
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.needsUpdate = true;
+        return tex;
+      }
+
+      function applyBuildingExterior(targetGroup, spec) {
+        const { w, h, d, roof, id = 'BLD-UNIT', name = '', x = 0, z = 0 } = spec;
+        const identity = createAiBuildingIdentity(x, z, name);
+        const accentColor = roof || 0x38bdf8;
+        const accentHex = identity.accentHex || '#38bdf8';
+
+        const frameMat = new THREE.MeshStandardMaterial({ color: 0x0b1220, roughness: 0.35, metalness: 0.75 });
+        const glassPaneMat = new THREE.MeshStandardMaterial({
+          color: 0x0e2942,
+          emissive: accentColor,
+          emissiveIntensity: 0.22,
+          roughness: 0.12,
+          metalness: 0.88,
+          transparent: true,
+          opacity: 0.86,
+        });
+        const mullionMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.7 });
+
+        const halfW = w * 0.5;
+        const halfD = d * 0.5;
+
+        const colGeo = new THREE.BoxGeometry(1.5, h + 1.2, 1.5);
+        [
+          [-halfW, -halfD],
+          [halfW, -halfD],
+          [-halfW, halfD],
+          [halfW, halfD],
+        ].forEach(([cx, cz]) => {
+          const col = new THREE.Mesh(colGeo, frameMat);
+          col.position.set(cx, h * 0.5, cz);
+          col.castShadow = true;
+          targetGroup.add(col);
+        });
+
+        // Dedicated billboard spandrel slot within glass curtain grid
+        const billboardHeight = Math.min(5.0, Math.max(3.2, h * 0.2));
+        const billboardWidth = Math.min(w * 0.82, billboardHeight * 3.1);
+        const billboardCenterY = Math.max(8.0, Math.min(h - billboardHeight * 0.75, h * 0.65));
+        const billboardBottomY = billboardCenterY - billboardHeight * 0.5 - 0.5;
+        const billboardTopY = billboardCenterY + billboardHeight * 0.5 + 0.5;
+
+        const lowerGlassStart = 5.6;
+        const lowerGlassHeight = Math.max(0, billboardBottomY - lowerGlassStart);
+        if (lowerGlassHeight > 1.0) {
+          const lowerGlass = new THREE.Mesh(new THREE.BoxGeometry(w * 0.88, lowerGlassHeight, d + 0.3), glassPaneMat);
+          lowerGlass.position.y = lowerGlassStart + lowerGlassHeight * 0.5;
+          targetGroup.add(lowerGlass);
+        }
+
+        const upperGlassEnd = h - 1.0;
+        const upperGlassHeight = Math.max(0, upperGlassEnd - billboardTopY);
+        if (upperGlassHeight > 1.0) {
+          const upperGlass = new THREE.Mesh(new THREE.BoxGeometry(w * 0.88, upperGlassHeight, d + 0.3), glassPaneMat);
+          upperGlass.position.y = billboardTopY + upperGlassHeight * 0.5;
+          targetGroup.add(upperGlass);
+        }
+
+        const bayCount = Math.max(3, Math.floor(w / 6));
+        for (let b = 1; b < bayCount; b++) {
+          const mx = -halfW + (w / bayCount) * b;
+          const mFront = new THREE.Mesh(new THREE.BoxGeometry(0.28, h - 1.8, 0.4), mullionMat);
+          mFront.position.set(mx, h * 0.5, halfD + 0.12);
+          const mBack = mFront.clone();
+          mBack.position.z = -halfD - 0.12;
+          targetGroup.add(mFront, mBack);
+        }
+
+        const bTex = createBillboardCanvasTexture(
+          identity.buildingName,
+          identity.districtName,
+          accentHex,
+          `${identity.districtCode} · ${id}`
+        );
+        const screenMat = new THREE.MeshStandardMaterial({
+          map: bTex,
+          emissiveMap: bTex,
+          emissive: 0xffffff,
+          emissiveIntensity: 0.72,
+          roughness: 0.18,
+        });
+
+        [1, -1].forEach((dirZ) => {
+          const housing = new THREE.Mesh(new THREE.BoxGeometry(billboardWidth + 0.7, billboardHeight + 0.7, 0.45), frameMat);
+          housing.position.set(0, billboardCenterY, dirZ * (halfD + 0.24));
+          const screen = new THREE.Mesh(new THREE.PlaneGeometry(billboardWidth, billboardHeight), screenMat);
+          screen.position.set(0, billboardCenterY, dirZ * (halfD + 0.49));
+          if (dirZ < 0) screen.rotation.y = Math.PI;
+          targetGroup.add(housing, screen);
+        });
+
+        return identity;
+      }
+
+      // =====================================================================
+      // 3. THREE.JS 2,550-UNIT (±1275) WORLD, TERRAIN, BUILDINGS & CHARACTER
+      // =====================================================================
+      const hostEl = document.getElementById('qw6-world-canvas-host');
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x050b18);
+      scene.fog = new THREE.FogExp2(0x050b18, 0.00055);
+
+      const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.5, 4200);
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.shadowMap.enabled = true;
+      hostEl.innerHTML = '';
+      hostEl.appendChild(renderer.domElement);
+
+      scene.add(new THREE.HemisphereLight(0x7dd3fc, 0x0f172a, 1.1));
+      const sunLight = new THREE.DirectionalLight(0xffffff, 1.5);
+      sunLight.position.set(420, 680, 360);
+      sunLight.castShadow = true;
+      scene.add(sunLight);
+
+      function sampleTerrainHeight(x, z) {
+        const ridge = Math.sin(x * 0.0045) * Math.cos(z * 0.0045) * 14;
+        const swell = Math.sin((x + z) * 0.0022) * 8;
+        return 10 + ridge + swell;
+      }
+
+      // 2,550-unit terrain mesh
+      const terrainGeo = new THREE.PlaneGeometry(DEMO_GUARDRAILS.worldSize, DEMO_GUARDRAILS.worldSize, 96, 96);
+      terrainGeo.rotateX(-Math.PI / 2);
+      const posAttr = terrainGeo.attributes.position;
+      for (let i = 0; i < posAttr.count; i++) {
+        const vx = posAttr.getX(i);
+        const vz = posAttr.getZ(i);
+        posAttr.setY(i, sampleTerrainHeight(vx, vz));
+      }
+      terrainGeo.computeVertexNormals();
+      const terrainMesh = new THREE.Mesh(
+        terrainGeo,
+        new THREE.MeshStandardMaterial({ color: 0x0f2036, roughness: 0.85, metalness: 0.15 })
+      );
+      terrainMesh.receiveShadow = true;
+      scene.add(terrainMesh);
+
+      // Connected road corridors across mainland districts
+      const roadGroup = new THREE.Group();
+      const roadMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6, metalness: 0.3 });
+      const roadSegments = [
+        { x: -435, z: -260, w: 18, d: 640 },
+        { x: -250, z: -555, w: 720, d: 18 },
+        { x: 145, z: 240, w: 18, d: 780 },
+        { x: 350, z: 740, w: 680, d: 18 },
+      ];
+      roadSegments.forEach((rs) => {
+        const ry = sampleTerrainHeight(rs.x, rs.z) + 0.25;
+        const rMesh = new THREE.Mesh(new THREE.BoxGeometry(rs.w, 0.5, rs.d), roadMat);
+        rMesh.position.set(rs.x, ry, rs.z);
+        rMesh.receiveShadow = true;
+        roadGroup.add(rMesh);
+      });
+      scene.add(roadGroup);
+
+      const colliders = [];
+
+      // District buildings with glass windows + billboards + AI naming fallback
+      const districtBuildingsSpec = [
+        { id: 'BLD-AIR-01', name: 'Quantum Terminal Alpha', x: -465, z: -535, w: 34, h: 28, d: 28, roof: 0x38bdf8 },
+        { id: 'BLD-JOZ-02', name: 'Jozi Highland Tower', x: -710, z: -395, w: 36, h: 34, d: 30, roof: 0xf59e0b },
+        { id: 'BLD-FND-03', name: '', x: 145, z: 90, w: 38, h: 30, d: 32, roof: 0xa855f7 }, // AI auto-named
+        { id: 'BLD-FSH-04', name: 'Fashion 2026 Atrium', x: -85, z: -640, w: 32, h: 26, d: 28, roof: 0xec4899 },
+        { id: 'BLD-IRN-05', name: '', x: 585, z: 765, w: 36, h: 28, d: 30, roof: 0xf97316 }, // AI auto-named
+        { id: 'BLD-JBD-06', name: 'JBD Commercial Pavilion', x: -210, z: -480, w: 32, h: 26, d: 28, roof: 0x34d399 },
+      ];
+
+      districtBuildingsSpec.forEach((b) => {
+        const gy = sampleTerrainHeight(b.x, b.z);
+        const grp = new THREE.Group();
+        grp.name = b.id;
+        grp.position.set(b.x, gy, b.z);
+        const body = new THREE.Mesh(
+          new THREE.BoxGeometry(b.w, b.h, b.d),
+          new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4, metalness: 0.5 })
+        );
+        body.position.y = b.h * 0.5;
+        body.castShadow = true;
+        body.receiveShadow = true;
+        grp.add(body);
+        const ident = applyBuildingExterior(grp, b);
+        scene.add(grp);
+        colliders.push({
+          id: b.id,
+          name: `${ident.buildingName} (${ident.districtName})`,
+          x: b.x,
+          z: b.z,
+          radius: Math.max(b.w, b.d) * 0.58,
+        });
+      });
+
+      // Digital Human Character Rig (always visible)
+      const sentryGroup = new THREE.Group();
+      sentryGroup.name = 'VisitorDigitalHuman';
+
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0x8d5524, roughness: 0.55 });
+      const jacketMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.35, metalness: 0.35 });
+      const pantsMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.6, metalness: 0.25 });
+
+      const torsoMesh = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.15, 0.55), jacketMat);
+      torsoMesh.position.y = 2.25;
+      torsoMesh.castShadow = true;
+
+      const headMesh = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.66, 0.62), skinMat);
+      headMesh.position.y = 3.22;
+      headMesh.castShadow = true;
+
+      const leftArmPivot = new THREE.Group();
+      leftArmPivot.position.set(-0.7, 2.7, 0);
+      const lArm = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.0, 0.3), jacketMat);
+      lArm.position.y = -0.45;
+      leftArmPivot.add(lArm);
+
+      const rightArmPivot = new THREE.Group();
+      rightArmPivot.position.set(0.7, 2.7, 0);
+      const rArm = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.0, 0.3), jacketMat);
+      rArm.position.y = -0.45;
+      rightArmPivot.add(rArm);
+
+      const leftLegPivot = new THREE.Group();
+      leftLegPivot.position.set(-0.26, 1.65, 0);
+      const lLeg = new THREE.Mesh(new THREE.BoxGeometry(0.32, 1.35, 0.36), pantsMat);
+      lLeg.position.y = -0.68;
+      leftLegPivot.add(lLeg);
+
+      const rightLegPivot = new THREE.Group();
+      rightLegPivot.position.set(0.26, 1.65, 0);
+      const rLeg = new THREE.Mesh(new THREE.BoxGeometry(0.32, 1.35, 0.36), pantsMat);
+      rLeg.position.y = -0.68;
+      rightLegPivot.add(rLeg);
+
+      sentryGroup.add(torsoMesh, headMesh, leftArmPivot, rightArmPivot, leftLegPivot, rightLegPivot);
+      scene.add(sentryGroup);
+
+      // =====================================================================
+      // 4. 4 ALLOCATED VISITOR VEHICLES (ROVER / SEDAN) + 150 FLEET UNITS
+      // =====================================================================
+      const VISITOR_ROVER_SEDAN_POOL = [
+        { id: 'VEH-ROVER-01', name: 'Apex All-Terrain Rover', kind: 'ROVER', color: 0xf59e0b, trim: 0x38bdf8, speed: 36 },
+        { id: 'VEH-SEDAN-02', name: 'Sovereign Executive Sedan', kind: 'SEDAN', color: 0x38bdf8, trim: 0x34d399, speed: 40 },
+        { id: 'VEH-ROVER-03', name: 'Highland Scout Rover', kind: 'ROVER', color: 0xf97316, trim: 0xfbbf24, speed: 35 },
+        { id: 'VEH-SEDAN-04', name: 'Quantum Tourer Sedan', kind: 'SEDAN', color: 0xa855f7, trim: 0x38bdf8, speed: 39 },
+      ];
+
+      function allocateVisitorRoverOrSedan() {
+        const seedStr = `${navigator.userAgent || 'qw6'}|${window.location.href}|${new Date().toISOString().slice(0, 13)}`;
+        const hNum = parseInt(fnv1aHex(seedStr).slice(2), 16) >>> 0;
+        return VISITOR_ROVER_SEDAN_POOL[hNum % VISITOR_ROVER_SEDAN_POOL.length];
+      }
+
+      let activeVisitorSpec = allocateVisitorRoverOrSedan();
+      let visitorVehicleMesh = null;
+
+      function rebuildVisitorVehicleMesh(spec) {
+        if (visitorVehicleMesh) {
+          scene.remove(visitorVehicleMesh);
+        }
+        const g = new THREE.Group();
+        g.name = `AllocatedVisitorVehicle_${spec.id}`;
+        const bodyMat = new THREE.MeshStandardMaterial({ color: spec.color, roughness: 0.32, metalness: 0.55 });
+        const trimMat = new THREE.MeshStandardMaterial({
+          color: spec.trim,
+          emissive: spec.trim,
+          emissiveIntensity: 0.35,
+          roughness: 0.25,
+        });
+        const tireMat = new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.85, metalness: 0.2 });
+
+        if (spec.kind === 'ROVER') {
+          const chassis = new THREE.Mesh(new THREE.BoxGeometry(4.2, 1.25, 6.8), bodyMat);
+          chassis.position.y = 1.4;
+          chassis.castShadow = true;
+          const hood = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.7, 2.2), bodyMat);
+          hood.position.set(0, 1.8, 2.1);
+          const bar = new THREE.Mesh(new THREE.BoxGeometry(3.9, 0.26, 3.0), trimMat);
+          bar.position.set(0, 3.55, -0.3);
+          g.add(chassis, hood, bar);
+          const wGeo = new THREE.CylinderGeometry(1.05, 1.05, 0.9, 12);
+          wGeo.rotateZ(Math.PI / 2);
+          [[-2.2, 1.05, 2.2], [2.2, 1.05, 2.2], [-2.2, 1.05, -2.2], [2.2, 1.05, -2.2]].forEach(([wx, wy, wz]) => {
+            const w = new THREE.Mesh(wGeo, tireMat);
+            w.position.set(wx, wy, wz);
+            w.castShadow = true;
+            g.add(w);
+          });
+        } else {
+          const lower = new THREE.Mesh(new THREE.BoxGeometry(3.7, 1.1, 7.2), bodyMat);
+          lower.position.y = 1.15;
+          lower.castShadow = true;
+          const trunk = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.52, 1.8), bodyMat);
+          trunk.position.set(0, 1.8, -2.4);
+          const strip = new THREE.Mesh(new THREE.BoxGeometry(3.75, 0.22, 7.25), trimMat);
+          strip.position.y = 1.5;
+          g.add(lower, trunk, strip);
+          const wGeo = new THREE.CylinderGeometry(0.82, 0.82, 0.72, 12);
+          wGeo.rotateZ(Math.PI / 2);
+          [[-1.95, 0.82, 2.3], [1.95, 0.82, 2.3], [-1.95, 0.82, -2.3], [1.95, 0.82, -2.3]].forEach(([wx, wy, wz]) => {
+            const w = new THREE.Mesh(wGeo, tireMat);
+            w.position.set(wx, wy, wz);
+            w.castShadow = true;
+            g.add(w);
+          });
+        }
+        visitorVehicleMesh = g;
+        scene.add(visitorVehicleMesh);
+      }
+
+      rebuildVisitorVehicleMesh(activeVisitorSpec);
+
+      // 150 Fleet units (VEH-001..VEH-150) via GPU InstancedMesh
+      const FLEET_COUNT = 150;
+      const fleetInstanced = new THREE.InstancedMesh(
+        new THREE.BoxGeometry(3.4, 1.4, 6.2),
+        new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.35, metalness: 0.6 }),
+        FLEET_COUNT
+      );
+      fleetInstanced.name = 'Fleet150InstancedMesh';
+      scene.add(fleetInstanced);
+
+      const fleetData = [];
+      const dummyObj = new THREE.Object3D();
+      for (let i = 0; i < FLEET_COUNT; i++) {
+        const fx = -950 + ((i * 193) % 1900);
+        const fz = -950 + ((i * 317) % 1900);
+        fleetData.push({
+          id: `VEH-${String(i + 1).padStart(3, '0')}`,
+          x: fx,
+          z: fz,
+          yaw: (i * 0.41) % (Math.PI * 2),
+          speed: 8 + (i % 7) * 1.4,
+        });
+      }
+
+      // World state & navigation
+      const state = {
+        pos: new THREE.Vector3(-435, sampleTerrainHeight(-435, -555) + 0.35, -555),
+        velY: 0,
+        yaw: 0,
+        boardedVehicleId: activeVisitorSpec.id,
+        enteredBuildingId: '',
+        navTarget: null,
+        handle: 'Sentry-01',
+        micActive: false,
+        micStream: null,
+      };
+
+      const visitorSelEl = document.getElementById('qw6-visitor-veh-select');
+      if (visitorSelEl) visitorSelEl.value = activeVisitorSpec.id;
+
+      document.getElementById('qw6-visitor-veh-switch-btn')?.addEventListener('click', () => {
+        const chosenId = visitorSelEl ? visitorSelEl.value : 'VEH-ROVER-01';
+        const spec = VISITOR_ROVER_SEDAN_POOL.find((v) => v.id === chosenId) || VISITOR_ROVER_SEDAN_POOL[0];
+        activeVisitorSpec = spec;
+        state.boardedVehicleId = spec.id;
+        rebuildVisitorVehicleMesh(spec);
+        audit.appendEvent('VISITOR_VEHICLE_ALLOCATED_SWITCHED', { vehicleId: spec.id, kind: spec.kind });
+        showToast(`Boarded ${spec.id} (${spec.name})`);
+      });
+
+      const dispatchVehSel = document.getElementById('qw6-dispatch-veh-select');
+      if (dispatchVehSel) {
+        fleetData.forEach((f) => {
+          const opt = document.createElement('option');
+          opt.value = f.id;
+          opt.textContent = `${f.id} · Haul Unit`;
+          dispatchVehSel.appendChild(opt);
+        });
+      }
+
+      let dispatchesCount = 0;
+      document.getElementById('qw6-dispatch-veh-btn')?.addEventListener('click', () => {
+        const vid = (dispatchVehSel && dispatchVehSel.value) || 'VEH-001';
+        const dropZone = document.getElementById('qw6-phys-zone-input')?.value?.trim() || 'Vlakfontein / Jozi Hub';
+        dispatchesCount += 1;
+        const badge = document.getElementById('qw6-dispatch-fleet-badge');
+        if (badge) badge.textContent = `${dispatchesCount} Dispatched`;
+        const msg = `[FLEET HAUL] ${vid} assigned for physical delivery → ${dropZone}`;
+        appendOpsLog(msg, 'text-emerald-300');
+        showToast(msg);
+        audit.appendEvent('FLEET_VEHICLE_ASSIGNED_DELIVERY', { vehicleId: vid, dropZone, dispatchesCount });
+      });
+
+      // =====================================================================
+      // 5. SESSION SIGN-IN (NO AUX TONE) & ON-DEMAND LIVE MIC PROMPT
+      // =====================================================================
+      function closeLoginModal() {
+        const inp = document.getElementById('login-handle-input');
+        state.handle = (inp && inp.value ? inp.value.trim() : '') || 'Sentry-01';
+        const pill = document.getElementById('hud-user-pill');
+        if (pill) pill.textContent = state.handle.toUpperCase();
+
+        const modal = document.getElementById('login-gate-modal');
+        if (modal) {
+          modal.classList.add('hidden');
+          modal.style.display = 'none';
+        }
+        audit.appendEvent('USER_SESSION_LOGIN', { handle: state.handle });
+        showToast(`Entered world as ${state.handle}`);
+      }
+
+      document.getElementById('btn-confirm-login')?.addEventListener('click', closeLoginModal);
+      document.getElementById('login-handle-input')?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          closeLoginModal();
+        }
+      });
+      document.getElementById('btn-reopen-login')?.addEventListener('click', () => {
+        const modal = document.getElementById('login-gate-modal');
+        if (modal) {
+          modal.classList.remove('hidden');
+          modal.style.display = 'flex';
+        }
+      });
+
+      const micBtn = document.getElementById('btn-live-mic');
+      micBtn?.addEventListener('click', async () => {
+        if (state.micActive) {
+          if (state.micStream) {
+            state.micStream.getTracks().forEach((t) => t.stop());
+            state.micStream = null;
+          }
+          state.micActive = false;
+          micBtn.textContent = 'Live Mic: Off';
+          showToast('Live Mic turned off');
+          return;
+        }
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          showToast('Microphone API unavailable on this browser');
+          return;
+        }
+        try {
+          state.micStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+          state.micActive = true;
+          micBtn.textContent = 'Live Mic: ON';
+          showToast('Live Mic enabled — ready to speak with other users');
+          audit.appendEvent('LIVE_MIC_ENABLED', { handle: state.handle });
+        } catch (err) {
+          state.micActive = false;
+          micBtn.textContent = 'Live Mic: Off';
+          showToast(`Mic prompt declined (${err && err.name ? err.name : 'blocked'})`);
+        }
+      });
+
+      // =====================================================================
+      // 6. 2,550-UNIT (±1275) TOP MAP, TEXT/MAP TRAVEL & ENTER/EXIT BUILDING
+      // =====================================================================
+      function warpWorldPosition(rawX, rawZ, label, yOffset = 0.35, setNav = true) {
+        const x = Math.max(-DEMO_GUARDRAILS.worldHalf, Math.min(DEMO_GUARDRAILS.worldHalf, Number(rawX) || 0));
+        const z = Math.max(-DEMO_GUARDRAILS.worldHalf, Math.min(DEMO_GUARDRAILS.worldHalf, Number(rawZ) || 0));
+        const groundY = Math.max(5.2, sampleTerrainHeight(x, z));
+        state.pos.set(x, groundY + yOffset, z);
+        state.velY = 0;
+        if (setNav) {
+          state.navTarget = { label: label || `(${Math.round(x)}, ${Math.round(z)})`, x, z };
+        }
+        audit.appendEvent('WORLD_TRAVEL', { label, x: Math.round(x), z: Math.round(z) });
+      }
+
+      function travelByText(query) {
+        const q = (query || '').trim().toLowerCase();
+        if (!q) return;
+
+        const coordMatch = q.match(/(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/);
+        if (coordMatch) {
+          warpWorldPosition(parseFloat(coordMatch[1]), parseFloat(coordMatch[2]), `Coords (${coordMatch[1]}, ${coordMatch[2]})`, 0.35, true);
+          showToast(`Traveled to (${coordMatch[1]}, ${coordMatch[2]})`);
+          return;
+        }
+
+        const lmHit = Object.values(LANDMARKS).find(
+          (lm) => lm.name.toLowerCase().includes(q) || lm.id.toLowerCase().includes(q) || lm.key.toLowerCase().includes(q)
+        );
+        if (lmHit) {
+          warpWorldPosition(lmHit.x + 8, lmHit.z + 8, lmHit.name, 0.35, true);
+          showToast(`Traveled to ${lmHit.name}`);
+          return;
+        }
+
+        const bldHit = colliders.find((c) => c.name.toLowerCase().includes(q) || c.id.toLowerCase().includes(q));
+        if (bldHit) {
+          warpWorldPosition(bldHit.x + 8, bldHit.z + 8, bldHit.name, 0.35, true);
+          showToast(`Traveled to ${bldHit.name}`);
+          return;
+        }
+
+        showToast(`No destination matched "${query}"`);
+      }
+
+      document.getElementById('btn-map-text-go')?.addEventListener('click', () => {
+        travelByText(document.getElementById('map-text-dest-input')?.value || '');
+      });
+      document.getElementById('map-text-dest-input')?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          travelByText(e.target.value);
+        }
+      });
+
+      const topMapCanvas = document.getElementById('top-world-map');
+      const topMapCtx = topMapCanvas ? topMapCanvas.getContext('2d') : null;
+
+      topMapCanvas?.addEventListener('click', (e) => {
+        const r = topMapCanvas.getBoundingClientRect();
+        const u = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+        const v = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
+        const wx = (u * 2 - 1) * DEMO_GUARDRAILS.worldHalf;
+        const wz = (v * 2 - 1) * DEMO_GUARDRAILS.worldHalf;
+        warpWorldPosition(wx, wz, `Map (${Math.round(wx)}, ${Math.round(wz)})`, 0.35, true);
+        showToast(`Traveled to (${Math.round(wx)}, ${Math.round(wz)})`);
+      });
+
+      const enterBldgBtn = document.getElementById('btn-toggle-enter-bldg');
+      enterBldgBtn?.addEventListener('click', () => {
+        if (state.enteredBuildingId) {
+          const prev = state.enteredBuildingId;
+          state.enteredBuildingId = '';
+          enterBldgBtn.textContent = 'Enter Building';
+          warpWorldPosition(state.pos.x + 12, state.pos.z + 12, 'Exterior', 0.35, false);
+          showToast(`Exited ${prev}`);
+          return;
+        }
+        const target = colliders.find((c) => c.id.startsWith('BLD-')) || colliders[0];
+        if (!target) return;
+        state.enteredBuildingId = target.id;
+        enterBldgBtn.textContent = `Exit ${target.id.replace('BLD-', '')}`;
+        warpWorldPosition(target.x, target.z, target.name, 1.4, false);
+        showToast(`Entered ${target.name}`);
+        audit.appendEvent('BUILDING_ENTERED', { buildingId: target.id, buildingName: target.name });
+      });
+
+      // =====================================================================
+      // 7. SMART ROOM (COUCH + SMART TV + 3D ROOM PROPS) & 3D ROUTE LINE
+      // =====================================================================
+      const TV_CHANNELS = [
+        { code: 'CH-01', label: 'CH-01 World Telemetry', title: 'WORLD TELEMETRY & 2,550u MAP', sub: '±1275 Bounds · Active Mesh', bg: '#061529', fg: '#38bdf8' },
+        { code: 'CH-02', label: 'CH-02 Universities & Factions', title: '10 UNIVERSITIES & 20 FACTIONS', sub: 'Study · Graduate · Co-Teach · TVET', bg: '#130b2e', fg: '#a855f7' },
+        { code: 'CH-03', label: 'CH-03 Iron Bay Stress Lab', title: 'IRON WORLD BAY STRESS LAB', sub: 'Alloy Tensile & Smelt Telemetry', bg: '#261006', fg: '#fb923c' },
+        { code: 'CH-04', label: 'CH-04 Fashion 2026 Runway', title: 'FASHION WORLD 2026 RUNWAY', sub: '5 Flagship Stores & Holo-Deck', bg: '#29081b', fg: '#f472b6' },
+        { code: 'CH-05', label: 'CH-05 JBD & QbC Store', title: 'JBD LEASES & QbC STORE DISPATCH', sub: 'operating_demo:true · Zero Settlement', bg: '#052219', fg: '#34d399' },
+      ];
+
+      let tvIndex = 0;
+      let seatedOnCouch = false;
+      let tvScreenMat = null;
+
+      function drawTvSlideTexture(slide) {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 288;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = slide.bg;
+        ctx.fillRect(0, 0, c.width, c.height);
+        ctx.strokeStyle = slide.fg;
+        ctx.lineWidth = 6;
+        ctx.strokeRect(10, 10, c.width - 20, c.height - 20);
+        ctx.fillStyle = slide.fg;
+        ctx.font = '700 22px monospace';
+        ctx.fillText(`SMART TV · ${slide.code}`, 28, 52);
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '800 26px sans-serif';
+        ctx.fillText(slide.title, 28, 138);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '600 19px monospace';
+        ctx.fillText(slide.sub, 28, 206);
+        const tex = new THREE.CanvasTexture(c);
+        tex.needsUpdate = true;
+        return tex;
+      }
+
+      // Build 3D Room with Smart TV and Couch at (-110, -620)
+      const ROOM_X = -110;
+      const ROOM_Z = -620;
+      const ROOM_Y = sampleTerrainHeight(ROOM_X, ROOM_Z);
+      const roomGroup = new THREE.Group();
+      roomGroup.position.set(ROOM_X, ROOM_Y, ROOM_Z);
+
+      const floorMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(20, 0.6, 18),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.55, metalness: 0.3 })
+      );
+      floorMesh.position.y = 0.3;
+      roomGroup.add(floorMesh);
+
+      const couchFrameMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 });
+      const couchCushionMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.5 });
+      const couchSeat = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.9, 2.2), couchCushionMat);
+      couchSeat.position.set(0, 1.05, 3.2);
+      const couchBack = new THREE.Mesh(new THREE.BoxGeometry(6.4, 1.7, 0.65), couchFrameMat);
+      couchBack.position.set(0, 1.85, 4.0);
+      roomGroup.add(couchSeat, couchBack);
+
+      const tvBezel = new THREE.Mesh(
+        new THREE.BoxGeometry(7.2, 4.2, 0.35),
+        new THREE.MeshStandardMaterial({ color: 0x020617, roughness: 0.3, metalness: 0.8 })
+      );
+      tvBezel.position.set(0, 3.4, -4.2);
+
+      const initTvTex = drawTvSlideTexture(TV_CHANNELS[0]);
+      tvScreenMat = new THREE.MeshStandardMaterial({
+        map: initTvTex,
+        emissiveMap: initTvTex,
+        emissive: 0xffffff,
+        emissiveIntensity: 0.7,
+      });
+      const tvScreen = new THREE.Mesh(new THREE.PlaneGeometry(6.7, 3.7), tvScreenMat);
+      tvScreen.position.set(0, 3.4, -3.98);
+      roomGroup.add(tvBezel, tvScreen);
+      scene.add(roomGroup);
+
+      function refreshRoomTvStatus() {
+        const el = document.getElementById('qw6-room-tv-channel');
+        const posture = seatedOnCouch ? 'Seated on Couch' : 'Standing';
+        if (el) el.textContent = `Smart TV: ${TV_CHANNELS[tvIndex].label} · ${posture}`;
+        if (tvScreenMat) {
+          const nextTex = drawTvSlideTexture(TV_CHANNELS[tvIndex]);
+          if (tvScreenMat.map) tvScreenMat.map.dispose();
+          tvScreenMat.map = nextTex;
+          tvScreenMat.emissiveMap = nextTex;
+          tvScreenMat.needsUpdate = true;
+        }
+      }
+
+      function toggleCouchPosture(forceSit = null) {
+        seatedOnCouch = forceSit !== null ? forceSit : !seatedOnCouch;
+        const legAngle = seatedOnCouch ? -1.45 : 0;
+        leftLegPivot.rotation.x = legAngle;
+        rightLegPivot.rotation.x = legAngle;
+        if (seatedOnCouch) {
+          warpWorldPosition(ROOM_X, ROOM_Z + 3.2, 'Room Couch', 1.25, false);
+        }
+        refreshRoomTvStatus();
+        showToast(seatedOnCouch ? 'Seated on room couch' : 'Stood up from couch');
+        audit.appendEvent('SMART_ROOM_COUCH_TOGGLED', { seatedOnCouch });
+      }
+
+      function switchSmartTvChannel() {
+        tvIndex = (tvIndex + 1) % TV_CHANNELS.length;
+        refreshRoomTvStatus();
+        showToast(`Smart TV: ${TV_CHANNELS[tvIndex].label}`);
+        audit.appendEvent('SMART_ROOM_TV_SWITCHED', { channel: TV_CHANNELS[tvIndex].code });
+      }
+
+      function enterRoomLounge() {
+        warpWorldPosition(ROOM_X, ROOM_Z + 0.5, 'Smart Room Lounge', 1.2, false);
+        refreshRoomTvStatus();
+        showToast('Entered Smart Room Lounge');
+        audit.appendEvent('SMART_ROOM_LOUNGE_ENTERED', { x: ROOM_X, z: ROOM_Z });
+      }
+
+      document.getElementById('qw6-room-couch-toggle')?.addEventListener('click', () => toggleCouchPosture());
+      document.getElementById('qw6-room-tv-cycle')?.addEventListener('click', switchSmartTvChannel);
+      document.getElementById('qw6-room-lounge-warp')?.addEventListener('click', enterRoomLounge);
+
+      // Welcome First-Paragraph Quick Actions
+      const p1StatusEl = document.getElementById('qw6-p1-status');
+      const fullMapStops = [
+        { label: 'Quantum Airport Hub', x: -435, z: -555 },
+        { label: 'Jozi Highlands', x: -735, z: -420 },
+        { label: 'Cape Town Bay', x: -875, z: 520 },
+        { label: 'Durban River Port', x: -230, z: 640 },
+        { label: 'Foundry Hub', x: 145, z: 90 },
+        { label: 'Jupiter Array', x: 795, z: -380 },
+        { label: 'Mars Bunker', x: 915, z: 360 },
+        { label: 'Iron World Bay', x: 560, z: 740 },
+        { label: 'Fashion World 2026', x: -110, z: -620 },
+      ];
+      let p1StopIdx = 0;
+
+      document.getElementById('qw6-p1-fullmap-btn')?.addEventListener('click', () => {
+        const stop = fullMapStops[p1StopIdx % fullMapStops.length];
+        p1StopIdx += 1;
+        warpWorldPosition(stop.x + 8, stop.z + 8, stop.label, 0.35, true);
+        if (p1StatusEl) p1StatusEl.textContent = `Status: Traveled to ${stop.label} (${stop.x}, ${stop.z})`;
+        showToast(`Traveled to ${stop.label}`);
+      });
+      document.getElementById('qw6-p1-road-btn')?.addEventListener('click', () => {
+        seatedOnCouch = false;
+        leftLegPivot.rotation.x = 0;
+        rightLegPivot.rotation.x = 0;
+        warpWorldPosition(-435, -555, 'Road Corridor', 0.35, true);
+        if (p1StatusEl) p1StatusEl.textContent = `Status: Driving road corridor in ${activeVisitorSpec.id}`;
+        showToast(`Road corridor active (${activeVisitorSpec.id})`);
+      });
+      document.getElementById('qw6-p1-room-btn')?.addEventListener('click', () => {
+        enterRoomLounge();
+        if (p1StatusEl) p1StatusEl.textContent = 'Status: Inside Building & Smart Room';
+      });
+      document.getElementById('qw6-p1-tv-btn')?.addEventListener('click', () => {
+        switchSmartTvChannel();
+        if (p1StatusEl) p1StatusEl.textContent = `Status: Smart TV ${TV_CHANNELS[tvIndex].label}`;
+      });
+      document.getElementById('qw6-p1-couch-btn')?.addEventListener('click', () => {
+        toggleCouchPosture(true);
+        if (p1StatusEl) p1StatusEl.textContent = 'Status: Seated on Room Couch';
+      });
+
+      // 3D Route Line & Target Beacon
+      const routeLine = new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 6, 0), new THREE.Vector3(0, 6, 1)]),
+        new THREE.LineBasicMaterial({ color: 0x34d399 })
+      );
+      routeLine.visible = false;
+      scene.add(routeLine);
+
+      const routeBeacon = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.5, 4.5, 24, 12, 1, true),
+        new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.45, side: THREE.DoubleSide })
+      );
+      routeBeacon.visible = false;
+      scene.add(routeBeacon);
+
+      // =====================================================================
+      // 8. LIVE VISIBLE NPCs (TELEMETRY TASKS + DIRECT USER-TO-NPC COMMS)
+      // =====================================================================
+      const NPC_BLUEPRINT = [
+        {
+          id: 'NPC-OPS-01',
+          name: 'Kaelen · Apron Telemetry',
+          cx: -435,
+          cz: -555,
+          radius: 16,
+          speed: 0.45,
+          tasks: ['Verifying apron fleet dispatch telemetry', 'Syncing corridor beacon packets', 'Logging runway clearance state'],
+          reply: (m, t) => `Kaelen (${t}): Received "${m}" — telemetry steady.`,
+        },
+        {
+          id: 'NPC-CIV-02',
+          name: 'Zuri · Road & Glass Builder',
+          cx: -735,
+          cz: -420,
+          radius: 15,
+          speed: 0.38,
+          tasks: ['Checking glass curtain & billboard alignment', 'Surveying Jozi road corridor grade', 'Verifying building collision bounds'],
+          reply: (m, t) => `Zuri (${t}): Noted "${m}" — structural checks active.`,
+        },
+        {
+          id: 'NPC-EDU-03',
+          name: 'Tamsin · Uni & TVET Mentor',
+          cx: -390,
+          cz: -580,
+          radius: 14,
+          speed: 0.42,
+          tasks: ['Co-teaching faction seminar at UNI-01', 'Guiding TVET students on lab rigs', 'Tracking graduate QbC credit logs'],
+          reply: (m, t) => `Tamsin (${t}): Copy "${m}" — learners & TVET group ready.`,
+        },
+        {
+          id: 'NPC-JBD-04',
+          name: 'Bram · JBD Lease & Haul Lead',
+          cx: 145,
+          cz: 90,
+          radius: 15,
+          speed: 0.36,
+          tasks: ['Processing JBD corporate building leases', 'Dispatching QbC physical store orders', 'Streaming foundry telemetry packets'],
+          reply: (m, t) => `Bram (${t}): Logged "${m}" — JBD & dispatch queue live.`,
+        },
+      ];
+
+      const npcSelectEl = document.getElementById('qw6-npc-target-select');
+      const npcFeedEl = document.getElementById('qw6-npc-live-feed');
+      const npcSummaryEl = document.getElementById('qw6-npc-telemetry-summary');
+      const liveNpcs = [];
+
+      function appendNpcFeed(txt, cls = 'text-slate-200') {
+        if (!npcFeedEl) return;
+        const d = document.createElement('div');
+        d.className = `border-b border-slate-800/70 pb-0.5 ${cls}`;
+        d.textContent = txt;
+        npcFeedEl.prepend(d);
+        while (npcFeedEl.children.length > 22) npcFeedEl.removeChild(npcFeedEl.lastChild);
+      }
+
+      function makeNpcBadgeTex(idStr, taskStr, hex) {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 128;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = 'rgba(7, 13, 26, 0.92)';
+        ctx.fillRect(0, 0, c.width, c.height);
+        ctx.strokeStyle = hex;
+        ctx.lineWidth = 4;
+        ctx.strokeRect(4, 4, c.width - 8, c.height - 8);
+        ctx.fillStyle = hex;
+        ctx.font = '700 22px monospace';
+        ctx.fillText(`${idStr} · LIVE TELEMETRY`, 16, 40);
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '600 19px sans-serif';
+        ctx.fillText(taskStr.length > 44 ? taskStr.slice(0, 42) + '…' : taskStr, 16, 84);
+        const tex = new THREE.CanvasTexture(c);
+        tex.needsUpdate = true;
+        return tex;
+      }
+
+      NPC_BLUEPRINT.forEach((spec, idx) => {
+        const accents = ['#38bdf8', '#f59e0b', '#a855f7', '#34d399'];
+        const hex = accents[idx % accents.length];
+        const colNum = parseInt(hex.slice(1), 16);
+
+        const grp = new THREE.Group();
+        const suit = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4, metalness: 0.4 });
+        const trim = new THREE.MeshStandardMaterial({ color: colNum, emissive: colNum, emissiveIntensity: 0.4 });
+
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.15, 0.56), suit);
+        torso.position.y = 2.25;
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.65, 0.6), skinMat);
+        head.position.y = 3.2;
+        const lArm = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.95, 0.28), trim);
+        lArm.position.set(-0.7, 2.2, 0);
+        const rArm = lArm.clone();
+        rArm.position.x = 0.7;
+        const lLeg = new THREE.Mesh(new THREE.BoxGeometry(0.32, 1.3, 0.34), suit);
+        lLeg.position.set(-0.25, 0.95, 0);
+        const rLeg = lLeg.clone();
+        rLeg.position.x = 0.25;
+
+        const badgeMat = new THREE.MeshBasicMaterial({
+          map: makeNpcBadgeTex(spec.id, spec.tasks[0], hex),
+          side: THREE.DoubleSide,
+        });
+        const badgeMesh = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 1.4), badgeMat);
+        badgeMesh.position.set(0, 4.6, 0);
+
+        grp.add(torso, head, lArm, rArm, lLeg, rLeg, badgeMesh);
+        scene.add(grp);
+
+        liveNpcs.push({ spec, hex, grp, lArm, rArm, lLeg, rLeg, badgeMat, badgeMesh, taskIdx: 0, phase: idx * 1.5 });
+
+        if (npcSelectEl) {
+          const opt = document.createElement('option');
+          opt.value = spec.id;
+          opt.textContent = `${spec.id} · ${spec.name}`;
+          npcSelectEl.appendChild(opt);
+        }
+        appendNpcFeed(`[${spec.id}] ${spec.tasks[0]}`, 'text-sky-300');
+      });
+
+      document.getElementById('qw6-npc-focus-btn')?.addEventListener('click', () => {
+        const id = npcSelectEl ? npcSelectEl.value : 'NPC-OPS-01';
+        const ent = liveNpcs.find((n) => n.spec.id === id) || liveNpcs[0];
+        if (!ent) return;
+        warpWorldPosition(ent.grp.position.x + 6, ent.grp.position.z + 6, ent.spec.name, 0.35, true);
+        showToast(`Located ${ent.spec.name}`);
+      });
+
+      function sendNpcChat() {
+        const inp = document.getElementById('qw6-npc-chat-input');
+        const msg = (inp && inp.value ? inp.value.trim() : '');
+        if (!msg) return;
+        const id = npcSelectEl ? npcSelectEl.value : 'NPC-OPS-01';
+        const ent = liveNpcs.find((n) => n.spec.id === id) || liveNpcs[0];
+        const curTask = ent ? ent.spec.tasks[ent.taskIdx % ent.spec.tasks.length] : 'Active Telemetry';
+        appendNpcFeed(`You → ${id}: ${msg}`, 'text-emerald-300');
+        if (ent) appendNpcFeed(ent.spec.reply(msg, curTask), 'text-sky-200');
+        if (inp) inp.value = '';
+        audit.appendEvent('NPC_COMMS', { npcId: id, task: curTask });
+      }
+      document.getElementById('qw6-npc-chat-send')?.addEventListener('click', sendNpcChat);
+      document.getElementById('qw6-npc-chat-input')?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          sendNpcChat();
+        }
+      });
+
+      setInterval(() => {
+        if (!liveNpcs.length) return;
+        const tick = Math.floor(performance.now() / 4500);
+        const ent = liveNpcs[tick % liveNpcs.length];
+        ent.taskIdx = (ent.taskIdx + 1) % ent.spec.tasks.length;
+        const nextTask = ent.spec.tasks[ent.taskIdx];
+        const nextTex = makeNpcBadgeTex(ent.spec.id, nextTask, ent.hex);
+        if (ent.badgeMat.map) ent.badgeMat.map.dispose();
+        ent.badgeMat.map = nextTex;
+        ent.badgeMat.needsUpdate = true;
+        if (npcSummaryEl) npcSummaryEl.textContent = `${ent.spec.id}: ${nextTask}`;
+        appendNpcFeed(`[TELEMETRY ${ent.spec.id}] ${nextTask}`, 'text-slate-400');
+      }, 4500);
+
+      // =====================================================================
+      // 9. 10 MAINLAND UNIVERSITIES + 20 FACTIONS + GRADUATION QbC + TVET + JBD
+      // =====================================================================
+      const UNIVERSITIES_10 = [
+        { id: 'UNI-01', name: 'Quebec Institute of Aero & Flight', x: -390, z: -580, w: 34, h: 28, d: 28, roof: 0x38bdf8 },
+        { id: 'UNI-02', name: 'Jozi Highland Engineering University', x: -775, z: -455, w: 36, h: 32, d: 30, roof: 0xf59e0b },
+        { id: 'UNI-03', name: 'Cape Maritime & Ocean Systems Academy', x: -835, z: 485, w: 34, h: 26, d: 28, roof: 0x2dd4bf },
+        { id: 'UNI-04', name: 'Durban Delta Logistics & Port College', x: -270, z: 605, w: 34, h: 26, d: 28, roof: 0x60a5fa },
+        { id: 'UNI-05', name: 'Foundry Core Manufacturing University', x: 185, z: 130, w: 38, h: 30, d: 32, roof: 0xa855f7 },
+        { id: 'UNI-06', name: 'Iron Bay Metallurgy & Stress Institute', x: 520, z: 705, w: 36, h: 28, d: 30, roof: 0xf97316 },
+        { id: 'UNI-07', name: 'Fashion 2026 Design & Textile Academy', x: -155, z: -585, w: 32, h: 24, d: 28, roof: 0xec4899 },
+        { id: 'UNI-08', name: 'Meridian Smart Grid & IoT University', x: 45, z: -260, w: 34, h: 28, d: 28, roof: 0x34d399 },
+        { id: 'UNI-09', name: 'Orbital & Deep-Sector Propulsion School', x: 755, z: -340, w: 36, h: 34, d: 32, roof: 0xfb923c },
+        { id: 'UNI-10', name: 'Sovereign Civic, Audit & Governance College', x: -60, z: 220, w: 34, h: 28, d: 28, roof: 0xfbbf24 },
+      ];
+
+      const FACTIONS_20 = [
+        { code: 'FAC-01', uniId: 'UNI-01', name: 'Quantum Flight & Corridor Guild', career: 'Flight Systems & Airspace Architect', syllabus: 'Runway corridors, telemetry beacons & multi-craft routes.' },
+        { code: 'FAC-02', uniId: 'UNI-01', name: 'Sky-Lane Autonomous Dispatch Order', career: 'Autonomous Fleet & Traffic Director', syllabus: 'Fleet routing, scheduling & corridor safety margins.' },
+        { code: 'FAC-03', uniId: 'UNI-02', name: 'Highland Civil & Terrain Builders', career: '3D Terrain & Civil Infrastructure Lead', syllabus: 'Terrain elevation grading, road grids & siting.' },
+        { code: 'FAC-04', uniId: 'UNI-02', name: 'Exoskeleton & Facade Architects', career: 'Glass Curtain & Billboard Designer', syllabus: 'Curtain glass bays, mullions & integrated signage.' },
+        { code: 'FAC-05', uniId: 'UNI-03', name: 'OceanSort Marine Robotics Corps', career: 'Marine Robotics & Waterway Engineer', syllabus: 'Coastal vessels, river containment & water telemetry.' },
+        { code: 'FAC-06', uniId: 'UNI-03', name: 'Blue-Water Pelagic Navigators', career: 'Maritime Navigation Specialist', syllabus: 'Sea lanes, buoy beacons & multi-island transit.' },
+        { code: 'FAC-07', uniId: 'UNI-04', name: 'Harbor Berth & Cargo Guild', career: 'Port Operations & Supply Chain Lead', syllabus: 'Dock turnarounds, berths & cargo transfers.' },
+        { code: 'FAC-08', uniId: 'UNI-04', name: 'River-Link Intermodal Engineers', career: 'Intermodal Transit Systems Lead', syllabus: 'Connecting inland road corridors to port hubs.' },
+        { code: 'FAC-09', uniId: 'UNI-05', name: 'Receipt Foundry & Ledger Guild', career: 'Deterministic Audit & Telemetry Engineer', syllabus: 'FNV-1a hash chains, receipts & zero-drift state.' },
+        { code: 'FAC-10', uniId: 'UNI-05', name: 'Precision Fabrication Collective', career: 'Industrial Automation Specialist', syllabus: 'Automated fabrication cells & sensor calibration.' },
+        { code: 'FAC-11', uniId: 'UNI-06', name: 'Iron Bay Smelter & Alloy Guild', career: 'Metallurgy & Alloy Scientist', syllabus: 'Smelt cycles, alloy blends & thermal telemetry.' },
+        { code: 'FAC-12', uniId: 'UNI-06', name: 'Stress-Test & Structural Lab', career: 'Structural Stress Analyst', syllabus: 'Simulated load cycles & heavy structure certification.' },
+        { code: 'FAC-13', uniId: 'UNI-07', name: 'Atelier 2026 Digital Couturiers', career: 'Digital Apparel & Character Stylist', syllabus: '2026 apparel palettes, silhouettes & showcase design.' },
+        { code: 'FAC-14', uniId: 'UNI-07', name: 'Storefront & Runway Producers', career: 'Interactive Retail Producer', syllabus: 'Flagship fashion spaces & interactive visitor flows.' },
+        { code: 'FAC-15', uniId: 'UNI-08', name: 'Microgrid & Battery-29 Engineers', career: 'Smart Microgrid & Storage Lead', syllabus: 'Distributed power balancing & storage reserves.' },
+        { code: 'FAC-16', uniId: 'UNI-08', name: 'Smart Interior & IoT Architects', career: 'Smart Space, TV & Room Architect', syllabus: 'Connected room displays, seating & ambient systems.' },
+        { code: 'FAC-17', uniId: 'UNI-09', name: 'Orbital Relay & Deep-Space Corps', career: 'Orbital Telemetry Engineer', syllabus: 'Deep-sector relay nodes & trajectory windows.' },
+        { code: 'FAC-18', uniId: 'UNI-09', name: 'Bunker & Life-Support Guild', career: 'Extreme-Habitat Systems Engineer', syllabus: 'Command bunkers, life loops & fault redundancy.' },
+        { code: 'FAC-19', uniId: 'UNI-10', name: 'AI Naming & District Cartographers', career: 'Spatial Cartographer & AI Naming Lead', syllabus: '2,550u world mapping, district & AI building names.' },
+        { code: 'FAC-20', uniId: 'UNI-10', name: 'Launch Readiness & Governance Guild', career: 'Systems Governance & Demo Release Lead', syllabus: 'Demo checklists, role delegation & launch readiness.' },
+      ];
+
+      const uniSel = document.getElementById('qw6-uni-select');
+      const facSel = document.getElementById('qw6-faction-select');
+      const corpBldSel = document.getElementById('qw6-corp-bldg-select');
+
+      UNIVERSITIES_10.forEach((u) => {
+        const gy = sampleTerrainHeight(u.x, u.z);
+        const grp = new THREE.Group();
+        grp.name = u.id;
+        grp.position.set(u.x, gy, u.z);
+
+        const hall = new THREE.Mesh(
+          new THREE.BoxGeometry(u.w, u.h, u.d),
+          new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.55 })
+        );
+        hall.position.y = u.h * 0.5;
+        hall.castShadow = true;
+        hall.receiveShadow = true;
+
+        const spire = new THREE.Mesh(
+          new THREE.OctahedronGeometry(2.4, 0),
+          new THREE.MeshStandardMaterial({ color: u.roof, emissive: u.roof, emissiveIntensity: 0.7 })
+        );
+        spire.position.y = u.h + 4.5;
+
+        grp.add(hall, spire);
+        const ident = applyBuildingExterior(grp, { ...u, name: `${u.id} · ${u.name}` });
+        scene.add(grp);
+
+        colliders.push({
+          id: `BLD-${u.id}`,
+          name: `${ident.buildingName} (${u.id})`,
+          x: u.x,
+          z: u.z,
+          radius: Math.max(u.w, u.d) * 0.6,
+        });
+
+        if (uniSel) {
+          const opt = document.createElement('option');
+          opt.value = u.id;
+          opt.textContent = `${u.id} · ${u.name}`;
+          uniSel.appendChild(opt);
+        }
+      });
+
+      FACTIONS_20.forEach((f) => {
+        if (!facSel) return;
+        const opt = document.createElement('option');
+        opt.value = f.code;
+        opt.textContent = `${f.code} · ${f.name} (${f.uniId})`;
+        facSel.appendChild(opt);
+      });
+
+      function syncCorpBuildingList() {
+        if (!corpBldSel) return;
+        const seen = new Set(Array.from(corpBldSel.options).map((o) => o.value));
+        colliders.forEach((c) => {
+          if (seen.has(c.id)) return;
+          seen.add(c.id);
+          const opt = document.createElement('option');
+          opt.value = c.id;
+          opt.textContent = `${c.id} · ${c.name}`;
+          corpBldSel.appendChild(opt);
+        });
+      }
+      syncCorpBuildingList();
+
+      function renderFactionCard(code) {
+        const fac = FACTIONS_20.find((x) => x.code === code) || FACTIONS_20[0];
+        document.getElementById('qw6-faction-title').textContent = `${fac.code} · ${fac.name} (${fac.uniId})`;
+        document.getElementById('qw6-faction-career').textContent = `Launch Career: ${fac.career}`;
+        document.getElementById('qw6-faction-syllabus').textContent = fac.syllabus;
+        return fac;
+      }
+      facSel?.addEventListener('change', (e) => renderFactionCard(e.target.value));
+      renderFactionCard('FAC-01');
+
+      document.getElementById('qw6-uni-visit-btn')?.addEventListener('click', () => {
+        const uid = uniSel ? uniSel.value : 'UNI-01';
+        const uni = UNIVERSITIES_10.find((x) => x.id === uid) || UNIVERSITIES_10[0];
+        warpWorldPosition(uni.x + 12, uni.z + 12, `${uni.id} · ${uni.name}`, 0.35, true);
+        document.getElementById('qw6-uni-active-campus').textContent = `Visiting: ${uni.id} · ${uni.name}`;
+        const matchFac = FACTIONS_20.find((f) => f.uniId === uni.id);
+        if (matchFac && facSel) {
+          facSel.value = matchFac.code;
+          renderFactionCard(matchFac.code);
+        }
+        showToast(`Visited ${uni.id}`);
+        audit.appendEvent('UNIVERSITY_VISITED', { universityId: uni.id });
+      });
+
+      document.getElementById('qw6-faction-enroll-btn')?.addEventListener('click', () => {
+        const fac = renderFactionCard(facSel ? facSel.value : 'FAC-01');
+        showToast(`Career selected: ${fac.career}`);
+        audit.appendEvent('FACTION_CAREER_SELECTED', { factionCode: fac.code, career: fac.career });
+      });
+
+      let qbcBalance = 0;
+      let graduatedFlag = false;
+      let classesCount = 0;
+      let tvetCount = 0;
+
+      function updateQbcDisplay() {
+        const badge = document.getElementById('qw6-qbc-balance-badge');
+        if (badge) badge.textContent = `${qbcBalance} QbC`;
+        const fac = FACTIONS_20.find((x) => x.code === (facSel ? facSel.value : 'FAC-01')) || FACTIONS_20[0];
+        const line = document.getElementById('qw6-grad-status-line');
+        if (line) {
+          line.textContent = graduatedFlag
+            ? `Graduated · ${fac.code} (${fac.uniId}) · Classes:${classesCount} · TVET:${tvetCount}`
+            : `Ready to Graduate · Target ${fac.code} (${fac.uniId})`;
+        }
+      }
+
+      function awardDemoQbc(amount, reason, extra = {}) {
+        graduatedFlag = true;
+        qbcBalance += amount;
+        updateQbcDisplay();
+        const msg = `[${reason}] +${amount} QbC (Balance: ${qbcBalance} QbC)`;
+        appendOpsLog(msg, 'text-amber-300');
+        showToast(msg);
+        audit.appendEvent(reason, { amountQbC: amount, balanceQbC: qbcBalance, ...extra });
+      }
+
+      document.getElementById('qw6-graduate-faction-btn')?.addEventListener('click', () => {
+        const fac = renderFactionCard(facSel ? facSel.value : 'FAC-01');
+        awardDemoQbc(250, 'FACTION_GRADUATION', { factionCode: fac.code, universityId: fac.uniId });
+      });
+      document.getElementById('qw6-collect-qbc-btn')?.addEventListener('click', () => {
+        const fac = renderFactionCard(facSel ? facSel.value : 'FAC-01');
+        awardDemoQbc(150, 'FACTION_SHIFT_PAY', { factionCode: fac.code });
+      });
+      document.getElementById('qw6-npc-uni-class-btn')?.addEventListener('click', () => {
+        classesCount += 1;
+        awardDemoQbc(100, 'NPC_UNI_CLASS_TAUGHT', { classesCount });
+      });
+      document.getElementById('qw6-tvet-session-btn')?.addEventListener('click', () => {
+        tvetCount += 1;
+        awardDemoQbc(120, 'TVET_MENTOR_SESSION', { tvetCount });
+      });
+
+      // Corporate Leasing + Junior Business Development + Digital Store -> Physical Delivery
+      let leasedCount = 0;
+      let deliveryCounter = 0;
+
+      document.getElementById('qw6-corp-lease-btn')?.addEventListener('click', () => {
+        syncCorpBuildingList();
+        const bldId = corpBldSel ? corpBldSel.value : 'BLD-AIR-01';
+        const note = document.getElementById('qw6-corp-lessee-input')?.value?.trim() || 'Junior Business Development';
+        leasedCount += 1;
+        const badge = document.getElementById('qw6-corp-lease-badge');
+        if (badge) badge.textContent = `${leasedCount} Leased`;
+        const msg = `[JBD LEASE] ${bldId} leased (${note})`;
+        appendOpsLog(msg, 'text-sky-300');
+        showToast(msg);
+        audit.appendEvent('CORPORATE_BUILDING_LEASED', { buildingId: bldId, note, leasedCount });
+      });
+
+      document.getElementById('qw6-order-phys-delivery-btn')?.addEventListener('click', () => {
+        const raw = document.getElementById('qw6-digital-store-item')?.value || 'MAT-ALLOY-KIT|120|Alloy Sample Kit';
+        const [sku, costStr, title] = raw.split('|');
+        const cost = parseInt(costStr || '120', 10);
+        const zone = document.getElementById('qw6-phys-zone-input')?.value?.trim() || 'Vlakfontein / Jozi Hub';
+
+        if (qbcBalance < cost) {
+          const warn = `[STORE] Need ${cost} QbC for ${title} (Have ${qbcBalance} QbC). Earn on shift/class/TVET first.`;
+          appendOpsLog(warn, 'text-amber-300');
+          showToast(warn);
+          return;
+        }
+        qbcBalance -= cost;
+        updateQbcDisplay();
+        deliveryCounter += 1;
+        const ticket = `PHYS-${String(deliveryCounter).padStart(4, '0')}`;
+        const msg = `[${ticket}] ${title} (-${cost} QbC) → Physical delivery: ${zone}`;
+        appendOpsLog(msg, 'text-emerald-300');
+        showToast(`Queued physical delivery ${ticket}`);
+        audit.appendEvent('QBC_PHYSICAL_DELIVERY_QUEUED', { ticket, sku, title, cost, zone });
+      });
+
+      // =====================================================================
+      // 10. LIVE 3D MAP WITH LIVE BUILDINGS MAP (WELCOME / OPS HUB)
+      // =====================================================================
+      const miniHost = document.getElementById('qw6-live3d-bldg-canvas-host');
+      const miniJumpSel = document.getElementById('qw6-live3d-bldg-jump-select');
+      const miniCountEl = document.getElementById('qw6-live3d-bldg-count');
+      const miniMetaEl = document.getElementById('qw6-live3d-map-meta');
+
+      const miniScene = new THREE.Scene();
+      miniScene.background = new THREE.Color(0x040914);
+      const mw = Math.max(220, (miniHost && miniHost.clientWidth) || 320);
+      const mh = Math.max(120, (miniHost && miniHost.clientHeight) || 144);
+      const miniCamera = new THREE.PerspectiveCamera(48, mw / mh, 1, 900);
+      const miniRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      miniRenderer.setSize(mw, mh);
+      miniRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      if (miniHost) {
+        miniHost.innerHTML = '';
+        miniHost.appendChild(miniRenderer.domElement);
+      }
+      miniScene.add(new THREE.AmbientLight(0x94a3b8, 1.1));
+      const miniDir = new THREE.DirectionalLight(0x38bdf8, 1.3);
+      miniDir.position.set(100, 180, 120);
+      miniScene.add(miniDir);
+
+      const MINI_HALF = 105;
+      const toMini = (v) => (Math.max(-DEMO_GUARDRAILS.worldHalf, Math.min(DEMO_GUARDRAILS.worldHalf, v)) / DEMO_GUARDRAILS.worldHalf) * MINI_HALF;
+
+      const miniDeck = new THREE.Mesh(
+        new THREE.BoxGeometry(MINI_HALF * 2, 1.6, MINI_HALF * 2),
+        new THREE.MeshStandardMaterial({ color: 0x0b172a, roughness: 0.75 })
+      );
+      miniDeck.position.y = -0.8;
+      miniScene.add(miniDeck);
+      miniScene.add(new THREE.GridHelper(MINI_HALF * 2, 10, 0x38bdf8, 0x1e293b));
+
+      const miniBldgGroup = new THREE.Group();
+      miniScene.add(miniBldgGroup);
+
+      const miniPlayerDot = new THREE.Mesh(
+        new THREE.ConeGeometry(4, 10, 8),
+        new THREE.MeshStandardMaterial({ color: 0x34d399, emissive: 0x10b981, emissiveIntensity: 0.85 })
+      );
+      miniPlayerDot.rotation.x = Math.PI;
+      miniScene.add(miniPlayerDot);
+
+      let miniOrbit = true;
+      let miniAngle = 0.65;
+
+      function rebuildMiniBuildings() {
+        while (miniBldgGroup.children.length > 0) miniBldgGroup.remove(miniBldgGroup.children[0]);
+        if (miniJumpSel) miniJumpSel.innerHTML = '';
+
+        colliders.forEach((c) => {
+          const mx = toMini(c.x);
+          const mz = toMini(c.z);
+          const isUni = c.id.includes('UNI-');
+          const bh = isUni ? 13 : 8;
+          const box = new THREE.Mesh(
+            new THREE.BoxGeometry(isUni ? 6.5 : 5, bh, isUni ? 6.5 : 5),
+            new THREE.MeshStandardMaterial({
+              color: isUni ? 0x818cf8 : 0x38bdf8,
+              emissive: isUni ? 0x4f46e5 : 0x0284c7,
+              emissiveIntensity: 0.45,
+            })
+          );
+          box.position.set(mx, bh * 0.5 + 0.1, mz);
+          miniBldgGroup.add(box);
+
+          if (miniJumpSel) {
+            const opt = document.createElement('option');
+            opt.value = c.id;
+            opt.textContent = `${c.id} · ${c.name}`;
+            miniJumpSel.appendChild(opt);
+          }
+        });
+        if (miniCountEl) miniCountEl.textContent = `${colliders.length} Bldgs`;
+      }
+      rebuildMiniBuildings();
+
+      document.getElementById('qw6-live3d-rotate-btn')?.addEventListener('click', (e) => {
+        miniOrbit = !miniOrbit;
+        e.target.textContent = miniOrbit ? 'Orbit: ON' : 'Orbit: OFF';
+      });
+      document.getElementById('qw6-live3d-sync-btn')?.addEventListener('click', () => {
+        syncCorpBuildingList();
+        rebuildMiniBuildings();
+        showToast('Synced live 3D buildings map');
+      });
+      document.getElementById('qw6-live3d-bldg-jump-btn')?.addEventListener('click', () => {
+        const id = miniJumpSel ? miniJumpSel.value : '';
+        const target = colliders.find((c) => c.id === id);
+        if (!target) return;
+        warpWorldPosition(target.x + 9, target.z + 9, target.name, 0.35, true);
+        showToast(`Jumped to ${target.name}`);
+      });
+
+      // =====================================================================
+      // 11. DRAWER TOGGLES, SNAPSHOT EXPORT & INPUT CONTROLS
+      // =====================================================================
+      const opsDrawer = document.getElementById('drawer-ops-hub');
+      document.getElementById('btn-toggle-ops-hub')?.addEventListener('click', () => {
+        opsDrawer?.classList.toggle('hidden');
+        miniRenderer.setSize(
+          Math.max(220, (miniHost && miniHost.clientWidth) || 320),
+          Math.max(120, (miniHost && miniHost.clientHeight) || 144)
+        );
+      });
+      document.getElementById('btn-close-ops-hub')?.addEventListener('click', () => opsDrawer?.classList.add('hidden'));
+
+      function buildSnapshotPayload() {
+        return {
+          ...DEMO_GUARDRAILS,
+          exportedAt: new Date().toISOString(),
+          callsign: state.handle,
+          allocatedVisitorVehicle: activeVisitorSpec.id,
+          position: { x: Math.round(state.pos.x), y: Math.round(state.pos.y), z: Math.round(state.pos.z) },
+          graduated: graduatedFlag,
+          qbcBalance,
+          classesCount,
+          tvetCount,
+          leasedCount,
+          dispatchesCount,
+          recentAudit: audit.chain.slice(-20),
+        };
+      }
+
+      document.getElementById('qw6-copy-snapshot-btn')?.addEventListener('click', async () => {
+        const str = JSON.stringify(buildSnapshotPayload(), null, 2);
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(str);
+            showToast('Copied snapshot JSON');
+            return;
+          }
+        } catch (_) {}
+        window.prompt('Copy Demo Snapshot JSON:', str);
+      });
+
+      document.getElementById('qw6-download-snapshot-btn')?.addEventListener('click', () => {
+        const str = JSON.stringify(buildSnapshotPayload(), null, 2);
+        const blob = new Blob([str], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `quebec-world-v6-snapshot-${Date.now()}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('Saved snapshot .JSON');
+      });
+
+      const keysDown = new Set();
+      const padDirs = { fwd: false, back: false, left: false, right: false };
+
+      window.addEventListener('keydown', (e) => {
+        if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName || '')) return;
+        keysDown.add(e.key.toLowerCase());
+      });
+      window.addEventListener('keyup', (e) => keysDown.delete(e.key.toLowerCase()));
+
+      document.querySelectorAll('.qw6-dir-btn').forEach((btn) => {
+        const dir = btn.getAttribute('data-dir');
+        const setDir = (val) => {
+          if (dir && dir in padDirs) padDirs[dir] = val;
+        };
+        btn.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          setDir(true);
+        });
+        ['pointerup', 'pointerleave', 'pointercancel'].forEach((evName) => {
+          btn.addEventListener(evName, () => setDir(false));
+        });
+      });
+
+      // Drag to look / orbit around character
+      let isDragging = false;
+      let prevPointerX = 0;
+      let camYawOffset = 0;
+      renderer.domElement.addEventListener('pointerdown', (e) => {
+        isDragging = true;
+        prevPointerX = e.clientX;
+      });
+      window.addEventListener('pointermove', (e) => {
+        if (!isDragging) return;
+        const dx = e.clientX - prevPointerX;
+        prevPointerX = e.clientX;
+        camYawOffset -= dx * 0.006;
+      });
+      window.addEventListener('pointerup', () => {
+        isDragging = false;
+      });
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      audit.appendEvent('WORLD_BOOT', {
+        allocatedVehicle: activeVisitorSpec.id,
+        characterType: 'DIGITAL_HUMAN',
+        worldUnits: DEMO_GUARDRAILS.worldSize,
+      });
+
+      // =====================================================================
+      // 12. MAIN RENDER LOOP (3D WORLD, LIVE NPCs, 2550 MAP & LIVE 3D MAP)
+      // =====================================================================
+      const clock = new THREE.Clock();
+      const hudStatusEl = document.getElementById('hud-status-line');
+      const navReadoutEl = document.getElementById('nav-vector-readout');
+
+      function renderTopMap() {
+        if (!topMapCtx || !topMapCanvas) return;
+        const w = topMapCanvas.width;
+        const h = topMapCanvas.height;
+        topMapCtx.fillStyle = '#050b16';
+        topMapCtx.fillRect(0, 0, w, h);
+        topMapCtx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+        topMapCtx.strokeRect(1, 1, w - 2, h - 2);
+
+        const toPx = (val) => ((Math.max(-1275, Math.min(1275, val)) + 1275) / 2550) * (w - 8) + 4;
+
+        Object.values(LANDMARKS).forEach((lm) => {
+          topMapCtx.fillStyle = '#64748b';
+          topMapCtx.fillRect(toPx(lm.x) - 1.5, toPx(lm.z) - 1.5, 3, 3);
+        });
+
+        const px = toPx(state.pos.x);
+        const pz = toPx(state.pos.z);
+
+        if (state.navTarget) {
+          const tx = toPx(state.navTarget.x);
+          const tz = toPx(state.navTarget.z);
+          topMapCtx.strokeStyle = '#34d399';
+          topMapCtx.lineWidth = 1.5;
+          topMapCtx.beginPath();
+          topMapCtx.moveTo(px, pz);
+          topMapCtx.lineTo(tx, tz);
+          topMapCtx.stroke();
+
+          topMapCtx.fillStyle = '#f59e0b';
+          topMapCtx.beginPath();
+          topMapCtx.arc(tx, tz, 3, 0, Math.PI * 2);
+          topMapCtx.fill();
+
+          const dx = state.navTarget.x - state.pos.x;
+          const dz = state.navTarget.z - state.pos.z;
+          const dist = Math.round(Math.hypot(dx, dz));
+          const deg = Math.round(((Math.atan2(dx, dz) * 180) / Math.PI + 360) % 360);
+          if (navReadoutEl) navReadoutEl.textContent = `${dist}m · ${String(deg).padStart(3, '0')}°`;
+        } else if (navReadoutEl) {
+          navReadoutEl.textContent = `(${Math.round(state.pos.x)},${Math.round(state.pos.z)})`;
+        }
+
+        topMapCtx.fillStyle = '#38bdf8';
+        topMapCtx.beginPath();
+        topMapCtx.arc(px, pz, 3.5, 0, Math.PI * 2);
+        topMapCtx.fill();
+      }
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(0.05, clock.getDelta());
+        const elapsed = clock.elapsedTime;
+
+        const moveForward = (keysDown.has('w') || keysDown.has('arrowup') || padDirs.fwd ? 1 : 0)
+          - (keysDown.has('s') || keysDown.has('arrowdown') || padDirs.back ? 1 : 0);
+        const turnInput = (keysDown.has('a') || keysDown.has('arrowleft') || padDirs.left ? 1 : 0)
+          - (keysDown.has('d') || keysDown.has('arrowright') || padDirs.right ? 1 : 0);
+
+        if (turnInput !== 0) {
+          state.yaw += turnInput * 2.1 * dt;
+          sentryGroup.rotation.y = state.yaw;
+        }
+
+        const speed = state.boardedVehicleId ? activeVisitorSpec.speed : 16;
+        if (moveForward !== 0) {
+          seatedOnCouch = false;
+          const fx = Math.sin(state.yaw) * moveForward * speed * dt;
+          const fz = Math.cos(state.yaw) * moveForward * speed * dt;
+          state.pos.x = Math.max(-DEMO_GUARDRAILS.worldHalf, Math.min(DEMO_GUARDRAILS.worldHalf, state.pos.x + fx));
+          state.pos.z = Math.max(-DEMO_GUARDRAILS.worldHalf, Math.min(DEMO_GUARDRAILS.worldHalf, state.pos.z + fz));
+        }
+
+        const groundY = Math.max(5.2, sampleTerrainHeight(state.pos.x, state.pos.z));
+        if (!seatedOnCouch && !state.enteredBuildingId) {
+          state.pos.y = groundY + 0.35;
+        }
+
+        sentryGroup.visible = true;
+        if (visitorVehicleMesh) {
+          visitorVehicleMesh.position.set(state.pos.x, groundY + 0.35, state.pos.z);
+          visitorVehicleMesh.rotation.y = state.yaw;
+        }
+
+        if (seatedOnCouch) {
+          sentryGroup.position.set(ROOM_X, ROOM_Y + 1.25, ROOM_Z + 3.2);
+          leftLegPivot.rotation.x = -1.45;
+          rightLegPivot.rotation.x = -1.45;
+        } else if (state.boardedVehicleId) {
+          sentryGroup.position.set(state.pos.x, groundY + 1.55, state.pos.z - 0.35);
+          leftLegPivot.rotation.x = -1.2;
+          rightLegPivot.rotation.x = -1.2;
+          leftArmPivot.rotation.x = -0.6;
+          rightArmPivot.rotation.x = -0.6;
+        } else {
+          sentryGroup.position.copy(state.pos);
+          const stride = moveForward !== 0 ? Math.sin(elapsed * 9) * 0.55 : 0;
+          leftLegPivot.rotation.x = stride;
+          rightLegPivot.rotation.x = -stride;
+          leftArmPivot.rotation.x = -stride * 0.8;
+          rightArmPivot.rotation.x = stride * 0.8;
+        }
+
+        // Update 150-vehicle fleet
+        for (let i = 0; i < FLEET_COUNT; i++) {
+          const f = fleetData[i];
+          f.x += Math.sin(f.yaw) * f.speed * dt;
+          f.z += Math.cos(f.yaw) * f.speed * dt;
+          if (Math.abs(f.x) > 1200 || Math.abs(f.z) > 1200) {
+            f.yaw += Math.PI * 0.75;
+          }
+          const fy = sampleTerrainHeight(f.x, f.z) + 0.85;
+          dummyObj.position.set(f.x, fy, f.z);
+          dummyObj.rotation.set(0, f.yaw, 0);
+          dummyObj.updateMatrix();
+          fleetInstanced.setMatrixAt(i, dummyObj.matrix);
+        }
+        fleetInstanced.instanceMatrix.needsUpdate = true;
+
+        // Update live visible NPCs
+        liveNpcs.forEach((ent) => {
+          const ang = elapsed * ent.spec.speed + ent.phase;
+          const nx = ent.spec.cx + Math.cos(ang) * ent.spec.radius;
+          const nz = ent.spec.cz + Math.sin(ang) * ent.spec.radius;
+          const ny = Math.max(5.2, sampleTerrainHeight(nx, nz)) + 0.35;
+          ent.grp.position.set(nx, ny, nz);
+          ent.grp.rotation.y = -ang + Math.PI / 2;
+          const sw = Math.sin(elapsed * 7.5 + ent.phase);
+          ent.lLeg.rotation.x = sw * 0.5;
+          ent.rLeg.rotation.x = -sw * 0.5;
+          ent.lArm.rotation.x = -sw * 0.4;
+          ent.rArm.rotation.x = sw * 0.4;
+          ent.badgeMesh.lookAt(camera.position);
+        });
+
+        // Update 3D route line & target beacon
+        if (state.navTarget) {
+          const tx = state.navTarget.x;
+          const tz = state.navTarget.z;
+          const ty = Math.max(6.0, sampleTerrainHeight(tx, tz)) + 1.5;
+          const pArr = routeLine.geometry.attributes.position;
+          pArr.setXYZ(0, sentryGroup.position.x, sentryGroup.position.y + 1.5, sentryGroup.position.z);
+          pArr.setXYZ(1, tx, ty, tz);
+          pArr.needsUpdate = true;
+          routeLine.visible = true;
+          routeBeacon.position.set(tx, ty + 11, tz);
+          routeBeacon.rotation.y += 0.04;
+          routeBeacon.visible = true;
+        } else {
+          routeLine.visible = false;
+          routeBeacon.visible = false;
+        }
+
+        // Follow camera behind character / vehicle
+        const totalYaw = state.yaw + camYawOffset;
+        const camDist = 22;
+        const camHeight = 11;
+        camera.position.set(
+          sentryGroup.position.x - Math.sin(totalYaw) * camDist,
+          sentryGroup.position.y + camHeight,
+          sentryGroup.position.z - Math.cos(totalYaw) * camDist
+        );
+        camera.lookAt(sentryGroup.position.x, sentryGroup.position.y + 2.5, sentryGroup.position.z);
+
+        const distInfo = resolveDistrictForCoords(state.pos.x, state.pos.z);
+        if (hudStatusEl) {
+          hudStatusEl.textContent = `${distInfo.name} · (${Math.round(state.pos.x)}, ${Math.round(state.pos.y)}, ${Math.round(state.pos.z)}) · ${activeVisitorSpec.id}`;
+        }
+
+        renderTopMap();
+        renderer.render(scene, camera);
+
+        // Render live 3D buildings mini-map when visible
+        if (opsDrawer && !opsDrawer.classList.contains('hidden')) {
+          if (miniOrbit) miniAngle += 0.005;
+          miniCamera.position.set(Math.cos(miniAngle) * 215, 145, Math.sin(miniAngle) * 215);
+          miniCamera.lookAt(0, 4, 0);
+          miniPlayerDot.position.set(toMini(state.pos.x), 6.5, toMini(state.pos.z));
+          if (miniMetaEl) {
+            miniMetaEl.textContent = `2,550u (±1275) · Pos (${Math.round(state.pos.x)}, ${Math.round(state.pos.z)})`;
+          }
+          miniRenderer.render(miniScene, miniCamera);
+        }
+      }
+
+      animate();
+    })();
+  </script>
+</body>
+</html>
