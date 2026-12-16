@@ -1,4 +1,142 @@
-<!  <!-- Top Bar: Guardrails, Live 2,550-Unit Map + Text Travel, Aux Comms & Enter Building -->
+<!-- FIRST PARAGRAPH OF WORLD HTML DASHBOARD: LIVE DEMO WELCOME + FULL MAP TRAVEL + GUEST RELIEF -->
+<section
+  id="qw6-first-paragraph-dashboard"
+  aria-label="Quebec World V6 Open World Live Demo Welcome"
+  class="rounded-2xl bg-slate-950/90 border border-sky-400/35 p-4 text-slate-100 shadow-lg space-y-2.5"
+>
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <span class="font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/35">
+      OPEN WORLD LIVE DEMO · 2,550u (±1275) · K2026244798 · v6.0.0-demo1
+    </span>
+    <span class="font-mono text-[10px] text-amber-300">
+      operating_demo:true · DISABLED_NON_SETTLEMENT:true
+    </span>
+  </div>
+
+  <p id="qw6-first-paragraph-copy" class="text-xs sm:text-sm leading-relaxed text-slate-200">
+    Welcome to the <strong class="text-white">Quebec World V6 Open World Live Demo</strong>—a live relief building and guest interaction showcase where you arrive as a digital human character with access to <strong class="text-sky-300">4 allocated vehicles</strong>, travel along <strong class="text-sky-300">connected roads</strong> and <strong class="text-emerald-300">across the full 2,550-unit map</strong>, <strong class="text-indigo-300">enter buildings and interior rooms</strong>, and interact directly inside rooms to <strong class="text-emerald-300">use the Smart TV</strong> or <strong class="text-amber-300">sit on the couch</strong>.
+  </p>
+
+  <div class="flex flex-wrap items-center gap-2 pt-1">
+    <button
+      id="qw6-p1-fullmap-btn"
+      type="button"
+      class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-emerald-400 text-slate-950 hover:bg-emerald-300 transition"
+    >
+      Travel Full Map
+    </button>
+    <button
+      id="qw6-p1-road-btn"
+      type="button"
+      class="px-3 py-1.5 rounded-xl text-xs font-bold bg-sky-400 text-slate-950 hover:bg-sky-300 transition"
+    >
+      Drive Roads (4 Vehicles)
+    </button>
+    <button
+      id="qw6-p1-room-btn"
+      type="button"
+      class="px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-500/25 text-indigo-200 border border-indigo-400/40 hover:bg-indigo-500/35 transition"
+    >
+      Enter Building &amp; Room
+    </button>
+    <button
+      id="qw6-p1-tv-btn"
+      type="button"
+      class="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-500/20 text-emerald-200 border border-emerald-400/40 hover:bg-emerald-500/30 transition"
+    >
+      Use Room Smart TV
+    </button>
+    <button
+      id="qw6-p1-couch-btn"
+      type="button"
+      class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500/20 text-amber-200 border border-amber-400/40 hover:bg-amber-500/30 transition"
+    >
+      Sit on Couch
+    </button>
+    <span id="qw6-p1-status" class="font-mono text-[11px] text-slate-400">
+      Status: Live Demo Ready · ±1275u Map
+    </span>
+  </div>
+</section>
+
+<script>
+  (function () {
+    const statusEl = document.getElementById('qw6-p1-status');
+    const fullMapStops = [
+      { label: 'Quantum Airport Hub', x: -435, z: -555 },
+      { label: 'Jozi Highlands', x: -735, z: -420 },
+      { label: 'Cape Town Bay', x: -875, z: 520 },
+      { label: 'Durban River Port', x: -230, z: 640 },
+      { label: 'Foundry Hub', x: 145, z: 90 },
+      { label: 'Jupiter Array', x: 795, z: -380 },
+      { label: 'Mars Bunker', x: 915, z: 360 },
+      { label: 'Iron World Bay', x: 560, z: 740 },
+      { label: 'Fashion World 2026', x: -110, z: -620 },
+    ];
+    let stopIdx = 0;
+
+    function updateFirstParaStatus(text, type, extra = {}) {
+      if (statusEl) statusEl.textContent = `Status: ${text}`;
+      if (typeof showToast === 'function') showToast(text);
+      try {
+        if (typeof audit !== 'undefined' && audit && typeof audit.appendEvent === 'function') {
+          audit.appendEvent(type, {
+            detail: text,
+            operating_demo: true,
+            DISABLED_NON_SETTLEMENT: true,
+            ...extra,
+          });
+        }
+      } catch (_) {}
+    }
+
+    function moveCharacterAndVehicle(x, z, yOffset = 0.35) {
+      if (typeof state !== 'undefined' && state && state.pos) {
+        const cx = Math.max(-1275, Math.min(1275, x));
+        const cz = Math.max(-1275, Math.min(1275, z));
+        const ground = typeof sampleTerrainHeight === 'function' ? Math.max(5.2, sampleTerrainHeight(cx, cz)) : 14;
+        const cy = ground + yOffset;
+        state.pos.set(cx, cy, cz);
+        state.velY = 0;
+        if (typeof visitorVehicleMesh !== 'undefined' && visitorVehicleMesh) {
+          visitorVehicleMesh.position.set(cx, ground + 0.35, cz);
+        }
+        if (typeof sentryGroup !== 'undefined' && sentryGroup) {
+          sentryGroup.position.set(cx, cy, cz);
+        }
+      }
+    }
+
+    document.getElementById('qw6-p1-fullmap-btn')?.addEventListener('click', () => {
+      const target = fullMapStops[stopIdx % fullMapStops.length];
+      stopIdx += 1;
+      moveCharacterAndVehicle(target.x + 8, target.z + 8, 0.35);
+      updateFirstParaStatus(`Full Map Travel → ${target.label} (${target.x}, ${target.z})`, 'FIRST_PARA_FULL_MAP_TRAVEL', target);
+    });
+
+    document.getElementById('qw6-p1-road-btn')?.addEventListener('click', () => {
+      moveCharacterAndVehicle(-435, -555, 0.35);
+      updateFirstParaStatus('Road Corridor Active · 4 Guest Vehicles Ready', 'FIRST_PARA_ROAD_TRAVEL');
+    });
+
+    document.getElementById('qw6-p1-room-btn')?.addEventListener('click', () => {
+      moveCharacterAndVehicle(-455, -605, 1.2);
+      updateFirstParaStatus('Entered Building & Interior Room', 'FIRST_PARA_ENTER_ROOM');
+    });
+
+    document.getElementById('qw6-p1-tv-btn')?.addEventListener('click', () => {
+      updateFirstParaStatus('Room Smart TV Active · Local Media Ready', 'FIRST_PARA_SMART_TV');
+    });
+
+    document.getElementById('qw6-p1-couch-btn')?.addEventListener('click', () => {
+      if (typeof leftLegPivot !== 'undefined' && typeof rightLegPivot !== 'undefined') {
+        leftLegPivot.rotation.x = -1.45;
+        rightLegPivot.rotation.x = -1.45;
+      }
+      updateFirstParaStatus('Seated on Room Couch · Guest Relief Active', 'FIRST_PARA_SIT_COUCH');
+    });
+  })();
+</script><!  <!-- Top Bar: Guardrails, Live 2,550-Unit Map + Text Travel, Aux Comms & Enter Building -->
   <header
     id="top-hud"
     class="fixed top-0 inset-x-0 z-30 p-2 sm:p-3 pointer-events-none"
