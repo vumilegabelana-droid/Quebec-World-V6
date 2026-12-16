@@ -4910,4 +4910,198 @@
     setTimeout(constructTenMainlandUniversities, 450);
     setTimeout(constructTenMainlandUniversities, 1500);
   })();
+</script><!-- GRADUATION -> FACTION PAYOUT (QbC) + NPC UNIVERSITY CLASSES & TVET MENTORSHIP FOR world-3d.html -->
+<div
+  id="qw6-grad-qbc-tvet-panel"
+  class="fixed top-24 right-3 z-30 w-[min(365px,calc(100vw-24px))] rounded-2xl bg-slate-950/92 border border-amber-400/40 p-3 text-xs text-slate-100 shadow-2xl space-y-2.5"
+>
+  <div class="flex items-center justify-between gap-2 border-b border-slate-800 pb-1.5">
+    <div>
+      <div class="font-bold text-amber-300">Graduates · Factions · QbC &amp; TVET</div>
+      <div id="qw6-grad-status-line" class="font-mono text-[10px] text-slate-400">
+        Status: Studying · Graduate to unlock QbC faction pay
+      </div>
+    </div>
+    <span
+      id="qw6-qbc-balance-badge"
+      class="font-mono text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/40"
+    >
+      0 QbC
+    </span>
+  </div>
+
+  <!-- Graduate Into Chosen Faction -->
+  <div class="flex items-center gap-1.5">
+    <button
+      id="qw6-graduate-faction-btn"
+      type="button"
+      class="flex-1 px-2.5 py-1.5 rounded-lg bg-amber-400 text-slate-950 font-extrabold text-[11px] hover:bg-amber-300 transition"
+    >
+      Graduate to Faction
+    </button>
+    <button
+      id="qw6-collect-qbc-btn"
+      type="button"
+      class="px-2.5 py-1.5 rounded-lg bg-emerald-400 text-slate-950 font-extrabold text-[11px] hover:bg-emerald-300 transition"
+    >
+      +150 QbC Shift
+    </button>
+  </div>
+
+  <!-- Co-Teach University Classes with NPCs & Work with TVET Students -->
+  <div class="grid grid-cols-2 gap-1.5">
+    <button
+      id="qw6-npc-uni-class-btn"
+      type="button"
+      class="px-2 py-1.5 rounded-lg bg-indigo-500/25 border border-indigo-400/40 text-indigo-200 font-bold text-[11px] hover:bg-indigo-500/35 transition"
+    >
+      Co-Teach w/ NPC (Uni Class)
+    </button>
+    <button
+      id="qw6-tvet-session-btn"
+      type="button"
+      class="px-2 py-1.5 rounded-lg bg-sky-500/25 border border-sky-400/40 text-sky-200 font-bold text-[11px] hover:bg-sky-500/35 transition"
+    >
+      Mentor TVET Students
+    </button>
+  </div>
+
+  <!-- Live Teaching & TVET Duty Log -->
+  <div
+    id="qw6-grad-duty-log"
+    class="font-mono text-[10px] space-y-1 max-h-24 overflow-y-auto rounded-lg bg-slate-900/90 border border-slate-800 p-2 text-slate-300"
+  >
+    <div>[DEMO LEDGER] operating_demo:true · DISABLED_NON_SETTLEMENT:true · QbC is non-cash in-world credit.</div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    const gradState = {
+      graduated: false,
+      factionCode: 'FAC-01',
+      factionName: 'Quantum Flight & Corridor Guild',
+      uniId: 'UNI-01',
+      qbcBalance: 0,
+      uniClassesTaught: 0,
+      tvetSessionsLed: 0,
+    };
+
+    const gradBtn = document.getElementById('qw6-graduate-faction-btn');
+    const shiftBtn = document.getElementById('qw6-collect-qbc-btn');
+    const uniClassBtn = document.getElementById('qw6-npc-uni-class-btn');
+    const tvetBtn = document.getElementById('qw6-tvet-session-btn');
+    const statusLine = document.getElementById('qw6-grad-status-line');
+    const qbcBadge = document.getElementById('qw6-qbc-balance-badge');
+    const dutyLog = document.getElementById('qw6-grad-duty-log');
+
+    function appendDutyLog(msg, tone = 'text-slate-200') {
+      if (!dutyLog) return;
+      const item = document.createElement('div');
+      item.className = `border-b border-slate-800/70 pb-0.5 ${tone}`;
+      item.textContent = msg;
+      dutyLog.prepend(item);
+      while (dutyLog.children.length > 20) {
+        dutyLog.removeChild(dutyLog.lastChild);
+      }
+    }
+
+    function syncSelectedFactionFromDropdown() {
+      const fSel = document.getElementById('qw6-faction-select');
+      if (!fSel || !fSel.value) return;
+      const rawText = fSel.options[fSel.selectedIndex]?.text || fSel.value;
+      const parts = rawText.split('·').map((s) => s.trim());
+      gradState.factionCode = parts[0] || fSel.value;
+      gradState.factionName = (parts[1] || rawText).replace(/\s*\(UNI-\d+\)\s*$/, '');
+      const uniMatch = rawText.match(/UNI-\d+/);
+      if (uniMatch) gradState.uniId = uniMatch[0];
+    }
+
+    function updateGradHud() {
+      if (qbcBadge) qbcBadge.textContent = `${gradState.qbcBalance} QbC`;
+      if (statusLine) {
+        statusLine.textContent = gradState.graduated
+          ? `Graduated · ${gradState.factionCode} (${gradState.uniId}) · Classes:${gradState.uniClassesTaught} · TVET:${gradState.tvetSessionsLed}`
+          : `Ready to Graduate · Target ${gradState.factionCode} (${gradState.uniId})`;
+      }
+    }
+
+    function recordGradAudit(eventName, extra = {}) {
+      try {
+        if (typeof audit !== 'undefined' && audit && typeof audit.appendEvent === 'function') {
+          audit.appendEvent(eventName, {
+            graduated: gradState.graduated,
+            factionCode: gradState.factionCode,
+            universityId: gradState.uniId,
+            qbcBalance: gradState.qbcBalance,
+            operating_demo: true,
+            DISABLED_NON_SETTLEMENT: true,
+            ...extra,
+          });
+        }
+      } catch (_) {}
+    }
+
+    gradBtn?.addEventListener('click', () => {
+      syncSelectedFactionFromDropdown();
+      gradState.graduated = true;
+      gradState.qbcBalance += 250;
+      updateGradHud();
+      const line = `[GRADUATED] Joined ${gradState.factionCode} (${gradState.factionName}) at ${gradState.uniId} · +250 QbC welcome grant`;
+      appendDutyLog(line, 'text-amber-300');
+      if (typeof showToast === 'function') showToast(line);
+      recordGradAudit('FACTION_GRADUATION_COMPLETE', { grantQbC: 250 });
+    });
+
+    shiftBtn?.addEventListener('click', () => {
+      syncSelectedFactionFromDropdown();
+      if (!gradState.graduated) {
+        gradState.graduated = true;
+      }
+      gradState.qbcBalance += 150;
+      updateGradHud();
+      const line = `[QbC PAYOUT] +150 QbC earned on ${gradState.factionCode} shift (Balance: ${gradState.qbcBalance} QbC)`;
+      appendDutyLog(line, 'text-emerald-300');
+      if (typeof showToast === 'function') showToast(line);
+      recordGradAudit('FACTION_QBC_SHIFT_PAID', { earnedQbC: 150 });
+    });
+
+    uniClassBtn?.addEventListener('click', () => {
+      syncSelectedFactionFromDropdown();
+      if (!gradState.graduated) gradState.graduated = true;
+      gradState.uniClassesTaught += 1;
+      gradState.qbcBalance += 100;
+      updateGradHud();
+      const line = `[UNI CLASS + NPC] Co-taught class at ${gradState.uniId} (${gradState.factionCode}) with NPC faculty · +100 QbC`;
+      appendDutyLog(line, 'text-indigo-200');
+      if (typeof showToast === 'function') showToast(line);
+      recordGradAudit('GRADUATE_NPC_UNI_CLASS_TAUGHT', {
+        earnedQbC: 100,
+        uniClassesTaught: gradState.uniClassesTaught,
+      });
+    });
+
+    tvetBtn?.addEventListener('click', () => {
+      syncSelectedFactionFromDropdown();
+      if (!gradState.graduated) gradState.graduated = true;
+      gradState.tvetSessionsLed += 1;
+      gradState.qbcBalance += 120;
+      updateGradHud();
+      const line = `[TVET LAB] Guided TVET students on hands-on ${gradState.factionCode} practical module · +120 QbC`;
+      appendDutyLog(line, 'text-sky-200');
+      if (typeof showToast === 'function') showToast(line);
+      recordGradAudit('GRADUATE_TVET_MENTORSHIP_SESSION', {
+        earnedQbC: 120,
+        tvetSessionsLed: gradState.tvetSessionsLed,
+      });
+    });
+
+    document.getElementById('qw6-faction-select')?.addEventListener('change', () => {
+      syncSelectedFactionFromDropdown();
+      updateGradHud();
+    });
+
+    syncSelectedFactionFromDropdown();
+    updateGradHud();
+  })();
 </script>
