@@ -278,12 +278,12 @@
     .touch-pad {
       display: none;
       position: fixed;
-      bottom: 62px;
-      right: 16px;
+      bottom: 112px;
+      right: 14px;
       z-index: 25;
       gap: 6px;
-      grid-template-columns: repeat(3, 44px);
-      grid-template-rows: repeat(2, 44px);
+      grid-template-columns: repeat(3, 42px);
+      grid-template-rows: repeat(2, 42px);
     }
 
     @media (hover: none) and (pointer: coarse) {
@@ -291,12 +291,77 @@
     }
 
     .touch-btn {
-      width: 44px;
-      height: 44px;
+      width: 42px;
+      height: 42px;
       padding: 0;
       font-size: 13px;
       font-weight: 700;
-      background: rgba(15, 23, 42, 0.85);
+      background: rgba(15, 23, 42, 0.88);
+    }
+
+    @media (max-width: 768px) {
+      .brand-card {
+        padding: 6px 10px;
+      }
+      .brand-title {
+        font-size: 11px;
+      }
+      .brand-sub {
+        font-size: 9.5px;
+      }
+      button, select {
+        font-size: 10px;
+        padding: 5px 8px;
+      }
+      .hud-left {
+        top: auto;
+        bottom: 164px;
+        left: 10px;
+        right: 156px;
+        width: auto;
+        max-width: none;
+        max-height: 24vh;
+        padding: 8px 10px;
+      }
+      .hud-right {
+        top: 124px;
+        right: 10px;
+        left: auto;
+        width: 142px;
+        padding: 7px;
+      }
+      .hud-right.expanded {
+        top: 124px;
+        left: 10px;
+        right: 10px;
+        width: auto;
+        z-index: 30;
+      }
+      #minimap {
+        height: 124px;
+      }
+      .hud-right.expanded #minimap {
+        height: 230px;
+      }
+      .legend {
+        grid-template-columns: 1fr;
+        font-size: 9px;
+      }
+      .bottom-bar {
+        bottom: 8px;
+        left: 10px;
+        right: 10px;
+        gap: 6px;
+      }
+      .controls-hint, .event-log {
+        font-size: 9.5px;
+        padding: 6px 9px;
+        max-width: 100%;
+      }
+      .touch-pad {
+        bottom: 106px;
+        right: 10px;
+      }
     }
   </style>
 </head>
@@ -968,7 +1033,11 @@
     const bpObjects = {};
     bpKeys.forEach((key, idx) => {
       const obj = createBlueprintVehicle(key);
-      obj.position.set(BAY_POS.x + (idx - 1.5) * 16, 0, BAY_POS.z);
+      if (key === 'SUBSEA_TBM_QAI_BORE') {
+        obj.position.set(0, 0, 12);
+      } else {
+        obj.position.set(BAY_POS.x + (idx - 1.5) * 16, 0, BAY_POS.z);
+      }
       scene.add(obj);
       bpObjects[key] = obj;
     });
@@ -1155,11 +1224,12 @@
       playerMesh.visible = false;
 
       const vObj = bpObjects[nearestKey];
+      playerMesh.position.copy(vObj.position);
       controls.target.set(vObj.position.x, 2, vObj.position.z);
       camera.position.set(vObj.position.x - 14, 10, vObj.position.z + 18);
       setCamMode('FOLLOW');
       btnBoard.classList.add('active');
-      logEvent(`Boarded ${VEHICLE_BLUEPRINTS[nearestKey].code} — drive with WASD / Arrows!`);
+      logEvent(`Travelling in ${VEHICLE_BLUEPRINTS[nearestKey].code} — drive with WASD / Arrows!`);
     }
 
     function interactNearestNpc() {
@@ -1280,6 +1350,10 @@
       activeBlueprintKey = bpSelect.value;
       const bp = VEHICLE_BLUEPRINTS[activeBlueprintKey];
       const targetObj = bpObjects[activeBlueprintKey];
+      if (boardedVehicleKey) {
+        bpObjects[boardedVehicleKey].position.copy(targetObj.position);
+        boardedVehicleKey = activeBlueprintKey;
+      }
       controls.target.copy(targetObj.position).add(new THREE.Vector3(0, 2, 0));
       logEvent(`Selected blueprint ${bp.code} (${bp.track})`);
     });
@@ -1320,6 +1394,16 @@
     });
 
     function renderMinimap() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const cssW = minimap.clientWidth || 180;
+      const cssH = minimap.clientHeight || 180;
+      const targetW = Math.round(cssW * dpr);
+      const targetH = Math.round(cssH * dpr);
+      if (minimap.width !== targetW || minimap.height !== targetH) {
+        minimap.width = targetW;
+        minimap.height = targetH;
+      }
+
       const w = minimap.width;
       const h = minimap.height;
       mmCtx.clearRect(0, 0, w, h);
@@ -1335,7 +1419,7 @@
         mmCtx.beginPath(); mmCtx.moveTo(0, pos); mmCtx.lineTo(w, pos); mmCtx.stroke();
       }
 
-      mmCtx.font = '11px monospace';
+      mmCtx.font = `${Math.max(9, Math.round(w * 0.028))}px monospace`;
       for (const d of DISTRICTS) {
         const cx = toMapX(d.x);
         const cy = toMapY(d.z);
@@ -1345,25 +1429,25 @@
         mmCtx.arc(cx, cy, rad, 0, Math.PI * 2);
         mmCtx.stroke();
         mmCtx.fillStyle = 'rgba(226, 232, 240, 0.72)';
-        mmCtx.fillText(d.name.split(' ')[0], cx - 18, cy - rad - 4);
+        mmCtx.fillText(d.name.split(' ')[0], cx - 16, cy - rad - 3);
       }
 
       mmCtx.fillStyle = '#10b981';
-      mmCtx.fillRect(toMapX(SUITE_POS.x) - 4, toMapY(SUITE_POS.z) - 4, 8, 8);
+      mmCtx.fillRect(toMapX(SUITE_POS.x) - 3.5, toMapY(SUITE_POS.z) - 3.5, 7, 7);
 
       mmCtx.fillStyle = '#c084fc';
-      mmCtx.fillRect(toMapX(BAY_POS.x) - 4, toMapY(BAY_POS.z) - 4, 8, 8);
+      mmCtx.fillRect(toMapX(BAY_POS.x) - 3.5, toMapY(BAY_POS.z) - 3.5, 7, 7);
 
       mmCtx.fillStyle = '#f59e0b';
       for (const npc of npcs) {
         mmCtx.beginPath();
-        mmCtx.arc(toMapX(npc.mesh.position.x), toMapY(npc.mesh.position.z), 4.5, 0, Math.PI * 2);
+        mmCtx.arc(toMapX(npc.mesh.position.x), toMapY(npc.mesh.position.z), 4, 0, Math.PI * 2);
         mmCtx.fill();
       }
 
       mmCtx.fillStyle = '#38bdf8';
       mmCtx.beginPath();
-      mmCtx.arc(toMapX(playerMesh.position.x), toMapY(playerMesh.position.z), 6.5, 0, Math.PI * 2);
+      mmCtx.arc(toMapX(playerMesh.position.x), toMapY(playerMesh.position.z), 6, 0, Math.PI * 2);
       mmCtx.fill();
     }
 
@@ -1562,6 +1646,8 @@
       renderer.setSize(window.innerWidth, window.innerHeight);
     });
 
+    // Start demo immediately boarded and travelling in QAI-BORE-MK1
+    toggleBoardVehicle();
     animate();
   </script>
 </body>
