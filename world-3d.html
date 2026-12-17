@@ -456,7 +456,189 @@
       <strong>Snapshot:</strong> X &nbsp;|&nbsp; <strong>Despatch:</strong> Space &nbsp;|&nbsp; <strong>Drag:</strong> Orbit
     </div>
     <div class="event-log" id="event-log">System ready: Quebec World V6 3D World + Live Map active.</div>
-  </div>
+  </div>    <div class="divider"></div>
+
+    <div class="section-title">
+      <span>Mainland &amp; Exoplanet BP</span>
+      <select id="env-bp-select" aria-label="Select Mainland or Exoplanet Blueprint">
+        <option value="MAINLAND_JOHANNESBURG_HUB">JHB-MAINLAND-NEXUS (ML-01)</option>
+        <option value="MAINLAND_CAPE_GRID">CPT-COASTAL-GRID (ML-02)</option>
+        <option value="EXOPLANET_MARS_HAB">MARS-ARCADIA-HAB (EXO-01)</option>
+        <option value="EXOPLANET_KEPLER_OUTPOST">KEPLER-186F-RELAY (EXO-02)</option>
+      </select>
+    </div>
+    <div id="hud-env-bp-details"></div>
+    <button id="btn-deploy-env-bp" style="width:100%;margin-top:6px;">Deploy / Warp to Sector</button>
+
+    <div class="divider"></div>
+
+    <div class="section-title">
+      <span>Internal Inventory</span>
+      <button id="btn-add-inv-sample" style="padding:2px 8px;font-size:10px;">+ Supply</button>
+    </div>
+    <div id="hud-inventory-list"></div>    const MAINLAND_AND_EXOPLANET_BLUEPRINTS = Object.freeze({
+      MAINLAND_JOHANNESBURG_HUB: {
+        id: 'QW-V6-BP-ML-01',
+        code: 'JHB-MAINLAND-NEXUS',
+        sector: 'Mainland • Johannesburg CBD Sector',
+        coords: { x: -560, z: -480 },
+        specs: {
+          zoneType: 'Urban Transit & Command Hub',
+          gridLoadMW: 145,
+          structure: 'Reinforced Modular Core',
+          telemetryChannel: 'mainland.jhb_hub.v1'
+        }
+      },
+      MAINLAND_CAPE_GRID: {
+        id: 'QW-V6-BP-ML-02',
+        code: 'CPT-COASTAL-GRID',
+        sector: 'Mainland • Cape & Coastal Grid Hub',
+        coords: { x: -560, z: 560 },
+        specs: {
+          zoneType: 'Subsea & Coastal Energy Node',
+          gridLoadMW: 220,
+          structure: 'Wave-Tethered Substation',
+          telemetryChannel: 'mainland.cpt_grid.v1'
+        }
+      },
+      EXOPLANET_MARS_HAB: {
+        id: 'QW-V6-BP-EXO-01',
+        code: 'MARS-ARCADIA-HAB',
+        sector: 'Exoplanet Sector • Mars Ridge (Sim)',
+        coords: { x: 540, z: -460 },
+        specs: {
+          zoneType: 'Pressurized Dome & Regolith Lab',
+          lifeSupport: 'Closed-Loop O2 + Hydroponics',
+          gravitySim: '0.38g Telemetry Profile',
+          telemetryChannel: 'exoplanet.mars_hab.v1'
+        }
+      },
+      EXOPLANET_KEPLER_OUTPOST: {
+        id: 'QW-V6-BP-EXO-02',
+        code: 'KEPLER-186F-RELAY',
+        sector: 'Exoplanet Sector • Kepler-186f (Sim)',
+        coords: { x: 560, z: 540 },
+        specs: {
+          zoneType: 'Deep-Space Beacon & Mining Array',
+          powerCore: 'Dual Solar-Thermal Ring',
+          commsLink: 'Quantum Despatch Relay',
+          telemetryChannel: 'exoplanet.kepler_relay.v1'
+        }
+      }
+    });
+
+    const INTERNAL_INVENTORY = [
+      { id: 'INV-01', name: 'Subsea Cutter Ring', category: 'Vehicle Part', qty: 4 },
+      { id: 'INV-02', name: 'Solar Battery Module (29MWh)', category: 'Energy Cell', qty: 6 },
+      { id: 'INV-03', name: 'Exoplanet Habitat Dome Kit', category: 'Exoplanet BP', qty: 2 },
+      { id: 'INV-04', name: 'Mainland Transit Beacon', category: 'Mainland BP', qty: 3 }
+    ];
+
+    let activeEnvBlueprintKey = 'MAINLAND_JOHANNESBURG_HUB';
+    const deployedMarkers = [];
+
+    const envBpSelect = document.getElementById('env-bp-select');
+    const hudEnvBpDetails = document.getElementById('hud-env-bp-details');
+    const hudInventoryList = document.getElementById('hud-inventory-list');
+
+    function spawnBlueprintStructure(bp, x, z) {
+      const marker = new THREE.Group();
+      const baseMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.65 });
+      const topMat = new THREE.MeshStandardMaterial({
+        color: bp.id.includes('EXO') ? 0xc084fc : 0x10b981,
+        emissive: bp.id.includes('EXO') ? 0x7e22ce : 0x059669,
+        emissiveIntensity: 0.55
+      });
+
+      const pad = new THREE.Mesh(new THREE.CylinderGeometry(8, 9.5, 1.2, 24), baseMat);
+      pad.position.y = 0.6;
+      pad.castShadow = true;
+      pad.receiveShadow = true;
+
+      const core = new THREE.Mesh(new THREE.OctahedronGeometry(4.2, 1), topMat);
+      core.position.y = 6.2;
+      core.castShadow = true;
+
+      marker.add(pad, core);
+      marker.position.set(clampWorld(x), 0, clampWorld(z));
+      scene.add(marker);
+      deployedMarkers.push(marker);
+    }
+
+    function useInventoryItem(itemId) {
+      const item = INTERNAL_INVENTORY.find((i) => i.id === itemId);
+      if (!item || item.qty <= 0) {
+        logEvent('Inventory item depleted — click "+ Supply" to restock.');
+        return;
+      }
+      item.qty -= 1;
+      const pos = boardedVehicleKey && bpObjects[boardedVehicleKey]
+        ? bpObjects[boardedVehicleKey].position
+        : playerMesh.position;
+      spawnBlueprintStructure(
+        { id: item.category.includes('Exoplanet') ? 'EXO' : 'ML' },
+        pos.x + 10,
+        pos.z + 10
+      );
+      logEvent(`Deployed ${item.name} (${item.qty} left in internal inventory).`);
+      renderEnvAndInventoryHud();
+    }
+
+    function renderEnvAndInventoryHud() {
+      const envBp = MAINLAND_AND_EXOPLANET_BLUEPRINTS[activeEnvBlueprintKey];
+      const specHtml = Object.entries(envBp.specs)
+        .map(([k, v]) => `<div class="kv"><span class="k">${k}</span><span class="v">${v}</span></div>`)
+        .join('');
+
+      hudEnvBpDetails.innerHTML = `
+        <div class="kv"><span class="k">Sector</span><span class="v">${envBp.sector}</span></div>
+        <div class="kv"><span class="k">ID</span><span class="v">${envBp.id}</span></div>
+        ${specHtml}
+      `;
+
+      hudInventoryList.innerHTML = INTERNAL_INVENTORY
+        .map((item) => `
+          <div class="npc-item">
+            <div class="npc-head">
+              <span>${item.name}</span>
+              <span style="color:#38bdf8;">x${item.qty}</span>
+            </div>
+            <div class="npc-sub" style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;">
+              <span>${item.category}</span>
+              <button data-inv-use="${item.id}" style="padding:2px 7px;font-size:10px;">Use / Place</button>
+            </div>
+          </div>
+        `)
+        .join('');
+
+      hudInventoryList.querySelectorAll('[data-inv-use]').forEach((btn) => {
+        btn.addEventListener('click', () => useInventoryItem(btn.dataset.invUse));
+      });
+    }
+
+    envBpSelect.addEventListener('change', () => {
+      activeEnvBlueprintKey = envBpSelect.value;
+      renderEnvAndInventoryHud();
+      const envBp = MAINLAND_AND_EXOPLANET_BLUEPRINTS[activeEnvBlueprintKey];
+      logEvent(`Selected ${envBp.code} (${envBp.sector}).`);
+    });
+
+    document.getElementById('btn-deploy-env-bp').addEventListener('click', () => {
+      const envBp = MAINLAND_AND_EXOPLANET_BLUEPRINTS[activeEnvBlueprintKey];
+      spawnBlueprintStructure(envBp, envBp.coords.x, envBp.coords.z);
+      warpPlayerTo(envBp.coords.x, envBp.coords.z + 18, envBp.code);
+      logEvent(`Deployed & warped to ${envBp.code} at (${envBp.coords.x}, ${envBp.coords.z}).`);
+    });
+
+    document.getElementById('btn-add-inv-sample').addEventListener('click', () => {
+      for (const item of INTERNAL_INVENTORY) {
+        item.qty += 2;
+      }
+      renderEnvAndInventoryHud();
+      logEvent('Restocked +2 units across all internal inventory items.');
+    });
+
+    renderEnvAndInventoryHud();
 
   <script type="importmap">
     {
