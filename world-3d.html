@@ -3731,4 +3731,1784 @@
     animate();
   </script>
 </body>
+</html><!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quebec World V6 — 3D World, Roads & Bridges, Rooms, TV & Live Map</title>
+  <style>
+    :root {
+      --bg-dark: #070b14;
+      --panel-bg: rgba(11, 18, 32, 0.88);
+      --panel-border: rgba(56, 189, 248, 0.25);
+      --accent: #38bdf8;
+      --ok: #10b981;
+      --warn: #f59e0b;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-dark);
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      user-select: none;
+    }
+
+    #viewport {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .top-bar {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    .brand-card {
+      pointer-events: auto;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 7px 12px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    }
+
+    .brand-title { font-size: 12.5px; font-weight: 700; color: var(--accent); letter-spacing: 0.04em; }
+    .brand-sub { font-size: 10.5px; color: var(--muted); }
+
+    .pill-row {
+      pointer-events: auto;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    button, select, input {
+      font-family: inherit;
+      font-size: 10.5px;
+      color: var(--text);
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 7px;
+      padding: 5px 9px;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    }
+
+    input { cursor: text; }
+    button:hover, select:hover { border-color: var(--accent); background: rgba(30, 41, 59, 0.96); }
+    button:active { transform: scale(0.98); }
+    button.active { border-color: var(--ok); box-shadow: inset 0 0 0 1px var(--ok); color: #a7f3d0; }
+
+    .hud-left {
+      position: fixed;
+      top: 62px;
+      left: 10px;
+      width: 325px;
+      max-width: calc(100vw - 20px);
+      max-height: calc(100vh - 145px);
+      overflow-y: auto;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 11px;
+      backdrop-filter: blur(8px);
+      z-index: 20;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    }
+
+    .section-title {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .divider { height: 1px; background: rgba(148, 163, 184, 0.2); margin: 8px 0; }
+
+    .kv { display: flex; justify-content: space-between; gap: 8px; font-size: 10.5px; margin-bottom: 3px; }
+    .kv .k { color: var(--muted); }
+    .kv .v { color: #f8fafc; font-weight: 600; text-align: right; }
+
+    .status-open { color: var(--ok); font-weight: 700; }
+    .status-closed { color: var(--warn); font-weight: 700; }
+
+    .npc-item {
+      background: rgba(2, 6, 23, 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 6px;
+      padding: 6px 8px;
+      margin-bottom: 5px;
+      font-size: 10.5px;
+    }
+
+    .npc-head { display: flex; justify-content: space-between; font-weight: 700; color: #f8fafc; }
+    .npc-sub { color: var(--muted); margin-top: 2px; }
+
+    .hud-right {
+      position: fixed;
+      top: 62px;
+      right: 10px;
+      width: 265px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 10px;
+      backdrop-filter: blur(8px);
+      z-index: 20;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    }
+
+    .hud-right.expanded {
+      width: 440px;
+      max-width: calc(100vw - 20px);
+    }
+
+    #minimap {
+      width: 100%;
+      height: 245px;
+      display: block;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: #040811;
+      cursor: crosshair;
+    }
+
+    .hud-right.expanded #minimap { height: 380px; }
+
+    .legend {
+      margin-top: 6px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 3px 8px;
+      font-size: 9.5px;
+      color: var(--muted);
+    }
+
+    .dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+
+    .bottom-bar {
+      position: fixed;
+      bottom: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    .controls-hint {
+      pointer-events: auto;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-size: 10px;
+      color: var(--muted);
+      backdrop-filter: blur(8px);
+    }
+
+    .controls-hint strong { color: var(--text); }
+
+    .event-log {
+      pointer-events: auto;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-size: 10px;
+      color: #bae6fd;
+      max-width: 540px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      backdrop-filter: blur(8px);
+    }
+
+    .touch-pad {
+      display: none;
+      position: fixed;
+      bottom: 118px;
+      right: 10px;
+      z-index: 25;
+      gap: 6px;
+      grid-template-columns: repeat(3, 42px);
+      grid-template-rows: repeat(2, 42px);
+    }
+
+    @media (hover: none) and (pointer: coarse) {
+      .touch-pad { display: grid; }
+    }
+
+    .touch-btn {
+      width: 42px;
+      height: 42px;
+      padding: 0;
+      font-size: 13px;
+      font-weight: 700;
+      background: rgba(15, 23, 42, 0.88);
+    }
+
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 8, 17, 0.92);
+      z-index: 60;
+      padding: 14px;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-card {
+      margin: auto;
+      width: min(460px, 100%);
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    #fullmap-canvas {
+      flex: 1;
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid var(--panel-border);
+      background: #040811;
+      cursor: crosshair;
+    }
+
+    body.hud-hidden .hud-left,
+    body.hud-hidden .hud-right,
+    body.hud-hidden .bottom-bar,
+    body.hud-hidden .brand-card,
+    body.hud-hidden .pill-row > button:not(#btn-hide-hud) {
+      display: none !important;
+    }
+
+    @media (max-width: 768px) {
+      .brand-card { padding: 5px 9px; }
+      .brand-title { font-size: 11px; }
+      .brand-sub { font-size: 9px; }
+      button, select, input { font-size: 9.5px; padding: 4px 7px; }
+      .hud-left {
+        top: auto;
+        bottom: 176px;
+        left: 10px;
+        right: 156px;
+        width: auto;
+        max-width: none;
+        max-height: 22vh;
+        padding: 8px;
+      }
+      .hud-right {
+        top: 162px;
+        right: 10px;
+        left: auto;
+        width: 140px;
+        padding: 7px;
+      }
+      .hud-right.expanded {
+        top: 162px;
+        left: 10px;
+        right: 10px;
+        width: auto;
+        z-index: 30;
+      }
+      #minimap { height: 118px; }
+      .hud-right.expanded #minimap { height: 220px; }
+      .legend { grid-template-columns: 1fr; font-size: 8.5px; }
+      .bottom-bar { bottom: 8px; left: 10px; right: 10px; gap: 5px; }
+      .controls-hint, .event-log { font-size: 9px; padding: 5px 8px; max-width: 100%; }
+      .touch-pad { bottom: 118px; right: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="viewport"></canvas>
+
+  <div class="top-bar">
+    <div class="brand-card">
+      <div class="brand-title">QUEBEC WORLD V6 // 3D + ROADS &amp; BRIDGES + LIVE MAP</div>
+      <div class="brand-sub" id="session-badge">Mode: GUEST • Driving Active • 2550x2550u</div>
+    </div>
+
+    <div class="pill-row">
+      <button id="btn-register-qr">Register &amp; QR</button>
+      <button id="btn-cam-follow" class="active">Cam: Player</button>
+      <button id="btn-cam-aerial">Cam: Aerial</button>
+      <button id="btn-cam-npc">Cam: Next NPC</button>
+      <button id="btn-warp-suite">Enter Room</button>
+      <button id="btn-watch-tv">Watch TV [T]</button>
+      <button id="btn-warp-bay">Warp: R&amp;D Bay</button>
+      <button id="btn-board-vehicle" class="active">Driving: ROVER-4X4 [V]</button>
+      <button id="btn-talk-npc">Talk NPC [F]</button>
+      <button id="btn-expand-map">Expand Map</button>
+      <button id="btn-full-map">Full Map</button>
+      <button id="btn-landscape">Landscape</button>
+      <button id="btn-hide-hud">Hide HUD</button>
+      <button id="btn-despatch">Emit Despatch</button>
+    </div>
+  </div>
+
+  <aside class="hud-left">
+    <div class="section-title">
+      <span>Telemetry &amp; Track</span>
+      <span id="sim-clock" style="color:#a7f3d0;">00:00:00</span>
+    </div>
+    <div class="kv"><span class="k">Player Pos</span><span class="v" id="hud-pos">0, 0, 12</span></div>
+    <div class="kv"><span class="k">Surface Track</span><span class="v" id="hud-track">GROUND (0.0m)</span></div>
+    <div class="kv"><span class="k">District</span><span class="v" id="hud-district">Central Quebec Nexus</span></div>
+    <div class="kv"><span class="k">TV Channel</span><span class="v" id="hud-tv">CH-1: Quebec Live</span></div>
+
+    <div class="divider"></div>
+
+    <div class="section-title">
+      <span>Drive Vehicle (Rover / Sedan / BP)</span>
+      <select id="bp-select" aria-label="Select Vehicle or Blueprint">
+        <option value="ROVER_4X4">ROVER-4X4 (All-Terrain Rover)</option>
+        <option value="SEDAN_V6">SEDAN-V6 (City &amp; Bridge Sedan)</option>
+        <option value="SUBSEA_TBM_QAI_BORE">QAI-BORE-MK1 (RD11)</option>
+        <option value="SOLAR_MICROGRID_HAULER">SOL-BAT29-CARRIER (RD14)</option>
+        <option value="VTOL_SKY_SHUTTLE">VTOL-V6-SHUTTLE (RD16)</option>
+        <option value="ORBITAL_CARGO_ROCKET">QW-ORB-HEAVY-01 (RD19)</option>
+      </select>
+    </div>
+    <div id="hud-bp-details"></div>
+
+    <div class="divider"></div>
+
+    <div class="section-title">
+      <span>Room Doors &amp; Smart TV</span>
+      <button id="btn-toggle-door" style="padding:2px 7px;font-size:9.5px;">Toggle Door</button>
+    </div>
+    <div id="hud-door-details"></div>
+
+    <div class="divider"></div>
+
+    <div class="section-title">
+      <span>Mainland &amp; Exoplanet BP</span>
+      <select id="env-bp-select" aria-label="Select Mainland or Exoplanet Blueprint">
+        <option value="MAINLAND_JOHANNESBURG_HUB">JHB-MAINLAND-NEXUS (ML-01)</option>
+        <option value="MAINLAND_CAPE_GRID">CPT-COASTAL-GRID (ML-02)</option>
+        <option value="EXOPLANET_MARS_HAB">MARS-ARCADIA-HAB (EXO-01)</option>
+        <option value="EXOPLANET_KEPLER_OUTPOST">KEPLER-186F-RELAY (EXO-02)</option>
+      </select>
+    </div>
+    <div id="hud-env-bp-details"></div>
+    <button id="btn-deploy-env-bp" style="width:100%;margin-top:5px;">Deploy &amp; Warp to Sector</button>
+
+    <div class="divider"></div>
+
+    <div class="section-title">
+      <span>Internal Inventory</span>
+      <span style="display:flex;gap:4px;">
+        <button id="btn-add-inv-sample" style="padding:2px 6px;font-size:9.5px;">+ Supply</button>
+        <button id="btn-reset-inv" style="padding:2px 6px;font-size:9.5px;">Reset</button>
+      </span>
+    </div>
+    <div id="hud-inventory-list"></div>
+
+    <div class="divider"></div>
+
+    <div class="section-title"><span>Live NPC Roster</span></div>
+    <div id="hud-npc-list"></div>
+  </aside>
+
+  <aside id="live-map-panel" class="hud-right">
+    <div class="section-title">
+      <span>Live 2550u World Map</span>
+      <span style="color:var(--muted);font-size:9.5px;">Click to Warp</span>
+    </div>
+    <canvas id="minimap" width="400" height="400"></canvas>
+    <div class="legend">
+      <div><span class="dot" style="background:#38bdf8;"></span>Player / Vehicle</div>
+      <div><span class="dot" style="background:#f59e0b;"></span>Live NPCs</div>
+      <div><span class="dot" style="background:#64748b;"></span>Roads &amp; Bridges</div>
+      <div><span class="dot" style="background:#10b981;"></span>Room &amp; TV</div>
+    </div>
+  </aside>
+
+  <div id="fullmap-modal" class="modal-backdrop" aria-label="Full 2550u World Map">
+    <div class="section-title" style="margin:0;">
+      <span>QUEBEC WORLD V6 — FULL 2550u LIVE MAP (CLICK ANYWHERE TO WARP)</span>
+      <button id="btn-close-fullmap" class="active">Close Full Map</button>
+    </div>
+    <canvas id="fullmap-canvas"></canvas>
+  </div>
+
+  <div id="reg-modal" class="modal-backdrop" aria-label="Guest Registration & QR Pass">
+    <div class="modal-card">
+      <div class="section-title" style="margin:0;">
+        <span>Guest Pass Registration &amp; QR</span>
+        <button id="btn-close-reg">Close</button>
+      </div>
+      <div class="brand-sub">Browse as Guest or register a visitor ID and download your QR pass PNG.</div>
+      <input id="reg-name" type="text" placeholder="Visitor / Driver Name (e.g. Guest Driver)" />
+      <input id="reg-email" type="email" placeholder="Email for pass receipt (optional)" />
+      <canvas id="qr-preview" width="180" height="180" style="align-self:center;border-radius:8px;background:#fff;"></canvas>
+      <div style="display:flex;gap:8px;justify-content:flex-end;">
+        <button id="btn-save-reg" class="active">Register Pass</button>
+        <button id="btn-download-qr">Download QR PNG</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="touch-pad" aria-label="Touch Controls">
+    <div></div>
+    <button class="touch-btn" data-key="KeyW">W</button>
+    <div></div>
+    <button class="touch-btn" data-key="KeyA">A</button>
+    <button class="touch-btn" data-key="KeyS">S</button>
+    <button class="touch-btn" data-key="KeyD">D</button>
+  </div>
+
+  <div class="bottom-bar">
+    <div class="controls-hint">
+      <strong>Drive:</strong> WASD / Arrows &nbsp;|&nbsp; <strong>Sprint:</strong> Shift &nbsp;|&nbsp;
+      <strong>Door:</strong> E &nbsp;|&nbsp; <strong>Vehicle:</strong> V &nbsp;|&nbsp; <strong>Talk:</strong> F &nbsp;|&nbsp;
+      <strong>TV:</strong> T &nbsp;|&nbsp; <strong>Snapshot:</strong> X &nbsp;|&nbsp; <strong>Despatch:</strong> Space
+    </div>
+    <div class="event-log" id="event-log">Guest mode active — driving ROVER-4X4. Explore roads, bridges, rooms, TV &amp; NPCs.</div>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // =========================================================================
+    // WORLD EDITOR CONFIG (Edit districts, roads, bridges, rooms, TV & NPCs here)
+    // =========================================================================
+    const QW_WORLD_CONFIG = {
+      worldSize: 2550,
+      suitePos: { x: 0, z: -34 },
+      bayPos: { x: 48, z: 28 },
+      roads: [
+        { name: 'North-South Spine Hwy', x: 0, z: 0, width: 14, length: 2400, yaw: 0, elevation: 0.15 },
+        { name: 'East-West Metro Hwy', x: 0, z: 0, width: 14, length: 2400, yaw: Math.PI / 2, elevation: 0.15 }
+      ],
+      bridges: [
+        { name: 'Sandton Sky Bridge', x: 260, z: 0, width: 16, length: 180, yaw: Math.PI / 2, deckHeight: 9.0 },
+        { name: 'Johannesburg CBD Overpass', x: -260, z: 0, width: 16, length: 180, yaw: Math.PI / 2, deckHeight: 9.0 },
+        { name: 'Pretoria R&D Viaduct', x: 0, z: 280, width: 16, length: 180, yaw: 0, deckHeight: 8.5 }
+      ],
+      tvChannels: [
+        { id: 'CH-1', title: 'Quebec Live News', accent: '#38bdf8', ticker: '2550u GRID NOMINAL • ALL BRIDGES CLEAR' },
+        { id: 'CH-2', title: 'Solar & TBM Telemetry', accent: '#10b981', ticker: 'QAI-BORE THRUST 48MN • SOLAR 180kW' },
+        { id: 'CH-3', title: 'Exoplanet Comms Feed', accent: '#c084fc', ticker: 'MARS & KEPLER RELAY PACKETS SYNCED' }
+      ]
+    };
+
+    const WORLD_SIZE = QW_WORLD_CONFIG.worldSize;
+    const HALF_WORLD = WORLD_SIZE / 2;
+
+    const VEHICLE_BLUEPRINTS = Object.freeze({
+      ROVER_4X4: {
+        id: 'QW-V6-VEH-ROVER-01',
+        code: 'ROVER-4X4',
+        name: 'All-Terrain Exploration Rover',
+        track: 'QW-V6-DRIVE-ROVER',
+        category: 'rover_4x4',
+        dimensions: { length: 6.4, width: 3.1, height: 2.2 },
+        specs: { drive: '4x4 Dual Motor', suspension: 'Active Bridge & Offroad', topSpeed: 'High', telemetryChannel: 'drive.rover4x4.v1' }
+      },
+      SEDAN_V6: {
+        id: 'QW-V6-VEH-SEDAN-02',
+        code: 'SEDAN-V6',
+        name: 'Executive City & Bridge Sedan',
+        track: 'QW-V6-DRIVE-SEDAN',
+        category: 'sedan_v6',
+        dimensions: { length: 5.6, width: 2.3, height: 1.55 },
+        specs: { drive: 'AWD Hybrid V6', handling: 'Highway & Viaduct', cabin: 'Smart HUD', telemetryChannel: 'drive.sedan_v6.v1' }
+      },
+      SUBSEA_TBM_QAI_BORE: {
+        id: 'QW-V6-BP-TBM-01',
+        code: 'QAI-BORE-MK1',
+        name: 'Subsea Tunnel Boring Rig',
+        track: 'QW-V6-RD11',
+        category: 'subsea_infrastructure',
+        dimensions: { length: 16.0, radius: 2.8 },
+        specs: { cutterHeadRpm: 4.5, thrustMN: 48.0, powerSource: 'Grid-Tether + Battery Reserve', telemetryChannel: 'tbm.qai_bore.v1' }
+      },
+      SOLAR_MICROGRID_HAULER: {
+        id: 'QW-V6-BP-GRID-02',
+        code: 'SOL-BAT29-CARRIER',
+        name: 'Solar Microgrid & Battery Carrier',
+        track: 'QW-V6-RD14',
+        category: 'land_energy',
+        dimensions: { length: 9.6, width: 3.4, height: 3.0 },
+        specs: { storageMWh: 29.0, solarPeakKw: 180, driveMode: '6x6 Electric Autonomous', telemetryChannel: 'grid.battery29.v1' }
+      },
+      VTOL_SKY_SHUTTLE: {
+        id: 'QW-V6-BP-AIR-03',
+        code: 'VTOL-V6-SHUTTLE',
+        name: 'VTOL Urban & District Shuttle',
+        track: 'QW-V6-RD16',
+        category: 'air_transport',
+        dimensions: { length: 8.6, span: 7.8, height: 2.6 },
+        specs: { cruiseKmh: 340, payloadKg: 1450, propulsion: 'Quad Tilt-Rotor Electric', telemetryChannel: 'air.vtol_shuttle.v1' }
+      },
+      ORBITAL_CARGO_ROCKET: {
+        id: 'QW-V6-BP-RKT-04',
+        code: 'QW-ORB-HEAVY-01',
+        name: 'Modular Orbital & Mars Cargo Rocket',
+        track: 'QW-V6-RD19',
+        category: 'rocket_orbital',
+        dimensions: { height: 26.0, radius: 2.1 },
+        specs: { stages: 2, fuelProfile: 'Methalox Cryo-Sim', guidance: 'Autonomous Telemetry Loop', telemetryChannel: 'rocket.orbital01.v1' }
+      }
+    });
+
+    const MAINLAND_AND_EXOPLANET_BLUEPRINTS = Object.freeze({
+      MAINLAND_JOHANNESBURG_HUB: {
+        id: 'QW-V6-BP-ML-01',
+        code: 'JHB-MAINLAND-NEXUS',
+        sector: 'Mainland • Johannesburg CBD Sector',
+        coords: { x: -560, z: -480 },
+        specs: { zoneType: 'Urban Transit & Command Hub', gridLoadMW: 145, telemetryChannel: 'mainland.jhb_hub.v1' }
+      },
+      MAINLAND_CAPE_GRID: {
+        id: 'QW-V6-BP-ML-02',
+        code: 'CPT-COASTAL-GRID',
+        sector: 'Mainland • Cape & Coastal Grid Hub',
+        coords: { x: -560, z: 560 },
+        specs: { zoneType: 'Subsea & Coastal Energy Node', gridLoadMW: 220, telemetryChannel: 'mainland.cpt_grid.v1' }
+      },
+      EXOPLANET_MARS_HAB: {
+        id: 'QW-V6-BP-EXO-01',
+        code: 'MARS-ARCADIA-HAB',
+        sector: 'Exoplanet Sector • Mars Ridge (Sim)',
+        coords: { x: 540, z: -460 },
+        specs: { zoneType: 'Pressurized Dome & Regolith Lab', lifeSupport: 'Closed-Loop O2', telemetryChannel: 'exoplanet.mars_hab.v1' }
+      },
+      EXOPLANET_KEPLER_OUTPOST: {
+        id: 'QW-V6-BP-EXO-02',
+        code: 'KEPLER-186F-RELAY',
+        sector: 'Exoplanet Sector • Kepler-186f (Sim)',
+        coords: { x: 560, z: 540 },
+        specs: { zoneType: 'Deep-Space Beacon & Mining Array', commsLink: 'Quantum Relay', telemetryChannel: 'exoplanet.kepler_relay.v1' }
+      }
+    });
+
+    const INTERNAL_INVENTORY = [
+      { id: 'INV-01', name: 'Subsea Cutter Ring', category: 'Vehicle Part', qty: 4 },
+      { id: 'INV-02', name: 'Solar Battery Module (29MWh)', category: 'Energy Cell', qty: 6 },
+      { id: 'INV-03', name: 'Exoplanet Habitat Dome Kit', category: 'Exoplanet BP', qty: 2 },
+      { id: 'INV-04', name: 'Mainland Transit Beacon', category: 'Mainland BP', qty: 3 }
+    ];
+    const DEFAULT_INVENTORY = INTERNAL_INVENTORY.map((i) => ({ ...i }));
+
+    const DISTRICTS = [
+      { name: 'Johannesburg CBD Sector', x: -560, z: -480, r: 460 },
+      { name: 'Sandton Innovation Ridge', x: 540, z: -460, r: 460 },
+      { name: 'Pretoria R&D Proving Bay', x: 560, z: 540, r: 480 },
+      { name: 'Cape & Coastal Grid Hub', x: -560, z: 560, r: 480 },
+      { name: 'Central Quebec Nexus', x: 0, z: 0, r: 340 }
+    ];
+
+    function getDistrictAt(x, z) {
+      let best = { name: 'Open 2550u Corridor', dist: Infinity };
+      for (const d of DISTRICTS) {
+        const dist = Math.hypot(x - d.x, z - d.z);
+        if (dist <= d.r && dist < best.dist) best = { name: d.name, dist };
+      }
+      return best.name;
+    }
+
+    function clampWorld(v) {
+      return Math.max(-HALF_WORLD + 12, Math.min(HALF_WORLD - 12, v));
+    }
+
+    // Track surface elevation helper for roads & bridges
+    function sampleTrackSurface(x, z) {
+      for (const b of QW_WORLD_CONFIG.bridges) {
+        const dx = x - b.x;
+        const dz = z - b.z;
+        const cos = Math.cos(-b.yaw);
+        const sin = Math.sin(-b.yaw);
+        const lx = dx * cos - dz * sin;
+        const lz = dx * sin + dz * cos;
+        if (Math.abs(lx) <= b.width * 0.52 && Math.abs(lz) <= b.length * 0.5) {
+          const rampDist = Math.max(0, Math.abs(lz) - b.length * 0.35);
+          const rampLen = Math.max(1, b.length * 0.15);
+          const factor = Math.max(0, Math.min(1, 1 - rampDist / rampLen));
+          return { type: 'BRIDGE', name: b.name, y: b.deckHeight * factor };
+        }
+      }
+      for (const r of QW_WORLD_CONFIG.roads) {
+        const dx = x - r.x;
+        const dz = z - r.z;
+        const cos = Math.cos(-r.yaw);
+        const sin = Math.sin(-r.yaw);
+        const lx = dx * cos - dz * sin;
+        const lz = dx * sin + dz * cos;
+        if (Math.abs(lx) <= r.width * 0.52 && Math.abs(lz) <= r.length * 0.5) {
+          return { type: 'ROAD', name: r.name, y: r.elevation };
+        }
+      }
+      return { type: 'GROUND', name: 'Open Terrain', y: 0 };
+    }
+
+    // Three.js Renderer, Scene & Camera
+    const canvas = document.getElementById('viewport');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x070d19);
+    scene.fog = new THREE.FogExp2(0x070d19, 0.00055);
+
+    const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.4, 3800);
+    camera.position.set(0, 14, 30);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.maxPolarAngle = Math.PI * 0.485;
+    controls.minDistance = 4;
+    controls.maxDistance = 650;
+
+    scene.add(new THREE.HemisphereLight(0x93c5fd, 0x0f172a, 0.95));
+    const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.85);
+    sunLight.position.set(320, 480, 260);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(2048, 2048);
+    scene.add(sunLight);
+
+    const groundGeo = new THREE.PlaneGeometry(WORLD_SIZE, WORLD_SIZE);
+    groundGeo.rotateX(-Math.PI / 2);
+    const groundMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.88, metalness: 0.12 });
+    const groundMesh = new THREE.Mesh(groundGeo, groundMat);
+    groundMesh.receiveShadow = true;
+    scene.add(groundMesh);
+
+    const gridHelper = new THREE.GridHelper(WORLD_SIZE, 102, 0x1e3a5f, 0x111c30);
+    gridHelper.position.y = 0.05;
+    scene.add(gridHelper);
+
+    // Build Roads & Bridges from QW_WORLD_CONFIG
+    const roadMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7, metalness: 0.25 });
+    const stripeMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
+    for (const r of QW_WORLD_CONFIG.roads) {
+      const roadMesh = new THREE.Mesh(new THREE.BoxGeometry(r.width, 0.16, r.length), roadMat);
+      roadMesh.position.set(r.x, r.elevation * 0.5, r.z);
+      roadMesh.rotation.y = r.yaw;
+      roadMesh.receiveShadow = true;
+      scene.add(roadMesh);
+
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.18, r.length * 0.96), stripeMat);
+      stripe.position.set(r.x, r.elevation * 0.5 + 0.02, r.z);
+      stripe.rotation.y = r.yaw;
+      scene.add(stripe);
+    }
+
+    const bridgeDeckMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.45, metalness: 0.65 });
+    const bridgeRailMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.35 });
+    for (const b of QW_WORLD_CONFIG.bridges) {
+      const group = new THREE.Group();
+      group.position.set(b.x, 0, b.z);
+      group.rotation.y = b.yaw;
+
+      const deck = new THREE.Mesh(new THREE.BoxGeometry(b.width, 0.6, b.length), bridgeDeckMat);
+      deck.position.y = b.deckHeight - 0.3;
+      deck.castShadow = true;
+      deck.receiveShadow = true;
+      group.add(deck);
+
+      for (const side of [-1, 1]) {
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.3, 1.1, b.length), bridgeRailMat);
+        rail.position.set(side * (b.width / 2 - 0.2), b.deckHeight + 0.55, 0);
+        group.add(rail);
+      }
+
+      for (const pz of [-b.length * 0.3, 0, b.length * 0.3]) {
+        const pillar = new THREE.Mesh(new THREE.BoxGeometry(2.2, b.deckHeight, 2.2), bridgeDeckMat);
+        pillar.position.set(0, b.deckHeight / 2, pz);
+        pillar.castShadow = true;
+        group.add(pillar);
+      }
+
+      scene.add(group);
+    }
+
+    // Buildings across districts
+    const buildingMatA = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.4 });
+    const buildingMatB = new THREE.MeshStandardMaterial({ color: 0x26354d, roughness: 0.45, metalness: 0.55 });
+    const beaconAccentMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 0.55 });
+
+    for (const d of DISTRICTS) {
+      const ringGeo = new THREE.RingGeometry(d.r - 4, d.r, 48);
+      ringGeo.rotateX(-Math.PI / 2);
+      const ring = new THREE.Mesh(
+        ringGeo,
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.22 })
+      );
+      ring.position.set(d.x, 0.12, d.z);
+      scene.add(ring);
+
+      for (let i = 0; i < 8; i++) {
+        const angle = (i / 8) * Math.PI * 2 + d.x * 0.01;
+        const rad = 95 + (i % 3) * 75;
+        const bx = clampWorld(d.x + Math.cos(angle) * rad);
+        const bz = clampWorld(d.z + Math.sin(angle) * rad);
+        const w = 16 + (i % 3) * 7;
+        const h = 24 + ((i * 19 + Math.abs(d.x)) % 68);
+        const dep = 16 + ((i + 1) % 3) * 7;
+
+        const tower = new THREE.Mesh(new THREE.BoxGeometry(w, h, dep), i % 2 === 0 ? buildingMatA : buildingMatB);
+        tower.position.set(bx, h / 2, bz);
+        tower.castShadow = true;
+        tower.receiveShadow = true;
+        scene.add(tower);
+
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(w * 0.65, 1.2, dep * 0.65), beaconAccentMat);
+        cap.position.set(bx, h + 0.6, bz);
+        scene.add(cap);
+      }
+    }
+
+    // Room Suite with Door, Couches, Lab Tables & Live Smart TV
+    function createRoomDoor(options = {}) {
+      const { width = 1.65, height = 2.6, depth = 0.22, initialOpen = false } = options;
+      const root = new THREE.Group();
+      root.name = options.name || 'Room-to-Room Door';
+
+      const frameMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.45, metalness: 0.5 });
+      const leafMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.4, metalness: 0.25 });
+
+      const jambThick = 0.12;
+      const leftJamb = new THREE.Mesh(new THREE.BoxGeometry(jambThick, height, depth + 0.08), frameMat);
+      leftJamb.position.set(-width / 2 - jambThick / 2, height / 2, 0);
+      const rightJamb = new THREE.Mesh(new THREE.BoxGeometry(jambThick, height, depth + 0.08), frameMat);
+      rightJamb.position.set(width / 2 + jambThick / 2, height / 2, 0);
+      const topJamb = new THREE.Mesh(new THREE.BoxGeometry(width + jambThick * 2, jambThick, depth + 0.08), frameMat);
+      topJamb.position.set(0, height + jambThick / 2, 0);
+      root.add(leftJamb, rightJamb, topJamb);
+
+      const hingePivot = new THREE.Group();
+      hingePivot.position.set(-width / 2, 0, 0);
+      root.add(hingePivot);
+
+      const leaf = new THREE.Mesh(new THREE.BoxGeometry(width - 0.05, height - 0.04, depth * 0.65), leafMat);
+      leaf.position.set((width - 0.05) / 2, (height - 0.04) / 2, 0);
+      leaf.castShadow = true;
+      hingePivot.add(leaf);
+
+      let isOpen = Boolean(initialOpen);
+      hingePivot.rotation.y = isOpen ? -Math.PI * 0.48 : 0;
+      root.userData.isOpen = isOpen;
+      root.userData.hingePivot = hingePivot;
+      root.userData.toggleDoor = (forceState) => {
+        isOpen = typeof forceState === 'boolean' ? forceState : !isOpen;
+        root.userData.isOpen = isOpen;
+        return isOpen;
+      };
+      return root;
+    }
+
+    function createCouch(width = 3.2, depth = 1.25) {
+      const group = new THREE.Group();
+      const fabricMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85 });
+      const pillowMat = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.7 });
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(width, 0.5, depth), fabricMat);
+      seat.position.y = 0.25;
+      const back = new THREE.Mesh(new THREE.BoxGeometry(width, 0.62, 0.26), fabricMat);
+      back.position.set(0, 0.75, -depth / 2 + 0.13);
+      const p1 = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.38, 0.16), pillowMat);
+      p1.position.set(-width * 0.28, 0.68, -depth / 2 + 0.32);
+      const p2 = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.38, 0.16), pillowMat);
+      p2.position.set(width * 0.28, 0.68, -depth / 2 + 0.32);
+      group.add(seat, back, p1, p2);
+      return group;
+    }
+
+    const tvCanvas = document.createElement('canvas');
+    tvCanvas.width = 512;
+    tvCanvas.height = 288;
+    const tvCtx = tvCanvas.getContext('2d');
+    const tvTexture = new THREE.CanvasTexture(tvCanvas);
+
+    let tvChannelIndex = 0;
+    let tvWatching = false;
+
+    function renderTvScreen(elapsed = 0) {
+      const ch = QW_WORLD_CONFIG.tvChannels[tvChannelIndex];
+      tvCtx.fillStyle = '#050b16';
+      tvCtx.fillRect(0, 0, tvCanvas.width, tvCanvas.height);
+
+      tvCtx.strokeStyle = ch.accent;
+      tvCtx.lineWidth = 6;
+      tvCtx.strokeRect(8, 8, tvCanvas.width - 16, tvCanvas.height - 16);
+
+      tvCtx.fillStyle = ch.accent;
+      tvCtx.font = 'bold 24px monospace';
+      tvCtx.fillText(`${ch.id} // ${ch.title.toUpperCase()}`, 26, 48);
+
+      // Animated signal bar
+      const barW = 90 + Math.sin(elapsed * 3) * 60;
+      tvCtx.fillStyle = ch.accent;
+      tvCtx.fillRect(26, 80, barW, 18);
+
+      tvCtx.fillStyle = '#e2e8f0';
+      tvCtx.font = '18px monospace';
+      tvCtx.fillText(ch.ticker, 26, 145);
+      tvCtx.fillText(`STATUS: ${tvWatching ? 'LIVE VIEWING ACTIVE' : 'STANDBY READY [T]'}`, 26, 185);
+      tvTexture.needsUpdate = true;
+    }
+
+    function createConnectedRoomSuite(roomWidth = 10, roomDepth = 10, wallHeight = 3.8) {
+      const suite = new THREE.Group();
+      const floorMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.75 });
+      const wallMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.85 });
+      const totalW = roomWidth * 2;
+      const wallThick = 0.25;
+
+      const floor = new THREE.Mesh(new THREE.BoxGeometry(totalW, 0.2, roomDepth), floorMat);
+      floor.position.set(0, -0.1, 0);
+      floor.receiveShadow = true;
+      suite.add(floor);
+
+      const backWall = new THREE.Mesh(new THREE.BoxGeometry(totalW, wallHeight, wallThick), wallMat);
+      backWall.position.set(0, wallHeight / 2, -roomDepth / 2 + wallThick / 2);
+      const leftWall = new THREE.Mesh(new THREE.BoxGeometry(wallThick, wallHeight, roomDepth), wallMat);
+      leftWall.position.set(-totalW / 2 + wallThick / 2, wallHeight / 2, 0);
+      const rightWall = new THREE.Mesh(new THREE.BoxGeometry(wallThick, wallHeight, roomDepth), wallMat);
+      rightWall.position.set(totalW / 2 - wallThick / 2, wallHeight / 2, 0);
+
+      const frontSegW = (totalW - 3.6) / 2;
+      const frontLeft = new THREE.Mesh(new THREE.BoxGeometry(frontSegW, wallHeight, wallThick), wallMat);
+      frontLeft.position.set(-totalW / 2 + frontSegW / 2, wallHeight / 2, roomDepth / 2 - wallThick / 2);
+      const frontRight = new THREE.Mesh(new THREE.BoxGeometry(frontSegW, wallHeight, wallThick), wallMat);
+      frontRight.position.set(totalW / 2 - frontSegW / 2, wallHeight / 2, roomDepth / 2 - wallThick / 2);
+
+      const openingW = 1.8;
+      const divSegD = (roomDepth - openingW) / 2;
+      const divBack = new THREE.Mesh(new THREE.BoxGeometry(wallThick, wallHeight, divSegD), wallMat);
+      divBack.position.set(0, wallHeight / 2, -roomDepth / 2 + divSegD / 2);
+      const divFront = new THREE.Mesh(new THREE.BoxGeometry(wallThick, wallHeight, divSegD), wallMat);
+      divFront.position.set(0, wallHeight / 2, roomDepth / 2 - divSegD / 2);
+      const divHeader = new THREE.Mesh(new THREE.BoxGeometry(wallThick, wallHeight - 2.72, openingW), wallMat);
+      divHeader.position.set(0, 2.72 + (wallHeight - 2.72) / 2, 0);
+      suite.add(backWall, leftWall, rightWall, frontLeft, frontRight, divBack, divFront, divHeader);
+
+      const roomDoor = createRoomDoor({ name: 'Lounge-to-Lab Door', width: 1.65, height: 2.6, depth: wallThick });
+      roomDoor.rotation.y = Math.PI / 2;
+      roomDoor.position.set(0, 0, 0);
+      suite.add(roomDoor);
+
+      const couch1 = createCouch(3.2, 1.25);
+      couch1.position.set(-roomWidth * 0.55, 0, -2.2);
+      couch1.rotation.y = Math.PI / 2;
+      suite.add(couch1);
+
+      // Wall-mounted Smart TV in Lounge Room
+      const tvBezel = new THREE.Mesh(
+        new THREE.BoxGeometry(3.4, 2.0, 0.14),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3, metalness: 0.8 })
+      );
+      tvBezel.position.set(-roomWidth * 0.5, 2.0, -roomDepth / 2 + 0.32);
+      const tvScreen = new THREE.Mesh(
+        new THREE.PlaneGeometry(3.15, 1.78),
+        new THREE.MeshBasicMaterial({ map: tvTexture })
+      );
+      tvScreen.position.set(-roomWidth * 0.5, 2.0, -roomDepth / 2 + 0.4);
+      suite.add(tvBezel, tvScreen);
+
+      suite.userData.roomDoor = roomDoor;
+      return suite;
+    }
+
+    const SUITE_POS = new THREE.Vector3(QW_WORLD_CONFIG.suitePos.x, 0, QW_WORLD_CONFIG.suitePos.z);
+    const labSuite = createConnectedRoomSuite(10, 10, 3.8);
+    labSuite.position.copy(SUITE_POS);
+    scene.add(labSuite);
+    const mainDoor = labSuite.userData.roomDoor;
+
+    const BAY_POS = new THREE.Vector3(QW_WORLD_CONFIG.bayPos.x, 0, QW_WORLD_CONFIG.bayPos.z);
+
+    // Vehicles: Rover 4x4, Sedan V6 + R&D Blueprints
+    function createBlueprintVehicle(bpKey) {
+      const bp = VEHICLE_BLUEPRINTS[bpKey];
+      const root = new THREE.Group();
+      root.userData.blueprint = bp;
+
+      const steelMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.38, metalness: 0.78 });
+      const accentMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.35, metalness: 0.45 });
+      const cyanMat = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.35, metalness: 0.3 });
+      const darkMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.6, metalness: 0.55 });
+
+      if (bp.category === 'rover_4x4') {
+        const body = new THREE.Mesh(new THREE.BoxGeometry(bp.dimensions.length, 1.0, bp.dimensions.width), accentMat);
+        body.position.y = 1.25;
+        body.castShadow = true;
+        const cabin = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.85, bp.dimensions.width * 0.82), darkMat);
+        cabin.position.set(-0.3, 2.1, 0);
+        const wGeo = new THREE.CylinderGeometry(0.65, 0.65, 0.52, 16);
+        wGeo.rotateX(Math.PI / 2);
+        for (const wx of [-2.1, 2.1]) {
+          for (const wz of [-bp.dimensions.width / 2, bp.dimensions.width / 2]) {
+            const w = new THREE.Mesh(wGeo, darkMat);
+            w.position.set(wx, 0.65, wz);
+            root.add(w);
+          }
+        }
+        root.add(body, cabin);
+      } else if (bp.category === 'sedan_v6') {
+        const chassis = new THREE.Mesh(new THREE.BoxGeometry(bp.dimensions.length, 0.68, bp.dimensions.width), cyanMat);
+        chassis.position.y = 0.82;
+        chassis.castShadow = true;
+        const roof = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.58, bp.dimensions.width * 0.84), steelMat);
+        roof.position.set(-0.2, 1.4, 0);
+        const wGeo = new THREE.CylinderGeometry(0.45, 0.45, 0.34, 16);
+        wGeo.rotateX(Math.PI / 2);
+        for (const wx of [-1.85, 1.85]) {
+          for (const wz of [-bp.dimensions.width / 2, bp.dimensions.width / 2]) {
+            const w = new THREE.Mesh(wGeo, darkMat);
+            w.position.set(wx, 0.45, wz);
+            root.add(w);
+          }
+        }
+        root.add(chassis, roof);
+      } else if (bp.category === 'subsea_infrastructure') {
+        const shield = new THREE.Mesh(new THREE.CylinderGeometry(bp.dimensions.radius, bp.dimensions.radius, bp.dimensions.length, 24), steelMat);
+        shield.rotation.z = Math.PI / 2;
+        shield.position.y = bp.dimensions.radius + 0.3;
+        const head = new THREE.Mesh(new THREE.CylinderGeometry(bp.dimensions.radius * 1.05, bp.dimensions.radius * 1.05, 1.0, 24), accentMat);
+        head.rotation.z = Math.PI / 2;
+        head.position.set(bp.dimensions.length / 2 + 0.4, bp.dimensions.radius + 0.3, 0);
+        root.add(shield, head);
+      } else if (bp.category === 'land_energy') {
+        const chassis = new THREE.Mesh(new THREE.BoxGeometry(bp.dimensions.length, 0.8, bp.dimensions.width), darkMat);
+        chassis.position.y = 1.0;
+        const pack = new THREE.Mesh(new THREE.BoxGeometry(bp.dimensions.length * 0.72, 1.35, bp.dimensions.width * 0.84), steelMat);
+        pack.position.set(-0.4, 2.05, 0);
+        const solar = new THREE.Mesh(new THREE.BoxGeometry(bp.dimensions.length * 0.68, 0.1, bp.dimensions.width * 1.15), cyanMat);
+        solar.position.set(-0.4, 2.9, 0);
+        root.add(chassis, pack, solar);
+      } else if (bp.category === 'air_transport') {
+        const fuse = new THREE.Mesh(new THREE.BoxGeometry(bp.dimensions.length, 1.7, 2.4), steelMat);
+        fuse.position.y = 2.6;
+        const boom = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.25, bp.dimensions.span * 0.84), accentMat);
+        boom.position.set(0, 2.8, 0);
+        root.add(fuse, boom);
+      } else {
+        const stage1 = new THREE.Mesh(new THREE.CylinderGeometry(bp.dimensions.radius, bp.dimensions.radius, bp.dimensions.height * 0.62, 24), steelMat);
+        stage1.position.y = (bp.dimensions.height * 0.62) / 2;
+        const nose = new THREE.Mesh(new THREE.ConeGeometry(bp.dimensions.radius * 1.06, bp.dimensions.height * 0.34, 24), cyanMat);
+        nose.position.y = bp.dimensions.height * 0.62 + 1.2 + (bp.dimensions.height * 0.34) / 2;
+        root.add(stage1, nose);
+      }
+      return root;
+    }
+
+    const bpKeys = Object.keys(VEHICLE_BLUEPRINTS);
+    const bpObjects = {};
+    bpKeys.forEach((key, idx) => {
+      const obj = createBlueprintVehicle(key);
+      if (key === 'ROVER_4X4') {
+        obj.position.set(0, 0, 14);
+      } else if (key === 'SEDAN_V6') {
+        obj.position.set(10, 0, 14);
+      } else {
+        obj.position.set(BAY_POS.x + (idx - 2) * 15, 0, BAY_POS.z);
+      }
+      scene.add(obj);
+      bpObjects[key] = obj;
+    });
+
+    let activeBlueprintKey = 'ROVER_4X4';
+
+    // Player & NPCs
+    function createHumanoidMesh(bodyColorHex, visorColorHex) {
+      const group = new THREE.Group();
+      const torso = new THREE.Mesh(
+        new THREE.CapsuleGeometry(0.42, 1.0, 6, 12),
+        new THREE.MeshStandardMaterial({ color: bodyColorHex, roughness: 0.5, metalness: 0.25 })
+      );
+      torso.position.y = 1.15;
+      torso.castShadow = true;
+
+      const head = new THREE.Mesh(
+        new THREE.SphereGeometry(0.36, 16, 16),
+        new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.4 })
+      );
+      head.position.y = 2.08;
+
+      const visor = new THREE.Mesh(
+        new THREE.BoxGeometry(0.46, 0.16, 0.22),
+        new THREE.MeshStandardMaterial({ color: visorColorHex, emissive: visorColorHex, emissiveIntensity: 0.45 })
+      );
+      visor.position.set(0, 2.1, 0.26);
+
+      group.add(torso, head, visor);
+      return group;
+    }
+
+    const playerMesh = createHumanoidMesh(0x0284c7, 0x38bdf8);
+    playerMesh.position.set(0, 0, 14);
+    scene.add(playerMesh);
+
+    const npcConfigs = [
+      { id: 'NPC-01', name: 'Kagiso (Lab & TV)', role: 'Suite Host', color: 0x10b981, waypoints: [new THREE.Vector3(4, 0, -32), new THREE.Vector3(-4, 0, -32)], speed: 5 },
+      { id: 'NPC-02', name: 'Zanele (Bridge Ops)', role: 'Viaduct Patrol', color: 0xf59e0b, waypoints: [new THREE.Vector3(240, 0, 0), new THREE.Vector3(280, 0, 0)], speed: 8 },
+      { id: 'NPC-03', name: 'Tshepo (CBD Guide)', role: 'Johannesburg', color: 0xec4899, waypoints: [new THREE.Vector3(-560, 0, -480), new THREE.Vector3(-380, 0, -300)], speed: 13 },
+      { id: 'NPC-04', name: 'Naledi (Sandton Scout)', role: 'Innovation Ridge', color: 0xa855f7, waypoints: [new THREE.Vector3(540, 0, -460), new THREE.Vector3(360, 0, -280)], speed: 14 },
+      { id: 'NPC-05', name: 'Lethabo (R&D Bay)', role: 'Vehicle Bay', color: 0x14b8a6, waypoints: [new THREE.Vector3(36, 0, 28), new THREE.Vector3(64, 0, 28)], speed: 7 },
+      { id: 'NPC-06', name: 'Ayanda (Coastal Ops)', role: '2550u Perimeter', color: 0xf97316, waypoints: [new THREE.Vector3(-560, 0, 560), new THREE.Vector3(-340, 0, 380)], speed: 14 }
+    ];
+
+    const npcs = npcConfigs.map((cfg) => {
+      const mesh = createHumanoidMesh(cfg.color, 0xfef08a);
+      mesh.position.copy(cfg.waypoints[0]);
+      scene.add(mesh);
+      return { ...cfg, mesh, wpIndex: 1, waitTimer: 0, state: 'PATROL' };
+    });
+
+    // State & Event Log
+    const keys = new Set();
+    let boardedVehicleKey = null;
+    let cameraMode = 'FOLLOW';
+    let npcCamIndex = 0;
+    let activeEnvBlueprintKey = 'MAINLAND_JOHANNESBURG_HUB';
+    const deployedMarkers = [];
+
+    const eventLogEl = document.getElementById('event-log');
+    function logEvent(msg) { eventLogEl.textContent = msg; }
+
+    // Guest Registration & QR Generator
+    const regModal = document.getElementById('reg-modal');
+    const qrPreview = document.getElementById('qr-preview');
+    const qrCtx = qrPreview.getContext('2d');
+    let visitorProfile = JSON.parse(localStorage.getItem('qw_v6_visitor_v1') || 'null') || {
+      name: 'Guest Driver',
+      email: '',
+      passId: 'QW-V6-GUEST-01'
+    };
+
+    function drawQrMatrix(seedStr) {
+      qrCtx.fillStyle = '#ffffff';
+      qrCtx.fillRect(0, 0, qrPreview.width, qrPreview.height);
+      qrCtx.fillStyle = '#070b14';
+      const cells = 21;
+      const pad = 16;
+      const cellSize = Math.floor((qrPreview.width - pad * 2) / cells);
+
+      let hash = 2166136261;
+      for (let i = 0; i < seedStr.length; i++) {
+        hash ^= seedStr.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+
+      for (let r = 0; r < cells; r++) {
+        for (let c = 0; c < cells; c++) {
+          const isFinder = (r < 7 && c < 7) || (r < 7 && c >= cells - 7) || (r >= cells - 7 && c < 7);
+          const bit = isFinder
+            ? ((r === 0 || r === 6 || c === 0 || c === 6) || (r >= 2 && r <= 4 && c >= 2 && c <= 4))
+            : (((hash >>> ((r * cells + c) % 31)) ^ (r * 13 + c * 7)) & 1) === 1;
+          if (bit) {
+            qrCtx.fillRect(pad + c * cellSize, pad + r * cellSize, cellSize, cellSize);
+          }
+        }
+      }
+    }
+
+    function refreshSessionBadge() {
+      const badge = document.getElementById('session-badge');
+      badge.textContent = `${visitorProfile.name} (${visitorProfile.passId}) • 2550x2550u`;
+      drawQrMatrix(`${visitorProfile.passId}:${visitorProfile.name}`);
+    }
+
+    document.getElementById('btn-register-qr').addEventListener('click', () => {
+      document.getElementById('reg-name').value = visitorProfile.name;
+      document.getElementById('reg-email').value = visitorProfile.email;
+      drawQrMatrix(`${visitorProfile.passId}:${visitorProfile.name}`);
+      regModal.classList.add('open');
+    });
+    document.getElementById('btn-close-reg').addEventListener('click', () => regModal.classList.remove('open'));
+    document.getElementById('btn-save-reg').addEventListener('click', () => {
+      const n = document.getElementById('reg-name').value.trim() || 'Member Driver';
+      const em = document.getElementById('reg-email').value.trim();
+      visitorProfile = {
+        name: n,
+        email: em,
+        passId: visitorProfile.passId.startsWith('QW-V6-GUEST') ? `QW-V6-${Math.floor(1000 + Math.random() * 9000)}` : visitorProfile.passId
+      };
+      localStorage.setItem('qw_v6_visitor_v1', JSON.stringify(visitorProfile));
+      refreshSessionBadge();
+      logEvent(`Registered pass ${visitorProfile.passId} for ${visitorProfile.name}.`);
+    });
+    document.getElementById('btn-download-qr').addEventListener('click', () => {
+      drawQrMatrix(`${visitorProfile.passId}:${visitorProfile.name}`);
+      const link = document.createElement('a');
+      link.download = `${visitorProfile.passId}-qr.png`;
+      link.href = qrPreview.toDataURL('image/png');
+      link.click();
+      logEvent(`Downloaded QR pass PNG (${visitorProfile.passId}).`);
+    });
+
+    // Camera, Vehicle Driving, TV, Room & NPC Controls
+    const btnFollow = document.getElementById('btn-cam-follow');
+    const btnAerial = document.getElementById('btn-cam-aerial');
+    const btnNpc = document.getElementById('btn-cam-npc');
+    const bpSelect = document.getElementById('bp-select');
+
+    function setCamMode(mode) {
+      cameraMode = mode;
+      btnFollow.classList.toggle('active', mode === 'FOLLOW');
+      btnAerial.classList.toggle('active', mode === 'AERIAL');
+      btnNpc.classList.toggle('active', mode === 'NPC');
+      if (mode === 'AERIAL') {
+        camera.position.set(0, 520, 460);
+        controls.target.set(0, 0, 0);
+      }
+    }
+
+    function boardVehicle(keyToBoard) {
+      const btnBoard = document.getElementById('btn-board-vehicle');
+      const targetKey = keyToBoard || activeBlueprintKey;
+      activeBlueprintKey = targetKey;
+      bpSelect.value = targetKey;
+      boardedVehicleKey = targetKey;
+      playerMesh.visible = false;
+
+      const vObj = bpObjects[targetKey];
+      const surf = sampleTrackSurface(vObj.position.x, vObj.position.z);
+      vObj.position.y = surf.y;
+      playerMesh.position.copy(vObj.position);
+      controls.target.set(vObj.position.x, surf.y + 2, vObj.position.z);
+      camera.position.set(vObj.position.x - 14, surf.y + 10, vObj.position.z + 18);
+      setCamMode('FOLLOW');
+      btnBoard.classList.add('active');
+      btnBoard.textContent = `Driving: ${VEHICLE_BLUEPRINTS[targetKey].code} [V]`;
+      logEvent(`Driving ${VEHICLE_BLUEPRINTS[targetKey].code} (${VEHICLE_BLUEPRINTS[targetKey].name}) — use WASD / Arrows!`);
+    }
+
+    function toggleBoardVehicle() {
+      const btnBoard = document.getElementById('btn-board-vehicle');
+      if (boardedVehicleKey) {
+        const currentObj = bpObjects[boardedVehicleKey];
+        playerMesh.visible = true;
+        playerMesh.position.set(currentObj.position.x - 5, currentObj.position.y, currentObj.position.z + 4);
+        controls.target.set(playerMesh.position.x, playerMesh.position.y + 1.5, playerMesh.position.z);
+        logEvent(`Exited ${VEHICLE_BLUEPRINTS[boardedVehicleKey].code} — walking.`);
+        boardedVehicleKey = null;
+        btnBoard.classList.remove('active');
+        btnBoard.textContent = 'Board Vehicle [V]';
+        return;
+      }
+      boardVehicle(activeBlueprintKey);
+    }
+
+    function cycleTvChannel() {
+      tvChannelIndex = (tvChannelIndex + 1) % QW_WORLD_CONFIG.tvChannels.length;
+      tvWatching = true;
+      document.getElementById('btn-watch-tv').classList.add('active');
+      renderTvScreen();
+      const ch = QW_WORLD_CONFIG.tvChannels[tvChannelIndex];
+      logEvent(`Watching TV ${ch.id}: ${ch.title} — ${ch.ticker}`);
+    }
+
+    function interactNearestNpc() {
+      let closest = null;
+      let minDist = 22;
+      for (const npc of npcs) {
+        const d = playerMesh.position.distanceTo(npc.mesh.position);
+        if (d < minDist) { minDist = d; closest = npc; }
+      }
+      if (!closest) {
+        logEvent('No NPC within 22 units. Click "Cam: Next NPC" or warp near a sector.');
+        return;
+      }
+      closest.waitTimer = 3.0;
+      closest.state = 'TALKING';
+      closest.mesh.lookAt(playerMesh.position.x, closest.mesh.position.y, playerMesh.position.z);
+      logEvent(`${closest.name}: "Welcome to ${getDistrictAt(closest.mesh.position.x, closest.mesh.position.z)}!"`);
+    }
+
+    function warpPlayerTo(x, z, label) {
+      const cx = clampWorld(x);
+      const cz = clampWorld(z);
+      const surf = sampleTrackSurface(cx, cz);
+      if (boardedVehicleKey) {
+        const vObj = bpObjects[boardedVehicleKey];
+        vObj.position.set(cx, surf.y, cz);
+        playerMesh.position.copy(vObj.position);
+        controls.target.set(cx, surf.y + 2, cz);
+        camera.position.set(cx - 14, surf.y + 10, cz + 18);
+      } else {
+        playerMesh.position.set(cx, surf.y, cz);
+        controls.target.set(cx, surf.y + 1.5, cz);
+        camera.position.set(cx, surf.y + 11, cz + 18);
+      }
+      setCamMode('FOLLOW');
+      logEvent(`${label} (${Math.round(cx)}, ${Math.round(cz)}) • Track: ${surf.type}`);
+    }
+
+    document.getElementById('btn-board-vehicle').addEventListener('click', toggleBoardVehicle);
+    document.getElementById('btn-talk-npc').addEventListener('click', interactNearestNpc);
+    document.getElementById('btn-watch-tv').addEventListener('click', () => {
+      warpPlayerTo(SUITE_POS.x - 4.5, SUITE_POS.z + 1.5, 'Lounge TV Room');
+      mainDoor.userData.toggleDoor(true);
+      cycleTvChannel();
+    });
+    document.getElementById('btn-warp-suite').addEventListener('click', () => {
+      if (boardedVehicleKey) toggleBoardVehicle();
+      mainDoor.userData.toggleDoor(true);
+      warpPlayerTo(SUITE_POS.x - 4, SUITE_POS.z + 2, 'Entered Suite Room');
+    });
+    document.getElementById('btn-warp-bay').addEventListener('click', () => {
+      warpPlayerTo(BAY_POS.x, BAY_POS.z + 16, 'R&D Blueprint Bay');
+    });
+    document.getElementById('btn-toggle-door').addEventListener('click', () => {
+      const next = mainDoor.userData.toggleDoor();
+      logEvent(`Room door -> ${next ? 'OPEN' : 'CLOSED'}`);
+    });
+
+    bpSelect.addEventListener('change', () => {
+      activeBlueprintKey = bpSelect.value;
+      const targetObj = bpObjects[activeBlueprintKey];
+      if (boardedVehicleKey) {
+        targetObj.position.copy(bpObjects[boardedVehicleKey].position);
+        bpObjects[boardedVehicleKey].visible = false;
+        targetObj.visible = true;
+        boardedVehicleKey = activeBlueprintKey;
+        document.getElementById('btn-board-vehicle').textContent = `Driving: ${VEHICLE_BLUEPRINTS[activeBlueprintKey].code} [V]`;
+      }
+      controls.target.copy(targetObj.position).add(new THREE.Vector3(0, 2, 0));
+      logEvent(`Selected ${VEHICLE_BLUEPRINTS[activeBlueprintKey].code}.`);
+    });
+
+    window.addEventListener('keydown', (e) => {
+      keys.add(e.code);
+      if (e.code === 'KeyE') logEvent(`Room door -> ${mainDoor.userData.toggleDoor() ? 'OPEN' : 'CLOSED'}`);
+      else if (e.code === 'KeyV') toggleBoardVehicle();
+      else if (e.code === 'KeyF') interactNearestNpc();
+      else if (e.code === 'KeyT') cycleTvChannel();
+      else if (e.code === 'Space') {
+        e.preventDefault();
+        const bp = VEHICLE_BLUEPRINTS[activeBlueprintKey];
+        logEvent(`Despatched ${bp.code} -> ${bp.specs.telemetryChannel}`);
+      }
+    });
+    window.addEventListener('keyup', (e) => keys.delete(e.code));
+
+    document.querySelectorAll('.touch-btn').forEach((btn) => {
+      const code = btn.dataset.key;
+      const press = (ev) => { ev.preventDefault(); keys.add(code); };
+      const release = (ev) => { ev.preventDefault(); keys.delete(code); };
+      btn.addEventListener('pointerdown', press);
+      btn.addEventListener('pointerup', release);
+      btn.addEventListener('pointerleave', release);
+      btn.addEventListener('pointercancel', release);
+    });
+
+    btnFollow.addEventListener('click', () => setCamMode('FOLLOW'));
+    btnAerial.addEventListener('click', () => setCamMode('AERIAL'));
+    btnNpc.addEventListener('click', () => {
+      npcCamIndex = (npcCamIndex + 1) % npcs.length;
+      setCamMode('NPC');
+      logEvent(`Tracking NPC: ${npcs[npcCamIndex].name}`);
+    });
+
+    // Map, Full Map, Landscape & Hide HUD
+    const liveMapPanel = document.getElementById('live-map-panel');
+    const btnExpandMap = document.getElementById('btn-expand-map');
+    btnExpandMap.addEventListener('click', () => {
+      const expanded = liveMapPanel.classList.toggle('expanded');
+      btnExpandMap.classList.toggle('active', expanded);
+      btnExpandMap.textContent = expanded ? 'Compact Map' : 'Expand Map';
+    });
+
+    const fullmapModal = document.getElementById('fullmap-modal');
+    const fullmapCanvas = document.getElementById('fullmap-canvas');
+    const fmCtx = fullmapCanvas.getContext('2d');
+    document.getElementById('btn-full-map').addEventListener('click', () => fullmapModal.classList.add('open'));
+    document.getElementById('btn-close-fullmap').addEventListener('click', () => fullmapModal.classList.remove('open'));
+    fullmapCanvas.addEventListener('click', (e) => {
+      const rect = fullmapCanvas.getBoundingClientRect();
+      const wx = ((e.clientX - rect.left) / rect.width - 0.5) * WORLD_SIZE;
+      const wz = ((e.clientY - rect.top) / rect.height - 0.5) * WORLD_SIZE;
+      fullmapModal.classList.remove('open');
+      warpPlayerTo(wx, wz, 'Full Map Warp');
+    });
+
+    document.getElementById('btn-landscape').addEventListener('click', async () => {
+      try {
+        if (screen.orientation && typeof screen.orientation.lock === 'function') {
+          await screen.orientation.lock('landscape');
+          logEvent('Locked orientation to Landscape.');
+          return;
+        }
+      } catch (_) {}
+      logEvent('Rotate device horizontally for Landscape view.');
+    });
+
+    const btnHideHud = document.getElementById('btn-hide-hud');
+    btnHideHud.addEventListener('click', () => {
+      const hidden = document.body.classList.toggle('hud-hidden');
+      btnHideHud.classList.toggle('active', hidden);
+      btnHideHud.textContent = hidden ? 'Show HUD' : 'Hide HUD';
+    });
+
+    document.getElementById('btn-despatch').addEventListener('click', () => {
+      const bp = VEHICLE_BLUEPRINTS[activeBlueprintKey];
+      logEvent(`Despatched ${bp.code} [${bp.track}] -> ${bp.specs.telemetryChannel}`);
+    });
+
+    // Mainland & Exoplanet Blueprints + Internal Inventory
+    const envBpSelect = document.getElementById('env-bp-select');
+    const hudEnvBpDetails = document.getElementById('hud-env-bp-details');
+    const hudInventoryList = document.getElementById('hud-inventory-list');
+
+    function spawnBlueprintStructure(bp, x, z, fromStorage = false) {
+      const marker = new THREE.Group();
+      const isExo = Boolean(bp && bp.id && bp.id.includes('EXO'));
+      const pad = new THREE.Mesh(
+        new THREE.CylinderGeometry(8, 9.5, 1.2, 24),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.65 })
+      );
+      pad.position.y = 0.6;
+      const core = new THREE.Mesh(
+        new THREE.OctahedronGeometry(4.2, 1),
+        new THREE.MeshStandardMaterial({
+          color: isExo ? 0xc084fc : 0x10b981,
+          emissive: isExo ? 0x7e22ce : 0x059669,
+          emissiveIntensity: 0.55
+        })
+      );
+      core.position.y = 6.2;
+      marker.add(pad, core);
+      marker.position.set(clampWorld(x), 0, clampWorld(z));
+      marker.userData = { isExo, code: (bp && bp.code) || 'MODULE' };
+      scene.add(marker);
+      deployedMarkers.push(marker);
+      if (!fromStorage) saveWorldState();
+    }
+
+    function saveWorldState() {
+      try {
+        localStorage.setItem('qw_v6_inventory_v1', JSON.stringify(INTERNAL_INVENTORY));
+        localStorage.setItem(
+          'qw_v6_deployed_v1',
+          JSON.stringify(
+            deployedMarkers.map((m) => ({
+              x: Math.round(m.position.x),
+              z: Math.round(m.position.z),
+              isExo: Boolean(m.userData.isExo),
+              code: m.userData.code || 'MODULE'
+            }))
+          )
+        );
+      } catch (_) {}
+    }
+
+    function useInventoryItem(itemId) {
+      const item = INTERNAL_INVENTORY.find((i) => i.id === itemId);
+      if (!item || item.qty <= 0) {
+        logEvent('Out of stock — click "+ Supply".');
+        return;
+      }
+      item.qty -= 1;
+      const pos = boardedVehicleKey && bpObjects[boardedVehicleKey] ? bpObjects[boardedVehicleKey].position : playerMesh.position;
+      spawnBlueprintStructure({ id: item.category.includes('Exoplanet') ? 'EXO' : 'ML' }, pos.x + 10, pos.z + 10);
+      saveWorldState();
+      renderEnvAndInventoryHud();
+      logEvent(`Placed ${item.name} (${item.qty} left).`);
+    }
+
+    function renderEnvAndInventoryHud() {
+      const envBp = MAINLAND_AND_EXOPLANET_BLUEPRINTS[activeEnvBlueprintKey];
+      hudEnvBpDetails.innerHTML =
+        `<div class="kv"><span class="k">Sector</span><span class="v">${envBp.sector}</span></div>` +
+        Object.entries(envBp.specs)
+          .map(([k, v]) => `<div class="kv"><span class="k">${k}</span><span class="v">${v}</span></div>`)
+          .join('');
+
+      hudInventoryList.innerHTML = INTERNAL_INVENTORY
+        .map(
+          (item) => `
+          <div class="npc-item">
+            <div class="npc-head"><span>${item.name}</span><span style="color:#38bdf8;">x${item.qty}</span></div>
+            <div class="npc-sub" style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;">
+              <span>${item.category}</span>
+              <button data-inv-use="${item.id}" style="padding:2px 7px;font-size:9.5px;">Use / Place</button>
+            </div>
+          </div>`
+        )
+        .join('');
+
+      hudInventoryList.querySelectorAll('[data-inv-use]').forEach((btn) => {
+        btn.addEventListener('click', () => useInventoryItem(btn.dataset.invUse));
+      });
+    }
+
+    envBpSelect.addEventListener('change', () => {
+      activeEnvBlueprintKey = envBpSelect.value;
+      renderEnvAndInventoryHud();
+    });
+
+    document.getElementById('btn-deploy-env-bp').addEventListener('click', () => {
+      const envBp = MAINLAND_AND_EXOPLANET_BLUEPRINTS[activeEnvBlueprintKey];
+      spawnBlueprintStructure(envBp, envBp.coords.x, envBp.coords.z);
+      warpPlayerTo(envBp.coords.x, envBp.coords.z + 18, envBp.code);
+    });
+
+    document.getElementById('btn-add-inv-sample').addEventListener('click', () => {
+      INTERNAL_INVENTORY.forEach((i) => (i.qty += 2));
+      saveWorldState();
+      renderEnvAndInventoryHud();
+      logEvent('Restocked +2 internal inventory supplies.');
+    });
+
+    document.getElementById('btn-reset-inv').addEventListener('click', () => {
+      INTERNAL_INVENTORY.length = 0;
+      DEFAULT_INVENTORY.forEach((d) => INTERNAL_INVENTORY.push({ ...d }));
+      while (deployedMarkers.length > 0) scene.remove(deployedMarkers.pop());
+      localStorage.removeItem('qw_v6_inventory_v1');
+      localStorage.removeItem('qw_v6_deployed_v1');
+      renderEnvAndInventoryHud();
+      logEvent('Reset inventory & deployed markers.');
+    });
+
+    // Load saved state
+    try {
+      const rawInv = JSON.parse(localStorage.getItem('qw_v6_inventory_v1') || 'null');
+      if (Array.isArray(rawInv) && rawInv.length) {
+        INTERNAL_INVENTORY.length = 0;
+        rawInv.forEach((i) => INTERNAL_INVENTORY.push(i));
+      }
+      const rawDep = JSON.parse(localStorage.getItem('qw_v6_deployed_v1') || 'null');
+      if (Array.isArray(rawDep)) {
+        rawDep.forEach((d) => spawnBlueprintStructure({ id: d.isExo ? 'EXO' : 'ML', code: d.code }, d.x, d.z, true));
+      }
+    } catch (_) {}
+    renderEnvAndInventoryHud();
+    refreshSessionBadge();
+
+    // Live 2550u Map Renderer (shows roads, bridges, districts, suite, bay, NPCs & player)
+    const minimap = document.getElementById('minimap');
+    const mmCtx = minimap.getContext('2d');
+    minimap.addEventListener('click', (e) => {
+      const rect = minimap.getBoundingClientRect();
+      const wx = ((e.clientX - rect.left) / rect.width - 0.5) * WORLD_SIZE;
+      const wz = ((e.clientY - rect.top) / rect.height - 0.5) * WORLD_SIZE;
+      warpPlayerTo(wx, wz, 'Live Map Coordinate');
+    });
+
+    function drawMapOnto(targetCanvas, ctx) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const cssW = targetCanvas.clientWidth || 180;
+      const cssH = targetCanvas.clientHeight || 180;
+      const tw = Math.round(cssW * dpr);
+      const th = Math.round(cssH * dpr);
+      if (targetCanvas.width !== tw || targetCanvas.height !== th) {
+        targetCanvas.width = tw;
+        targetCanvas.height = th;
+      }
+
+      const w = targetCanvas.width;
+      const h = targetCanvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const toMapX = (wx) => ((wx + HALF_WORLD) / WORLD_SIZE) * w;
+      const toMapY = (wz) => ((wz + HALF_WORLD) / WORLD_SIZE) * h;
+
+      // Roads & bridges
+      ctx.strokeStyle = 'rgba(100, 116, 139, 0.55)';
+      ctx.lineWidth = Math.max(2, (14 / WORLD_SIZE) * w);
+      for (const r of QW_WORLD_CONFIG.roads) {
+        ctx.beginPath();
+        if (Math.abs(Math.sin(r.yaw)) > 0.5) {
+          ctx.moveTo(toMapX(r.x - r.length / 2), toMapY(r.z));
+          ctx.lineTo(toMapX(r.x + r.length / 2), toMapY(r.z));
+        } else {
+          ctx.moveTo(toMapX(r.x), toMapY(r.z - r.length / 2));
+          ctx.lineTo(toMapX(r.x), toMapY(r.z + r.length / 2));
+        }
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = Math.max(3, (16 / WORLD_SIZE) * w);
+      for (const b of QW_WORLD_CONFIG.bridges) {
+        ctx.beginPath();
+        if (Math.abs(Math.sin(b.yaw)) > 0.5) {
+          ctx.moveTo(toMapX(b.x - b.length / 2), toMapY(b.z));
+          ctx.lineTo(toMapX(b.x + b.length / 2), toMapY(b.z));
+        } else {
+          ctx.moveTo(toMapX(b.x), toMapY(b.z - b.length / 2));
+          ctx.lineTo(toMapX(b.x), toMapY(b.z + b.length / 2));
+        }
+        ctx.stroke();
+      }
+
+      ctx.font = `${Math.max(9, Math.round(Math.min(w, h) * 0.028))}px monospace`;
+      for (const d of DISTRICTS) {
+        const cx = toMapX(d.x);
+        const cy = toMapY(d.z);
+        const rad = (d.r / WORLD_SIZE) * Math.min(w, h);
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.34)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(226, 232, 240, 0.78)';
+        ctx.fillText(d.name.split(' ')[0], cx - 16, cy - rad - 3);
+      }
+
+      for (const m of deployedMarkers) {
+        ctx.strokeStyle = m.userData.isExo ? '#e879f9' : '#34d399';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(toMapX(m.position.x) - 5, toMapY(m.position.z) - 5, 10, 10);
+      }
+
+      ctx.fillStyle = '#10b981';
+      ctx.fillRect(toMapX(SUITE_POS.x) - 4, toMapY(SUITE_POS.z) - 4, 8, 8);
+
+      ctx.fillStyle = '#f59e0b';
+      for (const npc of npcs) {
+        ctx.beginPath();
+        ctx.arc(toMapX(npc.mesh.position.x), toMapY(npc.mesh.position.z), 4.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.arc(toMapX(playerMesh.position.x), toMapY(playerMesh.position.z), 6.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function renderMinimap() {
+      drawMapOnto(minimap, mmCtx);
+      if (fullmapModal.classList.contains('open')) drawMapOnto(fullmapCanvas, fmCtx);
+    }
+
+    // HUD Update
+    const hudPos = document.getElementById('hud-pos');
+    const hudTrack = document.getElementById('hud-track');
+    const hudDistrict = document.getElementById('hud-district');
+    const hudTv = document.getElementById('hud-tv');
+    const hudBpDetails = document.getElementById('hud-bp-details');
+    const hudDoorDetails = document.getElementById('hud-door-details');
+    const hudNpcList = document.getElementById('hud-npc-list');
+    const simClock = document.getElementById('sim-clock');
+
+    function updateHud(elapsed) {
+      const secs = Math.floor(elapsed);
+      simClock.textContent = `${String(Math.floor(secs / 3600)).padStart(2, '0')}:${String(Math.floor((secs % 3600) / 60)).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}`;
+
+      const px = Math.round(playerMesh.position.x);
+      const pz = Math.round(playerMesh.position.z);
+      const surf = sampleTrackSurface(playerMesh.position.x, playerMesh.position.z);
+      hudPos.textContent = `${px}, ${playerMesh.position.y.toFixed(1)}, ${pz}`;
+      hudTrack.textContent = `${surf.type} (${surf.y.toFixed(1)}m)`;
+      hudDistrict.textContent = getDistrictAt(px, pz);
+
+      const ch = QW_WORLD_CONFIG.tvChannels[tvChannelIndex];
+      hudTv.textContent = `${ch.id}: ${ch.title}`;
+
+      const bp = VEHICLE_BLUEPRINTS[activeBlueprintKey];
+      hudBpDetails.innerHTML =
+        `<div class="kv"><span class="k">Vehicle</span><span class="v">${bp.name}</span></div>` +
+        Object.entries(bp.specs)
+          .map(([k, v]) => `<div class="kv"><span class="k">${k}</span><span class="v">${v}</span></div>`)
+          .join('');
+
+      const isOpen = Boolean(mainDoor.userData.isOpen);
+      hudDoorDetails.innerHTML =
+        `<div class="kv"><span class="k">Suite Door</span><span class="v ${isOpen ? 'status-open' : 'status-closed'}">${isOpen ? 'OPEN' : 'CLOSED'}</span></div>` +
+        `<div class="kv"><span class="k">TV Signal</span><span class="v">${tvWatching ? 'WATCHING' : 'STANDBY'}</span></div>`;
+
+      hudNpcList.innerHTML = npcs
+        .map((n) => `<div class="npc-item"><div class="npc-head"><span>${n.name}</span><span style="color:#a7f3d0;">${n.state}</span></div><div class="npc-sub">${n.role} • (${Math.round(n.mesh.position.x)}, ${Math.round(n.mesh.position.z)})</div></div>`)
+        .join('');
+    }
+
+    // Main Loop with Road & Bridge Height Tracking + NPC Patrol
+    const clock = new THREE.Clock();
+    const doorWorldPos = new THREE.Vector3();
+    const actorTempPos = new THREE.Vector3();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.elapsedTime;
+      renderTvScreen(elapsed);
+
+      let moveForward = 0;
+      let moveRight = 0;
+      if (keys.has('KeyW') || keys.has('ArrowUp')) moveForward += 1;
+      if (keys.has('KeyS') || keys.has('ArrowDown')) moveForward -= 1;
+      if (keys.has('KeyD') || keys.has('ArrowRight')) moveRight += 1;
+      if (keys.has('KeyA') || keys.has('ArrowLeft')) moveRight -= 1;
+
+      if (boardedVehicleKey && bpObjects[boardedVehicleKey]) {
+        const vObj = bpObjects[boardedVehicleKey];
+        if (moveRight !== 0) vObj.rotation.y -= moveRight * 1.9 * dt;
+        if (moveForward !== 0) {
+          const sprintMult = keys.has('ShiftLeft') || keys.has('ShiftRight') ? 2.2 : 1.0;
+          const speed = (boardedVehicleKey === 'SEDAN_V6' ? 34 : 28) * sprintMult;
+          const prevX = vObj.position.x;
+          const prevY = vObj.position.y;
+          const prevZ = vObj.position.z;
+          const forward = new THREE.Vector3(Math.sin(vObj.rotation.y), 0, Math.cos(vObj.rotation.y));
+          vObj.position.x = clampWorld(vObj.position.x + forward.x * moveForward * speed * dt);
+          vObj.position.z = clampWorld(vObj.position.z + forward.z * moveForward * speed * dt);
+          const surf = sampleTrackSurface(vObj.position.x, vObj.position.z);
+          vObj.position.y += (surf.y - vObj.position.y) * Math.min(1, dt * 12);
+
+          playerMesh.position.copy(vObj.position);
+          if (cameraMode === 'FOLLOW') {
+            controls.target.x += vObj.position.x - prevX;
+            controls.target.y += vObj.position.y - prevY;
+            controls.target.z += vObj.position.z - prevZ;
+            camera.position.x += vObj.position.x - prevX;
+            camera.position.y += vObj.position.y - prevY;
+            camera.position.z += vObj.position.z - prevZ;
+          }
+        }
+      } else if (moveForward !== 0 || moveRight !== 0) {
+        const speed = keys.has('ShiftLeft') || keys.has('ShiftRight') ? 34 : 16;
+        const forwardVec = new THREE.Vector3();
+        camera.getWorldDirection(forwardVec);
+        forwardVec.y = 0;
+        if (forwardVec.lengthSq() < 1e-6) forwardVec.set(0, 0, -1);
+        forwardVec.normalize();
+        const rightVec = new THREE.Vector3().crossVectors(forwardVec, new THREE.Vector3(0, 1, 0)).normalize();
+        const dir = new THREE.Vector3().addScaledVector(forwardVec, moveForward).addScaledVector(rightVec, moveRight).normalize();
+
+        const prevX = playerMesh.position.x;
+        const prevY = playerMesh.position.y;
+        const prevZ = playerMesh.position.z;
+        playerMesh.position.x = clampWorld(playerMesh.position.x + dir.x * speed * dt);
+        playerMesh.position.z = clampWorld(playerMesh.position.z + dir.z * speed * dt);
+        const surf = sampleTrackSurface(playerMesh.position.x, playerMesh.position.z);
+        playerMesh.position.y += (surf.y - playerMesh.position.y) * Math.min(1, dt * 12);
+
+        const dx = playerMesh.position.x - prevX;
+        const dz = playerMesh.position.z - prevZ;
+        if (dx * dx + dz * dz > 1e-6) playerMesh.rotation.y = Math.atan2(dx, dz);
+
+        if (cameraMode === 'FOLLOW') {
+          controls.target.x += dx;
+          controls.target.y += playerMesh.position.y - prevY;
+          controls.target.z += dz;
+          camera.position.x += dx;
+          camera.position.y += playerMesh.position.y - prevY;
+          camera.position.z += dz;
+        }
+      }
+
+      let anyoneNearDoor = false;
+      mainDoor.getWorldPosition(doorWorldPos);
+      playerMesh.getWorldPosition(actorTempPos);
+      if (actorTempPos.distanceTo(doorWorldPos) < 5.5) anyoneNearDoor = true;
+
+      for (const npc of npcs) {
+        if (npc.waitTimer > 0) {
+          npc.waitTimer -= dt;
+          if (npc.waitTimer <= 0) npc.state = 'PATROL';
+        } else {
+          npc.state = 'PATROL';
+          const wp = npc.waypoints[npc.wpIndex];
+          const toWp = new THREE.Vector3().subVectors(wp, npc.mesh.position);
+          toWp.y = 0;
+          if (toWp.length() < 1.2) {
+            npc.wpIndex = (npc.wpIndex + 1) % npc.waypoints.length;
+            npc.waitTimer = 1.5;
+          } else {
+            toWp.normalize();
+            npc.mesh.position.x = clampWorld(npc.mesh.position.x + toWp.x * npc.speed * dt);
+            npc.mesh.position.z = clampWorld(npc.mesh.position.z + toWp.z * npc.speed * dt);
+            npc.mesh.position.y = sampleTrackSurface(npc.mesh.position.x, npc.mesh.position.z).y;
+            npc.mesh.rotation.y = Math.atan2(toWp.x, toWp.z);
+          }
+        }
+        npc.mesh.getWorldPosition(actorTempPos);
+        if (actorTempPos.distanceTo(doorWorldPos) < 4.5) anyoneNearDoor = true;
+      }
+
+      if (anyoneNearDoor && !mainDoor.userData.isOpen) mainDoor.userData.toggleDoor(true);
+      const targetAngle = mainDoor.userData.isOpen ? -Math.PI * 0.48 : 0;
+      mainDoor.userData.hingePivot.rotation.y += (targetAngle - mainDoor.userData.hingePivot.rotation.y) * Math.min(1, dt * 9);
+
+      if (cameraMode === 'NPC') {
+        const targetNpc = npcs[npcCamIndex].mesh;
+        controls.target.lerp(new THREE.Vector3(targetNpc.position.x, targetNpc.position.y + 1.5, targetNpc.position.z), 0.12);
+        camera.position.lerp(new THREE.Vector3(targetNpc.position.x, targetNpc.position.y + 9, targetNpc.position.z + 14), 0.08);
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+      renderMinimap();
+      updateHud(elapsed);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // Start immediately driving ROVER-4X4 with full live map & NPCs active
+    boardVehicle('ROVER_4X4');
+    animate();
+  </script>
+</body>
 </html>
