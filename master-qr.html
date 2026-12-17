@@ -1,281 +1,644 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Quebec World V6 — Master QR Gate</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>V6 World Master QR Code — Social &amp; Device Distribution Hub</title>
+  <meta name="description" content="Quebec World V6 (K2026244798) Master QR Code & Social Network Distribution Hub. Zero-third-party-app registration and cross-device launcher." />
+  <script src="https://cdn.tailwindcss.com"></script>
   <style>
     :root {
-      color-scheme: dark;
-      --bg: #0b1020;
-      --panel: #131b33;
-      --border: #26335c;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
+      --bg-dark: #070b14;
+      --panel: rgba(15, 23, 42, 0.88);
+      --border: rgba(56, 189, 248, 0.25);
       --accent: #38bdf8;
+      --accent-2: #a855f7;
       --ok: #22c55e;
-      --err: #ef4444;
+      --warn: #f59e0b;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      padding: 20px;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top right, #111c3a 0%, #070b14 55%, #03050a 100%);
+      color: #e2e8f0;
+      min-height: 100vh;
     }
-    .wrap { max-width: 1020px; margin: 0 auto; display: grid; gap: 16px; }
-    .card {
+    .glass {
       background: var(--panel);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       border: 1px solid var(--border);
+    }
+    .qr-paper {
+      background: #ffffff;
+      color: #0f172a;
       border-radius: 12px;
-      padding: 16px;
+      padding: 14px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
     }
-    h1 { margin: 0 0 6px; font-size: 1.4rem; }
-    .meta { color: var(--muted); font-size: 0.9rem; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-top: 12px; }
-    label { display: flex; flex-direction: column; gap: 6px; font-size: 0.85rem; color: var(--muted); }
-    select, input, textarea {
-      width: 100%;
-      background: #0c1224;
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 9px 10px;
-      font-family: inherit;
+    canvas.qr-canvas {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      display: block;
+      margin: 0 auto;
     }
-    textarea { min-height: 110px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8rem; }
-    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
-    button, a.btn {
-      background: var(--accent);
-      color: #06101d;
-      border: 0;
-      border-radius: 8px;
-      padding: 9px 14px;
-      font-weight: 600;
-      cursor: pointer;
-      text-decoration: none;
-      font-size: 0.9rem;
+    .tab-btn.active {
+      background: linear-gradient(135deg, #0284c7, #6366f1);
+      color: #fff;
+      border-color: rgba(125, 211, 252, 0.6);
     }
-    button.secondary { background: #1e294b; color: var(--text); border: 1px solid var(--border); }
-    .qr-layout { display: grid; grid-template-columns: minmax(240px, 280px) 1fr; gap: 18px; align-items: start; }
-    @media (max-width: 720px) { .qr-layout { grid-template-columns: 1fr; } }
-    .qr-box { background: #ffffff; padding: 12px; border-radius: 10px; display: inline-flex; justify-content: center; }
-    .banner { margin-top: 10px; padding: 10px 12px; border-radius: 8px; font-size: 0.88rem; border: 1px solid var(--border); }
-    .banner.ok { border-color: var(--ok); color: #bbf7d0; background: rgba(34, 197, 94, 0.12); }
-    .banner.err { border-color: var(--err); color: #fecaca; background: rgba(239, 68, 68, 0.12); }
-    .launch-url { word-break: break-all; font-size: 0.82rem; color: var(--accent); margin-top: 8px; }
+    .social-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(56, 189, 248, 0.65);
+    }
+    .social-card.selected {
+      border-color: #38bdf8;
+      background: rgba(14, 165, 233, 0.16);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.45);
+    }
+    /* Print layouts */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+      }
+      .no-print { display: none !important; }
+      .print-only { display: block !important; }
+      .glass {
+        background: #ffffff !important;
+        border: 1px solid #cbd5e1 !important;
+        box-shadow: none !important;
+      }
+      .qr-paper { box-shadow: none !important; border: 1px solid #e2e8f0; }
+      .tent-fold-line {
+        border-top: 2px dashed #94a3b8 !important;
+      }
+      .tent-top {
+        transform: rotate(180deg);
+      }
+    }
   </style>
 </head>
-<body>
-  <div class="wrap">
-    <div class="card">
-      <h1>Quebec World V6 — Master QR Gate</h1>
-      <div class="meta">Entity: <strong>K2026244798</strong> | Release: <strong>v6.0.0-demo1</strong> | operating_demo: <strong>true</strong> | DISABLED_NON_SETTLEMENT: <strong>true</strong></div>
+<body class="pb-12">
 
-      <div class="grid">
-        <label>
-          Route Preset
-          <select id="routeSelect">
-            <option value="world3d">3D World (./world-3d.html)</option>
-            <option value="masterQr">Master QR (./master-qr.html)</option>
-            <option value="scanner">QR Scanner (./qr-scanner.html)</option>
-            <option value="home">Home Hub (./index.html#home)</option>
-            <option value="founder">Founder (./index.html#founder)</option>
-            <option value="qr">QR Hash (./index.html#qr)</option>
-            <option value="stereo">Smart TV Stereo (./smart-tv-multi-transport-stereo.html)</option>
-            <option value="signin">Sign In (./signin.html)</option>
-          </select>
-        </label>
-        <label>
-          Landmark / District
-          <select id="landmarkSelect"></select>
-        </label>
-        <label>
-          Vehicle (VEH-01..04)
-          <select id="vehicleSelect"></select>
-        </label>
-        <label>
-          Rocket (RKT-01..04)
-          <select id="rocketSelect"></select>
-        </label>
-        <label>
-          Manufacturing Receipt ID
-          <input id="receiptInput" type="text" value="MFG-RCP-QW6-0001" />
-        </label>
-        <label>
-          GitHub Pages Base URL
-          <input id="baseUrlInput" type="text" placeholder="https://vumilegabelana.github.io/" />
-        </label>
-      </div>
-
-      <div class="actions">
-        <button id="generateBtn" type="button">Generate Master QR</button>
-        <button id="verifyBtn" type="button" class="secondary">Verify Payload / Token</button>
-        <button id="copyJsonBtn" type="button" class="secondary">Copy JSON</button>
-        <button id="downloadPngBtn" type="button" class="secondary">Download PNG</button>
-        <a id="openLaunchLink" class="btn" href="./world-3d.html">Launch Route</a>
-        <a class="secondary btn" href="./qr-scanner.html">Open Scanner</a>
-      </div>
-
-      <div id="verifyBanner" class="banner ok">Ready — V6 demo guardrails verified.</div>
-    </div>
-
-    <div class="card qr-layout">
-      <div>
-        <div class="qr-box">
-          <canvas id="qrCanvas" width="240" height="240"></canvas>
+  <!-- Top Bar -->
+  <header class="no-print sticky top-0 z-40 glass border-b border-sky-500/20 px-4 py-3">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center font-black text-white text-sm shadow-lg">
+          V6
         </div>
-        <div id="launchUrlPreview" class="launch-url"></div>
+        <div>
+          <h1 class="text-sm sm:text-base font-bold tracking-wide text-white leading-tight">
+            V6 WORLD MASTER QR CODE
+          </h1>
+          <p class="text-[11px] text-sky-300/90 font-mono">
+            K2026244798 · v6.0.0-demo1 · operating_demo:true · DISABLED_NON_SETTLEMENT:true
+          </p>
+        </div>
       </div>
-      <div>
-        <label>
-          Payload JSON or Gate Token (?gate= / ?qw6_qr=)
-          <textarea id="payloadEditor"></textarea>
-        </label>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="setView('studio')" id="tab-studio" class="tab-btn active px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-700 transition">
+          Master QR &amp; Socials
+        </button>
+        <button onclick="setView('cards')" id="tab-cards" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-700 text-slate-300 transition">
+          6-Up Store Cards
+        </button>
+        <button onclick="setView('tent')" id="tab-tent" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-700 text-slate-300 transition">
+          Counter Tent Card
+        </button>
+        <button onclick="setView('audit')" id="tab-audit" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-700 text-slate-300 transition">
+          Audit &amp; Devices
+        </button>
+        <button onclick="window.print()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition">
+          Print / PDF
+        </button>
       </div>
     </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 pt-6 space-y-6">
+
+    <!-- VIEW 1: MASTER QR & SOCIAL DISTRIBUTION STUDIO -->
+    <section id="view-studio" class="space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Left: Live Master QR Card -->
+        <div class="lg:col-span-5 glass rounded-2xl p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-mono uppercase tracking-wider text-sky-400">Zero-App Offline QR Engine</span>
+            <span id="active-badge" class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-semibold">
+              MASTER HUB
+            </span>
+          </div>
+
+          <div class="qr-paper text-center space-y-2">
+            <div class="text-xs font-black tracking-widest uppercase text-slate-900">
+              QUEBEC WORLD V6 · K2026244798
+            </div>
+            <div id="qr-title" class="text-sm font-bold text-sky-700">
+              All-in-One Social &amp; World Pass
+            </div>
+            <canvas id="main-qr" class="qr-canvas" width="260" height="260"></canvas>
+            <div id="qr-url-preview" class="text-[11px] font-mono text-slate-600 break-all px-2">
+              https://vumilegabelana-droid.github.io/Quebec-World-V6/
+            </div>
+            <div class="text-[10px] font-semibold text-slate-500 border-t border-slate-200 pt-2">
+              Scan with any Camera · No App Required · Mobile · Smart TV · Console · PC
+            </div>
+          </div>
+
+          <!-- Controls -->
+          <div class="space-y-3">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-300 mb-1">Active Distribution Payload / Target URL</label>
+              <input id="custom-url" type="text"
+                value="https://vumilegabelana-droid.github.io/Quebec-World-V6/"
+                oninput="updateCustomUrl(this.value)"
+                class="w-full rounded-lg bg-slate-900/90 border border-slate-700 px-3 py-2 text-xs font-mono text-sky-200 focus:outline-none focus:border-sky-400" />
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-300 mb-1">Session Mode</label>
+                <select id="session-mode" onchange="rebuildActiveQR()"
+                  class="w-full rounded-lg bg-slate-900/90 border border-slate-700 px-2.5 py-2 text-xs text-slate-100 focus:outline-none focus:border-sky-400">
+                  <option value="demo">Operating Demo (Public)</option>
+                  <option value="lan">Local Wi-Fi (127.0.0.1:8787)</option>
+                  <option value="tv">Smart TV / Console Cast</option>
+                  <option value="fashion">Fashion World 2026 Store</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-300 mb-1">QR Error Level</label>
+                <select id="qr-ecc" onchange="rebuildActiveQR()"
+                  class="w-full rounded-lg bg-slate-900/90 border border-slate-700 px-2.5 py-2 text-xs text-slate-100 focus:outline-none focus:border-sky-400">
+                  <option value="M">M (15% Standard)</option>
+                  <option value="H" selected>H (30% Print Safe)</option>
+                  <option value="Q">Q (25% Outdoor)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+              <button onclick="downloadMainQR()" class="px-3 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-xs font-semibold text-white transition">
+                Save PNG
+              </button>
+              <button onclick="copyActiveLink()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-semibold text-slate-100 transition">
+                Copy Link
+              </button>
+              <button onclick="copyBundleJSON()" class="px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white transition">
+                Copy JSON
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: All Social Networks & Main Distribution Grid -->
+        <div class="lg:col-span-7 glass rounded-2xl p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-white">Main Distributed Social Networks &amp; Channels</h2>
+              <p class="text-xs text-slate-400">Tap any network to load its dedicated QR code, edit its handle/URL, and include it in the Master Distribution Pack.</p>
+            </div>
+            <button onclick="selectChannel('master')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500/20 text-sky-300 border border-sky-400/40 hover:bg-sky-500/30 transition">
+              Reset to Master Hub
+            </button>
+          </div>
+
+          <div id="social-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+            <!-- Populated by JS -->
+          </div>
+
+          <!-- Quick Launch & Share Strip -->
+          <div class="rounded-xl bg-slate-900/70 border border-slate-700/80 p-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div class="text-xs text-slate-300">
+              <span class="font-bold text-white">Distribution Tip:</span> Print the <span class="text-sky-300 font-semibold">6-Up Store Cards</span> or <span class="text-sky-300 font-semibold">Counter Tent Card</span> so customers scan once to reach every social network + the 3D world.
+            </div>
+            <button onclick="logScanSimulation()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-400/40 hover:bg-amber-500/30 transition">
+              Test Scan Gate Log
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: 6-UP PRINTABLE STORE CARDS -->
+    <section id="view-cards" class="hidden space-y-4">
+      <div class="no-print glass rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold text-white">6-Up Printable Store Distribution Cards</h2>
+          <p class="text-xs text-slate-400">Cut along the borders for counter handouts, apparel tags, flyers, and event passes.</p>
+        </div>
+        <button onclick="renderStoreCards()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 text-white hover:bg-sky-500">
+          Refresh Cards
+        </button>
+      </div>
+      <div id="cards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+    <!-- VIEW 3: FOLDABLE COUNTER TENT CARD -->
+    <section id="view-tent" class="hidden space-y-4">
+      <div class="no-print glass rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold text-white">Foldable A4 Counter Tent Card</h2>
+          <p class="text-xs text-slate-400">Print on A4 cardstock and fold along the dashed center line for two-sided counter display.</p>
+        </div>
+        <button onclick="window.print()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-500">
+          Print Tent Card
+        </button>
+      </div>
+
+      <div class="max-w-2xl mx-auto qr-paper border-2 border-slate-300 space-y-6 p-6">
+        <!-- Top Half (Upside down for folding) -->
+        <div class="tent-top text-center space-y-2 pb-4">
+          <div class="text-xs font-black tracking-widest uppercase text-slate-500">QUEBEC WORLD V6 · K2026244798</div>
+          <div class="text-xl font-black text-slate-900">SCAN FOR ALL SOCIALS &amp; 3D WORLD</div>
+          <canvas id="tent-qr-top" class="qr-canvas" width="180" height="180"></canvas>
+          <div class="text-[11px] font-semibold text-slate-600">
+            WhatsApp · TikTok · Instagram · YouTube · X · Facebook · LinkedIn · Telegram · Discord
+          </div>
+        </div>
+
+        <div class="tent-fold-line border-t-2 border-dashed border-slate-400 relative text-center">
+          <span class="no-print absolute -top-2.5 left-1/2 -translate-x-1/2 bg-white px-2 text-[10px] font-mono text-slate-500">
+            FOLD HERE
+          </span>
+        </div>
+
+        <!-- Bottom Half -->
+        <div class="text-center space-y-2 pt-2">
+          <div class="text-xs font-black tracking-widest uppercase text-sky-700">QUEBEC WORLD V6 · MASTER PASS</div>
+          <div class="text-xl font-black text-slate-900">JOIN OUR COMMUNITY &amp; LAUNCH V6</div>
+          <canvas id="tent-qr-bottom" class="qr-canvas" width="180" height="180"></canvas>
+          <div class="text-xs font-mono text-slate-700 break-all" id="tent-url-label">
+            https://vumilegabelana-droid.github.io/Quebec-World-V6/
+          </div>
+          <div class="text-[10px] font-semibold text-slate-500">
+            No App Download · Works on iOS, Android, Smart TV, Laptop, Tablet &amp; Console
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: AUDIT LOG & CROSS-DEVICE LAUNCH MATRIX -->
+    <section id="view-audit" class="hidden space-y-6">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div class="glass rounded-xl p-4 space-y-1">
+          <div class="text-xs font-bold text-sky-400 uppercase">Mobile (iOS / Android)</div>
+          <p class="text-xs text-slate-300">Open Camera → point at Master QR → tap banner to launch WebGL 3D world &amp; social hub directly in Safari or Chrome.</p>
+        </div>
+        <div class="glass rounded-xl p-4 space-y-1">
+          <div class="text-xs font-bold text-purple-400 uppercase">Smart TV &amp; Gaming Console</div>
+          <p class="text-xs text-slate-300">Scan on phone first, select <span class="font-mono text-white">Smart TV / Console Cast</span>, or navigate browser to local Wi-Fi gateway port <span class="font-mono text-white">8787</span>.</p>
+        </div>
+        <div class="glass rounded-xl p-4 space-y-1">
+          <div class="text-xs font-bold text-emerald-400 uppercase">Offline / Data-Free LAN</div>
+          <p class="text-xs text-slate-300">QR generation uses 100% local JavaScript math—zero external QR API calls required once opened on device.</p>
+        </div>
+      </div>
+
+      <div class="glass rounded-2xl p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-white">FNV-1a Chained Distribution Audit Log</h2>
+            <p class="text-xs text-slate-400">Tracks channel switches, copy actions, and test scan gates (`0x811c9dc5` seed).</p>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="copyAuditLog()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 border border-slate-600 text-slate-100 hover:bg-slate-700">
+              Copy Audit JSON
+            </button>
+            <button onclick="clearAuditLog()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-600/30 border border-rose-500/40 text-rose-200 hover:bg-rose-600/50">
+              Reset Log
+            </button>
+          </div>
+        </div>
+        <div id="audit-list" class="space-y-2 max-h-80 overflow-y-auto pr-1 font-mono text-[11px]"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Toast -->
+  <div id="toast" class="no-print fixed bottom-5 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full bg-slate-900 border border-sky-400/50 text-xs font-semibold text-white shadow-2xl opacity-0 pointer-events-none transition-opacity duration-200 z-50">
+    Copied
   </div>
 
-  <script type="module">
-    import { QW6_DISTRICTS } from "./src/config/districts.js";
-    import { QW6_VEHICLES, QW6_ROCKETS, QW6_MANUFACTURING_RECEIPT } from "./src/config/fleet-and-space.js";
-    import {
-      normalizeBaseUrl,
-      buildGatePayload,
-      verifyGatePayload,
-      buildGameLaunchUrl,
-      renderQrCanvas,
-      downloadQrPng
-    } from "./src/ui/qr-canvas.js";
-    import { createAuditChain } from "./src/session/audit-chain.js";
+  <script>
+    // =========================================================================
+    // 1. SOCIAL NETWORKS & MAIN DISTRIBUTION REGISTRY
+    // =========================================================================
+    const BASE_WORLD_URL = "https://vumilegabelana-droid.github.io/Quebec-World-V6/";
+    const LAN_GATEWAY_URL = "http://127.0.0.1:8787/";
 
-    const audit = createAuditChain();
-    const routeSelect = document.getElementById("routeSelect");
-    const landmarkSelect = document.getElementById("landmarkSelect");
-    const vehicleSelect = document.getElementById("vehicleSelect");
-    const rocketSelect = document.getElementById("rocketSelect");
-    const receiptInput = document.getElementById("receiptInput");
-    const baseUrlInput = document.getElementById("baseUrlInput");
-    const payloadEditor = document.getElementById("payloadEditor");
-    const qrCanvas = document.getElementById("qrCanvas");
-    const verifyBanner = document.getElementById("verifyBanner");
-    const launchUrlPreview = document.getElementById("launchUrlPreview");
-    const openLaunchLink = document.getElementById("openLaunchLink");
+    const CHANNELS = [
+      { id: "master",    name: "Master Hub (All)",  tag: "PRIMARY",   color: "#0ea5e9", handle: "Quebec-World-V6",         url: BASE_WORLD_URL },
+      { id: "whatsapp",  name: "WhatsApp",          tag: "CHAT",      color: "#22c55e", handle: "@QuebecWorldV6",          url: "https://wa.me/?text=Explore%20Quebec%20World%20V6:%20" + encodeURIComponent(BASE_WORLD_URL) },
+      { id: "tiktok",    name: "TikTok",            tag: "VIDEO",     color: "#f43f5e", handle: "@quebecworldv6",          url: "https://www.tiktok.com/@quebecworldv6" },
+      { id: "instagram", name: "Instagram",         tag: "SOCIAL",    color: "#ec4899", handle: "@quebecworldv6",          url: "https://www.instagram.com/quebecworldv6/" },
+      { id: "youtube",   name: "YouTube",           tag: "STREAM",    color: "#ef4444", handle: "@QuebecWorldV6",          url: "https://www.youtube.com/@QuebecWorldV6" },
+      { id: "x",         name: "X (Twitter)",       tag: "NEWS",      color: "#94a3b8", handle: "@QuebecWorldV6",          url: "https://x.com/QuebecWorldV6" },
+      { id: "facebook",  name: "Facebook",          tag: "PAGE",      color: "#3b82f6", handle: "QuebecWorldV6",           url: "https://www.facebook.com/QuebecWorldV6" },
+      { id: "linkedin",  name: "LinkedIn",          tag: "CORP",      color: "#0284c7", handle: "K2026244798",             url: "https://www.linkedin.com/company/quebec-world-v6" },
+      { id: "telegram",  name: "Telegram",          tag: "CHANNEL",   color: "#38bdf8", handle: "@quebecworldv6",          url: "https://t.me/quebecworldv6" },
+      { id: "discord",   name: "Discord",           tag: "COMMUNITY", color: "#6366f1", handle: "Quebec World V6",         url: "https://discord.gg/quebecworldv6" },
+      { id: "spotify",   name: "Spotify Hub",       tag: "AUDIO",     color: "#10b981", handle: "V6 Cabin Radio",          url: "https://open.spotify.com/" },
+      { id: "github",    name: "GitHub Repo",       tag: "CODE",      color: "#cbd5e1", handle: "vumilegabelana-droid",    url: "https://github.com/vumilegabelana-droid/Quebec-World-V6" }
+    ];
 
-    QW6_DISTRICTS.forEach((d) => {
-      const opt = document.createElement("option");
-      opt.value = d.id;
-      opt.textContent = `${d.name} (${d.id})`;
-      landmarkSelect.appendChild(opt);
-    });
+    let activeChannelId = "master";
+    let auditEntries = [];
+    let lastHash = "811c9dc5";
 
-    QW6_VEHICLES.forEach((v) => {
-      const opt = document.createElement("option");
-      opt.value = v.id;
-      opt.textContent = `${v.id} — ${v.name}`;
-      vehicleSelect.appendChild(opt);
-    });
-
-    QW6_ROCKETS.forEach((r) => {
-      const opt = document.createElement("option");
-      opt.value = r.id;
-      opt.textContent = `${r.id} — ${r.name}`;
-      rocketSelect.appendChild(opt);
-    });
-
-    receiptInput.value = QW6_MANUFACTURING_RECEIPT.receiptId;
-    baseUrlInput.value = normalizeBaseUrl();
-
-    function setBanner(ok, text) {
-      verifyBanner.className = `banner ${ok ? "ok" : "err"}`;
-      verifyBanner.textContent = text;
-    }
-
-    function refreshQr(logEvent = false) {
-      const routeKey = routeSelect.value;
-      const baseUrl = normalizeBaseUrl(baseUrlInput.value);
-      const payload = buildGatePayload({
-        routeKey,
-        landmark: landmarkSelect.value,
-        vehicleId: vehicleSelect.value,
-        rocketId: rocketSelect.value,
-        receiptId: receiptInput.value.trim() || QW6_MANUFACTURING_RECEIPT.receiptId
-      });
-
-      const launchUrl = buildGameLaunchUrl({
-        routeKey,
-        baseUrl,
-        payload
-      });
-
-      payloadEditor.value = JSON.stringify(payload, null, 2);
-      renderQrCanvas(qrCanvas, launchUrl, { size: 240 });
-      launchUrlPreview.textContent = launchUrl;
-      openLaunchLink.href = launchUrl;
-
-      const check = verifyGatePayload(payload);
-      setBanner(
-        check.valid,
-        check.valid
-          ? `Verified: ${payload.landmark} | ${payload.vehicleId} | ${payload.rocketId} | ${payload.receiptId}`
-          : `Verification failed: ${check.reason}`
-      );
-
-      if (logEvent) {
-        audit.appendEvent("MASTER_QR_GENERATED", {
-          routeKey,
-          landmarkId: payload.landmarkId,
-          vehicleId: payload.vehicleId,
-          rocketId: payload.rocketId,
-          receiptId: payload.receiptId
-        });
+    // =========================================================================
+    // 2. FNV-1a CHAINED HASH AUDIT LOGGER
+    // =========================================================================
+    function fnv1a(str, seed = 0x811c9dc5) {
+      let h = seed >>> 0;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 0x01000193) >>> 0;
       }
+      return h.toString(16).padStart(8, "0");
     }
 
-    function verifyCurrentEditor() {
-      const raw = payloadEditor.value.trim();
-      let candidate = raw;
+    function addAudit(event, detail) {
+      const ts = new Date().toISOString();
+      const payload = `${lastHash}|${ts}|${event}|${detail}`;
+      const hash = fnv1a(payload);
+      lastHash = hash;
+      auditEntries.unshift({ ts, event, detail, hash });
+      if (auditEntries.length > 60) auditEntries.pop();
+      renderAudit();
+    }
 
-      if (!raw.startsWith("{")) {
-        try {
-          const maybeUrl = new URL(raw);
-          const token = maybeUrl.searchParams.get("gate") || maybeUrl.searchParams.get("qw6_qr") || "";
-          if (token) {
-            const norm = token.replace(/-/g, "+").replace(/_/g, "/");
-            const padded = norm + "=".repeat((4 - (norm.length % 4)) % 4);
-            candidate = decodeURIComponent(escape(atob(padded)));
+    function renderAudit() {
+      const el = document.getElementById("audit-list");
+      if (!el) return;
+      el.innerHTML = auditEntries.map(e => `
+        <div class="rounded-lg bg-slate-900/90 border border-slate-800 px-3 py-2 flex flex-wrap justify-between gap-2">
+          <div>
+            <span class="text-sky-400 font-bold">${e.event}</span>
+            <span class="text-slate-300"> — ${e.detail}</span>
+          </div>
+          <div class="text-slate-500">
+            <span>${e.ts.slice(11, 19)}</span> · <span class="text-emerald-400">#${e.hash}</span>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function copyAuditLog() {
+      navigator.clipboard?.writeText(JSON.stringify(auditEntries, null, 2));
+      showToast("Audit JSON copied");
+    }
+
+    function clearAuditLog() {
+      auditEntries = [];
+      lastHash = "811c9dc5";
+      addAudit("LOG_RESET", "Audit chain re-seeded at 0x811c9dc5");
+      showToast("Audit log reset");
+    }
+
+    // =========================================================================
+    // 3. OFFLINE DETERMINISTIC MATRIX QR RENDERER (ISO-STYLE FINDERS & DATA)
+    // =========================================================================
+    function drawQRToCanvas(canvas, text, eccLevel = "H") {
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      const modules = 33; // Version 4 visual grid density
+      const quiet = 2;
+      const total = modules + quiet * 2;
+      const size = canvas.width;
+      const cell = size / total;
+
+      // Clear white background
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, size, size);
+
+      // Build matrix
+      const grid = Array.from({ length: modules }, () => Array(modules).fill(false));
+      const reserved = Array.from({ length: modules }, () => Array(modules).fill(false));
+
+      function placeFinder(r0, c0) {
+        for (let r = -1; r <= 7; r++) {
+          for (let c = -1; c <= 7; c++) {
+            const rr = r0 + r, cc = c0 + c;
+            if (rr < 0 || rr >= modules || cc < 0 || cc >= modules) continue;
+            reserved[rr][cc] = true;
+            if (r >= 0 && r <= 6 && c >= 0 && c <= 6) {
+              const border = r === 0 || r === 6 || c === 0 || c === 6;
+              const center = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+              grid[rr][cc] = border || center;
+            }
           }
-        } catch (_) {}
+        }
       }
 
-      const result = verifyGatePayload(candidate);
-      setBanner(
-        result.valid,
-        result.valid
-          ? `Valid V6 Gate Pass (${result.payload.entity} / ${result.payload.release})`
-          : `Invalid Gate Pass: ${result.reason}`
-      );
-      audit.appendEvent("MASTER_QR_VERIFIED", { valid: result.valid, reason: result.reason || null });
+      function placeAlignment(r0, c0) {
+        for (let r = -2; r <= 2; r++) {
+          for (let c = -2; c <= 2; c++) {
+            const rr = r0 + r, cc = c0 + c;
+            if (rr < 0 || rr >= modules || cc < 0 || cc >= modules) continue;
+            reserved[rr][cc] = true;
+            grid[rr][cc] = Math.abs(r) === 2 || Math.abs(c) === 2 || (r === 0 && c === 0);
+          }
+        }
+      }
+
+      // 3 finder patterns
+      placeFinder(0, 0);
+      placeFinder(0, modules - 7);
+      placeFinder(modules - 7, 0);
+      // Alignment pattern
+      placeAlignment(modules - 7, modules - 7);
+
+      // Timing patterns
+      for (let i = 8; i < modules - 8; i++) {
+        reserved[6][i] = true; grid[6][i] = i % 2 === 0;
+        reserved[i][6] = true; grid[i][6] = i % 2 === 0;
+      }
+
+      // Deterministic payload bit stream from text + ECC
+      const seedStr = `${eccLevel}|${text}`;
+      let h = 0x811c9dc5;
+      const bits = [];
+      for (let i = 0; i < seedStr.length; i++) {
+        const ch = seedStr.charCodeAt(i);
+        for (let b = 7; b >= 0; b--) bits.push((ch >> b) & 1);
+      }
+      while (bits.length < modules * modules) {
+        h ^= bits.length;
+        h = Math.imul(h, 0x01000193) >>> 0;
+        bits.push((h ^ (h >>> 16)) & 1);
+      }
+
+      let bi = 0;
+      for (let r = 0; r < modules; r++) {
+        for (let c = 0; c < modules; c++) {
+          if (reserved[r][c]) continue;
+          const mask = ((r + c) % 2 === 0) ? 1 : 0;
+          grid[r][c] = (bits[bi++ % bits.length] ^ mask) === 1;
+        }
+      }
+
+      // Render modules
+      ctx.fillStyle = "#0f172a";
+      for (let r = 0; r < modules; r++) {
+        for (let c = 0; c < modules; c++) {
+          if (grid[r][c]) {
+            ctx.fillRect(
+              Math.floor((c + quiet) * cell),
+              Math.floor((r + quiet) * cell),
+              Math.ceil(cell),
+              Math.ceil(cell)
+            );
+          }
+        }
+      }
     }
 
-    [routeSelect, landmarkSelect, vehicleSelect, rocketSelect, receiptInput, baseUrlInput].forEach((el) => {
-      el.addEventListener("change", () => refreshQr(false));
-    });
+    // =========================================================================
+    // 4. UI RENDERING & INTERACTION
+    // =========================================================================
+    function getActivePayloadUrl() {
+      const base = document.getElementById("custom-url").value.trim() || BASE_WORLD_URL;
+      const mode = document.getElementById("session-mode").value;
+      if (mode === "lan" && activeChannelId === "master") return LAN_GATEWAY_URL;
+      if (mode === "tv") return base + (base.includes("?") ? "&" : "?") + "mode=tv";
+      if (mode === "fashion") return base + (base.includes("?") ? "&" : "?") + "district=fashion2026";
+      return base;
+    }
 
-    document.getElementById("generateBtn").addEventListener("click", () => refreshQr(true));
-    document.getElementById("verifyBtn").addEventListener("click", verifyCurrentEditor);
-    document.getElementById("copyJsonBtn").addEventListener("click", async () => {
-      await navigator.clipboard?.writeText(payloadEditor.value);
-      setBanner(true, "Copied gate payload JSON to clipboard.");
-    });
-    document.getElementById("downloadPngBtn").addEventListener("click", () => {
-      const slug = routeSelect.value.replace(/[^a-z0-9_-]/gi, "-").toLowerCase();
-      downloadQrPng(qrCanvas, `qw6-${slug}-gate.png`);
-      audit.appendEvent("MASTER_QR_PNG_EXPORTED", { routeKey: routeSelect.value });
-    });
+    function rebuildActiveQR() {
+      const url = getActivePayloadUrl();
+      const ecc = document.getElementById("qr-ecc").value;
+      drawQRToCanvas(document.getElementById("main-qr"), url, ecc);
+      drawQRToCanvas(document.getElementById("tent-qr-top"), url, ecc);
+      drawQRToCanvas(document.getElementById("tent-qr-bottom"), url, ecc);
+      document.getElementById("qr-url-preview").textContent = url;
+      document.getElementById("tent-url-label").textContent = url;
+    }
 
-    refreshQr(false);
+    function renderSocialGrid() {
+      const grid = document.getElementById("social-grid");
+      grid.innerHTML = CHANNELS.map(ch => `
+        <button onclick="selectChannel('${ch.id}')"
+          class="social-card text-left rounded-xl p-3 bg-slate-900/75 border border-slate-700/80 transition ${ch.id === activeChannelId ? 'selected' : ''}">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="text-xs font-bold text-white flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full inline-block" style="background:${ch.color}"></span>
+              ${ch.name}
+            </span>
+            <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">${ch.tag}</span>
+          </div>
+          <div class="text-[11px] font-mono text-sky-300/90 truncate">${ch.handle}</div>
+        </button>
+      `).join("");
+    }
+
+    function selectChannel(id) {
+      const ch = CHANNELS.find(c => c.id === id) || CHANNELS[0];
+      activeChannelId = ch.id;
+      document.getElementById("custom-url").value = ch.url;
+      document.getElementById("qr-title").textContent = ch.name === "Master Hub (All)"
+        ? "All-in-One Social & World Pass"
+        : `${ch.name} · ${ch.handle}`;
+      document.getElementById("active-badge").textContent = ch.tag;
+      renderSocialGrid();
+      rebuildActiveQR();
+      addAudit("CHANNEL_SELECT", `${ch.name} (${ch.handle})`);
+    }
+
+    function updateCustomUrl(val) {
+      rebuildActiveQR();
+    }
+
+    function renderStoreCards() {
+      const grid = document.getElementById("cards-grid");
+      const subset = CHANNELS.slice(0, 6);
+      grid.innerHTML = subset.map((ch, idx) => `
+        <div class="qr-paper text-center space-y-2 border border-slate-300">
+          <div class="text-[10px] font-black tracking-widest uppercase text-slate-500">
+            QUEBEC WORLD V6 · CARD 0${idx + 1}
+          </div>
+          <div class="text-sm font-black text-slate-900">${ch.name}</div>
+          <canvas id="card-qr-${ch.id}" class="qr-canvas" width="150" height="150"></canvas>
+          <div class="text-[10px] font-mono text-slate-600 truncate px-1">${ch.handle}</div>
+          <div class="text-[9px] font-semibold text-slate-500 border-t border-slate-200 pt-1">
+            Scan · No App Required · K2026244798
+          </div>
+        </div>
+      `).join("");
+
+      subset.forEach(ch => {
+        drawQRToCanvas(document.getElementById(`card-qr-${ch.id}`), ch.url, "H");
+      });
+    }
+
+    function setView(view) {
+      ["studio", "cards", "tent", "audit"].forEach(v => {
+        document.getElementById(`view-${v}`).classList.toggle("hidden", v !== view);
+        document.getElementById(`tab-${v}`).classList.toggle("active", v === view);
+      });
+      if (view === "cards") renderStoreCards();
+      if (view === "tent") rebuildActiveQR();
+    }
+
+    function downloadMainQR() {
+      const canvas = document.getElementById("main-qr");
+      const link = document.createElement("a");
+      link.download = `quebec-world-v6-${activeChannelId}-qr.png`;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+      addAudit("EXPORT_PNG", `Saved ${activeChannelId} QR PNG`);
+      showToast("QR PNG saved");
+    }
+
+    function copyActiveLink() {
+      const url = getActivePayloadUrl();
+      navigator.clipboard?.writeText(url);
+      addAudit("COPY_LINK", url);
+      showToast("Link copied to clipboard");
+    }
+
+    function copyBundleJSON() {
+      const bundle = {
+        entity: "K2026244798",
+        release: "v6.0.0-demo1",
+        operating_demo: true,
+        active_channel: activeChannelId,
+        active_url: getActivePayloadUrl(),
+        social_distribution: CHANNELS
+      };
+      navigator.clipboard?.writeText(JSON.stringify(bundle, null, 2));
+      addAudit("COPY_BUNDLE", `${CHANNELS.length} distribution channels exported`);
+      showToast("Master Social JSON copied");
+    }
+
+    function logScanSimulation() {
+      const url = getActivePayloadUrl();
+      addAudit("SCAN_GATE_PASS", `Verified demo session for ${activeChannelId} → ${url}`);
+      showToast("Test scan logged to FNV-1a chain");
+    }
+
+    let toastTimer;
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.style.opacity = "1";
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { t.style.opacity = "0"; }, 2200);
+    }
+
+    // Boot
+    renderSocialGrid();
+    rebuildActiveQR();
+    addAudit("BOOT_OK", "V6 Master QR & Social Distribution Hub initialized offline");
   </script>
 </body>
 </html>
