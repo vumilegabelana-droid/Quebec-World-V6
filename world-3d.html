@@ -527,7 +527,129 @@
       }
     });
 
-    const INTERNAL_INVENTORY = [
+        <div class="section-title">
+      <span>Internal Inventory</span>
+      <span style="display:flex;gap:4px;">
+        <button id="btn-add-inv-sample" style="padding:2px 7px;font-size:10px;">+ Supply</button>
+        <button id="btn-reset-inv" style="padding:2px 7px;font-size:10px;">Reset</button>
+      </span>
+    </div>    const INV_STORAGE_KEY = 'qw_v6_inventory_v1';
+    const DEP_STORAGE_KEY = 'qw_v6_deployed_v1';
+    const DEFAULT_INVENTORY = INTERNAL_INVENTORY.map((i) => ({ ...i }));
+
+    function saveWorldState() {
+      try {
+        localStorage.setItem(INV_STORAGE_KEY, JSON.stringify(INTERNAL_INVENTORY));
+        const savedDeployed = deployedMarkers.map((m) => ({
+          x: Math.round(m.position.x),
+          z: Math.round(m.position.z),
+          isExo: Boolean(m.userData && m.userData.isExo),
+          code: (m.userData && m.userData.code) || 'MODULE'
+        }));
+        localStorage.setItem(DEP_STORAGE_KEY, JSON.stringify(savedDeployed));
+      } catch (_) {
+        // Ignore storage quota / privacy mode errors
+      }
+    }
+
+    const _origSpawnBlueprintStructure = spawnBlueprintStructure;
+    spawnBlueprintStructure = function(bp, x, z, fromStorage = false) {
+      const prevLen = deployedMarkers.length;
+      _origSpawnBlueprintStructure(bp, x, z);
+      const created = deployedMarkers[prevLen];
+      if (created) {
+        created.userData.isExo = Boolean(bp && bp.id && bp.id.includes('EXO'));
+        created.userData.code = (bp && bp.code) || 'MODULE';
+      }
+      if (!fromStorage) {
+        saveWorldState();
+      }
+    };
+
+    const _origUseInventoryItem = useInventoryItem;
+    useInventoryItem = function(itemId) {
+      _origUseInventoryItem(itemId);
+      saveWorldState();
+    };
+
+    const _origAddSampleBtn = document.getElementById('btn-add-inv-sample');
+    _origAddSampleBtn.addEventListener('click', saveWorldState);
+
+    document.getElementById('btn-reset-inv').addEventListener('click', () => {
+      INTERNAL_INVENTORY.length = 0;
+      DEFAULT_INVENTORY.forEach((d) => INTERNAL_INVENTORY.push({ ...d }));
+      while (deployedMarkers.length > 0) {
+        const m = deployedMarkers.pop();
+        scene.remove(m);
+      }
+      localStorage.removeItem(INV_STORAGE_KEY);
+      localStorage.removeItem(DEP_STORAGE_KEY);
+      renderEnvAndInventoryHud();
+      logEvent('Reset internal inventory and cleared deployed sector markers.');
+    });
+
+    function loadSavedWorldState() {
+      try {
+        const rawInv = localStorage.getItem(INV_STORAGE_KEY);
+        if (rawInv) {
+          const parsedInv = JSON.parse(rawInv);
+          if (Array.isArray(parsedInv) && parsedInv.length > 0) {
+            INTERNAL_INVENTORY.length = 0;
+            parsedInv.forEach((item) => {
+              if (item && typeof item.id === 'string') {
+                INTERNAL_INVENTORY.push({
+                  id: item.id,
+                  name: String(item.name || item.id),
+                  category: String(item.category || 'Supply'),
+                  qty: Math.max(0, Number(item.qty) || 0)
+                });
+              }
+            });
+          }
+        }
+
+        const rawDep = localStorage.getItem(DEP_STORAGE_KEY);
+        if (rawDep) {
+          const parsedDep = JSON.parse(rawDep);
+          if (Array.isArray(parsedDep)) {
+            parsedDep.forEach((d) => {
+              if (typeof d.x === 'number' && typeof d.z === 'number') {
+                spawnBlueprintStructure(
+                  { id: d.isExo ? 'EXO' : 'ML', code: d.code || 'MODULE' },
+                  d.x,
+                  d.z,
+                  true
+                );
+              }
+            });
+          }
+        }
+      } catch (_) {
+        // Ignore malformed saved state
+      }
+      renderEnvAndInventoryHud();
+    }
+
+    loadSavedWorldState();
+
+    // Render deployed Mainland & Exoplanet structures onto any 2550u map canvas
+    const _origDrawMapOnto = drawMapOnto;
+    drawMapOnto = function(targetCanvas, ctx) {
+      _origDrawMapOnto(targetCanvas, ctx);
+      const w = targetCanvas.width;
+      const h = targetCanvas.height;
+      const toMapX = (wx) => ((wx + HALF_WORLD) / WORLD_SIZE) * w;
+      const toMapY = (wz) => ((wz + HALF_WORLD) / WORLD_SIZE) * h;
+
+      for (const m of deployedMarkers) {
+        const mx = toMapX(m.position.x);
+        const my = toMapY(m.position.z);
+        const isExo = Boolean(m.userData && m.userData.isExo);
+        ctx.strokeStyle = isExo ? '#e879f9' : '#34d399';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(mx - 5, my - 5, 10, 10);
+      }
+    };
       { id: 'INV-01', name: 'Subsea Cutter Ring', category: 'Vehicle Part', qty: 4 },
       { id: 'INV-02', name: 'Solar Battery Module (29MWh)', category: 'Energy Cell', qty: 6 },
       { id: 'INV-03', name: 'Exoplanet Habitat Dome Kit', category: 'Exoplanet BP', qty: 2 },
