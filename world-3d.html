@@ -283,16 +283,22 @@
         <option value="ISLANDS">Islands (54)</option>
         <option value="FARMS">Farms (4)</option>
         <option value="BUILDINGS">Buildings &amp; Bays</option>
+        <option value="TRAFFIC">AI Traffic</option>
         <option value="NPCS">Live NPCs</option>
       </select>
     </div>
     <canvas id="home-minimap" width="400" height="400"></canvas>
     <div class="inspector-box" id="map-selected-inspector">
-      <div style="font-weight:700;color:var(--accent);" id="insp-title">Central Quebec Nexus</div>
-      <div style="color:var(--muted);margin-top:2px;" id="insp-meta">Tap any island, farm, building, bay, or NPC on map.</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+        <span style="font-weight:700;color:var(--accent);" id="insp-title">Central Quebec Nexus</span>
+        <span style="font-size:8.8px;color:#a7f3d0;" id="insp-mode-tag">SELECTED</span>
+      </div>
+      <div style="color:var(--muted);margin-top:2px;" id="insp-meta">Hover or tap any island, farm, building, bay, traffic, or NPC on map.</div>
       <div class="row-actions" style="margin-top:5px;">
         <button id="insp-btn-route" style="padding:3px 7px;font-size:9px;">Route Here</button>
         <button id="insp-btn-warp" style="padding:3px 7px;font-size:9px;">Warp Here</button>
+        <button id="insp-btn-harvest" style="padding:3px 7px;font-size:9px;display:none;">Harvest Farm</button>
+        <button id="insp-btn-pulse" style="padding:3px 7px;font-size:9px;display:none;">Compute Pulse</button>
       </div>
     </div>
     <div class="row-actions" style="margin-top:6px;">
@@ -332,14 +338,27 @@
       <div class="kv"><span class="k">Speed / Yaw</span><span class="v" id="hud-telemetry">0.0 u/s • 0°</span></div>
       <div class="kv"><span class="k">Track</span><span class="v" id="hud-track">GROUND (0.0m)</span></div>
       <div class="kv"><span class="k">District</span><span class="v" id="hud-district">Central Quebec Nexus</span></div>
-      <div class="kv"><span class="k">Gateway Sync</span><span class="v" id="hud-gateway">GATEWAY-034.1 :8787</span></div>
-      <div class="kv"><span class="k">Live Ops</span><span class="v" id="hud-live-ops">54 Islands • 4 Farms • Test Bay</span></div>
+      <div class="kv"><span class="k">Gateway Sync</span><span class="v" id="hud-gateway">GATEWAY-034.1 :8787 (SIM)</span></div>
+      <div class="kv"><span class="k">Live Ops</span><span class="v" id="hud-live-ops">54 Islands • 4 Farms • Traffic</span></div>
       <div class="row-actions">
         <button id="home-btn-walk" class="active">Walk Mode</button>
         <button id="home-btn-drive">Drive Mode</button>
         <button id="btn-talk-npc">Chat NPC [F]</button>
         <button id="btn-cam-toggle">Cam: Follow</button>
       </div>
+
+      <div class="divider"></div>
+      <div class="section-title" style="margin-bottom:5px;"><span>Supercomputer &amp; Island Telemetry</span></div>
+      <div class="kv"><span class="k">Cluster Load / TFLOPS</span><span class="v" id="hud-supercomp-load">64% • 840 TFLOPS</span></div>
+      <div class="kv"><span class="k">Active Relay Nodes</span><span class="v" id="hud-island-nodes">54 / 54 Online</span></div>
+      <div class="row-actions" style="margin-top:4px;">
+        <button id="btn-supercomp-pulse" style="padding:3px 7px;font-size:9.5px;">Run Compute Pulse</button>
+        <button id="btn-gateway-now" style="padding:3px 7px;font-size:9.5px;">Poll :8787 Now</button>
+      </div>
+
+      <div class="divider"></div>
+      <div class="section-title" style="margin-bottom:5px;"><span>4 Farms &amp; Energy Nodes</span></div>
+      <div id="hud-farms-list"></div>
       <div class="divider"></div>
       <div class="section-title" style="margin-bottom:5px;"><span>Live Operations Feed</span></div>
       <div id="hud-live-feed"></div>
@@ -351,8 +370,16 @@
   <!-- PAGE 2: DRIVE & CAR PART ASSIGNMENT -->
   <section id="page-drive" class="page-view">
     <div class="page-card subpage-card">
-      <div class="section-title"><span>Vehicle Driving, Test Bay &amp; Car Part Assignment</span></div>
+      <div class="section-title"><span>Vehicle Driving, Camera &amp; Car Part Assignment</span></div>
       <div class="kv"><span class="k">Account Status</span><span class="v" id="hud-auth-drive">DEMO (Login required for part build)</span></div>
+      <div class="kv"><span class="k">Camera Rig</span><span class="v" id="hud-cam-rig">FOLLOW</span></div>
+      <div class="kv"><span class="k">Highway AI Traffic</span><span class="v" id="hud-traffic-count">16 AI Vehicles Active</span></div>
+      <div class="row-actions" style="margin-top:2px;margin-bottom:6px;">
+        <button id="btn-cam-follow" class="active">Follow Cam</button>
+        <button id="btn-cam-cockpit">Cockpit Cam</button>
+        <button id="btn-cam-freeroam">Free-Roam Cam</button>
+        <button id="btn-toggle-traffic" class="active">Traffic: ON</button>
+      </div>
       <div class="kv"><span class="k">Select Vehicle</span>
         <select id="bp-select">
           <option value="SMART_ROVER_V6">SMART-ROVER-V6 (Smart + Fitted Parts)</option>
@@ -406,11 +433,14 @@
   <!-- PAGE 4: NAMED BUILDINGS WITH VIRTUAL INVENTORY, BLUEPRINTS & BAG -->
   <section id="page-blueprints" class="page-view">
     <div class="page-card subpage-card">
-      <div class="section-title"><span>Named Buildings &amp; Virtual Inventory</span></div>
+      <div class="section-title"><span>Named Buildings, Interior Entry &amp; Inventory</span></div>
+      <div class="kv"><span class="k">Interior State</span><span class="v" id="hud-bldg-interior">Exterior</span></div>
       <select id="bldg-select" style="width:100%;margin-bottom:6px;"></select>
       <div id="hud-bldg-details"></div>
       <div class="row-actions">
-        <button id="btn-warp-bldg">Warp to Building</button>
+        <button id="btn-enter-bldg">Enter Interior</button>
+        <button id="btn-exit-bldg" disabled>Exit to Exterior</button>
+        <button id="btn-warp-bldg">Warp Outside</button>
         <button id="btn-take-bldg-item">Take Item to Bag</button>
       </div>
 
@@ -437,7 +467,7 @@
     </div>
   </section>
 
-  <!-- PAGE 5: DEMO / LOGIN, UNIVERSITY GRADUATION & FACTION JOIN -->
+  <!-- PAGE 5: DEMO / LOGIN, UNIVERSITY GRADUATION, FACTION JOIN & SAVE/EXPORT -->
   <section id="page-pass" class="page-view">
     <div class="page-card subpage-card">
       <div class="section-title"><span>Account Login, University &amp; Factions</span></div>
@@ -468,6 +498,17 @@
         <option value="EXO_FRONTIER_COMMAND">Exoplanet Frontier Command</option>
       </select>
       <button id="btn-join-faction" style="width:100%;" disabled>Join Selected Faction</button>
+
+      <div class="divider"></div>
+      <div class="section-title"><span>3. Save &amp; Export Session State</span></div>
+      <div class="kv"><span class="k">Saved Snapshot</span><span class="v" id="hud-save-status">Auto/Manual Ready</span></div>
+      <div class="row-actions">
+        <button id="btn-save-state" class="active">Save to Browser</button>
+        <button id="btn-load-state">Load Saved</button>
+        <button id="btn-export-json">Export JSON</button>
+        <button id="btn-import-json">Import JSON</button>
+        <input id="import-json-file" type="file" accept="application/json,.json" style="display:none;" />
+      </div>
     </div>
   </section>
 
@@ -481,7 +522,7 @@
   </div>
 
   <footer class="bottom-bar">
-    <div class="status-pill" id="event-log">Demo Mode: Interactive Live Map includes all 54 islands, 4 farms, buildings, bays &amp; NPCs.</div>
+    <div class="status-pill" id="event-log">Demo Mode: Supercomputer telemetry, AI highway traffic &amp; state export active.</div>
   </footer>
 
   <script type="importmap">
@@ -496,6 +537,8 @@
   <script type="module">
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    const STORAGE_KEY = 'QUEBEC_WORLD_V6_SESSION_STATE';
 
     // Page Router
     const pageButtons = document.querySelectorAll('.nav-pills button[data-page]');
@@ -514,6 +557,7 @@
       bayPos: { x: 48, z: 28 },
       testBayPos: { x: -150, z: 120 },
       supercomputerIslandPos: { x: 420, z: 240 },
+      gatewayUrl: 'http://localhost:8787/state',
       roads: [
         { x: 0, z: 0, width: 14, length: 2400, yaw: 0, elevation: 0.15 },
         { x: 0, z: 0, width: 14, length: 2400, yaw: Math.PI / 2, elevation: 0.15 }
@@ -532,15 +576,15 @@
     const WORLD_SIZE = QW_WORLD_CONFIG.worldSize;
     const HALF_WORLD = WORLD_SIZE / 2;
 
-    // 4 Farms
+    // 4 Farms with Live Yield & Node Type
     const FARMS = [
-      { id: 'FARM-01', name: 'North Agri Farm', x: -240, z: -640, w: 96, d: 76, cropColor: 0x15803d },
-      { id: 'FARM-02', name: 'South Grain Farm', x: 220, z: 660, w: 96, d: 76, cropColor: 0xca8a04 },
-      { id: 'FARM-03', name: 'East Solar Farm', x: 740, z: 120, w: 96, d: 76, cropColor: 0x0284c7 },
-      { id: 'FARM-04', name: 'West Orchard Farm', x: -740, z: -140, w: 96, d: 76, cropColor: 0x65a30d }
+      { id: 'FARM-01', name: 'North Agri Farm', resource: 'Organic Grain Crate', x: -240, z: -640, w: 96, d: 76, cropColor: 0x15803d, yieldPct: 75 },
+      { id: 'FARM-02', name: 'South Grain Farm', resource: 'Harvest Bio-Fuel Bale', x: 220, z: 660, w: 96, d: 76, cropColor: 0xca8a04, yieldPct: 60 },
+      { id: 'FARM-03', name: 'East Solar Farm', resource: 'Solar Microgrid Cell', x: 740, z: 120, w: 96, d: 76, cropColor: 0x0284c7, yieldPct: 90 },
+      { id: 'FARM-04', name: 'West Orchard Farm', resource: 'Orchard Extract Pod', x: -740, z: -140, w: 96, d: 76, cropColor: 0x65a30d, yieldPct: 50 }
     ];
 
-    // 54 Islands (Supercomputer Island + 10 Featured Islands + 43 Archipelago Islands)
+    // 54 Islands
     const FEATURED_ISLANDS = [
       { name: 'Featured Island 01 • Atlas', x: 180, z: -220, r: 34, featured: true },
       { name: 'Featured Island 02 • Horizon', x: -190, z: -240, r: 32, featured: true },
@@ -694,7 +738,7 @@
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.maxPolarAngle = Math.PI * 0.485;
-    controls.minDistance = 4;
+    controls.minDistance = 2;
     controls.maxDistance = 650;
 
     scene.add(new THREE.HemisphereLight(0x93c5fd, 0x0f172a, 0.95));
@@ -879,6 +923,60 @@
       }
     }
 
+    // Multi-Vehicle AI Highway Traffic (InstancedMesh)
+    let trafficEnabled = true;
+    const TRAFFIC_COUNT = 16;
+    const trafficInstanced = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(2.4, 1.35, 5.2),
+      new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.35, metalness: 0.7 }),
+      TRAFFIC_COUNT
+    );
+    trafficInstanced.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    scene.add(trafficInstanced);
+
+    const trafficAgents = Array.from({ length: TRAFFIC_COUNT }, (_, idx) => {
+      const axis = idx % 2 === 0 ? 'NS' : 'EW';
+      const laneOffset = (idx % 4 < 2 ? -1 : 1) * 3.4;
+      const dir = idx % 3 === 0 ? -1 : 1;
+      const coord = -980 + ((idx * 135) % 1960);
+      return {
+        id: `TRF-${String(idx + 1).padStart(2, '0')}`,
+        axis,
+        laneOffset,
+        dir,
+        coord,
+        speed: 24 + (idx % 5) * 6,
+        x: axis === 'NS' ? laneOffset : coord,
+        z: axis === 'NS' ? coord : laneOffset,
+        yaw: axis === 'NS' ? (dir > 0 ? 0 : Math.PI) : (dir > 0 ? Math.PI / 2 : -Math.PI / 2)
+      };
+    });
+
+    const trafficDummy = new THREE.Object3D();
+    function updateTraffic(dt) {
+      trafficInstanced.visible = trafficEnabled;
+      if (!trafficEnabled) return;
+      for (let i = 0; i < trafficAgents.length; i++) {
+        const ag = trafficAgents[i];
+        ag.coord += ag.dir * ag.speed * dt;
+        if (ag.coord > 1050) ag.coord = -1050;
+        if (ag.coord < -1050) ag.coord = 1050;
+        if (ag.axis === 'NS') {
+          ag.x = ag.laneOffset;
+          ag.z = ag.coord;
+        } else {
+          ag.x = ag.coord;
+          ag.z = ag.laneOffset;
+        }
+        const surfY = sampleTrackSurface(ag.x, ag.z).y;
+        trafficDummy.position.set(ag.x, surfY + 0.72, ag.z);
+        trafficDummy.rotation.set(0, ag.yaw, 0);
+        trafficDummy.updateMatrix();
+        trafficInstanced.setMatrixAt(i, trafficDummy.matrix);
+      }
+      trafficInstanced.instanceMatrix.needsUpdate = true;
+    }
+
     // Live Road Navigation Line, Waypoints & Chevrons
     let navTarget = null;
     let navWaypoints = [];
@@ -951,6 +1049,38 @@
     tvScreen.position.set(-5, 2.0, -4.57);
     suiteGroup.add(tvBezel, tvScreen);
     scene.add(suiteGroup);
+
+    // Building Interior Chamber (Page 4)
+    const INTERIOR_ANCHOR = new THREE.Vector3(0, 220, 0);
+    const interiorChamber = new THREE.Group();
+    interiorChamber.position.copy(INTERIOR_ANCHOR);
+    interiorChamber.visible = false;
+    const intFloor = new THREE.Mesh(
+      new THREE.BoxGeometry(24, 0.4, 24),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 })
+    );
+    const intWallBack = new THREE.Mesh(
+      new THREE.BoxGeometry(24, 6, 0.4),
+      new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.7 })
+    );
+    intWallBack.position.set(0, 3, -11.8);
+    const intWallLeft = new THREE.Mesh(
+      new THREE.BoxGeometry(0.4, 6, 24),
+      new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.7 })
+    );
+    intWallLeft.position.set(-11.8, 3, 0);
+    const intWallRight = new THREE.Mesh(
+      new THREE.BoxGeometry(0.4, 6, 24),
+      new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.7 })
+    );
+    intWallRight.position.set(11.8, 3, 0);
+    const intConsole = new THREE.Mesh(
+      new THREE.BoxGeometry(6, 1.6, 1.6),
+      new THREE.MeshStandardMaterial({ color: 0x0284c7, emissive: 0x0369a1, emissiveIntensity: 0.6 })
+    );
+    intConsole.position.set(0, 0.8, -6);
+    interiorChamber.add(intFloor, intWallBack, intWallLeft, intWallRight, intConsole);
+    scene.add(interiorChamber);
 
     let doorOpen = false;
     function toggleDoor(forceState) {
@@ -1156,7 +1286,17 @@
       return { ...c, mesh, wpIndex: 1, waitTimer: 0, state: 'WORKING', phase: Math.random() * 6 };
     });
 
-    // Build Unified Directory of Everything on the Map
+    // Supercomputer & Island Telemetry State
+    let clusterLoadPct = 64;
+    let clusterTflops = 840;
+    let pulseCount = 0;
+
+    function updateSupercompHud() {
+      document.getElementById('hud-supercomp-load').textContent = `${Math.round(clusterLoadPct)}% • ${clusterTflops} TFLOPS`;
+      document.getElementById('hud-island-nodes').textContent = `${ISLANDS_54.length} / ${ISLANDS_54.length} Online`;
+    }
+    updateSupercompHud();
+
     function getAllMapEntities() {
       const list = [];
       list.push({ id: 'NEXUS', layer: 'BUILDINGS', label: 'Central Quebec Nexus', x: 0, z: 14, info: 'Spawn Hub & Cross-Road Center' });
@@ -1168,18 +1308,41 @@
         list.push({ id: nb.id, layer: 'BUILDINGS', label: nb.name, x: nb.x, z: nb.z + nb.d * 0.55, info: `${nb.district} • ${nb.inventory.length} items` });
       }
       for (const fm of FARMS) {
-        list.push({ id: fm.id, layer: 'FARMS', label: `${fm.name} (${fm.id})`, x: fm.x, z: fm.z, info: `Agri/Solar Plot (${fm.w}x${fm.d}u)` });
+        list.push({
+          id: fm.id,
+          farmId: fm.id,
+          layer: 'FARMS',
+          label: `${fm.name} (${fm.id})`,
+          x: fm.x,
+          z: fm.z,
+          info: `${fm.resource} • Yield ${Math.round(fm.yieldPct)}%`
+        });
       }
       ISLANDS_54.forEach((isl, idx) => {
         list.push({
           id: `ISL-${idx + 1}`,
+          isSupercomputer: Boolean(isl.isSupercomputer),
           layer: 'ISLANDS',
           label: isl.name,
           x: isl.x,
           z: isl.z,
-          info: isl.isSupercomputer ? 'Supercomputer Core (Radius 56u)' : (isl.featured ? `Featured Island (Radius ${isl.r}u)` : `Archipelago Island (Radius ${isl.r}u)`)
+          info: isl.isSupercomputer
+            ? `Supercomputer Core (${clusterTflops} TFLOPS • ${Math.round(clusterLoadPct)}% load)`
+            : (isl.featured ? `Featured Island (Radius ${isl.r}u)` : `Archipelago Island (Radius ${isl.r}u)`)
         });
       });
+      if (trafficEnabled) {
+        for (const ag of trafficAgents) {
+          list.push({
+            id: ag.id,
+            layer: 'TRAFFIC',
+            label: `AI Traffic ${ag.id}`,
+            x: ag.x,
+            z: ag.z,
+            info: `${ag.axis} Corridor • ${Math.round(ag.speed)} u/s`
+          });
+        }
+      }
       for (const n of npcs) {
         list.push({
           id: n.id,
@@ -1202,9 +1365,15 @@
     let npcIdx = 0;
     let activeEnvKey = 'MAINLAND_JOHANNESBURG_HUB';
     let activeBldgId = NAMED_BUILDINGS[0].id;
+    let insideBuilding = false;
+    let savedExteriorPos = null;
     let currentSpeed = 0;
-    let mapClickMode = 'WARP'; // 'WARP' or 'INSPECT'
+    let mapClickMode = 'WARP';
     let mapLayerFilter = 'ALL';
+    let hoveredMapEntity = null;
+    let gatewayLive = false;
+    let gatewayPulse = 0;
+
     let selectedMapEntity = {
       id: 'NEXUS',
       layer: 'BUILDINGS',
@@ -1215,7 +1384,7 @@
     };
 
     const deployedMarkers = [];
-    const liveFeed = ['Live 2550u world online — Interactive Live Map includes all 54 islands, 4 farms, buildings & NPCs.'];
+    const liveFeed = ['Live 2550u world online — Supercomputer nodes, AI traffic & JSON export active.'];
 
     let profile = {
       loggedIn: false,
@@ -1241,21 +1410,97 @@
     };
     document.getElementById('hud-live-feed').innerHTML = liveFeed.map((line) => `<div class="feed-line">${line}</div>`).join('');
 
+    // Supercomputer Compute Pulse Action
+    function runComputePulse() {
+      pulseCount += 1;
+      clusterTflops += 60;
+      clusterLoadPct = Math.min(98, clusterLoadPct + 7);
+      const token = INTERNAL_INVENTORY.find((i) => i.name === 'Quantum Compute Token');
+      if (token) token.qty += 1;
+      else INTERNAL_INVENTORY.push({ id: 'INV-QPU', name: 'Quantum Compute Token', category: 'Supercomputer', qty: 1 });
+      updateSupercompHud();
+      renderBuildingsEnvAndInv();
+      if (selectedMapEntity && selectedMapEntity.isSupercomputer) {
+        selectedMapEntity.info = `Supercomputer Core (${clusterTflops} TFLOPS • ${Math.round(clusterLoadPct)}% load)`;
+        updateInspectorCard();
+      }
+      logEvent(`Compute Pulse #${pulseCount} complete (${clusterTflops} TFLOPS) • +1 Quantum Compute Token in bag.`);
+    }
+
+    document.getElementById('btn-supercomp-pulse').addEventListener('click', runComputePulse);
+    document.getElementById('insp-btn-pulse').addEventListener('click', runComputePulse);
+
+    // Farms Harvest Helper
+    function harvestFarmById(farmId) {
+      const fm = FARMS.find((f) => f.id === farmId);
+      if (!fm) return;
+      if (fm.yieldPct < 20) {
+        return logEvent(`${fm.name} yield too low (${Math.round(fm.yieldPct)}%). Let it grow to at least 20%.`);
+      }
+      const qty = Math.max(1, Math.floor(fm.yieldPct / 25));
+      fm.yieldPct = Math.max(0, fm.yieldPct - qty * 25);
+      const existing = INTERNAL_INVENTORY.find((i) => i.name === fm.resource);
+      if (existing) existing.qty += qty;
+      else INTERNAL_INVENTORY.push({ id: `FRM-${Date.now().toString().slice(-4)}`, name: fm.resource, category: fm.name, qty });
+      renderBuildingsEnvAndInv();
+      renderFarmsHud();
+      if (selectedMapEntity && selectedMapEntity.farmId === fm.id) {
+        selectedMapEntity.info = `${fm.resource} • Yield ${Math.round(fm.yieldPct)}%`;
+        updateInspectorCard();
+      }
+      logEvent(`Harvested ${qty}x ${fm.resource} from ${fm.name} into bag.`);
+    }
+
+    function renderFarmsHud() {
+      document.getElementById('hud-farms-list').innerHTML = FARMS.map((fm) => `
+        <div class="part-row">
+          <div>
+            <strong>${fm.name}</strong> <span style="color:var(--muted);">(${Math.round(fm.yieldPct)}%)</span>
+            <div style="font-size:9px;color:var(--muted);">${fm.resource}</div>
+          </div>
+          <button data-farm-harvest="${fm.id}" style="padding:3px 7px;font-size:9px;">Collect</button>
+        </div>
+      `).join('');
+
+      document.querySelectorAll('[data-farm-harvest]').forEach((b) => {
+        b.addEventListener('click', () => harvestFarmById(b.dataset.farmHarvest));
+      });
+    }
+    renderFarmsHud();
+
     // Populate All-Map Dropdown
     const mapAllSelect = document.getElementById('map-all-select');
     const allEntities = getAllMapEntities();
     mapAllSelect.innerHTML = allEntities.map((ent, idx) => `<option value="${idx}">[${ent.layer}] ${ent.label}</option>`).join('');
 
+    const inspHarvestBtn = document.getElementById('insp-btn-harvest');
+    const inspPulseBtn = document.getElementById('insp-btn-pulse');
+
+    function updateInspectorCard() {
+      const activePreview = hoveredMapEntity || selectedMapEntity;
+      if (!activePreview) return;
+      const dist = Math.round(Math.hypot(activePreview.x - playerMesh.position.x, activePreview.z - playerMesh.position.z));
+      document.getElementById('insp-title').textContent = activePreview.label;
+      document.getElementById('insp-mode-tag').textContent = hoveredMapEntity ? 'HOVER' : 'SELECTED';
+      document.getElementById('insp-meta').textContent = `${activePreview.info} • (${Math.round(activePreview.x)}, ${Math.round(activePreview.z)}) • ${dist}u away`;
+      inspHarvestBtn.style.display = activePreview.farmId ? 'inline-block' : 'none';
+      if (activePreview.farmId) inspHarvestBtn.dataset.farmTarget = activePreview.farmId;
+      inspPulseBtn.style.display = activePreview.isSupercomputer ? 'inline-block' : 'none';
+    }
+
+    inspHarvestBtn.addEventListener('click', () => {
+      if (inspHarvestBtn.dataset.farmTarget) harvestFarmById(inspHarvestBtn.dataset.farmTarget);
+    });
+
     function setSelectedEntity(ent) {
       if (!ent) return;
       selectedMapEntity = ent;
+      hoveredMapEntity = null;
       const sy = sampleTrackSurface(ent.x, ent.z).y;
       beaconRing.position.set(ent.x, sy + 0.25, ent.z);
-      const dist = Math.round(Math.hypot(ent.x - playerMesh.position.x, ent.z - playerMesh.position.z));
-      document.getElementById('insp-title').textContent = ent.label;
-      document.getElementById('insp-meta').textContent = `${ent.info} • (${Math.round(ent.x)}, ${Math.round(ent.z)}) • ${dist}u away`;
       const idx = allEntities.findIndex((item) => item.id === ent.id && item.label === ent.label);
       if (idx >= 0) mapAllSelect.value = String(idx);
+      updateInspectorCard();
     }
     setSelectedEntity(selectedMapEntity);
 
@@ -1351,10 +1596,11 @@
     }
 
     function routeToEntity(ent) {
-      setSelectedEntity(ent);
-      navTarget = { label: ent.label, x: ent.x, z: ent.z };
+      const target = hoveredMapEntity || ent;
+      setSelectedEntity(target);
+      navTarget = { label: target.label, x: target.x, z: target.z };
       updateRoadNavigation();
-      logEvent(`Road route set (${navSnapSelect.value}) -> ${ent.label}.`);
+      logEvent(`Road route set (${navSnapSelect.value}) -> ${target.label}.`);
     }
 
     function setDriveMode(enableDrive) {
@@ -1376,6 +1622,12 @@
     document.getElementById('btn-board-vehicle').addEventListener('click', () => setDriveMode(true));
 
     function warpTo(x, z, label) {
+      if (insideBuilding) {
+        insideBuilding = false;
+        interiorChamber.visible = false;
+        document.getElementById('hud-bldg-interior').textContent = 'Exterior';
+        document.getElementById('btn-exit-bldg').disabled = true;
+      }
       const cx = clampWorld(x);
       const cz = clampWorld(z);
       const surf = sampleTrackSurface(cx, cz);
@@ -1411,7 +1663,11 @@
       warpTo(ent.x, ent.z, ent.label);
     });
     document.getElementById('insp-btn-route').addEventListener('click', () => routeToEntity(selectedMapEntity));
-    document.getElementById('insp-btn-warp').addEventListener('click', () => warpTo(selectedMapEntity.x, selectedMapEntity.z, selectedMapEntity.label));
+    document.getElementById('insp-btn-warp').addEventListener('click', () => {
+      const target = hoveredMapEntity || selectedMapEntity;
+      setSelectedEntity(target);
+      warpTo(target.x, target.z, target.label);
+    });
 
     navSnapSelect.addEventListener('change', () => {
       if (navTarget) {
@@ -1462,14 +1718,41 @@
 
     document.getElementById('btn-talk-npc').addEventListener('click', talkToNearestNpc);
 
-    document.getElementById('btn-cam-toggle').addEventListener('click', (e) => {
-      if (cameraMode === 'FOLLOW') {
-        cameraMode = 'NPC';
-        e.target.textContent = `Cam: ${npcs[npcIdx].name}`;
-      } else {
-        cameraMode = 'FOLLOW';
+    // Traffic Toggle (Page 2)
+    const btnTraffic = document.getElementById('btn-toggle-traffic');
+    btnTraffic.addEventListener('click', () => {
+      trafficEnabled = !trafficEnabled;
+      btnTraffic.classList.toggle('active', trafficEnabled);
+      btnTraffic.textContent = trafficEnabled ? 'Traffic: ON' : 'Traffic: OFF';
+      document.getElementById('hud-traffic-count').textContent = trafficEnabled ? `${TRAFFIC_COUNT} AI Vehicles Active` : 'Paused';
+      logEvent(trafficEnabled ? `AI Highway Traffic enabled (${TRAFFIC_COUNT} vehicles).` : 'AI Highway Traffic paused.');
+    });
+
+    // Camera Mode Controls (Follow, Cockpit, Free-Roam, NPC)
+    function applyCameraRigMode(mode) {
+      cameraMode = mode;
+      document.getElementById('hud-cam-rig').textContent = mode;
+      document.getElementById('btn-cam-follow').classList.toggle('active', mode === 'FOLLOW');
+      document.getElementById('btn-cam-cockpit').classList.toggle('active', mode === 'COCKPIT');
+      document.getElementById('btn-cam-freeroam').classList.toggle('active', mode === 'FREEROAM');
+      document.getElementById('btn-cam-toggle').textContent = mode === 'NPC' ? `Cam: ${npcs[npcIdx].name}` : `Cam: ${mode}`;
+      if (mode === 'COCKPIT' && !driving) {
+        setDriveMode(true);
+      }
+      logEvent(`Camera rig set to ${mode}.`);
+    }
+
+    document.getElementById('btn-cam-follow').addEventListener('click', () => applyCameraRigMode('FOLLOW'));
+    document.getElementById('btn-cam-cockpit').addEventListener('click', () => applyCameraRigMode('COCKPIT'));
+    document.getElementById('btn-cam-freeroam').addEventListener('click', () => applyCameraRigMode('FREEROAM'));
+
+    document.getElementById('btn-cam-toggle').addEventListener('click', () => {
+      if (cameraMode === 'FOLLOW') applyCameraRigMode('COCKPIT');
+      else if (cameraMode === 'COCKPIT') applyCameraRigMode('FREEROAM');
+      else if (cameraMode === 'FREEROAM') applyCameraRigMode('NPC');
+      else {
         npcIdx = (npcIdx + 1) % npcs.length;
-        e.target.textContent = 'Cam: Follow';
+        applyCameraRigMode('FOLLOW');
       }
     });
 
@@ -1573,7 +1856,7 @@
       logEvent(`TV ${ch.id}: ${ch.title}`);
     });
 
-    // Named Buildings Virtual Inventory + Blueprints + Bag
+    // Named Buildings Virtual Inventory + Interior Entry + Blueprints + Bag
     const bldgSelect = document.getElementById('bldg-select');
     bldgSelect.innerHTML = NAMED_BUILDINGS.map((b) => `<option value="${b.id}">${b.name} (${b.district})</option>`).join('');
 
@@ -1615,6 +1898,35 @@
       });
     }
     renderBuildingsEnvAndInv();
+
+    document.getElementById('btn-enter-bldg').addEventListener('click', () => {
+      const bldg = NAMED_BUILDINGS.find((b) => b.id === activeBldgId) || NAMED_BUILDINGS[0];
+      if (!insideBuilding) {
+        savedExteriorPos = playerMesh.position.clone();
+      }
+      setDriveMode(false);
+      insideBuilding = true;
+      interiorChamber.visible = true;
+      playerMesh.position.set(INTERIOR_ANCHOR.x, INTERIOR_ANCHOR.y + 0.2, INTERIOR_ANCHOR.z + 5);
+      controls.target.set(INTERIOR_ANCHOR.x, INTERIOR_ANCHOR.y + 1.5, INTERIOR_ANCHOR.z - 2);
+      camera.position.set(INTERIOR_ANCHOR.x, INTERIOR_ANCHOR.y + 5.5, INTERIOR_ANCHOR.z + 11);
+      document.getElementById('hud-bldg-interior').textContent = `Inside: ${bldg.name}`;
+      document.getElementById('btn-exit-bldg').disabled = false;
+      logEvent(`Entered interior of ${bldg.name}.`);
+    });
+
+    document.getElementById('btn-exit-bldg').addEventListener('click', () => {
+      const bldg = NAMED_BUILDINGS.find((b) => b.id === activeBldgId) || NAMED_BUILDINGS[0];
+      insideBuilding = false;
+      interiorChamber.visible = false;
+      document.getElementById('hud-bldg-interior').textContent = 'Exterior';
+      document.getElementById('btn-exit-bldg').disabled = true;
+      if (savedExteriorPos) {
+        warpTo(savedExteriorPos.x, savedExteriorPos.z, `Exited ${bldg.name}`);
+      } else {
+        warpTo(bldg.x, bldg.z + bldg.d * 0.65, `Exited ${bldg.name}`);
+      }
+    });
 
     bldgSelect.addEventListener('change', () => { activeBldgId = bldgSelect.value; renderBuildingsEnvAndInv(); });
     document.getElementById('btn-warp-bldg').addEventListener('click', () => {
@@ -1712,6 +2024,130 @@
       logEvent(`${profile.name} joined faction: ${profile.faction}.`);
     });
 
+    // Save, Load, Export & Import Session State (Inventory, Parts, Uni/Faction & Route)
+    function serializeSessionState() {
+      return {
+        version: 'QW-V6.0.0',
+        savedAt: new Date().toISOString(),
+        profile: { ...profile },
+        activeVehicleKey,
+        assignedPartsByVehicle: JSON.parse(JSON.stringify(assignedPartsByVehicle)),
+        inventory: INTERNAL_INVENTORY.map((i) => ({ ...i })),
+        navTarget: navTarget ? { ...navTarget } : null,
+        navSnapMode: navSnapSelect.value,
+        supercomputer: { clusterTflops, clusterLoadPct, pulseCount },
+        playerPos: {
+          x: Math.round(playerMesh.position.x * 10) / 10,
+          y: Math.round(playerMesh.position.y * 10) / 10,
+          z: Math.round(playerMesh.position.z * 10) / 10
+        }
+      };
+    }
+
+    function applySessionState(data) {
+      if (!data || typeof data !== 'object') return false;
+      if (data.profile) profile = { ...profile, ...data.profile };
+      if (data.activeVehicleKey && VEHICLE_BLUEPRINTS[data.activeVehicleKey]) {
+        activeVehicleKey = data.activeVehicleKey;
+        bpSelect.value = activeVehicleKey;
+      }
+      if (data.assignedPartsByVehicle && typeof data.assignedPartsByVehicle === 'object') {
+        Object.assign(assignedPartsByVehicle, data.assignedPartsByVehicle);
+      }
+      if (Array.isArray(data.inventory)) {
+        INTERNAL_INVENTORY.length = 0;
+        data.inventory.forEach((item) => {
+          if (item && item.name) {
+            INTERNAL_INVENTORY.push({
+              id: item.id || `IMP-${Math.random().toString(36).slice(2, 6)}`,
+              name: item.name,
+              category: item.category || 'Saved Item',
+              qty: Number(item.qty) || 1
+            });
+          }
+        });
+      }
+      if (data.navSnapMode) navSnapSelect.value = data.navSnapMode;
+      navTarget = data.navTarget ? { ...data.navTarget } : null;
+      if (data.supercomputer) {
+        clusterTflops = Number(data.supercomputer.clusterTflops) || clusterTflops;
+        clusterLoadPct = Number(data.supercomputer.clusterLoadPct) || clusterLoadPct;
+        pulseCount = Number(data.supercomputer.pulseCount) || pulseCount;
+      }
+      document.getElementById('reg-name').value = profile.name || '';
+      document.getElementById('reg-email').value = profile.email || '';
+      syncAccountAndFactionUI();
+      renderBuildingsEnvAndInv();
+      updateSupercompHud();
+      updateRoadNavigation();
+      document.getElementById('hud-save-status').textContent = `Loaded (${new Date(data.savedAt || Date.now()).toLocaleTimeString()})`;
+      return true;
+    }
+
+    function saveStateToBrowser() {
+      const snap = serializeSessionState();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(snap));
+      document.getElementById('hud-save-status').textContent = `Saved ${new Date().toLocaleTimeString()}`;
+      logEvent('Saved session state (inventory, parts, uni/faction & route) to browser.');
+    }
+
+    function loadStateFromBrowser() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return logEvent('No saved session state found in browser yet.');
+      try {
+        const parsed = JSON.parse(raw);
+        if (applySessionState(parsed)) {
+          logEvent('Restored saved session state from browser.');
+        }
+      } catch (_) {
+        logEvent('Could not parse saved browser state.');
+      }
+    }
+
+    function exportStateJson() {
+      const snap = serializeSessionState();
+      const blob = new Blob([JSON.stringify(snap, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `quebec-world-v6-session-${Date.now()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      document.getElementById('hud-save-status').textContent = `Exported ${new Date().toLocaleTimeString()}`;
+      logEvent('Exported session state JSON file.');
+    }
+
+    document.getElementById('btn-save-state').addEventListener('click', saveStateToBrowser);
+    document.getElementById('btn-load-state').addEventListener('click', loadStateFromBrowser);
+    document.getElementById('btn-export-json').addEventListener('click', exportStateJson);
+
+    const importFileInput = document.getElementById('import-json-file');
+    document.getElementById('btn-import-json').addEventListener('click', () => importFileInput.click());
+    importFileInput.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || ''));
+          if (applySessionState(parsed)) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(serializeSessionState()));
+            logEvent(`Imported session state from "${file.name}".`);
+          }
+        } catch (_) {
+          logEvent('Invalid JSON file selected.');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    if (localStorage.getItem(STORAGE_KEY)) {
+      document.getElementById('hud-save-status').textContent = 'Snapshot Available';
+    }
+
     // Keyboard & Touch
     window.addEventListener('keydown', (e) => {
       keys.add(e.code);
@@ -1728,7 +2164,7 @@
       b.addEventListener('pointerup', (e) => { e.preventDefault(); keys.delete(k); });
     });
 
-    // Interactive Live 2550u Minimap
+    // Interactive Live 2550u Minimap (Hover + Click)
     const mm = document.getElementById('home-minimap');
     const mmCtx = mm.getContext('2d');
     const btnMapClickMode = document.getElementById('btn-map-click-mode');
@@ -1745,7 +2181,15 @@
       logEvent(`Map filter: ${mapLayerFilter}.`);
     });
 
-    function findNearestEntity(wx, wz, maxDist = 135) {
+    function clientToWorld(clientX, clientY) {
+      const rect = mm.getBoundingClientRect();
+      return {
+        wx: ((clientX - rect.left) / rect.width - 0.5) * WORLD_SIZE,
+        wz: ((clientY - rect.top) / rect.height - 0.5) * WORLD_SIZE
+      };
+    }
+
+    function findNearestEntity(wx, wz, maxDist = 140) {
       const liveList = getAllMapEntities().filter((e) => mapLayerFilter === 'ALL' || e.layer === mapLayerFilter);
       let best = null;
       let bestDist = maxDist;
@@ -1759,10 +2203,21 @@
       return best;
     }
 
+    mm.addEventListener('mousemove', (e) => {
+      const { wx, wz } = clientToWorld(e.clientX, e.clientY);
+      hoveredMapEntity = findNearestEntity(wx, wz, 130);
+      updateInspectorCard();
+    });
+
+    mm.addEventListener('mouseleave', () => {
+      if (hoveredMapEntity) {
+        hoveredMapEntity = null;
+        updateInspectorCard();
+      }
+    });
+
     mm.addEventListener('click', (e) => {
-      const rect = mm.getBoundingClientRect();
-      const wx = ((e.clientX - rect.left) / rect.width - 0.5) * WORLD_SIZE;
-      const wz = ((e.clientY - rect.top) / rect.height - 0.5) * WORLD_SIZE;
+      const { wx, wz } = clientToWorld(e.clientX, e.clientY);
       const hit = findNearestEntity(wx, wz, 145);
       if (hit) {
         setSelectedEntity(hit);
@@ -1790,7 +2245,6 @@
       const tx = (wx) => ((wx + HALF_WORLD) / WORLD_SIZE) * w;
       const ty = (wz) => ((wz + HALF_WORLD) / WORLD_SIZE) * h;
 
-      // Roads & Bridges always shown for orientation
       mmCtx.strokeStyle = 'rgba(148,163,184,0.32)';
       mmCtx.lineWidth = 2;
       for (const r of QW_WORLD_CONFIG.roads) {
@@ -1836,6 +2290,13 @@
         }
       }
 
+      if (trafficEnabled && (mapLayerFilter === 'ALL' || mapLayerFilter === 'TRAFFIC')) {
+        mmCtx.fillStyle = '#38bdf8';
+        for (const ag of trafficAgents) {
+          mmCtx.fillRect(tx(ag.x) - 2, ty(ag.z) - 2, 4, 4);
+        }
+      }
+
       if (navTarget && navWaypoints.length >= 2) {
         mmCtx.strokeStyle = '#10b981';
         mmCtx.lineWidth = 2.5;
@@ -1856,7 +2317,6 @@
         }
       }
 
-      // Selected entity highlight ring on minimap
       if (selectedMapEntity) {
         mmCtx.strokeStyle = '#f59e0b';
         mmCtx.lineWidth = 2;
@@ -1865,12 +2325,56 @@
         mmCtx.stroke();
       }
 
-      // Player marker
+      if (hoveredMapEntity) {
+        mmCtx.strokeStyle = '#38bdf8';
+        mmCtx.lineWidth = 2;
+        mmCtx.beginPath();
+        mmCtx.arc(tx(hoveredMapEntity.x), ty(hoveredMapEntity.z), 10.5, 0, Math.PI * 2);
+        mmCtx.stroke();
+      }
+
       mmCtx.fillStyle = '#ffffff';
       mmCtx.beginPath();
       mmCtx.arc(tx(playerMesh.position.x), ty(playerMesh.position.z), 5.5, 0, Math.PI * 2);
       mmCtx.fill();
     }
+
+    // Gateway :8787 Poll with Safe Fallback
+    async function pollGatewaySync() {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 900);
+      try {
+        const res = await fetch(QW_WORLD_CONFIG.gatewayUrl, { signal: ctrl.signal, cache: 'no-store' });
+        clearTimeout(timer);
+        if (res.ok) {
+          gatewayLive = true;
+          gatewayPulse += 1;
+        } else {
+          gatewayLive = false;
+        }
+      } catch (_) {
+        clearTimeout(timer);
+        gatewayLive = false;
+      }
+      const modeTag = gatewayLive ? `LIVE #${gatewayPulse}` : 'LOCAL SIM';
+      document.getElementById('hud-gateway').textContent = `GATEWAY-034.1 :8787 (${modeTag})`;
+    }
+    document.getElementById('btn-gateway-now').addEventListener('click', () => {
+      pollGatewaySync();
+      logEvent('Polled QUEBEC SUPERCOMPUTER GATEWAY :8787.');
+    });
+    pollGatewaySync();
+    setInterval(pollGatewaySync, 5000);
+
+    // Farm Yield & Cluster Load Tick
+    let farmHudTimer = 0;
+    setInterval(() => {
+      for (const fm of FARMS) {
+        fm.yieldPct = Math.min(100, fm.yieldPct + 5);
+      }
+      clusterLoadPct = Math.max(42, Math.min(92, clusterLoadPct + (Math.random() - 0.48) * 6));
+      updateSupercompHud();
+    }, 3000);
 
     // Main Loop
     const clock = new THREE.Clock();
@@ -1882,6 +2386,7 @@
       const elapsed = clock.elapsedTime;
       renderTvScreen(elapsed);
       beaconRing.rotation.z = elapsed * 1.4;
+      updateTraffic(dt);
 
       let fwd = 0, turn = 0;
       if (keys.has('KeyW') || keys.has('ArrowUp')) fwd += 1;
@@ -1891,7 +2396,18 @@
 
       currentSpeed = 0;
 
-      if (driving && bpObjects[activeVehicleKey]) {
+      if (insideBuilding) {
+        const isWalking = fwd !== 0 || turn !== 0;
+        if (isWalking) {
+          if (turn !== 0) playerMesh.rotation.y -= turn * 2.2 * dt;
+          const spd = 10;
+          currentSpeed = fwd !== 0 ? spd : 0;
+          playerMesh.position.x = Math.max(INTERIOR_ANCHOR.x - 10, Math.min(INTERIOR_ANCHOR.x + 10, playerMesh.position.x + Math.sin(playerMesh.rotation.y) * fwd * spd * dt));
+          playerMesh.position.z = Math.max(INTERIOR_ANCHOR.z - 10, Math.min(INTERIOR_ANCHOR.z + 10, playerMesh.position.z + Math.cos(playerMesh.rotation.y) * fwd * spd * dt));
+          playerMesh.position.y = INTERIOR_ANCHOR.y + 0.2;
+        }
+        animateHumanLimbs(playerMesh, elapsed * 10, isWalking);
+      } else if (driving && bpObjects[activeVehicleKey]) {
         const v = bpObjects[activeVehicleKey];
 
         if (smartAutopilot && fwd === 0 && turn === 0) {
@@ -1939,6 +2455,28 @@
             controls.target.x += v.position.x - px; controls.target.y += v.position.y - py; controls.target.z += v.position.z - pz;
             camera.position.x += v.position.x - px; camera.position.y += v.position.y - py; camera.position.z += v.position.z - pz;
           }
+        }
+
+        if (cameraMode === 'COCKPIT') {
+          const fwdX = Math.sin(v.rotation.y);
+          const fwdZ = Math.cos(v.rotation.y);
+          const seatPos = new THREE.Vector3(v.position.x + fwdX * 0.4, v.position.y + 2.15, v.position.z + fwdZ * 0.4);
+          const lookPos = new THREE.Vector3(v.position.x + fwdX * 16, v.position.y + 1.6, v.position.z + fwdZ * 16);
+          camera.position.lerp(seatPos, 0.35);
+          controls.target.lerp(lookPos, 0.35);
+        }
+      } else if (cameraMode === 'FREEROAM') {
+        const roamSpd = (keys.has('ShiftLeft') ? 65 : 32) * dt;
+        const dir = new THREE.Vector3();
+        camera.getWorldDirection(dir);
+        const right = new THREE.Vector3().crossVectors(dir, camera.up).normalize();
+        if (fwd !== 0) {
+          camera.position.addScaledVector(dir, fwd * roamSpd);
+          controls.target.addScaledVector(dir, fwd * roamSpd);
+        }
+        if (turn !== 0) {
+          camera.position.addScaledVector(right, turn * roamSpd);
+          controls.target.addScaledVector(right, turn * roamSpd);
         }
       } else {
         const isWalking = fwd !== 0 || turn !== 0;
@@ -1992,6 +2530,13 @@
         camera.position.lerp(new THREE.Vector3(tm.position.x, tm.position.y + 9, tm.position.z + 14), 0.08);
       }
 
+      farmHudTimer += dt;
+      if (farmHudTimer >= 1.5) {
+        farmHudTimer = 0;
+        renderFarmsHud();
+      }
+
+      updateInspectorCard();
       updateRoadNavigation();
       controls.update();
       renderer.render(scene, camera);
@@ -2003,9 +2548,9 @@
       const yawDeg = Math.round(((playerMesh.rotation.y * 180) / Math.PI) % 360);
       document.getElementById('hud-pos').textContent = `${Math.round(playerMesh.position.x)}, ${playerMesh.position.y.toFixed(1)}, ${Math.round(playerMesh.position.z)}`;
       document.getElementById('hud-telemetry').textContent = `${currentSpeed.toFixed(1)} u/s • ${yawDeg}°`;
-      document.getElementById('hud-track').textContent = `${surf.type} (${surf.y.toFixed(1)}m)`;
-      document.getElementById('hud-district').textContent = getDistrictAt(playerMesh.position.x, playerMesh.position.z);
-      document.getElementById('hud-live-ops').textContent = `${ISLANDS_54.length} Islands • ${FARMS.length} Farms • Test Bay`;
+      document.getElementById('hud-track').textContent = insideBuilding ? 'INTERIOR (220.0m)' : `${surf.type} (${surf.y.toFixed(1)}m)`;
+      document.getElementById('hud-district').textContent = insideBuilding ? 'Building Interior' : getDistrictAt(playerMesh.position.x, playerMesh.position.z);
+      document.getElementById('hud-live-ops').textContent = `${ISLANDS_54.length} Islands • ${FARMS.length} Farms • ${trafficEnabled ? TRAFFIC_COUNT + ' AI Cars' : 'No Traffic'}`;
       document.getElementById('hud-npc-list').innerHTML = npcs.map((n) => `<div class="npc-item"><strong>${n.name}</strong> • ${n.role} (${n.state})<div style="color:var(--muted);font-size:9.5px;">${n.task}</div></div>`).join('');
     }
 
