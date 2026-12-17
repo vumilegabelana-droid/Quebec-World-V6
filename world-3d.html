@@ -109,8 +109,8 @@
       top: 64px;
       right: 10px;
       z-index: 28;
-      width: 280px;
-      max-width: 46vw;
+      width: 292px;
+      max-width: 48vw;
       padding: 10px;
     }
 
@@ -124,14 +124,23 @@
       cursor: crosshair;
     }
 
+    .inspector-box {
+      margin-top: 7px;
+      padding: 7px 8px;
+      border-radius: 7px;
+      background: rgba(2, 6, 23, 0.68);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      font-size: 9.8px;
+    }
+
     .home-info-card {
       pointer-events: auto;
       position: absolute;
       bottom: 0;
       left: 0;
-      width: 350px;
+      width: 370px;
       max-width: calc(100vw - 20px);
-      max-height: 48vh;
+      max-height: 55vh;
       overflow-y: auto;
       padding: 10px;
     }
@@ -239,8 +248,8 @@
     }
 
     @media (max-width: 640px) {
-      .home-map-card { width: 152px; padding: 7px; }
-      .home-info-card { width: calc(100vw - 174px); max-height: 38vh; padding: 8px; }
+      .home-map-card { width: 164px; padding: 7px; }
+      .home-info-card { width: calc(100vw - 186px); max-height: 42vh; padding: 8px; }
       button, select, input { font-size: 9.5px; padding: 5px 8px; }
     }
   </style>
@@ -262,13 +271,30 @@
     </nav>
   </header>
 
-  <!-- Live 2550u Map Visible on Top Right -->
+  <!-- Interactive Live 2550u Map Visible on Top Right -->
   <div class="page-card home-map-card" id="top-map-widget">
     <div class="section-title">
-      <span>Live 2550u Map</span>
-      <span style="font-size:9px;color:var(--muted);">Tap to Warp</span>
+      <span>Interactive Live Map</span>
+      <button id="btn-map-click-mode" style="padding:2px 6px;font-size:9px;">Tap: Warp</button>
+    </div>
+    <div class="row-actions" style="margin-top:0;margin-bottom:6px;">
+      <select id="map-layer-filter" style="flex:1;padding:3px 6px;font-size:9.5px;">
+        <option value="ALL">All Layers</option>
+        <option value="ISLANDS">Islands (54)</option>
+        <option value="FARMS">Farms (4)</option>
+        <option value="BUILDINGS">Buildings &amp; Bays</option>
+        <option value="NPCS">Live NPCs</option>
+      </select>
     </div>
     <canvas id="home-minimap" width="400" height="400"></canvas>
+    <div class="inspector-box" id="map-selected-inspector">
+      <div style="font-weight:700;color:var(--accent);" id="insp-title">Central Quebec Nexus</div>
+      <div style="color:var(--muted);margin-top:2px;" id="insp-meta">Tap any island, farm, building, bay, or NPC on map.</div>
+      <div class="row-actions" style="margin-top:5px;">
+        <button id="insp-btn-route" style="padding:3px 7px;font-size:9px;">Route Here</button>
+        <button id="insp-btn-warp" style="padding:3px 7px;font-size:9px;">Warp Here</button>
+      </div>
+    </div>
     <div class="row-actions" style="margin-top:6px;">
       <button id="home-warp-supercomp" style="padding:4px 7px;font-size:9.5px;">Supercomp</button>
       <button id="home-warp-testbay" style="padding:4px 7px;font-size:9.5px;">Test Bay</button>
@@ -281,22 +307,32 @@
   <section id="page-home" class="page-view active">
     <div class="page-card home-info-card">
       <div class="section-title">
-        <span>Road Nav &amp; Live Ops</span>
+        <span>All-Map Directory &amp; Nav</span>
         <span id="sim-clock" style="color:#a7f3d0;">00:00:00</span>
       </div>
-      <div class="kv"><span class="k">Destination</span>
-        <select id="nav-dest-select" style="max-width:190px;"></select>
+      <div class="kv"><span class="k">Map Object</span>
+        <select id="map-all-select" style="max-width:205px;"></select>
       </div>
-      <div class="kv"><span class="k">Road Route</span><span class="v" id="hud-nav-info">Select &amp; Go</span></div>
-      <div class="row-actions" style="margin-top:4px;margin-bottom:6px;">
+      <div class="row-actions" style="margin-top:2px;margin-bottom:6px;">
+        <button id="btn-inspect-selected" style="padding:4px 8px;font-size:9.5px;">Inspect</button>
         <button id="btn-set-route" class="active" style="padding:4px 8px;font-size:9.5px;">Set Road Route</button>
+        <button id="btn-warp-selected" style="padding:4px 8px;font-size:9.5px;">Warp</button>
         <button id="btn-clear-route" style="padding:4px 8px;font-size:9.5px;">Clear Route</button>
       </div>
+      <div class="kv"><span class="k">Road Snap</span>
+        <select id="nav-snap-mode" style="max-width:205px;">
+          <option value="ROAD_SNAP">Road-Snapped (x=0 / z=0)</option>
+          <option value="DIRECT">Direct Vector</option>
+        </select>
+      </div>
+      <div class="kv"><span class="k">Road Route</span><span class="v" id="hud-nav-info">Select &amp; Go</span></div>
       <div class="divider"></div>
       <div class="kv"><span class="k">Mode</span><span class="v" id="hud-mode">DEMO WALK</span></div>
       <div class="kv"><span class="k">Coords</span><span class="v" id="hud-pos">0, 0.0, 14</span></div>
+      <div class="kv"><span class="k">Speed / Yaw</span><span class="v" id="hud-telemetry">0.0 u/s • 0°</span></div>
       <div class="kv"><span class="k">Track</span><span class="v" id="hud-track">GROUND (0.0m)</span></div>
       <div class="kv"><span class="k">District</span><span class="v" id="hud-district">Central Quebec Nexus</span></div>
+      <div class="kv"><span class="k">Gateway Sync</span><span class="v" id="hud-gateway">GATEWAY-034.1 :8787</span></div>
       <div class="kv"><span class="k">Live Ops</span><span class="v" id="hud-live-ops">54 Islands • 4 Farms • Test Bay</span></div>
       <div class="row-actions">
         <button id="home-btn-walk" class="active">Walk Mode</button>
@@ -445,7 +481,7 @@
   </div>
 
   <footer class="bottom-bar">
-    <div class="status-pill" id="event-log">Demo Mode: 54 Islands, Supercomputer Island, 4 Farms &amp; Vehicle Test Bay active.</div>
+    <div class="status-pill" id="event-log">Demo Mode: Interactive Live Map includes all 54 islands, 4 farms, buildings, bays &amp; NPCs.</div>
   </footer>
 
   <script type="importmap">
@@ -582,18 +618,6 @@
       { id: 'BLDG-CAPE', name: 'Cape Grid Station', district: 'Cape & Coastal Grid Hub', x: -520, z: 520, w: 22, h: 44, d: 22, inventory: ['Coastal Wind Rotor', '29MWh Battery Cell', 'Wave Sensor'] }
     ];
 
-    const NAV_DESTINATIONS = [
-      { label: 'Supercomputer Island', x: SUPERCOMPUTER_ISLAND.x, z: SUPERCOMPUTER_ISLAND.z },
-      { label: 'Vehicle Test Bay', x: QW_WORLD_CONFIG.testBayPos.x, z: QW_WORLD_CONFIG.testBayPos.z },
-      { label: 'Quebec University Hall', x: -42, z: 36 },
-      { label: 'Sandton Sky Bridge', x: 260, z: 0 },
-      { label: 'North Agri Farm (Farm 1)', x: -240, z: -640 },
-      { label: 'South Grain Farm (Farm 2)', x: 220, z: 660 },
-      { label: 'East Solar Farm (Farm 3)', x: 740, z: 120 },
-      { label: 'West Orchard Farm (Farm 4)', x: -740, z: -140 },
-      ...FEATURED_ISLANDS.map((isl) => ({ label: isl.name, x: isl.x, z: isl.z }))
-    ];
-
     const INTERNAL_INVENTORY = [
       { id: 'INV-01', name: 'Subsea Cutter Ring', category: 'Vehicle Part', qty: 4 },
       { id: 'INV-02', name: 'Solar Battery Module', category: 'Energy Cell', qty: 6 },
@@ -689,6 +713,14 @@
     const grid = new THREE.GridHelper(WORLD_SIZE, 102, 0x1e3a5f, 0x111c30);
     grid.position.y = 0.05;
     scene.add(grid);
+
+    // 3D Selection Beacon Ring
+    const beaconRing = new THREE.Mesh(
+      new THREE.RingGeometry(10, 13.5, 36).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: 0xf59e0b, side: THREE.DoubleSide })
+    );
+    beaconRing.position.set(0, 0.25, 0);
+    scene.add(beaconRing);
 
     // Roads & Bridges
     const roadMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 });
@@ -847,8 +879,9 @@
       }
     }
 
-    // Live Road Navigation Line & Chevrons
+    // Live Road Navigation Line, Waypoints & Chevrons
     let navTarget = null;
+    let navWaypoints = [];
     const navLineMat = new THREE.LineBasicMaterial({ color: 0x10b981 });
     let navLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), navLineMat);
     navLine.visible = false;
@@ -1123,6 +1156,43 @@
       return { ...c, mesh, wpIndex: 1, waitTimer: 0, state: 'WORKING', phase: Math.random() * 6 };
     });
 
+    // Build Unified Directory of Everything on the Map
+    function getAllMapEntities() {
+      const list = [];
+      list.push({ id: 'NEXUS', layer: 'BUILDINGS', label: 'Central Quebec Nexus', x: 0, z: 14, info: 'Spawn Hub & Cross-Road Center' });
+      list.push({ id: 'TESTBAY', layer: 'BUILDINGS', label: 'Vehicle Test Bay', x: QW_WORLD_CONFIG.testBayPos.x, z: QW_WORLD_CONFIG.testBayPos.z + 18, info: '68x48u Proving Pad & Ramp' });
+      for (const b of QW_WORLD_CONFIG.bridges) {
+        list.push({ id: `BRG-${b.name}`, layer: 'BUILDINGS', label: b.name, x: b.x, z: b.z, info: `Elevated Bridge (${b.deckHeight}m)` });
+      }
+      for (const nb of NAMED_BUILDINGS) {
+        list.push({ id: nb.id, layer: 'BUILDINGS', label: nb.name, x: nb.x, z: nb.z + nb.d * 0.55, info: `${nb.district} • ${nb.inventory.length} items` });
+      }
+      for (const fm of FARMS) {
+        list.push({ id: fm.id, layer: 'FARMS', label: `${fm.name} (${fm.id})`, x: fm.x, z: fm.z, info: `Agri/Solar Plot (${fm.w}x${fm.d}u)` });
+      }
+      ISLANDS_54.forEach((isl, idx) => {
+        list.push({
+          id: `ISL-${idx + 1}`,
+          layer: 'ISLANDS',
+          label: isl.name,
+          x: isl.x,
+          z: isl.z,
+          info: isl.isSupercomputer ? 'Supercomputer Core (Radius 56u)' : (isl.featured ? `Featured Island (Radius ${isl.r}u)` : `Archipelago Island (Radius ${isl.r}u)`)
+        });
+      });
+      for (const n of npcs) {
+        list.push({
+          id: n.id,
+          layer: 'NPCS',
+          label: `NPC: ${n.name}`,
+          x: n.mesh.position.x,
+          z: n.mesh.position.z,
+          info: `${n.role} • ${n.state}`
+        });
+      }
+      return list;
+    }
+
     // State
     const keys = new Set();
     let activeVehicleKey = 'SMART_ROVER_V6';
@@ -1132,8 +1202,20 @@
     let npcIdx = 0;
     let activeEnvKey = 'MAINLAND_JOHANNESBURG_HUB';
     let activeBldgId = NAMED_BUILDINGS[0].id;
+    let currentSpeed = 0;
+    let mapClickMode = 'WARP'; // 'WARP' or 'INSPECT'
+    let mapLayerFilter = 'ALL';
+    let selectedMapEntity = {
+      id: 'NEXUS',
+      layer: 'BUILDINGS',
+      label: 'Central Quebec Nexus',
+      x: 0,
+      z: 14,
+      info: 'Spawn Hub & Cross-Road Center'
+    };
+
     const deployedMarkers = [];
-    const liveFeed = ['Live 2550u world online — 54 islands, 4 farms & test bay active.'];
+    const liveFeed = ['Live 2550u world online — Interactive Live Map includes all 54 islands, 4 farms, buildings & NPCs.'];
 
     let profile = {
       loggedIn: false,
@@ -1159,56 +1241,121 @@
     };
     document.getElementById('hud-live-feed').innerHTML = liveFeed.map((line) => `<div class="feed-line">${line}</div>`).join('');
 
-    // Destination Selector Setup
-    const navDestSelect = document.getElementById('nav-dest-select');
-    navDestSelect.innerHTML = NAV_DESTINATIONS.map((d, idx) => `<option value="${idx}">${d.label}</option>`).join('');
+    // Populate All-Map Dropdown
+    const mapAllSelect = document.getElementById('map-all-select');
+    const allEntities = getAllMapEntities();
+    mapAllSelect.innerHTML = allEntities.map((ent, idx) => `<option value="${idx}">[${ent.layer}] ${ent.label}</option>`).join('');
+
+    function setSelectedEntity(ent) {
+      if (!ent) return;
+      selectedMapEntity = ent;
+      const sy = sampleTrackSurface(ent.x, ent.z).y;
+      beaconRing.position.set(ent.x, sy + 0.25, ent.z);
+      const dist = Math.round(Math.hypot(ent.x - playerMesh.position.x, ent.z - playerMesh.position.z));
+      document.getElementById('insp-title').textContent = ent.label;
+      document.getElementById('insp-meta').textContent = `${ent.info} • (${Math.round(ent.x)}, ${Math.round(ent.z)}) • ${dist}u away`;
+      const idx = allEntities.findIndex((item) => item.id === ent.id && item.label === ent.label);
+      if (idx >= 0) mapAllSelect.value = String(idx);
+    }
+    setSelectedEntity(selectedMapEntity);
+
+    // Road-Snapped Multi-Waypoint Routing
+    const navSnapSelect = document.getElementById('nav-snap-mode');
+
+    function buildWaypoints(startPos, dest) {
+      const mode = navSnapSelect.value;
+      if (mode === 'DIRECT') {
+        return [
+          { x: startPos.x, z: startPos.z },
+          { x: dest.x, z: dest.z }
+        ];
+      }
+      const pts = [{ x: startPos.x, z: startPos.z }];
+      const onAxis = Math.abs(startPos.x) < 12 || Math.abs(startPos.z) < 12;
+      if (!onAxis) {
+        if (Math.abs(startPos.x) < Math.abs(startPos.z)) {
+          pts.push({ x: 0, z: startPos.z });
+        } else {
+          pts.push({ x: startPos.x, z: 0 });
+        }
+      }
+      const last = pts[pts.length - 1];
+      if (Math.abs(last.x) < 12 && Math.abs(dest.x) >= 12) {
+        pts.push({ x: 0, z: dest.z });
+      } else if (Math.abs(last.z) < 12 && Math.abs(dest.z) >= 12) {
+        pts.push({ x: dest.x, z: 0 });
+      }
+      pts.push({ x: dest.x, z: dest.z });
+      return pts;
+    }
+
+    function computePathLength(pts) {
+      let total = 0;
+      for (let i = 1; i < pts.length; i++) {
+        total += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z);
+      }
+      return total;
+    }
+
+    function samplePolylinePoint(pts, t) {
+      const total = computePathLength(pts);
+      if (total <= 0.001) return pts[pts.length - 1];
+      let targetDist = t * total;
+      for (let i = 1; i < pts.length; i++) {
+        const segLen = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z);
+        if (targetDist <= segLen || i === pts.length - 1) {
+          const ratio = segLen > 0.001 ? Math.max(0, Math.min(1, targetDist / segLen)) : 0;
+          return {
+            x: pts[i - 1].x + (pts[i].x - pts[i - 1].x) * ratio,
+            z: pts[i - 1].z + (pts[i].z - pts[i - 1].z) * ratio,
+            yaw: Math.atan2(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z)
+          };
+        }
+        targetDist -= segLen;
+      }
+      return pts[pts.length - 1];
+    }
 
     function updateRoadNavigation() {
       if (!navTarget) {
+        navWaypoints = [];
         navLine.visible = false;
         navChevrons.forEach((ch) => (ch.visible = false));
         document.getElementById('hud-nav-info').textContent = 'No Route Active';
         return;
       }
       const start = driving && bpObjects[activeVehicleKey] ? bpObjects[activeVehicleKey].position : playerMesh.position;
-      const endY = sampleTrackSurface(navTarget.x, navTarget.z).y + 0.35;
-      const p0 = new THREE.Vector3(start.x, start.y + 0.35, start.z);
-      const p1 = new THREE.Vector3(navTarget.x, endY, navTarget.z);
+      navWaypoints = buildWaypoints(start, navTarget);
 
-      navLine.geometry.dispose();
-      navLine.geometry = new THREE.BufferGeometry().setFromPoints([p0, p1]);
-      navLine.visible = true;
-
-      const dx = p1.x - p0.x;
-      const dz = p1.z - p0.z;
-      const dist = Math.hypot(dx, dz);
-      const yaw = Math.atan2(dx, dz);
-
-      navChevrons.forEach((ch, idx) => {
-        const t = (idx + 1) / (navChevrons.length + 1);
-        const cx = p0.x + dx * t;
-        const cz = p0.z + dz * t;
-        const cy = sampleTrackSurface(cx, cz).y + 1.1;
-        ch.position.set(cx, cy, cz);
-        ch.rotation.y = yaw;
-        ch.visible = dist > 6;
+      const linePts = navWaypoints.map((wp) => {
+        const sy = sampleTrackSurface(wp.x, wp.z).y + 0.35;
+        return new THREE.Vector3(wp.x, sy, wp.z);
       });
 
-      document.getElementById('hud-nav-info').textContent = `${navTarget.label} (${Math.round(dist)}u)`;
+      navLine.geometry.dispose();
+      navLine.geometry = new THREE.BufferGeometry().setFromPoints(linePts);
+      navLine.visible = linePts.length >= 2;
+
+      const totalDist = computePathLength(navWaypoints);
+      navChevrons.forEach((ch, idx) => {
+        const t = (idx + 1) / (navChevrons.length + 1);
+        const sp = samplePolylinePoint(navWaypoints, t);
+        const sy = sampleTrackSurface(sp.x, sp.z).y + 1.1;
+        ch.position.set(sp.x, sy, sp.z);
+        ch.rotation.y = sp.yaw || 0;
+        ch.visible = totalDist > 6;
+      });
+
+      const etaSec = currentSpeed > 0.5 ? ` • ~${Math.ceil(totalDist / currentSpeed)}s` : '';
+      document.getElementById('hud-nav-info').textContent = `${navTarget.label} (${Math.round(totalDist)}u${etaSec})`;
     }
 
-    document.getElementById('btn-set-route').addEventListener('click', () => {
-      const idx = Number(navDestSelect.value) || 0;
-      navTarget = NAV_DESTINATIONS[idx];
+    function routeToEntity(ent) {
+      setSelectedEntity(ent);
+      navTarget = { label: ent.label, x: ent.x, z: ent.z };
       updateRoadNavigation();
-      logEvent(`Road navigation active -> ${navTarget.label}.`);
-    });
-
-    document.getElementById('btn-clear-route').addEventListener('click', () => {
-      navTarget = null;
-      updateRoadNavigation();
-      logEvent('Cleared road navigation route.');
-    });
+      logEvent(`Road route set (${navSnapSelect.value}) -> ${ent.label}.`);
+    }
 
     function setDriveMode(enableDrive) {
       driving = Boolean(enableDrive);
@@ -1245,10 +1392,60 @@
       logEvent(`${label} (${Math.round(cx)}, ${Math.round(cz)}) • ${surf.type}`);
     }
 
-    document.getElementById('home-warp-supercomp').addEventListener('click', () => warpTo(SUPERCOMPUTER_ISLAND.x, SUPERCOMPUTER_ISLAND.z - 38, 'Supercomputer Island'));
-    document.getElementById('home-warp-testbay').addEventListener('click', () => warpTo(QW_WORLD_CONFIG.testBayPos.x, QW_WORLD_CONFIG.testBayPos.z + 18, 'Vehicle Test Bay'));
-    document.getElementById('home-warp-uni').addEventListener('click', () => warpTo(-42, 48, 'Quebec University Hall'));
-    document.getElementById('home-warp-nexus').addEventListener('click', () => warpTo(0, 14, 'Central Quebec Nexus'));
+    mapAllSelect.addEventListener('change', () => {
+      const ent = allEntities[Number(mapAllSelect.value)] || allEntities[0];
+      setSelectedEntity(ent);
+    });
+    document.getElementById('btn-inspect-selected').addEventListener('click', () => {
+      const ent = allEntities[Number(mapAllSelect.value)] || selectedMapEntity;
+      setSelectedEntity(ent);
+      logEvent(`Inspected ${ent.label} (${ent.info}).`);
+    });
+    document.getElementById('btn-set-route').addEventListener('click', () => {
+      const ent = allEntities[Number(mapAllSelect.value)] || selectedMapEntity;
+      routeToEntity(ent);
+    });
+    document.getElementById('btn-warp-selected').addEventListener('click', () => {
+      const ent = allEntities[Number(mapAllSelect.value)] || selectedMapEntity;
+      setSelectedEntity(ent);
+      warpTo(ent.x, ent.z, ent.label);
+    });
+    document.getElementById('insp-btn-route').addEventListener('click', () => routeToEntity(selectedMapEntity));
+    document.getElementById('insp-btn-warp').addEventListener('click', () => warpTo(selectedMapEntity.x, selectedMapEntity.z, selectedMapEntity.label));
+
+    navSnapSelect.addEventListener('change', () => {
+      if (navTarget) {
+        updateRoadNavigation();
+        logEvent(`Route mode switched to ${navSnapSelect.value}.`);
+      }
+    });
+
+    document.getElementById('btn-clear-route').addEventListener('click', () => {
+      navTarget = null;
+      updateRoadNavigation();
+      logEvent('Cleared road navigation route.');
+    });
+
+    document.getElementById('home-warp-supercomp').addEventListener('click', () => {
+      const ent = allEntities.find((e) => e.label === 'Supercomputer Island');
+      setSelectedEntity(ent);
+      warpTo(SUPERCOMPUTER_ISLAND.x, SUPERCOMPUTER_ISLAND.z - 38, 'Supercomputer Island');
+    });
+    document.getElementById('home-warp-testbay').addEventListener('click', () => {
+      const ent = allEntities.find((e) => e.id === 'TESTBAY');
+      setSelectedEntity(ent);
+      warpTo(QW_WORLD_CONFIG.testBayPos.x, QW_WORLD_CONFIG.testBayPos.z + 18, 'Vehicle Test Bay');
+    });
+    document.getElementById('home-warp-uni').addEventListener('click', () => {
+      const ent = allEntities.find((e) => e.id === 'BLDG-UNI');
+      setSelectedEntity(ent);
+      warpTo(-42, 48, 'Quebec University Hall');
+    });
+    document.getElementById('home-warp-nexus').addEventListener('click', () => {
+      const ent = allEntities[0];
+      setSelectedEntity(ent);
+      warpTo(0, 14, 'Central Quebec Nexus');
+    });
 
     function talkToNearestNpc() {
       let nearest = null;
@@ -1346,7 +1543,10 @@
     function toggleSmartAutopilot() {
       smartAutopilot = !smartAutopilot;
       btnAutopilot.classList.toggle('active', smartAutopilot);
-      logEvent(smartAutopilot ? 'Smart Autopilot ON — steering toward active destination or Sky Bridge.' : 'Smart Autopilot OFF.');
+      if (smartAutopilot && !driving) {
+        setDriveMode(true);
+      }
+      logEvent(smartAutopilot ? 'Smart Autopilot ON — following active route or Sky Bridge.' : 'Smart Autopilot OFF.');
     }
     btnAutopilot.addEventListener('click', toggleSmartAutopilot);
 
@@ -1528,14 +1728,56 @@
       b.addEventListener('pointerup', (e) => { e.preventDefault(); keys.delete(k); });
     });
 
-    // Live 2550u Minimap
+    // Interactive Live 2550u Minimap
     const mm = document.getElementById('home-minimap');
     const mmCtx = mm.getContext('2d');
+    const btnMapClickMode = document.getElementById('btn-map-click-mode');
+    const mapLayerSelect = document.getElementById('map-layer-filter');
+
+    btnMapClickMode.addEventListener('click', () => {
+      mapClickMode = mapClickMode === 'WARP' ? 'INSPECT' : 'WARP';
+      btnMapClickMode.textContent = mapClickMode === 'WARP' ? 'Tap: Warp' : 'Tap: Inspect';
+      logEvent(`Map tap mode set to ${mapClickMode}.`);
+    });
+
+    mapLayerSelect.addEventListener('change', () => {
+      mapLayerFilter = mapLayerSelect.value;
+      logEvent(`Map filter: ${mapLayerFilter}.`);
+    });
+
+    function findNearestEntity(wx, wz, maxDist = 135) {
+      const liveList = getAllMapEntities().filter((e) => mapLayerFilter === 'ALL' || e.layer === mapLayerFilter);
+      let best = null;
+      let bestDist = maxDist;
+      for (const ent of liveList) {
+        const d = Math.hypot(ent.x - wx, ent.z - wz);
+        if (d < bestDist) {
+          bestDist = d;
+          best = ent;
+        }
+      }
+      return best;
+    }
+
     mm.addEventListener('click', (e) => {
       const rect = mm.getBoundingClientRect();
       const wx = ((e.clientX - rect.left) / rect.width - 0.5) * WORLD_SIZE;
       const wz = ((e.clientY - rect.top) / rect.height - 0.5) * WORLD_SIZE;
-      warpTo(wx, wz, 'Map Warp');
+      const hit = findNearestEntity(wx, wz, 145);
+      if (hit) {
+        setSelectedEntity(hit);
+        if (mapClickMode === 'WARP') {
+          warpTo(hit.x, hit.z, hit.label);
+        } else {
+          logEvent(`Selected ${hit.label} (${hit.info}). Use Route Here or Warp Here.`);
+        }
+      } else {
+        const freeEnt = { id: 'CUSTOM', layer: 'MAP', label: `Sector (${Math.round(wx)}, ${Math.round(wz)})`, x: wx, z: wz, info: 'Open 2550u Coordinate' };
+        setSelectedEntity(freeEnt);
+        if (mapClickMode === 'WARP') {
+          warpTo(wx, wz, 'Map Warp');
+        }
+      }
     });
 
     function renderMinimap() {
@@ -1548,23 +1790,8 @@
       const tx = (wx) => ((wx + HALF_WORLD) / WORLD_SIZE) * w;
       const ty = (wz) => ((wz + HALF_WORLD) / WORLD_SIZE) * h;
 
-      for (const isl of ISLANDS_54) {
-        mmCtx.fillStyle = isl.isSupercomputer ? '#38bdf8' : (isl.featured ? '#10b981' : 'rgba(20,184,166,0.45)');
-        mmCtx.beginPath();
-        mmCtx.arc(tx(isl.x), ty(isl.z), isl.isSupercomputer ? 5 : (isl.featured ? 3.5 : 2), 0, Math.PI * 2);
-        mmCtx.fill();
-      }
-
-      mmCtx.fillStyle = '#eab308';
-      for (const fm of FARMS) {
-        mmCtx.fillRect(tx(fm.x) - 3, ty(fm.z) - 3, 6, 6);
-      }
-
-      mmCtx.strokeStyle = '#f97316';
-      mmCtx.lineWidth = 2;
-      mmCtx.strokeRect(tx(QW_WORLD_CONFIG.testBayPos.x) - 4, ty(QW_WORLD_CONFIG.testBayPos.z) - 4, 8, 8);
-
-      mmCtx.strokeStyle = 'rgba(148,163,184,0.35)';
+      // Roads & Bridges always shown for orientation
+      mmCtx.strokeStyle = 'rgba(148,163,184,0.32)';
       mmCtx.lineWidth = 2;
       for (const r of QW_WORLD_CONFIG.roads) {
         mmCtx.beginPath();
@@ -1574,7 +1801,7 @@
       }
 
       mmCtx.strokeStyle = '#38bdf8';
-      mmCtx.lineWidth = 3;
+      mmCtx.lineWidth = 2.8;
       for (const b of QW_WORLD_CONFIG.bridges) {
         mmCtx.beginPath();
         if (Math.abs(Math.sin(b.yaw)) > 0.5) { mmCtx.moveTo(tx(b.x - b.length / 2), ty(b.z)); mmCtx.lineTo(tx(b.x + b.length / 2), ty(b.z)); }
@@ -1582,23 +1809,63 @@
         mmCtx.stroke();
       }
 
-      if (navTarget) {
-        const cur = driving && bpObjects[activeVehicleKey] ? bpObjects[activeVehicleKey].position : playerMesh.position;
+      if (mapLayerFilter === 'ALL' || mapLayerFilter === 'ISLANDS') {
+        for (const isl of ISLANDS_54) {
+          mmCtx.fillStyle = isl.isSupercomputer ? '#38bdf8' : (isl.featured ? '#10b981' : 'rgba(20,184,166,0.48)');
+          mmCtx.beginPath();
+          mmCtx.arc(tx(isl.x), ty(isl.z), isl.isSupercomputer ? 5.2 : (isl.featured ? 3.5 : 2), 0, Math.PI * 2);
+          mmCtx.fill();
+        }
+      }
+
+      if (mapLayerFilter === 'ALL' || mapLayerFilter === 'FARMS') {
+        mmCtx.fillStyle = '#eab308';
+        for (const fm of FARMS) {
+          mmCtx.fillRect(tx(fm.x) - 3.5, ty(fm.z) - 3.5, 7, 7);
+        }
+      }
+
+      if (mapLayerFilter === 'ALL' || mapLayerFilter === 'BUILDINGS') {
+        mmCtx.strokeStyle = '#f97316';
+        mmCtx.lineWidth = 2;
+        mmCtx.strokeRect(tx(QW_WORLD_CONFIG.testBayPos.x) - 4, ty(QW_WORLD_CONFIG.testBayPos.z) - 4, 8, 8);
+
+        mmCtx.fillStyle = '#60a5fa';
+        for (const nb of NAMED_BUILDINGS) {
+          mmCtx.fillRect(tx(nb.x) - 2.5, ty(nb.z) - 2.5, 5, 5);
+        }
+      }
+
+      if (navTarget && navWaypoints.length >= 2) {
         mmCtx.strokeStyle = '#10b981';
         mmCtx.lineWidth = 2.5;
         mmCtx.beginPath();
-        mmCtx.moveTo(tx(cur.x), ty(cur.z));
-        mmCtx.lineTo(tx(navTarget.x), ty(navTarget.z));
+        mmCtx.moveTo(tx(navWaypoints[0].x), ty(navWaypoints[0].z));
+        for (let i = 1; i < navWaypoints.length; i++) {
+          mmCtx.lineTo(tx(navWaypoints[i].x), ty(navWaypoints[i].z));
+        }
         mmCtx.stroke();
       }
 
-      mmCtx.fillStyle = '#f59e0b';
-      for (const n of npcs) {
-        mmCtx.beginPath();
-        mmCtx.arc(tx(n.mesh.position.x), ty(n.mesh.position.z), 4, 0, Math.PI * 2);
-        mmCtx.fill();
+      if (mapLayerFilter === 'ALL' || mapLayerFilter === 'NPCS') {
+        mmCtx.fillStyle = '#f59e0b';
+        for (const n of npcs) {
+          mmCtx.beginPath();
+          mmCtx.arc(tx(n.mesh.position.x), ty(n.mesh.position.z), 4, 0, Math.PI * 2);
+          mmCtx.fill();
+        }
       }
 
+      // Selected entity highlight ring on minimap
+      if (selectedMapEntity) {
+        mmCtx.strokeStyle = '#f59e0b';
+        mmCtx.lineWidth = 2;
+        mmCtx.beginPath();
+        mmCtx.arc(tx(selectedMapEntity.x), ty(selectedMapEntity.z), 7.5, 0, Math.PI * 2);
+        mmCtx.stroke();
+      }
+
+      // Player marker
       mmCtx.fillStyle = '#ffffff';
       mmCtx.beginPath();
       mmCtx.arc(tx(playerMesh.position.x), ty(playerMesh.position.z), 5.5, 0, Math.PI * 2);
@@ -1614,6 +1881,7 @@
       const dt = Math.min(clock.getDelta(), 0.05);
       const elapsed = clock.elapsedTime;
       renderTvScreen(elapsed);
+      beaconRing.rotation.z = elapsed * 1.4;
 
       let fwd = 0, turn = 0;
       if (keys.has('KeyW') || keys.has('ArrowUp')) fwd += 1;
@@ -1621,21 +1889,32 @@
       if (keys.has('KeyD') || keys.has('ArrowRight')) turn += 1;
       if (keys.has('KeyA') || keys.has('ArrowLeft')) turn -= 1;
 
+      currentSpeed = 0;
+
       if (driving && bpObjects[activeVehicleKey]) {
         const v = bpObjects[activeVehicleKey];
 
         if (smartAutopilot && fwd === 0 && turn === 0) {
-          const goal = navTarget || QW_WORLD_CONFIG.bridges[0];
-          const toX = goal.x - v.position.x;
-          const toZ = goal.z - v.position.z;
+          const fallbackGoal = navTarget || QW_WORLD_CONFIG.bridges[0];
+          const wps = navWaypoints.length >= 2 ? navWaypoints : [
+            { x: v.position.x, z: v.position.z },
+            { x: fallbackGoal.x, z: fallbackGoal.z }
+          ];
+          const nextWp = wps[1];
+          const toX = nextWp.x - v.position.x;
+          const toZ = nextWp.z - v.position.z;
           const dist = Math.hypot(toX, toZ);
-          if (dist > 8) {
+          if (dist > 6) {
             const desiredYaw = Math.atan2(toX, toZ);
             let diff = desiredYaw - v.rotation.y;
             while (diff > Math.PI) diff -= Math.PI * 2;
             while (diff < -Math.PI) diff += Math.PI * 2;
-            v.rotation.y += Math.max(-1.8 * dt, Math.min(1.8 * dt, diff));
+            v.rotation.y += Math.max(-2.2 * dt, Math.min(2.2 * dt, diff));
             fwd = 1;
+          } else if (navTarget && Math.hypot(navTarget.x - v.position.x, navTarget.z - v.position.z) <= 10) {
+            smartAutopilot = false;
+            btnAutopilot.classList.remove('active');
+            logEvent(`Arrived at ${navTarget.label} — Smart Autopilot disengaged.`);
           }
         } else if (turn !== 0) {
           v.rotation.y -= turn * 1.9 * dt;
@@ -1643,6 +1922,7 @@
 
         if (fwd !== 0) {
           const spd = (activeVehicleKey === 'SEDAN_V6' ? 34 : 30) * (keys.has('ShiftLeft') ? 2.1 : 1);
+          currentSpeed = spd * Math.abs(fwd);
           const px = v.position.x, py = v.position.y, pz = v.position.z;
           v.position.x = clampWorld(v.position.x + Math.sin(v.rotation.y) * fwd * spd * dt);
           v.position.z = clampWorld(v.position.z + Math.cos(v.rotation.y) * fwd * spd * dt);
@@ -1654,6 +1934,7 @@
           }
 
           playerMesh.position.copy(v.position);
+          playerMesh.rotation.y = v.rotation.y;
           if (cameraMode === 'FOLLOW') {
             controls.target.x += v.position.x - px; controls.target.y += v.position.y - py; controls.target.z += v.position.z - pz;
             camera.position.x += v.position.x - px; camera.position.y += v.position.y - py; camera.position.z += v.position.z - pz;
@@ -1664,6 +1945,7 @@
         if (isWalking) {
           if (turn !== 0) playerMesh.rotation.y -= turn * 2.2 * dt;
           const spd = keys.has('ShiftLeft') ? 28 : 14;
+          currentSpeed = fwd !== 0 ? spd : 0;
           const px = playerMesh.position.x, py = playerMesh.position.y, pz = playerMesh.position.z;
           playerMesh.position.x = clampWorld(playerMesh.position.x + Math.sin(playerMesh.rotation.y) * fwd * spd * dt);
           playerMesh.position.z = clampWorld(playerMesh.position.z + Math.cos(playerMesh.rotation.y) * fwd * spd * dt);
@@ -1718,7 +2000,9 @@
       const secs = Math.floor(elapsed);
       document.getElementById('sim-clock').textContent = `${String(Math.floor(secs / 3600)).padStart(2, '0')}:${String(Math.floor((secs % 3600) / 60)).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}`;
       const surf = sampleTrackSurface(playerMesh.position.x, playerMesh.position.z);
+      const yawDeg = Math.round(((playerMesh.rotation.y * 180) / Math.PI) % 360);
       document.getElementById('hud-pos').textContent = `${Math.round(playerMesh.position.x)}, ${playerMesh.position.y.toFixed(1)}, ${Math.round(playerMesh.position.z)}`;
+      document.getElementById('hud-telemetry').textContent = `${currentSpeed.toFixed(1)} u/s • ${yawDeg}°`;
       document.getElementById('hud-track').textContent = `${surf.type} (${surf.y.toFixed(1)}m)`;
       document.getElementById('hud-district').textContent = getDistrictAt(playerMesh.position.x, playerMesh.position.z);
       document.getElementById('hud-live-ops').textContent = `${ISLANDS_54.length} Islands • ${FARMS.length} Farms • Test Bay`;
