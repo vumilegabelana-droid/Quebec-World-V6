@@ -5638,7 +5638,173 @@
 
       bindHoldButton(accelHoldBtn, 'accelHeld');
       bindHoldButton(brakeHoldBtn, 'brakeHeld');
+      }      // =====================================================================
+      // 13B-2. DYNAMIC THUMB-ANCHOR FLOATING JOYSTICK
+      // =====================================================================
+      const joyZoneEl = document.getElementById('qw6-floating-joystick-zone');
+      const joyKnobEl = document.getElementById('qw6-floating-joystick-knob');
+
+      const floatingJoy = {
+        activePointerId: null,
+        originX: 0,
+        originY: 0,
+        x: 0, // -1 (left) to +1 (right)
+        z: 0, // -1 (down/back) to +1 (up/forward)
+        maxRadius: 34,
+      };
+
+      function setJoystickKnob(normX, normZ) {
+        floatingJoy.x = THREE.MathUtils.clamp(normX, -1, 1);
+        floatingJoy.z = THREE.MathUtils.clamp(normZ, -1, 1);
+        if (joyKnobEl) {
+          const px = floatingJoy.x * floatingJoy.maxRadius;
+          const py = -floatingJoy.z * floatingJoy.maxRadius;
+          joyKnobEl.style.transform = `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px)`;
+        }
       }
+
+      function anchorJoystickAtTouch(clientX, clientY) {
+        if (!joyZoneEl) return;
+        const rect = joyZoneEl.getBoundingClientRect();
+        const zoneCenterX = rect.left + rect.width * 0.5;
+        const zoneCenterY = rect.top + rect.height * 0.5;
+        const maxAnchorOffset = Math.max(8, rect.width * 0.22);
+
+        let ox = clientX;
+        let oy = clientY;
+        const offX = ox - zoneCenterX;
+        const offY = oy - zoneCenterY;
+        const offDist = Math.hypot(offX, offY);
+        if (offDist > maxAnchorOffset) {
+          ox = zoneCenterX + (offX / offDist) * maxAnchorOffset;
+          oy = zoneCenterY + (offY / offDist) * maxAnchorOffset;
+        }
+
+        floatingJoy.originX = ox;
+        floatingJoy.originY = oy;
+        setJoystickKnob(0, 0);
+      }
+
+      function updateJoystickFromAnchor(clientX, clientY) {
+        const dx = clientX - floatingJoy.originX;
+        const dy = clientY - floatingJoy.originY;
+        const dist = Math.hypot(dx, dy);
+        const clamped = Math.min(dist, floatingJoy.maxRadius);
+        if (clamped < 1.5) {
+          setJoystickKnob(0, 0);
+          return;
+        }
+        const angle = Math.atan2(dy, dx);
+        const magNorm = clamped / floatingJoy.maxRadius;
+        setJoystickKnob(Math.cos(angle) * magNorm, -Math.sin(angle) * magNorm);
+      }
+
+      joyZoneEl?.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        floatingJoy.activePointerId = e.pointerId;
+        joyZoneEl.setPointerCapture(e.pointerId);
+        anchorJoystickAtTouch(e.clientX, e.clientY);
+      });
+
+      joyZoneEl?.addEventListener('pointermove', (e) => {
+        if (floatingJoy.activePointerId !== e.pointerId) return;
+        e.stopPropagation();
+        updateJoystickFromAnchor(e.clientX, e.clientY);
+      });
+
+      function releaseFloatingJoy(e) {
+        if (e && floatingJoy.activePointerId !== null && e.pointerId !== floatingJoy.activePointerId) return;
+        floatingJoy.activePointerId = null;
+        setJoystickKnob(0, 0);
+      }
+
+      joyZoneEl?.addEventListener('pointerup', releaseFloatingJoy);
+      joyZoneEl?.addEventListener('pointercancel', releaseFloatingJoy);      // =====================================================================
+      // 13B-2. DYNAMIC THUMB-ANCHOR FLOATING JOYSTICK + RADIAL DEADZONE
+      // =====================================================================
+      const joyZoneEl = document.getElementById('qw6-floating-joystick-zone');
+      const joyKnobEl = document.getElementById('qw6-floating-joystick-knob');
+
+      const floatingJoy = {
+        activePointerId: null,
+        originX: 0,
+        originY: 0,
+        x: 0, // -1 (left) to +1 (right)
+        z: 0, // -1 (down/back) to +1 (up/forward)
+        maxRadius: 34,
+        deadzone: 0.14, // Ignore inner 14% thumb tremor radius
+      };
+
+      function setJoystickKnob(normX, normZ) {
+        floatingJoy.x = THREE.MathUtils.clamp(normX, -1, 1);
+        floatingJoy.z = THREE.MathUtils.clamp(normZ, -1, 1);
+        if (joyKnobEl) {
+          const px = floatingJoy.x * floatingJoy.maxRadius;
+          const py = -floatingJoy.z * floatingJoy.maxRadius;
+          joyKnobEl.style.transform = `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px)`;
+        }
+      }
+
+      function anchorJoystickAtTouch(clientX, clientY) {
+        if (!joyZoneEl) return;
+        const rect = joyZoneEl.getBoundingClientRect();
+        const zoneCenterX = rect.left + rect.width * 0.5;
+        const zoneCenterY = rect.top + rect.height * 0.5;
+        const maxAnchorOffset = Math.max(8, rect.width * 0.22);
+
+        let ox = clientX;
+        let oy = clientY;
+        const offX = ox - zoneCenterX;
+        const offY = oy - zoneCenterY;
+        const offDist = Math.hypot(offX, offY);
+        if (offDist > maxAnchorOffset) {
+          ox = zoneCenterX + (offX / offDist) * maxAnchorOffset;
+          oy = zoneCenterY + (offY / offDist) * maxAnchorOffset;
+        }
+
+        floatingJoy.originX = ox;
+        floatingJoy.originY = oy;
+        setJoystickKnob(0, 0);
+      }
+
+      function updateJoystickFromAnchor(clientX, clientY) {
+        const dx = clientX - floatingJoy.originX;
+        const dy = clientY - floatingJoy.originY;
+        const dist = Math.hypot(dx, dy);
+        const clampedPx = Math.min(dist, floatingJoy.maxRadius);
+        const rawMag = clampedPx / floatingJoy.maxRadius;
+
+        if (rawMag <= floatingJoy.deadzone) {
+          setJoystickKnob(0, 0);
+          return;
+        }
+
+        const scaledMag = (rawMag - floatingJoy.deadzone) / (1 - floatingJoy.deadzone);
+        const angle = Math.atan2(dy, dx);
+        setJoystickKnob(Math.cos(angle) * scaledMag, -Math.sin(angle) * scaledMag);
+      }
+
+      joyZoneEl?.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        floatingJoy.activePointerId = e.pointerId;
+        joyZoneEl.setPointerCapture(e.pointerId);
+        anchorJoystickAtTouch(e.clientX, e.clientY);
+      });
+
+      joyZoneEl?.addEventListener('pointermove', (e) => {
+        if (floatingJoy.activePointerId !== e.pointerId) return;
+        e.stopPropagation();
+        updateJoystickFromAnchor(e.clientX, e.clientY);
+      });
+
+      function releaseFloatingJoy(e) {
+        if (e && floatingJoy.activePointerId !== null && e.pointerId !== floatingJoy.activePointerId) return;
+        floatingJoy.activePointerId = null;
+        setJoystickKnob(0, 0);
+      }
+
+      joyZoneEl?.addEventListener('pointerup', releaseFloatingJoy);
+      joyZoneEl?.addEventListener('pointercancel', releaseFloatingJoy);
 
       // =====================================================================
       // 14. SINGLE MAIN ANIMATION LOOP & RESIZE
