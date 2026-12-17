@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
-  <title>Quebec World V6 — 2550u Live 3D World</title>
+  <title>Quebec World V6 — 2550u Live 3D World, Interiors &amp; Master QR</title>
   <style>
     :root {
       --bg: #050811;
@@ -98,7 +98,7 @@
     }
 
     .panel-card {
-      pointer-events: auto; width: min(640px, 100%); max-height: 100%;
+      pointer-events: auto; width: min(680px, 100%); max-height: 100%;
       overflow-y: auto; padding: 12px;
     }
 
@@ -116,6 +116,17 @@
       display: flex; justify-content: space-between; align-items: center; gap: 8px;
     }
     .btn-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+
+    .qr-box {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+      background: rgba(2, 6, 23, 0.72); border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 8px; padding: 8px; margin-top: 6px;
+    }
+    #master-qr-preview {
+      width: 112px; height: 112px; border-radius: 6px;
+      background: #ffffff; border: 2px solid #38bdf8; flex-shrink: 0;
+    }
+    .qr-meta { flex: 1; min-width: 180px; font-size: 9.2px; color: var(--muted); word-break: break-all; }
 
     .pad-bar {
       position: fixed; bottom: 38px; left: 8px; right: 8px; z-index: 28;
@@ -149,10 +160,10 @@
       <div class="brand-cluster">
         <div class="brand-mark">Q6</div>
         <div>
-          <div class="brand-name">Quebec World V6 <span class="pill">2550u &bull; Live 3D World</span></div>
+          <div class="brand-name">Quebec World V6 <span class="pill">2550u &bull; Live 3D + Interiors + Master QR</span></div>
           <div class="brand-meta">
             <span id="hdr-mode">DEMO</span> &bull; <span id="hdr-loco">ROVER</span> &bull;
-            54 States (10 Featured) &bull; 312 Homes &bull; Supercomputer Island &bull; Quebec Bank
+            <span id="hdr-zone">EXTERIOR 2550u</span> &bull; 54 States &bull; 312 Homes &bull; Quebec Bank
           </div>
         </div>
       </div>
@@ -172,9 +183,9 @@
         <button data-tab="tab-map" class="active">1. Full Map &amp; World (2550u)</button>
         <button data-tab="tab-npcs">2. Live NPCs &amp; Constructions</button>
         <button data-tab="tab-fleet">3. 4 Cars &amp; 4 Rockets</button>
-        <button data-tab="tab-bank">4. Quebec Bank &amp; Buildings</button>
+        <button data-tab="tab-bank">4. Quebec Bank &amp; Interiors</button>
         <button data-tab="tab-inventory">5. Live Virtual Objects</button>
-        <button data-tab="tab-signup">6. Social Sign-Up, QR, Uni &amp; Factions</button>
+        <button data-tab="tab-signup">6. Social Sign-Up, Master QR, Uni &amp; Factions</button>
       </div>
       <div class="tab-row">
         <button id="btn-hide-stage">Open Full World</button>
@@ -222,10 +233,10 @@
             <span id="sim-clock" style="color:#a7f3d0;">00:00:00</span>
           </div>
           <div class="kv"><span class="k">Coords &amp; Alt</span><span class="v" id="hud-pos">0, 0.0, 0</span></div>
-          <div class="kv"><span class="k">Mode</span><span class="v" id="hud-loco-mode">ROVER (DRIVING)</span></div>
+          <div class="kv"><span class="k">Mode &amp; Room</span><span class="v" id="hud-loco-mode">ROVER (EXTERIOR)</span></div>
           <div class="kv"><span class="k">World Span</span><span class="v">2550u (-1275 to +1275) + Sea</span></div>
           <div class="kv"><span class="k">States &amp; Homes</span><span class="v">54 States (10 Featured) &bull; 312 Homes</span></div>
-          <div class="kv"><span class="k">Buildings</span><span class="v" style="color:#a7f3d0;">ALL UNLOCKED (WINDOWS + BILLBOARD)</span></div>
+          <div class="kv"><span class="k">Buildings</span><span class="v" style="color:#a7f3d0;">ALL UNLOCKED + WALKABLE INTERIORS</span></div>
           <div class="kv"><span class="k">Supercomputer Island</span><span class="v" id="hud-tflops">1,320 TFLOPS</span></div>
 
           <div class="hr"></div>
@@ -276,11 +287,14 @@
 
     <section id="tab-bank" class="page-view">
       <div class="card panel-card">
-        <div class="sec-title"><span>Quebec Bank Building &amp; Unlocked Buildings</span></div>
+        <div class="sec-title"><span>Quebec Bank Building &amp; Interior Walk-Throughs</span></div>
         <div class="kv"><span class="k">Allocated Bank Bldg</span><span class="v">QB-B-01: Quebec Bank Tower (UNLOCKED)</span></div>
+        <div class="kv"><span class="k">Current Room State</span><span class="v" id="hud-interior-state">EXTERIOR WORLD</span></div>
         <div class="kv"><span class="k">Quebec Bank Reserve</span><span class="v" id="bank-bal">25,000 QB</span></div>
         <div class="btn-row">
-          <button id="btn-warp-qb-bldg" class="go-btn">Warp to Quebec Bank Building</button>
+          <button id="btn-warp-qb-bldg" class="go-btn">Warp to Quebec Bank Entrance</button>
+          <button id="btn-enter-interior" class="go-btn">Walk Inside Nearest Building [I]</button>
+          <button id="btn-exit-interior">Exit to Exterior</button>
           <button id="btn-sync-qb-telemetry">Record Telemetry to Quebec Bank (+1,000 QB)</button>
           <button id="btn-export-snap">Export JSON Snapshot</button>
         </div>
@@ -290,7 +304,7 @@
         <div id="bank-ledger"></div>
 
         <div class="hr"></div>
-        <div class="sec-title"><span>All Buildings (100% Unlocked + Front Windows &amp; Billboards)</span></div>
+        <div class="sec-title"><span>All Buildings (100% Unlocked + Interior Rooms)</span></div>
         <div id="unlocked-buildings-list"></div>
       </div>
     </section>
@@ -313,7 +327,7 @@
 
     <section id="tab-signup" class="page-view">
       <div class="card panel-card">
-        <div class="sec-title"><span>Social Sign-Up &amp; Master QR Code</span></div>
+        <div class="sec-title"><span>Social Sign-Up &amp; V6 Master QR Code</span></div>
         <div class="kv"><span class="k">Account Mode</span><span class="v" id="acct-mode">DEMO (Unregistered)</span></div>
         <div class="kv"><span class="k">Social Save Method</span><span class="v" id="acct-provider">None (Demo Session)</span></div>
         <div class="btn-row">
@@ -326,7 +340,16 @@
           </select>
           <input id="social-handle" type="text" placeholder="Your handle or name" style="flex:1;min-width:120px;" />
           <button id="btn-social-signup" class="go-btn">Sign Up &amp; Save History</button>
+          <button id="btn-copy-qr-payload">Copy QR Payload</button>
           <button id="btn-download-qr">Download Master QR</button>
+        </div>
+
+        <div class="qr-box">
+          <canvas id="master-qr-preview" width="168" height="168"></canvas>
+          <div class="qr-meta">
+            <div style="color:#fff;font-weight:700;margin-bottom:4px;">LIVE V6 MASTER QR IDENTITY</div>
+            <div id="qr-payload-text">QW6-MASTER-QR...</div>
+          </div>
         </div>
 
         <div class="hr"></div>
@@ -361,13 +384,14 @@
     <div class="act-col">
       <button class="act-btn" id="pad-interact">Interact [E]</button>
       <button class="act-btn" id="pad-foot">Walk/Car [F]</button>
+      <button class="act-btn" id="pad-interior">Interior [I]</button>
       <button class="act-btn" id="pad-map">Map</button>
       <button class="act-btn" id="pad-space">Space</button>
     </div>
   </div>
 
   <footer class="footer-bar">
-    <div class="card status-line" id="event-log">Quebec World V6 (2550u) live 3D world — buildings active with live 3D objects; choose Walk, Rover, or Sedan.</div>
+    <div class="card status-line" id="event-log">Quebec World V6 (2550u) live 3D world, interiors &amp; Master QR active — choose Walk, Rover, or Sedan.</div>
   </footer>
 
   <script type="module">
@@ -378,7 +402,6 @@
       return Math.max(-HALF_WORLD + 20, Math.min(HALF_WORLD - 20, v));
     }
 
-    const starterIsRover = true;
     let starterRide = 'Rover';
     let locomotionMode = 'ROVER'; // 'WALK' | 'ROVER' | 'SEDAN'
 
@@ -424,11 +447,11 @@
     });
 
     const BUILDINGS = [
-      { id: 'QB-B-01', name: 'QUEBEC BANK', billboard: 'QB TELEMETRY & RESERVE', role: 'Quebec Bank HQ (Telemetry Ledger)', x: -110, z: 85, h: 36, color: 0xfbbf24, unlocked: true },
-      { id: 'BLD-MEGA-1', name: 'MEGA TOWER', billboard: 'SMART CITY MEGA-BUILD', role: 'Mega Construction', x: 260, z: -180, h: 68, color: 0x38bdf8, unlocked: true },
-      { id: 'BLD-WH-1', name: 'WAREHOUSE HUB', billboard: 'LIVE 3D MATERIAL VAULT', role: 'Internal Inventory Crafting', x: -240, z: 220, h: 22, color: 0x10b981, unlocked: true },
-      { id: 'BLD-LAB-1', name: 'RECEIPT LAB', billboard: 'MANUFACTURING RECEIPT LAB', role: 'Receipt & Fabrication Lab', x: 150, z: 240, h: 24, color: 0xa855f7, unlocked: true },
-      { id: 'BLD-BAY-1', name: 'TEST BAY', billboard: '4 CARS & 4 ROCKETS LIVE', role: 'Building 4 Vehicles & 4 Rockets', x: -490, z: -360, h: 26, color: 0xf97316, unlocked: true }
+      { id: 'QB-B-01', name: 'QUEBEC BANK', billboard: 'QB TELEMETRY & RESERVE', role: 'Quebec Bank HQ (Telemetry Ledger)', x: -110, z: 85, h: 36, color: 0xfbbf24, unlocked: true, room: { cx: -110, cz: 108, halfW: 11, halfD: 10 } },
+      { id: 'BLD-MEGA-1', name: 'MEGA TOWER', billboard: 'SMART CITY MEGA-BUILD', role: 'Mega Construction', x: 260, z: -180, h: 68, color: 0x38bdf8, unlocked: true, room: { cx: 260, cz: -157, halfW: 11, halfD: 10 } },
+      { id: 'BLD-WH-1', name: 'WAREHOUSE HUB', billboard: 'LIVE 3D MATERIAL VAULT', role: 'Internal Inventory Crafting', x: -240, z: 220, h: 22, color: 0x10b981, unlocked: true, room: { cx: -240, cz: 243, halfW: 11, halfD: 10 } },
+      { id: 'BLD-LAB-1', name: 'RECEIPT LAB', billboard: 'MANUFACTURING RECEIPT LAB', role: 'Receipt & Fabrication Lab', x: 150, z: 240, h: 24, color: 0xa855f7, unlocked: true, room: { cx: 150, cz: 263, halfW: 11, halfD: 10 } },
+      { id: 'BLD-BAY-1', name: 'TEST BAY', billboard: '4 CARS & 4 ROCKETS LIVE', role: 'Building 4 Vehicles & 4 Rockets', x: -490, z: -360, h: 26, color: 0xf97316, unlocked: true, room: { cx: -490, cz: -337, halfW: 11, halfD: 10 } }
     ];
 
     const LIVE_NPCS = [
@@ -502,14 +525,13 @@
     let playerX = 0, playerY = 0, playerZ = 0, playerYaw = 0;
     let activeCraft = { kind: 'vehicle', index: 0 };
     let driving = true, inSpace = false, rocketAltitude = 0;
+    let activeInteriorBuilding = null;
     let bankBalance = 25000, gems = 50, tflops = 1320;
     let mapMode = 'WARP', mapFilter = 'ALL';
     let selectedSpot = { name: 'Homepage / Quebec Mainland', x: 0, z: 0, info: '2550u World Hub' };
     let fnvAuditChain = '811c9dc5';
     let spawnedAssetCount = 0;
     let activatedConstructionCount = 0;
-    let roadAssistActive = false;
-    let roadAssistTarget = null;
     let npcRoadRoutes = [];
 
     const internalInventory = [
@@ -522,7 +544,7 @@
     let account = { signedUp: false, provider: null, handle: 'DemoVisitor', university: null, faction: null };
     const bankLedger = [
       'QB-B-01 allocated for Quebec Bank (All buildings unlocked).',
-      'Live 3D world ready: choose Walk, Rover, or Sedan from the top bar.'
+      'V6 Master QR Code active for identity, mode, interior room & QB telemetry.'
     ];
 
     const syncChannel = (typeof BroadcastChannel !== 'undefined')
@@ -542,6 +564,52 @@
       document.getElementById('event-log').textContent = msg;
     }
 
+    function getMasterQrPayload() {
+      const roomId = activeInteriorBuilding ? activeInteriorBuilding.id : (inSpace ? 'OTHER_SPACE' : 'EXTERIOR');
+      return `QW6-MASTER-QR|MODE:${account.signedUp ? account.provider : 'DEMO'}|USER:${account.handle}|LOCO:${locomotionMode}|ROOM:${roomId}|UNI:${account.university || 'NONE'}|FACTION:${account.faction || 'NONE'}|QB:${bankBalance}|FNV:${fnvAuditChain}`;
+    }
+
+    function drawQrMatrixToCanvas(targetCanvas, payload, pad = 16) {
+      if (!targetCanvas) return;
+      const size = 21;
+      const mod = Math.max(4, Math.floor((targetCanvas.width - pad * 2) / size));
+      const ctx = targetCanvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, targetCanvas.width, targetCanvas.height);
+      ctx.fillStyle = '#050811';
+
+      let hash = 2166136261;
+      for (let i = 0; i < payload.length; i++) {
+        hash ^= payload.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+
+      const isFinder = (r, cIdx) => (r < 7 && cIdx < 7) || (r < 7 && cIdx >= size - 7) || (r >= size - 7 && cIdx < 7);
+      const offsetX = Math.floor((targetCanvas.width - size * mod) / 2);
+      const offsetY = Math.floor((targetCanvas.height - size * mod) / 2);
+
+      for (let r = 0; r < size; r++) {
+        for (let cIdx = 0; cIdx < size; cIdx++) {
+          let dark = false;
+          if (isFinder(r, cIdx)) {
+            const rr = r >= size - 7 ? r - (size - 7) : r;
+            const cc = cIdx >= size - 7 ? cIdx - (size - 7) : cIdx;
+            dark = rr === 0 || rr === 6 || cc === 0 || cc === 6 || (rr >= 2 && rr <= 4 && cc >= 2 && cc <= 4);
+          } else {
+            dark = (((hash ^ (r * 131 + cIdx * 17)) & 1) === 1);
+          }
+          if (dark) ctx.fillRect(offsetX + cIdx * mod, offsetY + r * mod, mod, mod);
+        }
+      }
+    }
+
+    function updateMasterQrUi() {
+      const payload = getMasterQrPayload();
+      const txtEl = document.getElementById('qr-payload-text');
+      if (txtEl) txtEl.textContent = payload;
+      drawQrMatrixToCanvas(document.getElementById('master-qr-preview'), payload, 12);
+    }
+
     function recordQuebecBank(entry, amount = 0) {
       if (amount !== 0) bankBalance += amount;
       const stamp = new Date().toTimeString().slice(0, 8);
@@ -552,6 +620,7 @@
         syncChannel.postMessage({
           type: 'QW6_TELEMETRY_SYNC',
           auditHash: fnvAuditChain,
+          masterQr: getMasterQrPayload(),
           pos: { x: Math.round(playerX), y: Number(playerY.toFixed(1)), z: Math.round(playerZ) },
           bankBalance, gems, lock: QW6_GOVERNANCE_LOCK
         });
@@ -566,7 +635,69 @@
       return 0;
     }
 
+    function getBuildingInteriorAt(x, z) {
+      for (const b of BUILDINGS) {
+        if (!b.room) continue;
+        if (Math.abs(x - b.room.cx) <= b.room.halfW && Math.abs(z - b.room.cz) <= b.room.halfD) {
+          return b;
+        }
+      }
+      return null;
+    }
+
+    function enterBuildingInterior(bldg = null) {
+      let target = bldg;
+      if (!target) {
+        let bestDist = Infinity;
+        for (const b of BUILDINGS) {
+          const d = Math.hypot(b.x - playerX, b.z - playerZ);
+          if (d < bestDist) { bestDist = d; target = b; }
+        }
+      }
+      if (!target || !target.room) return;
+
+      if (locomotionMode !== 'WALK') {
+        setLocomotionMode('WALK');
+      }
+      inSpace = false;
+      playerY = 0;
+      playerX = target.room.cx;
+      playerZ = target.room.cz + target.room.halfD - 2.2;
+      activeInteriorBuilding = target;
+
+      if (userCharacterGroup) {
+        userCharacterGroup.visible = true;
+        userCharacterGroup.position.set(playerX, playerY, playerZ);
+      }
+      if (threeReady && threeControls && threeCamera) {
+        threeControls.target.set(playerX, 1.8, playerZ - 3);
+        threeCamera.position.set(playerX, 5.2, playerZ + 7.5);
+      }
+      pushLog(`Entered ${target.name} interior room on foot — use WASD / Arrows to walk inside.`);
+      syncAllUI();
+    }
+
+    function exitBuildingInterior() {
+      const prev = activeInteriorBuilding;
+      activeInteriorBuilding = null;
+      if (prev) {
+        playerX = prev.x;
+        playerZ = prev.z + 16;
+        playerY = getBridgeElevationAt(playerX, playerZ);
+      }
+      if (userCharacterGroup && locomotionMode === 'WALK') {
+        userCharacterGroup.position.set(playerX, playerY, playerZ);
+      }
+      if (threeReady && threeControls && threeCamera) {
+        threeControls.target.set(playerX, playerY + 1.5, playerZ);
+        threeCamera.position.set(playerX - 16, playerY + 11, playerZ + 20);
+      }
+      pushLog(prev ? `Exited ${prev.name} interior back to exterior world.` : 'Returned to exterior 2550u world.');
+      syncAllUI();
+    }
+
     function warpTo(x, z, label, space = false) {
+      activeInteriorBuilding = null;
       playerX = clamp2550(x);
       playerZ = clamp2550(z);
       inSpace = Boolean(space);
@@ -585,15 +716,16 @@
       if (mode === 'WALK') {
         driving = false;
         inSpace = false;
-        playerY = getBridgeElevationAt(playerX, playerZ);
+        playerY = activeInteriorBuilding ? 0 : getBridgeElevationAt(playerX, playerZ);
         starterRide = 'Walk';
         if (userCharacterGroup) {
           userCharacterGroup.visible = true;
           userCharacterGroup.position.set(playerX, playerY, playerZ);
         }
         if (threePlayer) threePlayer.visible = false;
-        pushLog('Switched to WALK mode — move on foot with WASD / Arrows (press F for Rover/Sedan).');
+        pushLog('Switched to WALK mode — walk on foot or enter unlocked building interiors [I].');
       } else if (mode === 'ROVER') {
+        activeInteriorBuilding = null;
         driving = true;
         inSpace = false;
         playerY = getBridgeElevationAt(playerX, playerZ);
@@ -602,6 +734,7 @@
         if (userCharacterGroup) userCharacterGroup.visible = false;
         pushLog('Switched to ROVER mode (VEH-01: Quebec Rover V6) — drive with WASD / Arrows.');
       } else if (mode === 'SEDAN') {
+        activeInteriorBuilding = null;
         driving = true;
         inSpace = false;
         playerY = getBridgeElevationAt(playerX, playerZ);
@@ -616,6 +749,12 @@
     document.getElementById('btn-mode-walk').addEventListener('click', () => setLocomotionMode('WALK'));
     document.getElementById('btn-mode-rover').addEventListener('click', () => setLocomotionMode('ROVER'));
     document.getElementById('btn-mode-sedan').addEventListener('click', () => setLocomotionMode('SEDAN'));
+    document.getElementById('btn-enter-interior').addEventListener('click', () => enterBuildingInterior());
+    document.getElementById('btn-exit-interior').addEventListener('click', () => exitBuildingInterior());
+    document.getElementById('pad-interior').addEventListener('click', () => {
+      if (activeInteriorBuilding) exitBuildingInterior();
+      else enterBuildingInterior();
+    });
 
     const uniSel = document.getElementById('uni-select');
     uniSel.innerHTML = UNIVERSITIES_10.map((u) => `<option value="${u}">${u}</option>`).join('');
@@ -637,10 +776,13 @@
       </div>
     `).join('');
 
-    document.getElementById('unlocked-buildings-list').innerHTML = BUILDINGS.map((b) => `
+    document.getElementById('unlocked-buildings-list').innerHTML = BUILDINGS.map((b, idx) => `
       <div class="row-item">
         <span><strong>${b.name}</strong> [${b.billboard}] &bull; ${b.role} <span style="color:#a7f3d0;">[UNLOCKED]</span></span>
-        <button data-warp="${b.x},${b.z + 18},${b.name}" style="padding:2px 7px;font-size:9px;">Warp</button>
+        <div style="display:flex;gap:4px;">
+          <button data-warp="${b.x},${b.z + 18},${b.name}" style="padding:2px 7px;font-size:9px;">Outside</button>
+          <button data-enter-bldg="${idx}" style="padding:2px 7px;font-size:9px;">Walk Inside</button>
+        </div>
       </div>
     `).join('');
 
@@ -648,6 +790,13 @@
       btn.addEventListener('click', () => {
         const [x, z, label] = btn.dataset.warp.split(',');
         warpTo(Number(x), Number(z), label, false);
+      });
+    });
+
+    document.querySelectorAll('[data-enter-bldg]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const b = BUILDINGS[Number(btn.dataset.enterBldg)];
+        if (b) enterBuildingInterior(b);
       });
     });
 
@@ -740,8 +889,9 @@
         const d = Math.hypot(n.x - playerX, n.z - playerZ);
         if (d < bestDist) { bestDist = d; nearest = n; }
       }
+      const roomNote = activeInteriorBuilding ? ` inside ${activeInteriorBuilding.name}` : '';
       document.getElementById('home-npc-status').textContent = `${nearest.name} (${nearest.zone}) — Live Interaction Active`;
-      recordQuebecBank(`Live interaction with ${nearest.name} (${nearest.zone})`, nearest.qbReward);
+      recordQuebecBank(`Live interaction with ${nearest.name} (${nearest.zone})${roomNote}`, nearest.qbReward);
       pushLog(`${nearest.name} [${nearest.zone}]: ${nearest.project} — +${nearest.qbReward} QB recorded in Quebec Bank.`);
     }
     document.getElementById('pad-interact').addEventListener('click', interactWithNearestNpc);
@@ -774,6 +924,7 @@
             starterRide = v.kind;
             driving = true;
             inSpace = false;
+            activeInteriorBuilding = null;
             rocketAltitude = 0;
             if (userCharacterGroup) userCharacterGroup.visible = false;
             warpTo(v.x, v.z, v.name, false);
@@ -787,12 +938,17 @@
     }
 
     function syncAllUI() {
+      const zoneLabel = activeInteriorBuilding ? `INTERIOR: ${activeInteriorBuilding.name}` : (inSpace ? 'OTHER SPACE' : 'EXTERIOR 2550u');
       document.getElementById('hdr-mode').textContent = account.signedUp ? `SIGNED IN (${account.provider})` : 'DEMO';
       document.getElementById('hdr-loco').textContent = locomotionMode;
+      document.getElementById('hdr-zone').textContent = zoneLabel;
       document.getElementById('hud-starter-ride').textContent = locomotionMode;
       document.getElementById('hud-loco-mode').textContent = inSpace
         ? `OTHER SPACE (ALT ${Math.round(playerY)}m)`
-        : `${locomotionMode} (${driving ? 'ACTIVE' : 'ON FOOT'})`;
+        : `${locomotionMode} (${zoneLabel})`;
+      document.getElementById('hud-interior-state').textContent = activeInteriorBuilding
+        ? `INSIDE ${activeInteriorBuilding.name} (ON FOOT)`
+        : 'EXTERIOR WORLD';
 
       document.getElementById('btn-mode-walk').classList.toggle('active', locomotionMode === 'WALK' && !inSpace);
       document.getElementById('btn-mode-rover').classList.toggle('active', locomotionMode === 'ROVER' && !inSpace);
@@ -816,6 +972,8 @@
       document.getElementById('faction-label').textContent = account.faction || 'None';
       document.getElementById('btn-enroll-uni').disabled = !account.signedUp;
       document.getElementById('btn-join-faction').disabled = !account.signedUp || !account.university;
+
+      updateMasterQrUi();
     }
 
     const stage = document.getElementById('stage');
@@ -838,6 +996,7 @@
         document.querySelectorAll('.page-view').forEach((v) => v.classList.toggle('active', v.id === target));
         document.querySelectorAll('[data-tab]').forEach((b) => b.classList.toggle('active', b.dataset.tab === target));
         drawer.classList.remove('open');
+        if (target === 'tab-signup') updateMasterQrUi();
       });
     });
     document.getElementById('btn-hide-stage').addEventListener('click', () => {
@@ -881,6 +1040,7 @@
       activeCraft = { kind: 'rocket', index: activeCraft.kind === 'rocket' ? activeCraft.index : 0 };
       const rkt = ROCKETS_4[activeCraft.index];
       inSpace = true;
+      activeInteriorBuilding = null;
       rocketAltitude = 240;
       warpTo(260, -260, `${rkt.name} — Other Space`, true);
       recordQuebecBank(`Rocket ${rkt.id} launched to other space`, 350);
@@ -900,7 +1060,8 @@
       if (!account.signedUp) return;
       const key = `QW6_SOCIAL_${account.provider.toUpperCase()}_${account.handle.toLowerCase()}`;
       localStorage.setItem(key, JSON.stringify({
-        account, bankBalance, gems, starterRide, locomotionMode, playerX, playerZ, inSpace, bankLedger, internalInventory
+        account, bankBalance, gems, starterRide, locomotionMode, playerX, playerZ, inSpace, bankLedger, internalInventory,
+        masterQr: getMasterQrPayload()
       }));
     }
 
@@ -919,49 +1080,34 @@
         gems = parsed.gems ?? gems;
         if (parsed.account?.university) account.university = parsed.account.university;
         if (parsed.account?.faction) account.faction = parsed.account.faction;
-        pushLog(`Signed in via ${provider} (${handle}) — restored saved history.`);
+        pushLog(`Signed in via ${provider} (${handle}) — restored saved history & Master QR.`);
       } else {
         persistSocialHistory();
-        pushLog(`Signed up via ${provider} (${handle}) — history saved under ${provider}.`);
+        pushLog(`Signed up via ${provider} (${handle}) — history & Master QR saved under ${provider}.`);
       }
       syncAllUI();
     });
 
-    document.getElementById('btn-download-qr').addEventListener('click', () => {
-      const payload = `QW6-MASTER-QR|MODE:${account.signedUp ? account.provider : 'DEMO'}|USER:${account.handle}|LOCO:${locomotionMode}|UNI:${account.university || 'NONE'}|FACTION:${account.faction || 'NONE'}|QB:${bankBalance}`;
-      const size = 21, mod = 14, pad = 24;
-      const c = document.createElement('canvas');
-      c.width = c.height = size * mod + pad * 2;
-      const ctx = c.getContext('2d');
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, c.width, c.height);
-      ctx.fillStyle = '#050811';
-
-      let hash = 2166136261;
-      for (let i = 0; i < payload.length; i++) {
-        hash ^= payload.charCodeAt(i);
-        hash = Math.imul(hash, 16777619);
-      }
-      const isFinder = (r, cIdx) => (r < 7 && cIdx < 7) || (r < 7 && cIdx >= size - 7) || (r >= size - 7 && cIdx < 7);
-      for (let r = 0; r < size; r++) {
-        for (let cIdx = 0; cIdx < size; cIdx++) {
-          let dark = false;
-          if (isFinder(r, cIdx)) {
-            const rr = r >= size - 7 ? r - (size - 7) : r;
-            const cc = cIdx >= size - 7 ? cIdx - (size - 7) : cIdx;
-            dark = rr === 0 || rr === 6 || cc === 0 || cc === 6 || (rr >= 2 && rr <= 4 && cc >= 2 && cc <= 4);
-          } else {
-            dark = (((hash ^ (r * 131 + cIdx * 17)) & 1) === 1);
-          }
-          if (dark) ctx.fillRect(pad + cIdx * mod, pad + r * mod, mod, mod);
+    document.getElementById('btn-copy-qr-payload').addEventListener('click', async () => {
+      const payload = getMasterQrPayload();
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(payload);
         }
-      }
+      } catch (_) {}
+      pushLog(`Master QR Payload: ${payload}`);
+    });
 
+    document.getElementById('btn-download-qr').addEventListener('click', () => {
+      const payload = getMasterQrPayload();
+      const c = document.createElement('canvas');
+      c.width = c.height = 330;
+      drawQrMatrixToCanvas(c, payload, 24);
       const link = document.createElement('a');
       link.download = `quebec-world-v6-master-qr-${account.handle.replace(/\s+/g, '_')}.png`;
       link.href = c.toDataURL('image/png');
       link.click();
-      pushLog('Downloaded Master QR Code PNG.');
+      pushLog('Downloaded V6 Master QR Code PNG.');
     });
 
     document.getElementById('btn-enroll-uni').addEventListener('click', () => {
@@ -987,9 +1133,12 @@
         exportedAt: new Date().toISOString(),
         governance: QW6_GOVERNANCE_LOCK,
         auditChainFnv1a: fnvAuditChain,
+        masterQr: getMasterQrPayload(),
         player: {
           x: Math.round(playerX), y: Number(playerY.toFixed(1)), z: Math.round(playerZ),
-          yaw: Number(playerYaw.toFixed(3)), locomotionMode, inSpace
+          yaw: Number(playerYaw.toFixed(3)), locomotionMode,
+          interior: activeInteriorBuilding ? activeInteriorBuilding.id : null,
+          inSpace
         },
         economyDemo: { bankBalance, gems, tflops },
         baselineResources,
@@ -1077,6 +1226,10 @@
       held.add(e.code);
       if (e.code === 'KeyE') interactWithNearestNpc();
       if (e.code === 'KeyF') toggleWalkVehicle();
+      if (e.code === 'KeyI') {
+        if (activeInteriorBuilding) exitBuildingInterior();
+        else enterBuildingInterior();
+      }
       if (e.code === 'KeyB') activateNpcConstruction();
       if (e.code === 'KeyR') snapToRoadOrBridge();
     });
@@ -1183,6 +1336,60 @@
       if (rightArm) rightArm.rotation.x = swing * 0.85;
     }
 
+    function buildWalkableInteriorRoom(THREE, b) {
+      const { cx, cz, halfW, halfD } = b.room;
+      const roomGrp = new THREE.Group();
+      roomGrp.position.set(cx, 0, cz);
+
+      const floorMat = new THREE.MeshStandardMaterial({ color: 0x162032, roughness: 0.7, metalness: 0.25 });
+      const wallMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6, metalness: 0.35 });
+      const accentMat = new THREE.MeshStandardMaterial({ color: b.color, emissive: b.color, emissiveIntensity: 0.35 });
+      const propMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.6, roughness: 0.3 });
+
+      const w = halfW * 2;
+      const d = halfD * 2;
+      const wallH = 6.5;
+      const wallT = 0.6;
+
+      const floor = new THREE.Mesh(new THREE.BoxGeometry(w, 0.35, d), floorMat);
+      floor.position.y = 0.17;
+      roomGrp.add(floor);
+
+      const backWall = new THREE.Mesh(new THREE.BoxGeometry(w, wallH, wallT), wallMat);
+      backWall.position.set(0, wallH / 2, -halfD);
+      const leftWall = new THREE.Mesh(new THREE.BoxGeometry(wallT, wallH, d), wallMat);
+      leftWall.position.set(-halfW, wallH / 2, 0);
+      const rightWall = new THREE.Mesh(new THREE.BoxGeometry(wallT, wallH, d), wallMat);
+      rightWall.position.set(halfW, wallH / 2, 0);
+
+      const doorGap = 5.0;
+      const sideSegW = (w - doorGap) / 2;
+      const frontLeft = new THREE.Mesh(new THREE.BoxGeometry(sideSegW, wallH, wallT), wallMat);
+      frontLeft.position.set(-halfW + sideSegW / 2, wallH / 2, halfD);
+      const frontRight = new THREE.Mesh(new THREE.BoxGeometry(sideSegW, wallH, wallT), wallMat);
+      frontRight.position.set(halfW - sideSegW / 2, wallH / 2, halfD);
+      const lintel = new THREE.Mesh(new THREE.BoxGeometry(doorGap, 1.3, wallT), wallMat);
+      lintel.position.set(0, wallH - 0.65, halfD);
+
+      roomGrp.add(backWall, leftWall, rightWall, frontLeft, frontRight, lintel);
+
+      const desk1 = new THREE.Mesh(new THREE.BoxGeometry(5.5, 1.3, 1.8), propMat);
+      desk1.position.set(-4.5, 0.65, -4.5);
+      const consoleGlow1 = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.4, 0.5), accentMat);
+      consoleGlow1.position.set(-4.5, 1.5, -4.5);
+
+      const desk2 = new THREE.Mesh(new THREE.BoxGeometry(5.5, 1.3, 1.8), propMat);
+      desk2.position.set(4.5, 0.65, -4.5);
+      const consoleGlow2 = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.4, 0.5), accentMat);
+      consoleGlow2.position.set(4.5, 1.5, -4.5);
+
+      const centerPillar = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.3, 3.6, 16), accentMat);
+      centerPillar.position.set(0, 1.8, 0);
+
+      roomGrp.add(desk1, consoleGlow1, desk2, consoleGlow2, centerPillar);
+      return roomGrp;
+    }
+
     function activateNpcConstruction() {
       let idx = 0;
       let bestDist = Infinity;
@@ -1209,6 +1416,7 @@
         const d = Math.hypot(wp.x - playerX, wp.z - playerZ);
         if (d < bestDist) { bestDist = d; best = wp; }
       }
+      activeInteriorBuilding = null;
       inSpace = false;
       playerX = best.x;
       playerZ = best.z;
@@ -1248,7 +1456,7 @@
 
         threeControls = new OrbitControls(threeCamera, canvas);
         threeControls.enableDamping = true;
-        threeControls.minDistance = 4;
+        threeControls.minDistance = 3;
         threeControls.maxDistance = 420;
         threeControls.minPolarAngle = 0.08;
         threeControls.maxPolarAngle = Math.PI - 0.08;
@@ -1362,9 +1570,12 @@
 
           bldgGroup.position.set(b.x, 0, b.z);
           threeScene.add(bldgGroup);
+
+          if (b.room) {
+            threeScene.add(buildWalkableInteriorRoom(THREE, b));
+          }
         }
 
-        // Jozi, Durban & Cape Town Blueprints
         Object.entries(METRO_BLUEPRINTS_SA).forEach(([key, bp]) => {
           const zoneGroup = new THREE.Group();
           zoneGroup.position.set(bp.x, 0, bp.z);
@@ -1395,7 +1606,6 @@
         autoAssetsGroup = new THREE.Group();
         threeScene.add(autoAssetsGroup);
 
-        // NPC road routes & articulated characters
         npcRoadRoutes = LIVE_NPCS.map((npc, idx) => {
           const startIdx = idx % ROAD_BRIDGE_WAYPOINTS_2550.length;
           const waypoints = [];
@@ -1447,7 +1657,6 @@
         threePlayer.visible = false;
         threeScene.add(threePlayer);
 
-        // 3D Compass Ring
         compassRingGroup = new THREE.Group();
         const ring = new THREE.Mesh(
           new THREE.RingGeometry(5.2, 5.65, 36).rotateX(-Math.PI / 2),
@@ -1471,7 +1680,6 @@
         raycaster = new THREE.Raycaster();
         pointerNDC = new THREE.Vector2();
 
-        // Seed initial live 3D objects near key hubs so the opening world is immediately rich
         spawnLive3dVirtualObjectAt(16, -8, 'crate');
         spawnLive3dVirtualObjectAt(-92, 85, 'core');
         spawnLive3dVirtualObjectAt(445, 300, 'solar');
@@ -1522,7 +1730,17 @@
       const isMoving = held.has('KeyW') || held.has('KeyS') || held.has('KeyA') || held.has('KeyD');
 
       if (!inSpace) {
-        playerY = getBridgeElevationAt(playerX, playerZ);
+        if (activeInteriorBuilding) {
+          playerY = 0;
+        } else {
+          playerY = getBridgeElevationAt(playerX, playerZ);
+          const enteredRoom = getBuildingInteriorAt(playerX, playerZ);
+          if (enteredRoom && locomotionMode === 'WALK') {
+            activeInteriorBuilding = enteredRoom;
+            syncAllUI();
+            pushLog(`Walked inside ${enteredRoom.name} interior room.`);
+          }
+        }
       }
 
       if (userCharacterGroup) {
@@ -1577,7 +1795,7 @@
       }
 
       if (compassRingGroup) {
-        compassRingGroup.visible = !inSpace;
+        compassRingGroup.visible = !inSpace && !activeInteriorBuilding;
         compassRingGroup.position.set(playerX, playerY, playerZ);
         pointArrowToward(pointerBankMesh, -110, 85);
         pointArrowToward(pointerIslandMesh, 460, 310);
@@ -1597,11 +1815,29 @@
       if (held.has('KeyA') || held.has('ArrowLeft')) turn -= 1;
 
       if (turn !== 0) playerYaw -= turn * 2.1 * dt;
-      const spd = inSpace ? 75 : (locomotionMode === 'WALK' ? 18 : (locomotionMode === 'SEDAN' ? 52 : 44));
+      const spd = inSpace ? 75 : (locomotionMode === 'WALK' ? 14 : (locomotionMode === 'SEDAN' ? 52 : 44));
       const prevX = playerX, prevZ = playerZ;
       if (fwd !== 0) {
-        playerX = clamp2550(playerX + Math.sin(playerYaw) * fwd * spd * dt);
-        playerZ = clamp2550(playerZ + Math.cos(playerYaw) * fwd * spd * dt);
+        let nextX = clamp2550(playerX + Math.sin(playerYaw) * fwd * spd * dt);
+        let nextZ = clamp2550(playerZ + Math.cos(playerYaw) * fwd * spd * dt);
+
+        if (activeInteriorBuilding && activeInteriorBuilding.room) {
+          const { cx, cz, halfW, halfD } = activeInteriorBuilding.room;
+          const pad = 1.1;
+          nextX = Math.max(cx - halfW + pad, Math.min(cx + halfW - pad, nextX));
+          if (nextZ < cz - halfD + pad) nextZ = cz - halfD + pad;
+          const nearDoor = Math.abs(nextX - cx) <= 2.4;
+          if (!nearDoor && nextZ > cz + halfD - pad) {
+            nextZ = cz + halfD - pad;
+          } else if (nearDoor && nextZ > cz + halfD + 3.0) {
+            activeInteriorBuilding = null;
+            syncAllUI();
+            pushLog('Stepped out of building interior doorway into exterior world.');
+          }
+        }
+
+        playerX = nextX;
+        playerZ = nextZ;
       }
 
       if (threeReady) {
