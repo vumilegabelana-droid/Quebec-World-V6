@@ -5478,7 +5478,166 @@
             z += dz * push;
           }
         }
-        return { x, z };
+        return { x, z };  <!-- Floating Joystick Pad (Bottom Left) -->
+  <div
+    id="qw6-floating-joystick-zone"
+    class="fixed z-30 w-28 h-28 rounded-full glass-hud border border-sky-400/40 flex items-center justify-center touch-none select-none"
+    style="left: max(16px, env(safe-area-inset-left)); bottom: max(18px, env(safe-area-inset-bottom));"
+    aria-label="Floating joystick for walking and vehicle steering"
+  >
+    <div class="pointer-events-none w-20 h-20 rounded-full border border-slate-600/50 flex items-center justify-center relative">
+      <div
+        id="qw6-floating-joystick-knob"
+        class="w-10 h-10 rounded-full bg-gradient-to-br from-sky-400 to-emerald-400 shadow-[0_0_16px_rgba(56,189,248,0.65)] transition-transform duration-75"
+        style="transform: translate(0px, 0px);"
+      ></div>
+    </div>
+    <span class="pointer-events-none absolute -top-5 left-1/2 -translate-x-1/2 font-mono text-[9px] px-1.5 py-0.5 rounded bg-slate-950/90 text-sky-300 border border-sky-400/30 whitespace-nowrap">
+      JOYSTICK · WALK/STEER
+    </span>
+  </div>
+
+  <!-- Bottom-Right Vehicle Accel Mode, Brake & Jump -->
+  <div
+    class="fixed z-20 flex flex-col items-end gap-1.5"
+    style="right: max(14px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom));"
+  >
+    <div class="flex items-center gap-1.5">
+      <button
+        id="btn-accel-mode"
+        type="button"
+        class="px-2.5 py-1.5 rounded-xl glass-hud font-mono text-[10px] font-bold text-emerald-300 border border-emerald-400/35 active:scale-95 transition"
+      >
+        ACCEL: STD
+      </button>
+      <button
+        id="btn-accel-hold"
+        type="button"
+        class="px-3 py-2 rounded-xl bg-emerald-400 text-slate-950 font-mono text-xs font-extrabold shadow active:scale-95 transition select-none touch-none"
+      >
+        ACCEL
+      </button>
+      <button
+        id="btn-brake-hold"
+        type="button"
+        class="px-3 py-2 rounded-xl bg-rose-500/25 text-rose-200 border border-rose-400/45 font-mono text-xs font-extrabold active:scale-95 transition select-none touch-none"
+      >
+        BRAKE
+      </button>
+      <button
+        id="btn-jump"
+        type="button"
+        class="px-3 py-2 rounded-xl glass-hud text-xs font-bold text-sky-200 hover:border-sky-400/50 active:scale-95 transition"
+      >
+        Jump
+      </button>
+    </div>
+    <div class="hidden sm:block glass-hud rounded-xl px-3 py-1.5 text-[11px] font-mono text-slate-300">
+      Joystick / WASD · Accel &amp; Brake · Drag to Orbit
+    </div>
+  </div>      // =====================================================================
+      // 13B. FLOATING JOYSTICK + VEHICLE ACCEL MODE & BRAKE
+      // =====================================================================
+      const joyZoneEl = document.getElementById('qw6-floating-joystick-zone');
+      const joyKnobEl = document.getElementById('qw6-floating-joystick-knob');
+      const accelModeBtn = document.getElementById('btn-accel-mode');
+      const accelHoldBtn = document.getElementById('btn-accel-hold');
+      const brakeHoldBtn = document.getElementById('btn-brake-hold');
+
+      const floatingJoy = {
+        activePointerId: null,
+        x: 0, // -1 (left) to +1 (right)
+        z: 0, // -1 (down/back) to +1 (up/forward)
+        maxRadius: 34,
+      };
+
+      const vehicleDriveCtrl = {
+        accelBoostMode: false, // false = STD, true = BOOST
+        accelHeld: false,
+        brakeHeld: false,
+        currentSpeed: 0,
+      };
+
+      function setJoystickKnob(normX, normZ) {
+        floatingJoy.x = THREE.MathUtils.clamp(normX, -1, 1);
+        floatingJoy.z = THREE.MathUtils.clamp(normZ, -1, 1);
+        if (joyKnobEl) {
+          const px = floatingJoy.x * floatingJoy.maxRadius;
+          const py = -floatingJoy.z * floatingJoy.maxRadius;
+          joyKnobEl.style.transform = `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px)`;
+        }
+      }
+
+      function updateJoystickFromClient(clientX, clientY) {
+        if (!joyZoneEl) return;
+        const rect = joyZoneEl.getBoundingClientRect();
+        const cx = rect.left + rect.width * 0.5;
+        const cy = rect.top + rect.height * 0.5;
+        const dx = clientX - cx;
+        const dy = clientY - cy;
+        const dist = Math.hypot(dx, dy);
+        const clamped = Math.min(dist, floatingJoy.maxRadius);
+        const angle = Math.atan2(dy, dx);
+        const magNorm = clamped / floatingJoy.maxRadius;
+        const nx = Math.cos(angle) * magNorm;
+        const nz = -Math.sin(angle) * magNorm;
+        setJoystickKnob(nx, nz);
+      }
+
+      joyZoneEl?.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        floatingJoy.activePointerId = e.pointerId;
+        joyZoneEl.setPointerCapture(e.pointerId);
+        updateJoystickFromClient(e.clientX, e.clientY);
+      });
+
+      joyZoneEl?.addEventListener('pointermove', (e) => {
+        if (floatingJoy.activePointerId !== e.pointerId) return;
+        e.stopPropagation();
+        updateJoystickFromClient(e.clientX, e.clientY);
+      });
+
+      function releaseFloatingJoy(e) {
+        if (e && floatingJoy.activePointerId !== null && e.pointerId !== floatingJoy.activePointerId) return;
+        floatingJoy.activePointerId = null;
+        setJoystickKnob(0, 0);
+      }
+
+      joyZoneEl?.addEventListener('pointerup', releaseFloatingJoy);
+      joyZoneEl?.addEventListener('pointercancel', releaseFloatingJoy);
+
+      accelModeBtn?.addEventListener('click', () => {
+        vehicleDriveCtrl.accelBoostMode = !vehicleDriveCtrl.accelBoostMode;
+        if (accelModeBtn) {
+          accelModeBtn.textContent = vehicleDriveCtrl.accelBoostMode ? 'ACCEL: BOOST' : 'ACCEL: STD';
+          accelModeBtn.className = vehicleDriveCtrl.accelBoostMode
+            ? 'px-2.5 py-1.5 rounded-xl bg-amber-400 text-slate-950 font-mono text-[10px] font-extrabold active:scale-95 transition'
+            : 'px-2.5 py-1.5 rounded-xl glass-hud font-mono text-[10px] font-bold text-emerald-300 border border-emerald-400/35 active:scale-95 transition';
+        }
+        audit.appendEvent('VEHICLE_ACCEL_MODE_TOGGLED', { boostMode: vehicleDriveCtrl.accelBoostMode });
+        showToast(vehicleDriveCtrl.accelBoostMode ? 'Acceleration Mode: BOOST' : 'Acceleration Mode: STD');
+      });
+
+      function bindHoldButton(btn, propName) {
+        if (!btn) return;
+        const onDown = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          vehicleDriveCtrl[propName] = true;
+        };
+        const onUp = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          vehicleDriveCtrl[propName] = false;
+        };
+        btn.addEventListener('pointerdown', onDown);
+        btn.addEventListener('pointerup', onUp);
+        btn.addEventListener('pointerleave', onUp);
+        btn.addEventListener('pointercancel', onUp);
+      }
+
+      bindHoldButton(accelHoldBtn, 'accelHeld');
+      bindHoldButton(brakeHoldBtn, 'brakeHeld');
       }
 
       // =====================================================================
