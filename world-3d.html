@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Quebec World V6 — Multi-Page 3D World &amp; Live Map</title>
+  <title>Quebec World V6 — Full Live 3D Prototype</title>
   <style>
     :root {
       --bg-dark: #070b14;
@@ -83,12 +83,20 @@
       cursor: pointer;
     }
 
-    input { cursor: text; }
+    input[type="text"], input[type="email"] { cursor: text; }
+    input[type="range"] {
+      padding: 0;
+      height: 16px;
+      accent-color: var(--accent);
+      background: transparent;
+      border: none;
+    }
+
     button:hover, select:hover { border-color: var(--accent); background: rgba(30, 41, 59, 0.98); }
     button.active { border-color: var(--ok); box-shadow: inset 0 0 0 1px var(--ok); color: #a7f3d0; }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
 
-    /* Dedicated Page Containers (only active page is shown) */
+    /* Dedicated Page Containers */
     .page-view {
       display: none;
       position: fixed;
@@ -167,9 +175,18 @@
     }
 
     .divider { height: 1px; background: rgba(148, 163, 184, 0.2); margin: 9px 0; }
-    .kv { display: flex; justify-content: space-between; gap: 8px; font-size: 10.5px; margin-bottom: 4px; }
+    .kv { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 10.5px; margin-bottom: 5px; }
     .kv .k { color: var(--muted); }
     .kv .v { color: #f8fafc; font-weight: 600; text-align: right; }
+
+    .slider-row {
+      display: grid;
+      grid-template-columns: 105px 1fr 66px;
+      align-items: center;
+      gap: 8px;
+      font-size: 10px;
+      margin-bottom: 6px;
+    }
 
     .npc-item, .part-row, .feed-line {
       background: rgba(2, 6, 23, 0.55);
@@ -250,7 +267,8 @@
     @media (max-width: 640px) {
       .home-map-card { width: 164px; padding: 7px; }
       .home-info-card { width: calc(100vw - 186px); max-height: 42vh; padding: 8px; }
-      button, select, input { font-size: 9.5px; padding: 5px 8px; }
+      button, select, input[type="text"], input[type="email"] { font-size: 9.5px; padding: 5px 8px; }
+      .slider-row { grid-template-columns: 82px 1fr 56px; font-size: 9px; }
     }
   </style>
 </head>
@@ -316,22 +334,28 @@
         <span>All-Map Directory &amp; Nav</span>
         <span id="sim-clock" style="color:#a7f3d0;">00:00:00</span>
       </div>
-      <div class="kv"><span class="k">Map Object</span>
-        <select id="map-all-select" style="max-width:205px;"></select>
+      <div id="home-nav-block">
+        <div class="kv"><span class="k">Map Object</span>
+          <select id="map-all-select" style="max-width:205px;"></select>
+        </div>
+        <div class="row-actions" style="margin-top:2px;margin-bottom:6px;">
+          <button id="btn-inspect-selected" style="padding:4px 8px;font-size:9.5px;">Inspect</button>
+          <button id="btn-set-route" class="active" style="padding:4px 8px;font-size:9.5px;">Set Road Route</button>
+          <button id="btn-warp-selected" style="padding:4px 8px;font-size:9.5px;">Warp</button>
+          <button id="btn-clear-route" style="padding:4px 8px;font-size:9.5px;">Clear Route</button>
+        </div>
+        <div class="kv"><span class="k">Road Snap</span>
+          <select id="nav-snap-mode" style="max-width:205px;">
+            <option value="ROAD_SNAP">Road-Snapped (x=0 / z=0)</option>
+            <option value="DIRECT">Direct Vector</option>
+          </select>
+        </div>
+        <div class="kv"><span class="k">Road Route</span><span class="v" id="hud-nav-info">Select &amp; Go</span></div>
       </div>
-      <div class="row-actions" style="margin-top:2px;margin-bottom:6px;">
-        <button id="btn-inspect-selected" style="padding:4px 8px;font-size:9.5px;">Inspect</button>
-        <button id="btn-set-route" class="active" style="padding:4px 8px;font-size:9.5px;">Set Road Route</button>
-        <button id="btn-warp-selected" style="padding:4px 8px;font-size:9.5px;">Warp</button>
-        <button id="btn-clear-route" style="padding:4px 8px;font-size:9.5px;">Clear Route</button>
+      <div class="row-actions" style="margin-top:4px;">
+        <button id="btn-toggle-map-widget" style="padding:3px 7px;font-size:9px;">Hide Live Map</button>
+        <button id="btn-toggle-home-nav" style="padding:3px 7px;font-size:9px;">Hide Nav</button>
       </div>
-      <div class="kv"><span class="k">Road Snap</span>
-        <select id="nav-snap-mode" style="max-width:205px;">
-          <option value="ROAD_SNAP">Road-Snapped (x=0 / z=0)</option>
-          <option value="DIRECT">Direct Vector</option>
-        </select>
-      </div>
-      <div class="kv"><span class="k">Road Route</span><span class="v" id="hud-nav-info">Select &amp; Go</span></div>
       <div class="divider"></div>
       <div class="kv"><span class="k">Mode</span><span class="v" id="hud-mode">DEMO WALK</span></div>
       <div class="kv"><span class="k">Coords</span><span class="v" id="hud-pos">0, 0.0, 14</span></div>
@@ -339,7 +363,7 @@
       <div class="kv"><span class="k">Track</span><span class="v" id="hud-track">GROUND (0.0m)</span></div>
       <div class="kv"><span class="k">District</span><span class="v" id="hud-district">Central Quebec Nexus</span></div>
       <div class="kv"><span class="k">Gateway Sync</span><span class="v" id="hud-gateway">GATEWAY-034.1 :8787 (SIM)</span></div>
-      <div class="kv"><span class="k">Live Ops</span><span class="v" id="hud-live-ops">54 Islands • 4 Farms • Traffic</span></div>
+      <div class="kv"><span class="k">Live Ops</span><span class="v" id="hud-live-ops">54 Islands • 4 Farms • 16 AI Cars</span></div>
       <div class="row-actions">
         <button id="home-btn-walk" class="active">Walk Mode</button>
         <button id="home-btn-drive">Drive Mode</button>
@@ -373,13 +397,25 @@
       <div class="section-title"><span>Vehicle Driving, Camera &amp; Car Part Assignment</span></div>
       <div class="kv"><span class="k">Account Status</span><span class="v" id="hud-auth-drive">DEMO (Login required for part build)</span></div>
       <div class="kv"><span class="k">Camera Rig</span><span class="v" id="hud-cam-rig">FOLLOW</span></div>
-      <div class="kv"><span class="k">Highway AI Traffic</span><span class="v" id="hud-traffic-count">16 AI Vehicles Active</span></div>
+      <div class="kv"><span class="k">Highway AI Traffic</span><span class="v" id="hud-traffic-count">16 / 16 AI Vehicles (1.00x)</span></div>
       <div class="row-actions" style="margin-top:2px;margin-bottom:6px;">
         <button id="btn-cam-follow" class="active">Follow Cam</button>
         <button id="btn-cam-cockpit">Cockpit Cam</button>
         <button id="btn-cam-freeroam">Free-Roam Cam</button>
         <button id="btn-toggle-traffic" class="active">Traffic: ON</button>
       </div>
+
+      <div class="slider-row">
+        <span style="color:var(--muted);">Traffic Density</span>
+        <input id="traffic-density-slider" type="range" min="1" max="16" step="1" value="16" />
+        <span id="traffic-density-val" style="text-align:right;color:#a7f3d0;font-weight:700;">16 / 16</span>
+      </div>
+      <div class="slider-row">
+        <span style="color:var(--muted);">Traffic Speed</span>
+        <input id="traffic-speed-slider" type="range" min="0.25" max="2.5" step="0.05" value="1.0" />
+        <span id="traffic-speed-val" style="text-align:right;color:#a7f3d0;font-weight:700;">1.00x</span>
+      </div>
+
       <div class="kv"><span class="k">Select Vehicle</span>
         <select id="bp-select">
           <option value="SMART_ROVER_V6">SMART-ROVER-V6 (Smart + Fitted Parts)</option>
@@ -502,6 +538,14 @@
       <div class="divider"></div>
       <div class="section-title"><span>3. Save &amp; Export Session State</span></div>
       <div class="kv"><span class="k">Saved Snapshot</span><span class="v" id="hud-save-status">Auto/Manual Ready</span></div>
+      <div class="kv"><span class="k">Auto-Save Interval</span>
+        <select id="autosave-interval-select" style="max-width:170px;">
+          <option value="0">Off (Manual Only)</option>
+          <option value="15">Every 15s</option>
+          <option value="30" selected>Every 30s</option>
+          <option value="60">Every 60s</option>
+        </select>
+      </div>
       <div class="row-actions">
         <button id="btn-save-state" class="active">Save to Browser</button>
         <button id="btn-load-state">Load Saved</button>
@@ -522,7 +566,7 @@
   </div>
 
   <footer class="bottom-bar">
-    <div class="status-pill" id="event-log">Demo Mode: Supercomputer telemetry, AI highway traffic &amp; state export active.</div>
+    <div class="status-pill" id="event-log">Demo Mode: Live 3D Quebec World V6 ready.</div>
   </footer>
 
   <script type="importmap">
@@ -539,17 +583,6 @@
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
     const STORAGE_KEY = 'QUEBEC_WORLD_V6_SESSION_STATE';
-
-    // Page Router
-    const pageButtons = document.querySelectorAll('.nav-pills button[data-page]');
-    const pageViews = document.querySelectorAll('.page-view');
-    pageButtons.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const targetId = btn.dataset.page;
-        pageButtons.forEach((b) => b.classList.toggle('active', b === btn));
-        pageViews.forEach((v) => v.classList.toggle('active', v.id === targetId));
-      });
-    });
 
     const QW_WORLD_CONFIG = {
       worldSize: 2550,
@@ -576,7 +609,6 @@
     const WORLD_SIZE = QW_WORLD_CONFIG.worldSize;
     const HALF_WORLD = WORLD_SIZE / 2;
 
-    // 4 Farms with Live Yield & Node Type
     const FARMS = [
       { id: 'FARM-01', name: 'North Agri Farm', resource: 'Organic Grain Crate', x: -240, z: -640, w: 96, d: 76, cropColor: 0x15803d, yieldPct: 75 },
       { id: 'FARM-02', name: 'South Grain Farm', resource: 'Harvest Bio-Fuel Bale', x: 220, z: 660, w: 96, d: 76, cropColor: 0xca8a04, yieldPct: 60 },
@@ -584,7 +616,6 @@
       { id: 'FARM-04', name: 'West Orchard Farm', resource: 'Orchard Extract Pod', x: -740, z: -140, w: 96, d: 76, cropColor: 0x65a30d, yieldPct: 50 }
     ];
 
-    // 54 Islands
     const FEATURED_ISLANDS = [
       { name: 'Featured Island 01 • Atlas', x: 180, z: -220, r: 34, featured: true },
       { name: 'Featured Island 02 • Horizon', x: -190, z: -240, r: 32, featured: true },
@@ -923,18 +954,21 @@
       }
     }
 
-    // Multi-Vehicle AI Highway Traffic (InstancedMesh)
+    // Multi-Vehicle AI Highway Traffic (InstancedMesh with Density & Speed Controls)
     let trafficEnabled = true;
-    const TRAFFIC_COUNT = 16;
+    const TRAFFIC_MAX = 16;
+    let trafficDensity = TRAFFIC_MAX;
+    let trafficSpeedMultiplier = 1.0;
+
     const trafficInstanced = new THREE.InstancedMesh(
       new THREE.BoxGeometry(2.4, 1.35, 5.2),
       new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.35, metalness: 0.7 }),
-      TRAFFIC_COUNT
+      TRAFFIC_MAX
     );
     trafficInstanced.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     scene.add(trafficInstanced);
 
-    const trafficAgents = Array.from({ length: TRAFFIC_COUNT }, (_, idx) => {
+    const trafficAgents = Array.from({ length: TRAFFIC_MAX }, (_, idx) => {
       const axis = idx % 2 === 0 ? 'NS' : 'EW';
       const laneOffset = (idx % 4 < 2 ? -1 : 1) * 3.4;
       const dir = idx % 3 === 0 ? -1 : 1;
@@ -945,6 +979,7 @@
         laneOffset,
         dir,
         coord,
+        baseSpeed: 24 + (idx % 5) * 6,
         speed: 24 + (idx % 5) * 6,
         x: axis === 'NS' ? laneOffset : coord,
         z: axis === 'NS' ? coord : laneOffset,
@@ -952,11 +987,42 @@
       };
     });
 
+    const trafficDensitySlider = document.getElementById('traffic-density-slider');
+    const trafficSpeedSlider = document.getElementById('traffic-speed-slider');
+    const trafficDensityVal = document.getElementById('traffic-density-val');
+    const trafficSpeedVal = document.getElementById('traffic-speed-val');
+
+    function syncTrafficControlsUI() {
+      trafficDensitySlider.value = String(trafficDensity);
+      trafficSpeedSlider.value = String(trafficSpeedMultiplier);
+      trafficDensityVal.textContent = `${trafficDensity} / ${TRAFFIC_MAX}`;
+      trafficSpeedVal.textContent = `${trafficSpeedMultiplier.toFixed(2)}x`;
+      for (const ag of trafficAgents) {
+        ag.speed = ag.baseSpeed * trafficSpeedMultiplier;
+      }
+      document.getElementById('hud-traffic-count').textContent = trafficEnabled
+        ? `${trafficDensity} / ${TRAFFIC_MAX} AI Vehicles (${trafficSpeedMultiplier.toFixed(2)}x)`
+        : 'Paused';
+    }
+
+    trafficDensitySlider.addEventListener('input', () => {
+      trafficDensity = Number(trafficDensitySlider.value);
+      syncTrafficControlsUI();
+    });
+
+    trafficSpeedSlider.addEventListener('input', () => {
+      trafficSpeedMultiplier = Number(trafficSpeedSlider.value);
+      syncTrafficControlsUI();
+    });
+
+    syncTrafficControlsUI();
+
     const trafficDummy = new THREE.Object3D();
     function updateTraffic(dt) {
-      trafficInstanced.visible = trafficEnabled;
-      if (!trafficEnabled) return;
-      for (let i = 0; i < trafficAgents.length; i++) {
+      trafficInstanced.visible = trafficEnabled && trafficDensity > 0;
+      trafficInstanced.count = trafficEnabled ? trafficDensity : 0;
+      if (!trafficInstanced.visible) return;
+      for (let i = 0; i < trafficDensity; i++) {
         const ag = trafficAgents[i];
         ag.coord += ag.dir * ag.speed * dt;
         if (ag.coord > 1050) ag.coord = -1050;
@@ -1332,7 +1398,8 @@
         });
       });
       if (trafficEnabled) {
-        for (const ag of trafficAgents) {
+        for (let i = 0; i < trafficDensity; i++) {
+          const ag = trafficAgents[i];
           list.push({
             id: ag.id,
             layer: 'TRAFFIC',
@@ -1409,6 +1476,50 @@
       document.getElementById('hud-live-feed').innerHTML = liveFeed.map((line) => `<div class="feed-line">${line}</div>`).join('');
     };
     document.getElementById('hud-live-feed').innerHTML = liveFeed.map((line) => `<div class="feed-line">${line}</div>`).join('');
+
+    // Page Router + Home Map/Nav Visibility Toggles
+    const pageButtons = document.querySelectorAll('.nav-pills button[data-page]');
+    const pageViews = document.querySelectorAll('.page-view');
+    const mapWidget = document.getElementById('top-map-widget');
+    const homeNavBlock = document.getElementById('home-nav-block');
+    const btnToggleMapWidget = document.getElementById('btn-toggle-map-widget');
+    const btnToggleHomeNav = document.getElementById('btn-toggle-home-nav');
+
+    let mapWidgetHidden = false;
+    let homeNavHidden = false;
+
+    function applyHomeChromeVisibility() {
+      const onHome = document.getElementById('page-home').classList.contains('active');
+      const hideMap = onHome && mapWidgetHidden;
+      mapWidget.style.display = hideMap ? 'none' : '';
+      btnToggleMapWidget.textContent = mapWidgetHidden ? 'Show Live Map' : 'Hide Live Map';
+      btnToggleMapWidget.classList.toggle('active', mapWidgetHidden);
+
+      homeNavBlock.style.display = homeNavHidden ? 'none' : '';
+      btnToggleHomeNav.textContent = homeNavHidden ? 'Show Nav' : 'Hide Nav';
+      btnToggleHomeNav.classList.toggle('active', homeNavHidden);
+    }
+
+    pageButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const targetId = btn.dataset.page;
+        pageButtons.forEach((b) => b.classList.toggle('active', b === btn));
+        pageViews.forEach((v) => v.classList.toggle('active', v.id === targetId));
+        applyHomeChromeVisibility();
+      });
+    });
+
+    btnToggleMapWidget.addEventListener('click', () => {
+      mapWidgetHidden = !mapWidgetHidden;
+      applyHomeChromeVisibility();
+      logEvent(mapWidgetHidden ? 'Live Map hidden on Home Screen.' : 'Live Map shown on Home Screen.');
+    });
+
+    btnToggleHomeNav.addEventListener('click', () => {
+      homeNavHidden = !homeNavHidden;
+      applyHomeChromeVisibility();
+      logEvent(homeNavHidden ? 'Navigation directory hidden on Home Screen.' : 'Navigation directory shown on Home Screen.');
+    });
 
     // Supercomputer Compute Pulse Action
     function runComputePulse() {
@@ -1724,8 +1835,8 @@
       trafficEnabled = !trafficEnabled;
       btnTraffic.classList.toggle('active', trafficEnabled);
       btnTraffic.textContent = trafficEnabled ? 'Traffic: ON' : 'Traffic: OFF';
-      document.getElementById('hud-traffic-count').textContent = trafficEnabled ? `${TRAFFIC_COUNT} AI Vehicles Active` : 'Paused';
-      logEvent(trafficEnabled ? `AI Highway Traffic enabled (${TRAFFIC_COUNT} vehicles).` : 'AI Highway Traffic paused.');
+      syncTrafficControlsUI();
+      logEvent(trafficEnabled ? `AI Highway Traffic enabled (${trafficDensity} vehicles).` : 'AI Highway Traffic paused.');
     });
 
     // Camera Mode Controls (Follow, Cockpit, Free-Roam, NPC)
@@ -2024,10 +2135,14 @@
       logEvent(`${profile.name} joined faction: ${profile.faction}.`);
     });
 
-    // Save, Load, Export & Import Session State (Inventory, Parts, Uni/Faction & Route)
+    // Save, Auto-Save Interval, Load, Export & Import Session State
+    const autosaveSelect = document.getElementById('autosave-interval-select');
+    let autoSaveIntervalSec = Number(autosaveSelect.value) || 0;
+    let autoSaveTimerId = null;
+
     function serializeSessionState() {
       return {
-        version: 'QW-V6.0.0',
+        version: 'QW-V6.1.0',
         savedAt: new Date().toISOString(),
         profile: { ...profile },
         activeVehicleKey,
@@ -2035,6 +2150,12 @@
         inventory: INTERNAL_INVENTORY.map((i) => ({ ...i })),
         navTarget: navTarget ? { ...navTarget } : null,
         navSnapMode: navSnapSelect.value,
+        traffic: {
+          enabled: trafficEnabled,
+          density: trafficDensity,
+          speedMultiplier: trafficSpeedMultiplier
+        },
+        autoSaveIntervalSec,
         supercomputer: { clusterTflops, clusterLoadPct, pulseCount },
         playerPos: {
           x: Math.round(playerMesh.position.x * 10) / 10,
@@ -2069,6 +2190,25 @@
       }
       if (data.navSnapMode) navSnapSelect.value = data.navSnapMode;
       navTarget = data.navTarget ? { ...data.navTarget } : null;
+      if (data.traffic && typeof data.traffic === 'object') {
+        if (typeof data.traffic.enabled === 'boolean') {
+          trafficEnabled = data.traffic.enabled;
+          btnTraffic.classList.toggle('active', trafficEnabled);
+          btnTraffic.textContent = trafficEnabled ? 'Traffic: ON' : 'Traffic: OFF';
+        }
+        if (typeof data.traffic.density === 'number') {
+          trafficDensity = Math.max(1, Math.min(TRAFFIC_MAX, Math.round(data.traffic.density)));
+        }
+        if (typeof data.traffic.speedMultiplier === 'number') {
+          trafficSpeedMultiplier = Math.max(0.25, Math.min(2.5, Number(data.traffic.speedMultiplier)));
+        }
+        syncTrafficControlsUI();
+      }
+      if (typeof data.autoSaveIntervalSec === 'number') {
+        autoSaveIntervalSec = data.autoSaveIntervalSec;
+        autosaveSelect.value = String(autoSaveIntervalSec);
+        configureAutoSaveTimer(false);
+      }
       if (data.supercomputer) {
         clusterTflops = Number(data.supercomputer.clusterTflops) || clusterTflops;
         clusterLoadPct = Number(data.supercomputer.clusterLoadPct) || clusterLoadPct;
@@ -2084,12 +2224,34 @@
       return true;
     }
 
-    function saveStateToBrowser() {
+    function saveStateToBrowser(isAuto = false) {
       const snap = serializeSessionState();
       localStorage.setItem(STORAGE_KEY, JSON.stringify(snap));
-      document.getElementById('hud-save-status').textContent = `Saved ${new Date().toLocaleTimeString()}`;
-      logEvent('Saved session state (inventory, parts, uni/faction & route) to browser.');
+      const stamp = new Date().toLocaleTimeString();
+      document.getElementById('hud-save-status').textContent = isAuto ? `Auto ${stamp}` : `Saved ${stamp}`;
+      if (!isAuto) {
+        logEvent('Saved session state (inventory, parts, uni/faction, traffic & route) to browser.');
+      }
     }
+
+    function configureAutoSaveTimer(announce = true) {
+      if (autoSaveTimerId !== null) {
+        clearInterval(autoSaveTimerId);
+        autoSaveTimerId = null;
+      }
+      if (autoSaveIntervalSec > 0) {
+        autoSaveTimerId = setInterval(() => saveStateToBrowser(true), autoSaveIntervalSec * 1000);
+        if (announce) logEvent(`Auto-save enabled every ${autoSaveIntervalSec}s.`);
+      } else if (announce) {
+        logEvent('Auto-save turned off (manual save/export active).');
+      }
+    }
+
+    autosaveSelect.addEventListener('change', () => {
+      autoSaveIntervalSec = Number(autosaveSelect.value) || 0;
+      configureAutoSaveTimer(true);
+    });
+    configureAutoSaveTimer(false);
 
     function loadStateFromBrowser() {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -2119,7 +2281,7 @@
       logEvent('Exported session state JSON file.');
     }
 
-    document.getElementById('btn-save-state').addEventListener('click', saveStateToBrowser);
+    document.getElementById('btn-save-state').addEventListener('click', () => saveStateToBrowser(false));
     document.getElementById('btn-load-state').addEventListener('click', loadStateFromBrowser);
     document.getElementById('btn-export-json').addEventListener('click', exportStateJson);
 
@@ -2292,7 +2454,8 @@
 
       if (trafficEnabled && (mapLayerFilter === 'ALL' || mapLayerFilter === 'TRAFFIC')) {
         mmCtx.fillStyle = '#38bdf8';
-        for (const ag of trafficAgents) {
+        for (let i = 0; i < trafficDensity; i++) {
+          const ag = trafficAgents[i];
           mmCtx.fillRect(tx(ag.x) - 2, ty(ag.z) - 2, 4, 4);
         }
       }
@@ -2550,7 +2713,7 @@
       document.getElementById('hud-telemetry').textContent = `${currentSpeed.toFixed(1)} u/s • ${yawDeg}°`;
       document.getElementById('hud-track').textContent = insideBuilding ? 'INTERIOR (220.0m)' : `${surf.type} (${surf.y.toFixed(1)}m)`;
       document.getElementById('hud-district').textContent = insideBuilding ? 'Building Interior' : getDistrictAt(playerMesh.position.x, playerMesh.position.z);
-      document.getElementById('hud-live-ops').textContent = `${ISLANDS_54.length} Islands • ${FARMS.length} Farms • ${trafficEnabled ? TRAFFIC_COUNT + ' AI Cars' : 'No Traffic'}`;
+      document.getElementById('hud-live-ops').textContent = `${ISLANDS_54.length} Islands • ${FARMS.length} Farms • ${trafficEnabled ? `${trafficDensity} AI Cars` : 'No Traffic'}`;
       document.getElementById('hud-npc-list').innerHTML = npcs.map((n) => `<div class="npc-item"><strong>${n.name}</strong> • ${n.role} (${n.state})<div style="color:var(--muted);font-size:9.5px;">${n.task}</div></div>`).join('');
     }
 
