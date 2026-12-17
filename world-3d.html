@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Quebec World V6 — 3D Open World (K2026244798)</title>
+  <title>Quebec World V6 — 3D Open World & Founder Command OS (K2026244798)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
 
     :root {
       color-scheme: dark;
@@ -15,7 +15,6 @@
 
     * {
       box-sizing: border-box;
-      user-select: none;
       -webkit-tap-highlight-color: transparent;
     }
 
@@ -25,23 +24,21 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background-color: #050914;
+      background-color: #040812;
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
       color: #f1f5f9;
-      touch-action: none;
     }
 
     .mono {
       font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
     }
 
-    /* Custom sleek scrollbars inside drawers */
     .drawer-scroll::-webkit-scrollbar {
       width: 6px;
       height: 6px;
     }
     .drawer-scroll::-webkit-scrollbar-track {
-      background: rgba(15, 23, 42, 0.45);
+      background: rgba(15, 23, 42, 0.5);
       border-radius: 9999px;
     }
     .drawer-scroll::-webkit-scrollbar-thumb {
@@ -49,7 +46,7 @@
       border-radius: 9999px;
     }
     .drawer-scroll::-webkit-scrollbar-thumb:hover {
-      background: rgba(56, 189, 248, 0.6);
+      background: rgba(56, 189, 248, 0.65);
     }
 
     #world-canvas {
@@ -59,26 +56,27 @@
       height: 100%;
       display: block;
       z-index: 1;
+      touch-action: none;
     }
 
-    /* Joystick ring & knob */
     .joy-base {
-      width: 112px;
-      height: 112px;
+      width: 108px;
+      height: 108px;
       border-radius: 9999px;
-      background: radial-gradient(circle at 35% 30%, rgba(56, 189, 248, 0.16), rgba(15, 23, 42, 0.78));
+      background: radial-gradient(circle at 35% 30%, rgba(56, 189, 248, 0.18), rgba(15, 23, 42, 0.82));
       border: 1.5px solid rgba(125, 211, 252, 0.35);
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), inset 0 0 18px rgba(56, 189, 248, 0.12);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55), inset 0 0 16px rgba(56, 189, 248, 0.12);
       position: relative;
-      transition: border-color 0.15s ease, transform 0.15s ease;
+      touch-action: none;
     }
+
     .joy-knob {
-      width: 44px;
-      height: 44px;
+      width: 42px;
+      height: 42px;
       border-radius: 9999px;
       background: radial-gradient(circle at 30% 30%, #7dd3fc, #0284c7 65%, #0369a1);
-      border: 2px solid rgba(255, 255, 255, 0.75);
-      box-shadow: 0 6px 16px rgba(2, 132, 199, 0.65);
+      border: 2px solid rgba(255, 255, 255, 0.8);
+      box-shadow: 0 6px 14px rgba(2, 132, 199, 0.65);
       position: absolute;
       left: 50%;
       top: 50%;
@@ -87,7 +85,7 @@
     }
 
     .tactile-btn {
-      transition: transform 0.08s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+      transition: transform 0.08s ease, background-color 0.15s ease, border-color 0.15s ease;
     }
     .tactile-btn:active {
       transform: scale(0.95);
@@ -95,13 +93,13 @@
   </style>
 </head>
 <body>
-  <!-- Full-viewport 3D Three.js World Canvas -->
+  <!-- 3D Open World Canvas -->
   <canvas id="world-canvas"></canvas>
 
-  <!-- TOP HUD BAR -->
+  <!-- TOP COMMAND & WORLD HUD BAR -->
   <header id="top-hud" class="fixed top-2 left-2 right-2 z-30 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-    <!-- Left: Entity & Telemetry Pill -->
-    <div class="pointer-events-auto flex flex-wrap items-center gap-2 bg-slate-950/85 backdrop-blur-md border border-slate-700/70 rounded-2xl px-3 py-1.5 shadow-2xl">
+    <!-- Brand Badge & Live Mode Indicator -->
+    <div class="pointer-events-auto flex flex-wrap items-center gap-2 bg-slate-950/88 backdrop-blur-md border border-slate-700/75 rounded-2xl px-3 py-1.5 shadow-2xl">
       <div class="flex items-center gap-2">
         <span id="telemetry-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
         <span class="font-extrabold tracking-tight text-xs sm:text-sm text-sky-300">QUEBEC WORLD V6</span>
@@ -109,23 +107,29 @@
       <span class="mono text-[10px] sm:text-xs bg-slate-900 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded-lg">
         K2026244798 · v6.0.0-demo1
       </span>
-      <span class="hidden xl:inline-block mono text-[10px] bg-emerald-950/80 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-lg">
+      <span class="hidden xl:inline-block mono text-[10px] bg-emerald-950/85 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-lg">
         operating_demo:true · DISABLED_NON_SETTLEMENT:true
       </span>
+      <span id="active-mode-badge" class="mono text-[10px] bg-sky-950 text-sky-300 border border-sky-400/40 px-2 py-0.5 rounded-lg font-bold">
+        3D WORLD
+      </span>
       <div class="mono text-[11px] text-slate-200 flex items-center gap-2 border-l border-slate-700/80 pl-2">
-        <span id="hud-pos">X:0 · Z:0</span>
-        <span class="text-sky-400 font-semibold" id="hud-qbc">QbC: 1,250.00</span>
+        <span id="hud-pos">X:0 · Z:42</span>
+        <span class="text-emerald-400 font-semibold" id="hud-qbc">QbC: 1,250.00</span>
         <span class="text-purple-300 hidden md:inline" id="hud-mode">SENTRY · 1.00g</span>
       </div>
     </div>
 
-    <!-- Center: Travel Search / Coords + Enter/Exit + Mic + Map Toggle -->
-    <div class="pointer-events-auto flex items-center gap-1.5 bg-slate-950/85 backdrop-blur-md border border-slate-700/70 rounded-2xl px-2.5 py-1.5 shadow-2xl">
+    <!-- Quick View Switcher + Search/Coords + Enter/Exit + Mic + Map -->
+    <div class="pointer-events-auto flex flex-wrap items-center gap-1.5 bg-slate-950/88 backdrop-blur-md border border-slate-700/75 rounded-2xl px-2.5 py-1.5 shadow-2xl">
+      <button id="view-switch-btn" class="tactile-btn bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-2.5 py-1.5 rounded-xl">
+        🖥️ Command OS
+      </button>
       <input
         id="travel-input"
         type="text"
-        placeholder="Landmark, UNI-01, MF-01, RKT-Q01 or x,z..."
-        class="bg-slate-900/90 text-slate-100 placeholder-slate-400 text-xs px-2.5 py-1.5 rounded-xl border border-slate-700 focus:outline-none focus:border-sky-400 w-36 sm:w-48 md:w-56"
+        placeholder="X,Z or UNI-01 / MF-01 / RKT-Q01..."
+        class="bg-slate-900/95 text-slate-100 placeholder-slate-400 text-xs px-2.5 py-1.5 rounded-xl border border-slate-700 focus:outline-none focus:border-sky-400 w-36 sm:w-48"
       />
       <button id="travel-go-btn" class="tactile-btn bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold px-2.5 py-1.5 rounded-xl">
         Go
@@ -133,17 +137,17 @@
       <button id="enter-exit-btn" class="tactile-btn bg-amber-600/90 hover:bg-amber-500 text-white text-xs font-semibold px-2.5 py-1.5 rounded-xl">
         Enter
       </button>
-      <button id="mic-toggle-btn" title="Toggle Live Mic" class="tactile-btn bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold px-2.5 py-1.5 rounded-xl border border-slate-600/60">
+      <button id="mic-toggle-btn" title="Speech-to-Text / Command Toggle" class="tactile-btn bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold px-2.5 py-1.5 rounded-xl border border-slate-600/60">
         🎤 Mic: Off
       </button>
-      <button id="map-toggle-btn" class="tactile-btn bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold px-2.5 py-1.5 rounded-xl">
+      <button id="map-toggle-btn" class="tactile-btn bg-cyan-700 hover:bg-cyan-600 text-white text-xs font-semibold px-2.5 py-1.5 rounded-xl">
         🗺️ Map
       </button>
     </div>
 
-    <!-- Right: Drawers + QR Gate Pass + Session Sign-In -->
-    <div class="pointer-events-auto flex flex-wrap items-center gap-1.5 bg-slate-950/85 backdrop-blur-md border border-slate-700/70 rounded-2xl px-2.5 py-1.5 shadow-2xl">
-      <button data-drawer="world" class="drawer-tab tactile-btn bg-sky-900/70 hover:bg-sky-800 text-sky-200 border border-sky-500/40 text-xs font-semibold px-2.5 py-1.5 rounded-xl">
+    <!-- Drawers + QR Gate Pass + Sign-In / Demo Guard -->
+    <div class="pointer-events-auto flex flex-wrap items-center gap-1.5 bg-slate-950/88 backdrop-blur-md border border-slate-700/75 rounded-2xl px-2.5 py-1.5 shadow-2xl">
+      <button data-drawer="world" class="drawer-tab tactile-btn bg-sky-900/75 hover:bg-sky-800 text-sky-200 border border-sky-500/40 text-xs font-semibold px-2.5 py-1.5 rounded-xl">
         World & Build
       </button>
       <button data-drawer="uni" class="drawer-tab tactile-btn bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-600/50 text-xs font-semibold px-2.5 py-1.5 rounded-xl">
@@ -152,28 +156,104 @@
       <button data-drawer="audit" class="drawer-tab tactile-btn bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-600/50 text-xs font-semibold px-2.5 py-1.5 rounded-xl">
         Audit & NPC
       </button>
-      <button id="qr-pass-btn" class="tactile-btn bg-emerald-700/80 hover:bg-emerald-600 text-emerald-100 text-xs font-semibold px-2.5 py-1.5 rounded-xl">
+      <button id="qr-pass-btn" class="tactile-btn bg-emerald-700/85 hover:bg-emerald-600 text-emerald-100 text-xs font-semibold px-2.5 py-1.5 rounded-xl">
         QR Pass
       </button>
-      <button id="signin-btn" class="tactile-btn bg-purple-700/80 hover:bg-purple-600 text-purple-100 text-xs font-semibold px-2.5 py-1.5 rounded-xl">
-        Sign-In
+      <button id="signin-btn" class="tactile-btn bg-purple-700/85 hover:bg-purple-600 text-purple-100 text-xs font-semibold px-2.5 py-1.5 rounded-xl">
+        Sign-In / Guard
       </button>
     </div>
   </header>
 
-  <!-- FLOATING TOAST NOTIFICATION BANNER (replaces alert/confirm) -->
+  <!-- TOAST BANNER (No alert/confirm) -->
   <div id="toast-banner" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 max-w-md w-[92%]">
     <div id="toast-inner" class="bg-slate-900/95 border border-sky-400/60 text-slate-100 text-xs sm:text-sm px-4 py-2.5 rounded-2xl shadow-2xl text-center font-medium">
       Ready
     </div>
   </div>
 
-  <!-- INTERACTIVE 2,550-UNIT (±1275) WORLD RADAR / MAP POPOVER -->
+  <!-- FOUNDER MOBILE OS & TELEMETRY COMMAND OVERLAY -->
+  <section id="command-os-view" class="hidden fixed inset-0 z-20 pt-20 pb-24 px-3 sm:px-6 bg-slate-950/92 backdrop-blur-xl overflow-y-auto drawer-scroll">
+    <div class="max-w-7xl mx-auto space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-900/90 border border-sky-500/35 rounded-3xl p-4 shadow-xl">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-base sm:text-lg font-extrabold text-sky-300">Founder Command OS & Telemetry Console</h1>
+            <span class="mono text-[11px] bg-sky-950 text-sky-300 border border-sky-500/40 px-2.5 py-0.5 rounded-lg">
+              QUEBEC SUPERCOMPUTER GATEWAY · 127.0.0.1:8787
+            </span>
+          </div>
+          <p class="text-xs text-slate-400 mt-0.5">
+            Entity <span class="mono text-amber-300">K2026244798</span> · <span class="mono text-emerald-300">operating_demo:true · DISABLED_NON_SETTLEMENT:true</span>
+          </p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="os-run-check-btn" class="tactile-btn bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-semibold px-3 py-2 rounded-xl">
+            Run Telemetry Pulse
+          </button>
+          <button id="os-back-3d-btn" class="tactile-btn bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold px-3 py-2 rounded-xl">
+            Return to 3D World
+          </button>
+        </div>
+      </div>
+
+      <!-- Top Telemetry KPI Grid -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 space-y-1">
+          <div class="text-slate-400 font-semibold">Gateway & Node Mesh</div>
+          <div class="mono text-sm font-bold text-emerald-300">127.0.0.1:8787 · ONLINE</div>
+          <div id="os-mesh-stats" class="mono text-[11px] text-slate-400">54 Islands · 15 Landmarks · 312 Homes</div>
+        </div>
+
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 space-y-1">
+          <div class="text-slate-400 font-semibold">Non-Settlement Demo Ledger</div>
+          <div id="os-qbc-val" class="mono text-sm font-bold text-sky-300">1,250.00 QbC</div>
+          <div id="os-fiat-val" class="mono text-[11px] text-amber-300">ZAR 22,500.00 · USD $1,250.00 (DEMO)</div>
+        </div>
+
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 space-y-1">
+          <div class="text-slate-400 font-semibold">12-Camera Security Wall</div>
+          <div class="mono text-sm font-bold text-emerald-400">12 / 12 FEEDS NOMINAL</div>
+          <div class="text-[11px] text-slate-400">Core · Airport · Iron Bay · JBD Vault</div>
+        </div>
+
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 space-y-1">
+          <div class="text-slate-400 font-semibold">Duplicate-Account Fraud Monitor</div>
+          <div class="mono text-sm font-bold text-emerald-300">0 ANOMALIES FLAGGED</div>
+          <div class="text-[11px] text-slate-400">Single-entity guard enforced for K2026244798</div>
+        </div>
+      </div>
+
+      <!-- 12-Camera Security Wall & FNV-1a Ledger Verification -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs">
+        <div class="lg:col-span-2 bg-slate-900/90 border border-slate-800 rounded-3xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="font-bold text-sky-300 text-sm">12-Camera Security & Perimeter Wall</h2>
+            <span class="mono text-[11px] text-emerald-400">AES-SIM · SYNCED</span>
+          </div>
+          <div id="cam-wall-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2"></div>
+        </div>
+
+        <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-4 space-y-3 flex flex-col">
+          <div class="flex items-center justify-between">
+            <h2 class="font-bold text-emerald-300 text-sm">FNV-1a Chain Verifier</h2>
+            <span id="os-chain-head" class="mono text-[10px] text-sky-400">0x811c9dc5</span>
+          </div>
+          <div id="os-audit-preview" class="mono text-[10px] bg-slate-950/95 border border-slate-800 rounded-2xl p-2.5 flex-1 max-h-64 overflow-y-auto space-y-1.5"></div>
+          <button id="os-verify-btn" class="tactile-btn w-full bg-indigo-700 hover:bg-indigo-600 text-white font-semibold py-2 rounded-xl">
+            Verify FNV-1a Chain Integrity
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2,550-UNIT (±1275) RADAR / MAP MODAL -->
   <div id="world-map-panel" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-40 w-[94vw] max-w-xl bg-slate-950/95 backdrop-blur-xl border border-sky-500/40 rounded-3xl p-4 shadow-2xl">
     <div class="flex items-center justify-between mb-2">
       <div>
         <h3 class="text-sm font-bold text-sky-300">Quebec World 2,550-Unit Radar (±1275)</h3>
-        <p class="text-[11px] text-slate-400">Click anywhere on the radar to fast-travel · Cyan = You · Amber = Landmarks · Emerald = Islands</p>
+        <p class="text-[11px] text-slate-400">Click anywhere on radar to warp · White = Sentry · Gold = Landmarks · Cyan/Green = 54 Islands</p>
       </div>
       <button id="close-map-btn" class="tactile-btn bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs px-3 py-1 rounded-xl">✕</button>
     </div>
@@ -182,119 +262,95 @@
     </div>
     <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-300 mono">
       <span id="radar-coords-readout">Cursor: 0, 0</span>
-      <span>54 Islands · 15 Districts · 10 Unis · 4 Megafactories</span>
+      <span>54 Islands · 15 Landmarks · 10 Unis · 4 Megafactories</span>
     </div>
   </div>
 
-  <!-- LEFT DRAWER: WORLD & BUILD -->
-  <aside id="drawer-world" class="fixed top-16 left-2 bottom-28 z-30 w-[94vw] sm:w-[390px] max-w-full bg-slate-950/92 backdrop-blur-xl border border-slate-700/80 rounded-3xl shadow-2xl flex flex-col overflow-hidden">
-    <div class="flex items-center justify-between px-4 py-3 border-b border-slate-800 bg-slate-900/70">
+  <!-- DRAWER 1: WORLD & BUILD -->
+  <aside id="drawer-world" class="hidden fixed top-16 left-2 bottom-28 z-30 w-[94vw] sm:w-[395px] max-w-full bg-slate-950/94 backdrop-blur-xl border border-slate-700/80 rounded-3xl shadow-2xl flex flex-col overflow-hidden">
+    <div class="flex items-center justify-between px-4 py-3 border-b border-slate-800 bg-slate-900/75">
       <div>
         <h2 class="text-sm font-bold text-sky-300">World & Build Studio</h2>
-        <p class="text-[11px] text-slate-400">Live 3D Mini-Viewport · Islands · Factories · Fleet · Rockets · IoT</p>
+        <p class="text-[11px] text-slate-400">Live 3D Mini-Viewport · -5..+5 Grid · Islands · Factories · Fleet</p>
       </div>
       <button data-close-drawer="world" class="tactile-btn bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs px-2.5 py-1 rounded-xl">✕</button>
     </div>
 
-    <div class="drawer-scroll flex-1 overflow-y-auto p-3.5 space-y-4 text-xs">
-      <!-- 1. Embedded Live 3D Buildings Mini-Viewport -->
-      <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3 space-y-2">
-        <div class="flex items-center justify-between">
-          <span class="font-bold text-sky-300">1. Live 3D Buildings Mini-Viewport</span>
+    <div class="drawer-scroll flex-1 overflow-y-auto p-3.5 space-y-3.5 text-xs">
+      <!-- Live 3D Mini-Viewport -->
+      <section class="bg-slate-900/85 border border-slate-800 rounded-2xl p-3 space-y-2">
+        <div class="flex items-center justify-between gap-1">
+          <span class="font-bold text-sky-300">Live 3D Mini-Viewport</span>
           <div class="flex gap-1">
-            <button id="mini-orbit-btn" class="tactile-btn bg-slate-800 hover:bg-slate-700 text-[11px] px-2 py-1 rounded-lg">Auto-Orbit</button>
-            <button id="mini-refresh-btn" class="tactile-btn bg-slate-800 hover:bg-slate-700 text-[11px] px-2 py-1 rounded-lg">Refresh</button>
-            <button id="mini-jump-btn" class="tactile-btn bg-sky-700 hover:bg-sky-600 text-[11px] px-2 py-1 rounded-lg font-semibold">Jump Here</button>
+            <button id="mini-orbit-btn" class="tactile-btn bg-slate-800 hover:bg-slate-700 text-[10px] px-2 py-1 rounded-lg">Orbit</button>
+            <button id="mini-refresh-btn" class="tactile-btn bg-slate-800 hover:bg-slate-700 text-[10px] px-2 py-1 rounded-lg">Refresh</button>
+            <button id="mini-jump-btn" class="tactile-btn bg-sky-700 hover:bg-sky-600 text-[10px] px-2 py-1 rounded-lg font-semibold">Warp</button>
           </div>
         </div>
         <div class="w-full h-36 rounded-xl overflow-hidden border border-slate-700/80 bg-slate-950 relative">
           <canvas id="mini-viewport-canvas" class="w-full h-full block"></canvas>
-          <span id="mini-target-label" class="mono absolute bottom-1.5 left-2 text-[10px] bg-slate-950/80 text-sky-300 px-2 py-0.5 rounded-md">Target: Supercomputer Core</span>
+          <span id="mini-target-label" class="mono absolute bottom-1.5 left-2 text-[10px] bg-slate-950/85 text-sky-300 px-2 py-0.5 rounded-md">Target: Supercomputer Core</span>
         </div>
         <select id="mini-building-select" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-slate-200"></select>
       </section>
 
-      <!-- 2. Live 10-Unit (-5..+5) Micro-Grid Map -->
-      <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3 space-y-2">
+      <!-- -5..+5 Micro-Grid Inspection & Placement -->
+      <section class="bg-slate-900/85 border border-slate-800 rounded-2xl p-3 space-y-2">
         <div class="flex items-center justify-between">
-          <span class="font-bold text-emerald-300">2. Live 10-Unit (-5..+5) Micro-Grid</span>
-          <span id="micro-grid-readout" class="mono text-[10px] text-slate-400">Local Δ(0.0, 0.0)</span>
+          <span class="font-bold text-emerald-300">-5..+5 Micro-Grid Inspector</span>
+          <span id="micro-grid-readout" class="mono text-[10px] text-slate-400">Δ(0.0, 0.0)</span>
         </div>
         <div class="flex items-center gap-3">
-          <canvas id="micro-grid-canvas" width="110" height="110" class="w-28 h-28 rounded-xl border border-slate-700 bg-slate-950 shrink-0"></canvas>
-          <div class="text-[11px] text-slate-300 space-y-1">
-            <p>Shows immediate <span class="mono text-emerald-300">-5..+5</span> world units around Sentry/Vehicle.</p>
-            <p class="text-slate-400">Ticks smoothly every frame with nearby nodes, pads, and obstacles.</p>
+          <canvas id="micro-grid-canvas" width="112" height="112" class="w-28 h-28 rounded-xl border border-slate-700 bg-slate-950 shrink-0 cursor-crosshair"></canvas>
+          <div class="space-y-1.5 flex-1">
+            <p class="text-[11px] text-slate-300">Click micro-grid to place a local beacon or inspect <span class="mono text-emerald-300">-5..+5</span> units.</p>
+            <button id="place-micro-beacon-btn" class="tactile-btn bg-emerald-800/80 hover:bg-emerald-700 text-emerald-100 px-2.5 py-1 rounded-lg text-[11px] font-semibold">
+              Place Micro Beacon
+            </button>
           </div>
         </div>
       </section>
 
-      <!-- 3. 15 Mainland Landmarks & Districts -->
-      <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3 space-y-2">
-        <span class="font-bold text-amber-300 block">3. Mainland Districts & Landmarks (15)</span>
-        <div id="landmarks-list" class="grid grid-cols-1 gap-1.5 max-h-44 overflow-y-auto pr-1"></div>
-      </section>
-
-      <!-- 4. Mars & Jupiter Guest Islands + 54-Island / Supercomputer / 4 Farms -->
-      <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3 space-y-2.5">
+      <!-- Islands, Guest Gravity & 4 Farms -->
+      <section class="bg-slate-900/85 border border-slate-800 rounded-2xl p-3 space-y-2">
         <div class="flex items-center justify-between">
-          <span class="font-bold text-purple-300">4. Islands, Supercomputer & 4 Farms</span>
-          <span class="mono text-[10px] text-purple-300">54 Islands</span>
+          <span class="font-bold text-purple-300">54 Islands & Guest Gravity</span>
+          <span class="mono text-[10px] text-purple-300">312 Homes</span>
         </div>
         <div class="grid grid-cols-2 gap-1.5">
-          <button id="tp-mars-btn" class="tactile-btn bg-orange-900/60 hover:bg-orange-800/80 border border-orange-500/40 text-orange-200 py-1.5 px-2 rounded-xl font-semibold text-[11px]">
+          <button id="tp-mars-btn" class="tactile-btn bg-orange-950/80 hover:bg-orange-900 border border-orange-500/40 text-orange-200 py-1.5 px-2 rounded-xl font-semibold text-[11px]">
             🔴 ISL-MARS (0.38g)
           </button>
-          <button id="tp-jupiter-btn" class="tactile-btn bg-amber-900/60 hover:bg-amber-800/80 border border-amber-500/40 text-amber-200 py-1.5 px-2 rounded-xl font-semibold text-[11px]">
+          <button id="tp-jupiter-btn" class="tactile-btn bg-amber-950/80 hover:bg-amber-900 border border-amber-500/40 text-amber-200 py-1.5 px-2 rounded-xl font-semibold text-[11px]">
             🪐 ISL-JUP (2.48g)
           </button>
-          <button id="tp-supercomp-btn" class="tactile-btn bg-cyan-900/60 hover:bg-cyan-800/80 border border-cyan-500/40 text-cyan-200 py-1.5 px-2 rounded-xl font-semibold text-[11px]">
+          <button id="tp-supercomp-btn" class="tactile-btn bg-cyan-950/80 hover:bg-cyan-900 border border-cyan-500/40 text-cyan-200 py-1.5 px-2 rounded-xl font-semibold text-[11px]">
             ⚡ Core (0,0) · 4 Bldgs
           </button>
-          <button id="cycle-island-btn" class="tactile-btn bg-emerald-900/60 hover:bg-emerald-800/80 border border-emerald-500/40 text-emerald-200 py-1.5 px-2 rounded-xl font-semibold text-[11px]">
+          <button id="cycle-island-btn" class="tactile-btn bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-500/40 text-emerald-200 py-1.5 px-2 rounded-xl font-semibold text-[11px]">
             🏝️ Next Core Island
           </button>
         </div>
         <div id="farms-list" class="grid grid-cols-2 gap-1.5 pt-1"></div>
       </section>
 
-      <!-- 5. Megafactories Blueprint Controller (MF-01..04) -->
-      <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3 space-y-2">
-        <span class="font-bold text-sky-300 block">5. Megafactories (MF-01..04) & Batch Lines</span>
+      <!-- 15 Landmarks -->
+      <section class="bg-slate-900/85 border border-slate-800 rounded-2xl p-3 space-y-2">
+        <span class="font-bold text-amber-300 block">15 Landmarks & Districts</span>
+        <div id="landmarks-list" class="space-y-1 max-h-40 overflow-y-auto pr-1"></div>
+      </section>
+
+      <!-- 4 Megafactories -->
+      <section class="bg-slate-900/85 border border-slate-800 rounded-2xl p-3 space-y-2">
+        <span class="font-bold text-sky-300 block">Megafactories (MF-01..04)</span>
         <div id="megafactories-list" class="space-y-2"></div>
       </section>
 
-      <!-- 6. Room Smart TV, Couch, Smart Buildings & QbC Vault -->
-      <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3 space-y-2">
-        <span class="font-bold text-indigo-300 block">6. Room Smart TV, Couch & QbC Vault</span>
-        <div class="flex flex-wrap gap-1.5">
-          <button id="smart-tv-btn" class="tactile-btn bg-indigo-800/70 hover:bg-indigo-700 text-indigo-100 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold">
-            📺 Smart TV: ON
-          </button>
-          <button id="sit-couch-btn" class="tactile-btn bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold">
-            🛋️ Sit on Couch
-          </button>
-          <button id="smart-bldgs-btn" class="tactile-btn bg-emerald-800/70 hover:bg-emerald-700 text-emerald-100 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold">
-            🏢 Auto-Grid: ACTIVE
-          </button>
-        </div>
-        <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-2 flex items-center justify-between">
-          <div>
-            <div class="text-[11px] text-slate-400">QbC Vault Balance</div>
-            <div id="vault-balance-text" class="mono text-sm font-bold text-emerald-300">5,000.00 QbC</div>
-          </div>
-          <div class="flex gap-1">
-            <button id="vault-deposit-btn" class="tactile-btn bg-emerald-700 hover:bg-emerald-600 text-white px-2.5 py-1.5 rounded-xl text-[11px] font-semibold">+100 QbC</button>
-            <button id="vault-withdraw-btn" class="tactile-btn bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold">-100 QbC</button>
-          </div>
-        </div>
-      </section>
-
-      <!-- 7. 150-Vehicle Fleet (VEH-001..150) + Solar/Armor Filter -->
-      <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3 space-y-2">
+      <!-- 150-Vehicle Fleet & Rockets -->
+      <section class="bg-slate-900/85 border border-slate-800 rounded-2xl p-3 space-y-2">
         <div class="flex items-center justify-between">
-          <span class="font-bold text-amber-300">7. 150-Vehicle Fleet & 4 Rovers</span>
-          <span id="fleet-count-label" class="mono text-[10px] text-slate-400">150 Active</span>
+          <span class="font-bold text-amber-300">Fleet (VEH-001..150)</span>
+          <span id="fleet-count-label" class="mono text-[10px] text-slate-400">150 / 150</span>
         </div>
         <div class="flex gap-1">
           <button data-armor="ALL" class="armor-filter-btn tactile-btn flex-1 bg-sky-700 text-white py-1 rounded-lg text-[10px] font-bold">ALL</button>
@@ -305,177 +361,144 @@
           <select id="vehicle-select" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-2 py-1.5 text-[11px] text-slate-200"></select>
           <button id="board-vehicle-btn" class="tactile-btn bg-sky-600 hover:bg-sky-500 text-white px-3 py-1.5 rounded-xl text-[11px] font-semibold">Board</button>
         </div>
-      </section>
-
-      <!-- 8. 4 Rockets (RKT-01..04) + Quantum Rocket RKT-Q01 Spaceflight -->
-      <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3 space-y-2">
-        <div class="flex items-center justify-between">
-          <span class="font-bold text-fuchsia-300">8. Rockets (RKT-01..04) & RKT-Q01</span>
-          <span id="space-status-badge" class="mono text-[10px] text-fuchsia-300">ORBIT: STANDBY</span>
-        </div>
-        <div class="flex gap-1.5">
+        <div class="flex gap-1.5 pt-1">
           <select id="rocket-select" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-2 py-1.5 text-[11px] text-slate-200"></select>
           <button id="launch-rocket-btn" class="tactile-btn bg-fuchsia-700 hover:bg-fuchsia-600 text-white px-2.5 py-1.5 rounded-xl text-[11px] font-semibold">Launch</button>
           <button id="land-rocket-btn" class="tactile-btn bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold">Land</button>
         </div>
       </section>
-
-      <!-- 9. Node Construction, Receipts, IoT Profiles, Iron Bay & Fashion 2026 -->
-      <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3 space-y-2.5">
-        <span class="font-bold text-cyan-300 block">9. Nodes, Receipts, IoT, Iron Bay & Fashion 2026</span>
-        <div class="flex gap-1.5">
-          <input id="node-name-input" type="text" placeholder="Node name (e.g. Relay-Node-7)" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-[11px] text-slate-200" />
-          <button id="build-node-btn" class="tactile-btn bg-cyan-700 hover:bg-cyan-600 text-white px-3 py-1.5 rounded-xl text-[11px] font-semibold">Build Node</button>
-        </div>
-        <div class="flex flex-wrap gap-1.5">
-          <button id="issue-receipt-btn" class="tactile-btn bg-amber-700/80 hover:bg-amber-600 text-white px-2.5 py-1.5 rounded-xl text-[11px] font-semibold">🧾 Mfg Receipt</button>
-          <button id="iron-bay-test-btn" class="tactile-btn bg-rose-800/80 hover:bg-rose-700 text-white px-2.5 py-1.5 rounded-xl text-[11px] font-semibold">⚓ Iron Bay Stress Test</button>
-          <button id="fashion-outfit-btn" class="tactile-btn bg-pink-700/80 hover:bg-pink-600 text-white px-2.5 py-1.5 rounded-xl text-[11px] font-semibold">👗 Fashion 2026 Outfit</button>
-        </div>
-        <div class="flex items-center justify-between gap-2 pt-1">
-          <span class="text-[11px] text-slate-400">IoT Profile:</span>
-          <select id="iot-profile-select" class="bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1 text-[11px] text-slate-200">
-            <option value="LAPTOP">Laptop Workstation</option>
-            <option value="SMART_TV">Smart TV Wall</option>
-            <option value="MOBILE">Mobile Companion</option>
-            <option value="CONSOLE">Console Rig</option>
-          </select>
-        </div>
-        <div id="receipts-log" class="mono text-[10px] text-slate-300 bg-slate-950/90 border border-slate-800 rounded-xl p-2 max-h-24 overflow-y-auto space-y-1"></div>
-      </section>
     </div>
   </aside>
 
-  <!-- MID-LEFT DRAWER: UNI · FACTIONS · JBD -->
-  <aside id="drawer-uni" class="hidden fixed top-16 left-2 bottom-28 z-30 w-[94vw] sm:w-[400px] max-w-full bg-slate-950/92 backdrop-blur-xl border border-slate-700/80 rounded-3xl shadow-2xl flex flex-col overflow-hidden">
-    <div class="flex items-center justify-between px-4 py-3 border-b border-slate-800 bg-slate-900/70">
+  <!-- DRAWER 2: UNI · FACTIONS · JBD -->
+  <aside id="drawer-uni" class="hidden fixed top-16 left-2 bottom-28 z-30 w-[94vw] sm:w-[400px] max-w-full bg-slate-950/94 backdrop-blur-xl border border-slate-700/80 rounded-3xl shadow-2xl flex flex-col overflow-hidden">
+    <div class="flex items-center justify-between px-4 py-3 border-b border-slate-800 bg-slate-900/75">
       <div>
         <h2 class="text-sm font-bold text-amber-300">Uni · Factions · JBD</h2>
-        <p class="text-[11px] text-slate-400">10 Universities · 20 Factions · Shifts · Mentorship · Leases · Dispatch</p>
+        <p class="text-[11px] text-slate-400">10 Universities · 20 Factions · Junior Business Development</p>
       </div>
       <button data-close-drawer="uni" class="tactile-btn bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs px-2.5 py-1 rounded-xl">✕</button>
     </div>
 
-    <div class="drawer-scroll flex-1 overflow-y-auto p-3.5 space-y-4 text-xs">
-      <!-- Quick QbC Career & JBD Actions -->
-      <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3 space-y-2">
-        <span class="font-bold text-emerald-300 block">Career Rewards & JBD Settlement Queue</span>
-        <div class="grid grid-cols-2 gap-1.5">
-          <button id="grad-reward-btn" class="tactile-btn bg-emerald-800/80 hover:bg-emerald-700 text-emerald-100 py-1.5 px-2 rounded-xl text-[11px] font-semibold">
-            🎓 Graduation (+250 QbC)
-          </button>
-          <button id="shift-reward-btn" class="tactile-btn bg-sky-800/80 hover:bg-sky-700 text-sky-100 py-1.5 px-2 rounded-xl text-[11px] font-semibold">
-            🛠️ Shift (+150 QbC)
-          </button>
-          <button id="coteach-reward-btn" class="tactile-btn bg-indigo-800/80 hover:bg-indigo-700 text-indigo-100 py-1.5 px-2 rounded-xl text-[11px] font-semibold">
-            👩‍🏫 NPC Co-Teach (+100 QbC)
-          </button>
-          <button id="tvet-reward-btn" class="tactile-btn bg-purple-800/80 hover:bg-purple-700 text-purple-100 py-1.5 px-2 rounded-xl text-[11px] font-semibold">
-            🔧 TVET Mentor (+120 QbC)
-          </button>
+    <div class="drawer-scroll flex-1 overflow-y-auto p-3.5 space-y-3.5 text-xs">
+      <!-- JBD Commercial & Licensing Delegation Notes -->
+      <section class="bg-slate-900/85 border border-amber-500/30 rounded-2xl p-3 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="font-bold text-amber-300">JBD Commercial & Licensing Notes</span>
+          <span class="mono text-[10px] text-emerald-300">DEMO SETTLEMENT</span>
         </div>
-        <div class="pt-1 flex gap-1.5">
-          <input id="jbd-lease-input" type="text" placeholder="Corporate Lease partner (e.g. Jozi Grid Corp)" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-[11px] text-slate-200" />
-          <button id="jbd-lease-btn" class="tactile-btn bg-amber-700 hover:bg-amber-600 text-white px-2.5 py-1.5 rounded-xl text-[11px] font-semibold">Sign Lease</button>
+        <p class="text-[11px] text-slate-300 leading-relaxed">
+          Junior Business Development (JBD) coordinates non-settlement pilot licenses, university lab grants, and faction supply delegations under <span class="mono text-amber-300">DISABLED_NON_SETTLEMENT:true</span>.
+        </p>
+        <div class="flex gap-1.5">
+          <input id="jbd-note-input" type="text" placeholder="Add JBD licensing / delegation note..." class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-[11px] text-slate-200" />
+          <button id="jbd-add-note-btn" class="tactile-btn bg-amber-700 hover:bg-amber-600 text-white px-2.5 py-1.5 rounded-xl text-[11px] font-semibold">Log</button>
         </div>
-        <div id="jbd-queue-list" class="mono text-[10px] text-slate-300 bg-slate-950/90 border border-slate-800 rounded-xl p-2 max-h-24 overflow-y-auto space-y-1"></div>
+        <div id="jbd-notes-list" class="mono text-[10px] text-slate-300 bg-slate-950/95 border border-slate-800 rounded-xl p-2 max-h-28 overflow-y-auto space-y-1"></div>
       </section>
 
-      <!-- 10 Mainland Universities (UNI-01..10) -->
-      <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3 space-y-2">
+      <!-- 10 Mainland Universities -->
+      <section class="bg-slate-900/85 border border-slate-800 rounded-2xl p-3 space-y-2">
         <span class="font-bold text-sky-300 block">Mainland Universities (UNI-01..10)</span>
         <div id="unis-list" class="space-y-1.5 max-h-48 overflow-y-auto pr-1"></div>
       </section>
 
-      <!-- 20 Factions (FAC-01..20) -->
-      <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3 space-y-2">
-        <span class="font-bold text-amber-300 block">20 Factions (FAC-01..20) & Career Brief</span>
-        <div id="factions-list" class="space-y-1.5 max-h-56 overflow-y-auto pr-1"></div>
+      <!-- 20 Factions -->
+      <section class="bg-slate-900/85 border border-slate-800 rounded-2xl p-3 space-y-2">
+        <span class="font-bold text-purple-300 block">20 Faction Departments (FAC-01..20)</span>
+        <div id="factions-list" class="space-y-1.5 max-h-52 overflow-y-auto pr-1"></div>
       </section>
     </div>
   </aside>
 
-  <!-- RIGHT DRAWER: AUDIT & NPC -->
-  <aside id="drawer-audit" class="hidden fixed top-16 right-2 bottom-28 z-30 w-[94vw] sm:w-[390px] max-w-full bg-slate-950/92 backdrop-blur-xl border border-slate-700/80 rounded-3xl shadow-2xl flex flex-col overflow-hidden">
-    <div class="flex items-center justify-between px-4 py-3 border-b border-slate-800 bg-slate-900/70">
+  <!-- DRAWER 3: AUDIT & NPC -->
+  <aside id="drawer-audit" class="hidden fixed top-16 right-2 bottom-28 z-30 w-[94vw] sm:w-[395px] max-w-full bg-slate-950/94 backdrop-blur-xl border border-slate-700/80 rounded-3xl shadow-2xl flex flex-col overflow-hidden">
+    <div class="flex items-center justify-between px-4 py-3 border-b border-slate-800 bg-slate-900/75">
       <div>
-        <h2 class="text-sm font-bold text-emerald-300">Audit Log & Live NPC Comms</h2>
-        <p class="text-[11px] text-slate-400">FNV-1a (0x811c9dc5) Chained Ledger · 4 Live NPCs</p>
+        <h2 class="text-sm font-bold text-emerald-300">Audit Ledger & Live NPCs</h2>
+        <p class="text-[11px] text-slate-400">FNV-1a (0x811c9dc5) Chained Log · 4 Live NPCs</p>
       </div>
       <button data-close-drawer="audit" class="tactile-btn bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs px-2.5 py-1 rounded-xl">✕</button>
     </div>
 
-    <div class="drawer-scroll flex-1 overflow-y-auto p-3.5 space-y-4 text-xs">
-      <!-- Live NPC Telemetry & Comms -->
-      <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3 space-y-2">
+    <div class="drawer-scroll flex-1 overflow-y-auto p-3.5 space-y-3.5 text-xs">
+      <!-- 4 Live NPCs & Dispatch Prompts -->
+      <section class="bg-slate-900/85 border border-slate-800 rounded-2xl p-3 space-y-2">
         <div class="flex items-center justify-between">
-          <span class="font-bold text-sky-300">Live NPC Telemetry & Comms (4)</span>
+          <span class="font-bold text-sky-300">Live NPCs & Quick Dispatch (4)</span>
           <span class="mono text-[10px] text-emerald-400">LIVE</span>
         </div>
         <div id="npc-list" class="space-y-1.5"></div>
-        <div class="flex gap-1.5 pt-1">
-          <input id="npc-chat-input" type="text" placeholder="Transmit comms to active NPC..." class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-[11px] text-slate-200" />
+        <div class="flex flex-wrap gap-1 pt-1">
+          <button data-dispatch="Inspect nearest Megafactory line" class="dispatch-preset tactile-btn bg-slate-800 hover:bg-slate-700 text-slate-200 px-2 py-1 rounded-lg text-[10px]">Inspect MF Line</button>
+          <button data-dispatch="Verify FNV-1a gateway anchor" class="dispatch-preset tactile-btn bg-slate-800 hover:bg-slate-700 text-slate-200 px-2 py-1 rounded-lg text-[10px]">Verify Anchor</button>
+          <button data-dispatch="Report perimeter telemetry" class="dispatch-preset tactile-btn bg-slate-800 hover:bg-slate-700 text-slate-200 px-2 py-1 rounded-lg text-[10px]">Perimeter Report</button>
+        </div>
+        <div class="flex gap-1.5">
+          <input id="npc-chat-input" type="text" placeholder="Dispatch prompt to active NPC..." class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-[11px] text-slate-200" />
           <button id="npc-send-btn" class="tactile-btn bg-sky-600 hover:bg-sky-500 text-white px-3 py-1.5 rounded-xl text-[11px] font-semibold">Send</button>
         </div>
-        <div id="npc-chat-log" class="bg-slate-950/90 border border-slate-800 rounded-xl p-2 h-24 overflow-y-auto space-y-1 text-[11px]"></div>
+        <div id="npc-chat-log" class="bg-slate-950/95 border border-slate-800 rounded-xl p-2 h-24 overflow-y-auto space-y-1 text-[11px]"></div>
       </section>
 
       <!-- FNV-1a Chained Audit Log -->
-      <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3 space-y-2">
+      <section class="bg-slate-900/85 border border-slate-800 rounded-2xl p-3 space-y-2">
         <div class="flex items-center justify-between">
           <span class="font-bold text-emerald-300">FNV-1a Chained Audit Log</span>
           <div class="flex gap-1">
             <button id="copy-audit-btn" class="tactile-btn bg-slate-800 hover:bg-slate-700 text-slate-200 px-2 py-1 rounded-lg text-[10px] font-semibold">Copy JSON</button>
-            <button id="save-audit-btn" class="tactile-btn bg-emerald-800 hover:bg-emerald-700 text-emerald-100 px-2 py-1 rounded-lg text-[10px] font-semibold">Save JSON</button>
+            <button id="save-audit-btn" class="tactile-btn bg-emerald-800 hover:bg-emerald-700 text-emerald-100 px-2 py-1 rounded-lg text-[10px] font-semibold">Export JSON</button>
           </div>
         </div>
-        <div id="audit-chain-list" class="mono text-[10px] bg-slate-950/95 border border-slate-800 rounded-xl p-2 max-h-64 overflow-y-auto space-y-1.5"></div>
+        <div id="audit-chain-list" class="mono text-[10px] bg-slate-950/95 border border-slate-800 rounded-xl p-2 max-h-60 overflow-y-auto space-y-1.5"></div>
       </section>
     </div>
   </aside>
 
-  <!-- QR GATE PASS MODAL -->
+  <!-- QR GATE PASS MODAL (ISO/IEC 18004 style canvas matrix) -->
   <div id="qr-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-slate-950 border border-emerald-500/40 rounded-3xl max-w-sm w-full p-5 shadow-2xl space-y-3">
       <div class="flex items-center justify-between">
-        <h3 class="text-sm font-bold text-emerald-300">Quebec World V6 · QR Gate Pass</h3>
+        <h3 class="text-sm font-bold text-emerald-300">QR Gate Pass · Local Wi-Fi / Session</h3>
         <button id="close-qr-btn" class="tactile-btn bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs px-2.5 py-1 rounded-xl">✕</button>
       </div>
-      <div class="bg-white p-3 rounded-2xl mx-auto w-44 h-44 flex items-center justify-center">
-        <canvas id="qr-canvas" width="150" height="150"></canvas>
+      <div class="bg-white p-3 rounded-2xl mx-auto w-48 h-48 flex items-center justify-center">
+        <canvas id="qr-canvas" width="168" height="168"></canvas>
       </div>
-      <div id="qr-meta" class="mono text-[10px] text-slate-300 bg-slate-900 rounded-xl p-2.5 break-all"></div>
+      <div id="qr-meta" class="mono text-[10px] text-slate-300 bg-slate-900 border border-slate-800 rounded-xl p-2.5 break-all"></div>
     </div>
   </div>
 
-  <!-- SESSION SIGN-IN MODAL -->
+  <!-- SIGN-IN / DEMO GUARD MODAL -->
   <div id="signin-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-slate-950 border border-purple-500/40 rounded-3xl max-w-sm w-full p-5 shadow-2xl space-y-3">
       <div class="flex items-center justify-between">
-        <h3 class="text-sm font-bold text-purple-300">Session Sign-In · Entity K2026244798</h3>
+        <h3 class="text-sm font-bold text-purple-300">Sign-In / Demo Guard · K2026244798</h3>
         <button id="close-signin-btn" class="tactile-btn bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs px-2.5 py-1 rounded-xl">✕</button>
       </div>
-      <div class="space-y-2 text-xs">
+      <div class="space-y-2.5 text-xs">
+        <div class="bg-emerald-950/50 border border-emerald-500/30 rounded-xl p-2.5 mono text-[10px] text-emerald-300">
+          DEMO GUARD ACTIVE: operating_demo:true · DISABLED_NON_SETTLEMENT:true
+        </div>
         <label class="block text-slate-400">Operator Callsign</label>
-        <input id="callsign-input" type="text" value="SENTRY-06-QW" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-slate-100" />
-        <label class="block text-slate-400">Role / Clearance</label>
+        <input id="callsign-input" type="text" value="FOUNDER-SENTRY-06" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-slate-100" />
+        <label class="block text-slate-400">Clearance Profile</label>
         <select id="role-select" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-slate-100">
-          <option value="ARCHITECT_DEMONSTRATOR">Architect Demonstrator (operating_demo:true)</option>
-          <option value="QUANTUM_PILOT">Quantum Flight & Rover Pilot</option>
-          <option value="JBD_SETTLEMENT_LEAD">JBD & Megafactory Lead</option>
+          <option value="FOUNDER_COMMAND">Founder Command & Telemetry Lead</option>
+          <option value="QUANTUM_FLIGHT">RKT-Q01 & Archipelago Flight Lead</option>
+          <option value="JBD_DELEGATE">JBD Commercial & Faction Delegate</option>
         </select>
-        <button id="save-signin-btn" class="tactile-btn w-full bg-purple-600 hover:bg-purple-500 text-white font-semibold py-2 rounded-xl mt-2">
-          Activate Session Callsign
+        <button id="save-signin-btn" class="tactile-btn w-full bg-purple-600 hover:bg-purple-500 text-white font-semibold py-2 rounded-xl">
+          Update Session & Log Audit
         </button>
       </div>
     </div>
   </div>
 
-  <!-- BOTTOM CONTROLS: FLOATING JOYSTICK + D-PAD + ACCEL/BRAKE/BOOST/JUMP -->
+  <!-- BOTTOM CONTROLS: FLOATING JOYSTICK + D-PAD + ACCEL/BRAKE/JUMP -->
   <footer id="bottom-controls" class="fixed bottom-2 left-2 right-2 z-30 flex items-end justify-between gap-2 pointer-events-none">
-    <!-- Left: Floating Thumb-Anchor Joystick + Compact D-Pad Fallback -->
-    <div class="pointer-events-auto flex items-center gap-2 bg-slate-950/75 backdrop-blur-md border border-slate-700/70 rounded-3xl p-2 shadow-2xl">
-      <div id="joystick-zone" class="joy-base flex items-center justify-center touch-none">
+    <div class="pointer-events-auto flex items-center gap-2 bg-slate-950/80 backdrop-blur-md border border-slate-700/75 rounded-3xl p-2 shadow-2xl">
+      <div id="joystick-zone" class="joy-base flex items-center justify-center">
         <div id="joystick-knob" class="joy-knob"></div>
       </div>
       <div class="grid grid-cols-3 gap-1 w-24 h-24">
@@ -483,7 +506,7 @@
         <button data-dpad="up" class="dpad-btn tactile-btn bg-slate-800/90 hover:bg-slate-700 border border-slate-600/60 rounded-xl text-xs font-bold flex items-center justify-center">▲</button>
         <div></div>
         <button data-dpad="left" class="dpad-btn tactile-btn bg-slate-800/90 hover:bg-slate-700 border border-slate-600/60 rounded-xl text-xs font-bold flex items-center justify-center">◀</button>
-        <div class="bg-slate-900/60 rounded-xl flex items-center justify-center mono text-[9px] text-slate-500">PAD</div>
+        <div class="bg-slate-900/70 rounded-xl flex items-center justify-center mono text-[9px] text-slate-500">PAD</div>
         <button data-dpad="right" class="dpad-btn tactile-btn bg-slate-800/90 hover:bg-slate-700 border border-slate-600/60 rounded-xl text-xs font-bold flex items-center justify-center">▶</button>
         <div></div>
         <button data-dpad="down" class="dpad-btn tactile-btn bg-slate-800/90 hover:bg-slate-700 border border-slate-600/60 rounded-xl text-xs font-bold flex items-center justify-center">▼</button>
@@ -491,13 +514,11 @@
       </div>
     </div>
 
-    <!-- Center Hint -->
-    <div class="hidden lg:flex pointer-events-none bg-slate-950/70 backdrop-blur-md border border-slate-800 rounded-2xl px-3 py-1.5 text-[11px] text-slate-300 mono">
-      Drag canvas to orbit · WASD / Joystick move · Space Jump · Shift Boost
+    <div class="hidden lg:flex pointer-events-none bg-slate-950/75 backdrop-blur-md border border-slate-800 rounded-2xl px-3 py-1.5 text-[11px] text-slate-300 mono">
+      Drag to orbit · Scroll zoom · WASD/Arrows move · E Enter/Exit · Space Jump
     </div>
 
-    <!-- Right: ACCEL Mode (STD/BOOST), Hold ACCEL, Hold BRAKE, Jump -->
-    <div class="pointer-events-auto flex flex-wrap items-center justify-end gap-1.5 bg-slate-950/75 backdrop-blur-md border border-slate-700/70 rounded-3xl p-2.5 shadow-2xl">
+    <div class="pointer-events-auto flex flex-wrap items-center justify-end gap-1.5 bg-slate-950/80 backdrop-blur-md border border-slate-700/75 rounded-3xl p-2.5 shadow-2xl">
       <button id="accel-mode-btn" class="tactile-btn bg-amber-700/85 hover:bg-amber-600 text-amber-100 border border-amber-400/40 px-3 py-2.5 rounded-2xl text-xs font-extrabold mono">
         ACCEL: STD
       </button>
@@ -514,81 +535,68 @@
   </footer>
 
   <script>
-    /**
-     * QUEBEC WORLD V6 — 3D OPEN WORLD ENGINE
-     * Entity: K2026244798 · v6.0.0-demo1 · operating_demo:true · DISABLED_NON_SETTLEMENT:true
-     * Self-contained Three.js (r128) + HTML5 + Tailwind CSS application.
-     */
     (function () {
       'use strict';
 
       // =========================================================================
-      // 1. CONSTANTS & WORLD DATA DEFINITIONS
+      // 1. WORLD CONSTANTS & CATALOGS (2,550-UNIT TERRAIN, ±1275)
       // =========================================================================
-      const WORLD_SIZE = 2550; // ±1275 units
+      const WORLD_SIZE = 2550;
       const HALF_WORLD = WORLD_SIZE / 2;
-
       const FNV_OFFSET_BASIS = 0x811c9dc5;
       const FNV_PRIME = 0x01000193;
 
       const LANDMARKS = [
-        { id: 'LM-AIRPORT', name: 'Quantum Airport Hub LM-AIRPORT', x: -240, z: -220, color: 0x38bdf8, desc: 'Inter-district air & quantum shuttle terminal.' },
-        { id: 'LM-JOZI', name: 'Jozi Highlands', x: 340, z: -380, color: 0xf59e0b, desc: 'High-altitude ridge district & solar relay.' },
-        { id: 'LM-CAPE', name: 'Cape Town Bay', x: -620, z: 540, color: 0x2dd4bf, desc: 'Coastal bay promenade & ocean telemetry.' },
-        { id: 'LM-DURBAN', name: 'Durban Port', x: 680, z: 460, color: 0x60a5fa, desc: 'Deepwater logistics & container port.' },
-        { id: 'LM-RECEIPT', name: 'Manufacturing Receipt Foundry', x: 210, z: 180, color: 0xfbbf24, desc: 'Certified batch receipt settlement foundry.' },
-        { id: 'LM-JUPITER', name: 'Jupiter Telemetry Array', x: 520, z: -760, color: 0xc084fc, desc: 'Deep-space relay dishes & Jovian link.' },
-        { id: 'LM-MARS-BKR', name: 'Mars Launch Control Bunker', x: -780, z: -690, color: 0xf97316, desc: 'Heavy-lift telemetry & ISL-MARS dispatch.' },
-        { id: 'LM-IRON-BAY', name: 'Iron World Bay', x: 860, z: -120, color: 0xf43f5e, desc: 'Hull armor stress-test & foundry basin.' },
-        { id: 'LM-FASHION', name: 'Fashion World 2026 (5-Store Runway)', x: -190, z: 360, color: 0xf472b6, desc: '5-boutique runway & smart textile showcase.' },
-        { id: 'LM-CORE', name: 'Supercomputer Core Island (0,0)', x: 0, z: 0, color: 0x22d3ee, desc: 'Central compute island with 4 core buildings.' },
-        { id: 'LM-NORTH-RIDGE', name: 'Northern River Terrace', x: 40, z: -880, color: 0x34d399, desc: 'River headwaters & eco-grid station.' },
-        { id: 'LM-WEST-DUNES', name: 'Western Coastal Dunes', x: -940, z: 80, color: 0xfacc15, desc: 'Wind & solar coastal testbed.' },
-        { id: 'LM-SOUTH-REEF', name: 'Southern Archipelago Gate', x: -120, z: 920, color: 0x38bdf8, desc: 'Southern launch point to the 54 islands.' },
-        { id: 'LM-EAST-FOUNDRY', name: 'Eastern Alloy Basin', x: 960, z: 140, color: 0xfb923c, desc: 'Heavy alloy & rover chassis yard.' },
-        { id: 'LM-CIVIC-PLAZA', name: 'Quebec Civic Commons', x: 140, z: -120, color: 0xa78bfa, desc: 'Curtain-wall towers & JBD governance hall.' }
+        { id: 'LM-JOZI', name: 'Jozi Highlands', x: 340, z: -380, color: 0xf59e0b },
+        { id: 'LM-CAPE', name: 'Cape Town Bay', x: -620, z: 540, color: 0x2dd4bf },
+        { id: 'LM-DURBAN', name: 'Durban Port', x: 680, z: 460, color: 0x60a5fa },
+        { id: 'LM-RECEIPT', name: 'Manufacturing Receipt Foundry', x: 210, z: 180, color: 0xfbbf24 },
+        { id: 'LM-JUPITER', name: 'Jupiter Telemetry Array', x: 520, z: -760, color: 0xc084fc },
+        { id: 'LM-MARS-BKR', name: 'Mars Launch Control Bunker', x: -780, z: -690, color: 0xf97316 },
+        { id: 'LM-IRON-BAY', name: 'Iron World Bay', x: 860, z: -120, color: 0xf43f5e },
+        { id: 'LM-FASHION', name: 'Fashion World 2026 (5-Store Runway)', x: -190, z: 360, color: 0xf472b6 },
+        { id: 'LM-CORE', name: 'Supercomputer Core Island (0,0)', x: 0, z: 0, color: 0x22d3ee },
+        { id: 'LM-AIRPORT', name: 'Quebec Air & Shuttle Hub', x: -240, z: -220, color: 0x38bdf8 },
+        { id: 'LM-NORTH', name: 'Northern River Terrace', x: 40, z: -880, color: 0x34d399 },
+        { id: 'LM-WEST', name: 'Western Coastal Dunes', x: -940, z: 80, color: 0xfacc15 },
+        { id: 'LM-SOUTH', name: 'Southern Archipelago Gate', x: -120, z: 920, color: 0x38bdf8 },
+        { id: 'LM-EAST', name: 'Eastern Alloy Basin', x: 960, z: 140, color: 0xfb923c },
+        { id: 'LM-CIVIC', name: 'Quebec Civic Commons', x: 140, z: -120, color: 0xa78bfa }
       ];
 
-      const UNIVERSITIES = [
-        { id: 'UNI-01', name: 'Quebec Institute of Quantum Systems', x: -320, z: -80, focus: 'Quantum Computing & Grid Physics' },
-        { id: 'UNI-02', name: 'Highveld Applied Engineering Univ.', x: 310, z: -290, focus: 'Mechatronics & Megafactory Robotics' },
-        { id: 'UNI-03', name: 'Table Bay Marine & Ocean Univ.', x: -560, z: 480, focus: 'Oceanography & Hydro-Turbines' },
-        { id: 'UNI-04', name: 'Indian Ocean Maritime Academy', x: 630, z: 410, focus: 'Port Automation & Naval Logistics' },
-        { id: 'UNI-05', name: 'JBD Settlement & Ledger College', x: 170, z: 140, focus: 'Deterministic Settlement & Audit' },
-        { id: 'UNI-06', name: 'Jovian Deep-Space Observatory Univ.', x: 480, z: -700, focus: 'Telemetry & Orbital Mechanics' },
-        { id: 'UNI-07', name: 'Ares Propulsion & Habitation Univ.', x: -720, z: -640, focus: 'Low-G Habitats & Rocketry' },
-        { id: 'UNI-08', name: 'Iron Basin Metallurgy University', x: 810, z: -90, focus: 'Ballistic Alloys & Solar Composites' },
-        { id: 'UNI-09', name: 'Atelier 2026 Textile & Spatial Univ.', x: -230, z: 320, focus: 'Smart Wearables & Runway Optics' },
-        { id: 'UNI-10', name: 'Supercomputer Core Research Institute', x: 35, z: -35, focus: 'Exascale Simulation & AI Governance' }
-      ];
+      const UNIVERSITIES = Array.from({ length: 10 }, (_, i) => {
+        const num = String(i + 1).padStart(2, '0');
+        const lm = LANDMARKS[i % LANDMARKS.length];
+        return {
+          id: `UNI-${num}`,
+          name: `Quebec University ${num}`,
+          focus: ['Quantum Systems', 'Applied Robotics', 'Marine Telemetry', 'Port Logistics', 'Ledger Audit', 'Deep-Space Link', 'Propulsion Labs', 'Ballistic Alloys', 'Spatial Textiles', 'Exascale AI'][i],
+          x: lm.x + 28,
+          z: lm.z - 24
+        };
+      });
 
       const FACTIONS = Array.from({ length: 20 }, (_, i) => {
-        const idx = String(i + 1).padStart(2, '0');
-        const roles = [
-          'Quantum Grid Steward', 'Megafactory Line Lead', 'Orbital Flight Controller',
-          'JBD Settlement Auditor', 'Maritime Harbor Master', 'Solar Armor Engineer',
-          'Smart Textile Curator', 'Agri-Farm Botanist', 'TVET Field Mentor', 'Core Compute Architect'
-        ];
+        const num = String(i + 1).padStart(2, '0');
         return {
-          id: `FAC-${idx}`,
-          name: `Quebec Guild ${idx}`,
-          role: roles[i % roles.length],
-          brief: `Career Brief: Coordinate FAC-${idx} operations across districts, earn QbC via shifts/mentorship, and log verifiable FNV-1a audit events.`
+          id: `FAC-${num}`,
+          dept: `Faction Dept ${num}`,
+          mandate: ['Grid Telemetry', 'Megafactory Line Ops', 'Orbital Dispatch', 'JBD Licensing', 'Harbor Security', 'Solar Armor R&D'][i % 6]
         };
       });
 
       const MEGAFACTORIES = [
-        { id: 'MF-01', name: 'Megafactory MF-01 (Solar Rovers)', x: 420, z: 240, output: 'Solar Rover Chassis', batches: 12, lineActive: true },
-        { id: 'MF-02', name: 'Megafactory MF-02 (Ballistic Hulls)', x: 760, z: -220, output: 'Bulletproof Armor Plates', batches: 9, lineActive: true },
-        { id: 'MF-03', name: 'Megafactory MF-03 (Quantum Thrusters)', x: -460, z: -420, output: 'RKT-Q01 Plasma Cores', batches: 6, lineActive: true },
-        { id: 'MF-04', name: 'Megafactory MF-04 (Smart Room & IoT)', x: -340, z: 220, output: 'Smart TV & IoT Hubs', batches: 18, lineActive: true }
+        { id: 'MF-01', name: 'Megafactory MF-01 · Solar Rovers', x: 420, z: 240, batches: 12, active: true },
+        { id: 'MF-02', name: 'Megafactory MF-02 · Armor Hulls', x: 760, z: -220, batches: 8, active: true },
+        { id: 'MF-03', name: 'Megafactory MF-03 · Quantum Cores', x: -460, z: -420, batches: 6, active: true },
+        { id: 'MF-04', name: 'Megafactory MF-04 · Smart Systems', x: -340, z: 220, batches: 15, active: true }
       ];
 
       const FARMS = [
-        { id: 'FRM-01', name: 'Farm FRM-01 · Bio-Grain', x: -380, z: 620, yield: '420t/cycle' },
-        { id: 'FRM-02', name: 'Farm FRM-02 · Hydro-Greens', x: 360, z: 680, yield: '310t/cycle' },
-        { id: 'FRM-03', name: 'Farm FRM-03 · Solar Orchard', x: 520, z: -480, yield: '275t/cycle' },
-        { id: 'FRM-04', name: 'Farm FRM-04 · Algae Reactor', x: -640, z: -260, yield: '540t/cycle' }
+        { id: 'FRM-01', name: 'Farm FRM-01 · Grain', x: -380, z: 620, yield: '420t' },
+        { id: 'FRM-02', name: 'Farm FRM-02 · Hydro', x: 360, z: 680, yield: '310t' },
+        { id: 'FRM-03', name: 'Farm FRM-03 · Solar', x: 520, z: -480, yield: '275t' },
+        { id: 'FRM-04', name: 'Farm FRM-04 · Algae', x: -640, z: -260, yield: '540t' }
       ];
 
       const GUEST_ISLANDS = {
@@ -596,44 +604,57 @@
         JUPITER: { id: 'ISL-JUP', name: 'Jupiter Guest Island (ISL-JUP)', x: -1080, z: 960, gravity: 2.48, color: 0xd99b52 }
       };
 
-      // 54 Islands: 10 Core Islands + Supercomputer Core at (0,0) + 43 surrounding archipelago islands
+      // 54-island archipelago (10 core islands + 44 surrounding islands)
       const ISLANDS_54 = [];
       const coreIslandCoords = [
-        [0, 0, 78, 'Supercomputer Core Island'],
-        [-260, -240, 56, 'Core Island 02 · Airport Atoll'],
-        [320, -340, 54, 'Core Island 03 · Highveld Cay'],
-        [-580, 500, 58, 'Core Island 04 · Bay Isle'],
-        [640, 420, 58, 'Core Island 05 · Port Key'],
-        [200, 170, 50, 'Core Island 06 · Foundry Isle'],
-        [480, -700, 52, 'Core Island 07 · Telemetry Cay'],
-        [-720, -640, 52, 'Core Island 08 · Bunker Atoll'],
-        [820, -110, 54, 'Core Island 09 · Iron Key'],
-        [-200, 340, 50, 'Core Island 10 · Runway Isle']
+        [0, 0, 76, 'Supercomputer Core Island (0,0)', true],
+        [-240, -220, 54, 'Core Island 02', true],
+        [340, -380, 54, 'Core Island 03', true],
+        [-620, 540, 56, 'Core Island 04', true],
+        [680, 460, 56, 'Core Island 05', true],
+        [210, 180, 48, 'Core Island 06', true],
+        [520, -760, 50, 'Core Island 07', true],
+        [-780, -690, 50, 'Core Island 08', true],
+        [860, -120, 52, 'Core Island 09', true],
+        [-190, 360, 48, 'Core Island 10', true]
       ];
       for (let i = 0; i < 54; i++) {
         if (i < coreIslandCoords.length) {
-          const [x, z, radius, label] = coreIslandCoords[i];
-          ISLANDS_54.push({ index: i + 1, id: `ISL-${String(i + 1).padStart(2, '0')}`, name: label, x, z, radius, isCore: true });
+          const [x, z, radius, name, isCore] = coreIslandCoords[i];
+          ISLANDS_54.push({ index: i + 1, id: `ISL-${String(i + 1).padStart(2, '0')}`, name, x, z, radius, isCore });
         } else {
           const angle = (i * 2.39996) % (Math.PI * 2);
-          const dist = 260 + ((i * 73) % 860);
-          const x = Math.max(-1150, Math.min(1150, Math.cos(angle) * dist));
-          const z = Math.max(-1150, Math.min(1150, Math.sin(angle) * dist));
-          const radius = 26 + (i % 24);
+          const dist = 250 + ((i * 79) % 880);
           ISLANDS_54.push({
             index: i + 1,
             id: `ISL-${String(i + 1).padStart(2, '0')}`,
             name: `Archipelago Island ${i + 1}`,
-            x,
-            z,
-            radius,
+            x: Math.max(-1160, Math.min(1160, Math.cos(angle) * dist)),
+            z: Math.max(-1160, Math.min(1160, Math.sin(angle) * dist)),
+            radius: 24 + (i % 22),
             isCore: false
           });
         }
       }
 
+      // Procedural terrain height function (river + coast + hills)
+      function getTerrainHeight(x, z) {
+        const riverCenterX = Math.sin(z * 0.0045) * 160 + 60;
+        const distRiver = Math.abs(x - riverCenterX);
+        const edgeDist = Math.max(Math.abs(x), Math.abs(z));
+        let h = Math.sin(x * 0.008) * Math.cos(z * 0.008) * 5.2 + 1.8;
+        if (distRiver < 34) {
+          h = -2.6 * (1 - distRiver / 34);
+        }
+        if (edgeDist > HALF_WORLD - 120) {
+          const f = Math.min(1, (edgeDist - (HALF_WORLD - 120)) / 120);
+          h = h * (1 - f) - 3.0 * f;
+        }
+        return h;
+      }
+
       // =========================================================================
-      // 2. DETERMINISTIC FNV-1a CHAINED AUDIT HASHING
+      // 2. FNV-1a CHAINED HASHING & APPLICATION STATE
       // =========================================================================
       function fnv1aHex(str) {
         let hash = FNV_OFFSET_BASIS >>> 0;
@@ -644,48 +665,40 @@
         return '0x' + hash.toString(16).padStart(8, '0');
       }
 
-      // =========================================================================
-      // 3. APPLICATION STATE
-      // =========================================================================
       const state = {
         entityId: 'K2026244798',
         version: 'v6.0.0-demo1',
         operatingDemo: true,
         disabledNonSettlement: true,
-        callsign: 'SENTRY-06-QW',
-        role: 'ARCHITECT_DEMONSTRATOR',
+        callsign: 'FOUNDER-SENTRY-06',
+        role: 'FOUNDER_COMMAND',
+        viewMode: '3D_WORLD', // '3D_WORLD' | 'COMMAND_OS'
         qbcBalance: 1250.0,
-        vaultBalance: 5000.0,
         gravity: 1.0,
         currentGuestIsland: null,
-        insideBuilding: null,
         activeVehicleId: null,
         activeRocketId: null,
+        insideRoom: false,
         inSpace: false,
         armorFilter: 'ALL',
-        accelMode: 'STD', // 'STD' or 'BOOST'
+        accelMode: 'STD',
         micOn: false,
-        smartTvOn: true,
-        sittingCouch: false,
-        smartBuildingsActive: true,
-        iotProfile: 'LAPTOP',
-        fashionOutfitIndex: 0,
-        coreIslandCursor: 1,
         miniOrbit: true,
         miniTargetId: 'LM-CORE',
+        coreIslandCursor: 1,
         auditChain: [],
-        receipts: [],
-        jbdQueue: [],
+        jbdNotes: ['JBD-01: Pilot licensing delegation cleared under operating_demo:true.'],
+        microBeacons: [],
         npcs: [
-          { id: 'NPC-01', name: 'Dr. Thandi Ndlovu', role: 'Quantum Core Lead', x: 18, z: 14, vx: 1.4, vz: -1.1, status: 'PATROL · CORE-01' },
-          { id: 'NPC-02', name: 'Mateo Morales', role: 'MF-01 Line Supervisor', x: 425, z: 248, vx: -1.2, vz: 1.3, status: 'SHIFT · MF-01' },
-          { id: 'NPC-03', name: 'Amina Diallo', role: 'Orbital Telemetry Ops', x: -770, z: -680, vx: 1.1, vz: 0.9, status: 'TRACKING · RKT-Q01' },
-          { id: 'NPC-04', name: 'Liam van der Merwe', role: 'JBD Settlement Auditor', x: 215, z: 188, vx: -1.0, vz: -1.2, status: 'VERIFYING · FNV-1a' }
+          { id: 'NPC-01', name: 'Commander Ndlovu', role: 'Core Mesh Lead', x: 14, z: 12, vx: 1.4, vz: -1.1, status: 'CORE-01' },
+          { id: 'NPC-02', name: 'Engineer Morales', role: 'MF-01 Line Lead', x: 424, z: 246, vx: -1.2, vz: 1.3, status: 'MF-01' },
+          { id: 'NPC-03', name: 'Pilot Diallo', role: 'RKT-Q01 Flight Ops', x: -655, z: -645, vx: 1.1, vz: 0.9, status: 'RKT-Q01' },
+          { id: 'NPC-04', name: 'Auditor Van Der Merwe', role: 'FNV-1a Ledger Ops', x: 215, z: 186, vx: -1.0, vz: -1.2, status: 'AUDIT' }
         ],
         activeNpcId: 'NPC-01',
         npcMessages: [
-          { sender: 'Dr. Thandi Ndlovu', text: 'Supercomputer Core Island (0,0) nominal. All 4 core buildings online.' },
-          { sender: 'Liam van der Merwe', text: 'FNV-1a audit chain anchored at 0x811c9dc5; operating_demo:true active.' }
+          { sender: 'Commander Ndlovu', text: 'Gateway 127.0.0.1:8787 & 54 islands nominal.' },
+          { sender: 'Auditor Van Der Merwe', text: 'FNV-1a anchor 0x811c9dc5 active with DISABLED_NON_SETTLEMENT:true.' }
         ],
         input: {
           joyX: 0,
@@ -701,7 +714,7 @@
         },
         player: {
           x: 0,
-          y: 2,
+          y: 2.2,
           z: 42,
           vy: 0,
           yaw: 0,
@@ -734,7 +747,7 @@
           hash
         };
         state.auditChain.push(entry);
-        if (state.auditChain.length > 80) state.auditChain.shift();
+        if (state.auditChain.length > 90) state.auditChain.shift();
         renderAuditLog();
         return entry;
       }
@@ -743,750 +756,567 @@
         const banner = document.getElementById('toast-banner');
         const inner = document.getElementById('toast-inner');
         inner.textContent = msg;
-        const borderMap = {
+        const tones = {
           info: 'border-sky-400/60 text-sky-100',
           success: 'border-emerald-400/70 text-emerald-100',
           warn: 'border-amber-400/70 text-amber-100',
           space: 'border-fuchsia-400/70 text-fuchsia-100'
         };
-        inner.className = `bg-slate-900/95 border ${borderMap[tone] || borderMap.info} text-xs sm:text-sm px-4 py-2.5 rounded-2xl shadow-2xl text-center font-medium`;
+        inner.className = `bg-slate-900/95 border ${tones[tone] || tones.info} text-xs sm:text-sm px-4 py-2.5 rounded-2xl shadow-2xl text-center font-medium`;
         banner.classList.remove('opacity-0');
         banner.classList.add('opacity-100');
         clearTimeout(showToast._timer);
         showToast._timer = setTimeout(() => {
           banner.classList.remove('opacity-100');
           banner.classList.add('opacity-0');
-        }, 3200);
+        }, 3000);
       }
 
       // =========================================================================
-      // 4. THREE.JS MAIN WORLD INITIALIZATION
+      // 3. THREE.JS 3D OPEN WORLD ENGINE (WITH GRACEFUL FALLBACK IF OFFLINE)
       // =========================================================================
+      const hasThree = typeof window.THREE !== 'undefined';
       const canvas = document.getElementById('world-canvas');
-      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-      renderer.setSize(window.innerWidth, window.innerHeight);
-      renderer.shadowMap.enabled = true;
-      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-      renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.08;
+      let renderer = null;
+      let scene = null;
+      let camera = null;
+      let oceanGeo = null;
+      let oceanBaseY = null;
+      let spaceGroup = null;
+      let streakGroup = null;
+      let sentryGroup = null;
+      let leftArm = null, rightArm = null, leftLeg = null, rightLeg = null;
+      let torsoMat = null;
+      let fleetInstanced = null;
+      let roverMeshes = {};
+      let rocketMeshes = {};
+      let npcMeshes = {};
+      let beaconGroup = null;
+      const dummy = hasThree ? new THREE.Object3D() : null;
 
-      const scene = new THREE.Scene();
-      scene.background = new THREE.Color(0x071326);
-      scene.fog = new THREE.FogExp2(0x091a33, 0.00042);
+      if (hasThree) {
+        renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.08;
 
-      const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.4, 4500);
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x071326);
+        scene.fog = new THREE.FogExp2(0x091a33, 0.00042);
 
-      // Lighting
-      const hemiLight = new THREE.HemisphereLight(0x8ec5fc, 0x1e293b, 0.95);
-      scene.add(hemiLight);
+        camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.4, 4800);
 
-      const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.45);
-      sunLight.position.set(420, 620, 340);
-      sunLight.castShadow = true;
-      sunLight.shadow.mapSize.width = 2048;
-      sunLight.shadow.mapSize.height = 2048;
-      sunLight.shadow.camera.near = 50;
-      sunLight.shadow.camera.far = 2200;
-      const dShadow = 850;
-      sunLight.shadow.camera.left = -dShadow;
-      sunLight.shadow.camera.right = dShadow;
-      sunLight.shadow.camera.top = dShadow;
-      sunLight.shadow.camera.bottom = -dShadow;
-      scene.add(sunLight);
+        scene.add(new THREE.HemisphereLight(0x93c5fd, 0x1e293b, 0.95));
+        const sun = new THREE.DirectionalLight(0xfffbeb, 1.45);
+        sun.position.set(420, 620, 340);
+        sun.castShadow = true;
+        sun.shadow.mapSize.set(1024, 1024);
+        scene.add(sun);
 
-      const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.55);
-      rimLight.position.set(-480, 260, -420);
-      scene.add(rimLight);
+        // Ocean mesh
+        oceanGeo = new THREE.PlaneGeometry(6400, 6400, 80, 80);
+        oceanGeo.rotateX(-Math.PI / 2);
+        const oPos = oceanGeo.attributes.position;
+        oceanBaseY = new Float32Array(oPos.count);
+        for (let i = 0; i < oPos.count; i++) oceanBaseY[i] = oPos.getY(i);
+        const oceanMesh = new THREE.Mesh(
+          oceanGeo,
+          new THREE.MeshStandardMaterial({ color: 0x075985, roughness: 0.25, metalness: 0.65, transparent: true, opacity: 0.92 })
+        );
+        oceanMesh.position.y = -2.2;
+        scene.add(oceanMesh);
 
-      // Helper: procedural billboard texture for AI building names & runway signage
-      function makeBillboardTexture(title, subtitle, bgHex = '#0f172a', accentHex = '#38bdf8') {
-        const c = document.createElement('canvas');
-        c.width = 512;
-        c.height = 160;
-        const ctx = c.getContext('2d');
-        ctx.fillStyle = bgHex;
-        ctx.fillRect(0, 0, c.width, c.height);
-        ctx.strokeStyle = accentHex;
-        ctx.lineWidth = 8;
-        ctx.strokeRect(6, 6, c.width - 12, c.height - 12);
-        ctx.fillStyle = accentHex;
-        ctx.font = 'bold 34px Inter, sans-serif';
-        ctx.fillText(title.slice(0, 24), 24, 66);
-        ctx.fillStyle = '#e2e8f0';
-        ctx.font = '600 22px JetBrains Mono, monospace';
-        ctx.fillText(subtitle.slice(0, 34), 24, 116);
-        const tex = new THREE.CanvasTexture(c);
-        tex.needsUpdate = true;
-        return tex;
-      }
-
-      // Ocean with animated waves
-      const oceanGeo = new THREE.PlaneGeometry(6200, 6200, 96, 96);
-      oceanGeo.rotateX(-Math.PI / 2);
-      const oceanPosAttr = oceanGeo.attributes.position;
-      const oceanBaseY = new Float32Array(oceanPosAttr.count);
-      for (let i = 0; i < oceanPosAttr.count; i++) {
-        oceanBaseY[i] = oceanPosAttr.getY(i);
-      }
-      const oceanMat = new THREE.MeshStandardMaterial({
-        color: 0x075985,
-        roughness: 0.25,
-        metalness: 0.65,
-        transparent: true,
-        opacity: 0.92
-      });
-      const oceanMesh = new THREE.Mesh(oceanGeo, oceanMat);
-      oceanMesh.position.y = -2.2;
-      oceanMesh.receiveShadow = true;
-      scene.add(oceanMesh);
-
-      // 2,550-unit (±1275) Mainland Terrain with river & coast
-      const terrainGeo = new THREE.PlaneGeometry(WORLD_SIZE, WORLD_SIZE, 128, 128);
-      terrainGeo.rotateX(-Math.PI / 2);
-      const tPos = terrainGeo.attributes.position;
-      const tColors = new Float32Array(tPos.count * 3);
-      for (let i = 0; i < tPos.count; i++) {
-        const vx = tPos.getX(i);
-        const vz = tPos.getZ(i);
-        // Winding river channel from north to south-east + coastal dip near outer rim
-        const riverCenterX = Math.sin(vz * 0.0045) * 160 + 60;
-        const distRiver = Math.abs(vx - riverCenterX);
-        const edgeDist = Math.max(Math.abs(vx), Math.abs(vz));
-        let h = Math.sin(vx * 0.008) * Math.cos(vz * 0.008) * 5.5 + 1.8;
-        if (distRiver < 34) {
-          h = -2.8 * (1 - distRiver / 34);
-        }
-        if (edgeDist > HALF_WORLD - 120) {
-          const factor = Math.min(1, (edgeDist - (HALF_WORLD - 120)) / 120);
-          h = h * (1 - factor) - 3.2 * factor;
-        }
-        tPos.setY(i, h);
-
-        // Colorize: sand near shore/river, emerald/olive grass on mainland
+        // 2,550-unit terrain mesh
+        const terrainGeo = new THREE.PlaneGeometry(WORLD_SIZE, WORLD_SIZE, 120, 120);
+        terrainGeo.rotateX(-Math.PI / 2);
+        const tPos = terrainGeo.attributes.position;
+        const tCols = new Float32Array(tPos.count * 3);
         const col = new THREE.Color();
-        if (h < -0.5) col.setHex(0x0c4a6e);
-        else if (h < 1.2) col.setHex(0xd6b87c);
-        else if (h > 4.5) col.setHex(0x2d6a4f);
-        else col.setHex(0x1e5631);
-        tColors[i * 3] = col.r;
-        tColors[i * 3 + 1] = col.g;
-        tColors[i * 3 + 2] = col.b;
-      }
-      terrainGeo.setAttribute('color', new THREE.BufferAttribute(tColors, 3));
-      terrainGeo.computeVertexNormals();
-      const terrainMat = new THREE.MeshStandardMaterial({
-        vertexColors: true,
-        roughness: 0.85,
-        metalness: 0.08
-      });
-      const terrainMesh = new THREE.Mesh(terrainGeo, terrainMat);
-      terrainMesh.receiveShadow = true;
-      scene.add(terrainMesh);
-
-      // Outer space starfield, galaxies, and motion streaks (revealed during RKT-Q01 spaceflight)
-      const spaceGroup = new THREE.Group();
-      spaceGroup.visible = false;
-      scene.add(spaceGroup);
-
-      const starGeo = new THREE.BufferGeometry();
-      const starCount = 2600;
-      const starPositions = new Float32Array(starCount * 3);
-      for (let i = 0; i < starCount; i++) {
-        starPositions[i * 3] = (Math.random() - 0.5) * 3200;
-        starPositions[i * 3 + 1] = 120 + Math.random() * 1800;
-        starPositions[i * 3 + 2] = (Math.random() - 0.5) * 3200;
-      }
-      starGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
-      const starMat = new THREE.PointsMaterial({ color: 0xffffff, size: 4.5, transparent: true, opacity: 0.95 });
-      spaceGroup.add(new THREE.Points(starGeo, starMat));
-
-      // Spiral galaxy clusters in space
-      for (let g = 0; g < 4; g++) {
-        const galGeo = new THREE.BufferGeometry();
-        const pts = 320;
-        const gPos = new Float32Array(pts * 3);
-        const gx = (g % 2 === 0 ? -1 : 1) * 580;
-        const gy = 620 + g * 190;
-        const gz = (g < 2 ? -1 : 1) * 540;
-        for (let p = 0; p < pts; p++) {
-          const arm = p % 3;
-          const t = (p / pts) * Math.PI * 3.5;
-          const rad = (p / pts) * 140;
-          gPos[p * 3] = gx + Math.cos(t + arm * 2.1) * rad;
-          gPos[p * 3 + 1] = gy + Math.sin(p * 0.2) * 12;
-          gPos[p * 3 + 2] = gz + Math.sin(t + arm * 2.1) * rad;
+        for (let i = 0; i < tPos.count; i++) {
+          const vx = tPos.getX(i);
+          const vz = tPos.getZ(i);
+          const h = getTerrainHeight(vx, vz);
+          tPos.setY(i, h);
+          if (h < -0.5) col.setHex(0x0c4a6e);
+          else if (h < 1.2) col.setHex(0xd6b87c);
+          else if (h > 4.2) col.setHex(0x2d6a4f);
+          else col.setHex(0x1e5631);
+          tCols[i * 3] = col.r;
+          tCols[i * 3 + 1] = col.g;
+          tCols[i * 3 + 2] = col.b;
         }
-        galGeo.setAttribute('position', new THREE.BufferAttribute(gPos, 3));
-        const galMat = new THREE.PointsMaterial({
-          color: g % 2 === 0 ? 0xc084fc : 0x38bdf8,
-          size: 5.5
-        });
-        spaceGroup.add(new THREE.Points(galGeo, galMat));
-      }
+        terrainGeo.setAttribute('color', new THREE.BufferAttribute(tCols, 3));
+        terrainGeo.computeVertexNormals();
+        const terrainMesh = new THREE.Mesh(terrainGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0.08 }));
+        terrainMesh.receiveShadow = true;
+        scene.add(terrainMesh);
 
-      // Warp motion streaks
-      const streakGroup = new THREE.Group();
-      const streakMat = new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.55 });
-      for (let s = 0; s < 48; s++) {
-        const sGeo = new THREE.CylinderGeometry(0.35, 0.35, 36, 6);
-        sGeo.rotateX(Math.PI / 2);
-        const sMesh = new THREE.Mesh(sGeo, streakMat);
-        sMesh.position.set(
-          (Math.random() - 0.5) * 420,
-          240 + Math.random() * 680,
-          (Math.random() - 0.5) * 420
-        );
-        streakGroup.add(sMesh);
-      }
-      spaceGroup.add(streakGroup);
-
-      // 54 Islands (including 10 Core Islands + Supercomputer Core at (0,0))
-      const islandMeshes = [];
-      ISLANDS_54.forEach((isl) => {
-        const cylGeo = new THREE.CylinderGeometry(isl.radius, isl.radius * 1.15, 7, 24);
-        const cylMat = new THREE.MeshStandardMaterial({
-          color: isl.isCore ? 0x164e63 : 0x1e4620,
-          roughness: 0.72,
-          metalness: isl.isCore ? 0.35 : 0.1
-        });
-        const mesh = new THREE.Mesh(cylGeo, cylMat);
-        mesh.position.set(isl.x, 0.6, isl.z);
-        mesh.receiveShadow = true;
-        scene.add(mesh);
-        islandMeshes.push(mesh);
-      });
-
-      // Supercomputer Core Island at (0,0) with 4 real buildings
-      const coreBuildingsGroup = new THREE.Group();
-      const coreOffsets = [
-        [-18, -18, 12, 34, 12, 0x0284c7, 'Q-CORE-ALPHA', 'EXASCALE NODE 01'],
-        [18, -18, 12, 30, 12, 0x0ea5e9, 'Q-CORE-BETA', 'NEURAL FABRIC 02'],
-        [-18, 18, 12, 28, 12, 0x06b6d4, 'Q-CORE-GAMMA', 'CRYPTO LEDGER 03'],
-        [18, 18, 12, 36, 12, 0x22d3ee, 'Q-CORE-DELTA', 'TELEMETRY HUB 04']
-      ];
-      coreOffsets.forEach(([ox, oz, w, h, d, col, title, sub]) => {
-        const bGeo = new THREE.BoxGeometry(w, h, d);
-        const bMat = new THREE.MeshStandardMaterial({
-          color: col,
-          roughness: 0.2,
-          metalness: 0.78,
-          emissive: col,
-          emissiveIntensity: 0.18
-        });
-        const bMesh = new THREE.Mesh(bGeo, bMat);
-        bMesh.position.set(ox, 4.1 + h / 2, oz);
-        bMesh.castShadow = true;
-        bMesh.receiveShadow = true;
-        coreBuildingsGroup.add(bMesh);
-
-        const signTex = makeBillboardTexture(title, sub, '#082f49', '#22d3ee');
-        const signMesh = new THREE.Mesh(
-          new THREE.PlaneGeometry(11, 3.4),
-          new THREE.MeshBasicMaterial({ map: signTex, side: THREE.DoubleSide })
-        );
-        signMesh.position.set(ox, 4.1 + h + 2.4, oz);
-        coreBuildingsGroup.add(signMesh);
-      });
-      scene.add(coreBuildingsGroup);
-
-      // 15 Landmarks + Glass Curtain Wall Buildings + Procedural AI Billboards
-      const curtainGlassMat = new THREE.MeshStandardMaterial({
-        color: 0x38bdf8,
-        roughness: 0.15,
-        metalness: 0.88,
-        transparent: true,
-        opacity: 0.84
-      });
-      const aiPrefix = ['Aether', 'Nexus', 'Helios', 'Vanguard', 'Cortex', 'Kinetix', 'Solstice', 'Meridian'];
-      const aiSuffix = ['Tower', 'Exchange', 'Pavilion', 'Citadel', 'Lab', 'Hub'];
-
-      LANDMARKS.forEach((lm, idx) => {
-        const markerGroup = new THREE.Group();
-        markerGroup.position.set(lm.x, 2.5, lm.z);
-
-        // Beacon spire
-        const spire = new THREE.Mesh(
-          new THREE.CylinderGeometry(1.2, 2.4, 22, 12),
-          new THREE.MeshStandardMaterial({ color: lm.color, emissive: lm.color, emissiveIntensity: 0.35 })
-        );
-        spire.position.y = 11;
-        markerGroup.add(spire);
-
-        // Glass curtain wall tower
-        const towerH = 22 + ((idx * 9) % 34);
-        const tower = new THREE.Mesh(new THREE.BoxGeometry(14, towerH, 14), curtainGlassMat);
-        tower.position.set(14, towerH / 2, 0);
-        tower.castShadow = true;
-        markerGroup.add(tower);
-
-        // Procedural AI building name & billboard
-        const aiName = `${aiPrefix[idx % aiPrefix.length]} ${aiSuffix[idx % aiSuffix.length]}`;
-        const boardTex = makeBillboardTexture(aiName, lm.id, '#0f172a', '#' + lm.color.toString(16).padStart(6, '0'));
-        const board = new THREE.Mesh(
-          new THREE.PlaneGeometry(15, 4.6),
-          new THREE.MeshBasicMaterial({ map: boardTex, side: THREE.DoubleSide })
-        );
-        board.position.set(14, towerH + 3.2, 0);
-        markerGroup.add(board);
-
-        scene.add(markerGroup);
-      });
-
-      // Fashion World 2026 5-Store Runway details near (-190, 360)
-      const fashionGroup = new THREE.Group();
-      fashionGroup.position.set(-190, 2.2, 360);
-      const runway = new THREE.Mesh(
-        new THREE.BoxGeometry(8, 0.5, 44),
-        new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.3, metalness: 0.5 })
-      );
-      runway.position.y = 0.25;
-      fashionGroup.add(runway);
-      for (let s = 0; s < 5; s++) {
-        const store = new THREE.Mesh(
-          new THREE.BoxGeometry(9, 8, 7),
-          new THREE.MeshStandardMaterial({ color: 0xec4899, emissive: 0x831843, emissiveIntensity: 0.25 })
-        );
-        store.position.set((s - 2) * 12, 4, -14);
-        fashionGroup.add(store);
-      }
-      scene.add(fashionGroup);
-
-      // 10 Mainland Universities, 4 Megafactories, 4 Farms
-      UNIVERSITIES.forEach((u) => {
-        const uMesh = new THREE.Mesh(
-          new THREE.BoxGeometry(16, 14, 16),
-          new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.4, metalness: 0.4 })
-        );
-        uMesh.position.set(u.x, 9, u.z);
-        uMesh.castShadow = true;
-        scene.add(uMesh);
-      });
-
-      MEGAFACTORIES.forEach((mf) => {
-        const mGroup = new THREE.Group();
-        mGroup.position.set(mf.x, 2, mf.z);
-        const hall = new THREE.Mesh(
-          new THREE.BoxGeometry(28, 12, 18),
-          new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5, metalness: 0.65 })
-        );
-        hall.position.y = 6;
-        hall.castShadow = true;
-        mGroup.add(hall);
-        const stack = new THREE.Mesh(
-          new THREE.CylinderGeometry(2.2, 2.8, 22, 12),
-          new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.4 })
-        );
-        stack.position.set(10, 11, -5);
-        mGroup.add(stack);
-        scene.add(mGroup);
-      });
-
-      FARMS.forEach((frm) => {
-        const fMesh = new THREE.Mesh(
-          new THREE.BoxGeometry(26, 1.2, 26),
-          new THREE.MeshStandardMaterial({ color: 0x65a30d, roughness: 0.9 })
-        );
-        fMesh.position.set(frm.x, 2.3, frm.z);
-        fMesh.receiveShadow = true;
-        scene.add(fMesh);
-      });
-
-      // Mars & Jupiter Guest Islands (ISL-MARS & ISL-JUP) with pod & dock beacons
-      function buildGuestIsland(islData) {
-        const grp = new THREE.Group();
-        grp.position.set(islData.x, 2, islData.z);
-        const deck = new THREE.Mesh(
-          new THREE.CylinderGeometry(48, 54, 8, 28),
-          new THREE.MeshStandardMaterial({ color: islData.color, roughness: 0.65 })
-        );
-        deck.position.y = 2;
-        grp.add(deck);
-
-        // Guest Pod
-        const pod = new THREE.Mesh(
-          new THREE.SphereGeometry(6.5, 20, 16),
-          new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.85, roughness: 0.15 })
-        );
-        pod.position.set(0, 11, 0);
-        grp.add(pod);
-
-        // 4 Dock Beacons
-        const beaconMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
-        [
-          [-26, -26], [26, -26], [-26, 26], [26, 26]
-        ].forEach(([bx, bz]) => {
-          const b = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 14, 10), beaconMat);
-          b.position.set(bx, 12, bz);
-          grp.add(b);
-        });
-        scene.add(grp);
-      }
-      buildGuestIsland(GUEST_ISLANDS.MARS);
-      buildGuestIsland(GUEST_ISLANDS.JUPITER);
-
-      // 312 Instanced Homes across mainland & islands
-      const homeGeo = new THREE.BoxGeometry(6.5, 5.2, 6.5);
-      const homeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.6, metalness: 0.15 });
-      const homesInstanced = new THREE.InstancedMesh(homeGeo, homeMat, 312);
-      homesInstanced.castShadow = true;
-      homesInstanced.receiveShadow = true;
-      const dummy = new THREE.Object3D();
-      const homeColor = new THREE.Color();
-      for (let i = 0; i < 312; i++) {
-        const angle = i * 2.39996;
-        const rad = 75 + ((i * 37) % 820);
-        const hx = Math.cos(angle) * rad;
-        const hz = Math.sin(angle) * rad;
-        dummy.position.set(hx, 4.6, hz);
-        dummy.rotation.y = (i * 0.7) % (Math.PI * 2);
-        dummy.scale.set(1, 0.8 + (i % 4) * 0.18, 1);
-        dummy.updateMatrix();
-        homesInstanced.setMatrixAt(i, dummy.matrix);
-        homeColor.setHSL(((i * 0.13) % 1), 0.35, 0.72);
-        homesInstanced.setColorAt(i, homeColor);
-      }
-      homesInstanced.instanceMatrix.needsUpdate = true;
-      if (homesInstanced.instanceColor) homesInstanced.instanceColor.needsUpdate = true;
-      scene.add(homesInstanced);
-
-      // 4 Allocated Rover / Sedan Pool
-      const ROVERS = [
-        { id: 'RVR-01', name: 'Sentry Rover Alpha', x: 16, z: 36, color: 0x38bdf8, bodyType: 'SOLAR_BODY' },
-        { id: 'RVR-02', name: 'Highveld Sedan Beta', x: 325, z: -365, color: 0xf59e0b, bodyType: 'SOLAR_BODY' },
-        { id: 'RVR-03', name: 'Aegis Recon Gamma', x: -595, z: 520, color: 0x10b981, bodyType: 'BULLETPROOF_BODY' },
-        { id: 'RVR-04', name: 'Iron Basin Cruiser Delta', x: 835, z: -105, color: 0xf43f5e, bodyType: 'BULLETPROOF_BODY' }
-      ];
-      const roverMeshes = {};
-      ROVERS.forEach((rv) => {
-        const g = new THREE.Group();
-        const body = new THREE.Mesh(
-          new THREE.BoxGeometry(3.4, 1.5, 6.2),
-          new THREE.MeshStandardMaterial({ color: rv.color, metalness: 0.7, roughness: 0.25 })
-        );
-        body.position.y = 1.3;
-        body.castShadow = true;
-        g.add(body);
-        const cabin = new THREE.Mesh(
-          new THREE.BoxGeometry(2.8, 1.1, 3.2),
-          new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.9, roughness: 0.1 })
-        );
-        cabin.position.set(0, 2.3, -0.3);
-        g.add(cabin);
-        g.position.set(rv.x, 2.2, rv.z);
-        scene.add(g);
-        roverMeshes[rv.id] = g;
-      });
-
-      // 150-Vehicle Instanced Fleet (VEH-001..150) with Solar Body & Bulletproof Body tags
-      const FLEET = Array.from({ length: 150 }, (_, i) => {
-        const num = String(i + 1).padStart(3, '0');
-        const bodyType = i % 2 === 0 ? 'SOLAR_BODY' : 'BULLETPROOF_BODY';
-        const angle = i * 0.42;
-        const dist = 95 + ((i * 29) % 780);
-        return {
-          id: `VEH-${num}`,
-          name: `VEH-${num} (${bodyType === 'SOLAR_BODY' ? 'Solar' : 'Armor'})`,
-          bodyType,
-          x: Math.cos(angle) * dist,
-          z: Math.sin(angle) * dist,
-          yaw: angle + Math.PI / 2,
-          speed: 7 + (i % 6) * 2.2
-        };
-      });
-
-      const fleetGeo = new THREE.BoxGeometry(2.6, 1.35, 5.0);
-      const fleetMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35, metalness: 0.65 });
-      const fleetInstanced = new THREE.InstancedMesh(fleetGeo, fleetMat, FLEET.length);
-      fleetInstanced.castShadow = true;
-      const fCol = new THREE.Color();
-      FLEET.forEach((v, idx) => {
-        fCol.setHex(v.bodyType === 'SOLAR_BODY' ? 0x38bdf8 : 0xf43f5e);
-        fleetInstanced.setColorAt(idx, fCol);
-      });
-      if (fleetInstanced.instanceColor) fleetInstanced.instanceColor.needsUpdate = true;
-      scene.add(fleetInstanced);
-
-      // 4 Rockets (RKT-01..04) + Quantum Rocket RKT-Q01 with cabin window ring
-      const ROCKETS = [
-        { id: 'RKT-01', name: 'Rocket RKT-01 (Orbital)', x: -750, z: -660, y: 2, color: 0xe2e8f0, isQuantum: false },
-        { id: 'RKT-02', name: 'Rocket RKT-02 (Cargo)', x: -720, z: -660, y: 2, color: 0x38bdf8, isQuantum: false },
-        { id: 'RKT-03', name: 'Rocket RKT-03 (Deep Probe)', x: -750, z: -630, y: 2, color: 0xf59e0b, isQuantum: false },
-        { id: 'RKT-04', name: 'Rocket RKT-04 (Rescue)', x: -720, z: -630, y: 2, color: 0x10b981, isQuantum: false },
-        { id: 'RKT-Q01', name: 'Quantum Rocket RKT-Q01 (Space)', x: -660, z: -650, y: 2, color: 0xa855f7, isQuantum: true }
-      ];
-      const rocketMeshes = {};
-      ROCKETS.forEach((rkt) => {
-        const rg = new THREE.Group();
-        const hull = new THREE.Mesh(
-          new THREE.CylinderGeometry(2.2, 3.0, 18, 20),
-          new THREE.MeshStandardMaterial({ color: rkt.color, metalness: 0.8, roughness: 0.2 })
-        );
-        hull.position.y = 9;
-        hull.castShadow = true;
-        rg.add(hull);
-
-        const nose = new THREE.Mesh(
-          new THREE.ConeGeometry(2.2, 6, 20),
-          new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.85, roughness: 0.15 })
-        );
-        nose.position.y = 21;
-        rg.add(nose);
-
-        if (rkt.isQuantum) {
-          // Cabin window ring on Quantum Rocket RKT-Q01
-          const ring = new THREE.Mesh(
-            new THREE.TorusGeometry(2.45, 0.24, 12, 28),
-            new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x06b6d4, emissiveIntensity: 0.7 })
+        // 54 Islands
+        ISLANDS_54.forEach((isl) => {
+          const m = new THREE.Mesh(
+            new THREE.CylinderGeometry(isl.radius, isl.radius * 1.15, 7, 22),
+            new THREE.MeshStandardMaterial({ color: isl.isCore ? 0x164e63 : 0x1e4620, roughness: 0.72, metalness: isl.isCore ? 0.35 : 0.1 })
           );
-          ring.rotation.x = Math.PI / 2;
-          ring.position.y = 14.5;
-          rg.add(ring);
+          m.position.set(isl.x, 0.6, isl.z);
+          m.receiveShadow = true;
+          scene.add(m);
+        });
+
+        // Supercomputer Core Island at (0,0) with 4 structural buildings
+        [
+          [-18, -18, 34, 0x0284c7],
+          [18, -18, 30, 0x0ea5e9],
+          [-18, 18, 28, 0x06b6d4],
+          [18, 18, 36, 0x22d3ee]
+        ].forEach(([ox, oz, bh, bcol]) => {
+          const b = new THREE.Mesh(
+            new THREE.BoxGeometry(12, bh, 12),
+            new THREE.MeshStandardMaterial({ color: bcol, roughness: 0.22, metalness: 0.78, emissive: bcol, emissiveIntensity: 0.18 })
+          );
+          b.position.set(ox, 4.1 + bh / 2, oz);
+          b.castShadow = true;
+          scene.add(b);
+        });
+
+        // 15 Landmarks & Fashion World 2026 5-store runway
+        LANDMARKS.forEach((lm, idx) => {
+          const spire = new THREE.Mesh(
+            new THREE.CylinderGeometry(1.2, 2.4, 22, 12),
+            new THREE.MeshStandardMaterial({ color: lm.color, emissive: lm.color, emissiveIntensity: 0.35 })
+          );
+          spire.position.set(lm.x, 13.5, lm.z);
+          scene.add(spire);
+
+          const towerH = 20 + ((idx * 8) % 30);
+          const tower = new THREE.Mesh(
+            new THREE.BoxGeometry(13, towerH, 13),
+            new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.16, metalness: 0.86, transparent: true, opacity: 0.82 })
+          );
+          tower.position.set(lm.x + 14, 2.2 + towerH / 2, lm.z);
+          scene.add(tower);
+        });
+
+        // Fashion World 2026 5-Store Runway (-190, 360)
+        const runway = new THREE.Mesh(
+          new THREE.BoxGeometry(8, 0.5, 42),
+          new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.3, metalness: 0.5 })
+        );
+        runway.position.set(-190, 2.4, 360);
+        scene.add(runway);
+        for (let s = 0; s < 5; s++) {
+          const store = new THREE.Mesh(
+            new THREE.BoxGeometry(8.5, 7.5, 6.5),
+            new THREE.MeshStandardMaterial({ color: 0xec4899, emissive: 0x831843, emissiveIntensity: 0.25 })
+          );
+          store.position.set(-190 + (s - 2) * 11, 5.8, 346);
+          scene.add(store);
         }
 
-        rg.position.set(rkt.x, rkt.y, rkt.z);
-        scene.add(rg);
-        rocketMeshes[rkt.id] = rg;
-      });
+        // 10 Universities, 4 Megafactories, 4 Farms
+        UNIVERSITIES.forEach((u) => {
+          const um = new THREE.Mesh(new THREE.BoxGeometry(15, 13, 15), new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.45 }));
+          um.position.set(u.x, 8.6, u.z);
+          scene.add(um);
+        });
+        MEGAFACTORIES.forEach((mf) => {
+          const mm = new THREE.Mesh(new THREE.BoxGeometry(26, 12, 18), new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.65, roughness: 0.5 }));
+          mm.position.set(mf.x, 8, mf.z);
+          scene.add(mm);
+        });
+        FARMS.forEach((f) => {
+          const fm = new THREE.Mesh(new THREE.BoxGeometry(24, 1.2, 24), new THREE.MeshStandardMaterial({ color: 0x65a30d, roughness: 0.9 }));
+          fm.position.set(f.x, 2.4, f.z);
+          scene.add(fm);
+        });
 
-      // Human Character Rig (Sentry)
-      const sentryGroup = new THREE.Group();
-      const torsoMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.4, metalness: 0.5 });
-      const accentMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.35, metalness: 0.6 });
-      const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.62, 16, 16), new THREE.MeshStandardMaterial({ color: 0xfde68a }));
-      headMesh.position.y = 2.65;
-      sentryGroup.add(headMesh);
+        // Guest Islands ISL-MARS & ISL-JUP with pod & dock beacons
+        Object.values(GUEST_ISLANDS).forEach((gi) => {
+          const deck = new THREE.Mesh(new THREE.CylinderGeometry(46, 52, 8, 24), new THREE.MeshStandardMaterial({ color: gi.color, roughness: 0.65 }));
+          deck.position.set(gi.x, 4, gi.z);
+          scene.add(deck);
+          const pod = new THREE.Mesh(new THREE.SphereGeometry(6, 18, 14), new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.85, roughness: 0.15 }));
+          pod.position.set(gi.x, 12.5, gi.z);
+          scene.add(pod);
+          [[-24, -24], [24, -24], [-24, 24], [24, 24]].forEach(([bx, bz]) => {
+            const b = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 13, 10), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+            b.position.set(gi.x + bx, 13, gi.z + bz);
+            scene.add(b);
+          });
+        });
 
-      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.25, 0.35), new THREE.MeshBasicMaterial({ color: 0x22d3ee }));
-      visor.position.set(0, 2.7, 0.48);
-      sentryGroup.add(visor);
-
-      const torsoMesh = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.35, 0.65), torsoMat);
-      torsoMesh.position.y = 1.65;
-      torsoMesh.castShadow = true;
-      sentryGroup.add(torsoMesh);
-
-      const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.35, 1.15, 0.35), accentMat);
-      leftArm.position.set(-0.75, 1.65, 0);
-      sentryGroup.add(leftArm);
-
-      const rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.35, 1.15, 0.35), accentMat);
-      rightArm.position.set(0.75, 1.65, 0);
-      sentryGroup.add(rightArm);
-
-      const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.42, 1.0, 0.45), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
-      leftLeg.position.set(-0.28, 0.5, 0);
-      sentryGroup.add(leftLeg);
-
-      const rightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.42, 1.0, 0.45), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
-      rightLeg.position.set(0.28, 0.5, 0);
-      sentryGroup.add(rightLeg);
-
-      scene.add(sentryGroup);
-
-      // 4 Live patrolling/working NPC meshes
-      const npcMeshes = {};
-      state.npcs.forEach((npc, idx) => {
-        const ng = new THREE.Group();
-        const body = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.45, 0.55, 1.8, 12),
-          new THREE.MeshStandardMaterial({ color: [0x10b981, 0xf59e0b, 0xa855f7, 0x38bdf8][idx % 4] })
+        // 312 Instanced Homes
+        const homesInst = new THREE.InstancedMesh(
+          new THREE.BoxGeometry(6.2, 5.0, 6.2),
+          new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.65 }),
+          312
         );
-        body.position.y = 0.9;
-        ng.add(body);
-        const h = new THREE.Mesh(new THREE.SphereGeometry(0.45, 12, 12), new THREE.MeshStandardMaterial({ color: 0xfde68a }));
-        h.position.y = 2.1;
-        ng.add(h);
-        ng.position.set(npc.x, 2, npc.z);
-        scene.add(ng);
-        npcMeshes[npc.id] = ng;
-      });
+        const hCol = new THREE.Color();
+        for (let i = 0; i < 312; i++) {
+          const ang = i * 2.39996;
+          const rad = 75 + ((i * 37) % 820);
+          const hx = Math.cos(ang) * rad;
+          const hz = Math.sin(ang) * rad;
+          dummy.position.set(hx, getTerrainHeight(hx, hz) + 2.5, hz);
+          dummy.rotation.set(0, (i * 0.7) % (Math.PI * 2), 0);
+          dummy.scale.set(1, 0.8 + (i % 4) * 0.18, 1);
+          dummy.updateMatrix();
+          homesInst.setMatrixAt(i, dummy.matrix);
+          hCol.setHSL((i * 0.13) % 1, 0.35, 0.72);
+          homesInst.setColorAt(i, hCol);
+        }
+        homesInst.instanceMatrix.needsUpdate = true;
+        if (homesInst.instanceColor) homesInst.instanceColor.needsUpdate = true;
+        scene.add(homesInst);
 
-      // Dynamic built nodes group
-      const builtNodesGroup = new THREE.Group();
-      scene.add(builtNodesGroup);
+        // 4 Rover / Sedan Pool Vehicles
+        const ROVERS = [
+          { id: 'RVR-01', x: 14, z: 36, color: 0x38bdf8 },
+          { id: 'RVR-02', x: 325, z: -365, color: 0xf59e0b },
+          { id: 'RVR-03', x: -595, z: 520, color: 0x10b981 },
+          { id: 'RVR-04', x: 835, z: -105, color: 0xf43f5e }
+        ];
+        ROVERS.forEach((rv) => {
+          const g = new THREE.Group();
+          const body = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.5, 6.2), new THREE.MeshStandardMaterial({ color: rv.color, metalness: 0.7, roughness: 0.25 }));
+          body.position.y = 1.3;
+          g.add(body);
+          const cabin = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.1, 3.2), new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.9, roughness: 0.1 }));
+          cabin.position.set(0, 2.3, -0.3);
+          g.add(cabin);
+          g.position.set(rv.x, getTerrainHeight(rv.x, rv.z), rv.z);
+          scene.add(g);
+          roverMeshes[rv.id] = g;
+        });
+
+        // 150-Vehicle Instanced Fleet (VEH-001..150)
+        const FLEET = Array.from({ length: 150 }, (_, i) => {
+          const num = String(i + 1).padStart(3, '0');
+          const ang = i * 0.42;
+          const dist = 95 + ((i * 29) % 780);
+          return {
+            id: `VEH-${num}`,
+            bodyType: i % 2 === 0 ? 'SOLAR_BODY' : 'BULLETPROOF_BODY',
+            x: Math.cos(ang) * dist,
+            z: Math.sin(ang) * dist,
+            yaw: ang + Math.PI / 2,
+            speed: 7 + (i % 6) * 2.2
+          };
+        });
+        state._fleet = FLEET;
+
+        fleetInstanced = new THREE.InstancedMesh(
+          new THREE.BoxGeometry(2.6, 1.35, 5.0),
+          new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35, metalness: 0.65 }),
+          FLEET.length
+        );
+        const fCol = new THREE.Color();
+        FLEET.forEach((v, idx) => {
+          fCol.setHex(v.bodyType === 'SOLAR_BODY' ? 0x38bdf8 : 0xf43f5e);
+          fleetInstanced.setColorAt(idx, fCol);
+        });
+        if (fleetInstanced.instanceColor) fleetInstanced.instanceColor.needsUpdate = true;
+        scene.add(fleetInstanced);
+
+        // 4 Rockets (RKT-01..04) + Quantum Rocket RKT-Q01 with cabin window ring
+        const ROCKETS = [
+          { id: 'RKT-01', x: -750, z: -660, color: 0xe2e8f0, isQuantum: false },
+          { id: 'RKT-02', x: -720, z: -660, color: 0x38bdf8, isQuantum: false },
+          { id: 'RKT-03', x: -750, z: -630, color: 0xf59e0b, isQuantum: false },
+          { id: 'RKT-04', x: -720, z: -630, color: 0x10b981, isQuantum: false },
+          { id: 'RKT-Q01', x: -660, z: -650, color: 0xa855f7, isQuantum: true }
+        ];
+        ROCKETS.forEach((rkt) => {
+          const rg = new THREE.Group();
+          const hull = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 3.0, 18, 20), new THREE.MeshStandardMaterial({ color: rkt.color, metalness: 0.8, roughness: 0.2 }));
+          hull.position.y = 9;
+          rg.add(hull);
+          const nose = new THREE.Mesh(new THREE.ConeGeometry(2.2, 6, 20), new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.85, roughness: 0.15 }));
+          nose.position.y = 21;
+          rg.add(nose);
+          if (rkt.isQuantum) {
+            const ring = new THREE.Mesh(
+              new THREE.TorusGeometry(2.45, 0.24, 12, 28),
+              new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x06b6d4, emissiveIntensity: 0.7 })
+            );
+            ring.rotation.x = Math.PI / 2;
+            ring.position.y = 14.5;
+            rg.add(ring);
+          }
+          rg.position.set(rkt.x, getTerrainHeight(rkt.x, rkt.z), rkt.z);
+          scene.add(rg);
+          rocketMeshes[rkt.id] = rg;
+        });
+
+        // Sentry Human Rig
+        sentryGroup = new THREE.Group();
+        torsoMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.4, metalness: 0.5 });
+        const limbMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.35, metalness: 0.6 });
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.6, 16, 16), new THREE.MeshStandardMaterial({ color: 0xfde68a }));
+        head.position.y = 2.6;
+        sentryGroup.add(head);
+        const visor = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.24, 0.35), new THREE.MeshBasicMaterial({ color: 0x22d3ee }));
+        visor.position.set(0, 2.65, 0.46);
+        sentryGroup.add(visor);
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(1.08, 1.3, 0.62), torsoMat);
+        torso.position.y = 1.62;
+        sentryGroup.add(torso);
+        leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.34, 1.1, 0.34), limbMat);
+        leftArm.position.set(-0.74, 1.62, 0);
+        sentryGroup.add(leftArm);
+        rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.34, 1.1, 0.34), limbMat);
+        rightArm.position.set(0.74, 1.62, 0);
+        sentryGroup.add(rightArm);
+        leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.98, 0.42), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+        leftLeg.position.set(-0.27, 0.49, 0);
+        sentryGroup.add(leftLeg);
+        rightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.98, 0.42), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+        rightLeg.position.set(0.27, 0.49, 0);
+        sentryGroup.add(rightLeg);
+        scene.add(sentryGroup);
+
+        // 4 Live NPC meshes
+        state.npcs.forEach((npc, i) => {
+          const ng = new THREE.Group();
+          const b = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 1.8, 12), new THREE.MeshStandardMaterial({ color: [0x10b981, 0xf59e0b, 0xa855f7, 0x38bdf8][i % 4] }));
+          b.position.y = 0.9;
+          ng.add(b);
+          const h = new THREE.Mesh(new THREE.SphereGeometry(0.44, 12, 12), new THREE.MeshStandardMaterial({ color: 0xfde68a }));
+          h.position.y = 2.08;
+          ng.add(h);
+          ng.position.set(npc.x, getTerrainHeight(npc.x, npc.z), npc.z);
+          scene.add(ng);
+          npcMeshes[npc.id] = ng;
+        });
+
+        beaconGroup = new THREE.Group();
+        scene.add(beaconGroup);
+
+        // Outer Space Starfield, Spiral Galaxies & Warp Streaks (RKT-Q01)
+        spaceGroup = new THREE.Group();
+        spaceGroup.visible = false;
+        scene.add(spaceGroup);
+
+        const starCount = 2400;
+        const starPos = new Float32Array(starCount * 3);
+        for (let i = 0; i < starCount; i++) {
+          starPos[i * 3] = (Math.random() - 0.5) * 3200;
+          starPos[i * 3 + 1] = 140 + Math.random() * 1800;
+          starPos[i * 3 + 2] = (Math.random() - 0.5) * 3200;
+        }
+        const starGeo = new THREE.BufferGeometry();
+        starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+        spaceGroup.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 4.5, transparent: true, opacity: 0.95 })));
+
+        for (let g = 0; g < 4; g++) {
+          const pts = 300;
+          const gPos = new Float32Array(pts * 3);
+          const gx = (g % 2 === 0 ? -1 : 1) * 560;
+          const gy = 600 + g * 180;
+          const gz = (g < 2 ? -1 : 1) * 520;
+          for (let p = 0; p < pts; p++) {
+            const arm = p % 3;
+            const t = (p / pts) * Math.PI * 3.5;
+            const rad = (p / pts) * 135;
+            gPos[p * 3] = gx + Math.cos(t + arm * 2.1) * rad;
+            gPos[p * 3 + 1] = gy + Math.sin(p * 0.2) * 10;
+            gPos[p * 3 + 2] = gz + Math.sin(t + arm * 2.1) * rad;
+          }
+          const galGeo = new THREE.BufferGeometry();
+          galGeo.setAttribute('position', new THREE.BufferAttribute(gPos, 3));
+          spaceGroup.add(new THREE.Points(galGeo, new THREE.PointsMaterial({ color: g % 2 === 0 ? 0xc084fc : 0x38bdf8, size: 5.5 })));
+        }
+
+        streakGroup = new THREE.Group();
+        const stGeo = new THREE.CylinderGeometry(0.32, 0.32, 34, 6);
+        stGeo.rotateX(Math.PI / 2);
+        const stMat = new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.55 });
+        for (let s = 0; s < 44; s++) {
+          const sm = new THREE.Mesh(stGeo, stMat);
+          sm.position.set((Math.random() - 0.5) * 400, 260 + Math.random() * 640, (Math.random() - 0.5) * 400);
+          streakGroup.add(sm);
+        }
+        spaceGroup.add(streakGroup);
+      } else {
+        // Fallback if CDN Three.js is unavailable
+        state._fleet = Array.from({ length: 150 }, (_, i) => ({
+          id: `VEH-${String(i + 1).padStart(3, '0')}`,
+          bodyType: i % 2 === 0 ? 'SOLAR_BODY' : 'BULLETPROOF_BODY',
+          x: 0, z: 0, yaw: 0, speed: 5
+        }));
+      }
 
       // =========================================================================
-      // 5. EMBEDDED LIVE 3D BUILDINGS MINI-VIEWPORT (LEFT DRAWER)
+      // 4. MINI 3D VIEWPORT (WORLD & BUILD DRAWER)
       // =========================================================================
       const miniCanvas = document.getElementById('mini-viewport-canvas');
-      const miniRenderer = new THREE.WebGLRenderer({ canvas: miniCanvas, antialias: true });
-      miniRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-      const miniScene = new THREE.Scene();
-      miniScene.background = new THREE.Color(0x061021);
-      const miniCamera = new THREE.PerspectiveCamera(48, 2.4, 0.2, 260);
-      miniCamera.position.set(22, 18, 22);
-      miniCamera.lookAt(0, 8, 0);
-
-      miniScene.add(new THREE.AmbientLight(0x93c5fd, 0.9));
-      const miniDir = new THREE.DirectionalLight(0xffffff, 1.2);
-      miniDir.position.set(20, 35, 18);
-      miniScene.add(miniDir);
-
-      const miniModelGroup = new THREE.Group();
-      miniScene.add(miniModelGroup);
+      let miniRenderer = null, miniScene = null, miniCamera = null, miniModelGroup = null;
+      if (hasThree) {
+        miniRenderer = new THREE.WebGLRenderer({ canvas: miniCanvas, antialias: true });
+        miniRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        miniScene = new THREE.Scene();
+        miniScene.background = new THREE.Color(0x061021);
+        miniCamera = new THREE.PerspectiveCamera(48, 2.4, 0.2, 260);
+        miniScene.add(new THREE.AmbientLight(0x93c5fd, 0.95));
+        const mDir = new THREE.DirectionalLight(0xffffff, 1.2);
+        mDir.position.set(20, 35, 18);
+        miniScene.add(mDir);
+        miniModelGroup = new THREE.Group();
+        miniScene.add(miniModelGroup);
+      }
 
       function rebuildMiniViewportModel(targetId) {
-        while (miniModelGroup.children.length > 0) {
-          miniModelGroup.remove(miniModelGroup.children[0]);
-        }
-        const lm = LANDMARKS.find((l) => l.id === targetId) || LANDMARKS[9];
+        const lm = LANDMARKS.find((l) => l.id === targetId) || LANDMARKS[8];
         document.getElementById('mini-target-label').textContent = `Target: ${lm.name}`;
-
-        const base = new THREE.Mesh(
-          new THREE.CylinderGeometry(14, 15, 2, 24),
+        if (!hasThree || !miniModelGroup) return;
+        while (miniModelGroup.children.length > 0) miniModelGroup.remove(miniModelGroup.children[0]);
+        miniModelGroup.add(new THREE.Mesh(
+          new THREE.CylinderGeometry(13, 14, 2, 22),
           new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.6, roughness: 0.4 })
-        );
-        miniModelGroup.add(base);
-
+        ));
         const tower = new THREE.Mesh(
-          new THREE.BoxGeometry(7, 16, 7),
-          new THREE.MeshStandardMaterial({ color: lm.color, metalness: 0.75, roughness: 0.2, transparent: true, opacity: 0.9 })
+          new THREE.BoxGeometry(6.5, 15, 6.5),
+          new THREE.MeshStandardMaterial({ color: lm.color, metalness: 0.75, roughness: 0.2 })
         );
-        tower.position.y = 9;
+        tower.position.y = 8.5;
         miniModelGroup.add(tower);
-
         const crown = new THREE.Mesh(
-          new THREE.OctahedronGeometry(2.6, 0),
+          new THREE.OctahedronGeometry(2.5, 0),
           new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: lm.color, emissiveIntensity: 0.5 })
         );
-        crown.position.y = 19.5;
+        crown.position.y = 18.5;
         miniModelGroup.add(crown);
       }
 
       // =========================================================================
-      // 6. UI POPULATORS & INTERACTIVE CONTROLS
+      // 5. UI RENDERERS & COMMAND OS TELEMETRY
       // =========================================================================
-      function populateDrawerLists() {
-        // Mini-viewport building selector
+      function populateLists() {
         const miniSel = document.getElementById('mini-building-select');
         miniSel.innerHTML = LANDMARKS.map((l) => `<option value="${l.id}">${l.name}</option>`).join('');
         miniSel.value = state.miniTargetId;
         rebuildMiniViewportModel(state.miniTargetId);
 
-        // 15 Landmarks list
-        const lmList = document.getElementById('landmarks-list');
-        lmList.innerHTML = LANDMARKS.map((l) => `
-          <button data-tp-x="${l.x}" data-tp-z="${l.z}" data-tp-label="${l.name}" class="tp-item tactile-btn w-full text-left bg-slate-950/90 hover:bg-slate-800/90 border border-slate-800 rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-2">
-            <span class="truncate font-medium text-slate-200">${l.name}</span>
+        document.getElementById('landmarks-list').innerHTML = LANDMARKS.map((l) => `
+          <button data-tp-x="${l.x}" data-tp-z="${l.z}" data-tp-label="${l.name}" class="tp-item tactile-btn w-full text-left bg-slate-950/90 hover:bg-slate-800 border border-slate-800 rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-2">
+            <span class="truncate text-slate-200 font-medium">${l.name}</span>
             <span class="mono text-[10px] text-sky-400 shrink-0">${l.x},${l.z}</span>
           </button>
         `).join('');
 
-        // 4 Farms list
-        const farmsList = document.getElementById('farms-list');
-        farmsList.innerHTML = FARMS.map((f) => `
-          <button data-tp-x="${f.x}" data-tp-z="${f.z}" data-tp-label="${f.name}" class="tp-item tactile-btn text-left bg-slate-950/90 hover:bg-lime-950/60 border border-slate-800 rounded-xl p-2">
+        document.getElementById('farms-list').innerHTML = FARMS.map((f) => `
+          <button data-tp-x="${f.x}" data-tp-z="${f.z}" data-tp-label="${f.name}" class="tp-item tactile-btn text-left bg-slate-950/90 hover:bg-lime-950/50 border border-slate-800 rounded-xl p-2">
             <div class="font-semibold text-lime-300 text-[11px]">${f.id}</div>
-            <div class="text-[10px] text-slate-400 truncate">${f.yield}</div>
+            <div class="text-[10px] text-slate-400">Yield: ${f.yield}</div>
           </button>
         `).join('');
 
-        // 4 Megafactories list
         renderMegafactories();
-
-        // 150-Vehicle selector
         renderVehicleSelect();
 
-        // 5 Rockets selector
-        const rktSel = document.getElementById('rocket-select');
-        rktSel.innerHTML = ROCKETS.map((r) => `<option value="${r.id}">${r.name}</option>`).join('');
+        document.getElementById('rocket-select').innerHTML = [
+          { id: 'RKT-01', name: 'Rocket RKT-01' },
+          { id: 'RKT-02', name: 'Rocket RKT-02' },
+          { id: 'RKT-03', name: 'Rocket RKT-03' },
+          { id: 'RKT-04', name: 'Rocket RKT-04' },
+          { id: 'RKT-Q01', name: 'Quantum Rocket RKT-Q01 (Space)' }
+        ].map((r) => `<option value="${r.id}">${r.name}</option>`).join('');
 
-        // 10 Universities list
-        const unisList = document.getElementById('unis-list');
-        unisList.innerHTML = UNIVERSITIES.map((u) => `
+        document.getElementById('unis-list').innerHTML = UNIVERSITIES.map((u) => `
           <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-2 flex items-center justify-between gap-2">
             <div class="min-w-0">
               <div class="font-semibold text-sky-300 text-[11px] truncate">${u.id} · ${u.name}</div>
               <div class="text-[10px] text-slate-400 truncate">${u.focus}</div>
             </div>
-            <button data-tp-x="${u.x}" data-tp-z="${u.z}" data-tp-label="${u.name}" class="tp-item tactile-btn bg-sky-900/70 hover:bg-sky-800 text-sky-200 px-2 py-1 rounded-lg text-[10px] font-semibold shrink-0">Visit</button>
+            <button data-tp-x="${u.x}" data-tp-z="${u.z}" data-tp-label="${u.name}" class="tp-item tactile-btn bg-sky-900/75 hover:bg-sky-800 text-sky-200 px-2 py-1 rounded-lg text-[10px] font-semibold shrink-0">Go</button>
           </div>
         `).join('');
 
-        // 20 Factions list
-        const facList = document.getElementById('factions-list');
-        facList.innerHTML = FACTIONS.map((f) => `
-          <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-2">
-            <div class="flex items-center justify-between">
-              <span class="font-semibold text-amber-300 text-[11px]">${f.id} · ${f.name}</span>
-              <span class="text-[10px] text-slate-400">${f.role}</span>
-            </div>
-            <p class="text-[10px] text-slate-400 mt-0.5">${f.brief}</p>
+        document.getElementById('factions-list').innerHTML = FACTIONS.map((f) => `
+          <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-2 flex items-center justify-between">
+            <span class="font-semibold text-purple-300 text-[11px]">${f.id} · ${f.dept}</span>
+            <span class="text-[10px] text-slate-400">${f.mandate}</span>
           </div>
         `).join('');
 
-        // Wire all travel buttons
+        renderJbdNotes();
+        renderNpcs();
+        renderCommandOsWall();
+        bindTeleportButtons();
+      }
+
+      function bindTeleportButtons() {
         document.querySelectorAll('.tp-item').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const tx = parseFloat(btn.getAttribute('data-tp-x'));
-            const tz = parseFloat(btn.getAttribute('data-tp-z'));
-            const label = btn.getAttribute('data-tp-label');
-            teleportTo(tx, tz, label);
-          });
+          btn.onclick = () => {
+            teleportTo(parseFloat(btn.dataset.tpX), parseFloat(btn.dataset.tpZ), btn.dataset.tpLabel);
+          };
         });
       }
 
       function renderMegafactories() {
-        const container = document.getElementById('megafactories-list');
-        container.innerHTML = MEGAFACTORIES.map((mf, i) => `
+        const el = document.getElementById('megafactories-list');
+        el.innerHTML = MEGAFACTORIES.map((mf, i) => `
           <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-2.5 space-y-1.5">
             <div class="flex items-center justify-between">
               <span class="font-semibold text-sky-200 text-[11px]">${mf.name}</span>
-              <span class="mono text-[10px] ${mf.lineActive ? 'text-emerald-400' : 'text-rose-400'}">${mf.lineActive ? 'LINE: ON' : 'LINE: OFF'}</span>
+              <span class="mono text-[10px] ${mf.active ? 'text-emerald-400' : 'text-rose-400'}">${mf.active ? 'LINE: ON' : 'LINE: PAUSED'}</span>
             </div>
             <div class="flex items-center justify-between text-[10px] text-slate-400">
-              <span>Output: ${mf.output}</span>
+              <span>Coords: (${mf.x}, ${mf.z})</span>
               <span class="mono text-amber-300">Batches: ${mf.batches}</span>
             </div>
             <div class="flex gap-1.5">
-              <button data-mf-batch="${i}" class="mf-batch-btn tactile-btn bg-sky-800/80 hover:bg-sky-700 text-white px-2 py-1 rounded-lg text-[10px] font-semibold">+Batch</button>
-              <button data-mf-toggle="${i}" class="mf-toggle-btn tactile-btn bg-slate-800 hover:bg-slate-700 text-slate-200 px-2 py-1 rounded-lg text-[10px] font-semibold">Toggle Line</button>
-              <button data-tp-x="${mf.x}" data-tp-z="${mf.z}" data-tp-label="${mf.name}" class="tp-item tactile-btn bg-indigo-900/70 hover:bg-indigo-800 text-indigo-200 px-2 py-1 rounded-lg text-[10px] font-semibold">Warp</button>
+              <button data-mf-batch="${i}" class="mf-batch tactile-btn bg-sky-800/80 hover:bg-sky-700 text-white px-2 py-1 rounded-lg text-[10px] font-semibold">+Batch</button>
+              <button data-mf-line="${i}" class="mf-line tactile-btn bg-slate-800 hover:bg-slate-700 text-slate-200 px-2 py-1 rounded-lg text-[10px] font-semibold">Toggle Line</button>
+              <button data-tp-x="${mf.x}" data-tp-z="${mf.z}" data-tp-label="${mf.name}" class="tp-item tactile-btn bg-indigo-900/75 hover:bg-indigo-800 text-indigo-200 px-2 py-1 rounded-lg text-[10px] font-semibold">Warp</button>
             </div>
           </div>
         `).join('');
 
-        container.querySelectorAll('.mf-batch-btn').forEach((b) => {
-          b.addEventListener('click', () => {
-            const idx = parseInt(b.getAttribute('data-mf-batch'), 10);
+        el.querySelectorAll('.mf-batch').forEach((b) => {
+          b.onclick = () => {
+            const idx = parseInt(b.dataset.mfBatch, 10);
             MEGAFACTORIES[idx].batches += 1;
-            recordAudit('MEGAFACTORY_BATCH', `${MEGAFACTORIES[idx].id} batch -> ${MEGAFACTORIES[idx].batches}`);
-            showToast(`${MEGAFACTORIES[idx].id} queued +1 batch (${MEGAFACTORIES[idx].batches} total)`, 'success');
+            recordAudit('MF_BATCH', `${MEGAFACTORIES[idx].id} batches=${MEGAFACTORIES[idx].batches}`);
+            showToast(`${MEGAFACTORIES[idx].id} batch queued (${MEGAFACTORIES[idx].batches})`, 'success');
             renderMegafactories();
-            document.querySelectorAll('.tp-item').forEach((item) => {
-              item.onclick = () => teleportTo(parseFloat(item.dataset.tpX), parseFloat(item.dataset.tpZ), item.dataset.tpLabel);
-            });
-          });
+            bindTeleportButtons();
+          };
         });
 
-        container.querySelectorAll('.mf-toggle-btn').forEach((b) => {
-          b.addEventListener('click', () => {
-            const idx = parseInt(b.getAttribute('data-mf-toggle'), 10);
-            MEGAFACTORIES[idx].lineActive = !MEGAFACTORIES[idx].lineActive;
-            recordAudit('MEGAFACTORY_LINE', `${MEGAFACTORIES[idx].id} active=${MEGAFACTORIES[idx].lineActive}`);
-            showToast(`${MEGAFACTORIES[idx].id} assembly line ${MEGAFACTORIES[idx].lineActive ? 'ENABLED' : 'PAUSED'}`, 'info');
+        el.querySelectorAll('.mf-line').forEach((b) => {
+          b.onclick = () => {
+            const idx = parseInt(b.dataset.mfLine, 10);
+            MEGAFACTORIES[idx].active = !MEGAFACTORIES[idx].active;
+            recordAudit('MF_LINE', `${MEGAFACTORIES[idx].id} active=${MEGAFACTORIES[idx].active}`);
+            showToast(`${MEGAFACTORIES[idx].id} line ${MEGAFACTORIES[idx].active ? 'ACTIVE' : 'PAUSED'}`, 'info');
             renderMegafactories();
-          });
+            bindTeleportButtons();
+          };
         });
       }
 
       function renderVehicleSelect() {
         const sel = document.getElementById('vehicle-select');
-        const filtered = FLEET.filter((v) => state.armorFilter === 'ALL' || v.bodyType === state.armorFilter);
-        document.getElementById('fleet-count-label').textContent = `${filtered.length} / 150 Shown`;
-        sel.innerHTML = filtered.map((v) => `<option value="${v.id}">${v.name}</option>`).join('');
+        const list = (state._fleet || []).filter((v) => state.armorFilter === 'ALL' || v.bodyType === state.armorFilter);
+        document.getElementById('fleet-count-label').textContent = `${list.length} / 150`;
+        sel.innerHTML = list.map((v) => `<option value="${v.id}">${v.id} · ${v.bodyType}</option>`).join('');
+      }
+
+      function renderJbdNotes() {
+        document.getElementById('jbd-notes-list').innerHTML = state.jbdNotes.map((n) => `<div>${n}</div>`).join('');
       }
 
       function renderNpcs() {
-        const list = document.getElementById('npc-list');
-        list.innerHTML = state.npcs.map((n) => {
-          const active = n.id === state.activeNpcId;
+        document.getElementById('npc-list').innerHTML = state.npcs.map((n) => {
+          const sel = n.id === state.activeNpcId;
           return `
-            <div data-npc-id="${n.id}" class="npc-card cursor-pointer rounded-xl p-2 border ${active ? 'bg-sky-950/60 border-sky-500/60' : 'bg-slate-950/80 border-slate-800'}">
+            <div data-npc="${n.id}" class="npc-row cursor-pointer rounded-xl p-2 border ${sel ? 'bg-sky-950/65 border-sky-500/60' : 'bg-slate-950/85 border-slate-800'}">
               <div class="flex items-center justify-between">
                 <span class="font-semibold text-slate-100 text-[11px]">${n.name}</span>
-                <span class="mono text-[9px] bg-emerald-950 text-emerald-300 border border-emerald-500/30 px-1.5 py-0.5 rounded-md">${n.status}</span>
+                <span class="mono text-[9px] bg-emerald-950 text-emerald-300 border border-emerald-500/30 px-1.5 py-0.5 rounded">${n.status}</span>
               </div>
               <div class="text-[10px] text-slate-400 flex justify-between mt-0.5">
                 <span>${n.role}</span>
@@ -1496,27 +1326,55 @@
           `;
         }).join('');
 
-        list.querySelectorAll('.npc-card').forEach((card) => {
-          card.addEventListener('click', () => {
-            state.activeNpcId = card.getAttribute('data-npc-id');
+        document.querySelectorAll('.npc-row').forEach((r) => {
+          r.onclick = () => {
+            state.activeNpcId = r.dataset.npc;
             renderNpcs();
-          });
+          };
         });
 
-        const chatLog = document.getElementById('npc-chat-log');
-        chatLog.innerHTML = state.npcMessages.map((m) => `
-          <div><span class="font-bold text-sky-300">${m.sender}:</span> <span class="text-slate-200">${m.text}</span></div>
-        `).join('');
-        chatLog.scrollTop = chatLog.scrollHeight;
+        const chat = document.getElementById('npc-chat-log');
+        chat.innerHTML = state.npcMessages.map((m) => `<div><span class="font-bold text-sky-300">${m.sender}:</span> <span class="text-slate-200">${m.text}</span></div>`).join('');
+        chat.scrollTop = chat.scrollHeight;
       }
 
       function renderAuditLog() {
-        const el = document.getElementById('audit-chain-list');
-        el.innerHTML = state.auditChain.slice().reverse().map((e) => `
+        const reversed = state.auditChain.slice().reverse();
+        document.getElementById('audit-chain-list').innerHTML = reversed.map((e) => `
           <div class="border-b border-slate-800/80 pb-1">
             <div class="text-emerald-300 font-semibold">#${e.seq} [${e.ts}] ${e.action}</div>
             <div class="text-slate-400 truncate">${e.detail}</div>
             <div class="text-sky-400/90">H:${e.hash} ← ${e.prevHash}</div>
+          </div>
+        `).join('');
+
+        const osPrev = document.getElementById('os-audit-preview');
+        if (osPrev) {
+          osPrev.innerHTML = reversed.slice(0, 14).map((e) => `
+            <div class="border-b border-slate-800/70 pb-1">
+              <span class="text-emerald-300">#${e.seq} ${e.action}</span> · <span class="text-sky-300">${e.hash}</span>
+            </div>
+          `).join('');
+        }
+        const headBadge = document.getElementById('os-chain-head');
+        if (headBadge && state.auditChain.length) {
+          headBadge.textContent = state.auditChain[state.auditChain.length - 1].hash;
+        }
+      }
+
+      function renderCommandOsWall() {
+        const cams = [
+          'CAM-01 CORE-NORTH', 'CAM-02 CORE-SOUTH', 'CAM-03 QUANTUM-VAULT', 'CAM-04 SHUTTLE-PAD',
+          'CAM-05 JOZI-RIDGE', 'CAM-06 CAPE-BAY', 'CAM-07 DURBAN-PORT', 'CAM-08 RCPT-FOUNDRY',
+          'CAM-09 JUPITER-ARR', 'CAM-10 MARS-BUNKER', 'CAM-11 IRON-BAY', 'CAM-12 FASHION-2026'
+        ];
+        document.getElementById('cam-wall-grid').innerHTML = cams.map((c, idx) => `
+          <div class="bg-slate-950 border border-slate-800 rounded-2xl p-2.5 space-y-1">
+            <div class="flex items-center justify-between">
+              <span class="mono text-[10px] font-bold text-sky-300">${c}</span>
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            </div>
+            <div class="mono text-[9px] text-slate-400">REC · 60FPS · ${18 + idx}ms</div>
           </div>
         `).join('');
       }
@@ -1524,177 +1382,214 @@
       function updateHud() {
         document.getElementById('hud-pos').textContent = `X:${Math.round(state.player.x)} · Z:${Math.round(state.player.z)}`;
         document.getElementById('hud-qbc').textContent = `QbC: ${state.qbcBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-        document.getElementById('vault-balance-text').textContent = `${state.vaultBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} QbC`;
-        const modeLabel = state.inSpace
+        const modeText = state.inSpace
           ? `SPACE · ${state.activeRocketId || 'RKT-Q01'}`
           : state.activeVehicleId
             ? `DRIVING ${state.activeVehicleId} · ${state.gravity.toFixed(2)}g`
             : `SENTRY · ${state.gravity.toFixed(2)}g`;
-        document.getElementById('hud-mode').textContent = modeLabel;
-        document.getElementById('enter-exit-btn').textContent = (state.activeVehicleId || state.insideBuilding || state.inSpace) ? 'Exit' : 'Enter';
+        document.getElementById('hud-mode').textContent = modeText;
+        document.getElementById('enter-exit-btn').textContent = (state.activeVehicleId || state.inSpace || state.insideRoom) ? 'Exit' : 'Enter';
+
+        const osQbc = document.getElementById('os-qbc-val');
+        const osFiat = document.getElementById('os-fiat-val');
+        if (osQbc && osFiat) {
+          osQbc.textContent = `${state.qbcBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} QbC`;
+          osFiat.textContent = `ZAR ${(state.qbcBalance * 18).toLocaleString('en-US', { minimumFractionDigits: 2 })} · USD $${state.qbcBalance.toLocaleString('en-US', { minimumFractionDigits: 2 })} (DEMO)`;
+        }
       }
 
+      // =========================================================================
+      // 6. TELEPORT, VIEW SWITCHER, MODALS & DRAWERS
+      // =========================================================================
       function teleportTo(x, z, label = 'Coordinates') {
-        const clampedX = Math.max(-HALF_WORLD + 20, Math.min(HALF_WORLD - 20, x));
-        const clampedZ = Math.max(-HALF_WORLD + 20, Math.min(HALF_WORLD - 20, z));
+        const cx = Math.max(-HALF_WORLD + 20, Math.min(HALF_WORLD - 20, x));
+        const cz = Math.max(-HALF_WORLD + 20, Math.min(HALF_WORLD - 20, z));
         state.inSpace = false;
-        spaceGroup.visible = false;
-        scene.background = new THREE.Color(0x071326);
-        scene.fog = new THREE.FogExp2(0x091a33, 0.00042);
+        if (spaceGroup) spaceGroup.visible = false;
+        if (hasThree && scene) {
+          scene.background = new THREE.Color(0x071326);
+          scene.fog = new THREE.FogExp2(0x091a33, 0.00042);
+        }
 
-        // Check guest island gravity
-        const dMars = Math.hypot(clampedX - GUEST_ISLANDS.MARS.x, clampedZ - GUEST_ISLANDS.MARS.z);
-        const dJup = Math.hypot(clampedX - GUEST_ISLANDS.JUPITER.x, clampedZ - GUEST_ISLANDS.JUPITER.z);
-        if (dMars < 65) {
+        const dMars = Math.hypot(cx - GUEST_ISLANDS.MARS.x, cz - GUEST_ISLANDS.MARS.z);
+        const dJup = Math.hypot(cx - GUEST_ISLANDS.JUPITER.x, cz - GUEST_ISLANDS.JUPITER.z);
+        if (dMars < 62) {
           state.gravity = GUEST_ISLANDS.MARS.gravity;
           state.currentGuestIsland = 'ISL-MARS';
-          state.player.y = 8;
-        } else if (dJup < 65) {
+          state.player.y = 10;
+        } else if (dJup < 62) {
           state.gravity = GUEST_ISLANDS.JUPITER.gravity;
           state.currentGuestIsland = 'ISL-JUP';
-          state.player.y = 8;
+          state.player.y = 10;
         } else {
           state.gravity = 1.0;
           state.currentGuestIsland = null;
-          state.player.y = 2.5;
+          state.player.y = getTerrainHeight(cx, cz) + 0.5;
         }
 
-        state.player.x = clampedX;
-        state.player.z = clampedZ;
+        state.player.x = cx;
+        state.player.z = cz;
         state.player.vy = 0;
 
         if (state.activeVehicleId && roverMeshes[state.activeVehicleId]) {
-          roverMeshes[state.activeVehicleId].position.set(clampedX, state.player.y, clampedZ);
+          roverMeshes[state.activeVehicleId].position.set(cx, state.player.y, cz);
         }
 
-        recordAudit('FAST_TRAVEL', `${label} (${Math.round(clampedX)}, ${Math.round(clampedZ)}) · ${state.gravity.toFixed(2)}g`);
-        showToast(`Warped to ${label} (${Math.round(clampedX)}, ${Math.round(clampedZ)})`, 'info');
+        recordAudit('FAST_TRAVEL', `${label} (${Math.round(cx)}, ${Math.round(cz)}) · ${state.gravity.toFixed(2)}g`);
+        showToast(`Warped to ${label} (${Math.round(cx)}, ${Math.round(cz)})`, 'info');
         updateHud();
       }
 
-      // =========================================================================
-      // 7. WIRE ALL UI EVENTS (DRAWERS, MODALS, SEARCH, CAREER, IOT, JOYSTICK)
-      // =========================================================================
+      function setViewMode(mode) {
+        state.viewMode = mode;
+        const osView = document.getElementById('command-os-view');
+        const badge = document.getElementById('active-mode-badge');
+        const btn = document.getElementById('view-switch-btn');
+        if (mode === 'COMMAND_OS') {
+          osView.classList.remove('hidden');
+          badge.textContent = 'COMMAND OS';
+          btn.textContent = '🌐 3D World';
+          recordAudit('VIEW_SWITCH', 'Switched to Founder Command OS');
+        } else {
+          osView.classList.add('hidden');
+          badge.textContent = '3D WORLD';
+          btn.textContent = '🖥️ Command OS';
+          recordAudit('VIEW_SWITCH', 'Switched to 3D Open World');
+        }
+      }
+
+      document.getElementById('view-switch-btn').addEventListener('click', () => {
+        setViewMode(state.viewMode === '3D_WORLD' ? 'COMMAND_OS' : '3D_WORLD');
+      });
+      document.getElementById('os-back-3d-btn').addEventListener('click', () => setViewMode('3D_WORLD'));
+      document.getElementById('os-run-check-btn').addEventListener('click', () => {
+        recordAudit('TELEMETRY_PULSE', 'Gateway 127.0.0.1:8787 & 12-cam wall verified');
+        showToast('Telemetry pulse verified across all 12 cameras & 54 islands', 'success');
+      });
+      document.getElementById('os-verify-btn').addEventListener('click', () => {
+        recordAudit('CHAIN_VERIFY', `Verified ${state.auditChain.length} chained FNV-1a blocks`);
+        showToast(`Verified ${state.auditChain.length} FNV-1a chained blocks`, 'success');
+      });
+
       function openDrawer(name) {
         ['world', 'uni', 'audit'].forEach((d) => {
           const el = document.getElementById(`drawer-${d}`);
-          if (d === name) {
-            el.classList.toggle('hidden');
-          } else {
-            el.classList.add('hidden');
-          }
+          if (d === name) el.classList.toggle('hidden');
+          else el.classList.add('hidden');
         });
       }
 
-      document.querySelectorAll('.drawer-tab').forEach((btn) => {
-        btn.addEventListener('click', () => openDrawer(btn.getAttribute('data-drawer')));
+      document.querySelectorAll('.drawer-tab').forEach((b) => {
+        b.addEventListener('click', () => openDrawer(b.dataset.drawer));
       });
-      document.querySelectorAll('[data-close-drawer]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          document.getElementById(`drawer-${btn.getAttribute('data-close-drawer')}`).classList.add('hidden');
-        });
+      document.querySelectorAll('[data-close-drawer]').forEach((b) => {
+        b.addEventListener('click', () => document.getElementById(`drawer-${b.dataset.closeDrawer}`).classList.add('hidden'));
       });
 
-      // Travel Search / Coordinates
-      function handleTravelSearch() {
+      // Search / Coords warp
+      function runSearch() {
         const raw = document.getElementById('travel-input').value.trim();
         if (!raw) return;
-        const coordMatch = raw.match(/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/);
-        if (coordMatch) {
-          teleportTo(parseFloat(coordMatch[1]), parseFloat(coordMatch[2]), 'Custom Coords');
+        const xy = raw.match(/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/);
+        if (xy) {
+          teleportTo(parseFloat(xy[1]), parseFloat(xy[2]), 'Custom Coords');
           return;
         }
-        const upper = raw.toUpperCase();
-        const lm = LANDMARKS.find((l) => l.id.toUpperCase().includes(upper) || l.name.toUpperCase().includes(upper));
+        const q = raw.toUpperCase();
+        const lm = LANDMARKS.find((l) => l.id.includes(q) || l.name.toUpperCase().includes(q));
         if (lm) { teleportTo(lm.x, lm.z, lm.name); return; }
-        const uni = UNIVERSITIES.find((u) => u.id.toUpperCase().includes(upper) || u.name.toUpperCase().includes(upper));
+        const uni = UNIVERSITIES.find((u) => u.id.includes(q) || u.name.toUpperCase().includes(q));
         if (uni) { teleportTo(uni.x, uni.z, uni.name); return; }
-        const mf = MEGAFACTORIES.find((m) => m.id.toUpperCase().includes(upper) || m.name.toUpperCase().includes(upper));
+        const mf = MEGAFACTORIES.find((m) => m.id.includes(q) || m.name.toUpperCase().includes(q));
         if (mf) { teleportTo(mf.x, mf.z, mf.name); return; }
-        const rkt = ROCKETS.find((r) => r.id.toUpperCase().includes(upper) || r.name.toUpperCase().includes(upper));
-        if (rkt) { teleportTo(rkt.x, rkt.z, rkt.name); return; }
-        if (upper.includes('MARS')) { teleportTo(GUEST_ISLANDS.MARS.x, GUEST_ISLANDS.MARS.z, GUEST_ISLANDS.MARS.name); return; }
-        if (upper.includes('JUP')) { teleportTo(GUEST_ISLANDS.JUPITER.x, GUEST_ISLANDS.JUPITER.z, GUEST_ISLANDS.JUPITER.name); return; }
-        showToast(`No match for "${raw}". Try x,z or UNI-01 / MF-01 / RKT-Q01.`, 'warn');
+        if (q.includes('RKT-Q01') || q.includes('SPACE')) {
+          document.getElementById('rocket-select').value = 'RKT-Q01';
+          document.getElementById('launch-rocket-btn').click();
+          return;
+        }
+        if (q.includes('MARS')) { teleportTo(GUEST_ISLANDS.MARS.x, GUEST_ISLANDS.MARS.z, GUEST_ISLANDS.MARS.name); return; }
+        if (q.includes('JUP')) { teleportTo(GUEST_ISLANDS.JUPITER.x, GUEST_ISLANDS.JUPITER.z, GUEST_ISLANDS.JUPITER.name); return; }
+        showToast(`No match for "${raw}". Try X,Z or UNI-01 / MF-01 / RKT-Q01.`, 'warn');
       }
-      document.getElementById('travel-go-btn').addEventListener('click', handleTravelSearch);
+      document.getElementById('travel-go-btn').addEventListener('click', runSearch);
       document.getElementById('travel-input').addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') handleTravelSearch();
+        if (e.key === 'Enter') runSearch();
       });
 
-      // Enter / Exit button
-      document.getElementById('enter-exit-btn').addEventListener('click', () => {
+      // Enter / Exit action
+      function toggleEnterExit() {
         if (state.inSpace) {
           state.inSpace = false;
-          spaceGroup.visible = false;
-          scene.background = new THREE.Color(0x071326);
-          state.player.y = 3;
+          if (spaceGroup) spaceGroup.visible = false;
+          if (hasThree && scene) {
+            scene.background = new THREE.Color(0x071326);
+            scene.fog = new THREE.FogExp2(0x091a33, 0.00042);
+          }
+          state.player.y = getTerrainHeight(state.player.x, state.player.z) + 0.5;
           recordAudit('EXIT_SPACE', `Exited ${state.activeRocketId || 'RKT-Q01'}`);
-          showToast('Returned from outer space to Quebec World', 'info');
+          showToast('Returned from space to Quebec World', 'info');
         } else if (state.activeVehicleId) {
           recordAudit('EXIT_VEHICLE', `Exited ${state.activeVehicleId}`);
           state.activeVehicleId = null;
-          state.player.x += 3;
+          state.player.x += 2.5;
           showToast('Exited vehicle to Sentry rig', 'info');
-        } else if (state.insideBuilding) {
-          recordAudit('EXIT_BUILDING', `Exited ${state.insideBuilding}`);
-          state.insideBuilding = null;
-          showToast('Exited building interior', 'info');
+        } else if (state.insideRoom) {
+          state.insideRoom = false;
+          recordAudit('EXIT_ROOM', 'Exited facility room');
+          showToast('Exited facility room', 'info');
         } else {
-          // Board nearest rover if within 28 units, otherwise enter nearest facility
-          let nearest = null;
-          let bestDist = 28;
-          ROVERS.forEach((rv) => {
-            const rm = roverMeshes[rv.id];
-            const dist = Math.hypot(rm.position.x - state.player.x, rm.position.z - state.player.z);
-            if (dist < bestDist) {
-              bestDist = dist;
-              nearest = rv.id;
-            }
+          let nearestId = null;
+          let best = 26;
+          Object.entries(roverMeshes).forEach(([id, mesh]) => {
+            const d = Math.hypot(mesh.position.x - state.player.x, mesh.position.z - state.player.z);
+            if (d < best) { best = d; nearestId = id; }
           });
-          if (nearest) {
-            state.activeVehicleId = nearest;
-            recordAudit('BOARD_VEHICLE', `Boarded ${nearest}`);
-            showToast(`Boarded ${nearest}! Use Accel / Brake / Joystick`, 'success');
+          if (nearestId) {
+            state.activeVehicleId = nearestId;
+            recordAudit('BOARD_VEHICLE', `Boarded ${nearestId}`);
+            showToast(`Boarded ${nearestId}`, 'success');
           } else {
-            state.insideBuilding = 'Core Facility Deck';
-            recordAudit('ENTER_BUILDING', 'Entered Core Facility Deck');
-            showToast('Entered Core Facility Deck (tap Exit to leave)', 'info');
+            state.insideRoom = true;
+            recordAudit('ENTER_ROOM', 'Entered local facility room');
+            showToast('Entered facility room (press E or Exit to leave)', 'info');
           }
         }
         updateHud();
-      });
+      }
+      document.getElementById('enter-exit-btn').addEventListener('click', toggleEnterExit);
 
-      // Live Mic Toggle
-      document.getElementById('mic-toggle-btn').addEventListener('click', async () => {
+      // Speech-to-text / Live Mic toggle
+      document.getElementById('mic-toggle-btn').addEventListener('click', () => {
         const btn = document.getElementById('mic-toggle-btn');
-        if (!state.micOn) {
-          try {
-            if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-              const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-              stream.getTracks().forEach((t) => t.stop());
-            }
-            state.micOn = true;
-            btn.textContent = '🎤 Mic: Live';
-            btn.className = 'tactile-btn bg-rose-700 hover:bg-rose-600 text-white text-xs font-semibold px-2.5 py-1.5 rounded-xl';
-            recordAudit('MIC_TOGGLE', 'Live mic armed (operating_demo:true)');
-            showToast('Live Mic armed for Quebec World comms', 'success');
-          } catch (_) {
-            state.micOn = true;
-            btn.textContent = '🎤 Mic: Sim';
-            recordAudit('MIC_TOGGLE', 'Live mic simulated fallback active');
-            showToast('Live Mic active in simulated demo mode', 'info');
+        state.micOn = !state.micOn;
+        if (state.micOn) {
+          btn.textContent = '🎤 Mic: Live';
+          btn.className = 'tactile-btn bg-rose-700 hover:bg-rose-600 text-white text-xs font-semibold px-2.5 py-1.5 rounded-xl';
+          const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+          if (SR) {
+            try {
+              const rec = new SR();
+              rec.lang = 'en-US';
+              rec.onresult = (ev) => {
+                const spoken = ev.results[0][0].transcript;
+                document.getElementById('travel-input').value = spoken;
+                recordAudit('VOICE_CMD', spoken);
+                runSearch();
+              };
+              rec.start();
+            } catch (_) {}
           }
+          recordAudit('MIC_ON', 'Live mic / voice command armed');
+          showToast('Live Mic active (speak a landmark or command)', 'success');
         } else {
-          state.micOn = false;
           btn.textContent = '🎤 Mic: Off';
           btn.className = 'tactile-btn bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold px-2.5 py-1.5 rounded-xl border border-slate-600/60';
-          recordAudit('MIC_TOGGLE', 'Live mic muted');
+          recordAudit('MIC_OFF', 'Live mic muted');
           showToast('Live Mic muted', 'info');
         }
       });
 
-      // Interactive 2,550-unit (±1275) Radar Map
+      // Radar Map Modal
       const mapPanel = document.getElementById('world-map-panel');
       const radarCanvas = document.getElementById('radar-canvas');
       const radarCtx = radarCanvas.getContext('2d');
@@ -1702,14 +1597,11 @@
       function drawRadar() {
         const w = radarCanvas.width = 480;
         const h = radarCanvas.height = 480;
-        radarCtx.clearRect(0, 0, w, h);
         radarCtx.fillStyle = '#071529';
         radarCtx.fillRect(0, 0, w, h);
-
-        // Mainland square (-1275..+1275)
-        const pad = 28;
+        const pad = 26;
         const span = w - pad * 2;
-        const toPx = (val) => pad + ((val + HALF_WORLD) / WORLD_SIZE) * span;
+        const toPx = (v) => pad + ((v + HALF_WORLD) / WORLD_SIZE) * span;
 
         radarCtx.fillStyle = '#143326';
         radarCtx.fillRect(pad, pad, span, span);
@@ -1717,16 +1609,6 @@
         radarCtx.lineWidth = 1.5;
         radarCtx.strokeRect(pad, pad, span, span);
 
-        // Crosshairs
-        radarCtx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
-        radarCtx.beginPath();
-        radarCtx.moveTo(w / 2, pad);
-        radarCtx.lineTo(w / 2, h - pad);
-        radarCtx.moveTo(pad, h / 2);
-        radarCtx.lineTo(w - pad, h / 2);
-        radarCtx.stroke();
-
-        // 54 Islands
         ISLANDS_54.forEach((isl) => {
           radarCtx.fillStyle = isl.isCore ? '#22d3ee' : '#4ade80';
           radarCtx.beginPath();
@@ -1734,7 +1616,6 @@
           radarCtx.fill();
         });
 
-        // 15 Landmarks
         LANDMARKS.forEach((lm) => {
           radarCtx.fillStyle = '#fbbf24';
           radarCtx.beginPath();
@@ -1742,7 +1623,6 @@
           radarCtx.fill();
         });
 
-        // Player dot
         radarCtx.fillStyle = '#ffffff';
         radarCtx.strokeStyle = '#0284c7';
         radarCtx.lineWidth = 3;
@@ -1759,66 +1639,93 @@
       document.getElementById('close-map-btn').addEventListener('click', () => mapPanel.classList.add('hidden'));
 
       radarCanvas.addEventListener('mousemove', (e) => {
-        const rect = radarCanvas.getBoundingClientRect();
-        const nx = (e.clientX - rect.left) / rect.width;
-        const nz = (e.clientY - rect.top) / rect.height;
-        const wx = Math.round((nx * 2 - 1) * HALF_WORLD);
-        const wz = Math.round((nz * 2 - 1) * HALF_WORLD);
+        const r = radarCanvas.getBoundingClientRect();
+        const wx = Math.round((((e.clientX - r.left) / r.width) * 2 - 1) * HALF_WORLD);
+        const wz = Math.round((((e.clientY - r.top) / r.height) * 2 - 1) * HALF_WORLD);
         document.getElementById('radar-coords-readout').textContent = `Cursor: ${wx}, ${wz}`;
       });
       radarCanvas.addEventListener('click', (e) => {
-        const rect = radarCanvas.getBoundingClientRect();
-        const nx = (e.clientX - rect.left) / rect.width;
-        const nz = (e.clientY - rect.top) / rect.height;
-        const wx = Math.round((nx * 2 - 1) * HALF_WORLD);
-        const wz = Math.round((nz * 2 - 1) * HALF_WORLD);
-        teleportTo(wx, wz, 'Radar Click');
+        const r = radarCanvas.getBoundingClientRect();
+        const wx = Math.round((((e.clientX - r.left) / r.width) * 2 - 1) * HALF_WORLD);
+        const wz = Math.round((((e.clientY - r.top) / r.height) * 2 - 1) * HALF_WORLD);
+        teleportTo(wx, wz, 'Radar Warp');
         mapPanel.classList.add('hidden');
       });
 
-      // QR Pass & Sign-In Modals
-      function drawQrCode() {
+      // QR Gate Pass (ISO/IEC 18004 style matrix with finder patterns + timing + data)
+      function renderQrGatePass() {
         const qc = document.getElementById('qr-canvas');
         const ctx = qc.getContext('2d');
+        const size = 21; // Version 1 21x21 module matrix
+        const modPx = 7;
+        const pad = 10.5;
         ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, 150, 150);
-        ctx.fillStyle = '#0f172a';
-        const seedStr = `${state.entityId}|${state.callsign}|${state.version}`;
-        let h = 2166136261;
-        for (let i = 0; i < seedStr.length; i++) {
-          h ^= seedStr.charCodeAt(i);
-          h = Math.imul(h, 16777619);
+        ctx.fillRect(0, 0, qc.width, qc.height);
+        ctx.fillStyle = '#090d16';
+
+        const matrix = Array.from({ length: size }, () => Array(size).fill(0));
+        const placeFinder = (topR, leftC) => {
+          for (let r = -1; r <= 7; r++) {
+            for (let c = -1; c <= 7; c++) {
+              const rr = topR + r;
+              const cc = leftC + c;
+              if (rr < 0 || rr >= size || cc < 0 || cc >= size) continue;
+              const onBorder = r === 0 || r === 6 || c === 0 || c === 6;
+              const inCore = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+              matrix[rr][cc] = (onBorder || inCore) ? 1 : 0;
+            }
+          }
+        };
+        placeFinder(0, 0);
+        placeFinder(0, size - 7);
+        placeFinder(size - 7, 0);
+
+        // Timing patterns
+        for (let i = 8; i < size - 8; i++) {
+          matrix[6][i] = i % 2 === 0 ? 1 : 0;
+          matrix[i][6] = i % 2 === 0 ? 1 : 0;
         }
-        const cells = 15;
-        const cellSize = 9;
-        const offset = 7.5;
-        for (let r = 0; r < cells; r++) {
-          for (let c = 0; c < cells; c++) {
-            const bit = ((h >>> ((r * cells + c) % 28)) ^ (r * 7 + c * 13)) & 1;
-            if (bit || (r < 3 && c < 3) || (r < 3 && c >= cells - 3) || (r >= cells - 3 && c < 3)) {
-              ctx.fillRect(offset + c * cellSize, offset + r * cellSize, cellSize - 1, cellSize - 1);
+
+        const payload = `${state.entityId}|${state.callsign}|${state.version}|operating_demo:true`;
+        let h = 2166136261 >>> 0;
+        for (let i = 0; i < payload.length; i++) {
+          h ^= payload.charCodeAt(i);
+          h = Math.imul(h, 16777619) >>> 0;
+        }
+
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            const inFinder = (r < 8 && c < 8) || (r < 8 && c >= size - 8) || (r >= size - 8 && c < 8);
+            const inTiming = r === 6 || c === 6;
+            if (!inFinder && !inTiming) {
+              matrix[r][c] = ((h >>> ((r * 13 + c * 7) % 28)) ^ (r * 3 + c * 5)) & 1;
+            }
+            if (matrix[r][c]) {
+              ctx.fillRect(pad + c * modPx, pad + r * modPx, modPx, modPx);
             }
           }
         }
+
         document.getElementById('qr-meta').textContent =
-          `PASS://${state.entityId}/${state.callsign}?ver=${state.version}&operating_demo=true&DISABLED_NON_SETTLEMENT=true`;
+          `GATEPASS://${state.entityId}/${state.callsign}?ver=${state.version}&operating_demo=true&DISABLED_NON_SETTLEMENT=true`;
       }
 
       document.getElementById('qr-pass-btn').addEventListener('click', () => {
-        drawQrCode();
+        renderQrGatePass();
         document.getElementById('qr-modal').classList.remove('hidden');
-        recordAudit('QR_PASS_OPENED', `Generated pass for ${state.callsign}`);
+        recordAudit('QR_GATE_PASS', `Issued ISO/IEC-style pass for ${state.callsign}`);
       });
       document.getElementById('close-qr-btn').addEventListener('click', () => document.getElementById('qr-modal').classList.add('hidden'));
 
+      // Sign-In / Demo Guard Modal
       document.getElementById('signin-btn').addEventListener('click', () => document.getElementById('signin-modal').classList.remove('hidden'));
       document.getElementById('close-signin-btn').addEventListener('click', () => document.getElementById('signin-modal').classList.add('hidden'));
       document.getElementById('save-signin-btn').addEventListener('click', () => {
-        state.callsign = document.getElementById('callsign-input').value.trim() || 'SENTRY-06-QW';
+        state.callsign = document.getElementById('callsign-input').value.trim() || 'FOUNDER-SENTRY-06';
         state.role = document.getElementById('role-select').value;
         document.getElementById('signin-modal').classList.add('hidden');
-        recordAudit('SESSION_SIGNIN', `Callsign=${state.callsign} Role=${state.role}`);
-        showToast(`Session active: ${state.callsign}`, 'success');
+        recordAudit('SESSION_GUARD', `Callsign=${state.callsign} Role=${state.role}`);
+        showToast(`Active session: ${state.callsign}`, 'success');
       });
 
       // World & Build Controls
@@ -1828,68 +1735,56 @@
       });
       document.getElementById('mini-orbit-btn').addEventListener('click', () => {
         state.miniOrbit = !state.miniOrbit;
-        showToast(`Mini-Viewport Auto-Orbit: ${state.miniOrbit ? 'ON' : 'OFF'}`, 'info');
+        showToast(`Mini-Viewport Orbit: ${state.miniOrbit ? 'ON' : 'OFF'}`, 'info');
       });
       document.getElementById('mini-refresh-btn').addEventListener('click', () => {
         rebuildMiniViewportModel(state.miniTargetId);
-        showToast('Mini-Viewport 3D mesh refreshed', 'info');
+        showToast('Refreshed 3D Mini-Viewport', 'info');
       });
       document.getElementById('mini-jump-btn').addEventListener('click', () => {
-        const lm = LANDMARKS.find((l) => l.id === state.miniTargetId) || LANDMARKS[9];
+        const lm = LANDMARKS.find((l) => l.id === state.miniTargetId) || LANDMARKS[8];
         teleportTo(lm.x, lm.z, lm.name);
+      });
+
+      function placeMicroBeaconAt(dx, dz) {
+        const bx = state.player.x + dx;
+        const bz = state.player.z + dz;
+        state.microBeacons.push({ x: bx, z: bz });
+        if (hasThree && beaconGroup) {
+          const bm = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.8, 1.2, 7, 8),
+            new THREE.MeshStandardMaterial({ color: 0x34d399, emissive: 0x059669, emissiveIntensity: 0.5 })
+          );
+          bm.position.set(bx, getTerrainHeight(bx, bz) + 3.5, bz);
+          beaconGroup.add(bm);
+        }
+        recordAudit('MICRO_BEACON', `Placed beacon at (${bx.toFixed(1)}, ${bz.toFixed(1)})`);
+        showToast(`Placed micro-grid beacon Δ(${dx.toFixed(1)}, ${dz.toFixed(1)})`, 'success');
+      }
+
+      document.getElementById('place-micro-beacon-btn').addEventListener('click', () => placeMicroBeaconAt(2.0, -2.0));
+      document.getElementById('micro-grid-canvas').addEventListener('click', (e) => {
+        const r = e.target.getBoundingClientRect();
+        const dx = (((e.clientX - r.left) / r.width) * 2 - 1) * 5;
+        const dz = (((e.clientY - r.top) / r.height) * 2 - 1) * 5;
+        placeMicroBeaconAt(dx, dz);
       });
 
       document.getElementById('tp-mars-btn').addEventListener('click', () => teleportTo(GUEST_ISLANDS.MARS.x, GUEST_ISLANDS.MARS.z, GUEST_ISLANDS.MARS.name));
       document.getElementById('tp-jupiter-btn').addEventListener('click', () => teleportTo(GUEST_ISLANDS.JUPITER.x, GUEST_ISLANDS.JUPITER.z, GUEST_ISLANDS.JUPITER.name));
       document.getElementById('tp-supercomp-btn').addEventListener('click', () => teleportTo(0, 0, 'Supercomputer Core Island (0,0)'));
       document.getElementById('cycle-island-btn').addEventListener('click', () => {
-        const coreList = ISLANDS_54.filter((i) => i.isCore);
-        const isl = coreList[state.coreIslandCursor % coreList.length];
+        const cores = ISLANDS_54.filter((i) => i.isCore);
+        const isl = cores[state.coreIslandCursor % cores.length];
         state.coreIslandCursor += 1;
         teleportTo(isl.x, isl.z, isl.name);
       });
 
-      document.getElementById('smart-tv-btn').addEventListener('click', (e) => {
-        state.smartTvOn = !state.smartTvOn;
-        e.target.textContent = `📺 Smart TV: ${state.smartTvOn ? 'ON' : 'OFF'}`;
-        recordAudit('SMART_TV', `Smart TV set to ${state.smartTvOn}`);
-        showToast(`Room Smart TV ${state.smartTvOn ? 'powered ON' : 'powered OFF'}`, 'info');
-      });
-      document.getElementById('sit-couch-btn').addEventListener('click', (e) => {
-        state.sittingCouch = !state.sittingCouch;
-        e.target.textContent = state.sittingCouch ? '🛋️ Stand Up' : '🛋️ Sit on Couch';
-        recordAudit('COUCH_STATE', `Sitting=${state.sittingCouch}`);
-        showToast(state.sittingCouch ? 'Seated on Room Lounge Couch' : 'Stood up from Lounge Couch', 'info');
-      });
-      document.getElementById('smart-bldgs-btn').addEventListener('click', (e) => {
-        state.smartBuildingsActive = !state.smartBuildingsActive;
-        e.target.textContent = `🏢 Auto-Grid: ${state.smartBuildingsActive ? 'ACTIVE' : 'MANUAL'}`;
-        recordAudit('SMART_BUILDINGS', `Auto-Grid=${state.smartBuildingsActive}`);
-      });
-
-      document.getElementById('vault-deposit-btn').addEventListener('click', () => {
-        if (state.qbcBalance >= 100) {
-          state.qbcBalance -= 100;
-          state.vaultBalance += 100;
-          recordAudit('VAULT_DEPOSIT', 'Deposited 100 QbC to Vault');
-          updateHud();
-        } else showToast('Insufficient QbC balance to deposit 100', 'warn');
-      });
-      document.getElementById('vault-withdraw-btn').addEventListener('click', () => {
-        if (state.vaultBalance >= 100) {
-          state.vaultBalance -= 100;
-          state.qbcBalance += 100;
-          recordAudit('VAULT_WITHDRAW', 'Withdrew 100 QbC from Vault');
-          updateHud();
-        } else showToast('Insufficient Vault QbC', 'warn');
-      });
-
-      // Solar / Armor filter buttons
-      document.querySelectorAll('.armor-filter-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          state.armorFilter = btn.getAttribute('data-armor');
-          document.querySelectorAll('.armor-filter-btn').forEach((b) => {
-            b.className = b.getAttribute('data-armor') === state.armorFilter
+      document.querySelectorAll('.armor-filter-btn').forEach((b) => {
+        b.addEventListener('click', () => {
+          state.armorFilter = b.dataset.armor;
+          document.querySelectorAll('.armor-filter-btn').forEach((btn) => {
+            btn.className = btn.dataset.armor === state.armorFilter
               ? 'armor-filter-btn tactile-btn flex-1 bg-sky-700 text-white py-1 rounded-lg text-[10px] font-bold'
               : 'armor-filter-btn tactile-btn flex-1 bg-slate-800 text-slate-300 py-1 rounded-lg text-[10px] font-bold';
           });
@@ -1900,254 +1795,196 @@
 
       document.getElementById('board-vehicle-btn').addEventListener('click', () => {
         const vid = document.getElementById('vehicle-select').value;
-        const vObj = FLEET.find((v) => v.id === vid);
-        if (!vObj) return;
+        const v = (state._fleet || []).find((item) => item.id === vid);
+        if (!v) return;
         state.activeVehicleId = vid;
-        state.player.x = vObj.x;
-        state.player.z = vObj.z;
-        recordAudit('BOARD_FLEET_VEH', `Boarded ${vid} (${vObj.bodyType})`);
-        showToast(`Boarded ${vObj.name}`, 'success');
+        state.player.x = v.x;
+        state.player.z = v.z;
+        state.player.y = getTerrainHeight(v.x, v.z) + 0.5;
+        recordAudit('BOARD_FLEET', `Boarded ${vid}`);
+        showToast(`Boarded ${vid}`, 'success');
         updateHud();
       });
 
-      // Rockets & Quantum Rocket RKT-Q01 Outer Space Flight
       document.getElementById('launch-rocket-btn').addEventListener('click', () => {
         const rid = document.getElementById('rocket-select').value;
-        const rkt = ROCKETS.find((r) => r.id === rid) || ROCKETS[4];
-        state.activeRocketId = rkt.id;
-        if (rkt.isQuantum) {
+        state.activeRocketId = rid;
+        if (rid === 'RKT-Q01') {
           state.inSpace = true;
-          spaceGroup.visible = true;
-          scene.background = new THREE.Color(0x02040a);
-          scene.fog = new THREE.FogExp2(0x02040a, 0.00012);
-          state.player.y = 480;
-          document.getElementById('space-status-badge').textContent = 'SPACE: RKT-Q01 ACTIVE';
-          recordAudit('RKT_Q01_SPACEFLIGHT', 'Quantum Rocket RKT-Q01 entered outer space');
-          showToast('🚀 RKT-Q01 in Outer Space! Stars, galaxies & cabin ring active', 'space');
+          if (spaceGroup) spaceGroup.visible = true;
+          if (hasThree && scene) {
+            scene.background = new THREE.Color(0x02040a);
+            scene.fog = new THREE.FogExp2(0x02040a, 0.00012);
+          }
+          state.player.y = 500;
+          recordAudit('RKT_Q01_SPACE', 'Entered outer space flight with RKT-Q01');
+          showToast('🚀 RKT-Q01 in Outer Space! Starfield, galaxies & warp streaks active', 'space');
         } else {
-          state.player.y = 140;
-          document.getElementById('space-status-badge').textContent = `LAUNCHED: ${rkt.id}`;
-          recordAudit('ROCKET_LAUNCH', `Launched ${rkt.id}`);
-          showToast(`🚀 Launched ${rkt.name}!`, 'info');
+          state.player.y = 120;
+          recordAudit('ROCKET_LAUNCH', `Launched ${rid}`);
+          showToast(`🚀 Launched ${rid}`, 'info');
         }
         updateHud();
       });
 
       document.getElementById('land-rocket-btn').addEventListener('click', () => {
         state.inSpace = false;
-        spaceGroup.visible = false;
-        scene.background = new THREE.Color(0x071326);
-        scene.fog = new THREE.FogExp2(0x091a33, 0.00042);
-        state.player.y = 2.5;
+        if (spaceGroup) spaceGroup.visible = false;
+        if (hasThree && scene) {
+          scene.background = new THREE.Color(0x071326);
+          scene.fog = new THREE.FogExp2(0x091a33, 0.00042);
+        }
+        state.player.y = getTerrainHeight(state.player.x, state.player.z) + 0.5;
         state.player.vy = 0;
-        document.getElementById('space-status-badge').textContent = 'ORBIT: STANDBY';
         recordAudit('ROCKET_LAND', `Landed ${state.activeRocketId || 'Rocket'}`);
-        showToast('Landed safely on surface', 'success');
+        showToast('Landed back on terrain', 'success');
         updateHud();
       });
 
-      // Node Construction, Receipts, Iron Bay Stress Test, Fashion 2026 & IoT
-      document.getElementById('build-node-btn').addEventListener('click', () => {
-        const name = document.getElementById('node-name-input').value.trim() || `Node-${builtNodesGroup.children.length + 1}`;
-        const nMesh = new THREE.Mesh(
-          new THREE.CylinderGeometry(1.5, 2.2, 10, 8),
-          new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x0891b2, emissiveIntensity: 0.35 })
-        );
-        nMesh.position.set(state.player.x + 5, 7, state.player.z + 5);
-        builtNodesGroup.add(nMesh);
-        recordAudit('BUILD_NODE', `Constructed ${name} at (${Math.round(nMesh.position.x)}, ${Math.round(nMesh.position.z)})`);
-        showToast(`Constructed 3D node "${name}"`, 'success');
+      // JBD Note logging
+      document.getElementById('jbd-add-note-btn').addEventListener('click', () => {
+        const inp = document.getElementById('jbd-note-input');
+        const val = inp.value.trim();
+        if (!val) return;
+        const line = `JBD-${String(state.jbdNotes.length + 1).padStart(2, '0')}: ${val}`;
+        state.jbdNotes.unshift(line);
+        inp.value = '';
+        renderJbdNotes();
+        recordAudit('JBD_NOTE', line);
+        showToast('Logged JBD commercial/licensing note', 'success');
       });
 
-      document.getElementById('issue-receipt-btn').addEventListener('click', () => {
-        const recId = `RCP-${String(state.receipts.length + 1).padStart(4, '0')}`;
-        const line = `${recId} · MF-01/04 · SETTLEMENT_DEMO_ONLY`;
-        state.receipts.unshift(line);
-        const logEl = document.getElementById('receipts-log');
-        logEl.innerHTML = state.receipts.map((r) => `<div>${r}</div>`).join('');
-        recordAudit('MFG_RECEIPT', line);
-        showToast(`Issued ${recId} (operating_demo:true)`, 'info');
-      });
-
-      document.getElementById('iron-bay-test-btn').addEventListener('click', () => {
-        teleportTo(860, -120, 'Iron World Bay Stress Range');
-        recordAudit('IRON_BAY_STRESS_TEST', 'Completed hull & solar armor stress benchmark');
-        showToast('⚓ Iron World Bay stress test passed (99.4% integrity)', 'success');
-      });
-
-      document.getElementById('fashion-outfit-btn').addEventListener('click', () => {
-        const outfits = [
-          { name: '2026 Aurora Silk Suit', col: 0xf472b6 },
-          { name: '2026 Cobalt Runway Coat', col: 0x38bdf8 },
-          { name: '2026 Solar Gold Ensemble', col: 0xfbbf24 }
-        ];
-        state.fashionOutfitIndex = (state.fashionOutfitIndex + 1) % outfits.length;
-        const chosen = outfits[state.fashionOutfitIndex];
-        torsoMat.color.setHex(chosen.col);
-        recordAudit('FASHION_2026_OUTFIT', chosen.name);
-        showToast(`👗 Equipped ${chosen.name}`, 'info');
-      });
-
-      document.getElementById('iot-profile-select').addEventListener('change', (e) => {
-        state.iotProfile = e.target.value;
-        recordAudit('IOT_PROFILE', `Switched IoT profile to ${state.iotProfile}`);
-        showToast(`Smart Building IoT profile: ${state.iotProfile}`, 'info');
-      });
-
-      // Uni · Factions · JBD Career & Settlement Actions
-      function awardQbc(amount, tag, msg) {
-        state.qbcBalance += amount;
-        recordAudit(tag, `+${amount} QbC · ${msg}`);
-        showToast(`${msg} (+${amount} QbC)`, 'success');
-        updateHud();
+      // NPC Dispatch & Audit Export
+      function sendNpcPrompt(text) {
+        const clean = (text || '').trim();
+        if (!clean) return;
+        const npc = state.npcs.find((n) => n.id === state.activeNpcId) || state.npcs[0];
+        state.npcMessages.push({ sender: state.callsign, text: `@${npc.name}: ${clean}` });
+        state.npcMessages.push({ sender: npc.name, text: `Acknowledged "${clean}" (${npc.status}).` });
+        recordAudit('NPC_DISPATCH', `${npc.id}: ${clean}`);
+        renderNpcs();
       }
-      document.getElementById('grad-reward-btn').addEventListener('click', () => awardQbc(250, 'GRADUATION_REWARD', 'University Graduation completed'));
-      document.getElementById('shift-reward-btn').addEventListener('click', () => awardQbc(150, 'SHIFT_REWARD', 'Operational Shift completed'));
-      document.getElementById('coteach-reward-btn').addEventListener('click', () => awardQbc(100, 'NPC_COTEACH', 'NPC Co-Teaching session logged'));
-      document.getElementById('tvet-reward-btn').addEventListener('click', () => awardQbc(120, 'TVET_MENTORSHIP', 'TVET Mentorship milestone logged'));
-
-      document.getElementById('jbd-lease-btn').addEventListener('click', () => {
-        const partner = document.getElementById('jbd-lease-input').value.trim() || 'Quebec JBD Partner';
-        const item = `LEASE-${state.jbdQueue.length + 1}: ${partner} · QbC Physical Dispatch (DEMO)`;
-        state.jbdQueue.unshift(item);
-        document.getElementById('jbd-queue-list').innerHTML = state.jbdQueue.map((q) => `<div>${q}</div>`).join('');
-        recordAudit('JBD_CORPORATE_LEASE', item);
-        showToast(`Queued JBD Lease & QbC Physical Dispatch for ${partner}`, 'success');
-      });
-
-      // NPC Comms & Audit Exporters
       document.getElementById('npc-send-btn').addEventListener('click', () => {
         const inp = document.getElementById('npc-chat-input');
-        const txt = inp.value.trim();
-        if (!txt) return;
-        const npc = state.npcs.find((n) => n.id === state.activeNpcId) || state.npcs[0];
-        state.npcMessages.push({ sender: state.callsign, text: `@${npc.name}: ${txt}` });
-        state.npcMessages.push({ sender: npc.name, text: `Received "${txt}" — ${npc.status}.` });
+        sendNpcPrompt(inp.value);
         inp.value = '';
-        recordAudit('NPC_COMMS', `To ${npc.id}: ${txt}`);
-        renderNpcs();
+      });
+      document.querySelectorAll('.dispatch-preset').forEach((b) => {
+        b.addEventListener('click', () => sendNpcPrompt(b.dataset.dispatch));
       });
 
       document.getElementById('copy-audit-btn').addEventListener('click', () => {
-        const payload = JSON.stringify({ entity: state.entityId, version: state.version, chain: state.auditChain }, null, 2);
+        const data = JSON.stringify({ entity: state.entityId, version: state.version, chain: state.auditChain }, null, 2);
         const ta = document.createElement('textarea');
-        ta.value = payload;
+        ta.value = data;
         document.body.appendChild(ta);
         ta.select();
         try { document.execCommand('copy'); } catch (_) {}
         document.body.removeChild(ta);
-        showToast('Copied FNV-1a audit chain JSON to clipboard', 'success');
+        showToast('Copied FNV-1a audit ledger JSON', 'success');
       });
 
       document.getElementById('save-audit-btn').addEventListener('click', () => {
-        const payload = JSON.stringify({ entity: state.entityId, version: state.version, chain: state.auditChain }, null, 2);
-        const blob = new Blob([payload], { type: 'application/json' });
+        const data = JSON.stringify({ entity: state.entityId, version: state.version, chain: state.auditChain }, null, 2);
+        const blob = new Blob([data], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `quebec_world_v6_audit_${state.entityId}.json`;
+        a.download = `quebec_world_v6_ledger_${state.entityId}.json`;
         a.click();
         URL.revokeObjectURL(url);
-        showToast('Saved audit JSON snapshot', 'success');
+        showToast('Exported FNV-1a ledger JSON', 'success');
       });
 
-      // Bottom Controls: Floating Thumb-Anchor Joystick + D-Pad + Accel/Brake/Boost/Jump
+      // =========================================================================
+      // 7. JOYSTICK, D-PAD, ACCEL/BRAKE/JUMP, KEYBOARD & ORBIT CAMERA
+      // =========================================================================
       const joyZone = document.getElementById('joystick-zone');
       const joyKnob = document.getElementById('joystick-knob');
-      let joyPointerId = null;
-      let joyAnchor = { x: 0, y: 0 };
-      const JOY_MAX_R = 34;
-      const JOY_DEADZONE = 0.14;
+      let joyId = null;
+      let joyCenter = { x: 0, y: 0 };
+      const JOY_R = 33;
+      const JOY_DZ = 0.14;
 
-      function updateJoyKnob(dx, dy) {
+      function applyJoystick(dx, dy) {
         const dist = Math.hypot(dx, dy);
-        const clampedDist = Math.min(dist, JOY_MAX_R);
-        const angle = Math.atan2(dy, dx);
-        const kx = Math.cos(angle) * clampedDist;
-        const ky = Math.sin(angle) * clampedDist;
-        joyKnob.style.transform = `translate(calc(-50% + ${kx.toFixed(1)}px), calc(-50% + ${ky.toFixed(1)}px))`;
-
-        const norm = dist / JOY_MAX_R;
-        if (norm < JOY_DEADZONE) {
+        const clampD = Math.min(dist, JOY_R);
+        const ang = Math.atan2(dy, dx);
+        joyKnob.style.transform = `translate(calc(-50% + ${(Math.cos(ang) * clampD).toFixed(1)}px), calc(-50% + ${(Math.sin(ang) * clampD).toFixed(1)}px))`;
+        const norm = dist / JOY_R;
+        if (norm < JOY_DZ) {
           state.input.joyX = 0;
           state.input.joyY = 0;
         } else {
-          const scaled = (norm - JOY_DEADZONE) / (1 - JOY_DEADZONE);
-          state.input.joyX = Math.cos(angle) * Math.min(1, scaled);
-          state.input.joyY = Math.sin(angle) * Math.min(1, scaled);
+          const s = Math.min(1, (norm - JOY_DZ) / (1 - JOY_DZ));
+          state.input.joyX = Math.cos(ang) * s;
+          state.input.joyY = Math.sin(ang) * s;
         }
       }
 
       joyZone.addEventListener('pointerdown', (e) => {
         e.preventDefault();
-        joyPointerId = e.pointerId;
-        joyZone.setPointerCapture(joyPointerId);
-        const rect = joyZone.getBoundingClientRect();
-        joyAnchor = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
-        updateJoyKnob(e.clientX - joyAnchor.x, e.clientY - joyAnchor.y);
+        joyId = e.pointerId;
+        joyZone.setPointerCapture(joyId);
+        const r = joyZone.getBoundingClientRect();
+        joyCenter = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+        applyJoystick(e.clientX - joyCenter.x, e.clientY - joyCenter.y);
       });
-
       joyZone.addEventListener('pointermove', (e) => {
-        if (e.pointerId !== joyPointerId) return;
-        updateJoyKnob(e.clientX - joyAnchor.x, e.clientY - joyAnchor.y);
+        if (e.pointerId !== joyId) return;
+        applyJoystick(e.clientX - joyCenter.x, e.clientY - joyCenter.y);
       });
-
-      function releaseJoystick(e) {
-        if (joyPointerId !== null && (!e || e.pointerId === joyPointerId)) {
-          joyPointerId = null;
+      function resetJoystick(e) {
+        if (joyId !== null && (!e || e.pointerId === joyId)) {
+          joyId = null;
           joyKnob.style.transform = 'translate(-50%, -50%)';
           state.input.joyX = 0;
           state.input.joyY = 0;
         }
       }
-      joyZone.addEventListener('pointerup', releaseJoystick);
-      joyZone.addEventListener('pointercancel', releaseJoystick);
+      joyZone.addEventListener('pointerup', resetJoystick);
+      joyZone.addEventListener('pointercancel', resetJoystick);
 
-      // D-Pad fallback
       document.querySelectorAll('.dpad-btn').forEach((btn) => {
-        const dir = btn.getAttribute('data-dpad');
-        const setDir = (val) => {
-          if (dir === 'up') state.input.dpadUp = val;
-          if (dir === 'down') state.input.dpadDown = val;
-          if (dir === 'left') state.input.dpadLeft = val;
-          if (dir === 'right') state.input.dpadRight = val;
+        const dir = btn.dataset.dpad;
+        const setPad = (v) => {
+          if (dir === 'up') state.input.dpadUp = v;
+          if (dir === 'down') state.input.dpadDown = v;
+          if (dir === 'left') state.input.dpadLeft = v;
+          if (dir === 'right') state.input.dpadRight = v;
         };
-        btn.addEventListener('pointerdown', (e) => { e.preventDefault(); setDir(true); });
-        btn.addEventListener('pointerup', () => setDir(false));
-        btn.addEventListener('pointerleave', () => setDir(false));
-        btn.addEventListener('pointercancel', () => setDir(false));
+        btn.addEventListener('pointerdown', (e) => { e.preventDefault(); setPad(true); });
+        btn.addEventListener('pointerup', () => setPad(false));
+        btn.addEventListener('pointerleave', () => setPad(false));
+        btn.addEventListener('pointercancel', () => setPad(false));
       });
 
-      // Accel Mode (STD / BOOST), Hold ACCEL, Hold BRAKE, Jump
       document.getElementById('accel-mode-btn').addEventListener('click', (e) => {
         state.accelMode = state.accelMode === 'STD' ? 'BOOST' : 'STD';
         e.target.textContent = `ACCEL: ${state.accelMode}`;
-        recordAudit('ACCEL_MODE', `Mode=${state.accelMode}`);
-        showToast(`Acceleration mode: ${state.accelMode}`, 'info');
+        recordAudit('ACCEL_MODE', state.accelMode);
       });
 
-      const holdAccelBtn = document.getElementById('hold-accel-btn');
-      holdAccelBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); state.input.holdAccel = true; });
-      holdAccelBtn.addEventListener('pointerup', () => { state.input.holdAccel = false; });
-      holdAccelBtn.addEventListener('pointerleave', () => { state.input.holdAccel = false; });
-      holdAccelBtn.addEventListener('pointercancel', () => { state.input.holdAccel = false; });
+      const accelBtn = document.getElementById('hold-accel-btn');
+      accelBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); state.input.holdAccel = true; });
+      accelBtn.addEventListener('pointerup', () => { state.input.holdAccel = false; });
+      accelBtn.addEventListener('pointerleave', () => { state.input.holdAccel = false; });
+      accelBtn.addEventListener('pointercancel', () => { state.input.holdAccel = false; });
 
-      const holdBrakeBtn = document.getElementById('hold-brake-btn');
-      holdBrakeBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); state.input.holdBrake = true; });
-      holdBrakeBtn.addEventListener('pointerup', () => { state.input.holdBrake = false; });
-      holdBrakeBtn.addEventListener('pointerleave', () => { state.input.holdBrake = false; });
-      holdBrakeBtn.addEventListener('pointercancel', () => { state.input.holdBrake = false; });
+      const brakeBtn = document.getElementById('hold-brake-btn');
+      brakeBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); state.input.holdBrake = true; });
+      brakeBtn.addEventListener('pointerup', () => { state.input.holdBrake = false; });
+      brakeBtn.addEventListener('pointerleave', () => { state.input.holdBrake = false; });
+      brakeBtn.addEventListener('pointercancel', () => { state.input.holdBrake = false; });
 
       document.getElementById('jump-btn').addEventListener('click', () => {
         state.input.jumpRequested = true;
       });
 
-      // Keyboard & Pointer Drag-to-Orbit Camera
       window.addEventListener('keydown', (e) => {
         state.input.keys[e.code] = true;
-        if (e.code === 'Space') {
-          state.input.jumpRequested = true;
-        }
+        if (e.code === 'Space') state.input.jumpRequested = true;
+        if (e.code === 'KeyE') toggleEnterExit();
       });
       window.addEventListener('keyup', (e) => {
         state.input.keys[e.code] = false;
@@ -2171,15 +2008,20 @@
       window.addEventListener('pointerup', () => {
         state.camera.dragging = false;
       });
+      canvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        state.camera.distance = Math.max(6, Math.min(55, state.camera.distance + e.deltaY * 0.015));
+      }, { passive: false });
 
       window.addEventListener('resize', () => {
+        if (!hasThree || !renderer || !camera) return;
         camera.aspect = window.innerWidth / window.innerHeight;
         camera.updateProjectionMatrix();
         renderer.setSize(window.innerWidth, window.innerHeight);
       });
 
       // =========================================================================
-      // 8. MICRO-GRID (-5..+5) RENDERER & MAIN ANIMATION LOOP
+      // 8. MICRO-GRID (-5..+5) & MAIN SIMULATION LOOP
       // =========================================================================
       const microCanvas = document.getElementById('micro-grid-canvas');
       const microCtx = microCanvas.getContext('2d');
@@ -2187,108 +2029,77 @@
       function drawMicroGrid() {
         const w = microCanvas.width;
         const h = microCanvas.height;
-        microCtx.clearRect(0, 0, w, h);
         microCtx.fillStyle = '#040b17';
         microCtx.fillRect(0, 0, w, h);
 
-        // 10 units (-5..+5) grid lines
         microCtx.strokeStyle = 'rgba(56, 189, 248, 0.16)';
         microCtx.lineWidth = 1;
         for (let i = 0; i <= 10; i++) {
           const p = (i / 10) * w;
-          microCtx.beginPath();
-          microCtx.moveTo(p, 0);
-          microCtx.lineTo(p, h);
-          microCtx.stroke();
-          microCtx.beginPath();
-          microCtx.moveTo(0, p);
-          microCtx.lineTo(w, p);
-          microCtx.stroke();
+          microCtx.beginPath(); microCtx.moveTo(p, 0); microCtx.lineTo(p, h); microCtx.stroke();
+          microCtx.beginPath(); microCtx.moveTo(0, p); microCtx.lineTo(w, p); microCtx.stroke();
         }
 
-        // Center marker (Sentry / Vehicle)
+        state.microBeacons.forEach((b) => {
+          const dx = b.x - state.player.x;
+          const dz = b.z - state.player.z;
+          if (Math.abs(dx) <= 5 && Math.abs(dz) <= 5) {
+            microCtx.fillStyle = '#34d399';
+            microCtx.beginPath();
+            microCtx.arc(w / 2 + (dx / 5) * (w / 2), h / 2 + (dz / 5) * (h / 2), 3.5, 0, Math.PI * 2);
+            microCtx.fill();
+          }
+        });
+
         microCtx.fillStyle = '#38bdf8';
         microCtx.beginPath();
         microCtx.arc(w / 2, h / 2, 4.5, 0, Math.PI * 2);
         microCtx.fill();
 
-        // Nearby NPCs within ±5 units
-        state.npcs.forEach((n) => {
-          const dx = n.x - state.player.x;
-          const dz = n.z - state.player.z;
-          if (Math.abs(dx) <= 5 && Math.abs(dz) <= 5) {
-            const px = w / 2 + (dx / 5) * (w / 2);
-            const py = h / 2 + (dz / 5) * (h / 2);
-            microCtx.fillStyle = '#34d399';
-            microCtx.beginPath();
-            microCtx.arc(px, py, 3.5, 0, Math.PI * 2);
-            microCtx.fill();
-          }
-        });
-
         document.getElementById('micro-grid-readout').textContent =
-          `Local Δ(${(state.player.x % 5).toFixed(1)}, ${(state.player.z % 5).toFixed(1)})`;
+          `Δ(${(state.player.x % 5).toFixed(1)}, ${(state.player.z % 5).toFixed(1)})`;
       }
 
-      let lastTime = performance.now();
+      let lastTs = performance.now();
       let miniAngle = 0.7;
 
-      function animate(now) {
-        requestAnimationFrame(animate);
-        const dt = Math.min(0.05, (now - lastTime) / 1000);
-        lastTime = now;
+      function loop(now) {
+        requestAnimationFrame(loop);
+        const dt = Math.min(0.05, (now - lastTs) / 1000);
+        lastTs = now;
 
-        // Animate ocean waves
-        const oPos = oceanGeo.attributes.position;
-        for (let i = 0; i < oPos.count; i++) {
-          const ox = oPos.getX(i);
-          const oz = oPos.getZ(i);
-          const wave = Math.sin(ox * 0.025 + now * 0.0022) * 0.45 + Math.cos(oz * 0.025 + now * 0.0018) * 0.45;
-          oPos.setY(i, oceanBaseY[i] + wave);
-        }
-        oPos.needsUpdate = true;
+        let mx = state.input.joyX;
+        let mz = state.input.joyY;
+        if (state.input.dpadLeft || state.input.keys['KeyA'] || state.input.keys['ArrowLeft']) mx -= 1;
+        if (state.input.dpadRight || state.input.keys['KeyD'] || state.input.keys['ArrowRight']) mx += 1;
+        if (state.input.dpadUp || state.input.keys['KeyW'] || state.input.keys['ArrowUp']) mz -= 1;
+        if (state.input.dpadDown || state.input.keys['KeyS'] || state.input.keys['ArrowDown']) mz += 1;
+        if (state.input.holdAccel) mz -= 1;
+        if (state.input.holdBrake) mz += 0.65;
 
-        // Gather movement inputs (joystick + dpad + WASD + Accel/Brake)
-        let moveX = state.input.joyX;
-        let moveZ = state.input.joyY;
-        if (state.input.dpadLeft || state.input.keys['KeyA'] || state.input.keys['ArrowLeft']) moveX -= 1;
-        if (state.input.dpadRight || state.input.keys['KeyD'] || state.input.keys['ArrowRight']) moveX += 1;
-        if (state.input.dpadUp || state.input.keys['KeyW'] || state.input.keys['ArrowUp']) moveZ -= 1;
-        if (state.input.dpadDown || state.input.keys['KeyS'] || state.input.keys['ArrowDown']) moveZ += 1;
-        if (state.input.holdAccel) moveZ -= 1;
-        if (state.input.holdBrake) moveZ += 0.65;
+        const mag = Math.hypot(mx, mz);
+        if (mag > 1) { mx /= mag; mz /= mag; }
 
-        const mag = Math.hypot(moveX, moveZ);
-        if (mag > 1) {
-          moveX /= mag;
-          moveZ /= mag;
-        }
-
-        const boostMult = (state.accelMode === 'BOOST' || state.input.keys['ShiftLeft'] || state.input.keys['ShiftRight']) ? 2.15 : 1.0;
-        const baseSpeed = state.activeVehicleId ? 34 : 15;
-        const speed = baseSpeed * boostMult;
+        const boost = (state.accelMode === 'BOOST' || state.input.keys['ShiftLeft'] || state.input.keys['ShiftRight']) ? 2.1 : 1.0;
+        const speed = (state.activeVehicleId ? 34 : 15) * boost;
 
         if (mag > 0.02) {
-          // Camera-relative horizontal direction
-          const forwardX = -Math.sin(state.camera.yaw);
-          const forwardZ = -Math.cos(state.camera.yaw);
+          const fwdX = -Math.sin(state.camera.yaw);
+          const fwdZ = -Math.cos(state.camera.yaw);
           const rightX = Math.cos(state.camera.yaw);
           const rightZ = -Math.sin(state.camera.yaw);
-
-          const worldDirX = rightX * moveX - forwardX * moveZ;
-          const worldDirZ = rightZ * moveX - forwardZ * moveZ;
-
-          state.player.x = Math.max(-HALF_WORLD + 15, Math.min(HALF_WORLD - 15, state.player.x + worldDirX * speed * dt));
-          state.player.z = Math.max(-HALF_WORLD + 15, Math.min(HALF_WORLD - 15, state.player.z + worldDirZ * speed * dt));
-          state.player.yaw = Math.atan2(worldDirX, worldDirZ);
-          state.player.walkPhase += dt * (state.activeVehicleId ? 4 : 11) * boostMult;
+          const dirX = rightX * mx - fwdX * mz;
+          const dirZ = rightZ * mx - fwdZ * mz;
+          state.player.x = Math.max(-HALF_WORLD + 15, Math.min(HALF_WORLD - 15, state.player.x + dirX * speed * dt));
+          state.player.z = Math.max(-HALF_WORLD + 15, Math.min(HALF_WORLD - 15, state.player.z + dirZ * speed * dt));
+          state.player.yaw = Math.atan2(dirX, dirZ);
+          state.player.walkPhase += dt * (state.activeVehicleId ? 4 : 11) * boost;
         }
 
-        // Vertical jump & gravity (with guest island low-g / high-g)
-        const groundY = state.inSpace ? 480 : (state.currentGuestIsland ? 6.2 : 2.1);
+        const groundY = state.inSpace ? 500 : (state.currentGuestIsland ? 8.2 : getTerrainHeight(state.player.x, state.player.z));
         if (!state.inSpace) {
           if (state.input.jumpRequested && state.player.grounded) {
-            state.player.vy = 11.5 / Math.sqrt(Math.max(0.35, state.gravity));
+            state.player.vy = 11.2 / Math.sqrt(Math.max(0.35, state.gravity));
             state.player.grounded = false;
           }
           state.player.vy -= 24 * state.gravity * dt;
@@ -2299,94 +2110,101 @@
             state.player.grounded = true;
           }
         } else {
-          state.player.y += (-moveZ) * 45 * dt;
-          streakGroup.children.forEach((st) => {
-            st.position.z += 160 * dt;
-            if (st.position.z > 400) st.position.z = -400;
-          });
+          state.player.y += (-mz) * 45 * dt;
+          if (streakGroup) {
+            streakGroup.children.forEach((st) => {
+              st.position.z += 160 * dt;
+              if (st.position.z > 400) st.position.z = -400;
+            });
+          }
         }
         state.input.jumpRequested = false;
 
-        // Update Sentry rig & limbs
-        sentryGroup.visible = !state.activeVehicleId && !state.inSpace;
-        sentryGroup.position.set(state.player.x, state.player.y, state.player.z);
-        sentryGroup.rotation.y = state.player.yaw;
-        const swing = mag > 0.02 ? Math.sin(state.player.walkPhase) * 0.55 : 0;
-        leftLeg.rotation.x = swing;
-        rightLeg.rotation.x = -swing;
-        leftArm.rotation.x = -swing * 0.7;
-        rightArm.rotation.x = swing * 0.7;
-
-        // Update active rover if driving
-        if (state.activeVehicleId && roverMeshes[state.activeVehicleId]) {
-          const rm = roverMeshes[state.activeVehicleId];
-          rm.position.set(state.player.x, state.player.y, state.player.z);
-          rm.rotation.y = state.player.yaw;
-        }
-
-        // Update 150-vehicle instanced fleet patrol
-        for (let i = 0; i < FLEET.length; i++) {
-          const v = FLEET[i];
-          v.x += Math.sin(v.yaw) * v.speed * dt;
-          v.z += Math.cos(v.yaw) * v.speed * dt;
-          if (Math.abs(v.x) > 980 || Math.abs(v.z) > 980) {
-            v.yaw += Math.PI * 0.75;
-          }
-          const visibleMatch = state.armorFilter === 'ALL' || v.bodyType === state.armorFilter;
-          dummy.position.set(v.x, 2.8, v.z);
-          dummy.rotation.set(0, v.yaw, 0);
-          dummy.scale.setScalar(visibleMatch ? 1 : 0.001);
-          dummy.updateMatrix();
-          fleetInstanced.setMatrixAt(i, dummy.matrix);
-        }
-        fleetInstanced.instanceMatrix.needsUpdate = true;
-
-        // Update 4 live NPCs
+        // Update NPCs
         state.npcs.forEach((npc) => {
           npc.x += npc.vx * dt;
           npc.z += npc.vz * dt;
-          if (Math.hypot(npc.x, npc.z) > 1050) {
-            npc.vx *= -1;
-            npc.vz *= -1;
+          if (Math.hypot(npc.x, npc.z) > 1050) { npc.vx *= -1; npc.vz *= -1; }
+          if (hasThree && npcMeshes[npc.id]) {
+            npcMeshes[npc.id].position.set(npc.x, getTerrainHeight(npc.x, npc.z), npc.z);
           }
-          const nm = npcMeshes[npc.id];
-          if (nm) nm.position.set(npc.x, 2.1, npc.z);
         });
 
-        // Orbit camera around target
-        const dist = state.activeVehicleId ? 17 : state.inSpace ? 26 : state.camera.distance;
-        const camX = state.player.x + Math.sin(state.camera.yaw) * Math.cos(state.camera.pitch) * dist;
-        const camY = state.player.y + Math.sin(state.camera.pitch) * dist + 2.5;
-        const camZ = state.player.z + Math.cos(state.camera.yaw) * Math.cos(state.camera.pitch) * dist;
-        camera.position.set(camX, camY, camZ);
-        camera.lookAt(state.player.x, state.player.y + 2.2, state.player.z);
-
-        renderer.render(scene, camera);
-
-        // Render Mini-Viewport when World & Build drawer is open
-        if (!document.getElementById('drawer-world').classList.contains('hidden')) {
-          if (state.miniOrbit) miniAngle += dt * 0.9;
-          miniCamera.position.set(Math.cos(miniAngle) * 26, 17, Math.sin(miniAngle) * 26);
-          miniCamera.lookAt(0, 9, 0);
-          miniRenderer.render(miniScene, miniCamera);
-          drawMicroGrid();
+        // Update 150-vehicle fleet
+        if (state._fleet) {
+          for (let i = 0; i < state._fleet.length; i++) {
+            const v = state._fleet[i];
+            v.x += Math.sin(v.yaw) * v.speed * dt;
+            v.z += Math.cos(v.yaw) * v.speed * dt;
+            if (Math.abs(v.x) > 980 || Math.abs(v.z) > 980) v.yaw += Math.PI * 0.75;
+            if (hasThree && fleetInstanced && dummy) {
+              const show = state.armorFilter === 'ALL' || v.bodyType === state.armorFilter;
+              dummy.position.set(v.x, getTerrainHeight(v.x, v.z) + 0.7, v.z);
+              dummy.rotation.set(0, v.yaw, 0);
+              dummy.scale.setScalar(show ? 1 : 0.001);
+              dummy.updateMatrix();
+              fleetInstanced.setMatrixAt(i, dummy.matrix);
+            }
+          }
+          if (hasThree && fleetInstanced) fleetInstanced.instanceMatrix.needsUpdate = true;
         }
 
-        if (!mapPanel.classList.contains('hidden')) {
-          drawRadar();
+        if (hasThree && renderer && scene && camera) {
+          if (oceanGeo && oceanBaseY) {
+            const oPos = oceanGeo.attributes.position;
+            for (let i = 0; i < oPos.count; i++) {
+              const ox = oPos.getX(i);
+              const oz = oPos.getZ(i);
+              oPos.setY(i, oceanBaseY[i] + Math.sin(ox * 0.025 + now * 0.0022) * 0.45 + Math.cos(oz * 0.025 + now * 0.0018) * 0.45);
+            }
+            oPos.needsUpdate = true;
+          }
+
+          if (sentryGroup) {
+            sentryGroup.visible = !state.activeVehicleId && !state.inSpace;
+            sentryGroup.position.set(state.player.x, state.player.y, state.player.z);
+            sentryGroup.rotation.y = state.player.yaw;
+            const sw = mag > 0.02 ? Math.sin(state.player.walkPhase) * 0.55 : 0;
+            leftLeg.rotation.x = sw;
+            rightLeg.rotation.x = -sw;
+            leftArm.rotation.x = -sw * 0.7;
+            rightArm.rotation.x = sw * 0.7;
+          }
+
+          if (state.activeVehicleId && roverMeshes[state.activeVehicleId]) {
+            roverMeshes[state.activeVehicleId].position.set(state.player.x, state.player.y, state.player.z);
+            roverMeshes[state.activeVehicleId].rotation.y = state.player.yaw;
+          }
+
+          const dist = state.activeVehicleId ? 17 : state.inSpace ? 26 : state.camera.distance;
+          camera.position.set(
+            state.player.x + Math.sin(state.camera.yaw) * Math.cos(state.camera.pitch) * dist,
+            state.player.y + Math.sin(state.camera.pitch) * dist + 2.5,
+            state.player.z + Math.cos(state.camera.yaw) * Math.cos(state.camera.pitch) * dist
+          );
+          camera.lookAt(state.player.x, state.player.y + 2.2, state.player.z);
+          renderer.render(scene, camera);
+
+          if (!document.getElementById('drawer-world').classList.contains('hidden') && miniRenderer && miniScene && miniCamera) {
+            if (state.miniOrbit) miniAngle += dt * 0.9;
+            miniCamera.position.set(Math.cos(miniAngle) * 26, 17, Math.sin(miniAngle) * 26);
+            miniCamera.lookAt(0, 9, 0);
+            miniRenderer.render(miniScene, miniCamera);
+            drawMicroGrid();
+          }
         }
 
+        if (!mapPanel.classList.contains('hidden')) drawRadar();
         updateHud();
       }
 
       // =========================================================================
-      // 9. INITIAL BOOTSTRAP
+      // 9. INITIALIZE APPLICATION
       // =========================================================================
-      populateDrawerLists();
-      renderNpcs();
-      recordAudit('SYSTEM_BOOT', 'Quebec World V6 initialized (K2026244798 · operating_demo:true · DISABLED_NON_SETTLEMENT:true)');
+      populateLists();
+      recordAudit('BOOT_V6', 'Quebec World V6 + Founder Command OS initialized (K2026244798 · operating_demo:true · DISABLED_NON_SETTLEMENT:true)');
       updateHud();
-      requestAnimationFrame(animate);
+      requestAnimationFrame(loop);
     })();
   </script>
 </body>
