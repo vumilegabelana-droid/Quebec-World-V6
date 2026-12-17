@@ -86,6 +86,7 @@
     input { cursor: text; }
     button:hover, select:hover { border-color: var(--accent); background: rgba(30, 41, 59, 0.98); }
     button.active { border-color: var(--ok); box-shadow: inset 0 0 0 1px var(--ok); color: #a7f3d0; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
 
     /* Dedicated Page Containers (only active page is shown) */
     .page-view {
@@ -101,7 +102,7 @@
 
     .page-view.active { display: block; }
 
-    /* Homepage Layout: 3D canvas + Live Map & compact NPC/status drawer */
+    /* Homepage Layout: 3D canvas + Live Map & Live Operations + NPCs */
     .home-map-card {
       pointer-events: auto;
       position: absolute;
@@ -127,17 +128,17 @@
       position: absolute;
       bottom: 0;
       left: 0;
-      width: 310px;
+      width: 340px;
       max-width: calc(100vw - 20px);
-      max-height: 42vh;
+      max-height: 46vh;
       overflow-y: auto;
       padding: 10px;
     }
 
-    /* Sub-pages (Drive, Rooms & TV, Blueprints & Inventory, Pass & QR) */
+    /* Sub-pages */
     .subpage-card {
       pointer-events: auto;
-      width: min(460px, 100%);
+      width: min(490px, 100%);
       max-height: 100%;
       overflow-y: auto;
       padding: 14px;
@@ -160,13 +161,20 @@
     .kv .k { color: var(--muted); }
     .kv .v { color: #f8fafc; font-weight: 600; text-align: right; }
 
-    .npc-item {
+    .npc-item, .part-row {
       background: rgba(2, 6, 23, 0.55);
       border: 1px solid rgba(148, 163, 184, 0.16);
       border-radius: 6px;
       padding: 6px 8px;
       margin-bottom: 5px;
       font-size: 10.5px;
+    }
+
+    .part-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
     }
 
     .row-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
@@ -224,7 +232,7 @@
 
     @media (max-width: 640px) {
       .home-map-card { width: 152px; padding: 7px; }
-      .home-info-card { width: calc(100vw - 174px); max-height: 34vh; padding: 8px; }
+      .home-info-card { width: calc(100vw - 174px); max-height: 36vh; padding: 8px; }
       button, select, input { font-size: 9.5px; padding: 5px 8px; }
     }
   </style>
@@ -235,18 +243,18 @@
   <header class="top-nav">
     <div class="brand-box">
       <div class="brand-title">QUEBEC WORLD V6</div>
-      <div class="brand-sub" id="session-sub">Guest • 2550x2550u</div>
+      <div class="brand-sub" id="session-sub">Demo Mode (No Pass) • 2550x2550u</div>
     </div>
     <nav class="nav-pills" aria-label="World Pages">
       <button data-page="page-home" class="active">1. Live Map</button>
-      <button data-page="page-drive">2. Drive</button>
+      <button data-page="page-drive">2. Drive &amp; Parts</button>
       <button data-page="page-rooms">3. Rooms &amp; TV</button>
-      <button data-page="page-blueprints">4. Blueprints &amp; Bag</button>
-      <button data-page="page-pass">5. Pass &amp; QR</button>
+      <button data-page="page-blueprints">4. Buildings &amp; Bag</button>
+      <button data-page="page-pass">5. Login &amp; Uni/Faction</button>
     </nav>
   </header>
 
-  <!-- PAGE 1: HOMEPAGE (3D World + Live Map + Buildings & NPCs) -->
+  <!-- PAGE 1: HOMEPAGE (Live Map + Live 3D Operations + Buildings + Working NPCs + Walk/Drive) -->
   <section id="page-home" class="page-view active">
     <div class="page-card home-map-card">
       <div class="section-title">
@@ -258,14 +266,18 @@
 
     <div class="page-card home-info-card">
       <div class="section-title">
-        <span>World &amp; NPCs</span>
+        <span>Live Ops &amp; World</span>
         <span id="sim-clock" style="color:#a7f3d0;">00:00:00</span>
       </div>
+      <div class="kv"><span class="k">Mode</span><span class="v" id="hud-mode">DEMO WALK</span></div>
       <div class="kv"><span class="k">Coords</span><span class="v" id="hud-pos">0, 0.0, 14</span></div>
       <div class="kv"><span class="k">Track</span><span class="v" id="hud-track">GROUND (0.0m)</span></div>
       <div class="kv"><span class="k">District</span><span class="v" id="hud-district">Central Quebec Nexus</span></div>
+      <div class="kv"><span class="k">Live Ops</span><span class="v" id="hud-live-ops">4 NPCs Active • 2 Bridges Open</span></div>
       <div class="row-actions">
-        <button id="btn-talk-npc">Talk NPC [F]</button>
+        <button id="home-btn-walk" class="active">Walk Mode</button>
+        <button id="home-btn-drive">Drive Mode</button>
+        <button id="btn-talk-npc">Chat NPC [F]</button>
         <button id="btn-cam-toggle">Cam: Follow</button>
       </div>
       <div class="divider"></div>
@@ -273,324 +285,34 @@
     </div>
   </section>
 
-  <!-- PAGE 2: DRIVE (Rover, Sedan, R&D Vehicles, Roads & Bridges) -->
+  <!-- PAGE 2: DRIVE & CAR PART ASSIGNMENT -->
   <section id="page-drive" class="page-view">
     <div class="page-card subpage-card">
-      <div class="section-title"><span>Vehicle &amp; Bridge Driving</span></div>
-      <div class="kv"><span class="k">Select Vehicle</span>
-        <select id="bp-select">
-          <option value="ROVER_4X4">ROVER-4X4 (Rover)</option>
-          <option value="SEDAN_V6">SEDAN-V6 (Sedan)</option>
-          <option value="SUBSEA_TBM_QAI_BORE">QAI-BORE-MK1 (RD11)</option>
-          <option value="SOLAR_MICROGRID_HAULER">SOL-BAT29-CARRIER (RD14)</option>
-          <option value="VTOL_SKY_SHUTTLE">VTOL-V6-SHUTTLE (RD16)</option>
-          <option value="ORBITAL_CARGO_ROCKET">QW-ORB-HEAVY-01 (RD19)</option>
-        </select>
-      </div>
-      <div id="hud-bp-details" style="margin-top:8px;"></div>
-      <div class="row-actions">
-        <button id="btn-board-vehicle" class="active">Board / Exit [V]</button>
-        <button id="btn-warp-bridge">Warp: Sky Bridge</button>
-        <button id="btn-warp-bay">Warp: R&amp;D Bay</button>
-      </div>
-    </div>
-  </section><!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Quebec World V6 — Multi-Page 3D World & Live Map</title>
-  <style>
-    :root {
-      --bg-dark: #070b14;
-      --panel-bg: rgba(11, 18, 32, 0.9);
-      --panel-border: rgba(56, 189, 248, 0.28);
-      --accent: #38bdf8;
-      --ok: #10b981;
-      --warn: #f59e0b;
-      --text: #e2e8f0;
-      --muted: #94a3b8;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    html, body {
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background: var(--bg-dark);
-      color: var(--text);
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
-      user-select: none;
-    }
-
-    #viewport {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      display: block;
-      z-index: 1;
-    }
-
-    /* Top Navigation Bar */
-    .top-nav {
-      position: fixed;
-      top: 10px;
-      left: 10px;
-      right: 10px;
-      z-index: 30;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      pointer-events: none;
-    }
-
-    .brand-box, .nav-pills, .page-card {
-      pointer-events: auto;
-      background: var(--panel-bg);
-      border: 1px solid var(--panel-border);
-      border-radius: 10px;
-      backdrop-filter: blur(10px);
-      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
-    }
-
-    .brand-box { padding: 7px 12px; }
-    .brand-title { font-size: 12px; font-weight: 700; color: var(--accent); }
-    .brand-sub { font-size: 10px; color: var(--muted); }
-
-    .nav-pills {
-      padding: 5px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 5px;
-    }
-
-    button, select, input {
-      font-family: inherit;
-      font-size: 10.5px;
-      color: var(--text);
-      background: rgba(15, 23, 42, 0.94);
-      border: 1px solid rgba(148, 163, 184, 0.35);
-      border-radius: 7px;
-      padding: 6px 10px;
-      cursor: pointer;
-    }
-
-    input { cursor: text; }
-    button:hover, select:hover { border-color: var(--accent); background: rgba(30, 41, 59, 0.98); }
-    button.active { border-color: var(--ok); box-shadow: inset 0 0 0 1px var(--ok); color: #a7f3d0; }
-
-    /* Dedicated Page Containers (only active page is shown) */
-    .page-view {
-      display: none;
-      position: fixed;
-      top: 64px;
-      left: 10px;
-      right: 10px;
-      bottom: 54px;
-      z-index: 20;
-      pointer-events: none;
-    }
-
-    .page-view.active { display: block; }
-
-    /* Homepage Layout: 3D canvas + Live Map & compact NPC/status drawer */
-    .home-map-card {
-      pointer-events: auto;
-      position: absolute;
-      top: 0;
-      right: 0;
-      width: 280px;
-      max-width: 46vw;
-      padding: 10px;
-    }
-
-    #home-minimap {
-      width: 100%;
-      aspect-ratio: 1 / 1;
-      display: block;
-      border-radius: 8px;
-      border: 1px solid rgba(148, 163, 184, 0.25);
-      background: #040811;
-      cursor: crosshair;
-    }
-
-    .home-info-card {
-      pointer-events: auto;
-      position: absolute;
-      bottom: 0;
-      left: 0;
-      width: 310px;
-      max-width: calc(100vw - 20px);
-      max-height: 42vh;
-      overflow-y: auto;
-      padding: 10px;
-    }
-
-    /* Sub-pages (Drive, Rooms & TV, Blueprints & Inventory, Pass & QR) */
-    .subpage-card {
-      pointer-events: auto;
-      width: min(460px, 100%);
-      max-height: 100%;
-      overflow-y: auto;
-      padding: 14px;
-    }
-
-    .section-title {
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--accent);
-      text-transform: uppercase;
-      margin-bottom: 8px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .divider { height: 1px; background: rgba(148, 163, 184, 0.2); margin: 9px 0; }
-    .kv { display: flex; justify-content: space-between; gap: 8px; font-size: 10.5px; margin-bottom: 4px; }
-    .kv .k { color: var(--muted); }
-    .kv .v { color: #f8fafc; font-weight: 600; text-align: right; }
-
-    .npc-item {
-      background: rgba(2, 6, 23, 0.55);
-      border: 1px solid rgba(148, 163, 184, 0.16);
-      border-radius: 6px;
-      padding: 6px 8px;
-      margin-bottom: 5px;
-      font-size: 10.5px;
-    }
-
-    .row-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-
-    .bottom-bar {
-      position: fixed;
-      bottom: 10px;
-      left: 10px;
-      right: 10px;
-      z-index: 30;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      pointer-events: none;
-    }
-
-    .status-pill {
-      pointer-events: auto;
-      background: var(--panel-bg);
-      border: 1px solid var(--panel-border);
-      border-radius: 9px;
-      padding: 6px 11px;
-      font-size: 10px;
-      color: #bae6fd;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      max-width: 100%;
-    }
-
-    .touch-pad {
-      display: none;
-      position: fixed;
-      bottom: 58px;
-      left: 12px;
-      z-index: 35;
-      gap: 5px;
-      grid-template-columns: repeat(3, 38px);
-      grid-template-rows: repeat(2, 38px);
-    }
-
-    @media (hover: none) and (pointer: coarse) {
-      .touch-pad { display: grid; }
-    }
-
-    .touch-btn {
-      width: 38px;
-      height: 38px;
-      padding: 0;
-      font-size: 12px;
-      font-weight: 700;
-      background: rgba(15, 23, 42, 0.9);
-    }
-
-    @media (max-width: 640px) {
-      .home-map-card { width: 152px; padding: 7px; }
-      .home-info-card { width: calc(100vw - 174px); max-height: 34vh; padding: 8px; }
-      button, select, input { font-size: 9.5px; padding: 5px 8px; }
-    }
-  </style>
-</head>
-<body>
-  <canvas id="viewport"></canvas>
-
-  <header class="top-nav">
-    <div class="brand-box">
-      <div class="brand-title">QUEBEC WORLD V6</div>
-      <div class="brand-sub" id="session-sub">Guest • 2550x2550u</div>
-    </div>
-    <nav class="nav-pills" aria-label="World Pages">
-      <button data-page="page-home" class="active">1. Live Map</button>
-      <button data-page="page-drive">2. Drive</button>
-      <button data-page="page-rooms">3. Rooms &amp; TV</button>
-      <button data-page="page-blueprints">4. Blueprints &amp; Bag</button>
-      <button data-page="page-pass">5. Pass &amp; QR</button>
-    </nav>
-  </header>
-
-  <!-- PAGE 1: HOMEPAGE (3D World + Live Map + Buildings & NPCs) -->
-  <section id="page-home" class="page-view active">
-    <div class="page-card home-map-card">
-      <div class="section-title">
-        <span>Live 2550u Map</span>
-        <span style="font-size:9px;color:var(--muted);">Tap to Warp</span>
-      </div>
-      <canvas id="home-minimap" width="400" height="400"></canvas>
-    </div>
-
-    <div class="page-card home-info-card">
-      <div class="section-title">
-        <span>World &amp; NPCs</span>
-        <span id="sim-clock" style="color:#a7f3d0;">00:00:00</span>
-      </div>
-      <div class="kv"><span class="k">Coords</span><span class="v" id="hud-pos">0, 0.0, 14</span></div>
-      <div class="kv"><span class="k">Track</span><span class="v" id="hud-track">GROUND (0.0m)</span></div>
-      <div class="kv"><span class="k">District</span><span class="v" id="hud-district">Central Quebec Nexus</span></div>
-      <div class="row-actions">
-        <button id="btn-talk-npc">Talk NPC [F]</button>
-        <button id="btn-cam-toggle">Cam: Follow</button>
-      </div>
-      <div class="divider"></div>
-      <div id="hud-npc-list"></div>
-    </div>
-  </section>
-
-  <!-- PAGE 2: DRIVE (Smart Vehicle, Rover, Sedan, R&D Vehicles, Roads & Bridges) -->
-  <section id="page-drive" class="page-view">
-    <div class="page-card subpage-card">
-      <div class="section-title"><span>Smart Vehicle, Bodywork &amp; Bridge Driving</span></div>
+      <div class="section-title"><span>Vehicle Driving &amp; Car Part Assignment</span></div>
+      <div class="kv"><span class="k">Account Status</span><span class="v" id="hud-auth-drive">DEMO (Login required for part build)</span></div>
       <div class="kv"><span class="k">Select Vehicle</span>
         <select id="bp-select">
           <option value="SMART_ROVER_V6">SMART-ROVER-V6 (Smart + Fitted Parts)</option>
-          <option value="ROVER_4X4">ROVER-4X4 (Rover)</option>
-          <option value="SEDAN_V6">SEDAN-V6 (Sedan)</option>
-          <option value="SUBSEA_TBM_QAI_BORE">QAI-BORE-MK1 (RD11)</option>
-          <option value="SOLAR_MICROGRID_HAULER">SOL-BAT29-CARRIER (RD14)</option>
-          <option value="VTOL_SKY_SHUTTLE">VTOL-V6-SHUTTLE (RD16)</option>
-          <option value="ORBITAL_CARGO_ROCKET">QW-ORB-HEAVY-01 (RD19)</option>
+          <option value="ROVER_4X4">ROVER-4X4 (All-Terrain Rover)</option>
+          <option value="SEDAN_V6">SEDAN-V6 (City &amp; Bridge Sedan)</option>
+          <option value="SUBSEA_TBM_QAI_BORE">QAI-BORE-MK1 (Subsea TBM)</option>
+          <option value="SOLAR_MICROGRID_HAULER">SOL-BAT29-CARRIER (Solar Carrier)</option>
+          <option value="VTOL_SKY_SHUTTLE">VTOL-V6-SHUTTLE (VTOL)</option>
+          <option value="ORBITAL_CARGO_ROCKET">QW-ORB-HEAVY-01 (Orbital)</option>
         </select>
       </div>
       <div id="hud-bp-details" style="margin-top:8px;"></div>
       <div class="row-actions">
-        <button id="btn-board-vehicle" class="active">Board / Exit [V]</button>
+        <button id="btn-board-vehicle">Drive Vehicle [V]</button>
+        <button id="btn-walk-mode" class="active">Walk On Foot</button>
         <button id="btn-smart-autopilot">Smart Autopilot [G]</button>
         <button id="btn-warp-bridge">Warp: Sky Bridge</button>
         <button id="btn-warp-bay">Warp: R&amp;D Bay</button>
       </div>
+
+      <div class="divider"></div>
+      <div class="section-title"><span>Assign Real Car Parts (Logged-In)</span></div>
+      <div id="hud-car-parts"></div>
     </div>
   </section>
 
@@ -608,9 +330,18 @@
     </div>
   </section>
 
-  <!-- PAGE 4: MAINLAND / EXOPLANET BLUEPRINTS & INTERNAL INVENTORY -->
+  <!-- PAGE 4: NAMED BUILDINGS WITH VIRTUAL INVENTORY, BLUEPRINTS & BAG -->
   <section id="page-blueprints" class="page-view">
     <div class="page-card subpage-card">
+      <div class="section-title"><span>Named Buildings &amp; Virtual Inventory</span></div>
+      <select id="bldg-select" style="width:100%;margin-bottom:6px;"></select>
+      <div id="hud-bldg-details"></div>
+      <div class="row-actions">
+        <button id="btn-warp-bldg">Warp to Building</button>
+        <button id="btn-take-bldg-item">Take Item to Bag</button>
+      </div>
+
+      <div class="divider"></div>
       <div class="section-title"><span>Mainland &amp; Exoplanet Blueprints</span></div>
       <select id="env-bp-select" style="width:100%;margin-bottom:6px;">
         <option value="MAINLAND_JOHANNESBURG_HUB">JHB-MAINLAND-NEXUS (ML-01)</option>
@@ -633,18 +364,37 @@
     </div>
   </section>
 
-  <!-- PAGE 5: GUEST REGISTRATION & QR DOWNLOAD -->
+  <!-- PAGE 5: DEMO / LOGIN, UNIVERSITY GRADUATION & FACTION JOIN -->
   <section id="page-pass" class="page-view">
     <div class="page-card subpage-card">
-      <div class="section-title"><span>Guest Browse, Register &amp; QR</span></div>
-      <div class="brand-sub" style="margin-bottom:8px;">Browse as guest or register your pass and download a PNG QR code.</div>
-      <input id="reg-name" type="text" placeholder="Visitor Name" style="width:100%;margin-bottom:6px;" />
-      <input id="reg-email" type="email" placeholder="Email (optional)" style="width:100%;margin-bottom:8px;" />
-      <canvas id="qr-preview" width="160" height="160" style="display:block;margin:0 auto 8px;border-radius:8px;background:#fff;"></canvas>
-      <div class="row-actions">
-        <button id="btn-save-reg" class="active">Register Pass</button>
-        <button id="btn-download-qr">Download QR PNG</button>
+      <div class="section-title"><span>Account Login, University &amp; Factions</span></div>
+      <div class="brand-sub" style="margin-bottom:8px;">
+        Explore in Demo without QR sign-up. Log in to assign car parts, enroll at Quebec University, graduate, and join a faction.
       </div>
+      <input id="reg-name" type="text" placeholder="Member Name (e.g. Vumile)" style="width:100%;margin-bottom:6px;" />
+      <input id="reg-email" type="email" placeholder="Email (optional)" style="width:100%;margin-bottom:8px;" />
+      <div class="row-actions">
+        <button id="btn-save-reg" class="active">Log In Account</button>
+        <button id="btn-demo-mode">Return to Demo</button>
+      </div>
+
+      <div class="divider"></div>
+      <div class="section-title"><span>1. Quebec University</span></div>
+      <div class="kv"><span class="k">Uni Status</span><span class="v" id="hud-uni-status">Not Enrolled</span></div>
+      <div class="row-actions">
+        <button id="btn-enroll-uni">Enroll at University</button>
+        <button id="btn-graduate-uni" disabled>Complete Graduation</button>
+      </div>
+
+      <div class="divider"></div>
+      <div class="section-title"><span>2. Faction Membership (Requires Graduation)</span></div>
+      <div class="kv"><span class="k">Current Faction</span><span class="v" id="hud-faction">None (Graduate Uni First)</span></div>
+      <select id="faction-select" style="width:100%;margin-bottom:6px;">
+        <option value="AERO_GRID_CORPS">Aero &amp; Solar Grid Corps</option>
+        <option value="SUBSEA_TBM_GUILD">Subsea TBM &amp; Civil Guild</option>
+        <option value="EXO_FRONTIER_COMMAND">Exoplanet Frontier Command</option>
+      </select>
+      <button id="btn-join-faction" style="width:100%;" disabled>Join Selected Faction</button>
     </div>
   </section>
 
@@ -658,7 +408,7 @@
   </div>
 
   <footer class="bottom-bar">
-    <div class="status-pill" id="event-log">Homepage: Driving SMART-ROVER-V6 with full bodywork &amp; fitted parts.</div>
+    <div class="status-pill" id="event-log">Demo Mode: Walking with full human body — tap map or chat with working NPCs.</div>
   </footer>
 
   <script type="importmap">
@@ -674,7 +424,7 @@
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-    // Page Router (keeps Homepage clean and separates secondary pages)
+    // Page Router
     const pageButtons = document.querySelectorAll('.nav-pills button[data-page]');
     const pageViews = document.querySelectorAll('.page-view');
     pageButtons.forEach((btn) => {
@@ -685,7 +435,6 @@
       });
     });
 
-    // Editable World Parts Config
     const QW_WORLD_CONFIG = {
       worldSize: 2550,
       suitePos: { x: 0, z: -34 },
@@ -708,7 +457,7 @@
     const WORLD_SIZE = QW_WORLD_CONFIG.worldSize;
     const HALF_WORLD = WORLD_SIZE / 2;
 
-    const VEHICLE_BLUEPRINTS = Object.freeze({
+    const VEHICLE_BLUEPRINTS = {
       SMART_ROVER_V6: {
         id: 'VEH-SMART',
         code: 'SMART-ROVER-V6',
@@ -724,7 +473,14 @@
       SOLAR_MICROGRID_HAULER: { id: 'BP-SOL', code: 'SOL-BAT29-CARRIER', name: 'Solar Battery Carrier', category: 'solar', dims: { l: 9.6, w: 3.4 }, fittedParts: ['29MWh Battery Pack', 'Solar Canopy'], specs: { storageMWh: 29, channel: 'grid.battery29.v1' } },
       VTOL_SKY_SHUTTLE: { id: 'BP-AIR', code: 'VTOL-V6-SHUTTLE', name: 'VTOL Shuttle', category: 'vtol', dims: { l: 8.6, w: 7.8 }, fittedParts: ['Tilt Rotor Pods', 'Wing Strakes'], specs: { cruiseKmh: 340, channel: 'air.vtol_shuttle.v1' } },
       ORBITAL_CARGO_ROCKET: { id: 'BP-RKT', code: 'QW-ORB-HEAVY-01', name: 'Orbital Cargo Rocket', category: 'rocket', dims: { h: 26.0, r: 2.1 }, fittedParts: ['Booster Fins', 'Cryo Nose Fairing'], specs: { stages: 2, channel: 'rocket.orbital01.v1' } }
-    });
+    };
+
+    const REAL_CAR_PARTS = [
+      { id: 'PART-ENG', label: 'V6 Twin-Turbo Block', slot: 'Engine' },
+      { id: 'PART-CHS', label: 'Carbon Monocoque Chassis', slot: 'Bodywork' },
+      { id: 'PART-AWD', label: 'AWD Torque Hub & Springs', slot: 'Drivetrain' },
+      { id: 'PART-LIDAR', label: '360° LiDAR & Smart ECU', slot: 'Avionics' }
+    ];
 
     const MAINLAND_AND_EXOPLANET_BLUEPRINTS = Object.freeze({
       MAINLAND_JOHANNESBURG_HUB: { id: 'ML-01', code: 'JHB-MAINLAND-NEXUS', sector: 'Mainland • Johannesburg', coords: { x: -560, z: -480 }, specs: { gridMW: 145 } },
@@ -732,6 +488,15 @@
       EXOPLANET_MARS_HAB: { id: 'EXO-01', code: 'MARS-ARCADIA-HAB', sector: 'Exoplanet • Mars Ridge', coords: { x: 540, z: -460 }, specs: { lifeSupport: 'O2 Closed-Loop' } },
       EXOPLANET_KEPLER_OUTPOST: { id: 'EXO-02', code: 'KEPLER-186F-RELAY', sector: 'Exoplanet • Kepler-186f', coords: { x: 560, z: 540 }, specs: { comms: 'Quantum Relay' } }
     });
+
+    const NAMED_BUILDINGS = [
+      { id: 'BLDG-NEXUS', name: 'Quebec Central Tower', district: 'Central Quebec Nexus', x: 36, z: -24, w: 22, h: 56, d: 22, inventory: ['V6 Telemetry Core', 'Nexus Keycard', 'Fiber Conduit'] },
+      { id: 'BLDG-UNI', name: 'Quebec University Hall', district: 'Central Quebec Nexus', x: -42, z: 36, w: 24, h: 36, d: 20, inventory: ['Engineering Degree Scroll', 'Cadet Lab Kit', 'Faction Charter'] },
+      { id: 'BLDG-JHB', name: 'Johannesburg CBD Vault', district: 'Johannesburg CBD Sector', x: -520, z: -440, w: 26, h: 68, d: 24, inventory: ['Gold Reserve Bar', 'CBD Grid Relay', 'Subsea Valve'] },
+      { id: 'BLDG-SANDTON', name: 'Sandton Innovation Hub', district: 'Sandton Innovation Ridge', x: 500, z: -420, w: 24, h: 74, d: 24, inventory: ['LiDAR Sensor Array', 'Solar Inverter', 'Smart Bus Module'] },
+      { id: 'BLDG-PRETORIA', name: 'Pretoria R&D Hangar', district: 'Pretoria R&D Proving Bay', x: 520, z: 500, w: 30, h: 34, d: 28, inventory: ['TBM Cutter Head', 'Cryo Thruster Nozzle', 'Alloy Billet'] },
+      { id: 'BLDG-CAPE', name: 'Cape Grid Station', district: 'Cape & Coastal Grid Hub', x: -520, z: 520, w: 22, h: 44, d: 22, inventory: ['Coastal Wind Rotor', '29MWh Battery Cell', 'Wave Sensor'] }
+    ];
 
     const INTERNAL_INVENTORY = [
       { id: 'INV-01', name: 'Subsea Cutter Ring', category: 'Vehicle Part', qty: 4 },
@@ -864,10 +629,26 @@
       scene.add(grp);
     }
 
-    // Buildings
+    // Named Buildings + District Towers
     const bMatA = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.4 });
     const bMatB = new THREE.MeshStandardMaterial({ color: 0x26354d, roughness: 0.45, metalness: 0.55 });
     const capMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 0.55 });
+    const namedBldgMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.4, metalness: 0.6 });
+    const beaconMat = new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x059669, emissiveIntensity: 0.85 });
+
+    for (const nb of NAMED_BUILDINGS) {
+      const grp = new THREE.Group();
+      grp.position.set(nb.x, 0, nb.z);
+      const body = new THREE.Mesh(new THREE.BoxGeometry(nb.w, nb.h, nb.d), namedBldgMat);
+      body.position.y = nb.h / 2;
+      body.castShadow = true;
+      body.receiveShadow = true;
+      const beacon = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 4.5, 12), beaconMat);
+      beacon.position.y = nb.h + 2.5;
+      grp.add(body, beacon);
+      scene.add(grp);
+    }
+
     for (const d of DISTRICTS) {
       const ring = new THREE.Mesh(
         new THREE.RingGeometry(d.r - 4, d.r, 48).rotateX(-Math.PI / 2),
@@ -995,7 +776,6 @@
         const L = bp.dims.l;
         const W = bp.dims.w;
 
-        // Full bodywork: lower chassis, front/rear bumpers, cabin & canopy glass
         const lowerBody = new THREE.Mesh(new THREE.BoxGeometry(L, 0.78, W), bodyMat);
         lowerBody.position.y = 0.95;
         lowerBody.castShadow = true;
@@ -1009,14 +789,12 @@
         roof.position.set(-0.2, 2.04, 0);
         g.add(lowerBody, frontBumper, rearBumper, cabin, roof);
 
-        // Headlamps
         for (const sz of [-W * 0.34, W * 0.34]) {
           const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.22, 0.48), lampMat);
           lamp.position.set(L / 2 + 0.04, 1.05, sz);
           g.add(lamp);
         }
 
-        // Fitted parts: Solar/cargo rack, LiDAR sensor pod & side thruster pods
         const rack = new THREE.Mesh(new THREE.BoxGeometry(L * 0.42, 0.12, W * 0.72), trimMat);
         rack.position.set(-0.2, 2.16, 0);
         const lidar = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.32, 16), lidarMat);
@@ -1031,7 +809,6 @@
           }
         }
 
-        // 4 fitted wheels with rims
         const tireGeo = new THREE.CylinderGeometry(0.56, 0.56, 0.42, 16).rotateX(Math.PI / 2);
         const rimGeo = new THREE.CylinderGeometry(0.28, 0.28, 0.45, 12).rotateX(Math.PI / 2);
         for (const wx of [-L * 0.32, L * 0.32]) {
@@ -1054,55 +831,158 @@
     const bpObjects = {};
     bpKeys.forEach((k, idx) => {
       const obj = createVehicleMesh(k);
-      if (k === 'SMART_ROVER_V6') obj.position.set(0, 0, 14);
-      else if (k === 'ROVER_4X4') obj.position.set(9, 0, 14);
-      else if (k === 'SEDAN_V6') obj.position.set(17, 0, 14);
+      if (k === 'SMART_ROVER_V6') obj.position.set(6, 0, 14);
+      else if (k === 'ROVER_4X4') obj.position.set(14, 0, 14);
+      else if (k === 'SEDAN_V6') obj.position.set(22, 0, 14);
       else obj.position.set(BAY_POS.x + (idx - 3) * 14, 0, BAY_POS.z);
       scene.add(obj);
       bpObjects[k] = obj;
     });
 
-    // Player & NPCs
-    function createActor(colorHex) {
-      const g = new THREE.Group();
-      const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.42, 1.0, 6, 12), new THREE.MeshStandardMaterial({ color: colorHex }));
-      body.position.y = 1.15;
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.35, 14, 14), new THREE.MeshStandardMaterial({ color: 0xf1f5f9 }));
-      head.position.y = 2.05;
-      g.add(body, head);
-      return g;
+    // Articulated Human Character with All Body Parts (Head, Neck, Torso, Arms, Hands, Legs, Feet)
+    function createHumanActor(shirtHex, pantsHex = 0x1e293b) {
+      const root = new THREE.Group();
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xd99b72, roughness: 0.7 });
+      const shirtMat = new THREE.MeshStandardMaterial({ color: shirtHex, roughness: 0.6 });
+      const pantsMat = new THREE.MeshStandardMaterial({ color: pantsHex, roughness: 0.75 });
+      const bootMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.8 });
+
+      // Legs & Feet
+      const leftLegPivot = new THREE.Group();
+      leftLegPivot.position.set(-0.18, 0.92, 0);
+      const lThigh = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.46, 0.24), pantsMat);
+      lThigh.position.y = -0.23;
+      const lShin = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.44, 0.21), pantsMat);
+      lShin.position.y = -0.66;
+      const lFoot = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.12, 0.34), bootMat);
+      lFoot.position.set(0, -0.88, 0.06);
+      leftLegPivot.add(lThigh, lShin, lFoot);
+
+      const rightLegPivot = new THREE.Group();
+      rightLegPivot.position.set(0.18, 0.92, 0);
+      const rThigh = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.46, 0.24), pantsMat);
+      rThigh.position.y = -0.23;
+      const rShin = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.44, 0.21), pantsMat);
+      rShin.position.y = -0.66;
+      const rFoot = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.12, 0.34), bootMat);
+      rFoot.position.set(0, -0.88, 0.06);
+      rightLegPivot.add(rThigh, rShin, rFoot);
+
+      // Torso, Neck & Head
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.76, 0.34), shirtMat);
+      torso.position.y = 1.32;
+      torso.castShadow = true;
+
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.14, 12), skinMat);
+      neck.position.y = 1.76;
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 16), skinMat);
+      head.position.y = 2.02;
+      head.castShadow = true;
+
+      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.09, 0.14), new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.7 }));
+      visor.position.set(0, 2.04, 0.18);
+
+      // Arms & Hands
+      const leftArmPivot = new THREE.Group();
+      leftArmPivot.position.set(-0.42, 1.64, 0);
+      const lUpperArm = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.36, 0.18), shirtMat);
+      lUpperArm.position.y = -0.18;
+      const lForearm = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.34, 0.15), skinMat);
+      lForearm.position.y = -0.52;
+      const lHand = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 10), skinMat);
+      lHand.position.y = -0.72;
+      leftArmPivot.add(lUpperArm, lForearm, lHand);
+
+      const rightArmPivot = new THREE.Group();
+      rightArmPivot.position.set(0.42, 1.64, 0);
+      const rUpperArm = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.36, 0.18), shirtMat);
+      rUpperArm.position.y = -0.18;
+      const rForearm = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.34, 0.15), skinMat);
+      rForearm.position.y = -0.52;
+      const rHand = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 10), skinMat);
+      rHand.position.y = -0.72;
+      rightArmPivot.add(rUpperArm, rForearm, rHand);
+
+      root.add(leftLegPivot, rightLegPivot, torso, neck, head, visor, leftArmPivot, rightArmPivot);
+      root.userData.limbs = { leftLegPivot, rightLegPivot, leftArmPivot, rightArmPivot };
+      return root;
     }
 
-    const playerMesh = createActor(0x0284c7);
+    function animateHumanLimbs(actorMesh, walkPhase, isMoving) {
+      const limbs = actorMesh.userData.limbs;
+      if (!limbs) return;
+      const swing = isMoving ? Math.sin(walkPhase) * 0.65 : 0;
+      limbs.leftLegPivot.rotation.x = swing;
+      limbs.rightLegPivot.rotation.x = -swing;
+      limbs.leftArmPivot.rotation.x = -swing * 0.85;
+      limbs.rightArmPivot.rotation.x = swing * 0.85;
+    }
+
+    const playerMesh = createHumanActor(0x0284c7, 0x0f172a);
     playerMesh.position.set(0, 0, 14);
     scene.add(playerMesh);
 
     const npcConfigs = [
-      { id: 'NPC-01', name: 'Kagiso', role: 'Suite & TV', color: 0x10b981, waypoints: [new THREE.Vector3(4, 0, -32), new THREE.Vector3(-4, 0, -32)], speed: 5 },
-      { id: 'NPC-02', name: 'Zanele', role: 'Bridge Patrol', color: 0xf59e0b, waypoints: [new THREE.Vector3(240, 0, 0), new THREE.Vector3(280, 0, 0)], speed: 8 },
-      { id: 'NPC-03', name: 'Tshepo', role: 'JHB CBD', color: 0xec4899, waypoints: [new THREE.Vector3(-560, 0, -480), new THREE.Vector3(-420, 0, -340)], speed: 12 },
-      { id: 'NPC-04', name: 'Naledi', role: 'Sandton', color: 0xa855f7, waypoints: [new THREE.Vector3(540, 0, -460), new THREE.Vector3(400, 0, -320)], speed: 12 }
+      { id: 'NPC-01', name: 'Kagiso', role: 'Suite & TV Tech', task: 'Calibrating Smart TV feeds', color: 0x10b981, waypoints: [new THREE.Vector3(4, 0, -32), new THREE.Vector3(-4, 0, -32)], speed: 5 },
+      { id: 'NPC-02', name: 'Zanele', role: 'Sky Bridge Engineer', task: 'Inspecting deck tension', color: 0xf59e0b, waypoints: [new THREE.Vector3(240, 0, 0), new THREE.Vector3(280, 0, 0)], speed: 8 },
+      { id: 'NPC-03', name: 'Tshepo', role: 'CBD Operations Lead', task: 'Routing mainland traffic', color: 0xec4899, waypoints: [new THREE.Vector3(-560, 0, -480), new THREE.Vector3(-420, 0, -340)], speed: 12 },
+      { id: 'NPC-04', name: 'Naledi', role: 'Campus & Faction Guide', task: 'Guiding cadets to University', color: 0xa855f7, waypoints: [new THREE.Vector3(-32, 0, 36), new THREE.Vector3(-52, 0, 36)], speed: 6 }
     ];
 
     const npcs = npcConfigs.map((c) => {
-      const mesh = createActor(c.color);
+      const mesh = createHumanActor(c.color, 0x1e293b);
       mesh.position.copy(c.waypoints[0]);
       scene.add(mesh);
-      return { ...c, mesh, wpIndex: 1, waitTimer: 0, state: 'PATROL' };
+      return { ...c, mesh, wpIndex: 1, waitTimer: 0, state: 'WORKING', phase: Math.random() * 6 };
     });
 
-    // Controls & Actions
+    // State: Demo by default (no QR required), Login enables Car Part Assignment & Uni -> Faction
     const keys = new Set();
     let activeVehicleKey = 'SMART_ROVER_V6';
-    let driving = true;
+    let driving = false;
     let smartAutopilot = false;
     let cameraMode = 'FOLLOW';
     let npcIdx = 0;
     let activeEnvKey = 'MAINLAND_JOHANNESBURG_HUB';
+    let activeBldgId = NAMED_BUILDINGS[0].id;
     const deployedMarkers = [];
+
+    let profile = {
+      loggedIn: false,
+      name: 'Demo Guest',
+      email: '',
+      uniEnrolled: false,
+      uniGraduated: false,
+      faction: null
+    };
+
+    const assignedPartsByVehicle = {
+      SMART_ROVER_V6: ['PART-ENG', 'PART-CHS', 'PART-AWD', 'PART-LIDAR'],
+      ROVER_4X4: ['PART-ENG', 'PART-CHS', 'PART-AWD'],
+      SEDAN_V6: ['PART-ENG', 'PART-CHS']
+    };
 
     const logEl = document.getElementById('event-log');
     const logEvent = (m) => { logEl.textContent = m; };
+
+    function setDriveMode(enableDrive) {
+      driving = Boolean(enableDrive);
+      playerMesh.visible = !driving;
+      document.getElementById('home-btn-drive').classList.toggle('active', driving);
+      document.getElementById('home-btn-walk').classList.toggle('active', !driving);
+      document.getElementById('btn-board-vehicle').classList.toggle('active', driving);
+      document.getElementById('btn-walk-mode').classList.toggle('active', !driving);
+      document.getElementById('hud-mode').textContent = driving
+        ? `DRIVING ${VEHICLE_BLUEPRINTS[activeVehicleKey].code}`
+        : (profile.loggedIn ? 'LOGGED-IN WALK' : 'DEMO WALK');
+      logEvent(driving ? `Driving ${VEHICLE_BLUEPRINTS[activeVehicleKey].code} (WASD/Arrows).` : 'Walking on foot (WASD/Arrows).');
+    }
+
+    document.getElementById('home-btn-walk').addEventListener('click', () => setDriveMode(false));
+    document.getElementById('home-btn-drive').addEventListener('click', () => setDriveMode(true));
+    document.getElementById('btn-walk-mode').addEventListener('click', () => setDriveMode(false));
+    document.getElementById('btn-board-vehicle').addEventListener('click', () => setDriveMode(true));
 
     function warpTo(x, z, label) {
       const cx = clampWorld(x);
@@ -1120,18 +1000,20 @@
       logEvent(`${label} (${Math.round(cx)}, ${Math.round(cz)}) • ${surf.type}`);
     }
 
-    document.getElementById('btn-talk-npc').addEventListener('click', () => {
+    function talkToNearestNpc() {
       let nearest = null;
-      let best = 24;
+      let best = 36;
       for (const n of npcs) {
         const d = playerMesh.position.distanceTo(n.mesh.position);
         if (d < best) { best = d; nearest = n; }
       }
-      if (!nearest) return logEvent('Move closer to an NPC to talk.');
-      nearest.waitTimer = 3;
-      nearest.state = 'TALKING';
-      logEvent(`${nearest.name} (${nearest.role}): "Telemetry nominal in ${getDistrictAt(nearest.mesh.position.x, nearest.mesh.position.z)}."`);
-    });
+      if (!nearest) return logEvent('Walk closer to an NPC to chat [F].');
+      nearest.waitTimer = 3.2;
+      nearest.state = 'CHATTING';
+      logEvent(`${nearest.name} (${nearest.role}): "${nearest.task}. Tip: Enroll & graduate at Quebec University before joining a faction!"`);
+    }
+
+    document.getElementById('btn-talk-npc').addEventListener('click', talkToNearestNpc);
 
     document.getElementById('btn-cam-toggle').addEventListener('click', (e) => {
       if (cameraMode === 'FOLLOW') {
@@ -1147,10 +1029,39 @@
     const bpSelect = document.getElementById('bp-select');
     function renderVehicleSpec() {
       const bp = VEHICLE_BLUEPRINTS[activeVehicleKey];
+      const parts = assignedPartsByVehicle[activeVehicleKey] || [];
+      document.getElementById('hud-auth-drive').textContent = profile.loggedIn ? `LOGGED IN (${profile.name})` : 'DEMO (Login required for part build)';
       document.getElementById('hud-bp-details').innerHTML =
         `<div class="kv"><span class="k">Model</span><span class="v">${bp.name}</span></div>` +
         `<div class="kv"><span class="k">Fitted Parts</span><span class="v">${(bp.fittedParts || []).join(', ')}</span></div>` +
+        `<div class="kv"><span class="k">Assigned Car Parts</span><span class="v">${parts.length ? parts.join(', ') : 'None'}</span></div>` +
         Object.entries(bp.specs).map(([k, v]) => `<div class="kv"><span class="k">${k}</span><span class="v">${v}</span></div>`).join('');
+
+      document.getElementById('hud-car-parts').innerHTML = REAL_CAR_PARTS.map((pt) => {
+        const isAssigned = parts.includes(pt.id);
+        return `
+          <div class="part-row">
+            <div><strong>${pt.label}</strong> <span style="color:var(--muted);">(${pt.slot})</span></div>
+            <button data-part="${pt.id}" ${!profile.loggedIn ? 'disabled' : ''}>${isAssigned ? 'Assigned ✓' : 'Assign'}</button>
+          </div>
+        `;
+      }).join('');
+
+      document.querySelectorAll('#hud-car-parts button[data-part]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (!profile.loggedIn) return logEvent('Log in first on tab 5 to assign car parts.');
+          const pid = btn.dataset.part;
+          const list = assignedPartsByVehicle[activeVehicleKey] || [];
+          if (list.includes(pid)) {
+            assignedPartsByVehicle[activeVehicleKey] = list.filter((x) => x !== pid);
+            logEvent(`Removed ${pid} from ${bp.code}.`);
+          } else {
+            assignedPartsByVehicle[activeVehicleKey] = [...list, pid];
+            logEvent(`Assigned ${pid} to ${bp.code}.`);
+          }
+          renderVehicleSpec();
+        });
+      });
     }
     renderVehicleSpec();
 
@@ -1162,23 +1073,16 @@
       nextObj.rotation.y = prev.rotation.y;
       playerMesh.position.copy(nextObj.position);
       renderVehicleSpec();
-      logEvent(`Switched to ${VEHICLE_BLUEPRINTS[activeVehicleKey].code} with full bodywork.`);
+      logEvent(`Selected ${VEHICLE_BLUEPRINTS[activeVehicleKey].code}.`);
     });
 
     const btnAutopilot = document.getElementById('btn-smart-autopilot');
     function toggleSmartAutopilot() {
       smartAutopilot = !smartAutopilot;
       btnAutopilot.classList.toggle('active', smartAutopilot);
-      logEvent(smartAutopilot ? 'Smart Autopilot ON — steering toward Sky Bridge.' : 'Smart Autopilot OFF — manual driving.');
+      logEvent(smartAutopilot ? 'Smart Autopilot ON — steering toward Sky Bridge.' : 'Smart Autopilot OFF.');
     }
     btnAutopilot.addEventListener('click', toggleSmartAutopilot);
-
-    document.getElementById('btn-board-vehicle').addEventListener('click', (e) => {
-      driving = !driving;
-      playerMesh.visible = !driving;
-      e.target.classList.toggle('active', driving);
-      logEvent(driving ? `Driving ${VEHICLE_BLUEPRINTS[activeVehicleKey].code}.` : 'Walking on foot.');
-    });
 
     document.getElementById('btn-warp-bridge').addEventListener('click', () => {
       const b = QW_WORLD_CONFIG.bridges[0];
@@ -1187,10 +1091,9 @@
     document.getElementById('btn-warp-bay').addEventListener('click', () => warpTo(BAY_POS.x, BAY_POS.z + 14, 'R&D Bay'));
 
     document.getElementById('btn-enter-room').addEventListener('click', () => {
-      driving = false;
+      setDriveMode(false);
       smartAutopilot = false;
       btnAutopilot.classList.remove('active');
-      playerMesh.visible = true;
       toggleDoor(true);
       warpTo(SUITE_POS.x - 4, SUITE_POS.z + 1.5, 'Entered Suite');
     });
@@ -1203,9 +1106,18 @@
       logEvent(`TV ${ch.id}: ${ch.title}`);
     });
 
-    // Blueprints & Inventory
+    // Named Buildings Virtual Inventory + Blueprints + Bag
+    const bldgSelect = document.getElementById('bldg-select');
+    bldgSelect.innerHTML = NAMED_BUILDINGS.map((b) => `<option value="${b.id}">${b.name} (${b.district})</option>`).join('');
+
     const envSelect = document.getElementById('env-bp-select');
-    function renderEnvAndInv() {
+    function renderBuildingsEnvAndInv() {
+      const bldg = NAMED_BUILDINGS.find((b) => b.id === activeBldgId) || NAMED_BUILDINGS[0];
+      document.getElementById('hud-bldg-details').innerHTML =
+        `<div class="kv"><span class="k">Building</span><span class="v">${bldg.name}</span></div>` +
+        `<div class="kv"><span class="k">District</span><span class="v">${bldg.district}</span></div>` +
+        `<div class="kv"><span class="k">Virtual Stock</span><span class="v">${bldg.inventory.length ? bldg.inventory.join(', ') : 'Empty'}</span></div>`;
+
       const env = MAINLAND_AND_EXOPLANET_BLUEPRINTS[activeEnvKey];
       document.getElementById('hud-env-bp-details').innerHTML =
         `<div class="kv"><span class="k">Sector</span><span class="v">${env.sector}</span></div>` +
@@ -1230,14 +1142,28 @@
           m.position.set(clampWorld(playerMesh.position.x + 8), 3, clampWorld(playerMesh.position.z + 8));
           scene.add(m);
           deployedMarkers.push(m);
-          renderEnvAndInv();
+          renderBuildingsEnvAndInv();
           logEvent(`Placed ${item.name} (${item.qty} left).`);
         });
       });
     }
-    renderEnvAndInv();
+    renderBuildingsEnvAndInv();
 
-    envSelect.addEventListener('change', () => { activeEnvKey = envSelect.value; renderEnvAndInv(); });
+    bldgSelect.addEventListener('change', () => { activeBldgId = bldgSelect.value; renderBuildingsEnvAndInv(); });
+    document.getElementById('btn-warp-bldg').addEventListener('click', () => {
+      const bldg = NAMED_BUILDINGS.find((b) => b.id === activeBldgId) || NAMED_BUILDINGS[0];
+      warpTo(bldg.x, bldg.z + bldg.d * 0.65, bldg.name);
+    });
+    document.getElementById('btn-take-bldg-item').addEventListener('click', () => {
+      const bldg = NAMED_BUILDINGS.find((b) => b.id === activeBldgId) || NAMED_BUILDINGS[0];
+      const taken = bldg.inventory.shift();
+      if (!taken) return logEvent(`${bldg.name} virtual inventory is empty.`);
+      INTERNAL_INVENTORY.push({ id: `BLDG-${Date.now().toString().slice(-4)}`, name: taken, category: bldg.name, qty: 1 });
+      renderBuildingsEnvAndInv();
+      logEvent(`Took "${taken}" from ${bldg.name} into bag.`);
+    });
+
+    envSelect.addEventListener('change', () => { activeEnvKey = envSelect.value; renderBuildingsEnvAndInv(); });
     document.getElementById('btn-deploy-env-bp').addEventListener('click', () => {
       const env = MAINLAND_AND_EXOPLANET_BLUEPRINTS[activeEnvKey];
       const m = new THREE.Mesh(new THREE.OctahedronGeometry(4.2, 1), new THREE.MeshStandardMaterial({ color: env.id.startsWith('EXO') ? 0xc084fc : 0x10b981 }));
@@ -1248,54 +1174,75 @@
     });
     document.getElementById('btn-add-inv-sample').addEventListener('click', () => {
       INTERNAL_INVENTORY.forEach((i) => (i.qty += 2));
-      renderEnvAndInv();
+      renderBuildingsEnvAndInv();
       logEvent('Added +2 supply to inventory.');
     });
     document.getElementById('btn-reset-inv').addEventListener('click', () => {
       INTERNAL_INVENTORY.length = 0;
       DEFAULT_INVENTORY.forEach((d) => INTERNAL_INVENTORY.push({ ...d }));
       while (deployedMarkers.length) scene.remove(deployedMarkers.pop());
-      renderEnvAndInv();
+      renderBuildingsEnvAndInv();
       logEvent('Inventory reset.');
     });
 
-    // Pass & QR
-    const qrCanvas = document.getElementById('qr-preview');
-    const qrCtx = qrCanvas.getContext('2d');
-    let profile = { name: 'Guest', email: '', passId: 'QW-V6-GUEST' };
-    function drawQr(text) {
-      qrCtx.fillStyle = '#fff';
-      qrCtx.fillRect(0, 0, 160, 160);
-      qrCtx.fillStyle = '#070b14';
-      const cells = 19;
-      const sz = Math.floor(128 / cells);
-      let h = 2166136261;
-      for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); }
-      for (let r = 0; r < cells; r++) {
-        for (let c = 0; c < cells; c++) {
-          if (((h >>> ((r * cells + c) % 31)) ^ (r * 11 + c * 5)) & 1) {
-            qrCtx.fillRect(16 + c * sz, 16 + r * sz, sz, sz);
-          }
-        }
-      }
+    // Account Login + University Enrollment & Graduation -> Factions
+    const btnEnrollUni = document.getElementById('btn-enroll-uni');
+    const btnGradUni = document.getElementById('btn-graduate-uni');
+    const btnJoinFaction = document.getElementById('btn-join-faction');
+    const factionSelect = document.getElementById('faction-select');
+
+    function syncAccountAndFactionUI() {
+      document.getElementById('session-sub').textContent = profile.loggedIn
+        ? `${profile.name} • ${profile.faction ? `Faction: ${profile.faction}` : (profile.uniGraduated ? 'Uni Grad' : 'Member')} • 2550x2550u`
+        : 'Demo Mode (No Pass) • 2550x2550u';
+
+      document.getElementById('hud-uni-status').textContent = !profile.loggedIn
+        ? 'Login Required'
+        : (profile.uniGraduated ? 'Graduated ✓' : (profile.uniEnrolled ? 'Enrolled (In Study)' : 'Not Enrolled'));
+
+      document.getElementById('hud-faction').textContent = profile.faction || (profile.uniGraduated ? 'Ready to Join Faction' : 'None (Graduate Uni First)');
+
+      btnEnrollUni.disabled = !profile.loggedIn || profile.uniEnrolled || profile.uniGraduated;
+      btnGradUni.disabled = !profile.loggedIn || !profile.uniEnrolled || profile.uniGraduated;
+      btnJoinFaction.disabled = !profile.loggedIn || !profile.uniGraduated;
+      renderVehicleSpec();
     }
-    drawQr('QW-V6-GUEST');
+    syncAccountAndFactionUI();
 
     document.getElementById('btn-save-reg').addEventListener('click', () => {
-      profile.name = document.getElementById('reg-name').value.trim() || 'Member';
+      profile.loggedIn = true;
+      profile.name = document.getElementById('reg-name').value.trim() || 'Cadet Member';
       profile.email = document.getElementById('reg-email').value.trim();
-      profile.passId = `QW-V6-${Math.floor(1000 + Math.random() * 9000)}`;
-      document.getElementById('session-sub').textContent = `${profile.name} (${profile.passId}) • 2550x2550u`;
-      drawQr(`${profile.passId}:${profile.name}`);
-      logEvent(`Registered ${profile.name} (${profile.passId}).`);
+      setDriveMode(driving);
+      syncAccountAndFactionUI();
+      logEvent(`Logged in as ${profile.name}. You can now assign car parts and enroll at Quebec University.`);
     });
 
-    document.getElementById('btn-download-qr').addEventListener('click', () => {
-      const a = document.createElement('a');
-      a.download = `${profile.passId}-qr.png`;
-      a.href = qrCanvas.toDataURL('image/png');
-      a.click();
-      logEvent('Downloaded QR PNG.');
+    document.getElementById('btn-demo-mode').addEventListener('click', () => {
+      profile.loggedIn = false;
+      profile.name = 'Demo Guest';
+      setDriveMode(false);
+      syncAccountAndFactionUI();
+      logEvent('Switched back to Demo Mode (no pass/QR required).');
+    });
+
+    btnEnrollUni.addEventListener('click', () => {
+      profile.uniEnrolled = true;
+      syncAccountAndFactionUI();
+      logEvent(`${profile.name} enrolled at Quebec University Hall! Complete graduation to unlock factions.`);
+    });
+
+    btnGradUni.addEventListener('click', () => {
+      profile.uniGraduated = true;
+      syncAccountAndFactionUI();
+      logEvent(`${profile.name} graduated from Quebec University! Faction selection is now unlocked.`);
+    });
+
+    btnJoinFaction.addEventListener('click', () => {
+      if (!profile.uniGraduated) return logEvent('Graduate from Quebec University first.');
+      profile.faction = factionSelect.options[factionSelect.selectedIndex].text;
+      syncAccountAndFactionUI();
+      logEvent(`${profile.name} joined faction: ${profile.faction}.`);
     });
 
     // Keyboard & Touch
@@ -1304,6 +1251,8 @@
       if (e.code === 'KeyE') toggleDoor();
       else if (e.code === 'KeyT') document.getElementById('btn-watch-tv').click();
       else if (e.code === 'KeyG') toggleSmartAutopilot();
+      else if (e.code === 'KeyF') talkToNearestNpc();
+      else if (e.code === 'KeyV') setDriveMode(!driving);
     });
     window.addEventListener('keyup', (e) => keys.delete(e.code));
     document.querySelectorAll('.touch-btn').forEach((b) => {
@@ -1350,6 +1299,12 @@
         mmCtx.stroke();
       }
 
+      // Named Buildings on Live Map
+      mmCtx.fillStyle = '#10b981';
+      for (const nb of NAMED_BUILDINGS) {
+        mmCtx.fillRect(tx(nb.x) - 3, ty(nb.z) - 3, 6, 6);
+      }
+
       mmCtx.fillStyle = '#f59e0b';
       for (const n of npcs) {
         mmCtx.beginPath();
@@ -1363,9 +1318,9 @@
       mmCtx.fill();
     }
 
-    // Loop
+    // Main Loop
     const clock = new THREE.Clock();
-    playerMesh.visible = false;
+    playerMesh.visible = true;
 
     function animate() {
       requestAnimationFrame(animate);
@@ -1417,801 +1372,44 @@
             camera.position.x += v.position.x - px; camera.position.y += v.position.y - py; camera.position.z += v.position.z - pz;
           }
         }
-      } else if (fwd !== 0 || turn !== 0) {
-        const spd = keys.has('ShiftLeft') ? 32 : 16;
-        const px = playerMesh.position.x, py = playerMesh.position.y, pz = playerMesh.position.z;
-        playerMesh.position.x = clampWorld(playerMesh.position.x + turn * spd * dt);
-        playerMesh.position.z = clampWorld(playerMesh.position.z - fwd * spd * dt);
-        const surf = sampleTrackSurface(playerMesh.position.x, playerMesh.position.z);
-        playerMesh.position.y += (surf.y - playerMesh.position.y) * Math.min(1, dt * 12);
-        if (cameraMode === 'FOLLOW') {
-          controls.target.x += playerMesh.position.x - px; controls.target.y += playerMesh.position.y - py; controls.target.z += playerMesh.position.z - pz;
-          camera.position.x += playerMesh.position.x - px; camera.position.y += playerMesh.position.y - py; camera.position.z += playerMesh.position.z - pz;
-        }
-      }
-
-      for (const n of npcs) {
-        if (n.waitTimer > 0) { n.waitTimer -= dt; if (n.waitTimer <= 0) n.state = 'PATROL'; }
-        else {
-          const wp = n.waypoints[n.wpIndex];
-          const dx = wp.x - n.mesh.position.x, dz = wp.z - n.mesh.position.z;
-          const dist = Math.hypot(dx, dz);
-          if (dist < 1.2) { n.wpIndex = (n.wpIndex + 1) % n.waypoints.length; n.waitTimer = 1.4; }
-          else {
-            n.mesh.position.x = clampWorld(n.mesh.position.x + (dx / dist) * n.speed * dt);
-            n.mesh.position.z = clampWorld(n.mesh.position.z + (dz / dist) * n.speed * dt);
-            n.mesh.position.y = sampleTrackSurface(n.mesh.position.x, n.mesh.position.z).y;
-          }
-        }
-      }
-
-      const targetRot = doorOpen ? -Math.PI * 0.48 : 0;
-      hingePivot.rotation.y += (targetRot - hingePivot.rotation.y) * Math.min(1, dt * 9);
-
-      if (cameraMode === 'NPC') {
-        const tm = npcs[npcIdx].mesh;
-        controls.target.lerp(new THREE.Vector3(tm.position.x, tm.position.y + 1.5, tm.position.z), 0.12);
-        camera.position.lerp(new THREE.Vector3(tm.position.x, tm.position.y + 9, tm.position.z + 14), 0.08);
-      }
-
-      controls.update();
-      renderer.render(scene, camera);
-      renderMinimap();
-
-      const secs = Math.floor(elapsed);
-      document.getElementById('sim-clock').textContent = `${String(Math.floor(secs / 3600)).padStart(2, '0')}:${String(Math.floor((secs % 3600) / 60)).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}`;
-      const surf = sampleTrackSurface(playerMesh.position.x, playerMesh.position.z);
-      document.getElementById('hud-pos').textContent = `${Math.round(playerMesh.position.x)}, ${playerMesh.position.y.toFixed(1)}, ${Math.round(playerMesh.position.z)}`;
-      document.getElementById('hud-track').textContent = `${surf.type} (${surf.y.toFixed(1)}m)`;
-      document.getElementById('hud-district').textContent = getDistrictAt(playerMesh.position.x, playerMesh.position.z);
-      document.getElementById('hud-npc-list').innerHTML = npcs.map((n) => `<div class="npc-item"><strong>${n.name}</strong> • ${n.role} (${n.state})</div>`).join('');
-    }
-
-    window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-    });
-
-    animate();
-  </script>
-</body>
-</html>
-
-  <!-- PAGE 3: ROOMS & TV -->
-  <section id="page-rooms" class="page-view">
-    <div class="page-card subpage-card">
-      <div class="section-title"><span>Interior Suite &amp; Smart TV</span></div>
-      <div class="kv"><span class="k">Door State</span><span class="v" id="hud-door">CLOSED</span></div>
-      <div class="kv"><span class="k">TV Channel</span><span class="v" id="hud-tv">CH-1: Quebec Live News</span></div>
-      <div class="row-actions">
-        <button id="btn-enter-room">Enter Room</button>
-        <button id="btn-toggle-door">Toggle Door [E]</button>
-        <button id="btn-watch-tv" class="active">Watch / Switch TV [T]</button>
-      </div>
-    </div>
-  </section>
-
-  <!-- PAGE 4: MAINLAND / EXOPLANET BLUEPRINTS & INTERNAL INVENTORY -->
-  <section id="page-blueprints" class="page-view">
-    <div class="page-card subpage-card">
-      <div class="section-title"><span>Mainland &amp; Exoplanet Blueprints</span></div>
-      <select id="env-bp-select" style="width:100%;margin-bottom:6px;">
-        <option value="MAINLAND_JOHANNESBURG_HUB">JHB-MAINLAND-NEXUS (ML-01)</option>
-        <option value="MAINLAND_CAPE_GRID">CPT-COASTAL-GRID (ML-02)</option>
-        <option value="EXOPLANET_MARS_HAB">MARS-ARCADIA-HAB (EXO-01)</option>
-        <option value="EXOPLANET_KEPLER_OUTPOST">KEPLER-186F-RELAY (EXO-02)</option>
-      </select>
-      <div id="hud-env-bp-details"></div>
-      <button id="btn-deploy-env-bp" style="width:100%;margin-top:6px;">Deploy &amp; Warp to Sector</button>
-
-      <div class="divider"></div>
-      <div class="section-title">
-        <span>Internal Inventory</span>
-        <span style="display:flex;gap:4px;">
-          <button id="btn-add-inv-sample">+ Supply</button>
-          <button id="btn-reset-inv">Reset</button>
-        </span>
-      </div>
-      <div id="hud-inventory-list"></div>
-    </div>
-  </section>
-
-  <!-- PAGE 5: GUEST REGISTRATION & QR DOWNLOAD -->
-  <section id="page-pass" class="page-view">
-    <div class="page-card subpage-card">
-      <div class="section-title"><span>Guest Browse, Register &amp; QR</span></div>
-      <div class="brand-sub" style="margin-bottom:8px;">Browse as guest or register your pass and download a PNG QR code.</div>
-      <input id="reg-name" type="text" placeholder="Visitor Name" style="width:100%;margin-bottom:6px;" />
-      <input id="reg-email" type="email" placeholder="Email (optional)" style="width:100%;margin-bottom:8px;" />
-      <canvas id="qr-preview" width="160" height="160" style="display:block;margin:0 auto 8px;border-radius:8px;background:#fff;"></canvas>
-      <div class="row-actions">
-        <button id="btn-save-reg" class="active">Register Pass</button>
-        <button id="btn-download-qr">Download QR PNG</button>
-      </div>
-    </div>
-  </section>
-
-  <div class="touch-pad" aria-label="Touch Controls">
-    <div></div>
-    <button class="touch-btn" data-key="KeyW">W</button>
-    <div></div>
-    <button class="touch-btn" data-key="KeyA">A</button>
-    <button class="touch-btn" data-key="KeyS">S</button>
-    <button class="touch-btn" data-key="KeyD">D</button>
-  </div>
-
-  <footer class="bottom-bar">
-    <div class="status-pill" id="event-log">Homepage: 3D World + Live 2550u Map + NPCs active.</div>
-  </footer>
-
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
-        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
-      }
-    }
-  </script>
-
-  <script type="module">
-    import * as THREE from 'three';
-    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-
-    // Page Router (keeps Homepage clean and separates secondary pages)
-    const pageButtons = document.querySelectorAll('.nav-pills button[data-page]');
-    const pageViews = document.querySelectorAll('.page-view');
-    pageButtons.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const targetId = btn.dataset.page;
-        pageButtons.forEach((b) => b.classList.toggle('active', b === btn));
-        pageViews.forEach((v) => v.classList.toggle('active', v.id === targetId));
-      });
-    });
-
-    // Editable World Parts Config
-    const QW_WORLD_CONFIG = {
-      worldSize: 2550,
-      suitePos: { x: 0, z: -34 },
-      bayPos: { x: 48, z: 28 },
-      roads: [
-        { x: 0, z: 0, width: 14, length: 2400, yaw: 0, elevation: 0.15 },
-        { x: 0, z: 0, width: 14, length: 2400, yaw: Math.PI / 2, elevation: 0.15 }
-      ],
-      bridges: [
-        { name: 'Sandton Sky Bridge', x: 260, z: 0, width: 16, length: 180, yaw: Math.PI / 2, deckHeight: 9.0 },
-        { name: 'CBD Overpass', x: -260, z: 0, width: 16, length: 180, yaw: Math.PI / 2, deckHeight: 9.0 }
-      ],
-      tvChannels: [
-        { id: 'CH-1', title: 'Quebec Live News', accent: '#38bdf8', ticker: '2550u LIVE • BRIDGES & ROADS ACTIVE' },
-        { id: 'CH-2', title: 'Solar & TBM Grid', accent: '#10b981', ticker: 'SOLAR 180kW • QAI-BORE NOMINAL' },
-        { id: 'CH-3', title: 'Exoplanet Comms', accent: '#c084fc', ticker: 'MARS & KEPLER RELAY ONLINE' }
-      ]
-    };
-
-    const WORLD_SIZE = QW_WORLD_CONFIG.worldSize;
-    const HALF_WORLD = WORLD_SIZE / 2;
-
-    const VEHICLE_BLUEPRINTS = Object.freeze({
-      ROVER_4X4: { id: 'VEH-ROVER', code: 'ROVER-4X4', name: 'All-Terrain Rover', category: 'rover_4x4', dims: { l: 6.4, w: 3.1 }, specs: { drive: '4x4', channel: 'drive.rover4x4.v1' } },
-      SEDAN_V6: { id: 'VEH-SEDAN', code: 'SEDAN-V6', name: 'City & Bridge Sedan', category: 'sedan_v6', dims: { l: 5.6, w: 2.3 }, specs: { drive: 'AWD V6', channel: 'drive.sedan_v6.v1' } },
-      SUBSEA_TBM_QAI_BORE: { id: 'BP-TBM', code: 'QAI-BORE-MK1', name: 'Subsea TBM Rig', category: 'tbm', dims: { l: 16.0, r: 2.8 }, specs: { thrustMN: 48, channel: 'tbm.qai_bore.v1' } },
-      SOLAR_MICROGRID_HAULER: { id: 'BP-SOL', code: 'SOL-BAT29-CARRIER', name: 'Solar Battery Carrier', category: 'solar', dims: { l: 9.6, w: 3.4 }, specs: { storageMWh: 29, channel: 'grid.battery29.v1' } },
-      VTOL_SKY_SHUTTLE: { id: 'BP-AIR', code: 'VTOL-V6-SHUTTLE', name: 'VTOL Shuttle', category: 'vtol', dims: { l: 8.6, w: 7.8 }, specs: { cruiseKmh: 340, channel: 'air.vtol_shuttle.v1' } },
-      ORBITAL_CARGO_ROCKET: { id: 'BP-RKT', code: 'QW-ORB-HEAVY-01', name: 'Orbital Cargo Rocket', category: 'rocket', dims: { h: 26.0, r: 2.1 }, specs: { stages: 2, channel: 'rocket.orbital01.v1' } }
-    });
-
-    const MAINLAND_AND_EXOPLANET_BLUEPRINTS = Object.freeze({
-      MAINLAND_JOHANNESBURG_HUB: { id: 'ML-01', code: 'JHB-MAINLAND-NEXUS', sector: 'Mainland • Johannesburg', coords: { x: -560, z: -480 }, specs: { gridMW: 145 } },
-      MAINLAND_CAPE_GRID: { id: 'ML-02', code: 'CPT-COASTAL-GRID', sector: 'Mainland • Cape Grid', coords: { x: -560, z: 560 }, specs: { gridMW: 220 } },
-      EXOPLANET_MARS_HAB: { id: 'EXO-01', code: 'MARS-ARCADIA-HAB', sector: 'Exoplanet • Mars Ridge', coords: { x: 540, z: -460 }, specs: { lifeSupport: 'O2 Closed-Loop' } },
-      EXOPLANET_KEPLER_OUTPOST: { id: 'EXO-02', code: 'KEPLER-186F-RELAY', sector: 'Exoplanet • Kepler-186f', coords: { x: 560, z: 540 }, specs: { comms: 'Quantum Relay' } }
-    });
-
-    const INTERNAL_INVENTORY = [
-      { id: 'INV-01', name: 'Subsea Cutter Ring', category: 'Vehicle Part', qty: 4 },
-      { id: 'INV-02', name: 'Solar Battery Module', category: 'Energy Cell', qty: 6 },
-      { id: 'INV-03', name: 'Exoplanet Dome Kit', category: 'Exoplanet BP', qty: 2 },
-      { id: 'INV-04', name: 'Mainland Beacon', category: 'Mainland BP', qty: 3 }
-    ];
-    const DEFAULT_INVENTORY = INTERNAL_INVENTORY.map((i) => ({ ...i }));
-
-    const DISTRICTS = [
-      { name: 'Johannesburg CBD Sector', x: -560, z: -480, r: 460 },
-      { name: 'Sandton Innovation Ridge', x: 540, z: -460, r: 460 },
-      { name: 'Pretoria R&D Proving Bay', x: 560, z: 540, r: 480 },
-      { name: 'Cape & Coastal Grid Hub', x: -560, z: 560, r: 480 },
-      { name: 'Central Quebec Nexus', x: 0, z: 0, r: 340 }
-    ];
-
-    function getDistrictAt(x, z) {
-      let best = { name: 'Open 2550u Corridor', dist: Infinity };
-      for (const d of DISTRICTS) {
-        const dist = Math.hypot(x - d.x, z - d.z);
-        if (dist <= d.r && dist < best.dist) best = { name: d.name, dist };
-      }
-      return best.name;
-    }
-
-    function clampWorld(v) {
-      return Math.max(-HALF_WORLD + 12, Math.min(HALF_WORLD - 12, v));
-    }
-
-    function sampleTrackSurface(x, z) {
-      for (const b of QW_WORLD_CONFIG.bridges) {
-        const dx = x - b.x;
-        const dz = z - b.z;
-        const cos = Math.cos(-b.yaw);
-        const sin = Math.sin(-b.yaw);
-        const lx = dx * cos - dz * sin;
-        const lz = dx * sin + dz * cos;
-        if (Math.abs(lx) <= b.width * 0.52 && Math.abs(lz) <= b.length * 0.5) {
-          const rampDist = Math.max(0, Math.abs(lz) - b.length * 0.35);
-          const rampLen = Math.max(1, b.length * 0.15);
-          const factor = Math.max(0, Math.min(1, 1 - rampDist / rampLen));
-          return { type: 'BRIDGE', name: b.name, y: b.deckHeight * factor };
-        }
-      }
-      for (const r of QW_WORLD_CONFIG.roads) {
-        const dx = x - r.x;
-        const dz = z - r.z;
-        const cos = Math.cos(-r.yaw);
-        const sin = Math.sin(-r.yaw);
-        const lx = dx * cos - dz * sin;
-        const lz = dx * sin + dz * cos;
-        if (Math.abs(lx) <= r.width * 0.52 && Math.abs(lz) <= r.length * 0.5) {
-          return { type: 'ROAD', name: 'Highway', y: r.elevation };
-        }
-      }
-      return { type: 'GROUND', name: 'Terrain', y: 0 };
-    }
-
-    // Three.js Setup
-    const canvas = document.getElementById('viewport');
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.shadowMap.enabled = true;
-
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x070d19);
-    scene.fog = new THREE.FogExp2(0x070d19, 0.00055);
-
-    const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.4, 3800);
-    camera.position.set(0, 14, 30);
-
-    const controls = new OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true;
-    controls.maxPolarAngle = Math.PI * 0.485;
-    controls.minDistance = 4;
-    controls.maxDistance = 650;
-
-    scene.add(new THREE.HemisphereLight(0x93c5fd, 0x0f172a, 0.95));
-    const sun = new THREE.DirectionalLight(0xfffbeb, 1.85);
-    sun.position.set(320, 480, 260);
-    sun.castShadow = true;
-    scene.add(sun);
-
-    const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(WORLD_SIZE, WORLD_SIZE).rotateX(-Math.PI / 2),
-      new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.88 })
-    );
-    ground.receiveShadow = true;
-    scene.add(ground);
-
-    const grid = new THREE.GridHelper(WORLD_SIZE, 102, 0x1e3a5f, 0x111c30);
-    grid.position.y = 0.05;
-    scene.add(grid);
-
-    // Roads & Bridges
-    const roadMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 });
-    const stripeMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
-    for (const r of QW_WORLD_CONFIG.roads) {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(r.width, 0.16, r.length), roadMat);
-      m.position.set(r.x, r.elevation * 0.5, r.z);
-      m.rotation.y = r.yaw;
-      scene.add(m);
-      const s = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.18, r.length * 0.96), stripeMat);
-      s.position.set(r.x, r.elevation * 0.5 + 0.02, r.z);
-      s.rotation.y = r.yaw;
-      scene.add(s);
-    }
-
-    const bridgeMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.45, metalness: 0.65 });
-    const railMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.35 });
-    for (const b of QW_WORLD_CONFIG.bridges) {
-      const grp = new THREE.Group();
-      grp.position.set(b.x, 0, b.z);
-      grp.rotation.y = b.yaw;
-      const deck = new THREE.Mesh(new THREE.BoxGeometry(b.width, 0.6, b.length), bridgeMat);
-      deck.position.y = b.deckHeight - 0.3;
-      grp.add(deck);
-      for (const side of [-1, 1]) {
-        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.3, 1.1, b.length), railMat);
-        rail.position.set(side * (b.width / 2 - 0.2), b.deckHeight + 0.55, 0);
-        grp.add(rail);
-      }
-      for (const pz of [-b.length * 0.3, 0, b.length * 0.3]) {
-        const pil = new THREE.Mesh(new THREE.BoxGeometry(2.2, b.deckHeight, 2.2), bridgeMat);
-        pil.position.set(0, b.deckHeight / 2, pz);
-        grp.add(pil);
-      }
-      scene.add(grp);
-    }
-
-    // Buildings
-    const bMatA = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.4 });
-    const bMatB = new THREE.MeshStandardMaterial({ color: 0x26354d, roughness: 0.45, metalness: 0.55 });
-    const capMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 0.55 });
-    for (const d of DISTRICTS) {
-      const ring = new THREE.Mesh(
-        new THREE.RingGeometry(d.r - 4, d.r, 48).rotateX(-Math.PI / 2),
-        new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.22 })
-      );
-      ring.position.set(d.x, 0.12, d.z);
-      scene.add(ring);
-
-      for (let i = 0; i < 8; i++) {
-        const ang = (i / 8) * Math.PI * 2 + d.x * 0.01;
-        const rad = 95 + (i % 3) * 75;
-        const bx = clampWorld(d.x + Math.cos(ang) * rad);
-        const bz = clampWorld(d.z + Math.sin(ang) * rad);
-        const w = 16 + (i % 3) * 7;
-        const h = 24 + ((i * 19 + Math.abs(d.x)) % 68);
-        const dep = 16 + ((i + 1) % 3) * 7;
-        const tower = new THREE.Mesh(new THREE.BoxGeometry(w, h, dep), i % 2 === 0 ? bMatA : bMatB);
-        tower.position.set(bx, h / 2, bz);
-        tower.castShadow = true;
-        tower.receiveShadow = true;
-        scene.add(tower);
-        const cap = new THREE.Mesh(new THREE.BoxGeometry(w * 0.65, 1.2, dep * 0.65), capMat);
-        cap.position.set(bx, h + 0.6, bz);
-        scene.add(cap);
-      }
-    }
-
-    // Suite Room + Door + Smart TV
-    const tvCanvas = document.createElement('canvas');
-    tvCanvas.width = 512;
-    tvCanvas.height = 288;
-    const tvCtx = tvCanvas.getContext('2d');
-    const tvTexture = new THREE.CanvasTexture(tvCanvas);
-    let tvChannelIndex = 0;
-
-    function renderTvScreen(elapsed = 0) {
-      const ch = QW_WORLD_CONFIG.tvChannels[tvChannelIndex];
-      tvCtx.fillStyle = '#050b16';
-      tvCtx.fillRect(0, 0, 512, 288);
-      tvCtx.strokeStyle = ch.accent;
-      tvCtx.lineWidth = 6;
-      tvCtx.strokeRect(8, 8, 496, 272);
-      tvCtx.fillStyle = ch.accent;
-      tvCtx.font = 'bold 24px monospace';
-      tvCtx.fillText(`${ch.id} // ${ch.title.toUpperCase()}`, 26, 48);
-      tvCtx.fillRect(26, 78, 120 + Math.sin(elapsed * 3) * 60, 16);
-      tvCtx.fillStyle = '#e2e8f0';
-      tvCtx.font = '18px monospace';
-      tvCtx.fillText(ch.ticker, 26, 145);
-      tvTexture.needsUpdate = true;
-    }
-
-    const SUITE_POS = new THREE.Vector3(QW_WORLD_CONFIG.suitePos.x, 0, QW_WORLD_CONFIG.suitePos.z);
-    const BAY_POS = new THREE.Vector3(QW_WORLD_CONFIG.bayPos.x, 0, QW_WORLD_CONFIG.bayPos.z);
-
-    const suiteGroup = new THREE.Group();
-    suiteGroup.position.copy(SUITE_POS);
-    const floorM = new THREE.Mesh(new THREE.BoxGeometry(20, 0.2, 10), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
-    floorM.position.y = -0.1;
-    const wallMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.85 });
-    const backW = new THREE.Mesh(new THREE.BoxGeometry(20, 3.8, 0.25), wallMat);
-    backW.position.set(0, 1.9, -4.875);
-    const leftW = new THREE.Mesh(new THREE.BoxGeometry(0.25, 3.8, 10), wallMat);
-    leftW.position.set(-9.875, 1.9, 0);
-    const rightW = new THREE.Mesh(new THREE.BoxGeometry(0.25, 3.8, 10), wallMat);
-    rightW.position.set(9.875, 1.9, 0);
-    suiteGroup.add(floorM, backW, leftW, rightW);
-
-    const hingePivot = new THREE.Group();
-    hingePivot.position.set(0, 0, -0.8);
-    const doorLeaf = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.5, 1.55), new THREE.MeshStandardMaterial({ color: 0x1d4ed8 }));
-    doorLeaf.position.set(0, 1.25, 0.775);
-    hingePivot.add(doorLeaf);
-    suiteGroup.add(hingePivot);
-
-    const tvBezel = new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.0, 0.14), new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.8 }));
-    tvBezel.position.set(-5, 2.0, -4.65);
-    const tvScreen = new THREE.Mesh(new THREE.PlaneGeometry(3.15, 1.78), new THREE.MeshBasicMaterial({ map: tvTexture }));
-    tvScreen.position.set(-5, 2.0, -4.57);
-    suiteGroup.add(tvBezel, tvScreen);
-    scene.add(suiteGroup);
-
-    let doorOpen = false;
-    function toggleDoor(forceState) {
-      doorOpen = typeof forceState === 'boolean' ? forceState : !doorOpen;
-      document.getElementById('hud-door').textContent = doorOpen ? 'OPEN' : 'CLOSED';
-      return doorOpen;
-    }
-
-    // Vehicles
-    function createVehicleMesh(key) {
-      const bp = VEHICLE_BLUEPRINTS[key];
-      const g = new THREE.Group();
-      const bodyMat = new THREE.MeshStandardMaterial({
-        color: key === 'ROVER_4X4' ? 0xf59e0b : key === 'SEDAN_V6' ? 0x38bdf8 : 0x64748b,
-        roughness: 0.4,
-        metalness: 0.65
-      });
-      if (bp.dims.h) {
-        const rkt = new THREE.Mesh(new THREE.CylinderGeometry(bp.dims.r, bp.dims.r, bp.dims.h, 20), bodyMat);
-        rkt.position.y = bp.dims.h / 2;
-        g.add(rkt);
-      } else if (bp.dims.r) {
-        const tbm = new THREE.Mesh(new THREE.CylinderGeometry(bp.dims.r, bp.dims.r, bp.dims.l, 20).rotateZ(Math.PI / 2), bodyMat);
-        tbm.position.y = bp.dims.r + 0.3;
-        g.add(tbm);
       } else {
-        const ch = new THREE.Mesh(new THREE.BoxGeometry(bp.dims.l, 1.0, bp.dims.w), bodyMat);
-        ch.position.y = 1.0;
-        g.add(ch);
-      }
-      return g;
-    }
-
-    const bpKeys = Object.keys(VEHICLE_BLUEPRINTS);
-    const bpObjects = {};
-    bpKeys.forEach((k, idx) => {
-      const obj = createVehicleMesh(k);
-      if (k === 'ROVER_4X4') obj.position.set(0, 0, 14);
-      else if (k === 'SEDAN_V6') obj.position.set(10, 0, 14);
-      else obj.position.set(BAY_POS.x + (idx - 2) * 14, 0, BAY_POS.z);
-      scene.add(obj);
-      bpObjects[k] = obj;
-    });
-
-    // Player & NPCs
-    function createActor(colorHex) {
-      const g = new THREE.Group();
-      const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.42, 1.0, 6, 12), new THREE.MeshStandardMaterial({ color: colorHex }));
-      body.position.y = 1.15;
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.35, 14, 14), new THREE.MeshStandardMaterial({ color: 0xf1f5f9 }));
-      head.position.y = 2.05;
-      g.add(body, head);
-      return g;
-    }
-
-    const playerMesh = createActor(0x0284c7);
-    playerMesh.position.set(0, 0, 14);
-    scene.add(playerMesh);
-
-    const npcConfigs = [
-      { id: 'NPC-01', name: 'Kagiso', role: 'Suite & TV', color: 0x10b981, waypoints: [new THREE.Vector3(4, 0, -32), new THREE.Vector3(-4, 0, -32)], speed: 5 },
-      { id: 'NPC-02', name: 'Zanele', role: 'Bridge Patrol', color: 0xf59e0b, waypoints: [new THREE.Vector3(240, 0, 0), new THREE.Vector3(280, 0, 0)], speed: 8 },
-      { id: 'NPC-03', name: 'Tshepo', role: 'JHB CBD', color: 0xec4899, waypoints: [new THREE.Vector3(-560, 0, -480), new THREE.Vector3(-420, 0, -340)], speed: 12 },
-      { id: 'NPC-04', name: 'Naledi', role: 'Sandton', color: 0xa855f7, waypoints: [new THREE.Vector3(540, 0, -460), new THREE.Vector3(400, 0, -320)], speed: 12 }
-    ];
-
-    const npcs = npcConfigs.map((c) => {
-      const mesh = createActor(c.color);
-      mesh.position.copy(c.waypoints[0]);
-      scene.add(mesh);
-      return { ...c, mesh, wpIndex: 1, waitTimer: 0, state: 'PATROL' };
-    });
-
-    // Controls & Actions
-    const keys = new Set();
-    let activeVehicleKey = 'ROVER_4X4';
-    let driving = true;
-    let cameraMode = 'FOLLOW';
-    let npcIdx = 0;
-    let activeEnvKey = 'MAINLAND_JOHANNESBURG_HUB';
-    const deployedMarkers = [];
-
-    const logEl = document.getElementById('event-log');
-    const logEvent = (m) => { logEl.textContent = m; };
-
-    function warpTo(x, z, label) {
-      const cx = clampWorld(x);
-      const cz = clampWorld(z);
-      const surf = sampleTrackSurface(cx, cz);
-      if (driving && bpObjects[activeVehicleKey]) {
-        const v = bpObjects[activeVehicleKey];
-        v.position.set(cx, surf.y, cz);
-        playerMesh.position.copy(v.position);
-      } else {
-        playerMesh.position.set(cx, surf.y, cz);
-      }
-      controls.target.set(cx, surf.y + 1.5, cz);
-      camera.position.set(cx - 12, surf.y + 10, cz + 18);
-      logEvent(`${label} (${Math.round(cx)}, ${Math.round(cz)}) • ${surf.type}`);
-    }
-
-    document.getElementById('btn-talk-npc').addEventListener('click', () => {
-      let nearest = null;
-      let best = 24;
-      for (const n of npcs) {
-        const d = playerMesh.position.distanceTo(n.mesh.position);
-        if (d < best) { best = d; nearest = n; }
-      }
-      if (!nearest) return logEvent('Move closer to an NPC to talk.');
-      nearest.waitTimer = 3;
-      nearest.state = 'TALKING';
-      logEvent(`${nearest.name} (${nearest.role}): "Telemetry nominal in ${getDistrictAt(nearest.mesh.position.x, nearest.mesh.position.z)}."`);
-    });
-
-    document.getElementById('btn-cam-toggle').addEventListener('click', (e) => {
-      if (cameraMode === 'FOLLOW') {
-        cameraMode = 'NPC';
-        e.target.textContent = `Cam: ${npcs[npcIdx].name}`;
-      } else {
-        cameraMode = 'FOLLOW';
-        npcIdx = (npcIdx + 1) % npcs.length;
-        e.target.textContent = 'Cam: Follow';
-      }
-    });
-
-    const bpSelect = document.getElementById('bp-select');
-    function renderVehicleSpec() {
-      const bp = VEHICLE_BLUEPRINTS[activeVehicleKey];
-      document.getElementById('hud-bp-details').innerHTML =
-        `<div class="kv"><span class="k">Model</span><span class="v">${bp.name}</span></div>` +
-        Object.entries(bp.specs).map(([k, v]) => `<div class="kv"><span class="k">${k}</span><span class="v">${v}</span></div>`).join('');
-    }
-    renderVehicleSpec();
-
-    bpSelect.addEventListener('change', () => {
-      const prev = bpObjects[activeVehicleKey];
-      activeVehicleKey = bpSelect.value;
-      const nextObj = bpObjects[activeVehicleKey];
-      nextObj.position.copy(prev.position);
-      nextObj.rotation.y = prev.rotation.y;
-      playerMesh.position.copy(nextObj.position);
-      renderVehicleSpec();
-      logEvent(`Switched vehicle to ${VEHICLE_BLUEPRINTS[activeVehicleKey].code}.`);
-    });
-
-    document.getElementById('btn-board-vehicle').addEventListener('click', (e) => {
-      driving = !driving;
-      playerMesh.visible = !driving;
-      e.target.classList.toggle('active', driving);
-      logEvent(driving ? `Driving ${VEHICLE_BLUEPRINTS[activeVehicleKey].code}.` : 'Walking on foot.');
-    });
-
-    document.getElementById('btn-warp-bridge').addEventListener('click', () => {
-      const b = QW_WORLD_CONFIG.bridges[0];
-      warpTo(b.x, b.z, b.name);
-    });
-    document.getElementById('btn-warp-bay').addEventListener('click', () => warpTo(BAY_POS.x, BAY_POS.z + 14, 'R&D Bay'));
-
-    document.getElementById('btn-enter-room').addEventListener('click', () => {
-      driving = false;
-      playerMesh.visible = true;
-      toggleDoor(true);
-      warpTo(SUITE_POS.x - 4, SUITE_POS.z + 1.5, 'Entered Suite');
-    });
-    document.getElementById('btn-toggle-door').addEventListener('click', () => logEvent(`Door -> ${toggleDoor() ? 'OPEN' : 'CLOSED'}`));
-    document.getElementById('btn-watch-tv').addEventListener('click', () => {
-      tvChannelIndex = (tvChannelIndex + 1) % QW_WORLD_CONFIG.tvChannels.length;
-      renderTvScreen();
-      const ch = QW_WORLD_CONFIG.tvChannels[tvChannelIndex];
-      document.getElementById('hud-tv').textContent = `${ch.id}: ${ch.title}`;
-      logEvent(`TV ${ch.id}: ${ch.title}`);
-    });
-
-    // Blueprints & Inventory
-    const envSelect = document.getElementById('env-bp-select');
-    function renderEnvAndInv() {
-      const env = MAINLAND_AND_EXOPLANET_BLUEPRINTS[activeEnvKey];
-      document.getElementById('hud-env-bp-details').innerHTML =
-        `<div class="kv"><span class="k">Sector</span><span class="v">${env.sector}</span></div>` +
-        Object.entries(env.specs).map(([k, v]) => `<div class="kv"><span class="k">${k}</span><span class="v">${v}</span></div>`).join('');
-
-      document.getElementById('hud-inventory-list').innerHTML = INTERNAL_INVENTORY.map((it) => `
-        <div class="npc-item">
-          <div style="display:flex;justify-content:space-between;font-weight:700;"><span>${it.name}</span><span>x${it.qty}</span></div>
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;color:var(--muted);">
-            <span>${it.category}</span>
-            <button data-use="${it.id}" style="padding:2px 7px;font-size:9.5px;">Place</button>
-          </div>
-        </div>
-      `).join('');
-
-      document.querySelectorAll('[data-use]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const item = INTERNAL_INVENTORY.find((i) => i.id === btn.dataset.use);
-          if (!item || item.qty <= 0) return logEvent('Supply empty — click + Supply.');
-          item.qty -= 1;
-          const m = new THREE.Mesh(new THREE.OctahedronGeometry(3.2, 1), new THREE.MeshStandardMaterial({ color: 0x10b981 }));
-          m.position.set(clampWorld(playerMesh.position.x + 8), 3, clampWorld(playerMesh.position.z + 8));
-          scene.add(m);
-          deployedMarkers.push(m);
-          renderEnvAndInv();
-          logEvent(`Placed ${item.name} (${item.qty} left).`);
-        });
-      });
-    }
-    renderEnvAndInv();
-
-    envSelect.addEventListener('change', () => { activeEnvKey = envSelect.value; renderEnvAndInv(); });
-    document.getElementById('btn-deploy-env-bp').addEventListener('click', () => {
-      const env = MAINLAND_AND_EXOPLANET_BLUEPRINTS[activeEnvKey];
-      const m = new THREE.Mesh(new THREE.OctahedronGeometry(4.2, 1), new THREE.MeshStandardMaterial({ color: env.id.startsWith('EXO') ? 0xc084fc : 0x10b981 }));
-      m.position.set(clampWorld(env.coords.x), 4, clampWorld(env.coords.z));
-      scene.add(m);
-      deployedMarkers.push(m);
-      warpTo(env.coords.x, env.coords.z + 16, env.code);
-    });
-    document.getElementById('btn-add-inv-sample').addEventListener('click', () => {
-      INTERNAL_INVENTORY.forEach((i) => (i.qty += 2));
-      renderEnvAndInv();
-      logEvent('Added +2 supply to inventory.');
-    });
-    document.getElementById('btn-reset-inv').addEventListener('click', () => {
-      INTERNAL_INVENTORY.length = 0;
-      DEFAULT_INVENTORY.forEach((d) => INTERNAL_INVENTORY.push({ ...d }));
-      while (deployedMarkers.length) scene.remove(deployedMarkers.pop());
-      renderEnvAndInv();
-      logEvent('Inventory reset.');
-    });
-
-    // Pass & QR
-    const qrCanvas = document.getElementById('qr-preview');
-    const qrCtx = qrCanvas.getContext('2d');
-    let profile = { name: 'Guest', email: '', passId: 'QW-V6-GUEST' };
-    function drawQr(text) {
-      qrCtx.fillStyle = '#fff';
-      qrCtx.fillRect(0, 0, 160, 160);
-      qrCtx.fillStyle = '#070b14';
-      const cells = 19;
-      const sz = Math.floor(128 / cells);
-      let h = 2166136261;
-      for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); }
-      for (let r = 0; r < cells; r++) {
-        for (let c = 0; c < cells; c++) {
-          if (((h >>> ((r * cells + c) % 31)) ^ (r * 11 + c * 5)) & 1) {
-            qrCtx.fillRect(16 + c * sz, 16 + r * sz, sz, sz);
-          }
-        }
-      }
-    }
-    drawQr('QW-V6-GUEST');
-
-    document.getElementById('btn-save-reg').addEventListener('click', () => {
-      profile.name = document.getElementById('reg-name').value.trim() || 'Member';
-      profile.email = document.getElementById('reg-email').value.trim();
-      profile.passId = `QW-V6-${Math.floor(1000 + Math.random() * 9000)}`;
-      document.getElementById('session-sub').textContent = `${profile.name} (${profile.passId}) • 2550x2550u`;
-      drawQr(`${profile.passId}:${profile.name}`);
-      logEvent(`Registered ${profile.name} (${profile.passId}).`);
-    });
-
-    document.getElementById('btn-download-qr').addEventListener('click', () => {
-      const a = document.createElement('a');
-      a.download = `${profile.passId}-qr.png`;
-      a.href = qrCanvas.toDataURL('image/png');
-      a.click();
-      logEvent('Downloaded QR PNG.');
-    });
-
-    // Keyboard & Touch
-    window.addEventListener('keydown', (e) => {
-      keys.add(e.code);
-      if (e.code === 'KeyE') toggleDoor();
-      else if (e.code === 'KeyT') document.getElementById('btn-watch-tv').click();
-    });
-    window.addEventListener('keyup', (e) => keys.delete(e.code));
-    document.querySelectorAll('.touch-btn').forEach((b) => {
-      const k = b.dataset.key;
-      b.addEventListener('pointerdown', (e) => { e.preventDefault(); keys.add(k); });
-      b.addEventListener('pointerup', (e) => { e.preventDefault(); keys.delete(k); });
-    });
-
-    // Live 2550u Minimap
-    const mm = document.getElementById('home-minimap');
-    const mmCtx = mm.getContext('2d');
-    mm.addEventListener('click', (e) => {
-      const rect = mm.getBoundingClientRect();
-      const wx = ((e.clientX - rect.left) / rect.width - 0.5) * WORLD_SIZE;
-      const wz = ((e.clientY - rect.top) / rect.height - 0.5) * WORLD_SIZE;
-      warpTo(wx, wz, 'Map Warp');
-    });
-
-    function renderMinimap() {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const w = Math.round((mm.clientWidth || 160) * dpr);
-      const h = Math.round((mm.clientHeight || 160) * dpr);
-      if (mm.width !== w || mm.height !== h) { mm.width = w; mm.height = h; }
-      mmCtx.clearRect(0, 0, w, h);
-
-      const tx = (wx) => ((wx + HALF_WORLD) / WORLD_SIZE) * w;
-      const ty = (wz) => ((wz + HALF_WORLD) / WORLD_SIZE) * h;
-
-      mmCtx.strokeStyle = 'rgba(148,163,184,0.35)';
-      mmCtx.lineWidth = 2;
-      for (const r of QW_WORLD_CONFIG.roads) {
-        mmCtx.beginPath();
-        if (Math.abs(Math.sin(r.yaw)) > 0.5) { mmCtx.moveTo(tx(r.x - r.length / 2), ty(r.z)); mmCtx.lineTo(tx(r.x + r.length / 2), ty(r.z)); }
-        else { mmCtx.moveTo(tx(r.x), ty(r.z - r.length / 2)); mmCtx.lineTo(tx(r.x), ty(r.z + r.length / 2)); }
-        mmCtx.stroke();
-      }
-
-      mmCtx.strokeStyle = '#38bdf8';
-      mmCtx.lineWidth = 3;
-      for (const b of QW_WORLD_CONFIG.bridges) {
-        mmCtx.beginPath();
-        if (Math.abs(Math.sin(b.yaw)) > 0.5) { mmCtx.moveTo(tx(b.x - b.length / 2), ty(b.z)); mmCtx.lineTo(tx(b.x + b.length / 2), ty(b.z)); }
-        else { mmCtx.moveTo(tx(b.x), ty(b.z - b.length / 2)); mmCtx.lineTo(tx(b.x), ty(b.z + b.length / 2)); }
-        mmCtx.stroke();
-      }
-
-      mmCtx.fillStyle = '#f59e0b';
-      for (const n of npcs) {
-        mmCtx.beginPath();
-        mmCtx.arc(tx(n.mesh.position.x), ty(n.mesh.position.z), 4, 0, Math.PI * 2);
-        mmCtx.fill();
-      }
-
-      mmCtx.fillStyle = '#38bdf8';
-      mmCtx.beginPath();
-      mmCtx.arc(tx(playerMesh.position.x), ty(playerMesh.position.z), 6, 0, Math.PI * 2);
-      mmCtx.fill();
-    }
-
-    // Loop
-    const clock = new THREE.Clock();
-    playerMesh.visible = false;
-
-    function animate() {
-      requestAnimationFrame(animate);
-      const dt = Math.min(clock.getDelta(), 0.05);
-      const elapsed = clock.elapsedTime;
-      renderTvScreen(elapsed);
-
-      let fwd = 0, turn = 0;
-      if (keys.has('KeyW') || keys.has('ArrowUp')) fwd += 1;
-      if (keys.has('KeyS') || keys.has('ArrowDown')) fwd -= 1;
-      if (keys.has('KeyD') || keys.has('ArrowRight')) turn += 1;
-      if (keys.has('KeyA') || keys.has('ArrowLeft')) turn -= 1;
-
-      if (driving && bpObjects[activeVehicleKey]) {
-        const v = bpObjects[activeVehicleKey];
-        if (turn !== 0) v.rotation.y -= turn * 1.9 * dt;
-        if (fwd !== 0) {
-          const spd = (activeVehicleKey === 'SEDAN_V6' ? 34 : 28) * (keys.has('ShiftLeft') ? 2.1 : 1);
-          const px = v.position.x, py = v.position.y, pz = v.position.z;
-          v.position.x = clampWorld(v.position.x + Math.sin(v.rotation.y) * fwd * spd * dt);
-          v.position.z = clampWorld(v.position.z + Math.cos(v.rotation.y) * fwd * spd * dt);
-          const surf = sampleTrackSurface(v.position.x, v.position.z);
-          v.position.y += (surf.y - v.position.y) * Math.min(1, dt * 12);
-          playerMesh.position.copy(v.position);
+        const isWalking = fwd !== 0 || turn !== 0;
+        if (isWalking) {
+          if (turn !== 0) playerMesh.rotation.y -= turn * 2.2 * dt;
+          const spd = keys.has('ShiftLeft') ? 28 : 14;
+          const px = playerMesh.position.x, py = playerMesh.position.y, pz = playerMesh.position.z;
+          playerMesh.position.x = clampWorld(playerMesh.position.x + Math.sin(playerMesh.rotation.y) * fwd * spd * dt);
+          playerMesh.position.z = clampWorld(playerMesh.position.z + Math.cos(playerMesh.rotation.y) * fwd * spd * dt);
+          const surf = sampleTrackSurface(playerMesh.position.x, playerMesh.position.z);
+          playerMesh.position.y += (surf.y - playerMesh.position.y) * Math.min(1, dt * 12);
           if (cameraMode === 'FOLLOW') {
-            controls.target.x += v.position.x - px; controls.target.y += v.position.y - py; controls.target.z += v.position.z - pz;
-            camera.position.x += v.position.x - px; camera.position.y += v.position.y - py; camera.position.z += v.position.z - pz;
+            controls.target.x += playerMesh.position.x - px; controls.target.y += playerMesh.position.y - py; controls.target.z += playerMesh.position.z - pz;
+            camera.position.x += playerMesh.position.x - px; camera.position.y += playerMesh.position.y - py; camera.position.z += playerMesh.position.z - pz;
           }
         }
-      } else if (fwd !== 0 || turn !== 0) {
-        const spd = keys.has('ShiftLeft') ? 32 : 16;
-        const px = playerMesh.position.x, py = playerMesh.position.y, pz = playerMesh.position.z;
-        playerMesh.position.x = clampWorld(playerMesh.position.x + turn * spd * dt);
-        playerMesh.position.z = clampWorld(playerMesh.position.z - fwd * spd * dt);
-        const surf = sampleTrackSurface(playerMesh.position.x, playerMesh.position.z);
-        playerMesh.position.y += (surf.y - playerMesh.position.y) * Math.min(1, dt * 12);
-        if (cameraMode === 'FOLLOW') {
-          controls.target.x += playerMesh.position.x - px; controls.target.y += playerMesh.position.y - py; controls.target.z += playerMesh.position.z - pz;
-          camera.position.x += playerMesh.position.x - px; camera.position.y += playerMesh.position.y - py; camera.position.z += playerMesh.position.z - pz;
-        }
+        animateHumanLimbs(playerMesh, elapsed * 10, isWalking);
       }
 
       for (const n of npcs) {
-        if (n.waitTimer > 0) { n.waitTimer -= dt; if (n.waitTimer <= 0) n.state = 'PATROL'; }
-        else {
+        n.phase += dt * 9;
+        if (n.waitTimer > 0) {
+          n.waitTimer -= dt;
+          animateHumanLimbs(n.mesh, n.phase, false);
+          if (n.waitTimer <= 0) n.state = 'WORKING';
+        } else {
           const wp = n.waypoints[n.wpIndex];
           const dx = wp.x - n.mesh.position.x, dz = wp.z - n.mesh.position.z;
           const dist = Math.hypot(dx, dz);
-          if (dist < 1.2) { n.wpIndex = (n.wpIndex + 1) % n.waypoints.length; n.waitTimer = 1.4; }
-          else {
+          if (dist < 1.2) {
+            n.wpIndex = (n.wpIndex + 1) % n.waypoints.length;
+            n.waitTimer = 1.4;
+            animateHumanLimbs(n.mesh, n.phase, false);
+          } else {
+            n.mesh.rotation.y = Math.atan2(dx, dz);
             n.mesh.position.x = clampWorld(n.mesh.position.x + (dx / dist) * n.speed * dt);
             n.mesh.position.z = clampWorld(n.mesh.position.z + (dz / dist) * n.speed * dt);
             n.mesh.position.y = sampleTrackSurface(n.mesh.position.x, n.mesh.position.z).y;
+            animateHumanLimbs(n.mesh, n.phase, true);
           }
         }
       }
@@ -2235,7 +1433,8 @@
       document.getElementById('hud-pos').textContent = `${Math.round(playerMesh.position.x)}, ${playerMesh.position.y.toFixed(1)}, ${Math.round(playerMesh.position.z)}`;
       document.getElementById('hud-track').textContent = `${surf.type} (${surf.y.toFixed(1)}m)`;
       document.getElementById('hud-district').textContent = getDistrictAt(playerMesh.position.x, playerMesh.position.z);
-      document.getElementById('hud-npc-list').innerHTML = npcs.map((n) => `<div class="npc-item"><strong>${n.name}</strong> • ${n.role} (${n.state})</div>`).join('');
+      document.getElementById('hud-live-ops').textContent = `${npcs.length} NPCs Working • ${deployedMarkers.length} Units Placed`;
+      document.getElementById('hud-npc-list').innerHTML = npcs.map((n) => `<div class="npc-item"><strong>${n.name}</strong> • ${n.role} (${n.state})<div style="color:var(--muted);font-size:9.5px;">${n.task}</div></div>`).join('');
     }
 
     window.addEventListener('resize', () => {
