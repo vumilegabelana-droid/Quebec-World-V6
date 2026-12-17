@@ -317,6 +317,8 @@
       <button id="btn-cam-npc">Cam: Next NPC</button>
       <button id="btn-warp-suite">Warp: Lab Suite</button>
       <button id="btn-warp-bay">Warp: R&amp;D Bay</button>
+      <button id="btn-board-vehicle">Board Vehicle [V]</button>
+      <button id="btn-talk-npc">Talk NPC [F]</button>
       <button id="btn-expand-map">Expand Live Map</button>
       <button id="btn-despatch">Emit Despatch</button>
     </div>
@@ -385,7 +387,8 @@
   <div class="bottom-bar">
     <div class="controls-hint">
       <strong>Move:</strong> WASD / Arrows &nbsp;|&nbsp; <strong>Sprint:</strong> Shift &nbsp;|&nbsp;
-      <strong>Door:</strong> E &nbsp;|&nbsp; <strong>Despatch:</strong> Space &nbsp;|&nbsp; <strong>Drag:</strong> Orbit
+      <strong>Door:</strong> E &nbsp;|&nbsp; <strong>Board:</strong> V &nbsp;|&nbsp; <strong>Talk:</strong> F &nbsp;|&nbsp;
+      <strong>Snapshot:</strong> X &nbsp;|&nbsp; <strong>Despatch:</strong> Space &nbsp;|&nbsp; <strong>Drag:</strong> Orbit
     </div>
     <div class="event-log" id="event-log">System ready: Quebec World V6 3D World + Live Map active.</div>
   </div>
@@ -1096,27 +1099,12 @@
     });
 
     const keys = new Set();
-    window.addEventListener('keydown', (e) => {
-      keys.add(e.code);
-      if (e.code === 'KeyE') {
-        const next = mainDoor.userData.toggleDoor();
-        logEvent(`Manual door toggle -> ${next ? 'OPEN' : 'CLOSED'}`);
-      } else if (e.code === 'Space') {
-        e.preventDefault();
-        emitDespatchPayload();
-      }
-    });
-    window.addEventListener('keyup', (e) => keys.delete(e.code));
+    let boardedVehicleKey = null;
 
-    document.querySelectorAll('.touch-btn').forEach((btn) => {
-      const code = btn.dataset.key;
-      const press = (ev) => { ev.preventDefault(); keys.add(code); };
-      const release = (ev) => { ev.preventDefault(); keys.delete(code); };
-      btn.addEventListener('pointerdown', press);
-      btn.addEventListener('pointerup', release);
-      btn.addEventListener('pointerleave', release);
-      btn.addEventListener('pointercancel', release);
-    });
+    const eventLogEl = document.getElementById('event-log');
+    function logEvent(msg) {
+      eventLogEl.textContent = msg;
+    }
 
     let cameraMode = 'FOLLOW';
     let npcCamIndex = 0;
@@ -1136,6 +1124,124 @@
       }
     }
 
+    const bpSelect = document.getElementById('bp-select');
+
+    function toggleBoardVehicle() {
+      const btnBoard = document.getElementById('btn-board-vehicle');
+      if (boardedVehicleKey) {
+        const currentObj = bpObjects[boardedVehicleKey];
+        playerMesh.visible = true;
+        playerMesh.position.set(currentObj.position.x - 5, 0, currentObj.position.z + 4);
+        controls.target.set(playerMesh.position.x, 1.5, playerMesh.position.z);
+        logEvent(`Exited ${VEHICLE_BLUEPRINTS[boardedVehicleKey].code}.`);
+        boardedVehicleKey = null;
+        btnBoard.classList.remove('active');
+        return;
+      }
+
+      let nearestKey = activeBlueprintKey;
+      let bestDist = 28;
+      for (const key of bpKeys) {
+        const d = playerMesh.position.distanceTo(bpObjects[key].position);
+        if (d < bestDist) {
+          bestDist = d;
+          nearestKey = key;
+        }
+      }
+
+      activeBlueprintKey = nearestKey;
+      bpSelect.value = nearestKey;
+      boardedVehicleKey = nearestKey;
+      playerMesh.visible = false;
+
+      const vObj = bpObjects[nearestKey];
+      controls.target.set(vObj.position.x, 2, vObj.position.z);
+      camera.position.set(vObj.position.x - 14, 10, vObj.position.z + 18);
+      setCamMode('FOLLOW');
+      btnBoard.classList.add('active');
+      logEvent(`Boarded ${VEHICLE_BLUEPRINTS[nearestKey].code} — drive with WASD / Arrows!`);
+    }
+
+    function interactNearestNpc() {
+      let closest = null;
+      let minDist = 18;
+      for (const npc of npcs) {
+        const d = playerMesh.position.distanceTo(npc.mesh.position);
+        if (d < minDist) {
+          minDist = d;
+          closest = npc;
+        }
+      }
+
+      if (!closest) {
+        logEvent('No NPC within 18 units. Move closer or click "Cam: Next NPC".');
+        return;
+      }
+
+      closest.waitTimer = 3.0;
+      closest.state = 'TALKING';
+      closest.mesh.lookAt(playerMesh.position.x, closest.mesh.position.y, playerMesh.position.z);
+      logEvent(`${closest.name} (${closest.role}): "Sector (${Math.round(closest.mesh.position.x)}, ${Math.round(closest.mesh.position.z)}) telemetry nominal."`);
+    }
+
+    function exportWorldSnapshot() {
+      const snap = {
+        world: 'Quebec World V6',
+        bounds: WORLD_SIZE,
+        timestamp: new Date().toISOString(),
+        player: {
+          pos: {
+            x: Math.round(playerMesh.position.x),
+            z: Math.round(playerMesh.position.z)
+          },
+          district: getDistrictAt(playerMesh.position.x, playerMesh.position.z),
+          boardedVehicleKey
+        },
+        activeBlueprint: VEHICLE_BLUEPRINTS[activeBlueprintKey],
+        doorOpen: Boolean(mainDoor.userData.isOpen),
+        npcs: npcs.map((n) => ({
+          id: n.id,
+          name: n.name,
+          state: n.state,
+          x: Math.round(n.mesh.position.x),
+          z: Math.round(n.mesh.position.z)
+        }))
+      };
+      console.log('[QW-V6 WORLD SNAPSHOT]', JSON.stringify(snap, null, 2));
+      logEvent('Exported live 2550u world snapshot to browser console.');
+    }
+
+    document.getElementById('btn-board-vehicle').addEventListener('click', toggleBoardVehicle);
+    document.getElementById('btn-talk-npc').addEventListener('click', interactNearestNpc);
+
+    window.addEventListener('keydown', (e) => {
+      keys.add(e.code);
+      if (e.code === 'KeyE') {
+        const next = mainDoor.userData.toggleDoor();
+        logEvent(`Manual door toggle -> ${next ? 'OPEN' : 'CLOSED'}`);
+      } else if (e.code === 'KeyV') {
+        toggleBoardVehicle();
+      } else if (e.code === 'KeyF') {
+        interactNearestNpc();
+      } else if (e.code === 'KeyX') {
+        exportWorldSnapshot();
+      } else if (e.code === 'Space') {
+        e.preventDefault();
+        emitDespatchPayload();
+      }
+    });
+    window.addEventListener('keyup', (e) => keys.delete(e.code));
+
+    document.querySelectorAll('.touch-btn').forEach((btn) => {
+      const code = btn.dataset.key;
+      const press = (ev) => { ev.preventDefault(); keys.add(code); };
+      const release = (ev) => { ev.preventDefault(); keys.delete(code); };
+      btn.addEventListener('pointerdown', press);
+      btn.addEventListener('pointerup', release);
+      btn.addEventListener('pointerleave', release);
+      btn.addEventListener('pointercancel', release);
+    });
+
     btnFollow.addEventListener('click', () => setCamMode('FOLLOW'));
     btnAerial.addEventListener('click', () => setCamMode('AERIAL'));
     btnNpc.addEventListener('click', () => {
@@ -1153,6 +1259,9 @@
     });
 
     function warpPlayerTo(x, z, label) {
+      if (boardedVehicleKey) {
+        toggleBoardVehicle();
+      }
       playerMesh.position.set(clampWorld(x), 0, clampWorld(z));
       controls.target.set(playerMesh.position.x, 1.5, playerMesh.position.z);
       camera.position.set(playerMesh.position.x, 12, playerMesh.position.z + 20);
@@ -1167,7 +1276,6 @@
       warpPlayerTo(BAY_POS.x, BAY_POS.z + 18, 'R&D Blueprint Bay');
     });
 
-    const bpSelect = document.getElementById('bp-select');
     bpSelect.addEventListener('change', () => {
       activeBlueprintKey = bpSelect.value;
       const bp = VEHICLE_BLUEPRINTS[activeBlueprintKey];
@@ -1199,11 +1307,6 @@
       logEvent(`Despatched ${bp.code} [${bp.track}] -> ${bp.specs.telemetryChannel}`);
     }
     document.getElementById('btn-despatch').addEventListener('click', emitDespatchPayload);
-
-    const eventLogEl = document.getElementById('event-log');
-    function logEvent(msg) {
-      eventLogEl.textContent = msg;
-    }
 
     const minimap = document.getElementById('minimap');
     const mmCtx = minimap.getContext('2d');
@@ -1337,7 +1440,30 @@
       if (keys.has('KeyD') || keys.has('ArrowRight')) moveRight += 1;
       if (keys.has('KeyA') || keys.has('ArrowLeft')) moveRight -= 1;
 
-      if (moveForward !== 0 || moveRight !== 0) {
+      if (boardedVehicleKey && bpObjects[boardedVehicleKey]) {
+        const vObj = bpObjects[boardedVehicleKey];
+        if (moveRight !== 0) {
+          vObj.rotation.y -= moveRight * 1.8 * dt;
+        }
+        if (moveForward !== 0) {
+          const sprintMult = keys.has('ShiftLeft') || keys.has('ShiftRight') ? 2.2 : 1.0;
+          const speed = 26 * sprintMult;
+          const prevX = vObj.position.x;
+          const prevZ = vObj.position.z;
+          const forward = new THREE.Vector3(Math.sin(vObj.rotation.y), 0, Math.cos(vObj.rotation.y));
+          vObj.position.x = clampWorld(vObj.position.x + forward.x * moveForward * speed * dt);
+          vObj.position.z = clampWorld(vObj.position.z + forward.z * moveForward * speed * dt);
+          const dx = vObj.position.x - prevX;
+          const dz = vObj.position.z - prevZ;
+          playerMesh.position.copy(vObj.position);
+          if (cameraMode === 'FOLLOW') {
+            controls.target.x += dx;
+            controls.target.z += dz;
+            camera.position.x += dx;
+            camera.position.z += dz;
+          }
+        }
+      } else if (moveForward !== 0 || moveRight !== 0) {
         const speed = keys.has('ShiftLeft') || keys.has('ShiftRight') ? 34 : 16;
         const forwardVec = new THREE.Vector3();
         camera.getWorldDirection(forwardVec);
@@ -1381,7 +1507,11 @@
       for (const npc of npcs) {
         if (npc.waitTimer > 0) {
           npc.waitTimer -= dt;
-          npc.state = 'INSPECT';
+          if (npc.waitTimer <= 0 && npc.state === 'TALKING') {
+            npc.state = 'PATROL';
+          } else if (npc.state !== 'TALKING') {
+            npc.state = 'INSPECT';
+          }
         } else {
           npc.state = 'PATROL';
           const wp = npc.waypoints[npc.wpIndex];
@@ -1435,134 +1565,4 @@
     animate();
   </script>
 </body>
-</html>    // =========================================================================
-    // PLAYABLE ADD-ONS: VEHICLE BOARDING [V], NPC INTERACTION [F] & SNAPSHOT
-    // =========================================================================
-    let boardedVehicleKey = null;
-
-    function toggleBoardVehicle() {
-      if (boardedVehicleKey) {
-        const currentObj = bpObjects[boardedVehicleKey];
-        playerMesh.visible = true;
-        playerMesh.position.set(currentObj.position.x - 5, 0, currentObj.position.z + 4);
-        logEvent(`Exited ${VEHICLE_BLUEPRINTS[boardedVehicleKey].code}.`);
-        boardedVehicleKey = null;
-        document.getElementById('btn-board-vehicle').classList.remove('active');
-        return;
-      }
-
-      // Board nearest blueprint vehicle within 28 units, or fallback to selected blueprint
-      let nearestKey = activeBlueprintKey;
-      let bestDist = 28;
-      for (const key of bpKeys) {
-        const d = playerMesh.position.distanceTo(bpObjects[key].position);
-        if (d < bestDist) {
-          bestDist = d;
-          nearestKey = key;
-        }
-      }
-
-      activeBlueprintKey = nearestKey;
-      bpSelect.value = nearestKey;
-      boardedVehicleKey = nearestKey;
-      playerMesh.visible = false;
-
-      const vObj = bpObjects[nearestKey];
-      controls.target.set(vObj.position.x, 2, vObj.position.z);
-      camera.position.set(vObj.position.x - 14, 10, vObj.position.z + 18);
-      setCamMode('FOLLOW');
-      document.getElementById('btn-board-vehicle').classList.add('active');
-      logEvent(`Boarded ${VEHICLE_BLUEPRINTS[nearestKey].code} — drive with WASD / Arrows!`);
-    }
-
-    function interactNearestNpc() {
-      let closest = null;
-      let minDist = 18;
-      for (const npc of npcs) {
-        const d = playerMesh.position.distanceTo(npc.mesh.position);
-        if (d < minDist) {
-          minDist = d;
-          closest = npc;
-        }
-      }
-
-      if (!closest) {
-        logEvent('No NPC within 18 units. Move closer or click "Cam: Next NPC".');
-        return;
-      }
-
-      closest.waitTimer = 3.0;
-      closest.state = 'TALKING';
-      closest.mesh.lookAt(playerMesh.position.x, closest.mesh.position.y, playerMesh.position.z);
-      logEvent(`${closest.name} (${closest.role}): "Sector (${Math.round(closest.mesh.position.x)}, ${Math.round(closest.mesh.position.z)}) telemetry nominal."`);
-    }
-
-    function exportWorldSnapshot() {
-      const snap = {
-        world: 'Quebec World V6',
-        bounds: WORLD_SIZE,
-        timestamp: new Date().toISOString(),
-        player: {
-          pos: {
-            x: Math.round(playerMesh.position.x),
-            z: Math.round(playerMesh.position.z)
-          },
-          district: getDistrictAt(playerMesh.position.x, playerMesh.position.z),
-          boardedVehicleKey
-        },
-        activeBlueprint: VEHICLE_BLUEPRINTS[activeBlueprintKey],
-        doorOpen: Boolean(mainDoor.userData.isOpen),
-        npcs: npcs.map((n) => ({
-          id: n.id,
-          name: n.name,
-          state: n.state,
-          x: Math.round(n.mesh.position.x),
-          z: Math.round(n.mesh.position.z)
-        }))
-      };
-      console.log('[QW-V6 WORLD SNAPSHOT]', JSON.stringify(snap, null, 2));
-      logEvent('Exported live 2550u world snapshot to browser console.');
-    }
-
-    document.getElementById('btn-board-vehicle').addEventListener('click', toggleBoardVehicle);
-    document.getElementById('btn-talk-npc').addEventListener('click', interactNearestNpc);
-
-    window.addEventListener('keydown', (e) => {
-      if (e.code === 'KeyV') toggleBoardVehicle();
-      if (e.code === 'KeyF') interactNearestNpc();
-      if (e.code === 'KeyX') exportWorldSnapshot();
-    });
-
-    // Steer boarded blueprint vehicle when active
-    const _baseTickMovement = (() => {
-      const origMoveForward = () => {
-        let mf = 0;
-        let mr = 0;
-        if (keys.has('KeyW') || keys.has('ArrowUp')) mf += 1;
-        if (keys.has('KeyS') || keys.has('ArrowDown')) mf -= 1;
-        if (keys.has('KeyD') || keys.has('ArrowRight')) mr += 1;
-        if (keys.has('KeyA') || keys.has('ArrowLeft')) mr -= 1;
-        return { mf, mr };
-      };
-
-      setInterval(() => {
-        if (!boardedVehicleKey) return;
-        const { mf, mr } = origMoveForward();
-        const vObj = bpObjects[boardedVehicleKey];
-        if (!vObj) return;
-
-        if (mr !== 0) {
-          vObj.rotation.y -= mr * 0.035;
-        }
-        if (mf !== 0) {
-          const speed = (keys.has('ShiftLeft') || keys.has('ShiftRight')) ? 1.4 : 0.75;
-          const forward = new THREE.Vector3(Math.sin(vObj.rotation.y), 0, Math.cos(vObj.rotation.y));
-          vObj.position.x = clampWorld(vObj.position.x + forward.x * mf * speed);
-          vObj.position.z = clampWorld(vObj.position.z + forward.z * mf * speed);
-          playerMesh.position.copy(vObj.position);
-          if (cameraMode === 'FOLLOW') {
-            controls.target.lerp(new THREE.Vector3(vObj.position.x, 2, vObj.position.z), 0.25);
-          }
-        }
-      }, 16);
-    })();
+</html>
