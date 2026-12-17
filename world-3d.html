@@ -1011,6 +1011,1203 @@
 
     syncAllUI();
     requestAnimationFrame(loop);
+  </script><!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Quebec World V6 — 2550u Full Open 3D World</title>
+  <style>
+    :root {
+      --bg: #050811;
+      --panel: rgba(9, 15, 28, 0.92);
+      --panel-solid: rgba(8, 13, 24, 0.98);
+      --border: rgba(56, 189, 248, 0.28);
+      --accent: #38bdf8;
+      --ok: #10b981;
+      --gold: #fbbf24;
+      --gem: #c084fc;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    #viewport { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 1; }
+
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55); pointer-events: auto;
+    }
+
+    .top-bar {
+      position: fixed; top: 8px; left: 8px; right: 8px; z-index: 30;
+      display: flex; flex-direction: column; gap: 6px; pointer-events: none;
+    }
+
+    .header-strip {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 8px; padding: 7px 10px;
+    }
+
+    .brand-cluster { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .brand-mark {
+      width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center;
+      font-weight: 800; color: var(--accent); background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    .brand-name { font-size: 12.5px; font-weight: 800; color: #fff; }
+    .brand-meta { font-size: 9.5px; color: var(--muted); }
+    .pill {
+      font-size: 9.5px; padding: 2px 6px; border-radius: 999px;
+      background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(16, 185, 129, 0.35);
+      color: #6ee7b7; font-weight: 700;
+    }
+
+    .right-cluster { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .wallet-box {
+      padding: 4px 7px; border-radius: 7px; font-size: 10px; font-weight: 700;
+      background: rgba(2, 6, 23, 0.75); border: 1px solid rgba(251, 191, 36, 0.38); color: var(--gold);
+    }
+    .wallet-box.gem { border-color: rgba(192, 132, 252, 0.42); color: #f3e8ff; }
+
+    .drawer { display: none; flex-direction: column; gap: 6px; padding: 8px; }
+    .drawer.open { display: flex; }
+    .tab-row { display: flex; flex-wrap: wrap; gap: 4px; }
+
+    button, select, input {
+      font-family: inherit; font-size: 10.5px; color: var(--text);
+      background: rgba(15, 23, 42, 0.95); border: 1px solid rgba(148, 163, 184, 0.32);
+      border-radius: 7px; padding: 5px 8px; cursor: pointer;
+    }
+    button:hover, select:hover { border-color: var(--accent); background: rgba(30, 41, 59, 0.98); }
+    button.active { border-color: var(--ok); color: #a7f3d0; box-shadow: inset 0 0 0 1px var(--ok); }
+    button.go-btn { border-color: var(--ok); background: rgba(16, 185, 129, 0.2); color: #a7f3d0; font-weight: 700; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .stage {
+      display: none; position: fixed; top: 104px; left: 8px; right: 8px; bottom: 118px;
+      z-index: 20; pointer-events: none;
+    }
+    .stage.open { display: block; }
+    .page-view { display: none; width: 100%; height: 100%; }
+    .page-view.active { display: block; }
+
+    .map-grid {
+      pointer-events: auto; width: 100%; height: 100%; padding: 10px; overflow-y: auto;
+      display: grid; grid-template-columns: minmax(230px, 340px) 1fr; gap: 10px; align-items: start;
+    }
+
+    #live-map {
+      width: 100%; aspect-ratio: 1 / 1; max-height: 340px; display: block;
+      border-radius: 8px; border: 1px solid rgba(148, 163, 184, 0.28);
+      background: #040811; cursor: crosshair;
+    }
+
+    .panel-card {
+      pointer-events: auto; width: min(620px, 100%); max-height: 100%;
+      overflow-y: auto; padding: 12px;
+    }
+
+    .sec-title {
+      font-size: 10.5px; font-weight: 800; color: var(--accent); text-transform: uppercase;
+      margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; gap: 6px;
+    }
+    .hr { height: 1px; background: rgba(148, 163, 184, 0.2); margin: 7px 0; }
+    .kv { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 10px; margin-bottom: 4px; }
+    .kv .k { color: var(--muted); }
+    .kv .v { color: #f8fafc; font-weight: 700; text-align: right; }
+    .row-item {
+      background: rgba(2, 6, 23, 0.65); border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 6px; padding: 6px 8px; margin-bottom: 5px; font-size: 9.8px;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+
+    .pad-bar {
+      position: fixed; bottom: 38px; left: 8px; right: 8px; z-index: 28;
+      display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; pointer-events: none;
+    }
+    .wasd {
+      pointer-events: auto; display: grid;
+      grid-template-columns: repeat(3, 30px); grid-template-rows: repeat(2, 30px); gap: 3px;
+    }
+    .pad-btn { width: 30px; height: 30px; padding: 0; font-size: 10.5px; font-weight: 700; background: var(--panel-solid); }
+    .act-col { pointer-events: auto; display: flex; flex-direction: column; gap: 3px; }
+    .act-btn { padding: 4px 8px; font-size: 10px; font-weight: 700; background: var(--panel-solid); }
+
+    .footer-bar { position: fixed; bottom: 6px; left: 8px; right: 8px; z-index: 30; pointer-events: none; }
+    .status-line {
+      pointer-events: auto; padding: 5px 10px; font-size: 10px; color: #bae6fd;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    @media (max-width: 720px) {
+      .map-grid { grid-template-columns: 1fr; }
+      #live-map { max-height: 230px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="viewport"></canvas>
+
+  <header class="top-bar">
+    <div class="card header-strip">
+      <div class="brand-cluster">
+        <div class="brand-mark">Q6</div>
+        <div>
+          <div class="brand-name">Quebec World V6 <span class="pill">2550u &bull; Open 3D World</span></div>
+          <div class="brand-meta">
+            <span id="hdr-mode">DEMO</span> &bull; <span id="hdr-ride">Rover</span> &bull;
+            54 States (10 Featured) &bull; 312 Homes &bull; Supercomputer Island &bull; Quebec Bank
+          </div>
+        </div>
+      </div>
+      <div class="right-cluster">
+        <div class="wallet-box" id="hud-bank-bal">QB &#129689; 25,000</div>
+        <div class="wallet-box gem" id="hud-gems">&#128142; 50</div>
+        <button id="btn-toggle-map">Full Map</button>
+        <button id="btn-toggle-menu">Systems</button>
+      </div>
+    </div>
+
+    <div class="card drawer" id="menu-drawer">
+      <div class="tab-row">
+        <button data-tab="tab-map" class="active">1. Full Map &amp; World (2550u)</button>
+        <button data-tab="tab-npcs">2. Live NPCs, Labs, Farms &amp; Bay</button>
+        <button data-tab="tab-fleet">3. 4 Cars &amp; 4 Rockets</button>
+        <button data-tab="tab-bank">4. Quebec Bank &amp; Buildings</button>
+        <button data-tab="tab-inventory">5. Internal Inventory &amp; NPC Assets</button>
+        <button data-tab="tab-signup">6. Social Sign-Up, QR, Uni &amp; Factions</button>
+      </div>
+      <div class="tab-row">
+        <button id="btn-hide-stage">Open Full World</button>
+        <button id="btn-warp-mainland" class="go-btn">Homepage / Mainland</button>
+        <button id="btn-warp-supercomp">Supercomputer Island</button>
+        <button id="btn-warp-bank">Quebec Bank Bldg</button>
+        <button id="btn-warp-testbay">Test Bay (4 Cars/4 Rkt)</button>
+        <button id="btn-warp-space">Other Space</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="stage" id="stage">
+    <section id="tab-map" class="page-view active">
+      <div class="card map-grid">
+        <div>
+          <div class="sec-title">
+            <span>FULL LIVE MAP (2550u)</span>
+            <button id="btn-map-mode" style="padding:2px 6px;font-size:9px;">Tap: Warp</button>
+          </div>
+          <select id="map-filter" style="width:100%;margin-bottom:6px;padding:4px 6px;font-size:9.5px;">
+            <option value="ALL">All Layers (54 States, 312 Homes, NPCs, Bank)</option>
+            <option value="FEATURED_10">10 Featured States</option>
+            <option value="STATES_54">All 54 States</option>
+            <option value="HOMES_312">312 Homes</option>
+            <option value="NPCS">Live NPCs &amp; Zones</option>
+          </select>
+          <canvas id="live-map" width="360" height="360"></canvas>
+          <div class="row-item" style="margin-top:6px;flex-direction:column;align-items:flex-start;">
+            <strong style="color:var(--accent);" id="insp-name">Homepage / Quebec Mainland</strong>
+            <span style="color:var(--muted);font-size:9px;" id="insp-desc">View full map in Demo or click to warp across 2550u.</span>
+            <div class="btn-row">
+              <button id="btn-insp-warp" style="padding:3px 7px;font-size:9px;">Warp Here</button>
+              <button id="btn-record-telemetry" style="padding:3px 7px;font-size:9px;">Record Telemetry to QB</button>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="sec-title">
+            <span>WORLD TELEMETRY (2550u)</span>
+            <span id="sim-clock" style="color:#a7f3d0;">00:00:00</span>
+          </div>
+          <div class="kv"><span class="k">Coords &amp; Alt</span><span class="v" id="hud-pos">0, 0.0, 0</span></div>
+          <div class="kv"><span class="k">World Span</span><span class="v">2550u (-1275 to +1275) + Sea</span></div>
+          <div class="kv"><span class="k">States &amp; Homes</span><span class="v">54 States (10 Featured) &bull; 312 Homes</span></div>
+          <div class="kv"><span class="k">Buildings</span><span class="v" style="color:#a7f3d0;">ALL UNLOCKED (WINDOWS + BILLBOARD)</span></div>
+          <div class="kv"><span class="k">Supercomputer Island</span><span class="v" id="hud-tflops">1,320 TFLOPS</span></div>
+
+          <div class="hr"></div>
+          <div class="sec-title"><span>10 FEATURED STATES</span></div>
+          <div id="featured-states-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-npcs" class="page-view">
+      <div class="card panel-card">
+        <div class="sec-title"><span>Live NPCs, Auto-Build &amp; Live Interactions</span></div>
+        <div class="kv"><span class="k">Homepage NPC</span><span class="v" id="home-npc-status">Kaelen — Ready to Interact</span></div>
+        <div class="btn-row">
+          <button id="btn-talk-home-npc" class="go-btn">Interact with Nearest / Homepage NPC</button>
+          <button id="btn-step-npc-projects">Run NPC Telemetry Cycle (+QB)</button>
+        </div>
+
+        <div class="hr"></div>
+        <div class="sec-title"><span>Live NPC Crews &amp; Zones (Click to Warp)</span></div>
+        <div id="npc-zones-list"></div>
+      </div>
+    </section>
+
+    <section id="tab-fleet" class="page-view">
+      <div class="card panel-card">
+        <div class="sec-title"><span>4 Real Cars &amp; 4 Rockets</span></div>
+        <div class="kv"><span class="k">Starter Allocation</span><span class="v" id="hud-starter-ride">Rover</span></div>
+        <div class="kv"><span class="k">Active Craft</span><span class="v" id="hud-active-craft">VEH-01: Quebec Rover V6</span></div>
+        <div class="kv"><span class="k">Status</span><span class="v" id="hud-craft-mode">CAR DRIVING 2550u</span></div>
+        <div class="btn-row">
+          <button id="btn-switch-ride" class="go-btn">Toggle Rover / Sedan</button>
+          <button id="btn-drive-mode">Drive Selected Car</button>
+          <button id="btn-launch-rocket">Launch Rocket to Other Space</button>
+        </div>
+
+        <div class="hr"></div>
+        <div class="sec-title"><span>4 Real-Structure Vehicles (Assembled in Test Bay)</span></div>
+        <div id="vehicles-list"></div>
+
+        <div class="hr"></div>
+        <div class="sec-title"><span>4 Rockets (Assembled in Test Bay &bull; Space Travel)</span></div>
+        <div id="rockets-list"></div>
+      </div>
+    </section>
+
+    <section id="tab-bank" class="page-view">
+      <div class="card panel-card">
+        <div class="sec-title"><span>Quebec Bank Building &amp; Unlocked Buildings</span></div>
+        <div class="kv"><span class="k">Allocated Bank Bldg</span><span class="v">QB-B-01: Quebec Bank Tower (UNLOCKED)</span></div>
+        <div class="kv"><span class="k">Quebec Bank Reserve</span><span class="v" id="bank-bal">25,000 QB</span></div>
+        <div class="btn-row">
+          <button id="btn-warp-qb-bldg" class="go-btn">Warp to Quebec Bank Building</button>
+          <button id="btn-sync-qb-telemetry">Record Telemetry to Quebec Bank (+1,000 QB)</button>
+        </div>
+
+        <div class="hr"></div>
+        <div class="sec-title"><span>Quebec Bank Telemetry &amp; Project Ledger</span></div>
+        <div id="bank-ledger"></div>
+
+        <div class="hr"></div>
+        <div class="sec-title"><span>All Buildings (100% Unlocked + Front Windows &amp; Billboards)</span></div>
+        <div id="unlocked-buildings-list"></div>
+      </div>
+    </section>
+
+    <section id="tab-inventory" class="page-view">
+      <div class="card panel-card">
+        <div class="sec-title">
+          <span>Internal Inventory &amp; NPC Automatic Virtual Assets</span>
+          <span id="inv-auto-timer" style="color:#a7f3d0;">AUTO-BUILD ACTIVE</span>
+        </div>
+        <div class="kv"><span class="k">Land, Gardens &amp; Pools</span><span class="v">Smart City Land &bull; 4 Gardens &bull; Pools &bull; Sea</span></div>
+        <div class="kv"><span class="k">NPC Virtual Asset Builder</span><span class="v">Automatic + Recorded in Quebec Bank</span></div>
+        <div class="btn-row">
+          <button id="btn-craft-inv-now" class="go-btn">Trigger NPC Asset Build Now</button>
+        </div>
+        <div class="hr"></div>
+        <div id="internal-inventory-list"></div>
+      </div>
+    </section>
+
+    <section id="tab-signup" class="page-view">
+      <div class="card panel-card">
+        <div class="sec-title"><span>Social Sign-Up &amp; Master QR Code</span></div>
+        <div class="kv"><span class="k">Account Mode</span><span class="v" id="acct-mode">DEMO (Unregistered)</span></div>
+        <div class="kv"><span class="k">Social Save Method</span><span class="v" id="acct-provider">None (Demo Session)</span></div>
+        <div class="btn-row">
+          <select id="social-provider">
+            <option value="Google">Google</option>
+            <option value="X (Twitter)">X (Twitter)</option>
+            <option value="Discord">Discord</option>
+            <option value="Apple">Apple</option>
+            <option value="GitHub">GitHub</option>
+          </select>
+          <input id="social-handle" type="text" placeholder="Your handle or name" style="flex:1;min-width:120px;" />
+          <button id="btn-social-signup" class="go-btn">Sign Up &amp; Save History</button>
+          <button id="btn-download-qr">Download Master QR</button>
+        </div>
+
+        <div class="hr"></div>
+        <div class="sec-title"><span>Step 1: Enroll in 1 of 10 Universities</span></div>
+        <div class="kv"><span class="k">Enrolled University</span><span class="v" id="uni-enrolled-label">Not Enrolled (Sign up first)</span></div>
+        <div class="btn-row">
+          <select id="uni-select" style="flex:1;"></select>
+          <button id="btn-enroll-uni" disabled>Enroll in University</button>
+        </div>
+
+        <div class="hr"></div>
+        <div class="sec-title"><span>Step 2: Join Faction (Requires University Enrollment)</span></div>
+        <div class="kv"><span class="k">Active Faction</span><span class="v" id="faction-label">None</span></div>
+        <div class="btn-row">
+          <select id="faction-select" style="flex:1;">
+            <option value="Quebec Sovereign Grid">Quebec Sovereign Grid</option>
+            <option value="Orbital Rocket & Space Corps">Orbital Rocket &amp; Space Corps</option>
+            <option value="Mega-Build & TBM Guild">Mega-Build &amp; TBM Guild</option>
+            <option value="Agri-Warehouse Alliance">Agri-Warehouse Alliance</option>
+          </select>
+          <button id="btn-join-faction" disabled>Join Faction</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="pad-bar">
+    <div class="wasd">
+      <div></div><button class="pad-btn" data-key="KeyW">W</button><div></div>
+      <button class="pad-btn" data-key="KeyA">A</button><button class="pad-btn" data-key="KeyS">S</button><button class="pad-btn" data-key="KeyD">D</button>
+    </div>
+    <div class="act-col">
+      <button class="act-btn" id="pad-interact">Interact</button>
+      <button class="act-btn" id="pad-map">Map</button>
+      <button class="act-btn" id="pad-space">Space</button>
+    </div>
+  </div>
+
+  <footer class="footer-bar">
+    <div class="card status-line" id="event-log">Quebec World V6 (2550u) full open world — real car ready from login, buildings unlocked with windows &amp; billboards, live NPCs active.</div>
+  </footer>
+
+  <script type="module">
+    const WORLD_SIZE = 2550;
+    const HALF_WORLD = WORLD_SIZE / 2; // 1275
+
+    function clamp2550(v) {
+      return Math.max(-HALF_WORLD + 20, Math.min(HALF_WORLD - 20, v));
+    }
+
+    const starterIsRover = (Math.floor(Math.random() * 100) % 2 === 0);
+    let starterRide = starterIsRover ? 'Rover' : 'Sedan';
+
+    const VEHICLES_4 = [
+      { id: 'VEH-01', kind: 'Rover', name: 'Quebec Rover V6', spec: 'AWD + LiDAR', x: 0, z: 0, color: 0x38bdf8 },
+      { id: 'VEH-02', kind: 'Rover', name: 'Highland 4x4 Rover', spec: 'Offroad & Ridge', x: 24, z: 14, color: 0xf59e0b },
+      { id: 'VEH-03', kind: 'Sedan', name: 'Metro Executive Sedan', spec: 'Mainland Cruise', x: 0, z: 0, color: 0x10b981 },
+      { id: 'VEH-04', kind: 'Hauler', name: 'Mega-Build Hauler', spec: 'Heavy Freight', x: 52, z: 14, color: 0xa855f7 }
+    ];
+
+    const ROCKETS_4 = [
+      { id: 'RKT-01', name: 'Falcon-Q1 Orbital', spec: 'Other Space • LEO', x: -540, z: -420, color: 0xf8fafc },
+      { id: 'RKT-02', name: 'V6 Heavy Lift-02', spec: 'Other Space • Deep', x: -505, z: -420, color: 0x38bdf8 },
+      { id: 'RKT-03', name: 'Aurora Exo-Relay', spec: 'Other Space • Relay', x: -470, z: -420, color: 0xf59e0b },
+      { id: 'RKT-04', name: 'Nexus Cargo-04', spec: 'Other Space • Cargo', x: -435, z: -420, color: 0x10b981 }
+    ];
+
+    const STATES_54 = Array.from({ length: 54 }, (_, i) => {
+      const featured = i < 10;
+      const angle = i * 2.3999632;
+      const radius = featured ? 210 + i * 68 : 280 + ((i - 10) / 44) * 840;
+      return {
+        id: `ST-${String(i + 1).padStart(2, '0')}`,
+        name: featured ? `Featured State #${i + 1}` : `State #${i + 1}`,
+        featured,
+        x: clamp2550(Math.round(Math.cos(angle) * radius)),
+        z: clamp2550(Math.round(Math.sin(angle) * radius))
+      };
+    });
+
+    const HOMES_312 = Array.from({ length: 312 }, (_, i) => {
+      const cluster = i % 12;
+      const cAngle = (cluster / 12) * Math.PI * 2;
+      const cDist = 140 + (cluster % 3) * 230;
+      const cx = Math.cos(cAngle) * cDist;
+      const cz = Math.sin(cAngle) * cDist;
+      const slot = Math.floor(i / 12);
+      return {
+        id: `HOME-${String(i + 1).padStart(3, '0')}`,
+        x: clamp2550(cx + ((slot % 6) - 2.5) * 18),
+        z: clamp2550(cz + (Math.floor(slot / 6) - 2) * 18)
+      };
+    });
+
+    const BUILDINGS = [
+      { id: 'QB-B-01', name: 'QUEBEC BANK', billboard: 'QB TELEMETRY & RESERVE', role: 'Quebec Bank HQ (Telemetry Ledger)', x: -110, z: 85, h: 36, color: 0xfbbf24, unlocked: true },
+      { id: 'BLD-MEGA-1', name: 'MEGA TOWER', billboard: 'SMART CITY MEGA-BUILD', role: 'Mega Construction', x: 260, z: -180, h: 68, color: 0x38bdf8, unlocked: true },
+      { id: 'BLD-WH-1', name: 'WAREHOUSE HUB', billboard: 'INTERNAL INVENTORY CRAFT', role: 'Internal Inventory Crafting', x: -240, z: 220, h: 22, color: 0x10b981, unlocked: true },
+      { id: 'BLD-LAB-1', name: 'RECEIPT LAB', billboard: 'MANUFACTURING RECEIPT LAB', role: 'Receipt & Fabrication Lab', x: 150, z: 240, h: 24, color: 0xa855f7, unlocked: true },
+      { id: 'BLD-BAY-1', name: 'TEST BAY', billboard: '4 CARS & 4 ROCKETS LIVE', role: 'Building 4 Vehicles & 4 Rockets', x: -490, z: -360, h: 26, color: 0xf97316, unlocked: true }
+    ];
+
+    const LIVE_NPCS = [
+      { id: 'NPC-HOME', zone: 'Homepage', name: 'Kaelen', project: 'Homepage Welcome & Telemetry Relay', machine: 'Comms Beacon', x: 12, z: -10, qbReward: 120 },
+      { id: 'NPC-MEGA', zone: 'Mega Structures & Mega Buildings', name: 'Zanele', project: 'Assembling Mega-Building Spire', machine: 'Construction Vehicle & Crane #1', x: 260, z: -155, qbReward: 450 },
+      { id: 'NPC-WH', zone: 'Warehouses', name: 'Tshepo', project: 'Crafting Internal Inventory Crates', machine: 'Auto-Fabricator & Forklift', x: -240, z: 242, qbReward: 260 },
+      { id: 'NPC-ROAD', zone: 'Roads & Bridges', name: 'Bongani', project: 'Laying Mainland Highway & Sky Bridge', machine: 'Paver & Bridge Gantry', x: 95, z: 0, qbReward: 310 },
+      { id: 'NPC-LAB', zone: 'Manufacturing Receipt Lab', name: 'Naledi', project: 'Verifying Manufacturing Receipts & Specs', machine: 'Receipt Lab Scanner & Press', x: 150, z: 262, qbReward: 290 },
+      { id: 'NPC-FARM-1', zone: 'Farm #1 (North)', name: 'Lindiwe', project: 'Harvesting North Agri Yield', machine: 'Harvester Combine #1', x: -220, z: -560, qbReward: 180 },
+      { id: 'NPC-FARM-2', zone: 'Farm #2 (South)', name: 'Sipho', project: 'Processing South Bio-Grain', machine: 'Planter Tractor #2', x: 210, z: 580, qbReward: 180 },
+      { id: 'NPC-FARM-3', zone: 'Farm #3 (East)', name: 'Amahle', project: 'Operating East Solar-Agri Grid', machine: 'Solar Harvester #3', x: 640, z: 110, qbReward: 200 },
+      { id: 'NPC-FARM-4', zone: 'Farm #4 (West)', name: 'Dumisani', project: 'Cultivating West Orchard Sector', machine: 'Orchard Rover #4', x: -640, z: -120, qbReward: 180 },
+      { id: 'NPC-BAY', zone: 'Test Bay (4 Vehicles & 4 Rockets)', name: 'Dr. Mokoena', project: 'Building 4 Vehicles & 4 Rockets Live', machine: 'Assembly Gantry & Rocket Rig', x: -490, z: -335, qbReward: 520 }
+    ];
+
+    const UNIVERSITIES_10 = [
+      'Quebec Institute of Engineering',
+      'Johannesburg Orbital & Rocketry University',
+      'Supercomputer & Quantum Systems Academy',
+      'Mega-Structures & Civil Design College',
+      'Maritime & Subsea Engineering University',
+      'Agri-Tech & Autonomous Farming Institute',
+      'Quebec Financial & Telemetry School',
+      'Materials & Manufacturing Lab University',
+      'Exoplanet & Deep Space Academy',
+      'Urban Mobility & Fleet University'
+    ];
+
+    // Start directly inside a real car from the 4 vehicles upon login/arrival
+    let playerX = 0, playerY = 0, playerZ = 0, playerYaw = 0;
+    let activeCraft = { kind: 'vehicle', index: starterIsRover ? 0 : 2 };
+    let driving = true, inSpace = false, rocketAltitude = 0;
+    let bankBalance = 25000, gems = 50, tflops = 1320;
+    let mapMode = 'WARP', mapFilter = 'ALL';
+    let selectedSpot = { name: 'Homepage / Quebec Mainland', x: 0, z: 0, info: '2550u World Hub' };
+
+    const internalInventory = [
+      { id: 'VA-01', name: 'Smart City Land Plot & Grid', qty: 4, builder: 'NPC Zanele (Auto)' },
+      { id: 'VA-02', name: 'Botanical Garden & Pool Module', qty: 4, builder: 'NPC Agri Crew (Auto)' },
+      { id: 'VA-03', name: 'Warehouse Alloy & Receipt Crate', qty: 6, builder: 'NPC Tshepo & Naledi (Auto)' },
+      { id: 'VA-04', name: 'Test Bay Car & Rocket Thruster Kit', qty: 8, builder: 'NPC Dr. Mokoena (Auto)' }
+    ];
+
+    let account = { signedUp: false, provider: null, handle: 'DemoVisitor', university: null, faction: null };
+    const bankLedger = [
+      'QB-B-01 allocated for Quebec Bank (All buildings unlocked).',
+      `Starter real ${starterRide} ready from login in full 2550u world.`
+    ];
+
+    function pushLog(msg) {
+      document.getElementById('event-log').textContent = msg;
+    }
+
+    function recordQuebecBank(entry, amount = 0) {
+      if (amount !== 0) bankBalance += amount;
+      const stamp = new Date().toTimeString().slice(0, 8);
+      bankLedger.unshift(`[${stamp}] ${entry}${amount ? ` (${amount > 0 ? '+' : ''}${amount} QB)` : ''}`);
+      if (bankLedger.length > 8) bankLedger.pop();
+      syncAllUI();
+    }
+
+    function warpTo(x, z, label, space = false) {
+      playerX = clamp2550(x);
+      playerZ = clamp2550(z);
+      inSpace = Boolean(space);
+      playerY = inSpace ? Math.max(120, rocketAltitude || 180) : 0;
+      if (threeReady && threePlayer && threeControls && threeCamera) {
+        threePlayer.position.set(playerX, playerY + 1.1, playerZ);
+        threeControls.target.set(playerX, playerY + 1.5, playerZ);
+        threeCamera.position.set(playerX - 18, playerY + 12, playerZ + 24);
+      }
+      pushLog(`Warped to ${label} (${Math.round(playerX)}, ${Math.round(playerY)}, ${Math.round(playerZ)}).`);
+      syncAllUI();
+    }
+
+    const uniSel = document.getElementById('uni-select');
+    uniSel.innerHTML = UNIVERSITIES_10.map((u) => `<option value="${u}">${u}</option>`).join('');
+
+    document.getElementById('featured-states-list').innerHTML = STATES_54.slice(0, 10).map((s) => `
+      <div class="row-item">
+        <span><strong>${s.id}</strong> &bull; ${s.name} (${s.x}, ${s.z})</span>
+        <button data-warp="${s.x},${s.z},${s.name}" style="padding:2px 7px;font-size:9px;">Warp</button>
+      </div>
+    `).join('');
+
+    document.getElementById('npc-zones-list').innerHTML = LIVE_NPCS.map((n) => `
+      <div class="row-item">
+        <div>
+          <strong>${n.name}</strong> (${n.zone})<br/>
+          <span style="color:var(--muted);font-size:9px;">${n.project} &bull; ${n.machine}</span>
+        </div>
+        <button data-warp="${n.x},${n.z},${n.name} @ ${n.zone}" style="padding:2px 7px;font-size:9px;">Warp</button>
+      </div>
+    `).join('');
+
+    document.getElementById('unlocked-buildings-list').innerHTML = BUILDINGS.map((b) => `
+      <div class="row-item">
+        <span><strong>${b.name}</strong> [${b.billboard}] &bull; ${b.role} <span style="color:#a7f3d0;">[UNLOCKED]</span></span>
+        <button data-warp="${b.x},${b.z + 18},${b.name}" style="padding:2px 7px;font-size:9px;">Warp</button>
+      </div>
+    `).join('');
+
+    document.querySelectorAll('[data-warp]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const [x, z, label] = btn.dataset.warp.split(',');
+        warpTo(Number(x), Number(z), label, false);
+      });
+    });
+
+    function renderInventory() {
+      document.getElementById('internal-inventory-list').innerHTML = internalInventory.map((item) => `
+        <div class="row-item">
+          <div>
+            <strong>${item.name}</strong> &times; <strong>${item.qty}</strong><br/>
+            <span style="color:var(--muted);font-size:9px;">${item.builder}</span>
+          </div>
+          <span style="color:#a7f3d0;">IN VAULT</span>
+        </div>
+      `).join('');
+    }
+
+    function runAutomaticNpcAssetBuild(manual = false) {
+      const idx = Math.floor(Math.random() * internalInventory.length);
+      internalInventory[idx].qty += 1;
+      const reward = manual ? 220 : 140;
+      recordQuebecBank(`NPC auto-built virtual asset: ${internalInventory[idx].name}`, reward);
+      renderInventory();
+      if (manual) pushLog(`NPC built +1 ${internalInventory[idx].name} (+${reward} QB in Quebec Bank).`);
+    }
+    document.getElementById('btn-craft-inv-now').addEventListener('click', () => runAutomaticNpcAssetBuild(true));
+    setInterval(() => runAutomaticNpcAssetBuild(false), 12000);
+
+    function interactWithNearestNpc() {
+      let nearest = LIVE_NPCS[0];
+      let bestDist = Infinity;
+      for (const n of LIVE_NPCS) {
+        const d = Math.hypot(n.x - playerX, n.z - playerZ);
+        if (d < bestDist) { bestDist = d; nearest = n; }
+      }
+      document.getElementById('home-npc-status').textContent = `${nearest.name} (${nearest.zone}) — Live Interaction Active`;
+      recordQuebecBank(`Live interaction with ${nearest.name} (${nearest.zone})`, nearest.qbReward);
+      pushLog(`${nearest.name} [${nearest.zone}]: ${nearest.project} — +${nearest.qbReward} QB recorded in Quebec Bank.`);
+    }
+    document.getElementById('pad-interact').addEventListener('click', interactWithNearestNpc);
+
+    function renderFleetLists() {
+      document.getElementById('vehicles-list').innerHTML = VEHICLES_4.map((v, idx) => {
+        const sel = activeCraft.kind === 'vehicle' && activeCraft.index === idx;
+        return `<div class="row-item">
+          <span><strong>${v.name}</strong> [${v.kind}] &bull; ${v.spec}</span>
+          <button data-craft="vehicle:${idx}" class="${sel ? 'active' : ''}" style="padding:2px 7px;font-size:9px;">Drive Car</button>
+        </div>`;
+      }).join('');
+
+      document.getElementById('rockets-list').innerHTML = ROCKETS_4.map((r, idx) => {
+        const sel = activeCraft.kind === 'rocket' && activeCraft.index === idx;
+        return `<div class="row-item">
+          <span><strong>${r.name}</strong> &bull; ${r.spec}</span>
+          <button data-craft="rocket:${idx}" class="${sel ? 'active' : ''}" style="padding:2px 7px;font-size:9px;">Board</button>
+        </div>`;
+      }).join('');
+
+      document.querySelectorAll('[data-craft]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const [kind, idx] = b.dataset.craft.split(':');
+          activeCraft = { kind, index: Number(idx) };
+          if (kind === 'vehicle') {
+            starterRide = VEHICLES_4[activeCraft.index].kind;
+            driving = true;
+            inSpace = false;
+            rocketAltitude = 0;
+            warpTo(VEHICLES_4[activeCraft.index].x, VEHICLES_4[activeCraft.index].z, VEHICLES_4[activeCraft.index].name, false);
+          } else {
+            warpTo(ROCKETS_4[activeCraft.index].x, ROCKETS_4[activeCraft.index].z, ROCKETS_4[activeCraft.index].name, false);
+          }
+          renderFleetLists();
+          syncAllUI();
+        });
+      });
+    }
+    renderFleetLists();
+    renderInventory();
+
+    function syncAllUI() {
+      document.getElementById('hdr-mode').textContent = account.signedUp ? `SIGNED IN (${account.provider})` : 'DEMO';
+      document.getElementById('hdr-ride').textContent = starterRide;
+      document.getElementById('hud-starter-ride').textContent = starterRide;
+      document.getElementById('hud-bank-bal').textContent = `QB 🪙 ${bankBalance.toLocaleString()}`;
+      document.getElementById('hud-gems').textContent = `💎 ${gems.toLocaleString()}`;
+      document.getElementById('bank-bal').textContent = `${bankBalance.toLocaleString()} QB`;
+      document.getElementById('hud-tflops').textContent = `${tflops.toLocaleString()} TFLOPS`;
+      document.getElementById('bank-ledger').innerHTML = bankLedger.map((x) => `<div class="row-item">${x}</div>`).join('');
+
+      const craft = activeCraft.kind === 'rocket' ? ROCKETS_4[activeCraft.index] : VEHICLES_4[activeCraft.index];
+      document.getElementById('hud-active-craft').textContent = `${craft.id}: ${craft.name}`;
+      document.getElementById('hud-craft-mode').textContent = inSpace
+        ? `OTHER SPACE (ALT ${Math.round(playerY)}m)`
+        : (activeCraft.kind === 'rocket' ? 'ROCKET PAD READY' : 'CAR DRIVING 2550u');
+
+      document.getElementById('acct-mode').textContent = account.signedUp ? `SIGNED UP (${account.handle})` : 'DEMO (Unregistered)';
+      document.getElementById('acct-provider').textContent = account.signedUp ? `${account.provider} (Saved)` : 'None (Demo Session)';
+      document.getElementById('uni-enrolled-label').textContent = account.university || (account.signedUp ? 'Select a University' : 'Sign up first');
+      document.getElementById('faction-label').textContent = account.faction || 'None';
+      document.getElementById('btn-enroll-uni').disabled = !account.signedUp;
+      document.getElementById('btn-join-faction').disabled = !account.signedUp || !account.university;
+    }
+
+    const stage = document.getElementById('stage');
+    const drawer = document.getElementById('menu-drawer');
+    document.getElementById('btn-toggle-map').addEventListener('click', () => {
+      const openingMap = !(stage.classList.contains('open') && document.getElementById('tab-map').classList.contains('active'));
+      document.querySelectorAll('.page-view').forEach((v) => v.classList.toggle('active', v.id === 'tab-map'));
+      document.querySelectorAll('[data-tab]').forEach((b) => b.classList.toggle('active', b.dataset.tab === 'tab-map'));
+      stage.classList.toggle('open', openingMap);
+      document.getElementById('btn-toggle-map').classList.toggle('active', openingMap);
+    });
+    document.getElementById('pad-map').addEventListener('click', () => document.getElementById('btn-toggle-map').click());
+    document.getElementById('btn-toggle-menu').addEventListener('click', () => {
+      drawer.classList.toggle('open');
+      stage.classList.add('open');
+    });
+    document.querySelectorAll('[data-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll('.page-view').forEach((v) => v.classList.toggle('active', v.id === target));
+        document.querySelectorAll('[data-tab]').forEach((b) => b.classList.toggle('active', b.dataset.tab === target));
+        drawer.classList.remove('open');
+      });
+    });
+    document.getElementById('btn-hide-stage').addEventListener('click', () => {
+      stage.classList.remove('open');
+      drawer.classList.remove('open');
+      document.getElementById('btn-toggle-map').classList.remove('active');
+    });
+
+    document.getElementById('btn-warp-mainland').addEventListener('click', () => warpTo(0, 0, 'Homepage / Mainland', false));
+    document.getElementById('btn-warp-supercomp').addEventListener('click', () => warpTo(460, 310, 'Supercomputer Island', false));
+    document.getElementById('btn-warp-bank').addEventListener('click', () => warpTo(-110, 105, 'Quebec Bank Building', false));
+    document.getElementById('btn-warp-testbay').addEventListener('click', () => warpTo(-490, -335, 'Test Bay (4 Cars & 4 Rockets)', false));
+    document.getElementById('btn-warp-space').addEventListener('click', () => {
+      rocketAltitude = 220;
+      warpTo(380, -380, 'Other Space Sector', true);
+    });
+    document.getElementById('pad-space').addEventListener('click', () => document.getElementById('btn-warp-space').click());
+
+    document.getElementById('btn-talk-home-npc').addEventListener('click', interactWithNearestNpc);
+    document.getElementById('btn-step-npc-projects').addEventListener('click', () => {
+      const total = LIVE_NPCS.reduce((acc, n) => acc + n.qbReward, 0);
+      tflops += 40;
+      recordQuebecBank(`Live NPC telemetry batch across ${LIVE_NPCS.length} zones`, total);
+      pushLog(`NPC crews completed telemetry cycle (+${total} QB recorded in Quebec Bank).`);
+    });
+
+    document.getElementById('btn-switch-ride').addEventListener('click', () => {
+      starterRide = starterRide === 'Rover' ? 'Sedan' : 'Rover';
+      activeCraft = { kind: 'vehicle', index: starterRide === 'Rover' ? 0 : 2 };
+      driving = true;
+      inSpace = false;
+      rocketAltitude = 0;
+      playerY = 0;
+      renderFleetLists();
+      syncAllUI();
+      pushLog(`Switched real car to ${starterRide} (${VEHICLES_4[activeCraft.index].name}).`);
+    });
+
+    document.getElementById('btn-drive-mode').addEventListener('click', () => {
+      activeCraft = { kind: 'vehicle', index: activeCraft.kind === 'vehicle' ? activeCraft.index : 0 };
+      driving = true;
+      inSpace = false;
+      rocketAltitude = 0;
+      playerY = 0;
+      renderFleetLists();
+      syncAllUI();
+      pushLog(`Driving ${VEHICLES_4[activeCraft.index].name} across 2550u.`);
+    });
+
+    function launchRocketToSpace() {
+      activeCraft = { kind: 'rocket', index: activeCraft.kind === 'rocket' ? activeCraft.index : 0 };
+      const rkt = ROCKETS_4[activeCraft.index];
+      inSpace = true;
+      rocketAltitude = 240;
+      warpTo(260, -260, `${rkt.name} — Other Space`, true);
+      recordQuebecBank(`Rocket ${rkt.id} launched to other space`, 350);
+    }
+    document.getElementById('btn-launch-rocket').addEventListener('click', launchRocketToSpace);
+
+    document.getElementById('btn-warp-qb-bldg').addEventListener('click', () => warpTo(-110, 105, 'Quebec Bank Building', false));
+    document.getElementById('btn-sync-qb-telemetry').addEventListener('click', () => {
+      recordQuebecBank('Telemetry snapshot recorded at Quebec Bank Tower', 1000);
+      pushLog('Recorded +1,000 QB telemetry settlement at Quebec Bank Tower.');
+    });
+    document.getElementById('btn-record-telemetry').addEventListener('click', () => {
+      recordQuebecBank(`Map telemetry at (${Math.round(playerX)}, ${Math.round(playerZ)})`, 250);
+      pushLog('Telemetry recorded into Quebec Bank (+250 QB).');
+    });
+
+    function persistSocialHistory() {
+      if (!account.signedUp) return;
+      const key = `QW6_SOCIAL_${account.provider.toUpperCase()}_${account.handle.toLowerCase()}`;
+      localStorage.setItem(key, JSON.stringify({
+        account, bankBalance, gems, starterRide, playerX, playerZ, inSpace, bankLedger, internalInventory
+      }));
+    }
+
+    document.getElementById('btn-social-signup').addEventListener('click', () => {
+      const provider = document.getElementById('social-provider').value;
+      const handle = (document.getElementById('social-handle').value || '').trim() || `${provider}Member`;
+      account.signedUp = true;
+      account.provider = provider;
+      account.handle = handle;
+
+      const key = `QW6_SOCIAL_${provider.toUpperCase()}_${handle.toLowerCase()}`;
+      const existing = localStorage.getItem(key);
+      if (existing) {
+        const parsed = JSON.parse(existing);
+        bankBalance = parsed.bankBalance ?? bankBalance;
+        gems = parsed.gems ?? gems;
+        if (parsed.account?.university) account.university = parsed.account.university;
+        if (parsed.account?.faction) account.faction = parsed.account.faction;
+        pushLog(`Signed in via ${provider} (${handle}) — restored saved history.`);
+      } else {
+        persistSocialHistory();
+        pushLog(`Signed up via ${provider} (${handle}) — history saved under ${provider}.`);
+      }
+      syncAllUI();
+    });
+
+    document.getElementById('btn-download-qr').addEventListener('click', () => {
+      const payload = `QW6-MASTER-QR|MODE:${account.signedUp ? account.provider : 'DEMO'}|USER:${account.handle}|RIDE:${starterRide}|UNI:${account.university || 'NONE'}|FACTION:${account.faction || 'NONE'}|QB:${bankBalance}`;
+      const size = 21, mod = 14, pad = 24;
+      const c = document.createElement('canvas');
+      c.width = c.height = size * mod + pad * 2;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.fillStyle = '#050811';
+
+      let hash = 2166136261;
+      for (let i = 0; i < payload.length; i++) {
+        hash ^= payload.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+      const isFinder = (r, cIdx) => (r < 7 && cIdx < 7) || (r < 7 && cIdx >= size - 7) || (r >= size - 7 && cIdx < 7);
+      for (let r = 0; r < size; r++) {
+        for (let cIdx = 0; cIdx < size; cIdx++) {
+          let dark = false;
+          if (isFinder(r, cIdx)) {
+            const rr = r >= size - 7 ? r - (size - 7) : r;
+            const cc = cIdx >= size - 7 ? cIdx - (size - 7) : cIdx;
+            dark = rr === 0 || rr === 6 || cc === 0 || cc === 6 || (rr >= 2 && rr <= 4 && cc >= 2 && cc <= 4);
+          } else {
+            dark = (((hash ^ (r * 131 + cIdx * 17)) & 1) === 1);
+          }
+          if (dark) ctx.fillRect(pad + cIdx * mod, pad + r * mod, mod, mod);
+        }
+      }
+
+      const link = document.createElement('a');
+      link.download = `quebec-world-v6-master-qr-${account.handle.replace(/\s+/g, '_')}.png`;
+      link.href = c.toDataURL('image/png');
+      link.click();
+      pushLog('Downloaded Master QR Code PNG.');
+    });
+
+    document.getElementById('btn-enroll-uni').addEventListener('click', () => {
+      if (!account.signedUp) return;
+      account.university = uniSel.value;
+      persistSocialHistory();
+      syncAllUI();
+      recordQuebecBank(`Enrolled at ${account.university}`, 500);
+      pushLog(`Enrolled in ${account.university}! Factions are now unlocked.`);
+    });
+
+    document.getElementById('btn-join-faction').addEventListener('click', () => {
+      if (!account.signedUp || !account.university) return;
+      account.faction = document.getElementById('faction-select').value;
+      persistSocialHistory();
+      syncAllUI();
+      recordQuebecBank(`Joined faction: ${account.faction}`, 750);
+      pushLog(`Joined faction: ${account.faction}.`);
+    });
+
+    const mapCanvas = document.getElementById('live-map');
+    const mapCtx = mapCanvas.getContext('2d');
+    document.getElementById('btn-map-mode').addEventListener('click', (e) => {
+      mapMode = mapMode === 'WARP' ? 'INSPECT' : 'WARP';
+      e.target.textContent = mapMode === 'WARP' ? 'Tap: Warp' : 'Tap: Inspect';
+    });
+    document.getElementById('map-filter').addEventListener('change', (e) => { mapFilter = e.target.value; });
+    document.getElementById('btn-insp-warp').addEventListener('click', () => warpTo(selectedSpot.x, selectedSpot.z, selectedSpot.name, false));
+
+    mapCanvas.addEventListener('click', (e) => {
+      const r = mapCanvas.getBoundingClientRect();
+      const wx = clamp2550(((e.clientX - r.left) / r.width - 0.5) * WORLD_SIZE);
+      const wz = clamp2550(((e.clientY - r.top) / r.height - 0.5) * WORLD_SIZE);
+      selectedSpot = { name: `2550u Sector (${Math.round(wx)}, ${Math.round(wz)})`, x: wx, z: wz, info: 'Full Map Coordinate' };
+      document.getElementById('insp-name').textContent = selectedSpot.name;
+      document.getElementById('insp-desc').textContent = `${selectedSpot.info} • (${Math.round(wx)}, ${Math.round(wz)})`;
+      if (mapMode === 'WARP') warpTo(wx, wz, selectedSpot.name, false);
+    });
+
+    function drawLiveMap() {
+      const w = mapCanvas.width, h = mapCanvas.height;
+      mapCtx.clearRect(0, 0, w, h);
+      const tx = (x) => ((x + HALF_WORLD) / WORLD_SIZE) * w;
+      const ty = (z) => ((z + HALF_WORLD) / WORLD_SIZE) * h;
+
+      mapCtx.fillStyle = '#071b33'; // Sea border
+      mapCtx.fillRect(0, 0, w, h);
+      mapCtx.fillStyle = '#0a1426'; // Landmass
+      mapCtx.fillRect(w * 0.04, h * 0.04, w * 0.92, h * 0.92);
+
+      if (mapFilter === 'ALL' || mapFilter === 'HOMES_312') {
+        mapCtx.fillStyle = 'rgba(148, 163, 184, 0.5)';
+        for (const hm of HOMES_312) mapCtx.fillRect(tx(hm.x) - 1, ty(hm.z) - 1, 2, 2);
+      }
+
+      if (mapFilter === 'ALL' || mapFilter === 'STATES_54' || mapFilter === 'FEATURED_10') {
+        for (const st of STATES_54) {
+          if (mapFilter === 'FEATURED_10' && !st.featured) continue;
+          mapCtx.fillStyle = st.featured ? '#10b981' : 'rgba(56, 189, 248, 0.55)';
+          mapCtx.beginPath();
+          mapCtx.arc(tx(st.x), ty(st.z), st.featured ? 4 : 2.2, 0, Math.PI * 2);
+          mapCtx.fill();
+        }
+      }
+
+      if (mapFilter === 'ALL' || mapFilter === 'NPCS') {
+        mapCtx.fillStyle = '#f59e0b';
+        for (const n of LIVE_NPCS) mapCtx.fillRect(tx(n.x) - 2.5, ty(n.z) - 2.5, 5, 5);
+      }
+
+      mapCtx.fillStyle = '#38bdf8';
+      mapCtx.beginPath();
+      mapCtx.arc(tx(460), ty(310), 6, 0, Math.PI * 2);
+      mapCtx.fill();
+
+      mapCtx.fillStyle = '#fbbf24';
+      mapCtx.fillRect(tx(-110) - 4, ty(85) - 4, 8, 8);
+
+      mapCtx.fillStyle = '#ffffff';
+      mapCtx.beginPath();
+      mapCtx.arc(tx(playerX), ty(playerZ), 5, 0, Math.PI * 2);
+      mapCtx.fill();
+    }
+
+    const held = new Set();
+    window.addEventListener('keydown', (e) => {
+      held.add(e.code);
+      if (e.code === 'KeyE') interactWithNearestNpc();
+    });
+    window.addEventListener('keyup', (e) => held.delete(e.code));
+    document.querySelectorAll('[data-key]').forEach((b) => {
+      const k = b.dataset.key;
+      b.addEventListener('pointerdown', (e) => { e.preventDefault(); held.add(k); });
+      b.addEventListener('pointerup', () => held.delete(k));
+      b.addEventListener('pointerleave', () => held.delete(k));
+    });
+
+    // Helper: Build Real Car 3D Structure (chassis, cabin, 4 wheels, headlights)
+    function createRealCarMesh(THREE, colorHex) {
+      const car = new THREE.Group();
+      const bodyMat = new THREE.MeshStandardMaterial({ color: colorHex, metalness: 0.65, roughness: 0.28 });
+      const glassMat = new THREE.MeshStandardMaterial({ color: 0x93c5fd, metalness: 0.9, roughness: 0.1 });
+      const tireMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.9 });
+      const lightMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfde047, emissiveIntensity: 0.9 });
+
+      const chassis = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.0, 6.4), bodyMat);
+      chassis.position.y = 0.85;
+      const cabin = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.85, 3.2), glassMat);
+      cabin.position.set(0, 1.7, -0.3);
+      car.add(chassis, cabin);
+
+      const wheels = [];
+      const wheelGeo = new THREE.CylinderGeometry(0.55, 0.55, 0.45, 16).rotateZ(Math.PI / 2);
+      for (const wx of [-1.75, 1.75]) {
+        for (const wz of [-2.0, 2.0]) {
+          const w = new THREE.Mesh(wheelGeo, tireMat);
+          w.position.set(wx, 0.55, wz);
+          car.add(w);
+          wheels.push(w);
+        }
+      }
+
+      for (const hx of [-1.1, 1.1]) {
+        const hl = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.28, 0.2), lightMat);
+        hl.position.set(hx, 0.95, 3.25);
+        car.add(hl);
+      }
+
+      car.userData.wheels = wheels;
+      return car;
+    }
+
+    // Helper: Crisp 3D Canvas Sign / Billboard
+    function createSignMesh(THREE, title, subtitle) {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 160;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#071022';
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(4, 4, c.width - 8, c.height - 8);
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = 'bold 42px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(title, 256, 68);
+      ctx.fillStyle = '#bae6fd';
+      ctx.font = 'bold 24px monospace';
+      ctx.fillText(subtitle, 256, 118);
+
+      const tex = new THREE.CanvasTexture(c);
+      const mat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide });
+      return new THREE.Mesh(new THREE.PlaneGeometry(18, 5.6), mat);
+    }
+
+    // Three.js 3D Scene (2550u)
+    const canvas = document.getElementById('viewport');
+    let threeReady = false, threeScene, threeCamera, threeRenderer, threeControls;
+    let threePlayer, vehicleMeshes = [], rocketMeshes = [], npcMeshes = [], autoAssetsGroup;
+
+    (async () => {
+      try {
+        const [THREE, { OrbitControls }] = await Promise.all([
+          import('https://esm.sh/three@0.169.0'),
+          import('https://esm.sh/three@0.169.0/examples/jsm/controls/OrbitControls.js')
+        ]);
+
+        threeRenderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+        threeRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        threeRenderer.setSize(window.innerWidth, window.innerHeight);
+
+        threeScene = new THREE.Scene();
+        threeScene.background = new THREE.Color(0x050914);
+        threeScene.fog = new THREE.FogExp2(0x050914, 0.00032);
+
+        threeCamera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.5, 6500);
+        threeCamera.position.set(-16, 10, 22);
+
+        threeControls = new OrbitControls(threeCamera, canvas);
+        threeControls.enableDamping = true;
+        threeControls.target.set(0, 1.5, 0);
+
+        threeScene.add(new THREE.HemisphereLight(0x93c5fd, 0x0f172a, 1.3));
+        const sun = new THREE.DirectionalLight(0xffffff, 1.8);
+        sun.position.set(300, 480, 260);
+        threeScene.add(sun);
+
+        // Water & Sea surrounding 2550u Land
+        const sea = new THREE.Mesh(
+          new THREE.PlaneGeometry(5400, 5400).rotateX(-Math.PI / 2),
+          new THREE.MeshStandardMaterial({ color: 0x07294a, roughness: 0.25, metalness: 0.6 })
+        );
+        sea.position.y = -0.35;
+        const ground = new THREE.Mesh(
+          new THREE.PlaneGeometry(WORLD_SIZE, WORLD_SIZE).rotateX(-Math.PI / 2),
+          new THREE.MeshStandardMaterial({ color: 0x0d1a2d, roughness: 0.85 })
+        );
+        threeScene.add(sea, ground);
+        threeScene.add(new THREE.GridHelper(WORLD_SIZE, 102, 0x1e3a5f, 0x101a2d));
+
+        // Smart City Roads, Bridges & Land Parcels
+        const road = new THREE.Mesh(new THREE.BoxGeometry(14, 0.25, 2300), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+        road.position.y = 0.12;
+        const roadX = new THREE.Mesh(new THREE.BoxGeometry(2300, 0.25, 14), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+        roadX.position.y = 0.12;
+        const bridge = new THREE.Mesh(new THREE.BoxGeometry(18, 1.4, 240), new THREE.MeshStandardMaterial({ color: 0x38bdf8 }));
+        bridge.position.set(95, 8, 0);
+        threeScene.add(road, roadX, bridge);
+
+        // Smart City Land Plots, Gardens & Swimming Pools
+        const landMat = new THREE.MeshStandardMaterial({ color: 0x14532d, roughness: 0.8 });
+        const poolMat = new THREE.MeshStandardMaterial({ color: 0x06b6d4, roughness: 0.15, metalness: 0.4 });
+        const plantMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.7 });
+        const gardenCoords = [[-220, -560], [210, 580], [640, 110], [-640, -120]];
+        for (const [gx, gz] of gardenCoords) {
+          const plot = new THREE.Mesh(new THREE.BoxGeometry(44, 0.4, 44), landMat);
+          plot.position.set(gx, 0.2, gz);
+          const pool = new THREE.Mesh(new THREE.BoxGeometry(16, 0.5, 10), poolMat);
+          pool.position.set(gx + 10, 0.25, gz + 8);
+          threeScene.add(plot, pool);
+          for (let p = -12; p <= 4; p += 8) {
+            const bush = new THREE.Mesh(new THREE.SphereGeometry(2.2, 10, 10), plantMat);
+            bush.position.set(gx + p, 2.0, gz - 10);
+            threeScene.add(bush);
+          }
+        }
+
+        // 54 States & 312 Homes
+        const stateInst = new THREE.InstancedMesh(
+          new THREE.CylinderGeometry(20, 24, 2, 16),
+          new THREE.MeshStandardMaterial({ color: 0x10b981 }),
+          STATES_54.length
+        );
+        const dummy = new THREE.Object3D();
+        const col = new THREE.Color();
+        STATES_54.forEach((s, i) => {
+          dummy.position.set(s.x, 1, s.z);
+          dummy.scale.set(s.featured ? 1.35 : 1, s.featured ? 1.5 : 1, s.featured ? 1.35 : 1);
+          dummy.updateMatrix();
+          stateInst.setMatrixAt(i, dummy.matrix);
+          col.setHex(s.featured ? 0x10b981 : 0x0284c7);
+          stateInst.setColorAt(i, col);
+        });
+        threeScene.add(stateInst);
+
+        const homeInst = new THREE.InstancedMesh(
+          new THREE.BoxGeometry(7, 5, 7),
+          new THREE.MeshStandardMaterial({ color: 0x64748b }),
+          HOMES_312.length
+        );
+        HOMES_312.forEach((h, i) => {
+          dummy.position.set(h.x, 2.5, h.z);
+          dummy.scale.set(1, 0.8 + (i % 4) * 0.2, 1);
+          dummy.updateMatrix();
+          homeInst.setMatrixAt(i, dummy.matrix);
+        });
+        threeScene.add(homeInst);
+
+        // Unlocked Buildings with Front Windows, Billboards & Building Names
+        const winMat = new THREE.MeshStandardMaterial({ color: 0xe0f2fe, emissive: 0x38bdf8, emissiveIntensity: 0.45 });
+        for (const b of BUILDINGS) {
+          const bldgGroup = new THREE.Group();
+          const body = new THREE.Mesh(
+            new THREE.BoxGeometry(24, b.h, 24),
+            new THREE.MeshStandardMaterial({ color: b.color, metalness: 0.45, roughness: 0.35 })
+          );
+          body.position.y = b.h / 2;
+          bldgGroup.add(body);
+
+          // Front-wall window grid (+Z face)
+          const rows = Math.max(2, Math.floor(b.h / 7));
+          for (let r = 0; r < rows; r++) {
+            for (const wx of [-6, 0, 6]) {
+              const win = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.6, 0.4), winMat);
+              win.position.set(wx, 4 + r * 6, 12.15);
+              bldgGroup.add(win);
+            }
+          }
+
+          // Building Name Sign + Front Billboard
+          const nameSign = createSignMesh(THREE, b.name, 'UNLOCKED');
+          nameSign.position.set(0, b.h + 3.6, 12.2);
+          const board = createSignMesh(THREE, b.billboard, 'QUEBEC WORLD V6');
+          board.scale.set(0.85, 0.7, 1);
+          board.position.set(0, 2.4, 12.4);
+          bldgGroup.add(nameSign, board);
+
+          bldgGroup.position.set(b.x, 0, b.z);
+          threeScene.add(bldgGroup);
+        }
+
+        // Supercomputer Island
+        const isl = new THREE.Mesh(new THREE.CylinderGeometry(58, 66, 4, 24), new THREE.MeshStandardMaterial({ color: 0x0284c7 }));
+        isl.position.set(460, 2, 310);
+        threeScene.add(isl);
+
+        // Automatic NPC Virtual Assets Container
+        autoAssetsGroup = new THREE.Group();
+        threeScene.add(autoAssetsGroup);
+
+        // Live NPCs & Machines in Scene
+        const npcMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b });
+        const machMat = new THREE.MeshStandardMaterial({ color: 0xeab308, metalness: 0.7 });
+        for (const n of LIVE_NPCS) {
+          const nm = new THREE.Mesh(new THREE.CapsuleGeometry(0.5, 1.1, 4, 8), npcMat);
+          nm.position.set(n.x, 1.1, n.z);
+          const mm = new THREE.Mesh(new THREE.BoxGeometry(4.8, 2.6, 6.2), machMat);
+          mm.position.set(n.x + 5, 1.3, n.z);
+          threeScene.add(nm, mm);
+          npcMeshes.push(nm);
+        }
+
+        // 4 Real Car Structures
+        for (const v of VEHICLES_4) {
+          const carMesh = createRealCarMesh(THREE, v.color);
+          carMesh.position.set(v.x, 0, v.z);
+          threeScene.add(carMesh);
+          vehicleMeshes.push(carMesh);
+        }
+
+        // 4 Rockets
+        for (const r of ROCKETS_4) {
+          const rg = new THREE.Group();
+          const body = new THREE.Mesh(new THREE.CylinderGeometry(2, 2.3, 16, 14), new THREE.MeshStandardMaterial({ color: r.color }));
+          body.position.y = 8;
+          const tip = new THREE.Mesh(new THREE.ConeGeometry(2, 4.5, 14), new THREE.MeshStandardMaterial({ color: 0x38bdf8 }));
+          tip.position.y = 18.2;
+          rg.add(body, tip);
+          rg.position.set(r.x, 0, r.z);
+          threeScene.add(rg);
+          rocketMeshes.push(rg);
+        }
+
+        threePlayer = new THREE.Mesh(
+          new THREE.CapsuleGeometry(0.5, 1.1, 6, 12),
+          new THREE.MeshStandardMaterial({ color: 0x38bdf8 })
+        );
+        threePlayer.position.set(playerX, 1.1, playerZ);
+        threeScene.add(threePlayer);
+
+        threeReady = true;
+        window.addEventListener('resize', () => {
+          threeCamera.aspect = window.innerWidth / window.innerHeight;
+          threeCamera.updateProjectionMatrix();
+          threeRenderer.setSize(window.innerWidth, window.innerHeight);
+        });
+      } catch (_) {
+        threeReady = false;
+      }
+    })();
+
+    let lastTs = performance.now();
+    function loop(now) {
+      const dt = Math.min((now - lastTs) / 1000, 0.05);
+      lastTs = now;
+
+      let fwd = 0, turn = 0;
+      if (held.has('KeyW')) fwd += 1;
+      if (held.has('KeyS')) fwd -= 1;
+      if (held.has('KeyD')) turn += 1;
+      if (held.has('KeyA')) turn -= 1;
+
+      if (turn !== 0) playerYaw -= turn * 2.1 * dt;
+      const spd = inSpace ? 75 : (driving ? 44 : 18);
+      const prevX = playerX, prevZ = playerZ;
+      if (fwd !== 0) {
+        playerX = clamp2550(playerX + Math.sin(playerYaw) * fwd * spd * dt);
+        playerZ = clamp2550(playerZ + Math.cos(playerYaw) * fwd * spd * dt);
+      }
+
+      if (threeReady) {
+        npcMeshes.forEach((nm, idx) => {
+          nm.position.y = 1.1 + Math.abs(Math.sin(now * 0.004 + idx)) * 0.35;
+        });
+
+        if (activeCraft.kind === 'rocket' && rocketMeshes[activeCraft.index]) {
+          rocketMeshes[activeCraft.index].position.y = inSpace ? 180 : 0;
+        }
+
+        if (driving && activeCraft.kind === 'vehicle' && vehicleMeshes[activeCraft.index]) {
+          const activeCar = vehicleMeshes[activeCraft.index];
+          activeCar.position.set(playerX, 0, playerZ);
+          activeCar.rotation.y = playerYaw;
+          if (fwd !== 0 && activeCar.userData.wheels) {
+            for (const wh of activeCar.userData.wheels) wh.rotation.x += fwd * spd * dt * 1.6;
+          }
+          threePlayer.visible = false;
+        } else {
+          threePlayer.visible = true;
+          threePlayer.position.set(playerX, playerY + 1.1, playerZ);
+        }
+
+        const dx = playerX - prevX, dz = playerZ - prevZ;
+        if (dx !== 0 || dz !== 0) {
+          threeControls.target.x += dx;
+          threeControls.target.z += dz;
+          threeCamera.position.x += dx;
+          threeCamera.position.z += dz;
+        }
+        threeControls.update();
+        threeRenderer.render(threeScene, threeCamera);
+      }
+
+      const secs = Math.floor(now / 1000);
+      document.getElementById('sim-clock').textContent =
+        `${String(Math.floor(secs / 3600) % 24).padStart(2, '0')}:${String(Math.floor(secs / 60) % 60).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}`;
+      document.getElementById('hud-pos').textContent = `${Math.round(playerX)}, ${playerY.toFixed(1)}, ${Math.round(playerZ)}`;
+
+      drawLiveMap();
+      requestAnimationFrame(loop);
+    }
+
+    syncAllUI();
+    requestAnimationFrame(loop);
   </script>
+</body>
+</html>
 </body>
 </html>
