@@ -2,2210 +2,1653 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Quebec World V6 — 3D Open World & Founder Command OS (K2026244798)</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quebec World V6 — 3D Open World & Live Map</title>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
-
     :root {
-      color-scheme: dark;
+      --bg-dark: #070b14;
+      --panel-bg: rgba(11, 18, 32, 0.88);
+      --panel-border: rgba(56, 189, 248, 0.25);
+      --accent: #38bdf8;
+      --ok: #10b981;
+      --warn: #f59e0b;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
     }
 
     * {
       box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
+      margin: 0;
+      padding: 0;
     }
 
     html, body {
-      margin: 0;
-      padding: 0;
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background-color: #040812;
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
-      color: #f1f5f9;
+      background: var(--bg-dark);
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      user-select: none;
     }
 
-    .mono {
-      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
-    }
-
-    .drawer-scroll::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    .drawer-scroll::-webkit-scrollbar-track {
-      background: rgba(15, 23, 42, 0.5);
-      border-radius: 9999px;
-    }
-    .drawer-scroll::-webkit-scrollbar-thumb {
-      background: rgba(100, 116, 139, 0.45);
-      border-radius: 9999px;
-    }
-    .drawer-scroll::-webkit-scrollbar-thumb:hover {
-      background: rgba(56, 189, 248, 0.65);
-    }
-
-    #world-canvas {
+    #viewport {
       position: fixed;
       inset: 0;
       width: 100%;
       height: 100%;
       display: block;
-      z-index: 1;
-      touch-action: none;
     }
 
-    .joy-base {
-      width: 108px;
-      height: 108px;
-      border-radius: 9999px;
-      background: radial-gradient(circle at 35% 30%, rgba(56, 189, 248, 0.18), rgba(15, 23, 42, 0.82));
-      border: 1.5px solid rgba(125, 211, 252, 0.35);
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55), inset 0 0 16px rgba(56, 189, 248, 0.12);
-      position: relative;
-      touch-action: none;
+    .top-bar {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      pointer-events: none;
+      z-index: 20;
     }
 
-    .joy-knob {
-      width: 42px;
-      height: 42px;
-      border-radius: 9999px;
-      background: radial-gradient(circle at 30% 30%, #7dd3fc, #0284c7 65%, #0369a1);
-      border: 2px solid rgba(255, 255, 255, 0.8);
-      box-shadow: 0 6px 14px rgba(2, 132, 199, 0.65);
-      position: absolute;
-      left: 50%;
-      top: 50%;
-      transform: translate(-50%, -50%);
+    .brand-card {
+      pointer-events: auto;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 8px 14px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    }
+
+    .brand-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 0.05em;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .pill-row {
+      pointer-events: auto;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    button, select {
+      font-family: inherit;
+      font-size: 11px;
+      color: var(--text);
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 7px;
+      padding: 6px 10px;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    }
+
+    button:hover, select:hover {
+      border-color: var(--accent);
+      background: rgba(30, 41, 59, 0.96);
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    button.active {
+      border-color: var(--ok);
+      box-shadow: inset 0 0 0 1px var(--ok);
+      color: #a7f3d0;
+    }
+
+    .hud-left {
+      position: fixed;
+      top: 66px;
+      left: 12px;
+      width: 325px;
+      max-width: calc(100vw - 24px);
+      max-height: calc(100vh - 150px);
+      overflow-y: auto;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 12px;
+      backdrop-filter: blur(8px);
+      z-index: 20;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    }
+
+    .section-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .divider {
+      height: 1px;
+      background: rgba(148, 163, 184, 0.2);
+      margin: 9px 0;
+    }
+
+    .kv {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      margin-bottom: 3px;
+    }
+
+    .kv .k { color: var(--muted); }
+    .kv .v { color: #f8fafc; font-weight: 600; text-align: right; }
+
+    .status-open { color: var(--ok); font-weight: 700; }
+    .status-closed { color: var(--warn); font-weight: 700; }
+
+    .npc-item {
+      background: rgba(2, 6, 23, 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 6px;
+      padding: 6px 8px;
+      margin-bottom: 5px;
+      font-size: 10.5px;
+    }
+
+    .npc-head {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .npc-sub {
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .hud-right {
+      position: fixed;
+      top: 66px;
+      right: 12px;
+      width: 248px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 10px;
+      backdrop-filter: blur(8px);
+      z-index: 20;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    }
+
+    .hud-right.expanded {
+      width: 420px;
+      max-width: calc(100vw - 24px);
+    }
+
+    #minimap {
+      width: 100%;
+      height: 226px;
+      display: block;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: #040811;
+      cursor: crosshair;
+    }
+
+    .hud-right.expanded #minimap {
+      height: 360px;
+    }
+
+    .legend {
+      margin-top: 7px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px 8px;
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    .dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 5px;
+      vertical-align: middle;
+    }
+
+    .bottom-bar {
+      position: fixed;
+      bottom: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      z-index: 20;
       pointer-events: none;
     }
 
-    .tactile-btn {
-      transition: transform 0.08s ease, background-color 0.15s ease, border-color 0.15s ease;
+    .controls-hint {
+      pointer-events: auto;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 9px;
+      padding: 7px 12px;
+      font-size: 10.5px;
+      color: var(--muted);
+      backdrop-filter: blur(8px);
     }
-    .tactile-btn:active {
-      transform: scale(0.95);
+
+    .controls-hint strong {
+      color: var(--text);
+    }
+
+    .event-log {
+      pointer-events: auto;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 9px;
+      padding: 7px 12px;
+      font-size: 10.5px;
+      color: #bae6fd;
+      max-width: 520px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      backdrop-filter: blur(8px);
+    }
+
+    .touch-pad {
+      display: none;
+      position: fixed;
+      bottom: 112px;
+      right: 14px;
+      z-index: 25;
+      gap: 6px;
+      grid-template-columns: repeat(3, 42px);
+      grid-template-rows: repeat(2, 42px);
+    }
+
+    @media (hover: none) and (pointer: coarse) {
+      .touch-pad { display: grid; }
+    }
+
+    .touch-btn {
+      width: 42px;
+      height: 42px;
+      padding: 0;
+      font-size: 13px;
+      font-weight: 700;
+      background: rgba(15, 23, 42, 0.88);
+    }
+
+    @media (max-width: 768px) {
+      .brand-card {
+        padding: 6px 10px;
+      }
+      .brand-title {
+        font-size: 11px;
+      }
+      .brand-sub {
+        font-size: 9.5px;
+      }
+      button, select {
+        font-size: 10px;
+        padding: 5px 8px;
+      }
+      .hud-left {
+        top: auto;
+        bottom: 164px;
+        left: 10px;
+        right: 156px;
+        width: auto;
+        max-width: none;
+        max-height: 24vh;
+        padding: 8px 10px;
+      }
+      .hud-right {
+        top: 124px;
+        right: 10px;
+        left: auto;
+        width: 142px;
+        padding: 7px;
+      }
+      .hud-right.expanded {
+        top: 124px;
+        left: 10px;
+        right: 10px;
+        width: auto;
+        z-index: 30;
+      }
+      #minimap {
+        height: 124px;
+      }
+      .hud-right.expanded #minimap {
+        height: 230px;
+      }
+      .legend {
+        grid-template-columns: 1fr;
+        font-size: 9px;
+      }
+      .bottom-bar {
+        bottom: 8px;
+        left: 10px;
+        right: 10px;
+        gap: 6px;
+      }
+      .controls-hint, .event-log {
+        font-size: 9.5px;
+        padding: 6px 9px;
+        max-width: 100%;
+      }
+      .touch-pad {
+        bottom: 106px;
+        right: 10px;
+      }
     }
   </style>
 </head>
 <body>
-  <!-- 3D Open World Canvas -->
-  <canvas id="world-canvas"></canvas>
+  <canvas id="viewport"></canvas>
 
-  <!-- TOP COMMAND & WORLD HUD BAR -->
-  <header id="top-hud" class="fixed top-2 left-2 right-2 z-30 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-    <!-- Brand Badge & Live Mode Indicator -->
-    <div class="pointer-events-auto flex flex-wrap items-center gap-2 bg-slate-950/88 backdrop-blur-md border border-slate-700/75 rounded-2xl px-3 py-1.5 shadow-2xl">
-      <div class="flex items-center gap-2">
-        <span id="telemetry-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-        <span class="font-extrabold tracking-tight text-xs sm:text-sm text-sky-300">QUEBEC WORLD V6</span>
-      </div>
-      <span class="mono text-[10px] sm:text-xs bg-slate-900 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded-lg">
-        K2026244798 · v6.0.0-demo1
-      </span>
-      <span class="hidden xl:inline-block mono text-[10px] bg-emerald-950/85 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-lg">
-        operating_demo:true · DISABLED_NON_SETTLEMENT:true
-      </span>
-      <span id="active-mode-badge" class="mono text-[10px] bg-sky-950 text-sky-300 border border-sky-400/40 px-2 py-0.5 rounded-lg font-bold">
-        3D WORLD
-      </span>
-      <div class="mono text-[11px] text-slate-200 flex items-center gap-2 border-l border-slate-700/80 pl-2">
-        <span id="hud-pos">X:0 · Z:42</span>
-        <span class="text-emerald-400 font-semibold" id="hud-qbc">QbC: 1,250.00</span>
-        <span class="text-purple-300 hidden md:inline" id="hud-mode">SENTRY · 1.00g</span>
+  <div class="top-bar">
+    <div class="brand-card">
+      <div>
+        <div class="brand-title">QUEBEC WORLD V6 // WORLD 3D + LIVE MAP</div>
+        <div class="brand-sub">2550x2550u Open World • Live NPCs • Interior Suite • R&amp;D Blueprints</div>
       </div>
     </div>
 
-    <!-- Quick View Switcher + Search/Coords + Enter/Exit + Mic + Map -->
-    <div class="pointer-events-auto flex flex-wrap items-center gap-1.5 bg-slate-950/88 backdrop-blur-md border border-slate-700/75 rounded-2xl px-2.5 py-1.5 shadow-2xl">
-      <button id="view-switch-btn" class="tactile-btn bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-2.5 py-1.5 rounded-xl">
-        🖥️ Command OS
-      </button>
-      <input
-        id="travel-input"
-        type="text"
-        placeholder="X,Z or UNI-01 / MF-01 / RKT-Q01..."
-        class="bg-slate-900/95 text-slate-100 placeholder-slate-400 text-xs px-2.5 py-1.5 rounded-xl border border-slate-700 focus:outline-none focus:border-sky-400 w-36 sm:w-48"
-      />
-      <button id="travel-go-btn" class="tactile-btn bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold px-2.5 py-1.5 rounded-xl">
-        Go
-      </button>
-      <button id="enter-exit-btn" class="tactile-btn bg-amber-600/90 hover:bg-amber-500 text-white text-xs font-semibold px-2.5 py-1.5 rounded-xl">
-        Enter
-      </button>
-      <button id="mic-toggle-btn" title="Speech-to-Text / Command Toggle" class="tactile-btn bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold px-2.5 py-1.5 rounded-xl border border-slate-600/60">
-        🎤 Mic: Off
-      </button>
-      <button id="map-toggle-btn" class="tactile-btn bg-cyan-700 hover:bg-cyan-600 text-white text-xs font-semibold px-2.5 py-1.5 rounded-xl">
-        🗺️ Map
-      </button>
-    </div>
-
-    <!-- Drawers + QR Gate Pass + Sign-In / Demo Guard -->
-    <div class="pointer-events-auto flex flex-wrap items-center gap-1.5 bg-slate-950/88 backdrop-blur-md border border-slate-700/75 rounded-2xl px-2.5 py-1.5 shadow-2xl">
-      <button data-drawer="world" class="drawer-tab tactile-btn bg-sky-900/75 hover:bg-sky-800 text-sky-200 border border-sky-500/40 text-xs font-semibold px-2.5 py-1.5 rounded-xl">
-        World & Build
-      </button>
-      <button data-drawer="uni" class="drawer-tab tactile-btn bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-600/50 text-xs font-semibold px-2.5 py-1.5 rounded-xl">
-        Uni · Factions · JBD
-      </button>
-      <button data-drawer="audit" class="drawer-tab tactile-btn bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-600/50 text-xs font-semibold px-2.5 py-1.5 rounded-xl">
-        Audit & NPC
-      </button>
-      <button id="qr-pass-btn" class="tactile-btn bg-emerald-700/85 hover:bg-emerald-600 text-emerald-100 text-xs font-semibold px-2.5 py-1.5 rounded-xl">
-        QR Pass
-      </button>
-      <button id="signin-btn" class="tactile-btn bg-purple-700/85 hover:bg-purple-600 text-purple-100 text-xs font-semibold px-2.5 py-1.5 rounded-xl">
-        Sign-In / Guard
-      </button>
-    </div>
-  </header>
-
-  <!-- TOAST BANNER (No alert/confirm) -->
-  <div id="toast-banner" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 max-w-md w-[92%]">
-    <div id="toast-inner" class="bg-slate-900/95 border border-sky-400/60 text-slate-100 text-xs sm:text-sm px-4 py-2.5 rounded-2xl shadow-2xl text-center font-medium">
-      Ready
+    <div class="pill-row">
+      <button id="btn-cam-follow" class="active">Cam: Player</button>
+      <button id="btn-cam-aerial">Cam: Aerial</button>
+      <button id="btn-cam-npc">Cam: Next NPC</button>
+      <button id="btn-warp-suite">Warp: Lab Suite</button>
+      <button id="btn-warp-bay">Warp: R&amp;D Bay</button>
+      <button id="btn-board-vehicle">Board Vehicle [V]</button>
+      <button id="btn-talk-npc">Talk NPC [F]</button>
+      <button id="btn-expand-map">Expand Live Map</button>
+      <button id="btn-despatch">Emit Despatch</button>
     </div>
   </div>
 
-  <!-- FOUNDER MOBILE OS & TELEMETRY COMMAND OVERLAY -->
-  <section id="command-os-view" class="hidden fixed inset-0 z-20 pt-20 pb-24 px-3 sm:px-6 bg-slate-950/92 backdrop-blur-xl overflow-y-auto drawer-scroll">
-    <div class="max-w-7xl mx-auto space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-900/90 border border-sky-500/35 rounded-3xl p-4 shadow-xl">
-        <div>
-          <div class="flex flex-wrap items-center gap-2">
-            <h1 class="text-base sm:text-lg font-extrabold text-sky-300">Founder Command OS & Telemetry Console</h1>
-            <span class="mono text-[11px] bg-sky-950 text-sky-300 border border-sky-500/40 px-2.5 py-0.5 rounded-lg">
-              QUEBEC SUPERCOMPUTER GATEWAY · 127.0.0.1:8787
-            </span>
-          </div>
-          <p class="text-xs text-slate-400 mt-0.5">
-            Entity <span class="mono text-amber-300">K2026244798</span> · <span class="mono text-emerald-300">operating_demo:true · DISABLED_NON_SETTLEMENT:true</span>
-          </p>
-        </div>
-        <div class="flex items-center gap-2">
-          <button id="os-run-check-btn" class="tactile-btn bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-semibold px-3 py-2 rounded-xl">
-            Run Telemetry Pulse
-          </button>
-          <button id="os-back-3d-btn" class="tactile-btn bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold px-3 py-2 rounded-xl">
-            Return to 3D World
-          </button>
-        </div>
-      </div>
-
-      <!-- Top Telemetry KPI Grid -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 space-y-1">
-          <div class="text-slate-400 font-semibold">Gateway & Node Mesh</div>
-          <div class="mono text-sm font-bold text-emerald-300">127.0.0.1:8787 · ONLINE</div>
-          <div id="os-mesh-stats" class="mono text-[11px] text-slate-400">54 Islands · 15 Landmarks · 312 Homes</div>
-        </div>
-
-        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 space-y-1">
-          <div class="text-slate-400 font-semibold">Non-Settlement Demo Ledger</div>
-          <div id="os-qbc-val" class="mono text-sm font-bold text-sky-300">1,250.00 QbC</div>
-          <div id="os-fiat-val" class="mono text-[11px] text-amber-300">ZAR 22,500.00 · USD $1,250.00 (DEMO)</div>
-        </div>
-
-        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 space-y-1">
-          <div class="text-slate-400 font-semibold">12-Camera Security Wall</div>
-          <div class="mono text-sm font-bold text-emerald-400">12 / 12 FEEDS NOMINAL</div>
-          <div class="text-[11px] text-slate-400">Core · Airport · Iron Bay · JBD Vault</div>
-        </div>
-
-        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 space-y-1">
-          <div class="text-slate-400 font-semibold">Duplicate-Account Fraud Monitor</div>
-          <div class="mono text-sm font-bold text-emerald-300">0 ANOMALIES FLAGGED</div>
-          <div class="text-[11px] text-slate-400">Single-entity guard enforced for K2026244798</div>
-        </div>
-      </div>
-
-      <!-- 12-Camera Security Wall & FNV-1a Ledger Verification -->
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs">
-        <div class="lg:col-span-2 bg-slate-900/90 border border-slate-800 rounded-3xl p-4 space-y-3">
-          <div class="flex items-center justify-between">
-            <h2 class="font-bold text-sky-300 text-sm">12-Camera Security & Perimeter Wall</h2>
-            <span class="mono text-[11px] text-emerald-400">AES-SIM · SYNCED</span>
-          </div>
-          <div id="cam-wall-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2"></div>
-        </div>
-
-        <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-4 space-y-3 flex flex-col">
-          <div class="flex items-center justify-between">
-            <h2 class="font-bold text-emerald-300 text-sm">FNV-1a Chain Verifier</h2>
-            <span id="os-chain-head" class="mono text-[10px] text-sky-400">0x811c9dc5</span>
-          </div>
-          <div id="os-audit-preview" class="mono text-[10px] bg-slate-950/95 border border-slate-800 rounded-2xl p-2.5 flex-1 max-h-64 overflow-y-auto space-y-1.5"></div>
-          <button id="os-verify-btn" class="tactile-btn w-full bg-indigo-700 hover:bg-indigo-600 text-white font-semibold py-2 rounded-xl">
-            Verify FNV-1a Chain Integrity
-          </button>
-        </div>
-      </div>
+  <aside class="hud-left">
+    <div class="section-title">
+      <span>Player &amp; World Telemetry</span>
+      <span id="sim-clock" style="color:#a7f3d0;">00:00:00</span>
     </div>
-  </section>
+    <div class="kv"><span class="k">Map Bounds</span><span class="v">2550 x 2550 u (-1275..+1275)</span></div>
+    <div class="kv"><span class="k">Player Pos</span><span class="v" id="hud-pos">0, 0, 12</span></div>
+    <div class="kv"><span class="k">Active District</span><span class="v" id="hud-district">Central Quebec Nexus</span></div>
+    <div class="kv"><span class="k">Active NPCs</span><span class="v" id="hud-npc-count">6 LIVE</span></div>
 
-  <!-- 2,550-UNIT (±1275) RADAR / MAP MODAL -->
-  <div id="world-map-panel" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-40 w-[94vw] max-w-xl bg-slate-950/95 backdrop-blur-xl border border-sky-500/40 rounded-3xl p-4 shadow-2xl">
-    <div class="flex items-center justify-between mb-2">
-      <div>
-        <h3 class="text-sm font-bold text-sky-300">Quebec World 2,550-Unit Radar (±1275)</h3>
-        <p class="text-[11px] text-slate-400">Click anywhere on radar to warp · White = Sentry · Gold = Landmarks · Cyan/Green = 54 Islands</p>
-      </div>
-      <button id="close-map-btn" class="tactile-btn bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs px-3 py-1 rounded-xl">✕</button>
+    <div class="divider"></div>
+
+    <div class="section-title">
+      <span>Active Blueprint Spec</span>
+      <select id="bp-select" aria-label="Select Blueprint">
+        <option value="SUBSEA_TBM_QAI_BORE">QAI-BORE-MK1 (RD11)</option>
+        <option value="SOLAR_MICROGRID_HAULER">SOL-BAT29-CARRIER (RD14)</option>
+        <option value="VTOL_SKY_SHUTTLE">VTOL-V6-SHUTTLE (RD16)</option>
+        <option value="ORBITAL_CARGO_ROCKET">QW-ORB-HEAVY-01 (RD19)</option>
+      </select>
     </div>
-    <div class="relative w-full aspect-square max-h-[380px] mx-auto bg-slate-900 rounded-2xl border border-slate-700/80 overflow-hidden">
-      <canvas id="radar-canvas" class="w-full h-full cursor-crosshair"></canvas>
+    <div id="hud-bp-details"></div>
+
+    <div class="divider"></div>
+
+    <div class="section-title">
+      <span>Room-to-Room Doors</span>
+      <button id="btn-toggle-door" style="padding:2px 8px;font-size:10px;">Toggle Door</button>
     </div>
-    <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-300 mono">
-      <span id="radar-coords-readout">Cursor: 0, 0</span>
-      <span>54 Islands · 15 Landmarks · 10 Unis · 4 Megafactories</span>
+    <div id="hud-door-details"></div>
+
+    <div class="divider"></div>
+
+    <div class="section-title"><span>Live NPC Roster</span></div>
+    <div id="hud-npc-list"></div>
+  </aside>
+
+  <aside id="live-map-panel" class="hud-right">
+    <div class="section-title">
+      <span>Live 2550u World Map</span>
+      <span style="color:var(--muted);font-size:10px;">Click to Warp</span>
     </div>
-  </div>
-
-  <!-- DRAWER 1: WORLD & BUILD -->
-  <aside id="drawer-world" class="hidden fixed top-16 left-2 bottom-28 z-30 w-[94vw] sm:w-[395px] max-w-full bg-slate-950/94 backdrop-blur-xl border border-slate-700/80 rounded-3xl shadow-2xl flex flex-col overflow-hidden">
-    <div class="flex items-center justify-between px-4 py-3 border-b border-slate-800 bg-slate-900/75">
-      <div>
-        <h2 class="text-sm font-bold text-sky-300">World & Build Studio</h2>
-        <p class="text-[11px] text-slate-400">Live 3D Mini-Viewport · -5..+5 Grid · Islands · Factories · Fleet</p>
-      </div>
-      <button data-close-drawer="world" class="tactile-btn bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs px-2.5 py-1 rounded-xl">✕</button>
-    </div>
-
-    <div class="drawer-scroll flex-1 overflow-y-auto p-3.5 space-y-3.5 text-xs">
-      <!-- Live 3D Mini-Viewport -->
-      <section class="bg-slate-900/85 border border-slate-800 rounded-2xl p-3 space-y-2">
-        <div class="flex items-center justify-between gap-1">
-          <span class="font-bold text-sky-300">Live 3D Mini-Viewport</span>
-          <div class="flex gap-1">
-            <button id="mini-orbit-btn" class="tactile-btn bg-slate-800 hover:bg-slate-700 text-[10px] px-2 py-1 rounded-lg">Orbit</button>
-            <button id="mini-refresh-btn" class="tactile-btn bg-slate-800 hover:bg-slate-700 text-[10px] px-2 py-1 rounded-lg">Refresh</button>
-            <button id="mini-jump-btn" class="tactile-btn bg-sky-700 hover:bg-sky-600 text-[10px] px-2 py-1 rounded-lg font-semibold">Warp</button>
-          </div>
-        </div>
-        <div class="w-full h-36 rounded-xl overflow-hidden border border-slate-700/80 bg-slate-950 relative">
-          <canvas id="mini-viewport-canvas" class="w-full h-full block"></canvas>
-          <span id="mini-target-label" class="mono absolute bottom-1.5 left-2 text-[10px] bg-slate-950/85 text-sky-300 px-2 py-0.5 rounded-md">Target: Supercomputer Core</span>
-        </div>
-        <select id="mini-building-select" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-slate-200"></select>
-      </section>
-
-      <!-- -5..+5 Micro-Grid Inspection & Placement -->
-      <section class="bg-slate-900/85 border border-slate-800 rounded-2xl p-3 space-y-2">
-        <div class="flex items-center justify-between">
-          <span class="font-bold text-emerald-300">-5..+5 Micro-Grid Inspector</span>
-          <span id="micro-grid-readout" class="mono text-[10px] text-slate-400">Δ(0.0, 0.0)</span>
-        </div>
-        <div class="flex items-center gap-3">
-          <canvas id="micro-grid-canvas" width="112" height="112" class="w-28 h-28 rounded-xl border border-slate-700 bg-slate-950 shrink-0 cursor-crosshair"></canvas>
-          <div class="space-y-1.5 flex-1">
-            <p class="text-[11px] text-slate-300">Click micro-grid to place a local beacon or inspect <span class="mono text-emerald-300">-5..+5</span> units.</p>
-            <button id="place-micro-beacon-btn" class="tactile-btn bg-emerald-800/80 hover:bg-emerald-700 text-emerald-100 px-2.5 py-1 rounded-lg text-[11px] font-semibold">
-              Place Micro Beacon
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <!-- Islands, Guest Gravity & 4 Farms -->
-      <section class="bg-slate-900/85 border border-slate-800 rounded-2xl p-3 space-y-2">
-        <div class="flex items-center justify-between">
-          <span class="font-bold text-purple-300">54 Islands & Guest Gravity</span>
-          <span class="mono text-[10px] text-purple-300">312 Homes</span>
-        </div>
-        <div class="grid grid-cols-2 gap-1.5">
-          <button id="tp-mars-btn" class="tactile-btn bg-orange-950/80 hover:bg-orange-900 border border-orange-500/40 text-orange-200 py-1.5 px-2 rounded-xl font-semibold text-[11px]">
-            🔴 ISL-MARS (0.38g)
-          </button>
-          <button id="tp-jupiter-btn" class="tactile-btn bg-amber-950/80 hover:bg-amber-900 border border-amber-500/40 text-amber-200 py-1.5 px-2 rounded-xl font-semibold text-[11px]">
-            🪐 ISL-JUP (2.48g)
-          </button>
-          <button id="tp-supercomp-btn" class="tactile-btn bg-cyan-950/80 hover:bg-cyan-900 border border-cyan-500/40 text-cyan-200 py-1.5 px-2 rounded-xl font-semibold text-[11px]">
-            ⚡ Core (0,0) · 4 Bldgs
-          </button>
-          <button id="cycle-island-btn" class="tactile-btn bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-500/40 text-emerald-200 py-1.5 px-2 rounded-xl font-semibold text-[11px]">
-            🏝️ Next Core Island
-          </button>
-        </div>
-        <div id="farms-list" class="grid grid-cols-2 gap-1.5 pt-1"></div>
-      </section>
-
-      <!-- 15 Landmarks -->
-      <section class="bg-slate-900/85 border border-slate-800 rounded-2xl p-3 space-y-2">
-        <span class="font-bold text-amber-300 block">15 Landmarks & Districts</span>
-        <div id="landmarks-list" class="space-y-1 max-h-40 overflow-y-auto pr-1"></div>
-      </section>
-
-      <!-- 4 Megafactories -->
-      <section class="bg-slate-900/85 border border-slate-800 rounded-2xl p-3 space-y-2">
-        <span class="font-bold text-sky-300 block">Megafactories (MF-01..04)</span>
-        <div id="megafactories-list" class="space-y-2"></div>
-      </section>
-
-      <!-- 150-Vehicle Fleet & Rockets -->
-      <section class="bg-slate-900/85 border border-slate-800 rounded-2xl p-3 space-y-2">
-        <div class="flex items-center justify-between">
-          <span class="font-bold text-amber-300">Fleet (VEH-001..150)</span>
-          <span id="fleet-count-label" class="mono text-[10px] text-slate-400">150 / 150</span>
-        </div>
-        <div class="flex gap-1">
-          <button data-armor="ALL" class="armor-filter-btn tactile-btn flex-1 bg-sky-700 text-white py-1 rounded-lg text-[10px] font-bold">ALL</button>
-          <button data-armor="SOLAR_BODY" class="armor-filter-btn tactile-btn flex-1 bg-slate-800 text-slate-300 py-1 rounded-lg text-[10px] font-bold">SOLAR_BODY</button>
-          <button data-armor="BULLETPROOF_BODY" class="armor-filter-btn tactile-btn flex-1 bg-slate-800 text-slate-300 py-1 rounded-lg text-[10px] font-bold">BULLETPROOF</button>
-        </div>
-        <div class="flex gap-1.5">
-          <select id="vehicle-select" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-2 py-1.5 text-[11px] text-slate-200"></select>
-          <button id="board-vehicle-btn" class="tactile-btn bg-sky-600 hover:bg-sky-500 text-white px-3 py-1.5 rounded-xl text-[11px] font-semibold">Board</button>
-        </div>
-        <div class="flex gap-1.5 pt-1">
-          <select id="rocket-select" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-2 py-1.5 text-[11px] text-slate-200"></select>
-          <button id="launch-rocket-btn" class="tactile-btn bg-fuchsia-700 hover:bg-fuchsia-600 text-white px-2.5 py-1.5 rounded-xl text-[11px] font-semibold">Launch</button>
-          <button id="land-rocket-btn" class="tactile-btn bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold">Land</button>
-        </div>
-      </section>
+    <canvas id="minimap" width="400" height="400"></canvas>
+    <div class="legend">
+      <div><span class="dot" style="background:#38bdf8;"></span>Player</div>
+      <div><span class="dot" style="background:#f59e0b;"></span>Live NPCs</div>
+      <div><span class="dot" style="background:#10b981;"></span>Lab Suite</div>
+      <div><span class="dot" style="background:#c084fc;"></span>R&amp;D Bay</div>
     </div>
   </aside>
 
-  <!-- DRAWER 2: UNI · FACTIONS · JBD -->
-  <aside id="drawer-uni" class="hidden fixed top-16 left-2 bottom-28 z-30 w-[94vw] sm:w-[400px] max-w-full bg-slate-950/94 backdrop-blur-xl border border-slate-700/80 rounded-3xl shadow-2xl flex flex-col overflow-hidden">
-    <div class="flex items-center justify-between px-4 py-3 border-b border-slate-800 bg-slate-900/75">
-      <div>
-        <h2 class="text-sm font-bold text-amber-300">Uni · Factions · JBD</h2>
-        <p class="text-[11px] text-slate-400">10 Universities · 20 Factions · Junior Business Development</p>
-      </div>
-      <button data-close-drawer="uni" class="tactile-btn bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs px-2.5 py-1 rounded-xl">✕</button>
-    </div>
-
-    <div class="drawer-scroll flex-1 overflow-y-auto p-3.5 space-y-3.5 text-xs">
-      <!-- JBD Commercial & Licensing Delegation Notes -->
-      <section class="bg-slate-900/85 border border-amber-500/30 rounded-2xl p-3 space-y-2">
-        <div class="flex items-center justify-between">
-          <span class="font-bold text-amber-300">JBD Commercial & Licensing Notes</span>
-          <span class="mono text-[10px] text-emerald-300">DEMO SETTLEMENT</span>
-        </div>
-        <p class="text-[11px] text-slate-300 leading-relaxed">
-          Junior Business Development (JBD) coordinates non-settlement pilot licenses, university lab grants, and faction supply delegations under <span class="mono text-amber-300">DISABLED_NON_SETTLEMENT:true</span>.
-        </p>
-        <div class="flex gap-1.5">
-          <input id="jbd-note-input" type="text" placeholder="Add JBD licensing / delegation note..." class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-[11px] text-slate-200" />
-          <button id="jbd-add-note-btn" class="tactile-btn bg-amber-700 hover:bg-amber-600 text-white px-2.5 py-1.5 rounded-xl text-[11px] font-semibold">Log</button>
-        </div>
-        <div id="jbd-notes-list" class="mono text-[10px] text-slate-300 bg-slate-950/95 border border-slate-800 rounded-xl p-2 max-h-28 overflow-y-auto space-y-1"></div>
-      </section>
-
-      <!-- 10 Mainland Universities -->
-      <section class="bg-slate-900/85 border border-slate-800 rounded-2xl p-3 space-y-2">
-        <span class="font-bold text-sky-300 block">Mainland Universities (UNI-01..10)</span>
-        <div id="unis-list" class="space-y-1.5 max-h-48 overflow-y-auto pr-1"></div>
-      </section>
-
-      <!-- 20 Factions -->
-      <section class="bg-slate-900/85 border border-slate-800 rounded-2xl p-3 space-y-2">
-        <span class="font-bold text-purple-300 block">20 Faction Departments (FAC-01..20)</span>
-        <div id="factions-list" class="space-y-1.5 max-h-52 overflow-y-auto pr-1"></div>
-      </section>
-    </div>
-  </aside>
-
-  <!-- DRAWER 3: AUDIT & NPC -->
-  <aside id="drawer-audit" class="hidden fixed top-16 right-2 bottom-28 z-30 w-[94vw] sm:w-[395px] max-w-full bg-slate-950/94 backdrop-blur-xl border border-slate-700/80 rounded-3xl shadow-2xl flex flex-col overflow-hidden">
-    <div class="flex items-center justify-between px-4 py-3 border-b border-slate-800 bg-slate-900/75">
-      <div>
-        <h2 class="text-sm font-bold text-emerald-300">Audit Ledger & Live NPCs</h2>
-        <p class="text-[11px] text-slate-400">FNV-1a (0x811c9dc5) Chained Log · 4 Live NPCs</p>
-      </div>
-      <button data-close-drawer="audit" class="tactile-btn bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs px-2.5 py-1 rounded-xl">✕</button>
-    </div>
-
-    <div class="drawer-scroll flex-1 overflow-y-auto p-3.5 space-y-3.5 text-xs">
-      <!-- 4 Live NPCs & Dispatch Prompts -->
-      <section class="bg-slate-900/85 border border-slate-800 rounded-2xl p-3 space-y-2">
-        <div class="flex items-center justify-between">
-          <span class="font-bold text-sky-300">Live NPCs & Quick Dispatch (4)</span>
-          <span class="mono text-[10px] text-emerald-400">LIVE</span>
-        </div>
-        <div id="npc-list" class="space-y-1.5"></div>
-        <div class="flex flex-wrap gap-1 pt-1">
-          <button data-dispatch="Inspect nearest Megafactory line" class="dispatch-preset tactile-btn bg-slate-800 hover:bg-slate-700 text-slate-200 px-2 py-1 rounded-lg text-[10px]">Inspect MF Line</button>
-          <button data-dispatch="Verify FNV-1a gateway anchor" class="dispatch-preset tactile-btn bg-slate-800 hover:bg-slate-700 text-slate-200 px-2 py-1 rounded-lg text-[10px]">Verify Anchor</button>
-          <button data-dispatch="Report perimeter telemetry" class="dispatch-preset tactile-btn bg-slate-800 hover:bg-slate-700 text-slate-200 px-2 py-1 rounded-lg text-[10px]">Perimeter Report</button>
-        </div>
-        <div class="flex gap-1.5">
-          <input id="npc-chat-input" type="text" placeholder="Dispatch prompt to active NPC..." class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-[11px] text-slate-200" />
-          <button id="npc-send-btn" class="tactile-btn bg-sky-600 hover:bg-sky-500 text-white px-3 py-1.5 rounded-xl text-[11px] font-semibold">Send</button>
-        </div>
-        <div id="npc-chat-log" class="bg-slate-950/95 border border-slate-800 rounded-xl p-2 h-24 overflow-y-auto space-y-1 text-[11px]"></div>
-      </section>
-
-      <!-- FNV-1a Chained Audit Log -->
-      <section class="bg-slate-900/85 border border-slate-800 rounded-2xl p-3 space-y-2">
-        <div class="flex items-center justify-between">
-          <span class="font-bold text-emerald-300">FNV-1a Chained Audit Log</span>
-          <div class="flex gap-1">
-            <button id="copy-audit-btn" class="tactile-btn bg-slate-800 hover:bg-slate-700 text-slate-200 px-2 py-1 rounded-lg text-[10px] font-semibold">Copy JSON</button>
-            <button id="save-audit-btn" class="tactile-btn bg-emerald-800 hover:bg-emerald-700 text-emerald-100 px-2 py-1 rounded-lg text-[10px] font-semibold">Export JSON</button>
-          </div>
-        </div>
-        <div id="audit-chain-list" class="mono text-[10px] bg-slate-950/95 border border-slate-800 rounded-xl p-2 max-h-60 overflow-y-auto space-y-1.5"></div>
-      </section>
-    </div>
-  </aside>
-
-  <!-- QR GATE PASS MODAL (ISO/IEC 18004 style canvas matrix) -->
-  <div id="qr-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-slate-950 border border-emerald-500/40 rounded-3xl max-w-sm w-full p-5 shadow-2xl space-y-3">
-      <div class="flex items-center justify-between">
-        <h3 class="text-sm font-bold text-emerald-300">QR Gate Pass · Local Wi-Fi / Session</h3>
-        <button id="close-qr-btn" class="tactile-btn bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs px-2.5 py-1 rounded-xl">✕</button>
-      </div>
-      <div class="bg-white p-3 rounded-2xl mx-auto w-48 h-48 flex items-center justify-center">
-        <canvas id="qr-canvas" width="168" height="168"></canvas>
-      </div>
-      <div id="qr-meta" class="mono text-[10px] text-slate-300 bg-slate-900 border border-slate-800 rounded-xl p-2.5 break-all"></div>
-    </div>
+  <div class="touch-pad" aria-label="Touch Controls">
+    <div></div>
+    <button class="touch-btn" data-key="KeyW">W</button>
+    <div></div>
+    <button class="touch-btn" data-key="KeyA">A</button>
+    <button class="touch-btn" data-key="KeyS">S</button>
+    <button class="touch-btn" data-key="KeyD">D</button>
   </div>
 
-  <!-- SIGN-IN / DEMO GUARD MODAL -->
-  <div id="signin-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-slate-950 border border-purple-500/40 rounded-3xl max-w-sm w-full p-5 shadow-2xl space-y-3">
-      <div class="flex items-center justify-between">
-        <h3 class="text-sm font-bold text-purple-300">Sign-In / Demo Guard · K2026244798</h3>
-        <button id="close-signin-btn" class="tactile-btn bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs px-2.5 py-1 rounded-xl">✕</button>
-      </div>
-      <div class="space-y-2.5 text-xs">
-        <div class="bg-emerald-950/50 border border-emerald-500/30 rounded-xl p-2.5 mono text-[10px] text-emerald-300">
-          DEMO GUARD ACTIVE: operating_demo:true · DISABLED_NON_SETTLEMENT:true
-        </div>
-        <label class="block text-slate-400">Operator Callsign</label>
-        <input id="callsign-input" type="text" value="FOUNDER-SENTRY-06" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-slate-100" />
-        <label class="block text-slate-400">Clearance Profile</label>
-        <select id="role-select" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-slate-100">
-          <option value="FOUNDER_COMMAND">Founder Command & Telemetry Lead</option>
-          <option value="QUANTUM_FLIGHT">RKT-Q01 & Archipelago Flight Lead</option>
-          <option value="JBD_DELEGATE">JBD Commercial & Faction Delegate</option>
-        </select>
-        <button id="save-signin-btn" class="tactile-btn w-full bg-purple-600 hover:bg-purple-500 text-white font-semibold py-2 rounded-xl">
-          Update Session & Log Audit
-        </button>
-      </div>
+  <div class="bottom-bar">
+    <div class="controls-hint">
+      <strong>Move:</strong> WASD / Arrows &nbsp;|&nbsp; <strong>Sprint:</strong> Shift &nbsp;|&nbsp;
+      <strong>Door:</strong> E &nbsp;|&nbsp; <strong>Board:</strong> V &nbsp;|&nbsp; <strong>Talk:</strong> F &nbsp;|&nbsp;
+      <strong>Snapshot:</strong> X &nbsp;|&nbsp; <strong>Despatch:</strong> Space &nbsp;|&nbsp; <strong>Drag:</strong> Orbit
     </div>
+    <div class="event-log" id="event-log">System ready: Quebec World V6 3D World + Live Map active.</div>
   </div>
 
-  <!-- BOTTOM CONTROLS: FLOATING JOYSTICK + D-PAD + ACCEL/BRAKE/JUMP -->
-  <footer id="bottom-controls" class="fixed bottom-2 left-2 right-2 z-30 flex items-end justify-between gap-2 pointer-events-none">
-    <div class="pointer-events-auto flex items-center gap-2 bg-slate-950/80 backdrop-blur-md border border-slate-700/75 rounded-3xl p-2 shadow-2xl">
-      <div id="joystick-zone" class="joy-base flex items-center justify-center">
-        <div id="joystick-knob" class="joy-knob"></div>
-      </div>
-      <div class="grid grid-cols-3 gap-1 w-24 h-24">
-        <div></div>
-        <button data-dpad="up" class="dpad-btn tactile-btn bg-slate-800/90 hover:bg-slate-700 border border-slate-600/60 rounded-xl text-xs font-bold flex items-center justify-center">▲</button>
-        <div></div>
-        <button data-dpad="left" class="dpad-btn tactile-btn bg-slate-800/90 hover:bg-slate-700 border border-slate-600/60 rounded-xl text-xs font-bold flex items-center justify-center">◀</button>
-        <div class="bg-slate-900/70 rounded-xl flex items-center justify-center mono text-[9px] text-slate-500">PAD</div>
-        <button data-dpad="right" class="dpad-btn tactile-btn bg-slate-800/90 hover:bg-slate-700 border border-slate-600/60 rounded-xl text-xs font-bold flex items-center justify-center">▶</button>
-        <div></div>
-        <button data-dpad="down" class="dpad-btn tactile-btn bg-slate-800/90 hover:bg-slate-700 border border-slate-600/60 rounded-xl text-xs font-bold flex items-center justify-center">▼</button>
-        <div></div>
-      </div>
-    </div>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
 
-    <div class="hidden lg:flex pointer-events-none bg-slate-950/75 backdrop-blur-md border border-slate-800 rounded-2xl px-3 py-1.5 text-[11px] text-slate-300 mono">
-      Drag to orbit · Scroll zoom · WASD/Arrows move · E Enter/Exit · Space Jump
-    </div>
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-    <div class="pointer-events-auto flex flex-wrap items-center justify-end gap-1.5 bg-slate-950/80 backdrop-blur-md border border-slate-700/75 rounded-3xl p-2.5 shadow-2xl">
-      <button id="accel-mode-btn" class="tactile-btn bg-amber-700/85 hover:bg-amber-600 text-amber-100 border border-amber-400/40 px-3 py-2.5 rounded-2xl text-xs font-extrabold mono">
-        ACCEL: STD
-      </button>
-      <button id="hold-accel-btn" class="tactile-btn bg-emerald-700/90 hover:bg-emerald-600 text-white px-3.5 py-2.5 rounded-2xl text-xs font-bold">
-        ▲ ACCEL
-      </button>
-      <button id="hold-brake-btn" class="tactile-btn bg-rose-800/90 hover:bg-rose-700 text-white px-3.5 py-2.5 rounded-2xl text-xs font-bold">
-        ▼ BRAKE
-      </button>
-      <button id="jump-btn" class="tactile-btn bg-sky-600 hover:bg-sky-500 text-white px-3.5 py-2.5 rounded-2xl text-xs font-bold">
-        ⤒ Jump
-      </button>
-    </div>
-  </footer>
+    const WORLD_SIZE = 2550;
+    const HALF_WORLD = WORLD_SIZE / 2;
 
-  <script>
-    (function () {
-      'use strict';
+    const VEHICLE_BLUEPRINTS = Object.freeze({
+      SUBSEA_TBM_QAI_BORE: {
+        id: 'QW-V6-BP-TBM-01',
+        code: 'QAI-BORE-MK1',
+        name: 'Subsea Tunnel Boring Rig',
+        track: 'QW-V6-RD11',
+        category: 'subsea_infrastructure',
+        dimensions: { length: 16.0, radius: 2.8 },
+        specs: {
+          cutterHeadRpm: 4.5,
+          thrustMN: 48.0,
+          powerSource: 'Grid-Tether + Battery Reserve',
+          telemetryChannel: 'tbm.qai_bore.v1'
+        }
+      },
+      SOLAR_MICROGRID_HAULER: {
+        id: 'QW-V6-BP-GRID-02',
+        code: 'SOL-BAT29-CARRIER',
+        name: 'Solar Microgrid & Battery Carrier',
+        track: 'QW-V6-RD14',
+        category: 'land_energy',
+        dimensions: { length: 9.6, width: 3.4, height: 3.0 },
+        specs: {
+          storageMWh: 29.0,
+          solarPeakKw: 180,
+          driveMode: '6x6 Electric Autonomous',
+          telemetryChannel: 'grid.battery29.v1'
+        }
+      },
+      VTOL_SKY_SHUTTLE: {
+        id: 'QW-V6-BP-AIR-03',
+        code: 'VTOL-V6-SHUTTLE',
+        name: 'VTOL Urban & District Shuttle',
+        track: 'QW-V6-RD16',
+        category: 'air_transport',
+        dimensions: { length: 8.6, span: 7.8, height: 2.6 },
+        specs: {
+          cruiseKmh: 340,
+          payloadKg: 1450,
+          propulsion: 'Quad Tilt-Rotor Electric',
+          telemetryChannel: 'air.vtol_shuttle.v1'
+        }
+      },
+      ORBITAL_CARGO_ROCKET: {
+        id: 'QW-V6-BP-RKT-04',
+        code: 'QW-ORB-HEAVY-01',
+        name: 'Modular Orbital & Mars Cargo Rocket',
+        track: 'QW-V6-RD19',
+        category: 'rocket_orbital',
+        dimensions: { height: 26.0, radius: 2.1 },
+        specs: {
+          stages: 2,
+          fuelProfile: 'Methalox Cryo-Sim',
+          guidance: 'Autonomous Telemetry Loop',
+          telemetryChannel: 'rocket.orbital01.v1'
+        }
+      }
+    });
 
-      // =========================================================================
-      // 1. WORLD CONSTANTS & CATALOGS (2,550-UNIT TERRAIN, ±1275)
-      // =========================================================================
-      const WORLD_SIZE = 2550;
-      const HALF_WORLD = WORLD_SIZE / 2;
-      const FNV_OFFSET_BASIS = 0x811c9dc5;
-      const FNV_PRIME = 0x01000193;
+    const DISTRICTS = [
+      { name: 'Johannesburg CBD Sector', x: -560, z: -480, r: 460 },
+      { name: 'Sandton Innovation Ridge', x: 540, z: -460, r: 460 },
+      { name: 'Pretoria R&D Proving Bay', x: 560, z: 540, r: 480 },
+      { name: 'Cape & Coastal Grid Hub', x: -560, z: 560, r: 480 },
+      { name: 'Central Quebec Nexus', x: 0, z: 0, r: 340 }
+    ];
 
-      const LANDMARKS = [
-        { id: 'LM-JOZI', name: 'Jozi Highlands', x: 340, z: -380, color: 0xf59e0b },
-        { id: 'LM-CAPE', name: 'Cape Town Bay', x: -620, z: 540, color: 0x2dd4bf },
-        { id: 'LM-DURBAN', name: 'Durban Port', x: 680, z: 460, color: 0x60a5fa },
-        { id: 'LM-RECEIPT', name: 'Manufacturing Receipt Foundry', x: 210, z: 180, color: 0xfbbf24 },
-        { id: 'LM-JUPITER', name: 'Jupiter Telemetry Array', x: 520, z: -760, color: 0xc084fc },
-        { id: 'LM-MARS-BKR', name: 'Mars Launch Control Bunker', x: -780, z: -690, color: 0xf97316 },
-        { id: 'LM-IRON-BAY', name: 'Iron World Bay', x: 860, z: -120, color: 0xf43f5e },
-        { id: 'LM-FASHION', name: 'Fashion World 2026 (5-Store Runway)', x: -190, z: 360, color: 0xf472b6 },
-        { id: 'LM-CORE', name: 'Supercomputer Core Island (0,0)', x: 0, z: 0, color: 0x22d3ee },
-        { id: 'LM-AIRPORT', name: 'Quebec Air & Shuttle Hub', x: -240, z: -220, color: 0x38bdf8 },
-        { id: 'LM-NORTH', name: 'Northern River Terrace', x: 40, z: -880, color: 0x34d399 },
-        { id: 'LM-WEST', name: 'Western Coastal Dunes', x: -940, z: 80, color: 0xfacc15 },
-        { id: 'LM-SOUTH', name: 'Southern Archipelago Gate', x: -120, z: 920, color: 0x38bdf8 },
-        { id: 'LM-EAST', name: 'Eastern Alloy Basin', x: 960, z: 140, color: 0xfb923c },
-        { id: 'LM-CIVIC', name: 'Quebec Civic Commons', x: 140, z: -120, color: 0xa78bfa }
-      ];
+    function getDistrictAt(x, z) {
+      let best = { name: 'Open 2550u Corridor', dist: Infinity };
+      for (const d of DISTRICTS) {
+        const dist = Math.hypot(x - d.x, z - d.z);
+        if (dist <= d.r && dist < best.dist) {
+          best = { name: d.name, dist };
+        }
+      }
+      return best.name;
+    }
 
-      const UNIVERSITIES = Array.from({ length: 10 }, (_, i) => {
-        const num = String(i + 1).padStart(2, '0');
-        const lm = LANDMARKS[i % LANDMARKS.length];
-        return {
-          id: `UNI-${num}`,
-          name: `Quebec University ${num}`,
-          focus: ['Quantum Systems', 'Applied Robotics', 'Marine Telemetry', 'Port Logistics', 'Ledger Audit', 'Deep-Space Link', 'Propulsion Labs', 'Ballistic Alloys', 'Spatial Textiles', 'Exascale AI'][i],
-          x: lm.x + 28,
-          z: lm.z - 24
-        };
+    function clampWorld(v) {
+      return Math.max(-HALF_WORLD + 12, Math.min(HALF_WORLD - 12, v));
+    }
+
+    const canvas = document.getElementById('viewport');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x070d19);
+    scene.fog = new THREE.FogExp2(0x070d19, 0.00055);
+
+    const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.4, 3800);
+    camera.position.set(0, 18, 34);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.maxPolarAngle = Math.PI * 0.485;
+    controls.minDistance = 4;
+    controls.maxDistance = 650;
+
+    scene.add(new THREE.HemisphereLight(0x93c5fd, 0x0f172a, 0.95));
+
+    const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.85);
+    sunLight.position.set(320, 480, 260);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(2048, 2048);
+    sunLight.shadow.camera.near = 50;
+    sunLight.shadow.camera.far = 1600;
+    const dShadow = 420;
+    sunLight.shadow.camera.left = -dShadow;
+    sunLight.shadow.camera.right = dShadow;
+    sunLight.shadow.camera.top = dShadow;
+    sunLight.shadow.camera.bottom = -dShadow;
+    scene.add(sunLight);
+
+    const groundGeo = new THREE.PlaneGeometry(WORLD_SIZE, WORLD_SIZE);
+    groundGeo.rotateX(-Math.PI / 2);
+    const groundMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.88, metalness: 0.12 });
+    const groundMesh = new THREE.Mesh(groundGeo, groundMat);
+    groundMesh.receiveShadow = true;
+    scene.add(groundMesh);
+
+    const gridHelper = new THREE.GridHelper(WORLD_SIZE, 102, 0x1e3a5f, 0x111c30);
+    gridHelper.position.y = 0.05;
+    scene.add(gridHelper);
+
+    const borderMat = new THREE.MeshStandardMaterial({
+      color: 0x38bdf8,
+      emissive: 0x0284c7,
+      emissiveIntensity: 0.45
+    });
+    const postGeo = new THREE.BoxGeometry(3, 14, 3);
+    for (let p = -HALF_WORLD; p <= HALF_WORLD; p += 255) {
+      for (const [px, pz] of [
+        [p, -HALF_WORLD],
+        [p, HALF_WORLD],
+        [-HALF_WORLD, p],
+        [HALF_WORLD, p]
+      ]) {
+        const m = new THREE.Mesh(postGeo, borderMat);
+        m.position.set(px, 7, pz);
+        scene.add(m);
+      }
+    }
+
+    const buildingMatA = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.4 });
+    const buildingMatB = new THREE.MeshStandardMaterial({ color: 0x26354d, roughness: 0.45, metalness: 0.55 });
+    const beaconAccentMat = new THREE.MeshStandardMaterial({
+      color: 0x38bdf8,
+      emissive: 0x0ea5e9,
+      emissiveIntensity: 0.55
+    });
+
+    for (const d of DISTRICTS) {
+      const ringGeo = new THREE.RingGeometry(d.r - 4, d.r, 48);
+      ringGeo.rotateX(-Math.PI / 2);
+      const ringMat = new THREE.MeshBasicMaterial({
+        color: 0x38bdf8,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.22
       });
+      const ring = new THREE.Mesh(ringGeo, ringMat);
+      ring.position.set(d.x, 0.12, d.z);
+      scene.add(ring);
 
-      const FACTIONS = Array.from({ length: 20 }, (_, i) => {
-        const num = String(i + 1).padStart(2, '0');
-        return {
-          id: `FAC-${num}`,
-          dept: `Faction Dept ${num}`,
-          mandate: ['Grid Telemetry', 'Megafactory Line Ops', 'Orbital Dispatch', 'JBD Licensing', 'Harbor Security', 'Solar Armor R&D'][i % 6]
-        };
-      });
+      for (let i = 0; i < 8; i++) {
+        const angle = (i / 8) * Math.PI * 2 + (d.x * 0.01);
+        const rad = 95 + (i % 3) * 75;
+        const bx = clampWorld(d.x + Math.cos(angle) * rad);
+        const bz = clampWorld(d.z + Math.sin(angle) * rad);
+        const w = 16 + (i % 3) * 7;
+        const h = 24 + ((i * 19 + Math.abs(d.x)) % 68);
+        const dep = 16 + ((i + 1) % 3) * 7;
 
-      const MEGAFACTORIES = [
-        { id: 'MF-01', name: 'Megafactory MF-01 · Solar Rovers', x: 420, z: 240, batches: 12, active: true },
-        { id: 'MF-02', name: 'Megafactory MF-02 · Armor Hulls', x: 760, z: -220, batches: 8, active: true },
-        { id: 'MF-03', name: 'Megafactory MF-03 · Quantum Cores', x: -460, z: -420, batches: 6, active: true },
-        { id: 'MF-04', name: 'Megafactory MF-04 · Smart Systems', x: -340, z: 220, batches: 15, active: true }
-      ];
-
-      const FARMS = [
-        { id: 'FRM-01', name: 'Farm FRM-01 · Grain', x: -380, z: 620, yield: '420t' },
-        { id: 'FRM-02', name: 'Farm FRM-02 · Hydro', x: 360, z: 680, yield: '310t' },
-        { id: 'FRM-03', name: 'Farm FRM-03 · Solar', x: 520, z: -480, yield: '275t' },
-        { id: 'FRM-04', name: 'Farm FRM-04 · Algae', x: -640, z: -260, yield: '540t' }
-      ];
-
-      const GUEST_ISLANDS = {
-        MARS: { id: 'ISL-MARS', name: 'Mars Guest Island (ISL-MARS)', x: 1080, z: -960, gravity: 0.38, color: 0xd9534f },
-        JUPITER: { id: 'ISL-JUP', name: 'Jupiter Guest Island (ISL-JUP)', x: -1080, z: 960, gravity: 2.48, color: 0xd99b52 }
-      };
-
-      // 54-island archipelago (10 core islands + 44 surrounding islands)
-      const ISLANDS_54 = [];
-      const coreIslandCoords = [
-        [0, 0, 76, 'Supercomputer Core Island (0,0)', true],
-        [-240, -220, 54, 'Core Island 02', true],
-        [340, -380, 54, 'Core Island 03', true],
-        [-620, 540, 56, 'Core Island 04', true],
-        [680, 460, 56, 'Core Island 05', true],
-        [210, 180, 48, 'Core Island 06', true],
-        [520, -760, 50, 'Core Island 07', true],
-        [-780, -690, 50, 'Core Island 08', true],
-        [860, -120, 52, 'Core Island 09', true],
-        [-190, 360, 48, 'Core Island 10', true]
-      ];
-      for (let i = 0; i < 54; i++) {
-        if (i < coreIslandCoords.length) {
-          const [x, z, radius, name, isCore] = coreIslandCoords[i];
-          ISLANDS_54.push({ index: i + 1, id: `ISL-${String(i + 1).padStart(2, '0')}`, name, x, z, radius, isCore });
-        } else {
-          const angle = (i * 2.39996) % (Math.PI * 2);
-          const dist = 250 + ((i * 79) % 880);
-          ISLANDS_54.push({
-            index: i + 1,
-            id: `ISL-${String(i + 1).padStart(2, '0')}`,
-            name: `Archipelago Island ${i + 1}`,
-            x: Math.max(-1160, Math.min(1160, Math.cos(angle) * dist)),
-            z: Math.max(-1160, Math.min(1160, Math.sin(angle) * dist)),
-            radius: 24 + (i % 22),
-            isCore: false
-          });
-        }
-      }
-
-      // Procedural terrain height function (river + coast + hills)
-      function getTerrainHeight(x, z) {
-        const riverCenterX = Math.sin(z * 0.0045) * 160 + 60;
-        const distRiver = Math.abs(x - riverCenterX);
-        const edgeDist = Math.max(Math.abs(x), Math.abs(z));
-        let h = Math.sin(x * 0.008) * Math.cos(z * 0.008) * 5.2 + 1.8;
-        if (distRiver < 34) {
-          h = -2.6 * (1 - distRiver / 34);
-        }
-        if (edgeDist > HALF_WORLD - 120) {
-          const f = Math.min(1, (edgeDist - (HALF_WORLD - 120)) / 120);
-          h = h * (1 - f) - 3.0 * f;
-        }
-        return h;
-      }
-
-      // =========================================================================
-      // 2. FNV-1a CHAINED HASHING & APPLICATION STATE
-      // =========================================================================
-      function fnv1aHex(str) {
-        let hash = FNV_OFFSET_BASIS >>> 0;
-        for (let i = 0; i < str.length; i++) {
-          hash ^= str.charCodeAt(i);
-          hash = Math.imul(hash, FNV_PRIME) >>> 0;
-        }
-        return '0x' + hash.toString(16).padStart(8, '0');
-      }
-
-      const state = {
-        entityId: 'K2026244798',
-        version: 'v6.0.0-demo1',
-        operatingDemo: true,
-        disabledNonSettlement: true,
-        callsign: 'FOUNDER-SENTRY-06',
-        role: 'FOUNDER_COMMAND',
-        viewMode: '3D_WORLD', // '3D_WORLD' | 'COMMAND_OS'
-        qbcBalance: 1250.0,
-        gravity: 1.0,
-        currentGuestIsland: null,
-        activeVehicleId: null,
-        activeRocketId: null,
-        insideRoom: false,
-        inSpace: false,
-        armorFilter: 'ALL',
-        accelMode: 'STD',
-        micOn: false,
-        miniOrbit: true,
-        miniTargetId: 'LM-CORE',
-        coreIslandCursor: 1,
-        auditChain: [],
-        jbdNotes: ['JBD-01: Pilot licensing delegation cleared under operating_demo:true.'],
-        microBeacons: [],
-        npcs: [
-          { id: 'NPC-01', name: 'Commander Ndlovu', role: 'Core Mesh Lead', x: 14, z: 12, vx: 1.4, vz: -1.1, status: 'CORE-01' },
-          { id: 'NPC-02', name: 'Engineer Morales', role: 'MF-01 Line Lead', x: 424, z: 246, vx: -1.2, vz: 1.3, status: 'MF-01' },
-          { id: 'NPC-03', name: 'Pilot Diallo', role: 'RKT-Q01 Flight Ops', x: -655, z: -645, vx: 1.1, vz: 0.9, status: 'RKT-Q01' },
-          { id: 'NPC-04', name: 'Auditor Van Der Merwe', role: 'FNV-1a Ledger Ops', x: 215, z: 186, vx: -1.0, vz: -1.2, status: 'AUDIT' }
-        ],
-        activeNpcId: 'NPC-01',
-        npcMessages: [
-          { sender: 'Commander Ndlovu', text: 'Gateway 127.0.0.1:8787 & 54 islands nominal.' },
-          { sender: 'Auditor Van Der Merwe', text: 'FNV-1a anchor 0x811c9dc5 active with DISABLED_NON_SETTLEMENT:true.' }
-        ],
-        input: {
-          joyX: 0,
-          joyY: 0,
-          dpadUp: false,
-          dpadDown: false,
-          dpadLeft: false,
-          dpadRight: false,
-          holdAccel: false,
-          holdBrake: false,
-          jumpRequested: false,
-          keys: {}
-        },
-        player: {
-          x: 0,
-          y: 2.2,
-          z: 42,
-          vy: 0,
-          yaw: 0,
-          grounded: true,
-          walkPhase: 0
-        },
-        camera: {
-          yaw: 0,
-          pitch: 0.34,
-          distance: 14,
-          dragging: false,
-          lastX: 0,
-          lastY: 0
-        }
-      };
-
-      function recordAudit(action, detail) {
-        const prevHash = state.auditChain.length
-          ? state.auditChain[state.auditChain.length - 1].hash
-          : '0x811c9dc5';
-        const seq = state.auditChain.length + 1;
-        const payload = `${seq}|${prevHash}|${state.entityId}|${state.callsign}|${action}|${detail}`;
-        const hash = fnv1aHex(payload);
-        const entry = {
-          seq,
-          ts: new Date().toISOString().slice(11, 19),
-          action,
-          detail,
-          prevHash,
-          hash
-        };
-        state.auditChain.push(entry);
-        if (state.auditChain.length > 90) state.auditChain.shift();
-        renderAuditLog();
-        return entry;
-      }
-
-      function showToast(msg, tone = 'info') {
-        const banner = document.getElementById('toast-banner');
-        const inner = document.getElementById('toast-inner');
-        inner.textContent = msg;
-        const tones = {
-          info: 'border-sky-400/60 text-sky-100',
-          success: 'border-emerald-400/70 text-emerald-100',
-          warn: 'border-amber-400/70 text-amber-100',
-          space: 'border-fuchsia-400/70 text-fuchsia-100'
-        };
-        inner.className = `bg-slate-900/95 border ${tones[tone] || tones.info} text-xs sm:text-sm px-4 py-2.5 rounded-2xl shadow-2xl text-center font-medium`;
-        banner.classList.remove('opacity-0');
-        banner.classList.add('opacity-100');
-        clearTimeout(showToast._timer);
-        showToast._timer = setTimeout(() => {
-          banner.classList.remove('opacity-100');
-          banner.classList.add('opacity-0');
-        }, 3000);
-      }
-
-      // =========================================================================
-      // 3. THREE.JS 3D OPEN WORLD ENGINE (WITH GRACEFUL FALLBACK IF OFFLINE)
-      // =========================================================================
-      const hasThree = typeof window.THREE !== 'undefined';
-      const canvas = document.getElementById('world-canvas');
-      let renderer = null;
-      let scene = null;
-      let camera = null;
-      let oceanGeo = null;
-      let oceanBaseY = null;
-      let spaceGroup = null;
-      let streakGroup = null;
-      let sentryGroup = null;
-      let leftArm = null, rightArm = null, leftLeg = null, rightLeg = null;
-      let torsoMat = null;
-      let fleetInstanced = null;
-      let roverMeshes = {};
-      let rocketMeshes = {};
-      let npcMeshes = {};
-      let beaconGroup = null;
-      const dummy = hasThree ? new THREE.Object3D() : null;
-
-      if (hasThree) {
-        renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-        renderer.setSize(window.innerWidth, window.innerHeight);
-        renderer.shadowMap.enabled = true;
-        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-        renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        renderer.toneMappingExposure = 1.08;
-
-        scene = new THREE.Scene();
-        scene.background = new THREE.Color(0x071326);
-        scene.fog = new THREE.FogExp2(0x091a33, 0.00042);
-
-        camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.4, 4800);
-
-        scene.add(new THREE.HemisphereLight(0x93c5fd, 0x1e293b, 0.95));
-        const sun = new THREE.DirectionalLight(0xfffbeb, 1.45);
-        sun.position.set(420, 620, 340);
-        sun.castShadow = true;
-        sun.shadow.mapSize.set(1024, 1024);
-        scene.add(sun);
-
-        // Ocean mesh
-        oceanGeo = new THREE.PlaneGeometry(6400, 6400, 80, 80);
-        oceanGeo.rotateX(-Math.PI / 2);
-        const oPos = oceanGeo.attributes.position;
-        oceanBaseY = new Float32Array(oPos.count);
-        for (let i = 0; i < oPos.count; i++) oceanBaseY[i] = oPos.getY(i);
-        const oceanMesh = new THREE.Mesh(
-          oceanGeo,
-          new THREE.MeshStandardMaterial({ color: 0x075985, roughness: 0.25, metalness: 0.65, transparent: true, opacity: 0.92 })
-        );
-        oceanMesh.position.y = -2.2;
-        scene.add(oceanMesh);
-
-        // 2,550-unit terrain mesh
-        const terrainGeo = new THREE.PlaneGeometry(WORLD_SIZE, WORLD_SIZE, 120, 120);
-        terrainGeo.rotateX(-Math.PI / 2);
-        const tPos = terrainGeo.attributes.position;
-        const tCols = new Float32Array(tPos.count * 3);
-        const col = new THREE.Color();
-        for (let i = 0; i < tPos.count; i++) {
-          const vx = tPos.getX(i);
-          const vz = tPos.getZ(i);
-          const h = getTerrainHeight(vx, vz);
-          tPos.setY(i, h);
-          if (h < -0.5) col.setHex(0x0c4a6e);
-          else if (h < 1.2) col.setHex(0xd6b87c);
-          else if (h > 4.2) col.setHex(0x2d6a4f);
-          else col.setHex(0x1e5631);
-          tCols[i * 3] = col.r;
-          tCols[i * 3 + 1] = col.g;
-          tCols[i * 3 + 2] = col.b;
-        }
-        terrainGeo.setAttribute('color', new THREE.BufferAttribute(tCols, 3));
-        terrainGeo.computeVertexNormals();
-        const terrainMesh = new THREE.Mesh(terrainGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0.08 }));
-        terrainMesh.receiveShadow = true;
-        scene.add(terrainMesh);
-
-        // 54 Islands
-        ISLANDS_54.forEach((isl) => {
-          const m = new THREE.Mesh(
-            new THREE.CylinderGeometry(isl.radius, isl.radius * 1.15, 7, 22),
-            new THREE.MeshStandardMaterial({ color: isl.isCore ? 0x164e63 : 0x1e4620, roughness: 0.72, metalness: isl.isCore ? 0.35 : 0.1 })
-          );
-          m.position.set(isl.x, 0.6, isl.z);
-          m.receiveShadow = true;
-          scene.add(m);
-        });
-
-        // Supercomputer Core Island at (0,0) with 4 structural buildings
-        [
-          [-18, -18, 34, 0x0284c7],
-          [18, -18, 30, 0x0ea5e9],
-          [-18, 18, 28, 0x06b6d4],
-          [18, 18, 36, 0x22d3ee]
-        ].forEach(([ox, oz, bh, bcol]) => {
-          const b = new THREE.Mesh(
-            new THREE.BoxGeometry(12, bh, 12),
-            new THREE.MeshStandardMaterial({ color: bcol, roughness: 0.22, metalness: 0.78, emissive: bcol, emissiveIntensity: 0.18 })
-          );
-          b.position.set(ox, 4.1 + bh / 2, oz);
-          b.castShadow = true;
-          scene.add(b);
-        });
-
-        // 15 Landmarks & Fashion World 2026 5-store runway
-        LANDMARKS.forEach((lm, idx) => {
-          const spire = new THREE.Mesh(
-            new THREE.CylinderGeometry(1.2, 2.4, 22, 12),
-            new THREE.MeshStandardMaterial({ color: lm.color, emissive: lm.color, emissiveIntensity: 0.35 })
-          );
-          spire.position.set(lm.x, 13.5, lm.z);
-          scene.add(spire);
-
-          const towerH = 20 + ((idx * 8) % 30);
-          const tower = new THREE.Mesh(
-            new THREE.BoxGeometry(13, towerH, 13),
-            new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.16, metalness: 0.86, transparent: true, opacity: 0.82 })
-          );
-          tower.position.set(lm.x + 14, 2.2 + towerH / 2, lm.z);
-          scene.add(tower);
-        });
-
-        // Fashion World 2026 5-Store Runway (-190, 360)
-        const runway = new THREE.Mesh(
-          new THREE.BoxGeometry(8, 0.5, 42),
-          new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.3, metalness: 0.5 })
-        );
-        runway.position.set(-190, 2.4, 360);
-        scene.add(runway);
-        for (let s = 0; s < 5; s++) {
-          const store = new THREE.Mesh(
-            new THREE.BoxGeometry(8.5, 7.5, 6.5),
-            new THREE.MeshStandardMaterial({ color: 0xec4899, emissive: 0x831843, emissiveIntensity: 0.25 })
-          );
-          store.position.set(-190 + (s - 2) * 11, 5.8, 346);
-          scene.add(store);
-        }
-
-        // 10 Universities, 4 Megafactories, 4 Farms
-        UNIVERSITIES.forEach((u) => {
-          const um = new THREE.Mesh(new THREE.BoxGeometry(15, 13, 15), new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.45 }));
-          um.position.set(u.x, 8.6, u.z);
-          scene.add(um);
-        });
-        MEGAFACTORIES.forEach((mf) => {
-          const mm = new THREE.Mesh(new THREE.BoxGeometry(26, 12, 18), new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.65, roughness: 0.5 }));
-          mm.position.set(mf.x, 8, mf.z);
-          scene.add(mm);
-        });
-        FARMS.forEach((f) => {
-          const fm = new THREE.Mesh(new THREE.BoxGeometry(24, 1.2, 24), new THREE.MeshStandardMaterial({ color: 0x65a30d, roughness: 0.9 }));
-          fm.position.set(f.x, 2.4, f.z);
-          scene.add(fm);
-        });
-
-        // Guest Islands ISL-MARS & ISL-JUP with pod & dock beacons
-        Object.values(GUEST_ISLANDS).forEach((gi) => {
-          const deck = new THREE.Mesh(new THREE.CylinderGeometry(46, 52, 8, 24), new THREE.MeshStandardMaterial({ color: gi.color, roughness: 0.65 }));
-          deck.position.set(gi.x, 4, gi.z);
-          scene.add(deck);
-          const pod = new THREE.Mesh(new THREE.SphereGeometry(6, 18, 14), new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.85, roughness: 0.15 }));
-          pod.position.set(gi.x, 12.5, gi.z);
-          scene.add(pod);
-          [[-24, -24], [24, -24], [-24, 24], [24, 24]].forEach(([bx, bz]) => {
-            const b = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 13, 10), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
-            b.position.set(gi.x + bx, 13, gi.z + bz);
-            scene.add(b);
-          });
-        });
-
-        // 312 Instanced Homes
-        const homesInst = new THREE.InstancedMesh(
-          new THREE.BoxGeometry(6.2, 5.0, 6.2),
-          new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.65 }),
-          312
-        );
-        const hCol = new THREE.Color();
-        for (let i = 0; i < 312; i++) {
-          const ang = i * 2.39996;
-          const rad = 75 + ((i * 37) % 820);
-          const hx = Math.cos(ang) * rad;
-          const hz = Math.sin(ang) * rad;
-          dummy.position.set(hx, getTerrainHeight(hx, hz) + 2.5, hz);
-          dummy.rotation.set(0, (i * 0.7) % (Math.PI * 2), 0);
-          dummy.scale.set(1, 0.8 + (i % 4) * 0.18, 1);
-          dummy.updateMatrix();
-          homesInst.setMatrixAt(i, dummy.matrix);
-          hCol.setHSL((i * 0.13) % 1, 0.35, 0.72);
-          homesInst.setColorAt(i, hCol);
-        }
-        homesInst.instanceMatrix.needsUpdate = true;
-        if (homesInst.instanceColor) homesInst.instanceColor.needsUpdate = true;
-        scene.add(homesInst);
-
-        // 4 Rover / Sedan Pool Vehicles
-        const ROVERS = [
-          { id: 'RVR-01', x: 14, z: 36, color: 0x38bdf8 },
-          { id: 'RVR-02', x: 325, z: -365, color: 0xf59e0b },
-          { id: 'RVR-03', x: -595, z: 520, color: 0x10b981 },
-          { id: 'RVR-04', x: 835, z: -105, color: 0xf43f5e }
-        ];
-        ROVERS.forEach((rv) => {
-          const g = new THREE.Group();
-          const body = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.5, 6.2), new THREE.MeshStandardMaterial({ color: rv.color, metalness: 0.7, roughness: 0.25 }));
-          body.position.y = 1.3;
-          g.add(body);
-          const cabin = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.1, 3.2), new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.9, roughness: 0.1 }));
-          cabin.position.set(0, 2.3, -0.3);
-          g.add(cabin);
-          g.position.set(rv.x, getTerrainHeight(rv.x, rv.z), rv.z);
-          scene.add(g);
-          roverMeshes[rv.id] = g;
-        });
-
-        // 150-Vehicle Instanced Fleet (VEH-001..150)
-        const FLEET = Array.from({ length: 150 }, (_, i) => {
-          const num = String(i + 1).padStart(3, '0');
-          const ang = i * 0.42;
-          const dist = 95 + ((i * 29) % 780);
-          return {
-            id: `VEH-${num}`,
-            bodyType: i % 2 === 0 ? 'SOLAR_BODY' : 'BULLETPROOF_BODY',
-            x: Math.cos(ang) * dist,
-            z: Math.sin(ang) * dist,
-            yaw: ang + Math.PI / 2,
-            speed: 7 + (i % 6) * 2.2
-          };
-        });
-        state._fleet = FLEET;
-
-        fleetInstanced = new THREE.InstancedMesh(
-          new THREE.BoxGeometry(2.6, 1.35, 5.0),
-          new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35, metalness: 0.65 }),
-          FLEET.length
-        );
-        const fCol = new THREE.Color();
-        FLEET.forEach((v, idx) => {
-          fCol.setHex(v.bodyType === 'SOLAR_BODY' ? 0x38bdf8 : 0xf43f5e);
-          fleetInstanced.setColorAt(idx, fCol);
-        });
-        if (fleetInstanced.instanceColor) fleetInstanced.instanceColor.needsUpdate = true;
-        scene.add(fleetInstanced);
-
-        // 4 Rockets (RKT-01..04) + Quantum Rocket RKT-Q01 with cabin window ring
-        const ROCKETS = [
-          { id: 'RKT-01', x: -750, z: -660, color: 0xe2e8f0, isQuantum: false },
-          { id: 'RKT-02', x: -720, z: -660, color: 0x38bdf8, isQuantum: false },
-          { id: 'RKT-03', x: -750, z: -630, color: 0xf59e0b, isQuantum: false },
-          { id: 'RKT-04', x: -720, z: -630, color: 0x10b981, isQuantum: false },
-          { id: 'RKT-Q01', x: -660, z: -650, color: 0xa855f7, isQuantum: true }
-        ];
-        ROCKETS.forEach((rkt) => {
-          const rg = new THREE.Group();
-          const hull = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 3.0, 18, 20), new THREE.MeshStandardMaterial({ color: rkt.color, metalness: 0.8, roughness: 0.2 }));
-          hull.position.y = 9;
-          rg.add(hull);
-          const nose = new THREE.Mesh(new THREE.ConeGeometry(2.2, 6, 20), new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.85, roughness: 0.15 }));
-          nose.position.y = 21;
-          rg.add(nose);
-          if (rkt.isQuantum) {
-            const ring = new THREE.Mesh(
-              new THREE.TorusGeometry(2.45, 0.24, 12, 28),
-              new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x06b6d4, emissiveIntensity: 0.7 })
-            );
-            ring.rotation.x = Math.PI / 2;
-            ring.position.y = 14.5;
-            rg.add(ring);
-          }
-          rg.position.set(rkt.x, getTerrainHeight(rkt.x, rkt.z), rkt.z);
-          scene.add(rg);
-          rocketMeshes[rkt.id] = rg;
-        });
-
-        // Sentry Human Rig
-        sentryGroup = new THREE.Group();
-        torsoMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.4, metalness: 0.5 });
-        const limbMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.35, metalness: 0.6 });
-        const head = new THREE.Mesh(new THREE.SphereGeometry(0.6, 16, 16), new THREE.MeshStandardMaterial({ color: 0xfde68a }));
-        head.position.y = 2.6;
-        sentryGroup.add(head);
-        const visor = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.24, 0.35), new THREE.MeshBasicMaterial({ color: 0x22d3ee }));
-        visor.position.set(0, 2.65, 0.46);
-        sentryGroup.add(visor);
-        const torso = new THREE.Mesh(new THREE.BoxGeometry(1.08, 1.3, 0.62), torsoMat);
-        torso.position.y = 1.62;
-        sentryGroup.add(torso);
-        leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.34, 1.1, 0.34), limbMat);
-        leftArm.position.set(-0.74, 1.62, 0);
-        sentryGroup.add(leftArm);
-        rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.34, 1.1, 0.34), limbMat);
-        rightArm.position.set(0.74, 1.62, 0);
-        sentryGroup.add(rightArm);
-        leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.98, 0.42), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
-        leftLeg.position.set(-0.27, 0.49, 0);
-        sentryGroup.add(leftLeg);
-        rightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.98, 0.42), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
-        rightLeg.position.set(0.27, 0.49, 0);
-        sentryGroup.add(rightLeg);
-        scene.add(sentryGroup);
-
-        // 4 Live NPC meshes
-        state.npcs.forEach((npc, i) => {
-          const ng = new THREE.Group();
-          const b = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 1.8, 12), new THREE.MeshStandardMaterial({ color: [0x10b981, 0xf59e0b, 0xa855f7, 0x38bdf8][i % 4] }));
-          b.position.y = 0.9;
-          ng.add(b);
-          const h = new THREE.Mesh(new THREE.SphereGeometry(0.44, 12, 12), new THREE.MeshStandardMaterial({ color: 0xfde68a }));
-          h.position.y = 2.08;
-          ng.add(h);
-          ng.position.set(npc.x, getTerrainHeight(npc.x, npc.z), npc.z);
-          scene.add(ng);
-          npcMeshes[npc.id] = ng;
-        });
-
-        beaconGroup = new THREE.Group();
-        scene.add(beaconGroup);
-
-        // Outer Space Starfield, Spiral Galaxies & Warp Streaks (RKT-Q01)
-        spaceGroup = new THREE.Group();
-        spaceGroup.visible = false;
-        scene.add(spaceGroup);
-
-        const starCount = 2400;
-        const starPos = new Float32Array(starCount * 3);
-        for (let i = 0; i < starCount; i++) {
-          starPos[i * 3] = (Math.random() - 0.5) * 3200;
-          starPos[i * 3 + 1] = 140 + Math.random() * 1800;
-          starPos[i * 3 + 2] = (Math.random() - 0.5) * 3200;
-        }
-        const starGeo = new THREE.BufferGeometry();
-        starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
-        spaceGroup.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 4.5, transparent: true, opacity: 0.95 })));
-
-        for (let g = 0; g < 4; g++) {
-          const pts = 300;
-          const gPos = new Float32Array(pts * 3);
-          const gx = (g % 2 === 0 ? -1 : 1) * 560;
-          const gy = 600 + g * 180;
-          const gz = (g < 2 ? -1 : 1) * 520;
-          for (let p = 0; p < pts; p++) {
-            const arm = p % 3;
-            const t = (p / pts) * Math.PI * 3.5;
-            const rad = (p / pts) * 135;
-            gPos[p * 3] = gx + Math.cos(t + arm * 2.1) * rad;
-            gPos[p * 3 + 1] = gy + Math.sin(p * 0.2) * 10;
-            gPos[p * 3 + 2] = gz + Math.sin(t + arm * 2.1) * rad;
-          }
-          const galGeo = new THREE.BufferGeometry();
-          galGeo.setAttribute('position', new THREE.BufferAttribute(gPos, 3));
-          spaceGroup.add(new THREE.Points(galGeo, new THREE.PointsMaterial({ color: g % 2 === 0 ? 0xc084fc : 0x38bdf8, size: 5.5 })));
-        }
-
-        streakGroup = new THREE.Group();
-        const stGeo = new THREE.CylinderGeometry(0.32, 0.32, 34, 6);
-        stGeo.rotateX(Math.PI / 2);
-        const stMat = new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.55 });
-        for (let s = 0; s < 44; s++) {
-          const sm = new THREE.Mesh(stGeo, stMat);
-          sm.position.set((Math.random() - 0.5) * 400, 260 + Math.random() * 640, (Math.random() - 0.5) * 400);
-          streakGroup.add(sm);
-        }
-        spaceGroup.add(streakGroup);
-      } else {
-        // Fallback if CDN Three.js is unavailable
-        state._fleet = Array.from({ length: 150 }, (_, i) => ({
-          id: `VEH-${String(i + 1).padStart(3, '0')}`,
-          bodyType: i % 2 === 0 ? 'SOLAR_BODY' : 'BULLETPROOF_BODY',
-          x: 0, z: 0, yaw: 0, speed: 5
-        }));
-      }
-
-      // =========================================================================
-      // 4. MINI 3D VIEWPORT (WORLD & BUILD DRAWER)
-      // =========================================================================
-      const miniCanvas = document.getElementById('mini-viewport-canvas');
-      let miniRenderer = null, miniScene = null, miniCamera = null, miniModelGroup = null;
-      if (hasThree) {
-        miniRenderer = new THREE.WebGLRenderer({ canvas: miniCanvas, antialias: true });
-        miniRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-        miniScene = new THREE.Scene();
-        miniScene.background = new THREE.Color(0x061021);
-        miniCamera = new THREE.PerspectiveCamera(48, 2.4, 0.2, 260);
-        miniScene.add(new THREE.AmbientLight(0x93c5fd, 0.95));
-        const mDir = new THREE.DirectionalLight(0xffffff, 1.2);
-        mDir.position.set(20, 35, 18);
-        miniScene.add(mDir);
-        miniModelGroup = new THREE.Group();
-        miniScene.add(miniModelGroup);
-      }
-
-      function rebuildMiniViewportModel(targetId) {
-        const lm = LANDMARKS.find((l) => l.id === targetId) || LANDMARKS[8];
-        document.getElementById('mini-target-label').textContent = `Target: ${lm.name}`;
-        if (!hasThree || !miniModelGroup) return;
-        while (miniModelGroup.children.length > 0) miniModelGroup.remove(miniModelGroup.children[0]);
-        miniModelGroup.add(new THREE.Mesh(
-          new THREE.CylinderGeometry(13, 14, 2, 22),
-          new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.6, roughness: 0.4 })
-        ));
         const tower = new THREE.Mesh(
-          new THREE.BoxGeometry(6.5, 15, 6.5),
-          new THREE.MeshStandardMaterial({ color: lm.color, metalness: 0.75, roughness: 0.2 })
+          new THREE.BoxGeometry(w, h, dep),
+          i % 2 === 0 ? buildingMatA : buildingMatB
         );
-        tower.position.y = 8.5;
-        miniModelGroup.add(tower);
-        const crown = new THREE.Mesh(
-          new THREE.OctahedronGeometry(2.5, 0),
-          new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: lm.color, emissiveIntensity: 0.5 })
+        tower.position.set(bx, h / 2, bz);
+        tower.castShadow = true;
+        tower.receiveShadow = true;
+        scene.add(tower);
+
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(w * 0.65, 1.2, dep * 0.65), beaconAccentMat);
+        cap.position.set(bx, h + 0.6, bz);
+        scene.add(cap);
+      }
+    }
+
+    function createRoomDoor(options = {}) {
+      const { width = 1.6, height = 2.6, depth = 0.22, initialOpen = false } = options;
+      const root = new THREE.Group();
+      root.name = options.name || 'Room-to-Room Door';
+
+      const frameMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.45, metalness: 0.5 });
+      const leafMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.4, metalness: 0.25 });
+      const handleMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.2, metalness: 0.9 });
+
+      const jambThick = 0.12;
+      const leftJamb = new THREE.Mesh(new THREE.BoxGeometry(jambThick, height, depth + 0.08), frameMat);
+      leftJamb.position.set(-width / 2 - jambThick / 2, height / 2, 0);
+
+      const rightJamb = new THREE.Mesh(new THREE.BoxGeometry(jambThick, height, depth + 0.08), frameMat);
+      rightJamb.position.set(width / 2 + jambThick / 2, height / 2, 0);
+
+      const topJamb = new THREE.Mesh(new THREE.BoxGeometry(width + jambThick * 2, jambThick, depth + 0.08), frameMat);
+      topJamb.position.set(0, height + jambThick / 2, 0);
+
+      [leftJamb, rightJamb, topJamb].forEach((m) => {
+        m.castShadow = true;
+        m.receiveShadow = true;
+        root.add(m);
+      });
+
+      const hingePivot = new THREE.Group();
+      hingePivot.position.set(-width / 2, 0, 0);
+      root.add(hingePivot);
+
+      const leafW = width - 0.05;
+      const leafH = height - 0.04;
+      const leaf = new THREE.Mesh(new THREE.BoxGeometry(leafW, leafH, depth * 0.65), leafMat);
+      leaf.position.set(leafW / 2, leafH / 2, 0);
+      leaf.castShadow = true;
+      leaf.receiveShadow = true;
+      hingePivot.add(leaf);
+
+      const handleGeo = new THREE.BoxGeometry(0.18, 0.04, 0.07);
+      const h1 = new THREE.Mesh(handleGeo, handleMat);
+      h1.position.set(leafW - 0.22, height * 0.45, depth * 0.35 + 0.03);
+      const h2 = new THREE.Mesh(handleGeo, handleMat);
+      h2.position.set(leafW - 0.22, height * 0.45, -(depth * 0.35 + 0.03));
+      hingePivot.add(h1, h2);
+
+      let isOpen = Boolean(initialOpen);
+      hingePivot.rotation.y = isOpen ? -Math.PI * 0.48 : 0;
+
+      root.userData.isOpen = isOpen;
+      root.userData.hingePivot = hingePivot;
+      root.userData.toggleDoor = (forceState) => {
+        isOpen = typeof forceState === 'boolean' ? forceState : !isOpen;
+        root.userData.isOpen = isOpen;
+        return isOpen;
+      };
+
+      return root;
+    }
+
+    function createCouch(options = {}) {
+      const { width = 3.2, depth = 1.25, seatHeight = 0.55 } = options;
+      const group = new THREE.Group();
+      const trimMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.6, metalness: 0.4 });
+      const fabricMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85, metalness: 0.05 });
+      const pillowMat = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.7, metalness: 0.1 });
+
+      const base = new THREE.Mesh(new THREE.BoxGeometry(width, seatHeight * 0.6, depth), trimMat);
+      base.position.y = (seatHeight * 0.6) / 2;
+      base.castShadow = true;
+      base.receiveShadow = true;
+      group.add(base);
+
+      const armW = 0.28;
+      const seat = new THREE.Mesh(
+        new THREE.BoxGeometry(width - armW * 2, seatHeight * 0.45, depth - 0.14),
+        fabricMat
+      );
+      seat.position.set(0, seatHeight * 0.82, 0.04);
+      seat.castShadow = true;
+      seat.receiveShadow = true;
+      group.add(seat);
+
+      const backH = 0.62;
+      const back = new THREE.Mesh(
+        new THREE.BoxGeometry(width - armW * 1.3, backH, 0.28),
+        fabricMat
+      );
+      back.position.set(0, seatHeight + backH / 2 - 0.05, -depth / 2 + 0.16);
+      back.castShadow = true;
+      back.receiveShadow = true;
+      group.add(back);
+
+      const armGeo = new THREE.BoxGeometry(armW, seatHeight + 0.28, depth);
+      const leftArm = new THREE.Mesh(armGeo, fabricMat);
+      leftArm.position.set(-width / 2 + armW / 2, (seatHeight + 0.28) / 2, 0);
+      const rightArm = new THREE.Mesh(armGeo, fabricMat);
+      rightArm.position.set(width / 2 - armW / 2, (seatHeight + 0.28) / 2, 0);
+
+      const pGeo = new THREE.BoxGeometry(0.46, 0.42, 0.18);
+      const p1 = new THREE.Mesh(pGeo, pillowMat);
+      p1.position.set(-width * 0.28, seatHeight + 0.18, -depth / 2 + 0.34);
+      p1.rotation.set(-0.2, 0.25, 0.06);
+      const p2 = new THREE.Mesh(pGeo, pillowMat);
+      p2.position.set(width * 0.28, seatHeight + 0.18, -depth / 2 + 0.34);
+      p2.rotation.set(-0.2, -0.25, -0.06);
+
+      [leftArm, rightArm, p1, p2].forEach((m) => {
+        m.castShadow = true;
+        m.receiveShadow = true;
+        group.add(m);
+      });
+
+      return group;
+    }
+
+    function createLabTable(options = {}) {
+      const { width = 3.8, depth = 1.6, height = 1.1 } = options;
+      const group = new THREE.Group();
+      const topMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.35 });
+      const metalMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.4, metalness: 0.75 });
+      const beaconMat = new THREE.MeshStandardMaterial({
+        color: 0x10b981,
+        emissive: 0x059669,
+        emissiveIntensity: 0.75
+      });
+      const trayMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.4, metalness: 0.2 });
+
+      const top = new THREE.Mesh(new THREE.BoxGeometry(width, 0.1, depth), topMat);
+      top.position.y = height - 0.05;
+      top.castShadow = true;
+      top.receiveShadow = true;
+      group.add(top);
+
+      const legGeo = new THREE.BoxGeometry(0.1, height - 0.1, 0.1);
+      const ox = width / 2 - 0.18;
+      const oz = depth / 2 - 0.18;
+      for (const [lx, lz] of [[-ox, -oz], [ox, -oz], [-ox, oz], [ox, oz]]) {
+        const leg = new THREE.Mesh(legGeo, metalMat);
+        leg.position.set(lx, (height - 0.1) / 2, lz);
+        leg.castShadow = true;
+        group.add(leg);
+      }
+
+      const shelf = new THREE.Mesh(new THREE.BoxGeometry(width - 0.36, 0.05, depth - 0.36), metalMat);
+      shelf.position.y = 0.32;
+      group.add(shelf);
+
+      const rack = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.48, 0.55), metalMat);
+      rack.position.set(-width * 0.24, height + 0.24, -depth * 0.14);
+      rack.castShadow = true;
+      group.add(rack);
+
+      const beacon = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.18, 12), beaconMat);
+      beacon.position.set(-width * 0.24, height + 0.56, -depth * 0.14);
+      group.add(beacon);
+
+      const tray = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.08, 0.5), trayMat);
+      tray.position.set(width * 0.24, height + 0.04, 0.12);
+      group.add(tray);
+
+      return group;
+    }
+
+    function createConnectedRoomSuite(options = {}) {
+      const { roomWidth = 10, roomDepth = 10, wallHeight = 3.8 } = options;
+      const suite = new THREE.Group();
+      const floorMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.75, metalness: 0.2 });
+      const wallMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.85, metalness: 0.08 });
+
+      const totalW = roomWidth * 2;
+      const wallThick = 0.25;
+
+      const floor = new THREE.Mesh(new THREE.BoxGeometry(totalW, 0.2, roomDepth), floorMat);
+      floor.position.set(0, -0.1, 0);
+      floor.receiveShadow = true;
+      suite.add(floor);
+
+      const backWall = new THREE.Mesh(new THREE.BoxGeometry(totalW, wallHeight, wallThick), wallMat);
+      backWall.position.set(0, wallHeight / 2, -roomDepth / 2 + wallThick / 2);
+
+      const leftWall = new THREE.Mesh(new THREE.BoxGeometry(wallThick, wallHeight, roomDepth), wallMat);
+      leftWall.position.set(-totalW / 2 + wallThick / 2, wallHeight / 2, 0);
+
+      const rightWall = new THREE.Mesh(new THREE.BoxGeometry(wallThick, wallHeight, roomDepth), wallMat);
+      rightWall.position.set(totalW / 2 - wallThick / 2, wallHeight / 2, 0);
+
+      const frontSegW = (totalW - 3.6) / 2;
+      const frontLeft = new THREE.Mesh(new THREE.BoxGeometry(frontSegW, wallHeight, wallThick), wallMat);
+      frontLeft.position.set(-totalW / 2 + frontSegW / 2, wallHeight / 2, roomDepth / 2 - wallThick / 2);
+
+      const frontRight = new THREE.Mesh(new THREE.BoxGeometry(frontSegW, wallHeight, wallThick), wallMat);
+      frontRight.position.set(totalW / 2 - frontSegW / 2, wallHeight / 2, roomDepth / 2 - wallThick / 2);
+
+      const openingW = 1.8;
+      const divSegD = (roomDepth - openingW) / 2;
+      const divBack = new THREE.Mesh(new THREE.BoxGeometry(wallThick, wallHeight, divSegD), wallMat);
+      divBack.position.set(0, wallHeight / 2, -roomDepth / 2 + divSegD / 2);
+
+      const divFront = new THREE.Mesh(new THREE.BoxGeometry(wallThick, wallHeight, divSegD), wallMat);
+      divFront.position.set(0, wallHeight / 2, roomDepth / 2 - divSegD / 2);
+
+      const headerH = wallHeight - 2.72;
+      const divHeader = new THREE.Mesh(new THREE.BoxGeometry(wallThick, headerH, openingW), wallMat);
+      divHeader.position.set(0, 2.72 + headerH / 2, 0);
+
+      [backWall, leftWall, rightWall, frontLeft, frontRight, divBack, divFront, divHeader].forEach((w) => {
+        w.castShadow = true;
+        w.receiveShadow = true;
+        suite.add(w);
+      });
+
+      const roomDoor = createRoomDoor({
+        name: 'Lounge-to-Lab Door',
+        width: 1.65,
+        height: 2.6,
+        depth: wallThick,
+        initialOpen: false
+      });
+      roomDoor.rotation.y = Math.PI / 2;
+      roomDoor.position.set(0, 0, 0);
+      suite.add(roomDoor);
+
+      const couch1 = createCouch({ width: 3.2, depth: 1.25 });
+      couch1.position.set(-roomWidth * 0.55, 0, -2.2);
+      couch1.rotation.y = Math.PI / 2;
+      suite.add(couch1);
+
+      const couch2 = createCouch({ width: 2.8, depth: 1.2 });
+      couch2.position.set(-roomWidth * 0.55, 0, 2.2);
+      couch2.rotation.y = Math.PI / 2;
+      suite.add(couch2);
+
+      const lab1 = createLabTable({ width: 3.8, depth: 1.6 });
+      lab1.position.set(roomWidth * 0.5, 0, -2.2);
+      suite.add(lab1);
+
+      const lab2 = createLabTable({ width: 3.4, depth: 1.4 });
+      lab2.position.set(roomWidth * 0.5, 0, 2.1);
+      suite.add(lab2);
+
+      suite.userData.roomDoor = roomDoor;
+      return suite;
+    }
+
+    const SUITE_POS = new THREE.Vector3(0, 0, -34);
+    const labSuite = createConnectedRoomSuite({ roomWidth: 10, roomDepth: 10, wallHeight: 3.8 });
+    labSuite.position.copy(SUITE_POS);
+    scene.add(labSuite);
+    const mainDoor = labSuite.userData.roomDoor;
+
+    const BAY_POS = new THREE.Vector3(48, 0, 28);
+
+    function createBlueprintVehicle(bpKey) {
+      const bp = VEHICLE_BLUEPRINTS[bpKey];
+      const root = new THREE.Group();
+      root.userData.blueprint = bp;
+
+      const steelMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.38, metalness: 0.78 });
+      const accentMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.35, metalness: 0.45 });
+      const cyanMat = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.35, metalness: 0.3 });
+      const darkMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.6, metalness: 0.55 });
+
+      if (bp.category === 'subsea_infrastructure') {
+        const shield = new THREE.Mesh(
+          new THREE.CylinderGeometry(bp.dimensions.radius, bp.dimensions.radius, bp.dimensions.length, 24),
+          steelMat
         );
-        crown.position.y = 18.5;
-        miniModelGroup.add(crown);
+        shield.rotation.z = Math.PI / 2;
+        shield.position.y = bp.dimensions.radius + 0.3;
+        shield.castShadow = true;
+
+        const head = new THREE.Mesh(
+          new THREE.CylinderGeometry(bp.dimensions.radius * 1.05, bp.dimensions.radius * 1.05, 1.0, 24),
+          accentMat
+        );
+        head.rotation.z = Math.PI / 2;
+        head.position.set(bp.dimensions.length / 2 + 0.4, bp.dimensions.radius + 0.3, 0);
+        head.castShadow = true;
+        root.add(shield, head);
+      } else if (bp.category === 'land_energy') {
+        const chassis = new THREE.Mesh(
+          new THREE.BoxGeometry(bp.dimensions.length, 0.8, bp.dimensions.width),
+          darkMat
+        );
+        chassis.position.y = 1.0;
+        chassis.castShadow = true;
+
+        const pack = new THREE.Mesh(
+          new THREE.BoxGeometry(bp.dimensions.length * 0.72, 1.35, bp.dimensions.width * 0.84),
+          steelMat
+        );
+        pack.position.set(-0.4, 2.05, 0);
+        pack.castShadow = true;
+
+        const solar = new THREE.Mesh(
+          new THREE.BoxGeometry(bp.dimensions.length * 0.68, 0.1, bp.dimensions.width * 1.15),
+          cyanMat
+        );
+        solar.position.set(-0.4, 2.9, 0);
+        solar.rotation.z = 0.06;
+
+        const wheelGeo = new THREE.CylinderGeometry(0.6, 0.6, 0.48, 16);
+        wheelGeo.rotateX(Math.PI / 2);
+        for (const wx of [-3.4, 0, 3.4]) {
+          for (const wz of [-bp.dimensions.width / 2, bp.dimensions.width / 2]) {
+            const w = new THREE.Mesh(wheelGeo, darkMat);
+            w.position.set(wx, 0.6, wz);
+            root.add(w);
+          }
+        }
+        root.add(chassis, pack, solar);
+      } else if (bp.category === 'air_transport') {
+        const fuse = new THREE.Mesh(
+          new THREE.BoxGeometry(bp.dimensions.length, 1.7, 2.4),
+          steelMat
+        );
+        fuse.position.y = 2.6;
+        fuse.castShadow = true;
+
+        const boomGeo = new THREE.BoxGeometry(4.4, 0.25, 0.28);
+        const b1 = new THREE.Mesh(boomGeo, accentMat);
+        b1.position.set(0, 2.8, -bp.dimensions.span * 0.42);
+        const b2 = new THREE.Mesh(boomGeo, accentMat);
+        b2.position.set(0, 2.8, bp.dimensions.span * 0.42);
+
+        const rotorGeo = new THREE.CylinderGeometry(1.15, 1.15, 0.07, 18);
+        for (const rx of [-1.8, 1.8]) {
+          for (const rz of [-bp.dimensions.span * 0.42, bp.dimensions.span * 0.42]) {
+            const r = new THREE.Mesh(rotorGeo, cyanMat);
+            r.position.set(rx, 3.05, rz);
+            root.add(r);
+          }
+        }
+        root.add(fuse, b1, b2);
+      } else {
+        const stage1 = new THREE.Mesh(
+          new THREE.CylinderGeometry(bp.dimensions.radius, bp.dimensions.radius, bp.dimensions.height * 0.62, 24),
+          steelMat
+        );
+        stage1.position.y = (bp.dimensions.height * 0.62) / 2;
+        stage1.castShadow = true;
+
+        const ring = new THREE.Mesh(
+          new THREE.CylinderGeometry(bp.dimensions.radius * 1.04, bp.dimensions.radius * 1.04, 1.4, 24),
+          accentMat
+        );
+        ring.position.y = bp.dimensions.height * 0.62 + 0.5;
+
+        const nose = new THREE.Mesh(
+          new THREE.ConeGeometry(bp.dimensions.radius * 1.06, bp.dimensions.height * 0.34, 24),
+          cyanMat
+        );
+        nose.position.y = bp.dimensions.height * 0.62 + 1.2 + (bp.dimensions.height * 0.34) / 2;
+        nose.castShadow = true;
+
+        root.add(stage1, ring, nose);
       }
 
-      // =========================================================================
-      // 5. UI RENDERERS & COMMAND OS TELEMETRY
-      // =========================================================================
-      function populateLists() {
-        const miniSel = document.getElementById('mini-building-select');
-        miniSel.innerHTML = LANDMARKS.map((l) => `<option value="${l.id}">${l.name}</option>`).join('');
-        miniSel.value = state.miniTargetId;
-        rebuildMiniViewportModel(state.miniTargetId);
+      return root;
+    }
 
-        document.getElementById('landmarks-list').innerHTML = LANDMARKS.map((l) => `
-          <button data-tp-x="${l.x}" data-tp-z="${l.z}" data-tp-label="${l.name}" class="tp-item tactile-btn w-full text-left bg-slate-950/90 hover:bg-slate-800 border border-slate-800 rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-2">
-            <span class="truncate text-slate-200 font-medium">${l.name}</span>
-            <span class="mono text-[10px] text-sky-400 shrink-0">${l.x},${l.z}</span>
-          </button>
-        `).join('');
+    const bpKeys = Object.keys(VEHICLE_BLUEPRINTS);
+    const bpObjects = {};
+    bpKeys.forEach((key, idx) => {
+      const obj = createBlueprintVehicle(key);
+      if (key === 'SUBSEA_TBM_QAI_BORE') {
+        obj.position.set(0, 0, 12);
+      } else {
+        obj.position.set(BAY_POS.x + (idx - 1.5) * 16, 0, BAY_POS.z);
+      }
+      scene.add(obj);
+      bpObjects[key] = obj;
+    });
 
-        document.getElementById('farms-list').innerHTML = FARMS.map((f) => `
-          <button data-tp-x="${f.x}" data-tp-z="${f.z}" data-tp-label="${f.name}" class="tp-item tactile-btn text-left bg-slate-950/90 hover:bg-lime-950/50 border border-slate-800 rounded-xl p-2">
-            <div class="font-semibold text-lime-300 text-[11px]">${f.id}</div>
-            <div class="text-[10px] text-slate-400">Yield: ${f.yield}</div>
-          </button>
-        `).join('');
+    let activeBlueprintKey = 'SUBSEA_TBM_QAI_BORE';
 
-        renderMegafactories();
-        renderVehicleSelect();
+    function createHumanoidMesh(bodyColorHex, visorColorHex) {
+      const group = new THREE.Group();
+      const torsoMat = new THREE.MeshStandardMaterial({ color: bodyColorHex, roughness: 0.5, metalness: 0.25 });
+      const headMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.4, metalness: 0.1 });
+      const visorMat = new THREE.MeshStandardMaterial({
+        color: visorColorHex,
+        emissive: visorColorHex,
+        emissiveIntensity: 0.45
+      });
 
-        document.getElementById('rocket-select').innerHTML = [
-          { id: 'RKT-01', name: 'Rocket RKT-01' },
-          { id: 'RKT-02', name: 'Rocket RKT-02' },
-          { id: 'RKT-03', name: 'Rocket RKT-03' },
-          { id: 'RKT-04', name: 'Rocket RKT-04' },
-          { id: 'RKT-Q01', name: 'Quantum Rocket RKT-Q01 (Space)' }
-        ].map((r) => `<option value="${r.id}">${r.name}</option>`).join('');
+      const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.42, 1.0, 6, 12), torsoMat);
+      torso.position.y = 1.15;
+      torso.castShadow = true;
 
-        document.getElementById('unis-list').innerHTML = UNIVERSITIES.map((u) => `
-          <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-2 flex items-center justify-between gap-2">
-            <div class="min-w-0">
-              <div class="font-semibold text-sky-300 text-[11px] truncate">${u.id} · ${u.name}</div>
-              <div class="text-[10px] text-slate-400 truncate">${u.focus}</div>
-            </div>
-            <button data-tp-x="${u.x}" data-tp-z="${u.z}" data-tp-label="${u.name}" class="tp-item tactile-btn bg-sky-900/75 hover:bg-sky-800 text-sky-200 px-2 py-1 rounded-lg text-[10px] font-semibold shrink-0">Go</button>
-          </div>
-        `).join('');
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.36, 16, 16), headMat);
+      head.position.y = 2.08;
+      head.castShadow = true;
 
-        document.getElementById('factions-list').innerHTML = FACTIONS.map((f) => `
-          <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-2 flex items-center justify-between">
-            <span class="font-semibold text-purple-300 text-[11px]">${f.id} · ${f.dept}</span>
-            <span class="text-[10px] text-slate-400">${f.mandate}</span>
-          </div>
-        `).join('');
+      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.16, 0.22), visorMat);
+      visor.position.set(0, 2.1, 0.26);
 
-        renderJbdNotes();
-        renderNpcs();
-        renderCommandOsWall();
-        bindTeleportButtons();
+      group.add(torso, head, visor);
+      return group;
+    }
+
+    const playerMesh = createHumanoidMesh(0x0284c7, 0x38bdf8);
+    playerMesh.position.set(0, 0, 12);
+    scene.add(playerMesh);
+
+    const npcConfigs = [
+      {
+        id: 'NPC-01',
+        name: 'Kagiso (Lab Lead)',
+        role: 'Biomed & Telemetry',
+        color: 0x10b981,
+        waypoints: [
+          new THREE.Vector3(5, 0, -32),
+          new THREE.Vector3(-4, 0, -32),
+          new THREE.Vector3(6, 0, -36),
+          new THREE.Vector3(0, 0, -24)
+        ],
+        speed: 5.5
+      },
+      {
+        id: 'NPC-02',
+        name: 'Zanele (Despatch Ops)',
+        role: 'R&D Bay & Grid',
+        color: 0xf59e0b,
+        waypoints: [
+          new THREE.Vector3(32, 0, 28),
+          new THREE.Vector3(64, 0, 28),
+          new THREE.Vector3(48, 0, 14),
+          new THREE.Vector3(24, 0, 12)
+        ],
+        speed: 7.5
+      },
+      {
+        id: 'NPC-03',
+        name: 'Tshepo (CBD Courier)',
+        role: 'Johannesburg Sector',
+        color: 0xec4899,
+        waypoints: [
+          new THREE.Vector3(-560, 0, -480),
+          new THREE.Vector3(-420, 0, -360),
+          new THREE.Vector3(-240, 0, -180),
+          new THREE.Vector3(-680, 0, -560)
+        ],
+        speed: 14.0
+      },
+      {
+        id: 'NPC-04',
+        name: 'Naledi (Sandton Scout)',
+        role: 'Innovation Ridge',
+        color: 0xa855f7,
+        waypoints: [
+          new THREE.Vector3(540, 0, -460),
+          new THREE.Vector3(380, 0, -300),
+          new THREE.Vector3(660, 0, -320),
+          new THREE.Vector3(460, 0, -580)
+        ],
+        speed: 15.0
+      },
+      {
+        id: 'NPC-05',
+        name: 'Lethabo (Pretoria Eng)',
+        role: 'Proving Ground Patrol',
+        color: 0x14b8a6,
+        waypoints: [
+          new THREE.Vector3(560, 0, 540),
+          new THREE.Vector3(400, 0, 420),
+          new THREE.Vector3(700, 0, 640),
+          new THREE.Vector3(420, 0, 680)
+        ],
+        speed: 13.5
+      },
+      {
+        id: 'NPC-06',
+        name: 'Ayanda (Coastal Ops)',
+        role: '2550u Perimeter Ranger',
+        color: 0xf97316,
+        waypoints: [
+          new THREE.Vector3(-560, 0, 560),
+          new THREE.Vector3(-340, 0, 380),
+          new THREE.Vector3(-740, 0, 460),
+          new THREE.Vector3(-460, 0, 720)
+        ],
+        speed: 14.5
+      }
+    ];
+
+    const npcs = npcConfigs.map((cfg) => {
+      const mesh = createHumanoidMesh(cfg.color, 0xfef08a);
+      mesh.position.copy(cfg.waypoints[0]);
+      scene.add(mesh);
+      return {
+        ...cfg,
+        mesh,
+        wpIndex: 1,
+        waitTimer: 0,
+        state: 'PATROL'
+      };
+    });
+
+    const keys = new Set();
+    let boardedVehicleKey = null;
+
+    const eventLogEl = document.getElementById('event-log');
+    function logEvent(msg) {
+      eventLogEl.textContent = msg;
+    }
+
+    let cameraMode = 'FOLLOW';
+    let npcCamIndex = 0;
+
+    const btnFollow = document.getElementById('btn-cam-follow');
+    const btnAerial = document.getElementById('btn-cam-aerial');
+    const btnNpc = document.getElementById('btn-cam-npc');
+
+    function setCamMode(mode) {
+      cameraMode = mode;
+      btnFollow.classList.toggle('active', mode === 'FOLLOW');
+      btnAerial.classList.toggle('active', mode === 'AERIAL');
+      btnNpc.classList.toggle('active', mode === 'NPC');
+      if (mode === 'AERIAL') {
+        camera.position.set(0, 520, 460);
+        controls.target.set(0, 0, 0);
+      }
+    }
+
+    const bpSelect = document.getElementById('bp-select');
+
+    function toggleBoardVehicle() {
+      const btnBoard = document.getElementById('btn-board-vehicle');
+      if (boardedVehicleKey) {
+        const currentObj = bpObjects[boardedVehicleKey];
+        playerMesh.visible = true;
+        playerMesh.position.set(currentObj.position.x - 5, 0, currentObj.position.z + 4);
+        controls.target.set(playerMesh.position.x, 1.5, playerMesh.position.z);
+        logEvent(`Exited ${VEHICLE_BLUEPRINTS[boardedVehicleKey].code}.`);
+        boardedVehicleKey = null;
+        btnBoard.classList.remove('active');
+        return;
       }
 
-      function bindTeleportButtons() {
-        document.querySelectorAll('.tp-item').forEach((btn) => {
-          btn.onclick = () => {
-            teleportTo(parseFloat(btn.dataset.tpX), parseFloat(btn.dataset.tpZ), btn.dataset.tpLabel);
-          };
-        });
+      let nearestKey = activeBlueprintKey;
+      let bestDist = 28;
+      for (const key of bpKeys) {
+        const d = playerMesh.position.distanceTo(bpObjects[key].position);
+        if (d < bestDist) {
+          bestDist = d;
+          nearestKey = key;
+        }
       }
 
-      function renderMegafactories() {
-        const el = document.getElementById('megafactories-list');
-        el.innerHTML = MEGAFACTORIES.map((mf, i) => `
-          <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-2.5 space-y-1.5">
-            <div class="flex items-center justify-between">
-              <span class="font-semibold text-sky-200 text-[11px]">${mf.name}</span>
-              <span class="mono text-[10px] ${mf.active ? 'text-emerald-400' : 'text-rose-400'}">${mf.active ? 'LINE: ON' : 'LINE: PAUSED'}</span>
-            </div>
-            <div class="flex items-center justify-between text-[10px] text-slate-400">
-              <span>Coords: (${mf.x}, ${mf.z})</span>
-              <span class="mono text-amber-300">Batches: ${mf.batches}</span>
-            </div>
-            <div class="flex gap-1.5">
-              <button data-mf-batch="${i}" class="mf-batch tactile-btn bg-sky-800/80 hover:bg-sky-700 text-white px-2 py-1 rounded-lg text-[10px] font-semibold">+Batch</button>
-              <button data-mf-line="${i}" class="mf-line tactile-btn bg-slate-800 hover:bg-slate-700 text-slate-200 px-2 py-1 rounded-lg text-[10px] font-semibold">Toggle Line</button>
-              <button data-tp-x="${mf.x}" data-tp-z="${mf.z}" data-tp-label="${mf.name}" class="tp-item tactile-btn bg-indigo-900/75 hover:bg-indigo-800 text-indigo-200 px-2 py-1 rounded-lg text-[10px] font-semibold">Warp</button>
-            </div>
-          </div>
-        `).join('');
+      activeBlueprintKey = nearestKey;
+      bpSelect.value = nearestKey;
+      boardedVehicleKey = nearestKey;
+      playerMesh.visible = false;
 
-        el.querySelectorAll('.mf-batch').forEach((b) => {
-          b.onclick = () => {
-            const idx = parseInt(b.dataset.mfBatch, 10);
-            MEGAFACTORIES[idx].batches += 1;
-            recordAudit('MF_BATCH', `${MEGAFACTORIES[idx].id} batches=${MEGAFACTORIES[idx].batches}`);
-            showToast(`${MEGAFACTORIES[idx].id} batch queued (${MEGAFACTORIES[idx].batches})`, 'success');
-            renderMegafactories();
-            bindTeleportButtons();
-          };
-        });
+      const vObj = bpObjects[nearestKey];
+      playerMesh.position.copy(vObj.position);
+      controls.target.set(vObj.position.x, 2, vObj.position.z);
+      camera.position.set(vObj.position.x - 14, 10, vObj.position.z + 18);
+      setCamMode('FOLLOW');
+      btnBoard.classList.add('active');
+      logEvent(`Travelling in ${VEHICLE_BLUEPRINTS[nearestKey].code} — drive with WASD / Arrows!`);
+    }
 
-        el.querySelectorAll('.mf-line').forEach((b) => {
-          b.onclick = () => {
-            const idx = parseInt(b.dataset.mfLine, 10);
-            MEGAFACTORIES[idx].active = !MEGAFACTORIES[idx].active;
-            recordAudit('MF_LINE', `${MEGAFACTORIES[idx].id} active=${MEGAFACTORIES[idx].active}`);
-            showToast(`${MEGAFACTORIES[idx].id} line ${MEGAFACTORIES[idx].active ? 'ACTIVE' : 'PAUSED'}`, 'info');
-            renderMegafactories();
-            bindTeleportButtons();
-          };
-        });
+    function interactNearestNpc() {
+      let closest = null;
+      let minDist = 18;
+      for (const npc of npcs) {
+        const d = playerMesh.position.distanceTo(npc.mesh.position);
+        if (d < minDist) {
+          minDist = d;
+          closest = npc;
+        }
       }
 
-      function renderVehicleSelect() {
-        const sel = document.getElementById('vehicle-select');
-        const list = (state._fleet || []).filter((v) => state.armorFilter === 'ALL' || v.bodyType === state.armorFilter);
-        document.getElementById('fleet-count-label').textContent = `${list.length} / 150`;
-        sel.innerHTML = list.map((v) => `<option value="${v.id}">${v.id} · ${v.bodyType}</option>`).join('');
+      if (!closest) {
+        logEvent('No NPC within 18 units. Move closer or click "Cam: Next NPC".');
+        return;
       }
 
-      function renderJbdNotes() {
-        document.getElementById('jbd-notes-list').innerHTML = state.jbdNotes.map((n) => `<div>${n}</div>`).join('');
+      closest.waitTimer = 3.0;
+      closest.state = 'TALKING';
+      closest.mesh.lookAt(playerMesh.position.x, closest.mesh.position.y, playerMesh.position.z);
+      logEvent(`${closest.name} (${closest.role}): "Sector (${Math.round(closest.mesh.position.x)}, ${Math.round(closest.mesh.position.z)}) telemetry nominal."`);
+    }
+
+    function exportWorldSnapshot() {
+      const snap = {
+        world: 'Quebec World V6',
+        bounds: WORLD_SIZE,
+        timestamp: new Date().toISOString(),
+        player: {
+          pos: {
+            x: Math.round(playerMesh.position.x),
+            z: Math.round(playerMesh.position.z)
+          },
+          district: getDistrictAt(playerMesh.position.x, playerMesh.position.z),
+          boardedVehicleKey
+        },
+        activeBlueprint: VEHICLE_BLUEPRINTS[activeBlueprintKey],
+        doorOpen: Boolean(mainDoor.userData.isOpen),
+        npcs: npcs.map((n) => ({
+          id: n.id,
+          name: n.name,
+          state: n.state,
+          x: Math.round(n.mesh.position.x),
+          z: Math.round(n.mesh.position.z)
+        }))
+      };
+      console.log('[QW-V6 WORLD SNAPSHOT]', JSON.stringify(snap, null, 2));
+      logEvent('Exported live 2550u world snapshot to browser console.');
+    }
+
+    document.getElementById('btn-board-vehicle').addEventListener('click', toggleBoardVehicle);
+    document.getElementById('btn-talk-npc').addEventListener('click', interactNearestNpc);
+
+    window.addEventListener('keydown', (e) => {
+      keys.add(e.code);
+      if (e.code === 'KeyE') {
+        const next = mainDoor.userData.toggleDoor();
+        logEvent(`Manual door toggle -> ${next ? 'OPEN' : 'CLOSED'}`);
+      } else if (e.code === 'KeyV') {
+        toggleBoardVehicle();
+      } else if (e.code === 'KeyF') {
+        interactNearestNpc();
+      } else if (e.code === 'KeyX') {
+        exportWorldSnapshot();
+      } else if (e.code === 'Space') {
+        e.preventDefault();
+        emitDespatchPayload();
+      }
+    });
+    window.addEventListener('keyup', (e) => keys.delete(e.code));
+
+    document.querySelectorAll('.touch-btn').forEach((btn) => {
+      const code = btn.dataset.key;
+      const press = (ev) => { ev.preventDefault(); keys.add(code); };
+      const release = (ev) => { ev.preventDefault(); keys.delete(code); };
+      btn.addEventListener('pointerdown', press);
+      btn.addEventListener('pointerup', release);
+      btn.addEventListener('pointerleave', release);
+      btn.addEventListener('pointercancel', release);
+    });
+
+    btnFollow.addEventListener('click', () => setCamMode('FOLLOW'));
+    btnAerial.addEventListener('click', () => setCamMode('AERIAL'));
+    btnNpc.addEventListener('click', () => {
+      npcCamIndex = (npcCamIndex + 1) % npcs.length;
+      setCamMode('NPC');
+      logEvent(`Tracking live NPC: ${npcs[npcCamIndex].name}`);
+    });
+
+    const liveMapPanel = document.getElementById('live-map-panel');
+    const btnExpandMap = document.getElementById('btn-expand-map');
+    btnExpandMap.addEventListener('click', () => {
+      const expanded = liveMapPanel.classList.toggle('expanded');
+      btnExpandMap.classList.toggle('active', expanded);
+      btnExpandMap.textContent = expanded ? 'Compact Live Map' : 'Expand Live Map';
+    });
+
+    function warpPlayerTo(x, z, label) {
+      if (boardedVehicleKey) {
+        toggleBoardVehicle();
+      }
+      playerMesh.position.set(clampWorld(x), 0, clampWorld(z));
+      controls.target.set(playerMesh.position.x, 1.5, playerMesh.position.z);
+      camera.position.set(playerMesh.position.x, 12, playerMesh.position.z + 20);
+      setCamMode('FOLLOW');
+      logEvent(`Warped to ${label} (${Math.round(playerMesh.position.x)}, ${Math.round(playerMesh.position.z)})`);
+    }
+
+    document.getElementById('btn-warp-suite').addEventListener('click', () => {
+      warpPlayerTo(SUITE_POS.x - 4, SUITE_POS.z + 11, 'Quebec Command & Lab Suite');
+    });
+    document.getElementById('btn-warp-bay').addEventListener('click', () => {
+      warpPlayerTo(BAY_POS.x, BAY_POS.z + 18, 'R&D Blueprint Bay');
+    });
+
+    bpSelect.addEventListener('change', () => {
+      activeBlueprintKey = bpSelect.value;
+      const bp = VEHICLE_BLUEPRINTS[activeBlueprintKey];
+      const targetObj = bpObjects[activeBlueprintKey];
+      if (boardedVehicleKey) {
+        bpObjects[boardedVehicleKey].position.copy(targetObj.position);
+        boardedVehicleKey = activeBlueprintKey;
+      }
+      controls.target.copy(targetObj.position).add(new THREE.Vector3(0, 2, 0));
+      logEvent(`Selected blueprint ${bp.code} (${bp.track})`);
+    });
+
+    document.getElementById('btn-toggle-door').addEventListener('click', () => {
+      const next = mainDoor.userData.toggleDoor();
+      logEvent(`HUD door toggle -> ${next ? 'OPEN' : 'CLOSED'}`);
+    });
+
+    function emitDespatchPayload() {
+      const bp = VEHICLE_BLUEPRINTS[activeBlueprintKey];
+      const payload = {
+        schema: 'qw.v6.blueprint_despatch.v1',
+        ts: new Date().toISOString(),
+        blueprintId: bp.id,
+        code: bp.code,
+        track: bp.track,
+        channel: bp.specs.telemetryChannel,
+        playerPos: {
+          x: Math.round(playerMesh.position.x),
+          z: Math.round(playerMesh.position.z)
+        }
+      };
+      console.log('[QW-V6 DESPATCH PAYLOAD]', payload);
+      logEvent(`Despatched ${bp.code} [${bp.track}] -> ${bp.specs.telemetryChannel}`);
+    }
+    document.getElementById('btn-despatch').addEventListener('click', emitDespatchPayload);
+
+    const minimap = document.getElementById('minimap');
+    const mmCtx = minimap.getContext('2d');
+    minimap.addEventListener('click', (e) => {
+      const rect = minimap.getBoundingClientRect();
+      const nx = (e.clientX - rect.left) / rect.width;
+      const nz = (e.clientY - rect.top) / rect.height;
+      const wx = (nx - 0.5) * WORLD_SIZE;
+      const wz = (nz - 0.5) * WORLD_SIZE;
+      warpPlayerTo(wx, wz, 'Live Map Coordinate');
+    });
+
+    function renderMinimap() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const cssW = minimap.clientWidth || 180;
+      const cssH = minimap.clientHeight || 180;
+      const targetW = Math.round(cssW * dpr);
+      const targetH = Math.round(cssH * dpr);
+      if (minimap.width !== targetW || minimap.height !== targetH) {
+        minimap.width = targetW;
+        minimap.height = targetH;
       }
 
-      function renderNpcs() {
-        document.getElementById('npc-list').innerHTML = state.npcs.map((n) => {
-          const sel = n.id === state.activeNpcId;
+      const w = minimap.width;
+      const h = minimap.height;
+      mmCtx.clearRect(0, 0, w, h);
+
+      const toMapX = (wx) => ((wx + HALF_WORLD) / WORLD_SIZE) * w;
+      const toMapY = (wz) => ((wz + HALF_WORLD) / WORLD_SIZE) * h;
+
+      mmCtx.strokeStyle = 'rgba(56, 189, 248, 0.16)';
+      mmCtx.lineWidth = 1;
+      for (let i = 1; i < 5; i++) {
+        const pos = (w / 5) * i;
+        mmCtx.beginPath(); mmCtx.moveTo(pos, 0); mmCtx.lineTo(pos, h); mmCtx.stroke();
+        mmCtx.beginPath(); mmCtx.moveTo(0, pos); mmCtx.lineTo(w, pos); mmCtx.stroke();
+      }
+
+      mmCtx.font = `${Math.max(9, Math.round(w * 0.028))}px monospace`;
+      for (const d of DISTRICTS) {
+        const cx = toMapX(d.x);
+        const cy = toMapY(d.z);
+        const rad = (d.r / WORLD_SIZE) * w;
+        mmCtx.strokeStyle = 'rgba(148, 163, 184, 0.34)';
+        mmCtx.beginPath();
+        mmCtx.arc(cx, cy, rad, 0, Math.PI * 2);
+        mmCtx.stroke();
+        mmCtx.fillStyle = 'rgba(226, 232, 240, 0.72)';
+        mmCtx.fillText(d.name.split(' ')[0], cx - 16, cy - rad - 3);
+      }
+
+      mmCtx.fillStyle = '#10b981';
+      mmCtx.fillRect(toMapX(SUITE_POS.x) - 3.5, toMapY(SUITE_POS.z) - 3.5, 7, 7);
+
+      mmCtx.fillStyle = '#c084fc';
+      mmCtx.fillRect(toMapX(BAY_POS.x) - 3.5, toMapY(BAY_POS.z) - 3.5, 7, 7);
+
+      mmCtx.fillStyle = '#f59e0b';
+      for (const npc of npcs) {
+        mmCtx.beginPath();
+        mmCtx.arc(toMapX(npc.mesh.position.x), toMapY(npc.mesh.position.z), 4, 0, Math.PI * 2);
+        mmCtx.fill();
+      }
+
+      mmCtx.fillStyle = '#38bdf8';
+      mmCtx.beginPath();
+      mmCtx.arc(toMapX(playerMesh.position.x), toMapY(playerMesh.position.z), 6, 0, Math.PI * 2);
+      mmCtx.fill();
+    }
+
+    const hudPos = document.getElementById('hud-pos');
+    const hudDistrict = document.getElementById('hud-district');
+    const hudNpcCount = document.getElementById('hud-npc-count');
+    const hudBpDetails = document.getElementById('hud-bp-details');
+    const hudDoorDetails = document.getElementById('hud-door-details');
+    const hudNpcList = document.getElementById('hud-npc-list');
+    const simClock = document.getElementById('sim-clock');
+
+    function updateHud(elapsed) {
+      const secs = Math.floor(elapsed);
+      const hh = String(Math.floor(secs / 3600)).padStart(2, '0');
+      const mm = String(Math.floor((secs % 3600) / 60)).padStart(2, '0');
+      const ss = String(secs % 60).padStart(2, '0');
+      simClock.textContent = `${hh}:${mm}:${ss}`;
+
+      const px = Math.round(playerMesh.position.x);
+      const pz = Math.round(playerMesh.position.z);
+      hudPos.textContent = `${px}, 0, ${pz}`;
+      hudDistrict.textContent = getDistrictAt(px, pz);
+      hudNpcCount.textContent = `${npcs.length} LIVE`;
+
+      const bp = VEHICLE_BLUEPRINTS[activeBlueprintKey];
+      const specRows = Object.entries(bp.specs)
+        .map(([k, v]) => `<div class="kv"><span class="k">${k}</span><span class="v">${v}</span></div>`)
+        .join('');
+      hudBpDetails.innerHTML = `
+        <div class="kv"><span class="k">Name</span><span class="v">${bp.name}</span></div>
+        <div class="kv"><span class="k">ID / Track</span><span class="v">${bp.id} • ${bp.track}</span></div>
+        ${specRows}
+      `;
+
+      const doorWorld = new THREE.Vector3();
+      mainDoor.getWorldPosition(doorWorld);
+      const distToDoor = playerMesh.position.distanceTo(doorWorld).toFixed(1);
+      const isOpen = Boolean(mainDoor.userData.isOpen);
+      hudDoorDetails.innerHTML = `
+        <div class="kv">
+          <span class="k">${mainDoor.name}</span>
+          <span class="v ${isOpen ? 'status-open' : 'status-closed'}">${isOpen ? 'OPEN' : 'CLOSED'}</span>
+        </div>
+        <div class="kv"><span class="k">Player Dist</span><span class="v">${distToDoor} u (Auto < 5.5u)</span></div>
+      `;
+
+      hudNpcList.innerHTML = npcs
+        .map((n) => {
+          const nx = Math.round(n.mesh.position.x);
+          const nz = Math.round(n.mesh.position.z);
           return `
-            <div data-npc="${n.id}" class="npc-row cursor-pointer rounded-xl p-2 border ${sel ? 'bg-sky-950/65 border-sky-500/60' : 'bg-slate-950/85 border-slate-800'}">
-              <div class="flex items-center justify-between">
-                <span class="font-semibold text-slate-100 text-[11px]">${n.name}</span>
-                <span class="mono text-[9px] bg-emerald-950 text-emerald-300 border border-emerald-500/30 px-1.5 py-0.5 rounded">${n.status}</span>
-              </div>
-              <div class="text-[10px] text-slate-400 flex justify-between mt-0.5">
-                <span>${n.role}</span>
-                <span class="mono">${Math.round(n.x)}, ${Math.round(n.z)}</span>
-              </div>
+            <div class="npc-item">
+              <div class="npc-head"><span>${n.name}</span><span style="color:#a7f3d0;">${n.state}</span></div>
+              <div class="npc-sub">${n.role} • (${nx}, ${nz})</div>
             </div>
           `;
-        }).join('');
+        })
+        .join('');
+    }
 
-        document.querySelectorAll('.npc-row').forEach((r) => {
-          r.onclick = () => {
-            state.activeNpcId = r.dataset.npc;
-            renderNpcs();
-          };
-        });
+    const clock = new THREE.Clock();
+    const doorWorldPos = new THREE.Vector3();
+    const actorTempPos = new THREE.Vector3();
 
-        const chat = document.getElementById('npc-chat-log');
-        chat.innerHTML = state.npcMessages.map((m) => `<div><span class="font-bold text-sky-300">${m.sender}:</span> <span class="text-slate-200">${m.text}</span></div>`).join('');
-        chat.scrollTop = chat.scrollHeight;
-      }
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.elapsedTime;
 
-      function renderAuditLog() {
-        const reversed = state.auditChain.slice().reverse();
-        document.getElementById('audit-chain-list').innerHTML = reversed.map((e) => `
-          <div class="border-b border-slate-800/80 pb-1">
-            <div class="text-emerald-300 font-semibold">#${e.seq} [${e.ts}] ${e.action}</div>
-            <div class="text-slate-400 truncate">${e.detail}</div>
-            <div class="text-sky-400/90">H:${e.hash} ← ${e.prevHash}</div>
-          </div>
-        `).join('');
+      let moveForward = 0;
+      let moveRight = 0;
+      if (keys.has('KeyW') || keys.has('ArrowUp')) moveForward += 1;
+      if (keys.has('KeyS') || keys.has('ArrowDown')) moveForward -= 1;
+      if (keys.has('KeyD') || keys.has('ArrowRight')) moveRight += 1;
+      if (keys.has('KeyA') || keys.has('ArrowLeft')) moveRight -= 1;
 
-        const osPrev = document.getElementById('os-audit-preview');
-        if (osPrev) {
-          osPrev.innerHTML = reversed.slice(0, 14).map((e) => `
-            <div class="border-b border-slate-800/70 pb-1">
-              <span class="text-emerald-300">#${e.seq} ${e.action}</span> · <span class="text-sky-300">${e.hash}</span>
-            </div>
-          `).join('');
+      if (boardedVehicleKey && bpObjects[boardedVehicleKey]) {
+        const vObj = bpObjects[boardedVehicleKey];
+        if (moveRight !== 0) {
+          vObj.rotation.y -= moveRight * 1.8 * dt;
         }
-        const headBadge = document.getElementById('os-chain-head');
-        if (headBadge && state.auditChain.length) {
-          headBadge.textContent = state.auditChain[state.auditChain.length - 1].hash;
-        }
-      }
-
-      function renderCommandOsWall() {
-        const cams = [
-          'CAM-01 CORE-NORTH', 'CAM-02 CORE-SOUTH', 'CAM-03 QUANTUM-VAULT', 'CAM-04 SHUTTLE-PAD',
-          'CAM-05 JOZI-RIDGE', 'CAM-06 CAPE-BAY', 'CAM-07 DURBAN-PORT', 'CAM-08 RCPT-FOUNDRY',
-          'CAM-09 JUPITER-ARR', 'CAM-10 MARS-BUNKER', 'CAM-11 IRON-BAY', 'CAM-12 FASHION-2026'
-        ];
-        document.getElementById('cam-wall-grid').innerHTML = cams.map((c, idx) => `
-          <div class="bg-slate-950 border border-slate-800 rounded-2xl p-2.5 space-y-1">
-            <div class="flex items-center justify-between">
-              <span class="mono text-[10px] font-bold text-sky-300">${c}</span>
-              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-            </div>
-            <div class="mono text-[9px] text-slate-400">REC · 60FPS · ${18 + idx}ms</div>
-          </div>
-        `).join('');
-      }
-
-      function updateHud() {
-        document.getElementById('hud-pos').textContent = `X:${Math.round(state.player.x)} · Z:${Math.round(state.player.z)}`;
-        document.getElementById('hud-qbc').textContent = `QbC: ${state.qbcBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-        const modeText = state.inSpace
-          ? `SPACE · ${state.activeRocketId || 'RKT-Q01'}`
-          : state.activeVehicleId
-            ? `DRIVING ${state.activeVehicleId} · ${state.gravity.toFixed(2)}g`
-            : `SENTRY · ${state.gravity.toFixed(2)}g`;
-        document.getElementById('hud-mode').textContent = modeText;
-        document.getElementById('enter-exit-btn').textContent = (state.activeVehicleId || state.inSpace || state.insideRoom) ? 'Exit' : 'Enter';
-
-        const osQbc = document.getElementById('os-qbc-val');
-        const osFiat = document.getElementById('os-fiat-val');
-        if (osQbc && osFiat) {
-          osQbc.textContent = `${state.qbcBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} QbC`;
-          osFiat.textContent = `ZAR ${(state.qbcBalance * 18).toLocaleString('en-US', { minimumFractionDigits: 2 })} · USD $${state.qbcBalance.toLocaleString('en-US', { minimumFractionDigits: 2 })} (DEMO)`;
-        }
-      }
-
-      // =========================================================================
-      // 6. TELEPORT, VIEW SWITCHER, MODALS & DRAWERS
-      // =========================================================================
-      function teleportTo(x, z, label = 'Coordinates') {
-        const cx = Math.max(-HALF_WORLD + 20, Math.min(HALF_WORLD - 20, x));
-        const cz = Math.max(-HALF_WORLD + 20, Math.min(HALF_WORLD - 20, z));
-        state.inSpace = false;
-        if (spaceGroup) spaceGroup.visible = false;
-        if (hasThree && scene) {
-          scene.background = new THREE.Color(0x071326);
-          scene.fog = new THREE.FogExp2(0x091a33, 0.00042);
-        }
-
-        const dMars = Math.hypot(cx - GUEST_ISLANDS.MARS.x, cz - GUEST_ISLANDS.MARS.z);
-        const dJup = Math.hypot(cx - GUEST_ISLANDS.JUPITER.x, cz - GUEST_ISLANDS.JUPITER.z);
-        if (dMars < 62) {
-          state.gravity = GUEST_ISLANDS.MARS.gravity;
-          state.currentGuestIsland = 'ISL-MARS';
-          state.player.y = 10;
-        } else if (dJup < 62) {
-          state.gravity = GUEST_ISLANDS.JUPITER.gravity;
-          state.currentGuestIsland = 'ISL-JUP';
-          state.player.y = 10;
-        } else {
-          state.gravity = 1.0;
-          state.currentGuestIsland = null;
-          state.player.y = getTerrainHeight(cx, cz) + 0.5;
-        }
-
-        state.player.x = cx;
-        state.player.z = cz;
-        state.player.vy = 0;
-
-        if (state.activeVehicleId && roverMeshes[state.activeVehicleId]) {
-          roverMeshes[state.activeVehicleId].position.set(cx, state.player.y, cz);
-        }
-
-        recordAudit('FAST_TRAVEL', `${label} (${Math.round(cx)}, ${Math.round(cz)}) · ${state.gravity.toFixed(2)}g`);
-        showToast(`Warped to ${label} (${Math.round(cx)}, ${Math.round(cz)})`, 'info');
-        updateHud();
-      }
-
-      function setViewMode(mode) {
-        state.viewMode = mode;
-        const osView = document.getElementById('command-os-view');
-        const badge = document.getElementById('active-mode-badge');
-        const btn = document.getElementById('view-switch-btn');
-        if (mode === 'COMMAND_OS') {
-          osView.classList.remove('hidden');
-          badge.textContent = 'COMMAND OS';
-          btn.textContent = '🌐 3D World';
-          recordAudit('VIEW_SWITCH', 'Switched to Founder Command OS');
-        } else {
-          osView.classList.add('hidden');
-          badge.textContent = '3D WORLD';
-          btn.textContent = '🖥️ Command OS';
-          recordAudit('VIEW_SWITCH', 'Switched to 3D Open World');
-        }
-      }
-
-      document.getElementById('view-switch-btn').addEventListener('click', () => {
-        setViewMode(state.viewMode === '3D_WORLD' ? 'COMMAND_OS' : '3D_WORLD');
-      });
-      document.getElementById('os-back-3d-btn').addEventListener('click', () => setViewMode('3D_WORLD'));
-      document.getElementById('os-run-check-btn').addEventListener('click', () => {
-        recordAudit('TELEMETRY_PULSE', 'Gateway 127.0.0.1:8787 & 12-cam wall verified');
-        showToast('Telemetry pulse verified across all 12 cameras & 54 islands', 'success');
-      });
-      document.getElementById('os-verify-btn').addEventListener('click', () => {
-        recordAudit('CHAIN_VERIFY', `Verified ${state.auditChain.length} chained FNV-1a blocks`);
-        showToast(`Verified ${state.auditChain.length} FNV-1a chained blocks`, 'success');
-      });
-
-      function openDrawer(name) {
-        ['world', 'uni', 'audit'].forEach((d) => {
-          const el = document.getElementById(`drawer-${d}`);
-          if (d === name) el.classList.toggle('hidden');
-          else el.classList.add('hidden');
-        });
-      }
-
-      document.querySelectorAll('.drawer-tab').forEach((b) => {
-        b.addEventListener('click', () => openDrawer(b.dataset.drawer));
-      });
-      document.querySelectorAll('[data-close-drawer]').forEach((b) => {
-        b.addEventListener('click', () => document.getElementById(`drawer-${b.dataset.closeDrawer}`).classList.add('hidden'));
-      });
-
-      // Search / Coords warp
-      function runSearch() {
-        const raw = document.getElementById('travel-input').value.trim();
-        if (!raw) return;
-        const xy = raw.match(/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/);
-        if (xy) {
-          teleportTo(parseFloat(xy[1]), parseFloat(xy[2]), 'Custom Coords');
-          return;
-        }
-        const q = raw.toUpperCase();
-        const lm = LANDMARKS.find((l) => l.id.includes(q) || l.name.toUpperCase().includes(q));
-        if (lm) { teleportTo(lm.x, lm.z, lm.name); return; }
-        const uni = UNIVERSITIES.find((u) => u.id.includes(q) || u.name.toUpperCase().includes(q));
-        if (uni) { teleportTo(uni.x, uni.z, uni.name); return; }
-        const mf = MEGAFACTORIES.find((m) => m.id.includes(q) || m.name.toUpperCase().includes(q));
-        if (mf) { teleportTo(mf.x, mf.z, mf.name); return; }
-        if (q.includes('RKT-Q01') || q.includes('SPACE')) {
-          document.getElementById('rocket-select').value = 'RKT-Q01';
-          document.getElementById('launch-rocket-btn').click();
-          return;
-        }
-        if (q.includes('MARS')) { teleportTo(GUEST_ISLANDS.MARS.x, GUEST_ISLANDS.MARS.z, GUEST_ISLANDS.MARS.name); return; }
-        if (q.includes('JUP')) { teleportTo(GUEST_ISLANDS.JUPITER.x, GUEST_ISLANDS.JUPITER.z, GUEST_ISLANDS.JUPITER.name); return; }
-        showToast(`No match for "${raw}". Try X,Z or UNI-01 / MF-01 / RKT-Q01.`, 'warn');
-      }
-      document.getElementById('travel-go-btn').addEventListener('click', runSearch);
-      document.getElementById('travel-input').addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') runSearch();
-      });
-
-      // Enter / Exit action
-      function toggleEnterExit() {
-        if (state.inSpace) {
-          state.inSpace = false;
-          if (spaceGroup) spaceGroup.visible = false;
-          if (hasThree && scene) {
-            scene.background = new THREE.Color(0x071326);
-            scene.fog = new THREE.FogExp2(0x091a33, 0.00042);
+        if (moveForward !== 0) {
+          const sprintMult = keys.has('ShiftLeft') || keys.has('ShiftRight') ? 2.2 : 1.0;
+          const speed = 26 * sprintMult;
+          const prevX = vObj.position.x;
+          const prevZ = vObj.position.z;
+          const forward = new THREE.Vector3(Math.sin(vObj.rotation.y), 0, Math.cos(vObj.rotation.y));
+          vObj.position.x = clampWorld(vObj.position.x + forward.x * moveForward * speed * dt);
+          vObj.position.z = clampWorld(vObj.position.z + forward.z * moveForward * speed * dt);
+          const dx = vObj.position.x - prevX;
+          const dz = vObj.position.z - prevZ;
+          playerMesh.position.copy(vObj.position);
+          if (cameraMode === 'FOLLOW') {
+            controls.target.x += dx;
+            controls.target.z += dz;
+            camera.position.x += dx;
+            camera.position.z += dz;
           }
-          state.player.y = getTerrainHeight(state.player.x, state.player.z) + 0.5;
-          recordAudit('EXIT_SPACE', `Exited ${state.activeRocketId || 'RKT-Q01'}`);
-          showToast('Returned from space to Quebec World', 'info');
-        } else if (state.activeVehicleId) {
-          recordAudit('EXIT_VEHICLE', `Exited ${state.activeVehicleId}`);
-          state.activeVehicleId = null;
-          state.player.x += 2.5;
-          showToast('Exited vehicle to Sentry rig', 'info');
-        } else if (state.insideRoom) {
-          state.insideRoom = false;
-          recordAudit('EXIT_ROOM', 'Exited facility room');
-          showToast('Exited facility room', 'info');
+        }
+      } else if (moveForward !== 0 || moveRight !== 0) {
+        const speed = keys.has('ShiftLeft') || keys.has('ShiftRight') ? 34 : 16;
+        const forwardVec = new THREE.Vector3();
+        camera.getWorldDirection(forwardVec);
+        forwardVec.y = 0;
+        if (forwardVec.lengthSq() < 1e-6) forwardVec.set(0, 0, -1);
+        forwardVec.normalize();
+
+        const rightVec = new THREE.Vector3().crossVectors(forwardVec, new THREE.Vector3(0, 1, 0)).normalize();
+        const dir = new THREE.Vector3()
+          .addScaledVector(forwardVec, moveForward)
+          .addScaledVector(rightVec, moveRight)
+          .normalize();
+
+        const prevX = playerMesh.position.x;
+        const prevZ = playerMesh.position.z;
+        playerMesh.position.x = clampWorld(playerMesh.position.x + dir.x * speed * dt);
+        playerMesh.position.z = clampWorld(playerMesh.position.z + dir.z * speed * dt);
+
+        const dx = playerMesh.position.x - prevX;
+        const dz = playerMesh.position.z - prevZ;
+        if (dx * dx + dz * dz > 1e-6) {
+          playerMesh.rotation.y = Math.atan2(dx, dz);
+        }
+
+        if (cameraMode === 'FOLLOW') {
+          controls.target.x += dx;
+          controls.target.z += dz;
+          camera.position.x += dx;
+          camera.position.z += dz;
+        }
+      }
+
+      let anyoneNearDoor = false;
+      mainDoor.getWorldPosition(doorWorldPos);
+
+      playerMesh.getWorldPosition(actorTempPos);
+      if (actorTempPos.distanceTo(doorWorldPos) < 5.5) {
+        anyoneNearDoor = true;
+      }
+
+      for (const npc of npcs) {
+        if (npc.waitTimer > 0) {
+          npc.waitTimer -= dt;
+          if (npc.waitTimer <= 0 && npc.state === 'TALKING') {
+            npc.state = 'PATROL';
+          } else if (npc.state !== 'TALKING') {
+            npc.state = 'INSPECT';
+          }
         } else {
-          let nearestId = null;
-          let best = 26;
-          Object.entries(roverMeshes).forEach(([id, mesh]) => {
-            const d = Math.hypot(mesh.position.x - state.player.x, mesh.position.z - state.player.z);
-            if (d < best) { best = d; nearestId = id; }
-          });
-          if (nearestId) {
-            state.activeVehicleId = nearestId;
-            recordAudit('BOARD_VEHICLE', `Boarded ${nearestId}`);
-            showToast(`Boarded ${nearestId}`, 'success');
+          npc.state = 'PATROL';
+          const wp = npc.waypoints[npc.wpIndex];
+          const toWp = new THREE.Vector3().subVectors(wp, npc.mesh.position);
+          toWp.y = 0;
+          const dist = toWp.length();
+          if (dist < 1.2) {
+            npc.wpIndex = (npc.wpIndex + 1) % npc.waypoints.length;
+            npc.waitTimer = 1.6;
           } else {
-            state.insideRoom = true;
-            recordAudit('ENTER_ROOM', 'Entered local facility room');
-            showToast('Entered facility room (press E or Exit to leave)', 'info');
-          }
-        }
-        updateHud();
-      }
-      document.getElementById('enter-exit-btn').addEventListener('click', toggleEnterExit);
-
-      // Speech-to-text / Live Mic toggle
-      document.getElementById('mic-toggle-btn').addEventListener('click', () => {
-        const btn = document.getElementById('mic-toggle-btn');
-        state.micOn = !state.micOn;
-        if (state.micOn) {
-          btn.textContent = '🎤 Mic: Live';
-          btn.className = 'tactile-btn bg-rose-700 hover:bg-rose-600 text-white text-xs font-semibold px-2.5 py-1.5 rounded-xl';
-          const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-          if (SR) {
-            try {
-              const rec = new SR();
-              rec.lang = 'en-US';
-              rec.onresult = (ev) => {
-                const spoken = ev.results[0][0].transcript;
-                document.getElementById('travel-input').value = spoken;
-                recordAudit('VOICE_CMD', spoken);
-                runSearch();
-              };
-              rec.start();
-            } catch (_) {}
-          }
-          recordAudit('MIC_ON', 'Live mic / voice command armed');
-          showToast('Live Mic active (speak a landmark or command)', 'success');
-        } else {
-          btn.textContent = '🎤 Mic: Off';
-          btn.className = 'tactile-btn bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold px-2.5 py-1.5 rounded-xl border border-slate-600/60';
-          recordAudit('MIC_OFF', 'Live mic muted');
-          showToast('Live Mic muted', 'info');
-        }
-      });
-
-      // Radar Map Modal
-      const mapPanel = document.getElementById('world-map-panel');
-      const radarCanvas = document.getElementById('radar-canvas');
-      const radarCtx = radarCanvas.getContext('2d');
-
-      function drawRadar() {
-        const w = radarCanvas.width = 480;
-        const h = radarCanvas.height = 480;
-        radarCtx.fillStyle = '#071529';
-        radarCtx.fillRect(0, 0, w, h);
-        const pad = 26;
-        const span = w - pad * 2;
-        const toPx = (v) => pad + ((v + HALF_WORLD) / WORLD_SIZE) * span;
-
-        radarCtx.fillStyle = '#143326';
-        radarCtx.fillRect(pad, pad, span, span);
-        radarCtx.strokeStyle = '#38bdf8';
-        radarCtx.lineWidth = 1.5;
-        radarCtx.strokeRect(pad, pad, span, span);
-
-        ISLANDS_54.forEach((isl) => {
-          radarCtx.fillStyle = isl.isCore ? '#22d3ee' : '#4ade80';
-          radarCtx.beginPath();
-          radarCtx.arc(toPx(isl.x), toPx(isl.z), isl.isCore ? 3.5 : 2, 0, Math.PI * 2);
-          radarCtx.fill();
-        });
-
-        LANDMARKS.forEach((lm) => {
-          radarCtx.fillStyle = '#fbbf24';
-          radarCtx.beginPath();
-          radarCtx.arc(toPx(lm.x), toPx(lm.z), 4, 0, Math.PI * 2);
-          radarCtx.fill();
-        });
-
-        radarCtx.fillStyle = '#ffffff';
-        radarCtx.strokeStyle = '#0284c7';
-        radarCtx.lineWidth = 3;
-        radarCtx.beginPath();
-        radarCtx.arc(toPx(state.player.x), toPx(state.player.z), 6, 0, Math.PI * 2);
-        radarCtx.fill();
-        radarCtx.stroke();
-      }
-
-      document.getElementById('map-toggle-btn').addEventListener('click', () => {
-        mapPanel.classList.toggle('hidden');
-        if (!mapPanel.classList.contains('hidden')) drawRadar();
-      });
-      document.getElementById('close-map-btn').addEventListener('click', () => mapPanel.classList.add('hidden'));
-
-      radarCanvas.addEventListener('mousemove', (e) => {
-        const r = radarCanvas.getBoundingClientRect();
-        const wx = Math.round((((e.clientX - r.left) / r.width) * 2 - 1) * HALF_WORLD);
-        const wz = Math.round((((e.clientY - r.top) / r.height) * 2 - 1) * HALF_WORLD);
-        document.getElementById('radar-coords-readout').textContent = `Cursor: ${wx}, ${wz}`;
-      });
-      radarCanvas.addEventListener('click', (e) => {
-        const r = radarCanvas.getBoundingClientRect();
-        const wx = Math.round((((e.clientX - r.left) / r.width) * 2 - 1) * HALF_WORLD);
-        const wz = Math.round((((e.clientY - r.top) / r.height) * 2 - 1) * HALF_WORLD);
-        teleportTo(wx, wz, 'Radar Warp');
-        mapPanel.classList.add('hidden');
-      });
-
-      // QR Gate Pass (ISO/IEC 18004 style matrix with finder patterns + timing + data)
-      function renderQrGatePass() {
-        const qc = document.getElementById('qr-canvas');
-        const ctx = qc.getContext('2d');
-        const size = 21; // Version 1 21x21 module matrix
-        const modPx = 7;
-        const pad = 10.5;
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, qc.width, qc.height);
-        ctx.fillStyle = '#090d16';
-
-        const matrix = Array.from({ length: size }, () => Array(size).fill(0));
-        const placeFinder = (topR, leftC) => {
-          for (let r = -1; r <= 7; r++) {
-            for (let c = -1; c <= 7; c++) {
-              const rr = topR + r;
-              const cc = leftC + c;
-              if (rr < 0 || rr >= size || cc < 0 || cc >= size) continue;
-              const onBorder = r === 0 || r === 6 || c === 0 || c === 6;
-              const inCore = r >= 2 && r <= 4 && c >= 2 && c <= 4;
-              matrix[rr][cc] = (onBorder || inCore) ? 1 : 0;
-            }
-          }
-        };
-        placeFinder(0, 0);
-        placeFinder(0, size - 7);
-        placeFinder(size - 7, 0);
-
-        // Timing patterns
-        for (let i = 8; i < size - 8; i++) {
-          matrix[6][i] = i % 2 === 0 ? 1 : 0;
-          matrix[i][6] = i % 2 === 0 ? 1 : 0;
-        }
-
-        const payload = `${state.entityId}|${state.callsign}|${state.version}|operating_demo:true`;
-        let h = 2166136261 >>> 0;
-        for (let i = 0; i < payload.length; i++) {
-          h ^= payload.charCodeAt(i);
-          h = Math.imul(h, 16777619) >>> 0;
-        }
-
-        for (let r = 0; r < size; r++) {
-          for (let c = 0; c < size; c++) {
-            const inFinder = (r < 8 && c < 8) || (r < 8 && c >= size - 8) || (r >= size - 8 && c < 8);
-            const inTiming = r === 6 || c === 6;
-            if (!inFinder && !inTiming) {
-              matrix[r][c] = ((h >>> ((r * 13 + c * 7) % 28)) ^ (r * 3 + c * 5)) & 1;
-            }
-            if (matrix[r][c]) {
-              ctx.fillRect(pad + c * modPx, pad + r * modPx, modPx, modPx);
-            }
+            toWp.normalize();
+            npc.mesh.position.x = clampWorld(npc.mesh.position.x + toWp.x * npc.speed * dt);
+            npc.mesh.position.z = clampWorld(npc.mesh.position.z + toWp.z * npc.speed * dt);
+            npc.mesh.rotation.y = Math.atan2(toWp.x, toWp.z);
           }
         }
 
-        document.getElementById('qr-meta').textContent =
-          `GATEPASS://${state.entityId}/${state.callsign}?ver=${state.version}&operating_demo=true&DISABLED_NON_SETTLEMENT=true`;
-      }
-
-      document.getElementById('qr-pass-btn').addEventListener('click', () => {
-        renderQrGatePass();
-        document.getElementById('qr-modal').classList.remove('hidden');
-        recordAudit('QR_GATE_PASS', `Issued ISO/IEC-style pass for ${state.callsign}`);
-      });
-      document.getElementById('close-qr-btn').addEventListener('click', () => document.getElementById('qr-modal').classList.add('hidden'));
-
-      // Sign-In / Demo Guard Modal
-      document.getElementById('signin-btn').addEventListener('click', () => document.getElementById('signin-modal').classList.remove('hidden'));
-      document.getElementById('close-signin-btn').addEventListener('click', () => document.getElementById('signin-modal').classList.add('hidden'));
-      document.getElementById('save-signin-btn').addEventListener('click', () => {
-        state.callsign = document.getElementById('callsign-input').value.trim() || 'FOUNDER-SENTRY-06';
-        state.role = document.getElementById('role-select').value;
-        document.getElementById('signin-modal').classList.add('hidden');
-        recordAudit('SESSION_GUARD', `Callsign=${state.callsign} Role=${state.role}`);
-        showToast(`Active session: ${state.callsign}`, 'success');
-      });
-
-      // World & Build Controls
-      document.getElementById('mini-building-select').addEventListener('change', (e) => {
-        state.miniTargetId = e.target.value;
-        rebuildMiniViewportModel(state.miniTargetId);
-      });
-      document.getElementById('mini-orbit-btn').addEventListener('click', () => {
-        state.miniOrbit = !state.miniOrbit;
-        showToast(`Mini-Viewport Orbit: ${state.miniOrbit ? 'ON' : 'OFF'}`, 'info');
-      });
-      document.getElementById('mini-refresh-btn').addEventListener('click', () => {
-        rebuildMiniViewportModel(state.miniTargetId);
-        showToast('Refreshed 3D Mini-Viewport', 'info');
-      });
-      document.getElementById('mini-jump-btn').addEventListener('click', () => {
-        const lm = LANDMARKS.find((l) => l.id === state.miniTargetId) || LANDMARKS[8];
-        teleportTo(lm.x, lm.z, lm.name);
-      });
-
-      function placeMicroBeaconAt(dx, dz) {
-        const bx = state.player.x + dx;
-        const bz = state.player.z + dz;
-        state.microBeacons.push({ x: bx, z: bz });
-        if (hasThree && beaconGroup) {
-          const bm = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.8, 1.2, 7, 8),
-            new THREE.MeshStandardMaterial({ color: 0x34d399, emissive: 0x059669, emissiveIntensity: 0.5 })
-          );
-          bm.position.set(bx, getTerrainHeight(bx, bz) + 3.5, bz);
-          beaconGroup.add(bm);
-        }
-        recordAudit('MICRO_BEACON', `Placed beacon at (${bx.toFixed(1)}, ${bz.toFixed(1)})`);
-        showToast(`Placed micro-grid beacon Δ(${dx.toFixed(1)}, ${dz.toFixed(1)})`, 'success');
-      }
-
-      document.getElementById('place-micro-beacon-btn').addEventListener('click', () => placeMicroBeaconAt(2.0, -2.0));
-      document.getElementById('micro-grid-canvas').addEventListener('click', (e) => {
-        const r = e.target.getBoundingClientRect();
-        const dx = (((e.clientX - r.left) / r.width) * 2 - 1) * 5;
-        const dz = (((e.clientY - r.top) / r.height) * 2 - 1) * 5;
-        placeMicroBeaconAt(dx, dz);
-      });
-
-      document.getElementById('tp-mars-btn').addEventListener('click', () => teleportTo(GUEST_ISLANDS.MARS.x, GUEST_ISLANDS.MARS.z, GUEST_ISLANDS.MARS.name));
-      document.getElementById('tp-jupiter-btn').addEventListener('click', () => teleportTo(GUEST_ISLANDS.JUPITER.x, GUEST_ISLANDS.JUPITER.z, GUEST_ISLANDS.JUPITER.name));
-      document.getElementById('tp-supercomp-btn').addEventListener('click', () => teleportTo(0, 0, 'Supercomputer Core Island (0,0)'));
-      document.getElementById('cycle-island-btn').addEventListener('click', () => {
-        const cores = ISLANDS_54.filter((i) => i.isCore);
-        const isl = cores[state.coreIslandCursor % cores.length];
-        state.coreIslandCursor += 1;
-        teleportTo(isl.x, isl.z, isl.name);
-      });
-
-      document.querySelectorAll('.armor-filter-btn').forEach((b) => {
-        b.addEventListener('click', () => {
-          state.armorFilter = b.dataset.armor;
-          document.querySelectorAll('.armor-filter-btn').forEach((btn) => {
-            btn.className = btn.dataset.armor === state.armorFilter
-              ? 'armor-filter-btn tactile-btn flex-1 bg-sky-700 text-white py-1 rounded-lg text-[10px] font-bold'
-              : 'armor-filter-btn tactile-btn flex-1 bg-slate-800 text-slate-300 py-1 rounded-lg text-[10px] font-bold';
-          });
-          renderVehicleSelect();
-          recordAudit('FLEET_FILTER', `Filter=${state.armorFilter}`);
-        });
-      });
-
-      document.getElementById('board-vehicle-btn').addEventListener('click', () => {
-        const vid = document.getElementById('vehicle-select').value;
-        const v = (state._fleet || []).find((item) => item.id === vid);
-        if (!v) return;
-        state.activeVehicleId = vid;
-        state.player.x = v.x;
-        state.player.z = v.z;
-        state.player.y = getTerrainHeight(v.x, v.z) + 0.5;
-        recordAudit('BOARD_FLEET', `Boarded ${vid}`);
-        showToast(`Boarded ${vid}`, 'success');
-        updateHud();
-      });
-
-      document.getElementById('launch-rocket-btn').addEventListener('click', () => {
-        const rid = document.getElementById('rocket-select').value;
-        state.activeRocketId = rid;
-        if (rid === 'RKT-Q01') {
-          state.inSpace = true;
-          if (spaceGroup) spaceGroup.visible = true;
-          if (hasThree && scene) {
-            scene.background = new THREE.Color(0x02040a);
-            scene.fog = new THREE.FogExp2(0x02040a, 0.00012);
-          }
-          state.player.y = 500;
-          recordAudit('RKT_Q01_SPACE', 'Entered outer space flight with RKT-Q01');
-          showToast('🚀 RKT-Q01 in Outer Space! Starfield, galaxies & warp streaks active', 'space');
-        } else {
-          state.player.y = 120;
-          recordAudit('ROCKET_LAUNCH', `Launched ${rid}`);
-          showToast(`🚀 Launched ${rid}`, 'info');
-        }
-        updateHud();
-      });
-
-      document.getElementById('land-rocket-btn').addEventListener('click', () => {
-        state.inSpace = false;
-        if (spaceGroup) spaceGroup.visible = false;
-        if (hasThree && scene) {
-          scene.background = new THREE.Color(0x071326);
-          scene.fog = new THREE.FogExp2(0x091a33, 0.00042);
-        }
-        state.player.y = getTerrainHeight(state.player.x, state.player.z) + 0.5;
-        state.player.vy = 0;
-        recordAudit('ROCKET_LAND', `Landed ${state.activeRocketId || 'Rocket'}`);
-        showToast('Landed back on terrain', 'success');
-        updateHud();
-      });
-
-      // JBD Note logging
-      document.getElementById('jbd-add-note-btn').addEventListener('click', () => {
-        const inp = document.getElementById('jbd-note-input');
-        const val = inp.value.trim();
-        if (!val) return;
-        const line = `JBD-${String(state.jbdNotes.length + 1).padStart(2, '0')}: ${val}`;
-        state.jbdNotes.unshift(line);
-        inp.value = '';
-        renderJbdNotes();
-        recordAudit('JBD_NOTE', line);
-        showToast('Logged JBD commercial/licensing note', 'success');
-      });
-
-      // NPC Dispatch & Audit Export
-      function sendNpcPrompt(text) {
-        const clean = (text || '').trim();
-        if (!clean) return;
-        const npc = state.npcs.find((n) => n.id === state.activeNpcId) || state.npcs[0];
-        state.npcMessages.push({ sender: state.callsign, text: `@${npc.name}: ${clean}` });
-        state.npcMessages.push({ sender: npc.name, text: `Acknowledged "${clean}" (${npc.status}).` });
-        recordAudit('NPC_DISPATCH', `${npc.id}: ${clean}`);
-        renderNpcs();
-      }
-      document.getElementById('npc-send-btn').addEventListener('click', () => {
-        const inp = document.getElementById('npc-chat-input');
-        sendNpcPrompt(inp.value);
-        inp.value = '';
-      });
-      document.querySelectorAll('.dispatch-preset').forEach((b) => {
-        b.addEventListener('click', () => sendNpcPrompt(b.dataset.dispatch));
-      });
-
-      document.getElementById('copy-audit-btn').addEventListener('click', () => {
-        const data = JSON.stringify({ entity: state.entityId, version: state.version, chain: state.auditChain }, null, 2);
-        const ta = document.createElement('textarea');
-        ta.value = data;
-        document.body.appendChild(ta);
-        ta.select();
-        try { document.execCommand('copy'); } catch (_) {}
-        document.body.removeChild(ta);
-        showToast('Copied FNV-1a audit ledger JSON', 'success');
-      });
-
-      document.getElementById('save-audit-btn').addEventListener('click', () => {
-        const data = JSON.stringify({ entity: state.entityId, version: state.version, chain: state.auditChain }, null, 2);
-        const blob = new Blob([data], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `quebec_world_v6_ledger_${state.entityId}.json`;
-        a.click();
-        URL.revokeObjectURL(url);
-        showToast('Exported FNV-1a ledger JSON', 'success');
-      });
-
-      // =========================================================================
-      // 7. JOYSTICK, D-PAD, ACCEL/BRAKE/JUMP, KEYBOARD & ORBIT CAMERA
-      // =========================================================================
-      const joyZone = document.getElementById('joystick-zone');
-      const joyKnob = document.getElementById('joystick-knob');
-      let joyId = null;
-      let joyCenter = { x: 0, y: 0 };
-      const JOY_R = 33;
-      const JOY_DZ = 0.14;
-
-      function applyJoystick(dx, dy) {
-        const dist = Math.hypot(dx, dy);
-        const clampD = Math.min(dist, JOY_R);
-        const ang = Math.atan2(dy, dx);
-        joyKnob.style.transform = `translate(calc(-50% + ${(Math.cos(ang) * clampD).toFixed(1)}px), calc(-50% + ${(Math.sin(ang) * clampD).toFixed(1)}px))`;
-        const norm = dist / JOY_R;
-        if (norm < JOY_DZ) {
-          state.input.joyX = 0;
-          state.input.joyY = 0;
-        } else {
-          const s = Math.min(1, (norm - JOY_DZ) / (1 - JOY_DZ));
-          state.input.joyX = Math.cos(ang) * s;
-          state.input.joyY = Math.sin(ang) * s;
+        npc.mesh.getWorldPosition(actorTempPos);
+        if (actorTempPos.distanceTo(doorWorldPos) < 4.5) {
+          anyoneNearDoor = true;
         }
       }
 
-      joyZone.addEventListener('pointerdown', (e) => {
-        e.preventDefault();
-        joyId = e.pointerId;
-        joyZone.setPointerCapture(joyId);
-        const r = joyZone.getBoundingClientRect();
-        joyCenter = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-        applyJoystick(e.clientX - joyCenter.x, e.clientY - joyCenter.y);
-      });
-      joyZone.addEventListener('pointermove', (e) => {
-        if (e.pointerId !== joyId) return;
-        applyJoystick(e.clientX - joyCenter.x, e.clientY - joyCenter.y);
-      });
-      function resetJoystick(e) {
-        if (joyId !== null && (!e || e.pointerId === joyId)) {
-          joyId = null;
-          joyKnob.style.transform = 'translate(-50%, -50%)';
-          state.input.joyX = 0;
-          state.input.joyY = 0;
-        }
-      }
-      joyZone.addEventListener('pointerup', resetJoystick);
-      joyZone.addEventListener('pointercancel', resetJoystick);
-
-      document.querySelectorAll('.dpad-btn').forEach((btn) => {
-        const dir = btn.dataset.dpad;
-        const setPad = (v) => {
-          if (dir === 'up') state.input.dpadUp = v;
-          if (dir === 'down') state.input.dpadDown = v;
-          if (dir === 'left') state.input.dpadLeft = v;
-          if (dir === 'right') state.input.dpadRight = v;
-        };
-        btn.addEventListener('pointerdown', (e) => { e.preventDefault(); setPad(true); });
-        btn.addEventListener('pointerup', () => setPad(false));
-        btn.addEventListener('pointerleave', () => setPad(false));
-        btn.addEventListener('pointercancel', () => setPad(false));
-      });
-
-      document.getElementById('accel-mode-btn').addEventListener('click', (e) => {
-        state.accelMode = state.accelMode === 'STD' ? 'BOOST' : 'STD';
-        e.target.textContent = `ACCEL: ${state.accelMode}`;
-        recordAudit('ACCEL_MODE', state.accelMode);
-      });
-
-      const accelBtn = document.getElementById('hold-accel-btn');
-      accelBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); state.input.holdAccel = true; });
-      accelBtn.addEventListener('pointerup', () => { state.input.holdAccel = false; });
-      accelBtn.addEventListener('pointerleave', () => { state.input.holdAccel = false; });
-      accelBtn.addEventListener('pointercancel', () => { state.input.holdAccel = false; });
-
-      const brakeBtn = document.getElementById('hold-brake-btn');
-      brakeBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); state.input.holdBrake = true; });
-      brakeBtn.addEventListener('pointerup', () => { state.input.holdBrake = false; });
-      brakeBtn.addEventListener('pointerleave', () => { state.input.holdBrake = false; });
-      brakeBtn.addEventListener('pointercancel', () => { state.input.holdBrake = false; });
-
-      document.getElementById('jump-btn').addEventListener('click', () => {
-        state.input.jumpRequested = true;
-      });
-
-      window.addEventListener('keydown', (e) => {
-        state.input.keys[e.code] = true;
-        if (e.code === 'Space') state.input.jumpRequested = true;
-        if (e.code === 'KeyE') toggleEnterExit();
-      });
-      window.addEventListener('keyup', (e) => {
-        state.input.keys[e.code] = false;
-      });
-
-      canvas.addEventListener('pointerdown', (e) => {
-        if (e.target !== canvas) return;
-        state.camera.dragging = true;
-        state.camera.lastX = e.clientX;
-        state.camera.lastY = e.clientY;
-      });
-      window.addEventListener('pointermove', (e) => {
-        if (!state.camera.dragging) return;
-        const dx = e.clientX - state.camera.lastX;
-        const dy = e.clientY - state.camera.lastY;
-        state.camera.lastX = e.clientX;
-        state.camera.lastY = e.clientY;
-        state.camera.yaw -= dx * 0.0065;
-        state.camera.pitch = Math.max(0.08, Math.min(1.15, state.camera.pitch + dy * 0.0055));
-      });
-      window.addEventListener('pointerup', () => {
-        state.camera.dragging = false;
-      });
-      canvas.addEventListener('wheel', (e) => {
-        e.preventDefault();
-        state.camera.distance = Math.max(6, Math.min(55, state.camera.distance + e.deltaY * 0.015));
-      }, { passive: false });
-
-      window.addEventListener('resize', () => {
-        if (!hasThree || !renderer || !camera) return;
-        camera.aspect = window.innerWidth / window.innerHeight;
-        camera.updateProjectionMatrix();
-        renderer.setSize(window.innerWidth, window.innerHeight);
-      });
-
-      // =========================================================================
-      // 8. MICRO-GRID (-5..+5) & MAIN SIMULATION LOOP
-      // =========================================================================
-      const microCanvas = document.getElementById('micro-grid-canvas');
-      const microCtx = microCanvas.getContext('2d');
-
-      function drawMicroGrid() {
-        const w = microCanvas.width;
-        const h = microCanvas.height;
-        microCtx.fillStyle = '#040b17';
-        microCtx.fillRect(0, 0, w, h);
-
-        microCtx.strokeStyle = 'rgba(56, 189, 248, 0.16)';
-        microCtx.lineWidth = 1;
-        for (let i = 0; i <= 10; i++) {
-          const p = (i / 10) * w;
-          microCtx.beginPath(); microCtx.moveTo(p, 0); microCtx.lineTo(p, h); microCtx.stroke();
-          microCtx.beginPath(); microCtx.moveTo(0, p); microCtx.lineTo(w, p); microCtx.stroke();
-        }
-
-        state.microBeacons.forEach((b) => {
-          const dx = b.x - state.player.x;
-          const dz = b.z - state.player.z;
-          if (Math.abs(dx) <= 5 && Math.abs(dz) <= 5) {
-            microCtx.fillStyle = '#34d399';
-            microCtx.beginPath();
-            microCtx.arc(w / 2 + (dx / 5) * (w / 2), h / 2 + (dz / 5) * (h / 2), 3.5, 0, Math.PI * 2);
-            microCtx.fill();
-          }
-        });
-
-        microCtx.fillStyle = '#38bdf8';
-        microCtx.beginPath();
-        microCtx.arc(w / 2, h / 2, 4.5, 0, Math.PI * 2);
-        microCtx.fill();
-
-        document.getElementById('micro-grid-readout').textContent =
-          `Δ(${(state.player.x % 5).toFixed(1)}, ${(state.player.z % 5).toFixed(1)})`;
+      if (anyoneNearDoor && !mainDoor.userData.isOpen) {
+        mainDoor.userData.toggleDoor(true);
       }
 
-      let lastTs = performance.now();
-      let miniAngle = 0.7;
+      const targetAngle = mainDoor.userData.isOpen ? -Math.PI * 0.48 : 0;
+      const hinge = mainDoor.userData.hingePivot;
+      hinge.rotation.y += (targetAngle - hinge.rotation.y) * Math.min(1, dt * 9);
 
-      function loop(now) {
-        requestAnimationFrame(loop);
-        const dt = Math.min(0.05, (now - lastTs) / 1000);
-        lastTs = now;
-
-        let mx = state.input.joyX;
-        let mz = state.input.joyY;
-        if (state.input.dpadLeft || state.input.keys['KeyA'] || state.input.keys['ArrowLeft']) mx -= 1;
-        if (state.input.dpadRight || state.input.keys['KeyD'] || state.input.keys['ArrowRight']) mx += 1;
-        if (state.input.dpadUp || state.input.keys['KeyW'] || state.input.keys['ArrowUp']) mz -= 1;
-        if (state.input.dpadDown || state.input.keys['KeyS'] || state.input.keys['ArrowDown']) mz += 1;
-        if (state.input.holdAccel) mz -= 1;
-        if (state.input.holdBrake) mz += 0.65;
-
-        const mag = Math.hypot(mx, mz);
-        if (mag > 1) { mx /= mag; mz /= mag; }
-
-        const boost = (state.accelMode === 'BOOST' || state.input.keys['ShiftLeft'] || state.input.keys['ShiftRight']) ? 2.1 : 1.0;
-        const speed = (state.activeVehicleId ? 34 : 15) * boost;
-
-        if (mag > 0.02) {
-          const fwdX = -Math.sin(state.camera.yaw);
-          const fwdZ = -Math.cos(state.camera.yaw);
-          const rightX = Math.cos(state.camera.yaw);
-          const rightZ = -Math.sin(state.camera.yaw);
-          const dirX = rightX * mx - fwdX * mz;
-          const dirZ = rightZ * mx - fwdZ * mz;
-          state.player.x = Math.max(-HALF_WORLD + 15, Math.min(HALF_WORLD - 15, state.player.x + dirX * speed * dt));
-          state.player.z = Math.max(-HALF_WORLD + 15, Math.min(HALF_WORLD - 15, state.player.z + dirZ * speed * dt));
-          state.player.yaw = Math.atan2(dirX, dirZ);
-          state.player.walkPhase += dt * (state.activeVehicleId ? 4 : 11) * boost;
-        }
-
-        const groundY = state.inSpace ? 500 : (state.currentGuestIsland ? 8.2 : getTerrainHeight(state.player.x, state.player.z));
-        if (!state.inSpace) {
-          if (state.input.jumpRequested && state.player.grounded) {
-            state.player.vy = 11.2 / Math.sqrt(Math.max(0.35, state.gravity));
-            state.player.grounded = false;
-          }
-          state.player.vy -= 24 * state.gravity * dt;
-          state.player.y += state.player.vy * dt;
-          if (state.player.y <= groundY) {
-            state.player.y = groundY;
-            state.player.vy = 0;
-            state.player.grounded = true;
-          }
-        } else {
-          state.player.y += (-mz) * 45 * dt;
-          if (streakGroup) {
-            streakGroup.children.forEach((st) => {
-              st.position.z += 160 * dt;
-              if (st.position.z > 400) st.position.z = -400;
-            });
-          }
-        }
-        state.input.jumpRequested = false;
-
-        // Update NPCs
-        state.npcs.forEach((npc) => {
-          npc.x += npc.vx * dt;
-          npc.z += npc.vz * dt;
-          if (Math.hypot(npc.x, npc.z) > 1050) { npc.vx *= -1; npc.vz *= -1; }
-          if (hasThree && npcMeshes[npc.id]) {
-            npcMeshes[npc.id].position.set(npc.x, getTerrainHeight(npc.x, npc.z), npc.z);
-          }
-        });
-
-        // Update 150-vehicle fleet
-        if (state._fleet) {
-          for (let i = 0; i < state._fleet.length; i++) {
-            const v = state._fleet[i];
-            v.x += Math.sin(v.yaw) * v.speed * dt;
-            v.z += Math.cos(v.yaw) * v.speed * dt;
-            if (Math.abs(v.x) > 980 || Math.abs(v.z) > 980) v.yaw += Math.PI * 0.75;
-            if (hasThree && fleetInstanced && dummy) {
-              const show = state.armorFilter === 'ALL' || v.bodyType === state.armorFilter;
-              dummy.position.set(v.x, getTerrainHeight(v.x, v.z) + 0.7, v.z);
-              dummy.rotation.set(0, v.yaw, 0);
-              dummy.scale.setScalar(show ? 1 : 0.001);
-              dummy.updateMatrix();
-              fleetInstanced.setMatrixAt(i, dummy.matrix);
-            }
-          }
-          if (hasThree && fleetInstanced) fleetInstanced.instanceMatrix.needsUpdate = true;
-        }
-
-        if (hasThree && renderer && scene && camera) {
-          if (oceanGeo && oceanBaseY) {
-            const oPos = oceanGeo.attributes.position;
-            for (let i = 0; i < oPos.count; i++) {
-              const ox = oPos.getX(i);
-              const oz = oPos.getZ(i);
-              oPos.setY(i, oceanBaseY[i] + Math.sin(ox * 0.025 + now * 0.0022) * 0.45 + Math.cos(oz * 0.025 + now * 0.0018) * 0.45);
-            }
-            oPos.needsUpdate = true;
-          }
-
-          if (sentryGroup) {
-            sentryGroup.visible = !state.activeVehicleId && !state.inSpace;
-            sentryGroup.position.set(state.player.x, state.player.y, state.player.z);
-            sentryGroup.rotation.y = state.player.yaw;
-            const sw = mag > 0.02 ? Math.sin(state.player.walkPhase) * 0.55 : 0;
-            leftLeg.rotation.x = sw;
-            rightLeg.rotation.x = -sw;
-            leftArm.rotation.x = -sw * 0.7;
-            rightArm.rotation.x = sw * 0.7;
-          }
-
-          if (state.activeVehicleId && roverMeshes[state.activeVehicleId]) {
-            roverMeshes[state.activeVehicleId].position.set(state.player.x, state.player.y, state.player.z);
-            roverMeshes[state.activeVehicleId].rotation.y = state.player.yaw;
-          }
-
-          const dist = state.activeVehicleId ? 17 : state.inSpace ? 26 : state.camera.distance;
-          camera.position.set(
-            state.player.x + Math.sin(state.camera.yaw) * Math.cos(state.camera.pitch) * dist,
-            state.player.y + Math.sin(state.camera.pitch) * dist + 2.5,
-            state.player.z + Math.cos(state.camera.yaw) * Math.cos(state.camera.pitch) * dist
-          );
-          camera.lookAt(state.player.x, state.player.y + 2.2, state.player.z);
-          renderer.render(scene, camera);
-
-          if (!document.getElementById('drawer-world').classList.contains('hidden') && miniRenderer && miniScene && miniCamera) {
-            if (state.miniOrbit) miniAngle += dt * 0.9;
-            miniCamera.position.set(Math.cos(miniAngle) * 26, 17, Math.sin(miniAngle) * 26);
-            miniCamera.lookAt(0, 9, 0);
-            miniRenderer.render(miniScene, miniCamera);
-            drawMicroGrid();
-          }
-        }
-
-        if (!mapPanel.classList.contains('hidden')) drawRadar();
-        updateHud();
+      if (cameraMode === 'NPC') {
+        const targetNpc = npcs[npcCamIndex].mesh;
+        controls.target.lerp(new THREE.Vector3(targetNpc.position.x, 1.5, targetNpc.position.z), 0.12);
+        const desiredCam = new THREE.Vector3(targetNpc.position.x, 9, targetNpc.position.z + 14);
+        camera.position.lerp(desiredCam, 0.08);
       }
 
-      // =========================================================================
-      // 9. INITIALIZE APPLICATION
-      // =========================================================================
-      populateLists();
-      recordAudit('BOOT_V6', 'Quebec World V6 + Founder Command OS initialized (K2026244798 · operating_demo:true · DISABLED_NON_SETTLEMENT:true)');
-      updateHud();
-      requestAnimationFrame(loop);
-    })();
+      controls.update();
+      renderer.render(scene, camera);
+      renderMinimap();
+      updateHud(elapsed);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // Start demo immediately boarded and travelling in QAI-BORE-MK1
+    toggleBoardVehicle();
+    animate();
   </script>
 </body>
 </html>
