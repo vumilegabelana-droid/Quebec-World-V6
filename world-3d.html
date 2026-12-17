@@ -2338,6 +2338,274 @@
           textures: info.memory.textures
         } : null
       };
+    };    // === QUEBEC WORLD V6 (2550u) — JOZI / DURBAN / CAPE TOWN BLUEPRINTS, DIGITAL CHARACTERS, FOOT/VEHICLE & 360° ZOOM ===
+    const METRO_BLUEPRINTS_SA = {
+      jozi: {
+        code: 'BP-JHB-2550',
+        name: 'Johannesburg (Jozi) — CBD & Sandton Grid',
+        x: -360,
+        z: 340,
+        accent: 0xfbbf24,
+        towerHeight: 86,
+        feature: 'High-Rise Core & Ring Arterial'
+      },
+      durban: {
+        code: 'BP-DBN-2550',
+        name: 'Durban — Harbour & Golden Mile Promenade',
+        x: 520,
+        z: -290,
+        accent: 0x06b6d4,
+        towerHeight: 54,
+        feature: 'Port Terminal & Coastal Esplanade'
+      },
+      capetown: {
+        code: 'BP-CPT-2550',
+        name: 'Cape Town — Table Bay & Waterfront Bowl',
+        x: -560,
+        z: 520,
+        accent: 0x10b981,
+        towerHeight: 74,
+        feature: 'Table Massif, Bay Basin & Atlantic Ring'
+      }
+    };
+
+    let locomotionMode = 'VEHICLE'; // 'VEHICLE' | 'FOOT'
+    let userCharacterGroup = null;
+    let npcCharacterRigs = [];
+    let metroBlueprintsGroup = null;
+    let currentZoomDistance = 22;
+
+    function createArticulatedCharacter(THREE, primaryHex, accentHex, scale = 1.0) {
+      const rig = new THREE.Group();
+      const bodyMat = new THREE.MeshStandardMaterial({ color: primaryHex, metalness: 0.35, roughness: 0.5 });
+      const trimMat = new THREE.MeshStandardMaterial({ color: accentHex, emissive: accentHex, emissiveIntensity: 0.25 });
+      const limbMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 });
+
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.25, 0.52), bodyMat);
+      torso.position.y = 1.45;
+
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.62, 0.62), bodyMat);
+      head.position.y = 2.42;
+
+      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.18, 0.12), trimMat);
+      visor.position.set(0, 2.45, 0.32);
+
+      const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.26, 1.05, 0.28), limbMat);
+      leftArm.position.set(-0.66, 1.42, 0);
+      const rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.26, 1.05, 0.28), limbMat);
+      rightArm.position.set(0.66, 1.42, 0);
+
+      const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.32, 1.0, 0.34), limbMat);
+      leftLeg.position.set(-0.26, 0.5, 0);
+      const rightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.32, 1.0, 0.34), limbMat);
+      rightLeg.position.set(0.26, 0.5, 0);
+
+      rig.add(torso, head, visor, leftArm, rightArm, leftLeg, rightLeg);
+      rig.scale.setScalar(scale);
+      rig.userData = { leftArm, rightArm, leftLeg, rightLeg, phase: Math.random() * Math.PI * 2 };
+      return rig;
+    }
+
+    function animateCharacterRig(rig, speedNorm, timeSec) {
+      if (!rig || !rig.userData) return;
+      const { leftArm, rightArm, leftLeg, rightLeg, phase } = rig.userData;
+      const swing = Math.sin(timeSec * 8 + phase) * 0.65 * Math.min(1, speedNorm);
+      if (leftLeg) leftLeg.rotation.x = swing;
+      if (rightLeg) rightLeg.rotation.x = -swing;
+      if (leftArm) leftArm.rotation.x = -swing * 0.85;
+      if (rightArm) rightArm.rotation.x = swing * 0.85;
+    }
+
+    (async () => {
+      try {
+        const THREE = await import('https://esm.sh/three@0.169.0');
+        if (!threeScene) return;
+
+        // 1. Build Jozi, Durban & Cape Town Blueprints in 3D
+        metroBlueprintsGroup = new THREE.Group();
+        Object.entries(METRO_BLUEPRINTS_SA).forEach(([key, bp]) => {
+          const zoneGroup = new THREE.Group();
+          zoneGroup.position.set(bp.x, 0, bp.z);
+
+          // Blueprint survey ring & grid pad
+          const pad = new THREE.Mesh(
+            new THREE.CylinderGeometry(84, 88, 0.45, 32),
+            new THREE.MeshStandardMaterial({ color: 0x0b172a, roughness: 0.75, metalness: 0.2 })
+          );
+          pad.position.y = 0.22;
+
+          const outline = new THREE.Mesh(
+            new THREE.RingGeometry(82, 85, 48).rotateX(-Math.PI / 2),
+            new THREE.MeshBasicMaterial({ color: bp.accent, side: THREE.DoubleSide })
+          );
+          outline.position.y = 0.48;
+
+          // Signature landmark massing per city
+          const coreTower = new THREE.Mesh(
+            new THREE.BoxGeometry(20, bp.towerHeight, 20),
+            new THREE.MeshStandardMaterial({ color: bp.accent, metalness: 0.55, roughness: 0.3 })
+          );
+          coreTower.position.set(0, bp.towerHeight / 2, 0);
+
+          const annexA = new THREE.Mesh(
+            new THREE.BoxGeometry(14, bp.towerHeight * 0.58, 14),
+            new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.4, roughness: 0.5 })
+          );
+          annexA.position.set(28, (bp.towerHeight * 0.58) / 2, 16);
+
+          const annexB = new THREE.Mesh(
+            new THREE.BoxGeometry(12, bp.towerHeight * 0.45, 16),
+            new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.4, roughness: 0.5 })
+          );
+          annexB.position.set(-28, (bp.towerHeight * 0.45) / 2, -18);
+
+          zoneGroup.add(pad, outline, coreTower, annexA, annexB);
+
+          if (typeof createSignMesh === 'function') {
+            const sign = createSignMesh(THREE, `${key.toUpperCase()} BLUEPRINT`, bp.code);
+            sign.position.set(0, bp.towerHeight + 4.5, 11);
+            zoneGroup.add(sign);
+          }
+
+          metroBlueprintsGroup.add(zoneGroup);
+        });
+        threeScene.add(metroBlueprintsGroup);
+
+        // 2. User Digital Character (visible when on foot or stepping beside vehicle)
+        userCharacterGroup = createArticulatedCharacter(THREE, 0x38bdf8, 0xfbbf24, 1.05);
+        userCharacterGroup.position.set(playerX, playerY, playerZ);
+        userCharacterGroup.visible = locomotionMode === 'FOOT';
+        threeScene.add(userCharacterGroup);
+
+        // 3. Articulated Digital Characters for Live NPCs
+        if (Array.isArray(LIVE_NPCS)) {
+          LIVE_NPCS.forEach((npc, idx) => {
+            const rig = createArticulatedCharacter(
+              THREE,
+              idx % 2 === 0 ? 0xf59e0b : 0x10b981,
+              0x38bdf8,
+              0.98
+            );
+            rig.position.set(npc.x, 0, npc.z);
+            rig.userData.originX = npc.x;
+            rig.userData.originZ = npc.z;
+            threeScene.add(rig);
+            npcCharacterRigs.push(rig);
+          });
+        }
+
+        // 4. Configure full 360-degree orbit & zoom limits on OrbitControls
+        if (threeControls) {
+          threeControls.minDistance = 4;
+          threeControls.maxDistance = 420;
+          threeControls.minPolarAngle = 0.08;
+          threeControls.maxPolarAngle = Math.PI - 0.08;
+          threeControls.rotateSpeed = 0.95;
+          threeControls.zoomSpeed = 1.15;
+          threeControls.enablePan = true;
+        }
+      } catch (_) {
+        // Fallback silently if Three.js module isn't ready
+      }
+    })();
+
+    function setLocomotionMode(nextMode) {
+      locomotionMode = nextMode === 'FOOT' ? 'FOOT' : 'VEHICLE';
+      if (locomotionMode === 'VEHICLE') {
+        driving = true;
+        activeCraft = {
+          kind: 'vehicle',
+          index: activeCraft.kind === 'vehicle' ? activeCraft.index : (starterRide === 'Sedan' ? 2 : 0)
+        };
+        if (userCharacterGroup) userCharacterGroup.visible = false;
+        pushLog(`Switched to VEHICLE mode (${VEHICLES_4[activeCraft.index].name}) — press F to walk on foot.`);
+      } else {
+        driving = false;
+        inSpace = false;
+        playerY = 0;
+        if (userCharacterGroup) {
+          userCharacterGroup.visible = true;
+          userCharacterGroup.position.set(playerX + 2.8, 0, playerZ + 2.2);
+        }
+        if (threePlayer) threePlayer.visible = false;
+        pushLog('Switched to ON-FOOT digital character mode — press F to re-enter your vehicle.');
+      }
+      if (typeof syncAllUI === 'function') syncAllUI();
+    }
+
+    window.qw6ToggleFootVehicle = function() {
+      setLocomotionMode(locomotionMode === 'VEHICLE' ? 'FOOT' : 'VEHICLE');
+    };
+
+    window.qw6WarpMetro = function(cityKey) {
+      const bp = METRO_BLUEPRINTS_SA[(cityKey || '').toLowerCase()];
+      if (!bp) return;
+      warpTo(bp.x, bp.z + 42, bp.name, false);
+    };
+
+    window.qw6SetZoom = function(deltaDistance) {
+      if (!threeReady || !threeCamera || !threeControls) return;
+      currentZoomDistance = Math.max(4, Math.min(420, currentZoomDistance + deltaDistance));
+      const offset = threeCamera.position.clone().sub(threeControls.target);
+      if (offset.lengthSq() > 0.0001) {
+        offset.setLength(currentZoomDistance);
+        threeCamera.position.copy(threeControls.target).add(offset);
+      }
+      threeControls.update();
+    };
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'KeyF') window.qw6ToggleFootVehicle();
+      if (e.code === 'Equal' || e.code === 'NumpadAdd') window.qw6SetZoom(-6);
+      if (e.code === 'Minus' || e.code === 'NumpadSubtract') window.qw6SetZoom(6);
+    });
+
+    canvas.addEventListener('wheel', (e) => {
+      if (!threeReady || !threeCamera || !threeControls) return;
+      const dist = threeCamera.position.distanceTo(threeControls.target);
+      currentZoomDistance = Math.max(4, Math.min(420, dist + Math.sign(e.deltaY) * 5));
+    }, { passive: true });
+
+    const _prevExtrasWithMetro = window.__qw6UpdateWorldExtras;
+    window.__qw6UpdateWorldExtras = function(now, dt) {
+      if (_prevExtrasWithMetro) _prevExtrasWithMetro(now, dt);
+      if (!threeReady) return;
+
+      const tSec = now * 0.001;
+      const isMoving = held.has('KeyW') || held.has('KeyS') || held.has('KeyA') || held.has('KeyD');
+
+      // Update user digital character on foot
+      if (userCharacterGroup) {
+        userCharacterGroup.visible = locomotionMode === 'FOOT' && !inSpace;
+        if (userCharacterGroup.visible) {
+          userCharacterGroup.position.set(playerX, playerY, playerZ);
+          userCharacterGroup.rotation.y = playerYaw;
+          animateCharacterRig(userCharacterGroup, isMoving ? 1.0 : 0.0, tSec);
+        }
+      }
+
+      // Keep active car visible when driving or parked beside user on foot
+      if (activeCraft.kind === 'vehicle' && vehicleMeshes[activeCraft.index]) {
+        const activeCar = vehicleMeshes[activeCraft.index];
+        if (locomotionMode === 'VEHICLE' && driving && !inSpace) {
+          activeCar.position.set(playerX, 0, playerZ);
+          activeCar.rotation.y = playerYaw;
+          if (threePlayer) threePlayer.visible = false;
+        }
+      }
+
+      // Patrol & animate NPC digital characters around their zones
+      npcCharacterRigs.forEach((rig, i) => {
+        const ox = rig.userData.originX ?? rig.position.x;
+        const oz = rig.userData.originZ ?? rig.position.z;
+        const radius = 5.5;
+        const ang = tSec * 0.55 + i * 1.1;
+        const nx = clamp2550(ox + Math.cos(ang) * radius);
+        const nz = clamp2550(oz + Math.sin(ang) * radius);
+        rig.position.set(nx, 0, nz);
+        rig.rotation.y = Math.atan2(Math.cos(ang), -Math.sin(ang));
+        animateCharacterRig(rig, 0.75, tSec);
+      });
     };
   </script>    // === QUEBEC WORLD V6 (2550u) — 3D RAYCAST PICKING & PROXIMITY COLLECT ===
     const collectedAssetKeys = new Set();
