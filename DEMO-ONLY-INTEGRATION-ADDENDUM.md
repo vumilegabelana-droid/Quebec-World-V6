@@ -1,129 +1,240 @@
-// QUEBEC WORLD V6 — Manual Copy-and-Paste QR Code Release Link & Card Helper
-// Guardrails: operating_demo: true | live_release: false | manual_review_required: true
-// Note: Non-settlement QR release URL builder for open-world & LAN/HTTPS access; zero PII.
-
-export function createQuebecV6QrRelease({
-  baseUrl = typeof window !== "undefined" && window.location?.origin
-    ? `${window.location.origin}${window.location.pathname.replace(/[^/]*$/, "")}quebec-world-v6-open-world-lobby.html`
-    : "https://vumilegabelana-droid.github.io/Quebec-World-V6/quebec-world-v6-open-world-lobby.html",
-  defaultGatewayHost = "",
-  defaultRole = "JUPITER_LEARNER",
-  defaultSpawn = "PORTAL"
-} = {}) {
-  const simMeta = {
-    operating_demo: true,
-    live_release: false,
-    manual_review_required: true,
-    readOnlyVault: true,
-    readOnlyBaseScene: true,
-    fin_res_v6_read_only: true,
-    reserve_buffer_rule: "minReserveM3 + foundationReserveBufferM3",
-    canGeneratePropulsionEnergy: false,
-    piiIncluded: false
-  };
-
-  const allowedRoles = new Set([
-    "JUPITER_LEARNER",
-    "OPEN_WORLD_EXPLORER",
-    "WORLD_ARCHITECT"
-  ]);
-  const allowedSpawns = new Set(["PORTAL", "SOUTH_ISLAND", "NORTH_ISLAND"]);
-
-  function buildQrReleaseUrl({
-    role = defaultRole,
-    spawn = defaultSpawn,
-    gatewayHost = defaultGatewayHost,
-    islandId = ""
-  } = {}) {
-    const cleanRole = allowedRoles.has(String(role).toUpperCase())
-      ? String(role).toUpperCase()
-      : defaultRole;
-    const cleanSpawn = allowedSpawns.has(String(spawn).toUpperCase())
-      ? String(spawn).toUpperCase()
-      : defaultSpawn;
-    const cleanGw = String(gatewayHost || "").replace(/[^A-Za-z0-9.:-]/g, "").slice(0, 64);
-    const cleanIsland = String(islandId || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 24);
-
-    const url = new URL(baseUrl);
-    url.searchParams.set("role", cleanRole);
-    url.searchParams.set("spawn", cleanSpawn);
-    url.searchParams.set("demo", "1");
-    if (cleanGw) url.searchParams.set("gw", cleanGw);
-    if (cleanIsland) url.searchParams.set("island", cleanIsland);
-
-    return url.toString();
-  }
-
-  // Deterministic high-contrast matrix badge for on-screen / printable QR release cards
-  function renderQrBadgeToCanvas(canvas, releaseUrl, labelText = "QW-V6 QR") {
-    if (!canvas || typeof canvas.getContext !== "function") return null;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return null;
-
-    const size = Math.min(canvas.width || 220, canvas.height || 220);
-    const modules = 25;
-    const margin = 16;
-    const cell = Math.floor((size - margin * 2) / modules);
-    const boardPx = cell * modules;
-    const ox = Math.floor((size - boardPx) / 2);
-    const oy = Math.floor((size - boardPx) / 2);
-
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, size, size);
-
-    let hash = 2166136261;
-    for (let i = 0; i < releaseUrl.length; i += 1) {
-      hash ^= releaseUrl.charCodeAt(i);
-      hash = Math.imul(hash, 16777619);
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quebec World V6 — QR Release Link &amp; Card Builder</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #070b14;
+      --panel: #0e1626;
+      --panel-2: #131f36;
+      --border: #253654;
+      --text: #eef4ff;
+      --muted: #93a7c8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --ok: #34d399;
     }
 
-    function isFinderCell(r, c) {
-      const inTopLeft = r < 7 && c < 7;
-      const inTopRight = r < 7 && c >= modules - 7;
-      const inBottomLeft = r >= modules - 7 && c < 7;
-      if (!inTopLeft && !inTopRight && !inBottomLeft) return false;
-      const lr = r >= modules - 7 ? r - (modules - 7) : r;
-      const lc = c >= modules - 7 ? c - (modules - 7) : c;
-      const border = lr === 0 || lr === 6 || lc === 0 || lc === 6;
-      const center = lr >= 2 && lr <= 4 && lc >= 2 && lc <= 4;
-      return border || center;
+    * {
+      box-sizing: border-box;
     }
 
-    ctx.fillStyle = "#090d16";
-    for (let r = 0; r < modules; r += 1) {
-      for (let c = 0; c < modules; c += 1) {
-        let dark = isFinderCell(r, c);
-        if (!dark) {
-          const mix = (hash ^ Math.imul(r + 1, 2654435761) ^ Math.imul(c + 1, 2246822519)) >>> 0;
-          dark = (mix % 3) === 0;
-        }
-        if (dark) {
-          ctx.fillRect(ox + c * cell, oy + r * cell, cell, cell);
-        }
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .app {
+      max-width: 980px;
+      margin: 0 auto;
+      display: grid;
+      gap: 18px;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 18px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .topbar h1 {
+      margin: 0;
+      font-size: 1.15rem;
+    }
+
+    .topbar p {
+      margin: 2px 0 0;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .badge {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 18px;
+      align-items: start;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .card h2 {
+      margin: 0;
+      font-size: 1rem;
+    }
+
+    .fields {
+      display: grid;
+      gap: 12px;
+    }
+
+    label {
+      display: grid;
+      gap: 5px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    input,
+    select,
+    textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+
+    textarea {
+      min-height: 76px;
+      resize: vertical;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.8rem;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    button {
+      padding: 9px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: #04101d;
+      border-color: var(--accent);
+    }
+
+    .qr-preview {
+      display: grid;
+      place-items: center;
+      gap: 10px;
+      padding: 16px;
+      border-radius: 10px;
+      background: #ffffff;
+      color: #090d16;
+    }
+
+    .qr-preview canvas {
+      display: block;
+      max-width: 100%;
+      height: auto;
+    }
+
+    .qr-caption {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.78rem;
+      text-align: center;
+      word-break: break-all;
+    }
+
+    .status {
+      min-height: 1.2em;
+      font-size: 0.82rem;
+      color: var(--ok);
+    }
+
+    .meta-box {
+      padding: 12px;
+      border-radius: 8px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.76rem;
+      color: var(--muted);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+        color: #090d16;
+        padding: 0;
+      }
+
+      .no-print {
+        display: none !important;
+      }
+
+      .app {
+        max-width: none;
+      }
+
+      .card {
+        background: #ffffff;
+        color: #090d16;
+        border: 1px solid #cbd5e1;
+      }
+
+      .qr-caption {
+        color: #090d16;
       }
     }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div>
+        <h1>Quebec World V6 — QR Release Link &amp; Card</h1>
+        <p>Non-settlement operating demo helper · Zero PII · Manual copy-and-paste release</p>
+      </div>
+      <span class="badge">operating_demo: true · live_release: false</span>
+    </header>
 
-    ctx.fillStyle = "#090d16";
-    ctx.font = "bold 10px monospace";
-    ctx.fillText(String(labelText).slice(0, 18), ox, size - 4);
-
-    return { releaseUrl, size };
-  }
-
-  function getSnapshot(options = {}) {
-    const releaseUrl = buildQrReleaseUrl(options);
-    return {
-      ...simMeta,
-      releaseFormat: "QR_CODE_WEB_LINK",
-      releaseUrl,
-      canGeneratePropulsionEnergy: false,
-      piiIncluded: false
-    };
-  }
-
-  return {
-    buildQrReleaseUrl,
-    renderQrBadgeToCanvas,
-    getSnapshot
-  };
-}
+    <section class="grid">
+      <div class="card no-print">
+        <h2>Release Parameters</h2>
+        <div class="fields">
+          <label>
+            Base Lobby URL
+            <input id="baseUrlInput" type="url" />
+          </label>
+          <label>
+            Role
+            <select id="roleSelect">
+              <option value="JUPITER_LEARNER">JUPITER_LEARNER</option>
+              <option value="OPEN_WORLD_EXPLORER">OPEN_WORLD_EXPLORER</option>
+              <option value="WORLD_ARCHITECT">WORLD_ARCHITECT</option>
