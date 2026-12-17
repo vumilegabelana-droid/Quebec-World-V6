@@ -411,7 +411,221 @@
       <div id="qw6-arch-status" class="font-mono text-[10px] text-slate-300">
         10 Core Islands + 44 Archipelagos (54 Total) · 4 Farms · 312 Homes ready
       </div>
-    </div>
+    </div>    <!-- Megafactories Blueprint Controller -->
+    <div id="qw6-megafactory-box" class="glass-sub rounded-xl p-2.5 space-y-2 border border-amber-400/40">
+      <div class="flex items-center justify-between">
+        <span class="text-[11px] font-bold text-amber-300">Megafactories Blueprint</span>
+        <span id="qw6-mf-status-badge" class="font-mono text-[10px] text-emerald-300">ONLINE · DEMO</span>
+      </div>
+      <div class="flex gap-1.5">
+        <select id="qw6-mf-select" class="flex-1 rounded-lg bg-slate-950 border border-slate-800 px-2 py-1 text-[10px] text-white focus:border-amber-400 focus:outline-none">
+          <option value="MF-01">MF-01 · Jozi Giga-Foundry (-640, -340)</option>
+          <option value="MF-02">MF-02 · Solar &amp; Microgrid Giga-Plant (340, -480)</option>
+          <option value="MF-03">MF-03 · Aero &amp; Rocket Works (-280, -640)</option>
+          <option value="MF-04">MF-04 · Marine &amp; River Robotics Works (460, 560)</option>
+        </select>
+        <button id="qw6-mf-warp-btn" type="button" class="px-2 py-1 rounded-lg bg-slate-900 border border-amber-400/40 text-amber-200 font-bold text-[10px]">
+          Go Plant
+        </button>
+      </div>
+      <div class="grid grid-cols-2 gap-1.5">
+        <button id="qw6-mf-run-batch-btn" type="button" class="px-2 py-1.5 rounded-lg bg-amber-400 text-slate-950 font-extrabold text-[10px]">
+          Run Batch (+40 QbC)
+        </button>
+        <button id="qw6-mf-toggle-line-btn" type="button" class="px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 font-bold text-[10px]">
+          Toggle Line
+        </button>
+      </div>
+      <div id="qw6-mf-metrics-readout" class="font-mono text-[10px] text-slate-300">
+        MF-01 · Output: 0 QbC · Line: ACTIVE · Load: 91%
+      </div>
+    </div>      // =====================================================================
+      // 12C. MEGAFACTORIES BLUEPRINT (MF-01..MF-04 · DEMO SIMULATION)
+      // =====================================================================
+      const MEGAFACTORY_BLUEPRINTS = [
+        {
+          id: 'MF-01',
+          code: 'BP-MF-JOZI-01',
+          name: 'Jozi Giga-Foundry',
+          x: -640,
+          z: -340,
+          w: 44,
+          h: 15,
+          d: 28,
+          accent: 0xf59e0b,
+          lineActive: true,
+          outputQbC: 0,
+          loadPct: 91,
+        },
+        {
+          id: 'MF-02',
+          code: 'BP-MF-SOLAR-02',
+          name: 'Solar & Microgrid Giga-Plant',
+          x: 340,
+          z: -480,
+          w: 46,
+          h: 14,
+          d: 30,
+          accent: 0x0ea5e9,
+          lineActive: true,
+          outputQbC: 0,
+          loadPct: 88,
+        },
+        {
+          id: 'MF-03',
+          code: 'BP-MF-AERO-03',
+          name: 'Aero & Rocket Works',
+          x: -280,
+          z: -640,
+          w: 48,
+          h: 17,
+          d: 32,
+          accent: 0xa855f7,
+          lineActive: true,
+          outputQbC: 0,
+          loadPct: 94,
+        },
+        {
+          id: 'MF-04',
+          code: 'BP-MF-MARINE-04',
+          name: 'Marine & River Robotics Works',
+          x: 460,
+          z: 560,
+          w: 42,
+          h: 14,
+          d: 28,
+          accent: 0x10b981,
+          lineActive: true,
+          outputQbC: 0,
+          loadPct: 86,
+        },
+      ];
+
+      const megafactoryRuntimeMap = new Map();
+      const megafactoriesGroup = new THREE.Group();
+      megafactoriesGroup.name = 'QuebecWorldMegafactories';
+
+      MEGAFACTORY_BLUEPRINTS.forEach((mf) => {
+        const gy = Math.max(5.5, sampleTerrainHeight(mf.x, mf.z));
+        const unitGroup = new THREE.Group();
+        unitGroup.position.set(mf.x, gy, mf.z);
+
+        const hallMat = new THREE.MeshStandardMaterial({
+          color: 0x1e293b,
+          roughness: 0.45,
+          metalness: 0.72,
+        });
+        const trimMat = new THREE.MeshStandardMaterial({
+          color: mf.accent,
+          emissive: mf.accent,
+          emissiveIntensity: 0.45,
+          roughness: 0.25,
+          metalness: 0.5,
+        });
+
+        const mainHall = new THREE.Mesh(new THREE.BoxGeometry(mf.w, mf.h, mf.d), hallMat);
+        mainHall.position.y = mf.h * 0.5;
+        mainHall.castShadow = true;
+
+        const sawtoothRoof = new THREE.Mesh(new THREE.BoxGeometry(mf.w * 0.94, 2.2, mf.d * 0.65), trimMat);
+        sawtoothRoof.position.y = mf.h + 1.1;
+
+        const beacon = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 6.5, 14), trimMat);
+        beacon.position.set(mf.w * 0.36, mf.h + 4.2, mf.d * 0.32);
+
+        unitGroup.add(mainHall, sawtoothRoof, beacon);
+        megafactoriesGroup.add(unitGroup);
+
+        colliders.push({
+          id: mf.id,
+          name: mf.name,
+          x: mf.x,
+          z: mf.z,
+          radius: Math.max(mf.w, mf.d) * 0.48,
+        });
+
+        megafactoryRuntimeMap.set(mf.id, {
+          ...mf,
+          gy,
+          beacon,
+        });
+      });
+      scene.add(megafactoriesGroup);
+
+      function getSelectedMegafactory() {
+        const sel = document.getElementById('qw6-mf-select');
+        const id = (sel && sel.value) || 'MF-01';
+        return megafactoryRuntimeMap.get(id) || megafactoryRuntimeMap.get('MF-01');
+      }
+
+      function refreshMegafactoryReadout() {
+        const mf = getSelectedMegafactory();
+        const readout = document.getElementById('qw6-mf-metrics-readout');
+        const badge = document.getElementById('qw6-mf-status-badge');
+        if (!mf) return;
+        if (readout) {
+          readout.textContent = `${mf.id} · Output: ${mf.outputQbC} QbC · Line: ${mf.lineActive ? 'ACTIVE' : 'PAUSED'} · Load: ${mf.loadPct}%`;
+        }
+        if (badge) {
+          badge.textContent = mf.lineActive ? 'ONLINE · DEMO' : 'STANDBY · DEMO';
+        }
+      }
+
+      document.getElementById('qw6-mf-select')?.addEventListener('change', refreshMegafactoryReadout);
+
+      document.getElementById('qw6-mf-warp-btn')?.addEventListener('click', () => {
+        const mf = getSelectedMegafactory();
+        if (!mf) return;
+        const wy = Math.max(5.5, sampleTerrainHeight(mf.x + 28, mf.z + 24)) + 0.4;
+        state.pos.set(mf.x + 28, wy, mf.z + 24);
+        state.velY = 0;
+        refreshMegafactoryReadout();
+        updateHud();
+        audit.appendEvent('MEGAFACTORY_WARP_VISITED', {
+          megafactoryId: mf.id,
+          blueprintCode: mf.code,
+          x: mf.x,
+          z: mf.z,
+        });
+        showToast(`Warped to ${mf.id} (${mf.name})`);
+      });
+
+      document.getElementById('qw6-mf-run-batch-btn')?.addEventListener('click', () => {
+        const mf = getSelectedMegafactory();
+        if (!mf) return;
+        const batchQty = 40;
+        mf.outputQbC += batchQty;
+        gradState.qbcBalance += batchQty;
+        syncFactionFromDropdown();
+        refreshMegafactoryReadout();
+        audit.appendEvent('MEGAFACTORY_BATCH_PRODUCED', {
+          megafactoryId: mf.id,
+          blueprintCode: mf.code,
+          batchQbC: batchQty,
+          totalOutputQbC: mf.outputQbC,
+        });
+        showToast(`${mf.id} completed batch (+${batchQty} QbC demo output)`);
+      });
+
+      document.getElementById('qw6-mf-toggle-line-btn')?.addEventListener('click', () => {
+        const mf = getSelectedMegafactory();
+        if (!mf) return;
+        mf.lineActive = !mf.lineActive;
+        mf.loadPct = mf.lineActive ? 90 : 12;
+        refreshMegafactoryReadout();
+        audit.appendEvent('MEGAFACTORY_LINE_TOGGLED', {
+          megafactoryId: mf.id,
+          lineActive: mf.lineActive,
+        });
+        showToast(`${mf.id} assembly line ${mf.lineActive ? 'ACTIVE' : 'PAUSED'}`);
+      });
+
+      refreshMegafactoryReadout();        megafactoryRuntimeMap.forEach((mf, idx) => {
+          if (mf.beacon) {
+            const s = mf.lineActive ? 1.0 + Math.sin(elapsed * 3.4 + idx) * 0.14 : 0.75;
+            mf.beacon.scale.set(1, s, 1);
+          }
+        });
 
     <!-- Interior Room: Smart TV & Couch Controls -->
     <div class="glass-sub rounded-xl p-2.5 space-y-2">
@@ -655,7 +869,188 @@
         <button type="button" data-fleet-bp-filter="BULLETPROOF_BODY" class="fleet-bp-filter-btn px-2 py-1 rounded-lg text-[10px] font-bold bg-slate-900 text-amber-200 border border-slate-700">
           Armor
         </button>
-      </div>
+      </div>      // =====================================================================
+      // 12C. MEGAFACTORIES BLUEPRINT (MF-01..MF-04 · DEMO SIMULATION)
+      // =====================================================================
+      const MEGAFACTORY_BLUEPRINTS = [
+        {
+          id: 'MF-01',
+          code: 'BP-MF-JOZI-01',
+          name: 'Jozi Giga-Foundry',
+          x: -640,
+          z: -340,
+          w: 44,
+          h: 15,
+          d: 28,
+          accent: 0xf59e0b,
+          lineActive: true,
+          outputQbC: 0,
+          loadPct: 91,
+        },
+        {
+          id: 'MF-02',
+          code: 'BP-MF-SOLAR-02',
+          name: 'Solar & Microgrid Giga-Plant',
+          x: 340,
+          z: -480,
+          w: 46,
+          h: 14,
+          d: 30,
+          accent: 0x0ea5e9,
+          lineActive: true,
+          outputQbC: 0,
+          loadPct: 88,
+        },
+        {
+          id: 'MF-03',
+          code: 'BP-MF-AERO-03',
+          name: 'Aero & Rocket Works',
+          x: -280,
+          z: -640,
+          w: 48,
+          h: 17,
+          d: 32,
+          accent: 0xa855f7,
+          lineActive: true,
+          outputQbC: 0,
+          loadPct: 94,
+        },
+        {
+          id: 'MF-04',
+          code: 'BP-MF-MARINE-04',
+          name: 'Marine & River Robotics Works',
+          x: 460,
+          z: 560,
+          w: 42,
+          h: 14,
+          d: 28,
+          accent: 0x10b981,
+          lineActive: true,
+          outputQbC: 0,
+          loadPct: 86,
+        },
+      ];
+
+      const megafactoryRuntimeMap = new Map();
+      const megafactoriesGroup = new THREE.Group();
+      megafactoriesGroup.name = 'QuebecWorldMegafactories';
+
+      MEGAFACTORY_BLUEPRINTS.forEach((mf) => {
+        const gy = Math.max(5.5, sampleTerrainHeight(mf.x, mf.z));
+        const unitGroup = new THREE.Group();
+        unitGroup.position.set(mf.x, gy, mf.z);
+
+        const hallMat = new THREE.MeshStandardMaterial({
+          color: 0x1e293b,
+          roughness: 0.45,
+          metalness: 0.72,
+        });
+        const trimMat = new THREE.MeshStandardMaterial({
+          color: mf.accent,
+          emissive: mf.accent,
+          emissiveIntensity: 0.45,
+          roughness: 0.25,
+          metalness: 0.5,
+        });
+
+        const mainHall = new THREE.Mesh(new THREE.BoxGeometry(mf.w, mf.h, mf.d), hallMat);
+        mainHall.position.y = mf.h * 0.5;
+        mainHall.castShadow = true;
+
+        const sawtoothRoof = new THREE.Mesh(new THREE.BoxGeometry(mf.w * 0.94, 2.2, mf.d * 0.65), trimMat);
+        sawtoothRoof.position.y = mf.h + 1.1;
+
+        const beacon = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 6.5, 14), trimMat);
+        beacon.position.set(mf.w * 0.36, mf.h + 4.2, mf.d * 0.32);
+
+        unitGroup.add(mainHall, sawtoothRoof, beacon);
+        megafactoriesGroup.add(unitGroup);
+
+        colliders.push({
+          id: mf.id,
+          name: mf.name,
+          x: mf.x,
+          z: mf.z,
+          radius: Math.max(mf.w, mf.d) * 0.48,
+        });
+
+        megafactoryRuntimeMap.set(mf.id, {
+          ...mf,
+          gy,
+          beacon,
+        });
+      });
+      scene.add(megafactoriesGroup);
+
+      function getSelectedMegafactory() {
+        const sel = document.getElementById('qw6-mf-select');
+        const id = (sel && sel.value) || 'MF-01';
+        return megafactoryRuntimeMap.get(id) || megafactoryRuntimeMap.get('MF-01');
+      }
+
+      function refreshMegafactoryReadout() {
+        const mf = getSelectedMegafactory();
+        const readout = document.getElementById('qw6-mf-metrics-readout');
+        const badge = document.getElementById('qw6-mf-status-badge');
+        if (!mf) return;
+        if (readout) {
+          readout.textContent = `${mf.id} · Output: ${mf.outputQbC} QbC · Line: ${mf.lineActive ? 'ACTIVE' : 'PAUSED'} · Load: ${mf.loadPct}%`;
+        }
+        if (badge) {
+          badge.textContent = mf.lineActive ? 'ONLINE · DEMO' : 'STANDBY · DEMO';
+        }
+      }
+
+      document.getElementById('qw6-mf-select')?.addEventListener('change', refreshMegafactoryReadout);
+
+      document.getElementById('qw6-mf-warp-btn')?.addEventListener('click', () => {
+        const mf = getSelectedMegafactory();
+        if (!mf) return;
+        const wy = Math.max(5.5, sampleTerrainHeight(mf.x + 28, mf.z + 24)) + 0.4;
+        state.pos.set(mf.x + 28, wy, mf.z + 24);
+        state.velY = 0;
+        refreshMegafactoryReadout();
+        updateHud();
+        audit.appendEvent('MEGAFACTORY_WARP_VISITED', {
+          megafactoryId: mf.id,
+          blueprintCode: mf.code,
+          x: mf.x,
+          z: mf.z,
+        });
+        showToast(`Warped to ${mf.id} (${mf.name})`);
+      });
+
+      document.getElementById('qw6-mf-run-batch-btn')?.addEventListener('click', () => {
+        const mf = getSelectedMegafactory();
+        if (!mf) return;
+        const batchQty = 40;
+        mf.outputQbC += batchQty;
+        gradState.qbcBalance += batchQty;
+        syncFactionFromDropdown();
+        refreshMegafactoryReadout();
+        audit.appendEvent('MEGAFACTORY_BATCH_PRODUCED', {
+          megafactoryId: mf.id,
+          blueprintCode: mf.code,
+          batchQbC: batchQty,
+          totalOutputQbC: mf.outputQbC,
+        });
+        showToast(`${mf.id} completed batch (+${batchQty} QbC demo output)`);
+      });
+
+      document.getElementById('qw6-mf-toggle-line-btn')?.addEventListener('click', () => {
+        const mf = getSelectedMegafactory();
+        if (!mf) return;
+        mf.lineActive = !mf.lineActive;
+        mf.loadPct = mf.lineActive ? 90 : 12;
+        refreshMegafactoryReadout();
+        audit.appendEvent('MEGAFACTORY_LINE_TOGGLED', {
+          megafactoryId: mf.id,
+          lineActive: mf.lineActive,
+        });
+        showToast(`${mf.id} assembly line ${mf.lineActive ? 'ACTIVE' : 'PAUSED'}`);
+      });
+
+      refreshMegafactoryReadout();
     </div>      // =====================================================================
       // 5C. 150-FLEET SOLAR BODY & BULLETPROOF BODY MAPPING
       // =====================================================================
@@ -1176,7 +1571,188 @@
           quantumRocketGroup.position.y = THREE.MathUtils.lerp(quantumRocketGroup.position.y, qTargetY, dt * 1.7);
           if (guestSpaceFlight.boardedRocketId === QUANTUM_ROCKET_BLUEPRINT.id) {
             state.pos.set(quantumRocketGroup.position.x, quantumRocketGroup.position.y + 9.5, quantumRocketGroup.position.z);
-            state.velY = 0;
+            state.velY = 0;      // =====================================================================
+      // 12C. MEGAFACTORIES BLUEPRINT (MF-01..MF-04 · DEMO SIMULATION)
+      // =====================================================================
+      const MEGAFACTORY_BLUEPRINTS = [
+        {
+          id: 'MF-01',
+          code: 'BP-MF-JOZI-01',
+          name: 'Jozi Giga-Foundry',
+          x: -640,
+          z: -340,
+          w: 44,
+          h: 15,
+          d: 28,
+          accent: 0xf59e0b,
+          lineActive: true,
+          outputQbC: 0,
+          loadPct: 91,
+        },
+        {
+          id: 'MF-02',
+          code: 'BP-MF-SOLAR-02',
+          name: 'Solar & Microgrid Giga-Plant',
+          x: 340,
+          z: -480,
+          w: 46,
+          h: 14,
+          d: 30,
+          accent: 0x0ea5e9,
+          lineActive: true,
+          outputQbC: 0,
+          loadPct: 88,
+        },
+        {
+          id: 'MF-03',
+          code: 'BP-MF-AERO-03',
+          name: 'Aero & Rocket Works',
+          x: -280,
+          z: -640,
+          w: 48,
+          h: 17,
+          d: 32,
+          accent: 0xa855f7,
+          lineActive: true,
+          outputQbC: 0,
+          loadPct: 94,
+        },
+        {
+          id: 'MF-04',
+          code: 'BP-MF-MARINE-04',
+          name: 'Marine & River Robotics Works',
+          x: 460,
+          z: 560,
+          w: 42,
+          h: 14,
+          d: 28,
+          accent: 0x10b981,
+          lineActive: true,
+          outputQbC: 0,
+          loadPct: 86,
+        },
+      ];
+
+      const megafactoryRuntimeMap = new Map();
+      const megafactoriesGroup = new THREE.Group();
+      megafactoriesGroup.name = 'QuebecWorldMegafactories';
+
+      MEGAFACTORY_BLUEPRINTS.forEach((mf) => {
+        const gy = Math.max(5.5, sampleTerrainHeight(mf.x, mf.z));
+        const unitGroup = new THREE.Group();
+        unitGroup.position.set(mf.x, gy, mf.z);
+
+        const hallMat = new THREE.MeshStandardMaterial({
+          color: 0x1e293b,
+          roughness: 0.45,
+          metalness: 0.72,
+        });
+        const trimMat = new THREE.MeshStandardMaterial({
+          color: mf.accent,
+          emissive: mf.accent,
+          emissiveIntensity: 0.45,
+          roughness: 0.25,
+          metalness: 0.5,
+        });
+
+        const mainHall = new THREE.Mesh(new THREE.BoxGeometry(mf.w, mf.h, mf.d), hallMat);
+        mainHall.position.y = mf.h * 0.5;
+        mainHall.castShadow = true;
+
+        const sawtoothRoof = new THREE.Mesh(new THREE.BoxGeometry(mf.w * 0.94, 2.2, mf.d * 0.65), trimMat);
+        sawtoothRoof.position.y = mf.h + 1.1;
+
+        const beacon = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 6.5, 14), trimMat);
+        beacon.position.set(mf.w * 0.36, mf.h + 4.2, mf.d * 0.32);
+
+        unitGroup.add(mainHall, sawtoothRoof, beacon);
+        megafactoriesGroup.add(unitGroup);
+
+        colliders.push({
+          id: mf.id,
+          name: mf.name,
+          x: mf.x,
+          z: mf.z,
+          radius: Math.max(mf.w, mf.d) * 0.48,
+        });
+
+        megafactoryRuntimeMap.set(mf.id, {
+          ...mf,
+          gy,
+          beacon,
+        });
+      });
+      scene.add(megafactoriesGroup);
+
+      function getSelectedMegafactory() {
+        const sel = document.getElementById('qw6-mf-select');
+        const id = (sel && sel.value) || 'MF-01';
+        return megafactoryRuntimeMap.get(id) || megafactoryRuntimeMap.get('MF-01');
+      }
+
+      function refreshMegafactoryReadout() {
+        const mf = getSelectedMegafactory();
+        const readout = document.getElementById('qw6-mf-metrics-readout');
+        const badge = document.getElementById('qw6-mf-status-badge');
+        if (!mf) return;
+        if (readout) {
+          readout.textContent = `${mf.id} · Output: ${mf.outputQbC} QbC · Line: ${mf.lineActive ? 'ACTIVE' : 'PAUSED'} · Load: ${mf.loadPct}%`;
+        }
+        if (badge) {
+          badge.textContent = mf.lineActive ? 'ONLINE · DEMO' : 'STANDBY · DEMO';
+        }
+      }
+
+      document.getElementById('qw6-mf-select')?.addEventListener('change', refreshMegafactoryReadout);
+
+      document.getElementById('qw6-mf-warp-btn')?.addEventListener('click', () => {
+        const mf = getSelectedMegafactory();
+        if (!mf) return;
+        const wy = Math.max(5.5, sampleTerrainHeight(mf.x + 28, mf.z + 24)) + 0.4;
+        state.pos.set(mf.x + 28, wy, mf.z + 24);
+        state.velY = 0;
+        refreshMegafactoryReadout();
+        updateHud();
+        audit.appendEvent('MEGAFACTORY_WARP_VISITED', {
+          megafactoryId: mf.id,
+          blueprintCode: mf.code,
+          x: mf.x,
+          z: mf.z,
+        });
+        showToast(`Warped to ${mf.id} (${mf.name})`);
+      });
+
+      document.getElementById('qw6-mf-run-batch-btn')?.addEventListener('click', () => {
+        const mf = getSelectedMegafactory();
+        if (!mf) return;
+        const batchQty = 40;
+        mf.outputQbC += batchQty;
+        gradState.qbcBalance += batchQty;
+        syncFactionFromDropdown();
+        refreshMegafactoryReadout();
+        audit.appendEvent('MEGAFACTORY_BATCH_PRODUCED', {
+          megafactoryId: mf.id,
+          blueprintCode: mf.code,
+          batchQbC: batchQty,
+          totalOutputQbC: mf.outputQbC,
+        });
+        showToast(`${mf.id} completed batch (+${batchQty} QbC demo output)`);
+      });
+
+      document.getElementById('qw6-mf-toggle-line-btn')?.addEventListener('click', () => {
+        const mf = getSelectedMegafactory();
+        if (!mf) return;
+        mf.lineActive = !mf.lineActive;
+        mf.loadPct = mf.lineActive ? 90 : 12;
+        refreshMegafactoryReadout();
+        audit.appendEvent('MEGAFACTORY_LINE_TOGGLED', {
+          megafactoryId: mf.id,
+          lineActive: mf.lineActive,
+        });
+        showToast(`${mf.id} assembly line ${mf.lineActive ? 'ACTIVE' : 'PAUSED'}`);
+      });
+
+      refreshMegafactoryReadout();
           }
         }      // =====================================================================
       // 5F. CABIN WINDOW VIEW, OUTER-SPACE GALAXIES & FLIGHT MOTION FEEL
