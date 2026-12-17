@@ -2206,8 +2206,165 @@
 
     syncAllUI();
     requestAnimationFrame(loop);
-  </script>
+  </script>    // === QUEBEC WORLD V6 (2550u) — 3D RAYCAST PICKING & PROXIMITY COLLECT ===
+    const collectedAssetKeys = new Set();
+    let raycaster = null;
+    let pointerNDC = null;
+
+    (async () => {
+      try {
+        const THREE = await import('https://esm.sh/three@0.169.0');
+        raycaster = new THREE.Raycaster();
+        pointerNDC = new THREE.Vector2();
+      } catch (_) {
+        raycaster = null;
+      }
+    })();
+
+    function handle3dSceneClick(clientX, clientY) {
+      if (!threeReady || !threeScene || !threeCamera || !raycaster || !pointerNDC) return;
+      const rect = canvas.getBoundingClientRect();
+      pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointerNDC, threeCamera);
+
+      // Check spawned NPC virtual assets first
+      if (autoAssetsGroup && autoAssetsGroup.children.length > 0) {
+        const assetHits = raycaster.intersectObjects(autoAssetsGroup.children, true);
+        if (assetHits.length > 0) {
+          const hitObj = assetHits[0].object.parent || assetHits[0].object;
+          const key = `${Math.round(hitObj.position.x)}_${Math.round(hitObj.position.z)}`;
+          if (!collectedAssetKeys.has(key)) {
+            collectedAssetKeys.add(key);
+            hitObj.scale.setScalar(1.25);
+            recordQuebecBank('Collected 3D NPC Virtual Asset in world', 300);
+            pushLog(`Collected 3D virtual asset at (${Math.round(hitObj.position.x)}, ${Math.round(hitObj.position.z)}) -> +300 QB.`);
+          } else {
+            warpTo(hitObj.position.x, hitObj.position.z + 8, 'NPC Virtual Asset Site', false);
+          }
+          return;
+        }
+      }
+
+      // Check live NPCs
+      const npcHits = raycaster.intersectObjects(npcMeshes, true);
+      if (npcHits.length > 0) {
+        const idx = npcMeshes.indexOf(npcHits[0].object);
+        const npc = LIVE_NPCS[idx >= 0 ? idx : 0];
+        if (npc) {
+          document.getElementById('home-npc-status').textContent = `${npc.name} (${npc.zone}) — Selected in 3D`;
+          recordQuebecBank(`3D click interaction with ${npc.name} (${npc.zone})`, npc.qbReward);
+          pushLog(`Interacted with ${npc.name} [${npc.zone}] via 3D click -> +${npc.qbReward} QB.`);
+        }
+      }
+    }
+
+    canvas.addEventListener('pointerup', (e) => {
+      if (e.button !== 0 || e.detail > 1) return;
+      handle3dSceneClick(e.clientX, e.clientY);
+    });
+
+    function updateSpawnedAssetsAndProximity(now) {
+      if (!autoAssetsGroup) return;
+      autoAssetsGroup.children.forEach((grp, i) => {
+        // Gentle vertical float & beacon rotation on NPC-built virtual assets
+        grp.position.y = Math.sin(now * 0.0025 + i) * 0.25;
+        if (grp.children[1]) grp.children[1].rotation.y += 0.03;
+
+        // Auto-collect when player car drives within 10u
+        const dist = Math.hypot(grp.position.x - playerX, grp.position.z - playerZ);
+        const key = `${Math.round(grp.position.x)}_${Math.round(grp.position.z)}`;
+        if (dist < 10 && !collectedAssetKeys.has(key)) {
+          collectedAssetKeys.add(key);
+          grp.visible = false;
+          recordQuebecBank('Drive-by collection of NPC 3D asset', 250);
+          pushLog(`Drove by NPC virtual asset -> +250 QB deposited in Quebec Bank.`);
+        }
+      });
+    }
+
+    window.__qw6UpdateWorldExtras = function(now, dt) {
+      if (window.__qw6UpdateCameraFollow) window.__qw6UpdateCameraFollow(dt);
+      updateSpawnedAssetsAndProximity(now);
+    };    // === QUEBEC WORLD V6 (2550u) — 3D COMPASS RING & NEAREST LANDMARK TELEMETRY ===
+    let compassRingGroup = null;
+    let pointerBankMesh = null;
+    let pointerIslandMesh = null;
+    let pointerBayMesh = null;
+
+    const LANDMARK_TARGETS = {
+      bank: { name: 'Quebec Bank Tower', x: -110, z: 85 },
+      island: { name: 'Supercomputer Island', x: 460, z: 310 },
+      bay: { name: 'Vehicle & Rocket Test Bay', x: -490, z: -360 }
+    };
+
+    (async () => {
+      try {
+        const THREE = await import('https://esm.sh/three@0.169.0');
+        if (!threeScene) return;
+
+        compassRingGroup = new THREE.Group();
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(5.2, 5.65, 36).rotateX(-Math.PI / 2),
+          new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.55 })
+        );
+        ring.position.y = 0.25;
+        compassRingGroup.add(ring);
+
+        const makeArrow = (colorHex) => {
+          const arrow = new THREE.Mesh(
+            new THREE.ConeGeometry(0.65, 1.8, 12).rotateX(Math.PI / 2),
+            new THREE.MeshStandardMaterial({ color: colorHex, emissive: colorHex, emissiveIntensity: 0.65 })
+          );
+          arrow.position.y = 0.85;
+          return arrow;
+        };
+
+        pointerBankMesh = makeArrow(0xfbbf24);   // Gold -> Quebec Bank
+        pointerIslandMesh = makeArrow(0x38bdf8); // Cyan -> Supercomputer Island
+        pointerBayMesh = makeArrow(0xf97316);    // Orange -> Test Bay
+
+        compassRingGroup.add(pointerBankMesh, pointerIslandMesh, pointerBayMesh);
+        threeScene.add(compassRingGroup);
+      } catch (_) {
+        compassRingGroup = null;
+      }
+    })();
+
+    function pointArrowToward(arrowMesh, targetX, targetZ, radius = 6.4) {
+      if (!arrowMesh) return;
+      const dx = targetX - playerX;
+      const dz = targetZ - playerZ;
+      const angle = Math.atan2(dx, dz);
+      arrowMesh.position.x = Math.sin(angle) * radius;
+      arrowMesh.position.z = Math.cos(angle) * radius;
+      arrowMesh.rotation.y = angle;
+    }
+
+    function updateCompassAndNearestLandmark() {
+      if (compassRingGroup) {
+        compassRingGroup.visible = !inSpace;
+        compassRingGroup.position.set(playerX, 0, playerZ);
+        pointArrowToward(pointerBankMesh, LANDMARK_TARGETS.bank.x, LANDMARK_TARGETS.bank.z);
+        pointArrowToward(pointerIslandMesh, LANDMARK_TARGETS.island.x, LANDMARK_TARGETS.island.z);
+        pointArrowToward(pointerBayMesh, LANDMARK_TARGETS.bay.x, LANDMARK_TARGETS.bay.z);
+      }
+
+      const dBank = Math.round(Math.hypot(LANDMARK_TARGETS.bank.x - playerX, LANDMARK_TARGETS.bank.z - playerZ));
+      const dIsland = Math.round(Math.hypot(LANDMARK_TARGETS.island.x - playerX, LANDMARK_TARGETS.island.z - playerZ));
+      const dBay = Math.round(Math.hypot(LANDMARK_TARGETS.bay.x - playerX, LANDMARK_TARGETS.bay.z - playerZ));
+
+      const hudTflopsEl = document.getElementById('hud-tflops');
+      if (hudTflopsEl) {
+        hudTflopsEl.textContent = `${tflops.toLocaleString()} TFLOPS • Bank ${dBank}u | Isl ${dIsland}u | Bay ${dBay}u`;
+      }
+    }
+
+    const _prevExtras = window.__qw6UpdateWorldExtras;
+    window.__qw6UpdateWorldExtras = function(now, dt) {
+      if (_prevExtras) _prevExtras(now, dt);
+      updateCompassAndNearestLandmark();
+    };
 </body>
 </html>
-</body>
-</html>
+<
