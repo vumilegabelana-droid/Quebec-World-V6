@@ -134,4 +134,244 @@ PAD
 ▼
 
 Full 2,550u Smart City Live · Friends & 4-Veh Blueprint · Future VM Build Sites · Click Screens to Switch
-ACCEL: STD ▲ ACCEL ▼ BRAKE ⤒ Jump
+ACCEL: STD ▲ ACCEL ▼ BRAKE ⤒ Jump<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Quebec World V6 — 3D World</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: rgba(11, 18, 32, 0.86);
+      --border: rgba(148, 163, 184, 0.24);
+      --text: #eef4ff;
+      --muted: #9fb2d0;
+      --accent: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+    }
+
+    #scene-mount {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    #scene-mount canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+    }
+
+    .hud-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 10px;
+      gap: 10px;
+    }
+
+    .hud-bar,
+    .hud-drawer {
+      pointer-events: auto;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      backdrop-filter: blur(8px);
+      padding: 8px 12px;
+      font-size: 0.78rem;
+      line-height: 1.35;
+    }
+
+    .hud-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .hud-title {
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .hud-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    button {
+      background: rgba(30, 41, 59, 0.9);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 10px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .hud-drawer {
+      max-height: 32vh;
+      overflow-y: auto;
+      color: var(--muted);
+      display: none;
+    }
+
+    .hud-drawer.open {
+      display: block;
+    }
+
+    #error-banner {
+      position: fixed;
+      left: 10px;
+      right: 10px;
+      bottom: 10px;
+      z-index: 20;
+      display: none;
+      background: #3b0d14;
+      color: #fecdd3;
+      border: 1px solid #fb7185;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.78rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+  </style>
+</head>
+<body>
+  <div id="scene-mount"></div>
+
+  <div class="hud-layer">
+    <div class="hud-bar">
+      <span id="hud-status" class="hud-title">QUEBEC WORLD V6 · DEMO</span>
+      <div class="hud-controls">
+        <button id="toggleHudBtn" type="button">Telemetry</button>
+        <button id="resetCamBtn" type="button">Reset View</button>
+      </div>
+    </div>
+
+    <div id="hud-telemetry" class="hud-drawer">
+      <div id="telemetry-text">Initializing 3D world...</div>
+    </div>
+  </div>
+
+  <div id="error-banner" role="alert"></div>
+
+  <script>
+    const errorBanner = document.getElementById("error-banner");
+    function showError(label, err) {
+      errorBanner.style.display = "block";
+      const detail = err && (err.stack || err.message) ? (err.stack || err.message) : String(err);
+      errorBanner.textContent = `[${label}] ${detail}`;
+    }
+
+    window.addEventListener("error", (event) => {
+      showError("Runtime Error", event.error || event.message || "Unknown script error");
+    });
+
+    window.addEventListener("unhandledrejection", (event) => {
+      showError("Promise Rejection", event.reason || "Unhandled async error");
+    });
+
+    const hudDrawer = document.getElementById("hud-telemetry");
+    document.getElementById("toggleHudBtn").addEventListener("click", () => {
+      hudDrawer.classList.toggle("open");
+    });
+  </script>
+
+  <script type="module">
+    import * as THREE from "https://unpkg.com/three@0.170.0/build/three.module.js";
+
+    const mount = document.getElementById("scene-mount");
+    const telemetryText = document.getElementById("telemetry-text");
+    const hudStatus = document.getElementById("hud-status");
+
+    try {
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x070b14);
+
+      const camera = new THREE.PerspectiveCamera(
+        60,
+        window.innerWidth / window.innerHeight,
+        0.1,
+        2000
+      );
+      camera.position.set(0, 18, 36);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      mount.innerHTML = "";
+      mount.appendChild(renderer.domElement);
+
+      const ambient = new THREE.AmbientLight(0xffffff, 0.8);
+      const dirLight = new THREE.DirectionalLight(0x38bdf8, 1.2);
+      dirLight.position.set(20, 40, 20);
+      scene.add(ambient, dirLight);
+
+      const ground = new THREE.Mesh(
+        new THREE.BoxGeometry(80, 1, 80),
+        new THREE.MeshStandardMaterial({ color: 0x132238 })
+      );
+      ground.position.y = -0.5;
+      scene.add(ground);
+
+      const core = new THREE.Mesh(
+        new THREE.BoxGeometry(6, 6, 6),
+        new THREE.MeshStandardMaterial({ color: 0x38bdf8 })
+      );
+      core.position.y = 3;
+      scene.add(core);
+
+      document.getElementById("resetCamBtn").addEventListener("click", () => {
+        camera.position.set(0, 18, 36);
+        camera.lookAt(0, 0, 0);
+      });
+
+      window.addEventListener("resize", () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      hudStatus.textContent = "QUEBEC WORLD V6 · 3D LIVE";
+      telemetryText.textContent = "WebGL active · operating_demo: true · live_release: false";
+
+      function animate() {
+        requestAnimationFrame(animate);
+        core.rotation.y += 0.01;
+        renderer.render(scene, camera);
+      }
+      animate();
+    } catch (err) {
+      showError("3D Init Failed", err);
+    }
+  </script>
+</body>
+</html>
