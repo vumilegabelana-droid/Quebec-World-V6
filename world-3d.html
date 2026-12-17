@@ -316,7 +316,697 @@
     </div>
   </div>
 
-  <!-- DRAWER 1: WORLD & BUILD -->
+  <!-- DRAWER 1: WORLD & BUILD --><!-- === LINE 10 VEHICLES + DOORS, SEATS, STEERING WHEEL & PASSENGERS ADD-ON === -->
+<style>
+  #qwLine10Hud {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+    font-family: system-ui, -apple-system, sans-serif;
+  }
+  #qwLine10Status {
+    background: rgba(12, 18, 28, 0.84);
+    color: #eef6ff;
+    border: 1px solid rgba(120, 190, 255, 0.35);
+    border-radius: 8px;
+    padding: 7px 11px;
+    font-size: 12px;
+    line-height: 1.35;
+    backdrop-filter: blur(6px);
+  }
+  #qwLine10Btn {
+    background: #1463ff;
+    color: #ffffff;
+    border: none;
+    border-radius: 8px;
+    padding: 9px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  }
+  #qwLine10Btn:hover {
+    background: #2472ff;
+  }
+  #qwLine10Btn:disabled {
+    background: rgba(60, 72, 92, 0.7);
+    color: rgba(235, 242, 250, 0.65);
+    cursor: default;
+  }
+</style>
+
+<div id="qwLine10Hud" aria-live="polite">
+  <div id="qwLine10Status">Line 10 Fleet: Waiting for 3D scene...</div>
+  <button id="qwLine10Btn" type="button" disabled>Enter Line 10 [E]</button>
+</div>
+
+<script type="module">
+  (function mountLine10VehiclesAddon() {
+    const statusEl = document.getElementById('qwLine10Status');
+    const actionBtn = document.getElementById('qwLine10Btn');
+
+    const keys = Object.create(null);
+    window.addEventListener('keydown', (e) => {
+      keys[e.code] = true;
+      if (e.code === 'KeyE') {
+        e.preventDefault();
+        toggleBoardVehicle();
+      }
+    });
+    window.addEventListener('keyup', (e) => {
+      keys[e.code] = false;
+    });
+
+    function onWorldReady(callback) {
+      if (window.__QW_WORLD__?.scene && window.__QW_WORLD__?.camera) {
+        callback(window.__QW_WORLD__);
+        return;
+      }
+      if (window.scene && window.camera) {
+        callback({ scene: window.scene, camera: window.camera });
+        return;
+      }
+      const handler = (e) => {
+        const { scene, camera } = e.detail || {};
+        if (scene && camera) {
+          window.removeEventListener('qw:world-ready', handler);
+          callback({ scene, camera });
+        }
+      };
+      window.addEventListener('qw:world-ready', handler);
+    }
+
+    function buildSeat(seatMat, trimMat) {
+      const seat = new THREE.Group();
+      const cushion = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.14, 0.52), seatMat);
+      cushion.position.set(0, 0.07, 0);
+      cushion.castShadow = true;
+
+      const backrest = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.58, 0.12), seatMat);
+      backrest.position.set(0, 0.38, -0.22);
+      backrest.rotation.x = -0.12;
+      backrest.castShadow = true;
+
+      const headrest = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.18, 0.1), trimMat);
+      headrest.position.set(0, 0.74, -0.26);
+
+      seat.add(cushion, backrest, headrest);
+      return seat;
+    }
+
+    function buildPassenger(variantIndex, trimMat) {
+      const shirtPalette = [0x22c55e, 0xf97316, 0xa855f7, 0x06b6d4, 0xe11d48];
+      const skinPalette = [0x8d5524, 0xc68642, 0xf1c27d, 0x6f4e37];
+
+      const shirtMat = new THREE.MeshStandardMaterial({
+        color: shirtPalette[variantIndex % shirtPalette.length],
+        roughness: 0.65,
+        metalness: 0.05
+      });
+      const skinMat = new THREE.MeshStandardMaterial({
+        color: skinPalette[variantIndex % skinPalette.length],
+        roughness: 0.6,
+        metalness: 0.02
+      });
+
+      const passenger = new THREE.Group();
+
+      // Torso seated on cushion
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.48, 0.24), shirtMat);
+      torso.position.set(0, 0.38, -0.04);
+      torso.rotation.x = -0.08;
+      torso.castShadow = true;
+
+      // Head
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 14), skinMat);
+      head.position.set(0, 0.76, 0.0);
+      head.castShadow = true;
+
+      // Hair / Cap
+      const cap = new THREE.Mesh(
+        new THREE.SphereGeometry(0.136, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55),
+        trimMat
+      );
+      cap.position.set(0, 0.77, -0.01);
+
+      // Left & Right Arms resting forward
+      const armGeo = new THREE.BoxGeometry(0.1, 0.1, 0.32);
+      const leftArm = new THREE.Mesh(armGeo, shirtMat);
+      leftArm.position.set(-0.24, 0.44, 0.08);
+      leftArm.rotation.x = 0.25;
+
+      const rightArm = new THREE.Mesh(armGeo, shirtMat);
+      rightArm.position.set(0.24, 0.44, 0.08);
+      rightArm.rotation.x = 0.25;
+
+      passenger.add(torso, head, cap, leftArm, rightArm);
+      return passenger;
+    }
+
+    function buildDoorAssembly(sideSign, doorMat, glassMat, handleMat) {
+      const hinge = new THREE.Group();
+      const doorWidth = 1.05;
+      const lowerHeight = 0.78;
+      const windowHeight = 0.48;
+
+      const panel = new THREE.Mesh(
+        new THREE.BoxGeometry(0.08, lowerHeight, doorWidth),
+        doorMat
+      );
+      panel.position.set(0, lowerHeight / 2, -sideSign * (doorWidth / 2));
+      panel.castShadow = true;
+
+      const windowPane = new THREE.Mesh(
+        new THREE.BoxGeometry(0.05, windowHeight, doorWidth - 0.12),
+        glassMat
+      );
+      windowPane.position.set(
+        0,
+        lowerHeight + windowHeight / 2,
+        -sideSign * (doorWidth / 2)
+      );
+
+      const handle = new THREE.Mesh(
+        new THREE.BoxGeometry(0.06, 0.06, 0.18),
+        handleMat
+      );
+      handle.position.set(
+        sideSign * 0.06,
+        lowerHeight - 0.12,
+        -sideSign * (doorWidth - 0.16)
+      );
+
+      hinge.add(panel, windowPane, handle);
+      return hinge;
+    }
+
+    function createRealWorldLine10Vehicle(index, startOffset) {
+      const root = new THREE.Group();
+      root.name = `Line10_Vehicle_${index + 1}`;
+      root.userData = {
+        line: 10,
+        unitCode: `L10-0${index + 1}`,
+        speed: 0,
+        heading: 0,
+        steerAngle: 0,
+        routeProgress: startOffset,
+        doorTargetOpen: 0,
+        doorCurrentOpen: 0,
+        wheels: [],
+        frontSteerPivots: [],
+        passengers: [],
+        steeringWheel: null,
+        leftDoorPivot: null,
+        rightDoorPivot: null,
+        cabinAnchor: new THREE.Object3D(),
+        exitAnchor: new THREE.Object3D()
+      };
+
+      const bodyMat = new THREE.MeshStandardMaterial({
+        color: index % 2 === 0 ? 0xf2b705 : 0x1e6bd6,
+        roughness: 0.35,
+        metalness: 0.25
+      });
+      const trimMat = new THREE.MeshStandardMaterial({
+        color: 0x1b2028,
+        roughness: 0.7,
+        metalness: 0.2
+      });
+      const seatMat = new THREE.MeshStandardMaterial({
+        color: 0x28303d,
+        roughness: 0.78,
+        metalness: 0.1
+      });
+      const glassMat = new THREE.MeshStandardMaterial({
+        color: 0x9ad4f5,
+        roughness: 0.12,
+        metalness: 0.1,
+        transparent: true,
+        opacity: 0.62
+      });
+      const tireMat = new THREE.MeshStandardMaterial({
+        color: 0x121417,
+        roughness: 0.88,
+        metalness: 0.05
+      });
+      const rimMat = new THREE.MeshStandardMaterial({
+        color: 0xd0d7de,
+        roughness: 0.3,
+        metalness: 0.8
+      });
+      const chromeMat = new THREE.MeshStandardMaterial({
+        color: 0xe2e8f0,
+        roughness: 0.25,
+        metalness: 0.85
+      });
+      const headLightMat = new THREE.MeshStandardMaterial({
+        color: 0xfff6cc,
+        emissive: 0xffe58f,
+        emissiveIntensity: 1.4
+      });
+      const tailLightMat = new THREE.MeshStandardMaterial({
+        color: 0xff3b30,
+        emissive: 0xff2d20,
+        emissiveIntensity: 1.1
+      });
+
+      // 1. Chassis & Bumpers
+      const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.42, 5.4), trimMat);
+      chassis.position.set(0, 0.6, 0);
+      chassis.castShadow = true;
+      chassis.receiveShadow = true;
+      root.add(chassis);
+
+      const floorDeck = new THREE.Mesh(new THREE.BoxGeometry(2.04, 0.1, 4.9), trimMat);
+      floorDeck.position.set(0, 0.84, -0.05);
+      floorDeck.receiveShadow = true;
+      root.add(floorDeck);
+
+      const frontBumper = new THREE.Mesh(new THREE.BoxGeometry(2.28, 0.32, 0.32), trimMat);
+      frontBumper.position.set(0, 0.52, 2.78);
+      root.add(frontBumper);
+
+      const rearBumper = new THREE.Mesh(new THREE.BoxGeometry(2.28, 0.32, 0.32), trimMat);
+      rearBumper.position.set(0, 0.52, -2.78);
+      root.add(rearBumper);
+
+      // 2. Shell, Roof & Windshield
+      const frontNose = new THREE.Mesh(new THREE.BoxGeometry(2.14, 0.82, 1.35), bodyMat);
+      frontNose.position.set(0, 1.22, 1.98);
+      frontNose.castShadow = true;
+      root.add(frontNose);
+
+      const rearSection = new THREE.Mesh(new THREE.BoxGeometry(2.14, 1.56, 2.55), bodyMat);
+      rearSection.position.set(0, 1.58, -1.32);
+      rearSection.castShadow = true;
+      root.add(rearSection);
+
+      const roofPanel = new THREE.Mesh(new THREE.BoxGeometry(2.02, 0.14, 4.5), bodyMat);
+      roofPanel.position.set(0, 2.38, -0.25);
+      roofPanel.castShadow = true;
+      root.add(roofPanel);
+
+      const windshield = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.64, 0.08), glassMat);
+      windshield.position.set(0, 1.94, 1.38);
+      windshield.rotation.x = -0.22;
+      root.add(windshield);
+
+      const roofSign = new THREE.Mesh(
+        new THREE.BoxGeometry(1.25, 0.24, 0.45),
+        new THREE.MeshStandardMaterial({
+          color: 0x101418,
+          emissive: 0x38bdf8,
+          emissiveIntensity: 0.65
+        })
+      );
+      roofSign.position.set(0, 2.54, 0.75);
+      root.add(roofSign);
+
+      // 3. Seats + Seated Passengers (Co-pilot + Rear Seats)
+      const driverSeat = buildSeat(seatMat, trimMat);
+      driverSeat.position.set(-0.52, 0.88, 0.45);
+      root.add(driverSeat);
+
+      const coPilotSeat = buildSeat(seatMat, trimMat);
+      coPilotSeat.position.set(0.52, 0.88, 0.45);
+      root.add(coPilotSeat);
+
+      const coPilotPassenger = buildPassenger(index + 1, trimMat);
+      coPilotPassenger.position.set(0.52, 0.98, 0.45);
+      root.add(coPilotPassenger);
+      root.userData.passengers.push({
+        mesh: coPilotPassenger,
+        baseRotZ: 0,
+        phase: index * 1.1 + 0.4
+      });
+
+      const rearSeatCoords = [
+        { x: -0.52, z: -0.75, occupied: true },
+        { x: 0.52, z: -0.75, occupied: true }
+      ];
+
+      rearSeatCoords.forEach((slot, sIdx) => {
+        const rearSeat = buildSeat(seatMat, trimMat);
+        rearSeat.position.set(slot.x, 0.88, slot.z);
+        root.add(rearSeat);
+
+        if (slot.occupied) {
+          const pax = buildPassenger(index + sIdx + 2, trimMat);
+          pax.position.set(slot.x, 0.98, slot.z);
+          root.add(pax);
+          root.userData.passengers.push({
+            mesh: pax,
+            baseRotZ: 0,
+            phase: index * 1.7 + sIdx * 1.3
+          });
+        }
+      });
+
+      // 4. Dashboard & Steering Wheel
+      const dashboard = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.34, 0.48), trimMat);
+      dashboard.position.set(0, 1.34, 1.15);
+      root.add(dashboard);
+
+      const steeringColumn = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.045, 0.055, 0.42, 12),
+        trimMat
+      );
+      steeringColumn.position.set(-0.52, 1.44, 0.92);
+      steeringColumn.rotation.x = Math.PI / 2 - 0.35;
+      root.add(steeringColumn);
+
+      const steeringWheelGroup = new THREE.Group();
+      steeringWheelGroup.position.set(-0.52, 1.54, 0.72);
+      steeringWheelGroup.rotation.x = -0.35;
+
+      const wheelRim = new THREE.Mesh(
+        new THREE.TorusGeometry(0.24, 0.032, 12, 24),
+        trimMat
+      );
+      const wheelHub = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.065, 0.065, 0.05, 14),
+        chromeMat
+      );
+      wheelHub.rotation.x = Math.PI / 2;
+
+      const spokeHoriz = new THREE.Mesh(
+        new THREE.BoxGeometry(0.44, 0.035, 0.025),
+        chromeMat
+      );
+      const spokeVert = new THREE.Mesh(
+        new THREE.BoxGeometry(0.035, 0.22, 0.025),
+        chromeMat
+      );
+      spokeVert.position.set(0, -0.11, 0);
+
+      steeringWheelGroup.add(wheelRim, wheelHub, spokeHoriz, spokeVert);
+      root.add(steeringWheelGroup);
+      root.userData.steeringWheel = steeringWheelGroup;
+
+      // 5. Hinged Opening Doors
+      const leftDoor = buildDoorAssembly(-1, bodyMat, glassMat, chromeMat);
+      leftDoor.position.set(-1.05, 0.88, 1.18);
+      root.add(leftDoor);
+      root.userData.leftDoorPivot = leftDoor;
+
+      const rightDoor = buildDoorAssembly(1, bodyMat, glassMat, chromeMat);
+      rightDoor.position.set(1.05, 0.88, 1.18);
+      root.add(rightDoor);
+      root.userData.rightDoorPivot = rightDoor;
+
+      // 6. Headlights & Taillights
+      for (const side of [-0.78, 0.78]) {
+        const hl = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.18, 0.1), headLightMat);
+        hl.position.set(side, 0.98, 2.66);
+        root.add(hl);
+
+        const tl = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.18, 0.1), tailLightMat);
+        tl.position.set(side, 1.02, -2.66);
+        root.add(tl);
+      }
+
+      // 7. Four Wheels + Steering Pivots
+      const wheelGeo = new THREE.CylinderGeometry(0.46, 0.46, 0.34, 20);
+      wheelGeo.rotateZ(Math.PI / 2);
+      const rimGeo = new THREE.CylinderGeometry(0.26, 0.26, 0.36, 12);
+      rimGeo.rotateZ(Math.PI / 2);
+
+      const wheelPositions = [
+        { x: -1.14, y: 0.46, z: 1.75, front: true },
+        { x: 1.14, y: 0.46, z: 1.75, front: true },
+        { x: -1.14, y: 0.46, z: -1.75, front: false },
+        { x: 1.14, y: 0.46, z: -1.75, front: false }
+      ];
+
+      for (const wp of wheelPositions) {
+        const pivot = new THREE.Group();
+        pivot.position.set(wp.x, wp.y, wp.z);
+
+        const spinGroup = new THREE.Group();
+        const tire = new THREE.Mesh(wheelGeo, tireMat);
+        tire.castShadow = true;
+        const rim = new THREE.Mesh(rimGeo, rimMat);
+        spinGroup.add(tire, rim);
+
+        pivot.add(spinGroup);
+        root.add(pivot);
+
+        root.userData.wheels.push(spinGroup);
+        if (wp.front) {
+          root.userData.frontSteerPivots.push(pivot);
+        }
+      }
+
+      // 8. Cabin Driver View Anchor & Safe Exit Anchor
+      root.userData.cabinAnchor.position.set(-0.52, 2.02, 0.36);
+      root.add(root.userData.cabinAnchor);
+
+      root.userData.exitAnchor.position.set(-2.35, 1.65, 0.55);
+      root.add(root.userData.exitAnchor);
+
+      return root;
+    }
+
+    function sampleRoute(t) {
+      const halfW = 36;
+      const halfD = 36;
+      const perimeter = 4 * (halfW * 2);
+      const dist = (((t % 1) + 1) % 1) * perimeter;
+      const segLen = halfW * 2;
+
+      let x = 0;
+      let z = 0;
+      let heading = 0;
+
+      if (dist < segLen) {
+        x = -halfW + dist;
+        z = -halfD;
+        heading = Math.PI / 2;
+      } else if (dist < segLen * 2) {
+        const d = dist - segLen;
+        x = halfW;
+        z = -halfD + d;
+        heading = 0;
+      } else if (dist < segLen * 3) {
+        const d = dist - segLen * 2;
+        x = halfW - d;
+        z = halfD;
+        heading = -Math.PI / 2;
+      } else {
+        const d = dist - segLen * 3;
+        x = -halfW;
+        z = halfD - d;
+        heading = Math.PI;
+      }
+
+      return { x, z, heading };
+    }
+
+    let boardedVehicle = null;
+    let savedCameraQuat = new THREE.Quaternion();
+    let doorAnimTimer = null;
+    let toggleBoardVehicle = () => {};
+
+    onWorldReady(({ scene, camera }) => {
+      const addonGroup = new THREE.Group();
+      addonGroup.name = 'Line10_Vehicles_Addon_Group';
+      scene.add(addonGroup);
+
+      const vehicles = [
+        createRealWorldLine10Vehicle(0, 0.0),
+        createRealWorldLine10Vehicle(1, 0.33),
+        createRealWorldLine10Vehicle(2, 0.66)
+      ];
+
+      vehicles.forEach((v, idx) => {
+        const pt = sampleRoute(v.userData.routeProgress);
+        v.position.set(pt.x, 0, pt.z);
+        v.rotation.y = pt.heading;
+        v.userData.heading = pt.heading;
+        v.userData.speed = idx === 0 ? 0 : 8.5;
+        addonGroup.add(v);
+      });
+
+      function pulseDoorsOpen(v, durationMs = 1100) {
+        if (!v) return;
+        v.userData.doorTargetOpen = 1;
+        clearTimeout(doorAnimTimer);
+        doorAnimTimer = setTimeout(() => {
+          v.userData.doorTargetOpen = 0;
+        }, durationMs);
+      }
+
+      function getNearestVehicle(maxDist = 12) {
+        const refPos = boardedVehicle ? boardedVehicle.position : camera.position;
+        let best = null;
+        let bestDist = maxDist;
+        for (const v of vehicles) {
+          const d = Math.hypot(v.position.x - refPos.x, v.position.z - refPos.z);
+          if (d <= bestDist) {
+            bestDist = d;
+            best = v;
+          }
+        }
+        return { vehicle: best, distance: bestDist };
+      }
+
+      function enterVehicle(v) {
+        if (boardedVehicle || !v) return;
+        savedCameraQuat.copy(camera.quaternion);
+        boardedVehicle = v;
+        boardedVehicle.userData.speed = 0;
+        pulseDoorsOpen(boardedVehicle, 1100);
+      }
+
+      function exitVehicle() {
+        if (!boardedVehicle) return;
+        const departing = boardedVehicle;
+        pulseDoorsOpen(departing, 1100);
+        const exitWorld = new THREE.Vector3();
+        departing.userData.exitAnchor.getWorldPosition(exitWorld);
+        camera.position.set(exitWorld.x, Math.max(1.7, exitWorld.y), exitWorld.z);
+        camera.quaternion.copy(savedCameraQuat);
+        boardedVehicle = null;
+      }
+
+      toggleBoardVehicle = () => {
+        if (boardedVehicle) {
+          exitVehicle();
+        } else {
+          const { vehicle } = getNearestVehicle(12);
+          if (vehicle) enterVehicle(vehicle);
+        }
+      };
+
+      actionBtn.addEventListener('click', toggleBoardVehicle);
+
+      let lastTime = performance.now();
+      function tick(now) {
+        requestAnimationFrame(tick);
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+        const elapsedSec = now * 0.001;
+
+        for (const v of vehicles) {
+          const isDriven = boardedVehicle === v;
+          if (isDriven) {
+            const accel = 18;
+            const maxSpeed = 24;
+            if (keys['KeyW'] || keys['ArrowUp']) {
+              v.userData.speed = Math.min(maxSpeed, v.userData.speed + accel * dt);
+            } else if (keys['KeyS'] || keys['ArrowDown']) {
+              v.userData.speed = Math.max(-10, v.userData.speed - accel * dt);
+            } else {
+              v.userData.speed *= Math.pow(0.25, dt);
+              if (Math.abs(v.userData.speed) < 0.05) v.userData.speed = 0;
+            }
+
+            if (keys['Space']) {
+              v.userData.speed *= Math.pow(0.02, dt);
+            }
+
+            let targetSteer = 0;
+            if (keys['KeyA'] || keys['ArrowLeft']) targetSteer = 0.42;
+            if (keys['KeyD'] || keys['ArrowRight']) targetSteer = -0.42;
+            v.userData.steerAngle += (targetSteer - v.userData.steerAngle) * Math.min(1, dt * 10);
+
+            if (Math.abs(v.userData.speed) > 0.05) {
+              const dir = v.userData.speed >= 0 ? 1 : -1;
+              v.userData.heading += v.userData.steerAngle * dir * 2.1 * dt;
+            }
+
+            v.position.x += Math.sin(v.userData.heading) * v.userData.speed * dt;
+            v.position.z += Math.cos(v.userData.heading) * v.userData.speed * dt;
+            v.rotation.y = v.userData.heading;
+          } else {
+            const cruiseSpeed = 8.5;
+            v.userData.speed = cruiseSpeed;
+            const perimeter = 4 * 72;
+            v.userData.routeProgress = (v.userData.routeProgress + (cruiseSpeed * dt) / perimeter) % 1;
+            const pt = sampleRoute(v.userData.routeProgress);
+            v.position.x = pt.x;
+            v.position.z = pt.z;
+            v.userData.heading = pt.heading;
+            v.rotation.y = pt.heading;
+            v.userData.steerAngle = 0;
+          }
+
+          // Animate hinged doors smoothly
+          v.userData.doorCurrentOpen +=
+            (v.userData.doorTargetOpen - v.userData.doorCurrentOpen) * Math.min(1, dt * 8);
+          const swingAngle = v.userData.doorCurrentOpen * 1.15;
+          if (v.userData.leftDoorPivot) {
+            v.userData.leftDoorPivot.rotation.y = -swingAngle;
+          }
+          if (v.userData.rightDoorPivot) {
+            v.userData.rightDoorPivot.rotation.y = swingAngle;
+          }
+
+          // Sync steering wheel rotation with steering angle
+          if (v.userData.steeringWheel) {
+            v.userData.steeringWheel.rotation.z = v.userData.steerAngle * 1.6;
+          }
+
+          // Subtle passenger lean with speed & steering
+          const speedFactor = Math.min(1, Math.abs(v.userData.speed) / 10);
+          for (const p of v.userData.passengers) {
+            const sway = Math.sin(elapsedSec * 2.4 + p.phase) * 0.025 * speedFactor;
+            const lateralLean = -v.userData.steerAngle * 0.14;
+            p.mesh.rotation.z = p.baseRotZ + lateralLean + sway;
+          }
+
+          // Spin wheels & steer front hubs
+          const wheelRadius = 0.46;
+          const angularDelta = (v.userData.speed * dt) / wheelRadius;
+          for (const wheel of v.userData.wheels) {
+            wheel.rotation.x += angularDelta;
+          }
+          for (const pivot of v.userData.frontSteerPivots) {
+            pivot.rotation.y = v.userData.steerAngle;
+          }
+        }
+
+        if (boardedVehicle) {
+          const cabinWorld = new THREE.Vector3();
+          boardedVehicle.userData.cabinAnchor.getWorldPosition(cabinWorld);
+          camera.position.lerp(cabinWorld, Math.min(1, dt * 14));
+
+          const lookTarget = new THREE.Vector3(
+            boardedVehicle.position.x + Math.sin(boardedVehicle.userData.heading) * 12,
+            boardedVehicle.position.y + 1.72,
+            boardedVehicle.position.z + Math.cos(boardedVehicle.userData.heading) * 12
+          );
+          camera.lookAt(lookTarget);
+
+          const kmh = Math.round(Math.abs(boardedVehicle.userData.speed) * 3.6);
+          statusEl.textContent = `Boarded ${boardedVehicle.userData.unitCode} • ${kmh} km/h • WASD/Arrows to drive, E to exit`;
+          actionBtn.disabled = false;
+          actionBtn.textContent = 'Exit Vehicle [E]';
+        } else {
+          const { vehicle, distance } = getNearestVehicle(12);
+          if (vehicle) {
+            statusEl.textContent = `Near ${vehicle.userData.unitCode} (${distance.toFixed(1)}m) • Press E to board`;
+            actionBtn.disabled = false;
+            actionBtn.textContent = `Enter ${vehicle.userData.unitCode} [E]`;
+          } else {
+            statusEl.textContent = 'Line 10 Fleet Active (L10-01..03) • Move within 12m to enter';
+            actionBtn.disabled = true;
+            actionBtn.textContent = 'Enter Line 10 [E]';
+          }
+        }
+      }
+
+      requestAnimationFrame(tick);
+      console.log('[Line 10 Add-on] Seated passengers, doors, seats & steering wheel active.');
+    });
+  })();
+</script>
+<!-- === END LINE 10 VEHICLES + DOORS, SEATS, STEERING WHEEL & PASSENGERS ADD-ON === -->
   <aside id="drawer-world" class="hidden fixed top-16 left-2 bottom-28 z-30 w-[94vw] sm:w-[405px] max-w-full bg-slate-950/94 backdrop-blur-xl border border-slate-700/80 rounded-3xl shadow-2xl flex flex-col overflow-hidden">
     <div class="flex items-center justify-between px-4 py-3 border-b border-slate-800 bg-slate-900/75">
       <div>
