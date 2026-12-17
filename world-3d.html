@@ -1178,6 +1178,168 @@
             state.pos.set(quantumRocketGroup.position.x, quantumRocketGroup.position.y + 9.5, quantumRocketGroup.position.z);
             state.velY = 0;
           }
+        }      // =====================================================================
+      // 5F. CABIN WINDOW VIEW, OUTER-SPACE GALAXIES & FLIGHT MOTION FEEL
+      // =====================================================================
+      const cabinWindowGroup = new THREE.Group();
+      cabinWindowGroup.name = 'SpaceCabinWindowRing';
+      cabinWindowGroup.visible = false;
+
+      const windowFrameMat = new THREE.MeshStandardMaterial({
+        color: 0x1e293b,
+        roughness: 0.35,
+        metalness: 0.85,
+      });
+      const windowGlassMat = new THREE.MeshPhysicalMaterial({
+        color: 0xbae6fd,
+        transparent: true,
+        opacity: 0.14,
+        roughness: 0.08,
+        metalness: 0.1,
+        transmission: 0.35,
+      });
+
+      // Hexagonal window mullions + panoramic glazing around the passenger/rocket bay
+      const cabinGlassCylinder = new THREE.Mesh(
+        new THREE.CylinderGeometry(7.2, 7.2, 5.4, 12, 1, true),
+        windowGlassMat
+      );
+      cabinGlassCylinder.position.y = 2.2;
+      cabinWindowGroup.add(cabinGlassCylinder);
+
+      for (let m = 0; m < 8; m++) {
+        const angle = (m / 8) * Math.PI * 2;
+        const strut = new THREE.Mesh(new THREE.BoxGeometry(0.28, 5.6, 0.36), windowFrameMat);
+        strut.position.set(Math.cos(angle) * 7.25, 2.2, Math.sin(angle) * 7.25);
+        strut.rotation.y = -angle;
+        cabinWindowGroup.add(strut);
+      }
+
+      const lowerSill = new THREE.Mesh(new THREE.TorusGeometry(7.25, 0.24, 10, 32), windowFrameMat);
+      lowerSill.rotation.x = Math.PI / 2;
+      lowerSill.position.y = -0.5;
+
+      const upperRim = new THREE.Mesh(new THREE.TorusGeometry(7.25, 0.24, 10, 32), windowFrameMat);
+      upperRim.rotation.x = Math.PI / 2;
+      upperRim.position.y = 4.9;
+      cabinWindowGroup.add(lowerSill, upperRim);
+      scene.add(cabinWindowGroup);
+
+      // Distant spiral & barred galaxy clusters visible through the windows in space
+      const galaxiesGroup = new THREE.Group();
+      galaxiesGroup.name = 'OuterSpaceGalaxies';
+
+      const GALAXY_SPECS = [
+        { name: 'Andromeda Reach', x: -620, y: 270, z: -860, coreHex: 0xfde68a, armHex: 0x38bdf8, radius: 95 },
+        { name: 'Triangulum Spiral', x: 740, y: 310, z: -780, coreHex: 0xfbcfe8, armHex: 0xa855f7, radius: 85 },
+        { name: 'Southern Pinwheel', x: 520, y: 245, z: 890, coreHex: 0xfef08a, armHex: 0x34d399, radius: 105 },
+        { name: 'Sombrero Halo', x: -820, y: 340, z: 640, coreHex: 0xfdba74, armHex: 0x60a5fa, radius: 90 },
+      ];
+
+      const galaxyMaterials = [];
+
+      GALAXY_SPECS.forEach((gSpec, gIdx) => {
+        const gCluster = new THREE.Group();
+        gCluster.position.set(gSpec.x, gSpec.y, gSpec.z);
+        gCluster.rotation.set(0.45 + gIdx * 0.2, gIdx * 0.7, -0.28);
+
+        const coreMat = new THREE.MeshBasicMaterial({
+          color: gSpec.coreHex,
+          transparent: true,
+          opacity: 0.0,
+        });
+        const coreMesh = new THREE.Mesh(new THREE.SphereGeometry(gSpec.radius * 0.16, 16, 16), coreMat);
+        coreMesh.scale.set(1.4, 0.45, 1.4);
+        gCluster.add(coreMesh);
+        galaxyMaterials.push(coreMat);
+
+        const armPts = 420;
+        const armPos = new Float32Array(armPts * 3);
+        const arms = 3;
+        for (let i = 0; i < armPts; i++) {
+          const armIdx = i % arms;
+          const t = (i / armPts);
+          const dist = gSpec.radius * (0.18 + t * 0.85);
+          const swirl = (armIdx * Math.PI * 2) / arms + t * 4.4;
+          const jitter = (nextRand() - 0.5) * 9;
+          armPos[i * 3] = Math.cos(swirl) * dist + jitter;
+          armPos[i * 3 + 1] = (nextRand() - 0.5) * 4.5;
+          armPos[i * 3 + 2] = Math.sin(swirl) * dist + jitter;
+        }
+        const armGeo = new THREE.BufferGeometry();
+        armGeo.setAttribute('position', new THREE.BufferAttribute(armPos, 3));
+        const armMat = new THREE.PointsMaterial({
+          color: gSpec.armHex,
+          size: 5.2,
+          transparent: true,
+          opacity: 0.0,
+        });
+        gCluster.add(new THREE.Points(armGeo, armMat));
+        galaxyMaterials.push(armMat);
+
+        galaxiesGroup.add(gCluster);
+      });
+      scene.add(galaxiesGroup);
+
+      // Motion streak particles outside cabin windows during space flight
+      const streakCount = 240;
+      const streakPositions = new Float32Array(streakCount * 3);
+      for (let i = 0; i < streakCount; i++) {
+        streakPositions[i * 3] = (nextRand() - 0.5) * 140;
+        streakPositions[i * 3 + 1] = (nextRand() - 0.5) * 90;
+        streakPositions[i * 3 + 2] = (nextRand() - 0.5) * 140;
+      }
+      const streakGeo = new THREE.BufferGeometry();
+      streakGeo.setAttribute('position', new THREE.BufferAttribute(streakPositions, 3));
+      const streakMat = new THREE.PointsMaterial({
+        color: 0xe0f2fe,
+        size: 2.2,
+        transparent: true,
+        opacity: 0.0,
+      });
+      const flightStreaks = new THREE.Points(streakGeo, streakMat);
+      flightStreaks.name = 'SpaceFlightMotionStreaks';
+      scene.add(flightStreaks);
+
+      const spaceMotionFeel = {
+        gForceTilt: 0,
+        shakeAmp: 0,
+        baseFov: camera.fov || 60,
+      };        // Cabin window tracking, visible galaxies & tactile flight motion
+        const isGuestInSpace = Boolean(guestSpaceFlight.inSpace || quantumFlightState.active);
+        const spaceVisibility = THREE.MathUtils.clamp((state.pos.y - 70) / 130, 0, 1);
+
+        cabinWindowGroup.visible = isGuestInSpace;
+        if (isGuestInSpace) {
+          cabinWindowGroup.position.set(state.pos.x, state.pos.y - 1.2, state.pos.z);
+          cabinWindowGroup.rotation.y = yaw;
+        }
+
+        galaxiesGroup.children.forEach((gChild, idx) => {
+          gChild.rotation.y = elapsed * (0.04 + idx * 0.012);
+        });
+        galaxyMaterials.forEach((mat) => {
+          mat.opacity = spaceVisibility * 0.92;
+        });
+
+        streakMat.opacity = isGuestInSpace ? 0.55 : 0.0;
+        if (isGuestInSpace) {
+          flightStreaks.position.set(state.pos.x, state.pos.y, state.pos.z);
+          flightStreaks.rotation.y = elapsed * 0.35;
+          spaceMotionFeel.shakeAmp = THREE.MathUtils.lerp(spaceMotionFeel.shakeAmp, 0.32, dt * 6);
+          spaceMotionFeel.gForceTilt = Math.sin(elapsed * 2.2) * 0.07;
+          camera.fov = THREE.MathUtils.lerp(camera.fov, spaceMotionFeel.baseFov + 9, dt * 4);
+        } else {
+          spaceMotionFeel.shakeAmp = THREE.MathUtils.lerp(spaceMotionFeel.shakeAmp, 0, dt * 8);
+          spaceMotionFeel.gForceTilt = THREE.MathUtils.lerp(spaceMotionFeel.gForceTilt, 0, dt * 8);
+          camera.fov = THREE.MathUtils.lerp(camera.fov, spaceMotionFeel.baseFov, dt * 5);
+        }
+        camera.updateProjectionMatrix();
+
+        if (spaceMotionFeel.shakeAmp > 0.005) {
+          camera.position.x += Math.sin(elapsed * 44) * spaceMotionFeel.shakeAmp * 0.35;
+          camera.position.y += Math.cos(elapsed * 52) * spaceMotionFeel.shakeAmp * 0.35;
+          camera.rotation.z += spaceMotionFeel.gForceTilt;
         }
 
     <!-- Smart Building Internal Devices & Device Profiles -->
