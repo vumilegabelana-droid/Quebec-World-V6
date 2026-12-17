@@ -59,6 +59,57 @@
       touch-action: none;
     }
 
+    #world-labels-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 5;
+      overflow: hidden;
+    }
+
+    .world-tag {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      white-space: nowrap;
+      pointer-events: none;
+      will-change: transform, left, top;
+    }
+
+    .ai-tag {
+      background: rgba(2, 6, 23, 0.86);
+      border: 1px solid rgba(52, 211, 153, 0.65);
+      color: #6ee7b7;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 9999px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+    }
+
+    .zone-tag {
+      background: rgba(15, 23, 42, 0.82);
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      color: #bae6fd;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      padding: 3px 8px;
+      border-radius: 8px;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55);
+    }
+
+    .bldg-tag {
+      background: rgba(24, 24, 27, 0.85);
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      color: #fde68a;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 6px;
+    }
+
     .joy-base {
       width: 108px;
       height: 108px;
@@ -96,9 +147,11 @@
   <!-- 3D Open World Canvas -->
   <canvas id="world-canvas"></canvas>
 
+  <!-- Live Screen-Projected Labels Layer (AI Names, Zones/Districts & Building Signs) -->
+  <div id="world-labels-layer"></div>
+
   <!-- TOP COMMAND & WORLD HUD BAR -->
   <header id="top-hud" class="fixed top-2 left-2 right-2 z-30 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-    <!-- Brand Badge & Live Mode Indicator -->
     <div class="pointer-events-auto flex flex-wrap items-center gap-2 bg-slate-950/88 backdrop-blur-md border border-slate-700/75 rounded-2xl px-3 py-1.5 shadow-2xl">
       <div class="flex items-center gap-2">
         <span id="telemetry-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
@@ -121,7 +174,6 @@
       </div>
     </div>
 
-    <!-- Quick View Switcher + Search/Coords + Enter/Exit + Mic + Map -->
     <div class="pointer-events-auto flex flex-wrap items-center gap-1.5 bg-slate-950/88 backdrop-blur-md border border-slate-700/75 rounded-2xl px-2.5 py-1.5 shadow-2xl">
       <button id="view-switch-btn" class="tactile-btn bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-2.5 py-1.5 rounded-xl">
         🖥️ Command OS
@@ -146,7 +198,6 @@
       </button>
     </div>
 
-    <!-- Drawers + QR Gate Pass + Sign-In / Demo Guard -->
     <div class="pointer-events-auto flex flex-wrap items-center gap-1.5 bg-slate-950/88 backdrop-blur-md border border-slate-700/75 rounded-2xl px-2.5 py-1.5 shadow-2xl">
       <button data-drawer="world" class="drawer-tab tactile-btn bg-sky-900/75 hover:bg-sky-800 text-sky-200 border border-sky-500/40 text-xs font-semibold px-2.5 py-1.5 rounded-xl">
         World & Build
@@ -166,7 +217,7 @@
     </div>
   </header>
 
-  <!-- TOAST BANNER (No alert/confirm) -->
+  <!-- TOAST BANNER -->
   <div id="toast-banner" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 max-w-md w-[92%]">
     <div id="toast-inner" class="bg-slate-900/95 border border-sky-400/60 text-slate-100 text-xs sm:text-sm px-4 py-2.5 rounded-2xl shadow-2xl text-center font-medium">
       Ready
@@ -198,7 +249,6 @@
         </div>
       </div>
 
-      <!-- Top Telemetry KPI Grid -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
         <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 space-y-1">
           <div class="text-slate-400 font-semibold">Gateway & Node Mesh</div>
@@ -225,7 +275,6 @@
         </div>
       </div>
 
-      <!-- 12-Camera Security Wall & FNV-1a Ledger Verification -->
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs">
         <div class="lg:col-span-2 bg-slate-900/90 border border-slate-800 rounded-3xl p-4 space-y-3">
           <div class="flex items-center justify-between">
@@ -268,16 +317,66 @@
   </div>
 
   <!-- DRAWER 1: WORLD & BUILD -->
-  <aside id="drawer-world" class="hidden fixed top-16 left-2 bottom-28 z-30 w-[94vw] sm:w-[395px] max-w-full bg-slate-950/94 backdrop-blur-xl border border-slate-700/80 rounded-3xl shadow-2xl flex flex-col overflow-hidden">
+  <aside id="drawer-world" class="hidden fixed top-16 left-2 bottom-28 z-30 w-[94vw] sm:w-[405px] max-w-full bg-slate-950/94 backdrop-blur-xl border border-slate-700/80 rounded-3xl shadow-2xl flex flex-col overflow-hidden">
     <div class="flex items-center justify-between px-4 py-3 border-b border-slate-800 bg-slate-900/75">
       <div>
         <h2 class="text-sm font-bold text-sky-300">World & Build Studio</h2>
-        <p class="text-[11px] text-slate-400">Interior Rooms · Auto Infra · Flying Cars & TBMs</p>
+        <p class="text-[11px] text-slate-400">Screen Modes · AI & Zone Labels · Building Tech & Billboards</p>
       </div>
       <button data-close-drawer="world" class="tactile-btn bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs px-2.5 py-1 rounded-xl">✕</button>
     </div>
 
     <div class="drawer-scroll flex-1 overflow-y-auto p-3.5 space-y-3.5 text-xs">
+      <!-- Interactive Screen Mode Switcher (TV, Laptop & Billboards) -->
+      <section class="bg-slate-900/85 border border-indigo-500/40 rounded-2xl p-3 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="font-bold text-indigo-300">Interactive Screen Mode Switcher</span>
+          <span class="mono text-[10px] text-sky-300">CLICK 3D OR SELECT</span>
+        </div>
+        <div class="flex gap-1.5">
+          <select id="screen-device-select" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-2 py-1.5 text-[11px] text-slate-200"></select>
+          <select id="screen-mode-select" class="bg-slate-950 border border-slate-700 rounded-xl px-2 py-1.5 text-[11px] text-amber-300 font-semibold">
+            <option value="CYCLE">Cycle Next</option>
+            <option value="TELEMETRY">Telemetry</option>
+            <option value="MEDIA">Media</option>
+            <option value="DISTRICT_ADS">District Ads</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button id="apply-screen-mode-btn" class="tactile-btn bg-indigo-600 hover:bg-indigo-500 text-white py-1.5 px-2 rounded-xl text-[10px] font-bold">
+            Switch Screen Mode
+          </button>
+          <button id="tp-screen-device-btn" class="tactile-btn bg-slate-800 hover:bg-slate-700 text-sky-200 py-1.5 px-2 rounded-xl text-[10px] font-semibold">
+            Warp to Screen
+          </button>
+        </div>
+      </section>
+
+      <!-- AI Name Labels, Zone/District Labels & Building Devices -->
+      <section class="bg-slate-900/85 border border-sky-500/35 rounded-2xl p-3 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="font-bold text-sky-300">Labels & Building Tech Hub</span>
+          <span class="mono text-[10px] text-emerald-300">PC·TV·PHN·TAB·CON</span>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button id="toggle-ai-labels-btn" class="tactile-btn bg-emerald-700 hover:bg-emerald-600 text-white py-1.5 px-2 rounded-xl text-[10px] font-bold">
+            AI Names: ON
+          </button>
+          <button id="toggle-zone-labels-btn" class="tactile-btn bg-sky-700 hover:bg-sky-600 text-white py-1.5 px-2 rounded-xl text-[10px] font-bold">
+            Zones: ON
+          </button>
+          <button id="toggle-bldg-labels-btn" class="tactile-btn bg-amber-700 hover:bg-amber-600 text-white py-1.5 px-2 rounded-xl text-[10px] font-bold">
+            Bldg Signs: ON
+          </button>
+        </div>
+        <div class="flex gap-1.5">
+          <select id="device-focus-select" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-2 py-1.5 text-[11px] text-slate-200"></select>
+          <button id="tp-device-btn" class="tactile-btn bg-indigo-700 hover:bg-indigo-600 text-white px-2.5 py-1.5 rounded-xl text-[10px] font-semibold">
+            View Device
+          </button>
+        </div>
+      </section>
+
       <!-- Interior Room Camera & Room-to-Room Teleport -->
       <section class="bg-slate-900/85 border border-cyan-500/35 rounded-2xl p-3 space-y-2">
         <div class="flex items-center justify-between">
@@ -443,7 +542,6 @@
     </div>
 
     <div class="drawer-scroll flex-1 overflow-y-auto p-3.5 space-y-3.5 text-xs">
-      <!-- JBD Commercial & Licensing Delegation Notes -->
       <section class="bg-slate-900/85 border border-amber-500/30 rounded-2xl p-3 space-y-2">
         <div class="flex items-center justify-between">
           <span class="font-bold text-amber-300">JBD Commercial & Licensing Notes</span>
@@ -459,13 +557,11 @@
         <div id="jbd-notes-list" class="mono text-[10px] text-slate-300 bg-slate-950/95 border border-slate-800 rounded-xl p-2 max-h-28 overflow-y-auto space-y-1"></div>
       </section>
 
-      <!-- 10 Mainland Universities -->
       <section class="bg-slate-900/85 border border-slate-800 rounded-2xl p-3 space-y-2">
         <span class="font-bold text-sky-300 block">Mainland Universities (UNI-01..10)</span>
         <div id="unis-list" class="space-y-1.5 max-h-48 overflow-y-auto pr-1"></div>
       </section>
 
-      <!-- 20 Factions -->
       <section class="bg-slate-900/85 border border-slate-800 rounded-2xl p-3 space-y-2">
         <span class="font-bold text-purple-300 block">20 Faction Departments (FAC-01..20)</span>
         <div id="factions-list" class="space-y-1.5 max-h-52 overflow-y-auto pr-1"></div>
@@ -484,7 +580,6 @@
     </div>
 
     <div class="drawer-scroll flex-1 overflow-y-auto p-3.5 space-y-3.5 text-xs">
-      <!-- 4 Live NPCs & Dispatch Prompts -->
       <section class="bg-slate-900/85 border border-slate-800 rounded-2xl p-3 space-y-2">
         <div class="flex items-center justify-between">
           <span class="font-bold text-sky-300">Live NPCs & Builder Crew (4)</span>
@@ -503,7 +598,6 @@
         <div id="npc-chat-log" class="bg-slate-950/95 border border-slate-800 rounded-xl p-2 h-24 overflow-y-auto space-y-1 text-[11px]"></div>
       </section>
 
-      <!-- FNV-1a Chained Audit Log -->
       <section class="bg-slate-900/85 border border-slate-800 rounded-2xl p-3 space-y-2">
         <div class="flex items-center justify-between">
           <span class="font-bold text-emerald-300">FNV-1a Chained Audit Log</span>
@@ -517,7 +611,7 @@
     </div>
   </aside>
 
-  <!-- QR GATE PASS MODAL (ISO/IEC 18004 style canvas matrix) -->
+  <!-- QR GATE PASS MODAL -->
   <div id="qr-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-slate-950 border border-emerald-500/40 rounded-3xl max-w-sm w-full p-5 shadow-2xl space-y-3">
       <div class="flex items-center justify-between">
@@ -557,7 +651,7 @@
     </div>
   </div>
 
-  <!-- BOTTOM CONTROLS: FLOATING JOYSTICK + D-PAD + ACCEL/BRAKE/JUMP -->
+  <!-- BOTTOM CONTROLS -->
   <footer id="bottom-controls" class="fixed bottom-2 left-2 right-2 z-30 flex items-end justify-between gap-2 pointer-events-none">
     <div class="pointer-events-auto flex items-center gap-2 bg-slate-950/80 backdrop-blur-md border border-slate-700/75 rounded-3xl p-2 shadow-2xl">
       <div id="joystick-zone" class="joy-base flex items-center justify-center">
@@ -577,7 +671,7 @@
     </div>
 
     <div class="hidden lg:flex pointer-events-none bg-slate-950/75 backdrop-blur-md border border-slate-800 rounded-2xl px-3 py-1.5 text-[11px] text-slate-300 mono">
-      Auto-allocated vehicle on entry · E Enter/Exit · Flying Cars & TBMs · Interior Room Camera · NPC Auto-Build
+      Auto-allocated vehicle on entry · Click 3D TV/Laptop/Billboard to switch mode · E Enter/Exit
     </div>
 
     <div class="pointer-events-auto flex flex-wrap items-center justify-end gap-1.5 bg-slate-950/80 backdrop-blur-md border border-slate-700/75 rounded-3xl p-2.5 shadow-2xl">
@@ -607,23 +701,24 @@
       const HALF_WORLD = WORLD_SIZE / 2;
       const FNV_OFFSET_BASIS = 0x811c9dc5;
       const FNV_PRIME = 0x01000193;
+      const SCREEN_MODES = ['TELEMETRY', 'MEDIA', 'DISTRICT_ADS'];
 
       const LANDMARKS = [
-        { id: 'LM-JOZI', name: 'Jozi Highlands', x: 340, z: -380, color: 0xf59e0b },
-        { id: 'LM-CAPE', name: 'Cape Town Bay', x: -620, z: 540, color: 0x2dd4bf },
-        { id: 'LM-DURBAN', name: 'Durban Port', x: 680, z: 460, color: 0x60a5fa },
-        { id: 'LM-RECEIPT', name: 'Manufacturing Receipt Foundry', x: 210, z: 180, color: 0xfbbf24 },
-        { id: 'LM-JUPITER', name: 'Jupiter Telemetry Array', x: 520, z: -760, color: 0xc084fc },
-        { id: 'LM-MARS-BKR', name: 'Mars Launch Control Bunker', x: -780, z: -690, color: 0xf97316 },
-        { id: 'LM-IRON-BAY', name: 'Iron World Bay', x: 860, z: -120, color: 0xf43f5e },
-        { id: 'LM-FASHION', name: 'Fashion World 2026 (5-Store Runway)', x: -190, z: 360, color: 0xf472b6 },
-        { id: 'LM-CORE', name: 'Supercomputer Core Island (0,0)', x: 0, z: 0, color: 0x22d3ee },
-        { id: 'LM-AIRPORT', name: 'Quebec Air & Shuttle Hub', x: -240, z: -220, color: 0x38bdf8 },
-        { id: 'LM-NORTH', name: 'Northern River Terrace', x: 40, z: -880, color: 0x34d399 },
-        { id: 'LM-WEST', name: 'Western Coastal Dunes', x: -940, z: 80, color: 0xfacc15 },
-        { id: 'LM-SOUTH', name: 'Southern Archipelago Gate', x: -120, z: 920, color: 0x38bdf8 },
-        { id: 'LM-EAST', name: 'Eastern Alloy Basin', x: 960, z: 140, color: 0xfb923c },
-        { id: 'LM-CIVIC', name: 'Quebec Civic Commons', x: 140, z: -120, color: 0xa78bfa }
+        { id: 'LM-JOZI', name: 'Jozi Highlands', zone: 'District · Jozi Metro', x: 340, z: -380, color: 0xf59e0b },
+        { id: 'LM-CAPE', name: 'Cape Town Bay', zone: 'District · Coastal West', x: -620, z: 540, color: 0x2dd4bf },
+        { id: 'LM-DURBAN', name: 'Durban Port', zone: 'District · East Harbor', x: 680, z: 460, color: 0x60a5fa },
+        { id: 'LM-RECEIPT', name: 'Manufacturing Receipt Foundry', zone: 'Zone · Industrial Ledger', x: 210, z: 180, color: 0xfbbf24 },
+        { id: 'LM-JUPITER', name: 'Jupiter Telemetry Array', zone: 'Zone · Deep Telemetry', x: 520, z: -760, color: 0xc084fc },
+        { id: 'LM-MARS-BKR', name: 'Mars Launch Control Bunker', zone: 'Zone · Orbital Launch', x: -780, z: -690, color: 0xf97316 },
+        { id: 'LM-IRON-BAY', name: 'Iron World Bay', zone: 'District · Heavy Alloy', x: 860, z: -120, color: 0xf43f5e },
+        { id: 'LM-FASHION', name: 'Fashion World 2026 (5-Store Runway)', zone: 'District · Runway Plaza', x: -190, z: 360, color: 0xf472b6 },
+        { id: 'LM-CORE', name: 'Supercomputer Core Island (0,0)', zone: 'Zone · Central Core', x: 0, z: 0, color: 0x22d3ee },
+        { id: 'LM-AIRPORT', name: 'Quebec Air & Shuttle Hub', zone: 'Zone · Skyport', x: -240, z: -220, color: 0x38bdf8 },
+        { id: 'LM-NORTH', name: 'Northern River Terrace', zone: 'District · North Basin', x: 40, z: -880, color: 0x34d399 },
+        { id: 'LM-WEST', name: 'Western Coastal Dunes', zone: 'District · West Dunes', x: -940, z: 80, color: 0xfacc15 },
+        { id: 'LM-SOUTH', name: 'Southern Archipelago Gate', zone: 'Zone · South Isles', x: -120, z: 920, color: 0x38bdf8 },
+        { id: 'LM-EAST', name: 'Eastern Alloy Basin', zone: 'District · East Smelter', x: 960, z: 140, color: 0xfb923c },
+        { id: 'LM-CIVIC', name: 'Quebec Civic Commons', zone: 'District · Civic Hub', x: 140, z: -120, color: 0xa78bfa }
       ];
 
       const UNIVERSITIES = Array.from({ length: 10 }, (_, i) => {
@@ -765,11 +860,17 @@
         currentGuestIsland: null,
         allocatedVehicleId: allocatedRover.id,
         activeVehicleId: allocatedRover.id,
-        activeVehicleKind: 'ROVER', // 'ROVER' | 'FLEET' | 'FLYING_CAR' | 'TBM'
+        activeVehicleKind: 'ROVER',
         activeRocketId: null,
         insideRoom: false,
         activeRoomId: null,
         interiorRooms: [],
+        deviceSpots: [],
+        buildingSigns: [],
+        interactiveScreens: [],
+        showAiLabels: true,
+        showZoneLabels: true,
+        showBuildingLabels: true,
         inSpace: false,
         armorFilter: 'ALL',
         accelMode: 'STD',
@@ -792,15 +893,15 @@
         jbdNotes: ['JBD-01: Pilot licensing delegation cleared under operating_demo:true.'],
         microBeacons: [],
         npcs: [
-          { id: 'NPC-01', name: 'Commander Ndlovu', role: 'Architect & Interior Lead', x: 18, z: 18, vx: 1.8, vz: -1.4, status: 'BUILD-ROOMS', task: 'ROOM_BLDG' },
-          { id: 'NPC-02', name: 'Engineer Morales', role: 'Roads, Bridges & Grid Lead', x: 52, z: -20, vx: -1.5, vz: 1.6, status: 'ROAD-BRIDGE', task: 'ROAD_BRIDGE' },
-          { id: 'NPC-03', name: 'Pilot Diallo', role: 'Solar Housing & Grid Ops', x: -34, z: 28, vx: 1.4, vz: 1.2, status: 'SOLAR-GRID', task: 'SOLAR_HOUSE' },
-          { id: 'NPC-04', name: 'Auditor Van Der Merwe', role: 'FNV-1a & Grid Telemetry', x: 26, z: -32, vx: -1.3, vz: -1.5, status: 'GRID-LINE', task: 'GRID_LINE' }
+          { id: 'NPC-01', name: 'AI · Commander Ndlovu', role: 'Architect & Interior Lead', x: 18, z: 18, vx: 1.8, vz: -1.4, status: 'BUILD-ROOMS', task: 'ROOM_BLDG' },
+          { id: 'NPC-02', name: 'AI · Engineer Morales', role: 'Roads, Bridges & Grid Lead', x: 52, z: -20, vx: -1.5, vz: 1.6, status: 'ROAD-BRIDGE', task: 'ROAD_BRIDGE' },
+          { id: 'NPC-03', name: 'AI · Pilot Diallo', role: 'Solar Housing & Grid Ops', x: -34, z: 28, vx: 1.4, vz: 1.2, status: 'SOLAR-GRID', task: 'SOLAR_HOUSE' },
+          { id: 'NPC-04', name: 'AI · Auditor Van Der Merwe', role: 'FNV-1a & Grid Telemetry', x: 26, z: -32, vx: -1.3, vz: -1.5, status: 'GRID-LINE', task: 'GRID_LINE' }
         ],
         activeNpcId: 'NPC-01',
         npcMessages: [
-          { sender: 'Commander Ndlovu', text: 'Auto-constructing buildings with entrance, interior floor & multi-room partitions.' },
-          { sender: 'Engineer Morales', text: 'Extending road segments, river bridges, power pylons & solar houses automatically.' }
+          { sender: 'AI · Commander Ndlovu', text: 'TVs, laptops & billboards now cycle Telemetry, Media & District Ads on click or selection.' },
+          { sender: 'AI · Engineer Morales', text: 'Live AI & Zone/District name labels are active and toggleable.' }
         ],
         input: {
           joyX: 0,
@@ -875,10 +976,11 @@
       }
 
       // =========================================================================
-      // 3. THREE.JS 3D OPEN WORLD ENGINE + INTERIOR ROOMS + FLYING CARS + TBMs
+      // 3. THREE.JS 3D OPEN WORLD + INTERACTIVE SCREENS (TV, LAPTOP, BILLBOARD)
       // =========================================================================
       const hasThree = typeof window.THREE !== 'undefined';
       const canvas = document.getElementById('world-canvas');
+      const labelsLayer = document.getElementById('world-labels-layer');
       let renderer = null;
       let scene = null;
       let camera = null;
@@ -899,6 +1001,297 @@
       let autoInfraGroup = null;
       let lastPylonTop = null;
       const dummy = hasThree ? new THREE.Object3D() : null;
+      const raycaster = hasThree ? new THREE.Raycaster() : null;
+      const pointerNDC = hasThree ? new THREE.Vector2() : null;
+      const interactiveScreenMeshes = [];
+
+      function paintScreenCanvas(screenObj) {
+        if (!screenObj || !screenObj.canvas || !screenObj.texture) return;
+        const c = screenObj.canvas;
+        const ctx = c.getContext('2d');
+        const mode = screenObj.mode;
+
+        if (mode === 'TELEMETRY') {
+          ctx.fillStyle = '#041322';
+          ctx.fillRect(0, 0, c.width, c.height);
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 6;
+          ctx.strokeRect(8, 8, c.width - 16, c.height - 16);
+          ctx.fillStyle = '#38bdf8';
+          ctx.font = 'bold 26px monospace';
+          ctx.fillText(`TELEMETRY · ${screenObj.id}`, 22, 46);
+          ctx.fillStyle = '#34d399';
+          ctx.font = '22px monospace';
+          ctx.fillText(`ENTITY: ${state.entityId} · DEMO`, 22, 84);
+          ctx.fillStyle = '#fde68a';
+          ctx.fillText(`QbC: ${state.qbcBalance.toFixed(0)} · G:${state.gravity.toFixed(2)}g`, 22, 120);
+          ctx.fillStyle = '#cbd5e1';
+          ctx.fillText(`POS: (${Math.round(state.player.x)}, ${Math.round(state.player.z)})`, 22, 156);
+        } else if (mode === 'MEDIA') {
+          ctx.fillStyle = '#140929';
+          ctx.fillRect(0, 0, c.width, c.height);
+          ctx.strokeStyle = '#c084fc';
+          ctx.lineWidth = 6;
+          ctx.strokeRect(8, 8, c.width - 16, c.height - 16);
+          ctx.fillStyle = '#e9d5ff';
+          ctx.font = 'bold 26px monospace';
+          ctx.fillText(`MEDIA HUB · ${screenObj.id}`, 22, 46);
+          ctx.fillStyle = '#f472b6';
+          ctx.font = '21px monospace';
+          ctx.fillText('SABC · YouTube · Spotify · SmartTV', 22, 82);
+          for (let b = 0; b < 10; b++) {
+            const bh = 24 + ((b * 17 + screenObj.id.charCodeAt(screenObj.id.length - 1) * 7) % 52);
+            ctx.fillStyle = b % 2 === 0 ? '#38bdf8' : '#34d399';
+            ctx.fillRect(24 + b * 44, 166 - bh, 26, bh);
+          }
+        } else {
+          ctx.fillStyle = '#241304';
+          ctx.fillRect(0, 0, c.width, c.height);
+          ctx.strokeStyle = '#f59e0b';
+          ctx.lineWidth = 6;
+          ctx.strokeRect(8, 8, c.width - 16, c.height - 16);
+          ctx.fillStyle = '#fbbf24';
+          ctx.font = 'bold 25px monospace';
+          ctx.fillText(`DISTRICT ADS · ${screenObj.id}`, 22, 46);
+          ctx.fillStyle = '#fef3c7';
+          ctx.font = '21px monospace';
+          ctx.fillText('JOZI · CAPE BAY · DURBAN · FASHION26', 22, 84);
+          ctx.fillStyle = '#6ee7b7';
+          ctx.fillText('JBD NON-SETTLEMENT DEMO ACTIVE', 22, 122);
+          ctx.fillStyle = '#93c5fd';
+          ctx.fillText('54 ISLANDS · 150 FLEET · RKT-Q01', 22, 158);
+        }
+
+        screenObj.texture.needsUpdate = true;
+      }
+
+      function registerInteractiveScreen(id, label, kind, mesh, x, y, z, initialModeIdx = 0) {
+        const sCanvas = document.createElement('canvas');
+        sCanvas.width = 512;
+        sCanvas.height = 192;
+        const tex = new THREE.CanvasTexture(sCanvas);
+        tex.minFilter = THREE.LinearFilter;
+        tex.magFilter = THREE.LinearFilter;
+
+        if (mesh.material) {
+          if (Array.isArray(mesh.material)) {
+            mesh.material.forEach((m) => { if (m && m.dispose) m.dispose(); });
+          } else if (mesh.material.dispose) {
+            mesh.material.dispose();
+          }
+          mesh.material = new THREE.MeshBasicMaterial({ map: tex });
+        }
+
+        const scrObj = {
+          id,
+          label,
+          kind,
+          mesh,
+          canvas: sCanvas,
+          texture: tex,
+          modeIndex: initialModeIdx % SCREEN_MODES.length,
+          mode: SCREEN_MODES[initialModeIdx % SCREEN_MODES.length],
+          x,
+          y,
+          z
+        };
+        paintScreenCanvas(scrObj);
+        state.interactiveScreens.push(scrObj);
+        mesh.userData.screenId = id;
+        interactiveScreenMeshes.push(mesh);
+        renderScreenControls();
+        return scrObj;
+      }
+
+      function setScreenMode(screenId, requestedMode = 'CYCLE') {
+        const scr = state.interactiveScreens.find((s) => s.id === screenId);
+        if (!scr) return;
+        if (requestedMode === 'CYCLE') {
+          scr.modeIndex = (scr.modeIndex + 1) % SCREEN_MODES.length;
+          scr.mode = SCREEN_MODES[scr.modeIndex];
+        } else if (SCREEN_MODES.includes(requestedMode)) {
+          scr.mode = requestedMode;
+          scr.modeIndex = SCREEN_MODES.indexOf(requestedMode);
+        }
+        paintScreenCanvas(scr);
+        renderScreenControls();
+        recordAudit('SCREEN_MODE', `${scr.id} (${scr.kind}) -> ${scr.mode}`);
+        showToast(`${scr.label} → ${scr.mode}`, 'success');
+      }
+
+      function renderScreenControls() {
+        const devSel = document.getElementById('screen-device-select');
+        if (!devSel) return;
+        const prev = devSel.value;
+        devSel.innerHTML = state.interactiveScreens
+          .map((s) => `<option value="${s.id}">${s.id} · ${s.kind} [${s.mode}]</option>`)
+          .join('');
+        if (prev && state.interactiveScreens.some((s) => s.id === prev)) {
+          devSel.value = prev;
+        }
+      }
+
+      function refreshAllScreenTelemetries() {
+        state.interactiveScreens.forEach((s) => {
+          if (s.mode === 'TELEMETRY') paintScreenCanvas(s);
+        });
+      }
+
+      function attachBuildingDevices3D(parentGroup, bldgTag, worldX, worldZ, baseY, floorY, bldgIndex = 0) {
+        const devGroup = new THREE.Group();
+        const screenGlowMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+        const chassisDark = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.75, roughness: 0.25 });
+        const chassisSilver = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.8, roughness: 0.2 });
+
+        const laptopBase = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.06, 0.65), chassisSilver);
+        laptopBase.position.set(-3.4, floorY + 1.28, -1.2);
+        devGroup.add(laptopBase);
+        const laptopLid = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.62, 0.05), chassisDark);
+        laptopLid.position.set(-3.4, floorY + 1.58, -1.48);
+        laptopLid.rotation.x = -0.22;
+        devGroup.add(laptopLid);
+        const laptopScr = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.48, 0.02), screenGlowMat);
+        laptopScr.position.set(-3.4, floorY + 1.58, -1.45);
+        laptopScr.rotation.x = -0.22;
+        devGroup.add(laptopScr);
+        registerInteractiveScreen(
+          `${bldgTag}-LAPTOP`,
+          `${bldgTag} Laptop`,
+          'LAPTOP',
+          laptopScr,
+          worldX - 3.4,
+          baseY + floorY + 1.58,
+          worldZ - 1.45,
+          bldgIndex + 1
+        );
+
+        const tvFrame = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.8, 0.14), chassisDark);
+        tvFrame.position.set(0, floorY + 2.35, -5.45);
+        devGroup.add(tvFrame);
+        const tvScreen = new THREE.Mesh(
+          new THREE.BoxGeometry(2.96, 1.58, 0.04),
+          new THREE.MeshBasicMaterial({ color: 0x818cf8 })
+        );
+        tvScreen.position.set(0, floorY + 2.35, -5.37);
+        devGroup.add(tvScreen);
+        registerInteractiveScreen(
+          `${bldgTag}-TV`,
+          `${bldgTag} Smart TV`,
+          'TV',
+          tvScreen,
+          worldX,
+          baseY + floorY + 2.35,
+          worldZ - 5.37,
+          bldgIndex
+        );
+
+        const phone = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.03, 0.36), chassisDark);
+        phone.position.set(-2.3, floorY + 1.27, -0.9);
+        devGroup.add(phone);
+        const phoneScr = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.01, 0.28), new THREE.MeshBasicMaterial({ color: 0x34d399 }));
+        phoneScr.position.set(-2.3, floorY + 1.285, -0.9);
+        devGroup.add(phoneScr);
+
+        const tablet = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.04, 0.4), chassisSilver);
+        tablet.position.set(3.2, floorY + 1.27, -0.8);
+        devGroup.add(tablet);
+        const tabScr = new THREE.Mesh(new THREE.BoxGeometry(0.47, 0.015, 0.32), new THREE.MeshBasicMaterial({ color: 0x22d3ee }));
+        tabScr.position.set(3.2, floorY + 1.29, -0.8);
+        devGroup.add(tabScr);
+
+        const consoleBox = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.22, 0.65), chassisDark);
+        consoleBox.position.set(0.4, floorY + 1.35, -4.8);
+        devGroup.add(consoleBox);
+        const consoleLed = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.04, 0.04), new THREE.MeshBasicMaterial({ color: 0xf43f5e }));
+        consoleLed.position.set(0.4, floorY + 1.36, -4.46);
+        devGroup.add(consoleLed);
+        [-0.35, 0.35].forEach((cx) => {
+          const pad = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.08, 0.18), chassisSilver);
+          pad.position.set(0.4 + cx, floorY + 1.28, -4.15);
+          devGroup.add(pad);
+        });
+
+        parentGroup.add(devGroup);
+
+        state.deviceSpots.push({
+          id: `${bldgTag}-TECH`,
+          label: `${bldgTag} · Laptop/TV/Phone/Tablet/Console`,
+          x: worldX,
+          y: baseY + floorY + 1.5,
+          z: worldZ
+        });
+        renderDeviceSelector();
+      }
+
+      function attachFrontGlassAndBillboard3D(parentGroup, bldgTag, width, depth, roomHeight, floorsCount, accentColor, worldX, baseY, worldZ, bldgIndex = 0) {
+        const frontZ = depth / 2 + 0.05;
+
+        const glassMat = new THREE.MeshStandardMaterial({
+          color: 0x7dd3fc,
+          emissive: 0x0369a1,
+          emissiveIntensity: 0.22,
+          metalness: 0.9,
+          roughness: 0.08,
+          transparent: true,
+          opacity: 0.52
+        });
+
+        for (let f = 0; f < floorsCount; f++) {
+          const yMid = f * roomHeight + roomHeight * 0.55;
+          [-4.2, 4.2].forEach((gx) => {
+            const glassPane = new THREE.Mesh(new THREE.BoxGeometry(3.4, roomHeight * 0.56, 0.12), glassMat);
+            glassPane.position.set(gx, yMid, frontZ);
+            parentGroup.add(glassPane);
+          });
+        }
+
+        const doorFrame = new THREE.Mesh(
+          new THREE.BoxGeometry(2.8, 2.7, 0.25),
+          new THREE.MeshStandardMaterial({ color: accentColor, emissive: accentColor, emissiveIntensity: 0.3 })
+        );
+        doorFrame.position.set(0, 1.35, frontZ + 0.04);
+        parentGroup.add(doorFrame);
+
+        const billBoardY = floorsCount * roomHeight + 2.4;
+        const boardPostL = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 2.6, 8), new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.7 }));
+        boardPostL.position.set(-4.2, floorsCount * roomHeight + 1.1, frontZ - 0.5);
+        parentGroup.add(boardPostL);
+        const boardPostR = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 2.6, 8), new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.7 }));
+        boardPostR.position.set(4.2, floorsCount * roomHeight + 1.1, frontZ - 0.5);
+        parentGroup.add(boardPostR);
+
+        const billboard = new THREE.Mesh(
+          new THREE.BoxGeometry(11.6, 2.6, 0.36),
+          new THREE.MeshBasicMaterial({ color: 0x0f172a })
+        );
+        billboard.position.set(0, billBoardY, frontZ - 0.5);
+        parentGroup.add(billboard);
+
+        registerInteractiveScreen(
+          `${bldgTag}-BILLBOARD`,
+          `${bldgTag} Billboard`,
+          'BILLBOARD',
+          billboard,
+          worldX,
+          baseY + billBoardY,
+          worldZ + frontZ - 0.5,
+          bldgIndex + 2
+        );
+
+        state.buildingSigns.push({
+          id: bldgTag,
+          title: `${bldgTag} · BILLBOARD`,
+          x: worldX,
+          y: baseY + billBoardY + 1.7,
+          z: worldZ + frontZ - 0.5
+        });
+      }
+
+      function renderDeviceSelector() {
+        const sel = document.getElementById('device-focus-select');
+        if (!sel) return;
+        sel.innerHTML = state.deviceSpots.map((d) => `<option value="${d.id}">${d.label}</option>`).join('');
+      }
 
       function renderInteriorRoomSelector() {
         const sel = document.getElementById('interior-room-select');
@@ -951,9 +1344,7 @@
         renderInteriorRoomSelector();
       }
 
-      // Helper: Create a full 3D building with entrance doorway, interior floor,
-      // interior walls dividing rooms, and interior furniture/lights
-      function createRoomedBuilding3D(x, z, floorsCount = 2, wallColor = 0x94a3b8, accentColor = 0x38bdf8, bldgTag = 'BLDG') {
+      function createRoomedBuilding3D(x, z, floorsCount = 2, wallColor = 0x94a3b8, accentColor = 0x38bdf8, bldgTag = 'BLDG', bldgIndex = 0) {
         const group = new THREE.Group();
         const baseY = Math.max(0.4, getTerrainHeight(x, z));
         group.position.set(x, baseY, z);
@@ -967,6 +1358,15 @@
         const wallMat = new THREE.MeshStandardMaterial({ color: wallColor, roughness: 0.55, metalness: 0.25 });
         const trimMat = new THREE.MeshStandardMaterial({ color: accentColor, roughness: 0.3, metalness: 0.6 });
         const interiorRoomMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 });
+        const windowGlassMat = new THREE.MeshStandardMaterial({
+          color: 0x7dd3fc,
+          emissive: 0x0284c7,
+          emissiveIntensity: 0.2,
+          transparent: true,
+          opacity: 0.55,
+          metalness: 0.85,
+          roughness: 0.1
+        });
 
         let roomsCreated = 0;
 
@@ -985,6 +1385,10 @@
           const leftWall = new THREE.Mesh(new THREE.BoxGeometry(wallThick, roomHeight, depth), wallMat);
           leftWall.position.set(-width / 2 + wallThick / 2, y0 + roomHeight / 2, 0);
           group.add(leftWall);
+
+          const sideWin = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.5, 3.2), windowGlassMat);
+          sideWin.position.set(-width / 2 + wallThick / 2 - 0.04, y0 + roomHeight * 0.55, 0);
+          group.add(sideWin);
 
           const rightWall = new THREE.Mesh(new THREE.BoxGeometry(wallThick, roomHeight, depth), wallMat);
           rightWall.position.set(width / 2 - wallThick / 2, y0 + roomHeight / 2, 0);
@@ -1022,6 +1426,10 @@
           lamp.position.set(3.2, y0 + 2.8, 0);
           group.add(lamp);
 
+          if (f === 0) {
+            attachBuildingDevices3D(group, bldgTag, x, z, baseY, y0 + 0.35, bldgIndex);
+          }
+
           roomsCreated += 2;
         }
 
@@ -1029,13 +1437,13 @@
         roof.position.y = floorsCount * roomHeight + 0.25;
         group.add(roof);
 
+        attachFrontGlassAndBillboard3D(group, bldgTag, width, depth, roomHeight, floorsCount, accentColor, x, baseY, z, bldgIndex);
         registerBuildingRooms(bldgTag, x, z, baseY, floorsCount, roomHeight);
         return { group, roomsCreated };
       }
 
-      // Helper: Create a solar-powered house with interior room & tilted solar panels
-      function createSolarHouse3D(x, z, bldgTag = 'SOLAR') {
-        const { group, roomsCreated } = createRoomedBuilding3D(x, z, 1, 0xf1f5f9, 0x10b981, bldgTag);
+      function createSolarHouse3D(x, z, bldgTag = 'SOLAR', bldgIndex = 0) {
+        const { group, roomsCreated } = createRoomedBuilding3D(x, z, 1, 0xf1f5f9, 0x10b981, bldgTag, bldgIndex);
         const roofY = 4.65;
 
         const panelMat = new THREE.MeshStandardMaterial({
@@ -1055,7 +1463,6 @@
         return { group, roomsCreated };
       }
 
-      // Helper: Create road segment & bridge if crossing river channel
       function createRoadOrBridge3D(x, z, yaw = 0) {
         const group = new THREE.Group();
         const riverX = getRiverCenterX(z);
@@ -1100,7 +1507,6 @@
         return { group, isBridge: overRiver };
       }
 
-      // Helper: Create electricity grid pylon & connect power line to previous pylon
       function createGridPylonAndLine3D(x, z) {
         const group = new THREE.Group();
         const baseY = Math.max(0.2, getTerrainHeight(x, z));
@@ -1167,18 +1573,18 @@
         if (kind === 'ROOM_BLDG') {
           const floors = (c % 2) + 2;
           const bldgTag = `BLDG-${String(state.infraCounts.roomedBuildings + 1).padStart(2, '0')}`;
-          const res = createRoomedBuilding3D(bx, bz, floors, 0x94a3b8, 0x38bdf8, bldgTag);
+          const res = createRoomedBuilding3D(bx, bz, floors, 0x94a3b8, 0x38bdf8, bldgTag, c);
           if (hasThree && autoInfraGroup) autoInfraGroup.add(res.group);
           state.infraCounts.roomedBuildings += 1;
           state.infraCounts.totalRooms += res.roomsCreated;
-          recordAudit('NPC_BUILD_ROOMS', `${builderName} built ${bldgTag} (${floors}F, ${res.roomsCreated} rooms) at (${Math.round(bx)},${Math.round(bz)})`);
+          recordAudit('NPC_BUILD_ROOMS', `${builderName} built ${bldgTag} (${floors}F, ${res.roomsCreated} rooms + interactive screens) at (${Math.round(bx)},${Math.round(bz)})`);
         } else if (kind === 'SOLAR_HOUSE') {
           const bldgTag = `SOL-${String(state.infraCounts.solarHouses + 1).padStart(2, '0')}`;
-          const res = createSolarHouse3D(bx, bz, bldgTag);
+          const res = createSolarHouse3D(bx, bz, bldgTag, c);
           if (hasThree && autoInfraGroup) autoInfraGroup.add(res.group);
           state.infraCounts.solarHouses += 1;
           state.infraCounts.totalRooms += res.roomsCreated;
-          recordAudit('NPC_SOLAR_HOUSE', `${builderName} built ${bldgTag} solar house with interior rooms at (${Math.round(bx)},${Math.round(bz)})`);
+          recordAudit('NPC_SOLAR_HOUSE', `${builderName} built ${bldgTag} solar house at (${Math.round(bx)},${Math.round(bz)})`);
         } else if (kind === 'ROAD_BRIDGE') {
           const rx = (c % 3 === 0) ? getRiverCenterX(bz) : bx;
           const res = createRoadOrBridge3D(rx, bz, (c % 2) * (Math.PI / 2));
@@ -1218,7 +1624,6 @@
         sun.shadow.mapSize.set(1024, 1024);
         scene.add(sun);
 
-        // Ocean mesh
         oceanGeo = new THREE.PlaneGeometry(6400, 6400, 80, 80);
         oceanGeo.rotateX(-Math.PI / 2);
         const oPos = oceanGeo.attributes.position;
@@ -1231,7 +1636,6 @@
         oceanMesh.position.y = -2.2;
         scene.add(oceanMesh);
 
-        // 2,550-unit terrain mesh
         const terrainGeo = new THREE.PlaneGeometry(WORLD_SIZE, WORLD_SIZE, 120, 120);
         terrainGeo.rotateX(-Math.PI / 2);
         const tPos = terrainGeo.attributes.position;
@@ -1256,7 +1660,6 @@
         terrainMesh.receiveShadow = true;
         scene.add(terrainMesh);
 
-        // 54 Islands
         ISLANDS_54.forEach((isl) => {
           const m = new THREE.Mesh(
             new THREE.CylinderGeometry(isl.radius, isl.radius * 1.15, 7, 22),
@@ -1267,7 +1670,6 @@
           scene.add(m);
         });
 
-        // Supercomputer Core Island at (0,0) with 4 structural buildings
         [
           [-18, -18, 34, 0x0284c7],
           [18, -18, 30, 0x0ea5e9],
@@ -1283,7 +1685,6 @@
           scene.add(b);
         });
 
-        // 15 Landmarks & Fashion World 2026 5-store runway
         LANDMARKS.forEach((lm, idx) => {
           const spire = new THREE.Mesh(
             new THREE.CylinderGeometry(1.2, 2.4, 22, 12),
@@ -1301,7 +1702,6 @@
           scene.add(tower);
         });
 
-        // Fashion World 2026 5-Store Runway (-190, 360)
         const runway = new THREE.Mesh(
           new THREE.BoxGeometry(8, 0.5, 42),
           new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.3, metalness: 0.5 })
@@ -1317,7 +1717,6 @@
           scene.add(store);
         }
 
-        // 10 Universities, 4 Megafactories, 4 Farms
         UNIVERSITIES.forEach((u) => {
           const um = new THREE.Mesh(new THREE.BoxGeometry(15, 13, 15), new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.45 }));
           um.position.set(u.x, 8.6, u.z);
@@ -1334,7 +1733,6 @@
           scene.add(fm);
         });
 
-        // Guest Islands ISL-MARS & ISL-JUP with pod & dock beacons
         Object.values(GUEST_ISLANDS).forEach((gi) => {
           const deck = new THREE.Mesh(new THREE.CylinderGeometry(46, 52, 8, 24), new THREE.MeshStandardMaterial({ color: gi.color, roughness: 0.65 }));
           deck.position.set(gi.x, 4, gi.z);
@@ -1349,7 +1747,6 @@
           });
         });
 
-        // 312 Instanced Homes
         const homesInst = new THREE.InstancedMesh(
           new THREE.BoxGeometry(6.2, 5.0, 6.2),
           new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.65 }),
@@ -1373,7 +1770,6 @@
         if (homesInst.instanceColor) homesInst.instanceColor.needsUpdate = true;
         scene.add(homesInst);
 
-        // 4 Rover / Sedan Pool Vehicles
         ROVERS_POOL.forEach((rv) => {
           const g = new THREE.Group();
           const body = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.5, 6.2), new THREE.MeshStandardMaterial({ color: rv.color, metalness: 0.7, roughness: 0.25 }));
@@ -1387,7 +1783,6 @@
           roverMeshes[rv.id] = g;
         });
 
-        // Flying Cars (FLY-01..04) with wing pods & thruster glow
         FLYING_CARS.forEach((fc) => {
           const fg = new THREE.Group();
           const hull = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.2, 5.8), new THREE.MeshStandardMaterial({ color: fc.color, metalness: 0.8, roughness: 0.2 }));
@@ -1405,7 +1800,6 @@
           flyingCarMeshes[fc.id] = fg;
         });
 
-        // Tunnel-Boring Vehicles (TBM-01..04) with rotary cutter shield
         TUNNEL_BORERS.forEach((tbm) => {
           const tg = new THREE.Group();
           const shieldGeo = new THREE.CylinderGeometry(3.2, 3.2, 1.2, 20);
@@ -1431,7 +1825,6 @@
           tbmMeshes[tbm.id] = tg;
         });
 
-        // 150-Vehicle Instanced Fleet (VEH-001..150)
         const FLEET = Array.from({ length: 150 }, (_, i) => {
           const num = String(i + 1).padStart(3, '0');
           const ang = i * 0.42;
@@ -1460,7 +1853,6 @@
         if (fleetInstanced.instanceColor) fleetInstanced.instanceColor.needsUpdate = true;
         scene.add(fleetInstanced);
 
-        // 4 Rockets (RKT-01..04) + Quantum Rocket RKT-Q01 with cabin window ring
         const ROCKETS = [
           { id: 'RKT-01', x: -750, z: -660, color: 0xe2e8f0, isQuantum: false },
           { id: 'RKT-02', x: -720, z: -660, color: 0x38bdf8, isQuantum: false },
@@ -1490,7 +1882,6 @@
           rocketMeshes[rkt.id] = rg;
         });
 
-        // Sentry Human Rig
         sentryGroup = new THREE.Group();
         torsoMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.4, metalness: 0.5 });
         const limbMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.35, metalness: 0.6 });
@@ -1517,7 +1908,6 @@
         sentryGroup.add(rightLeg);
         scene.add(sentryGroup);
 
-        // 4 Live NPC meshes
         state.npcs.forEach((npc, i) => {
           const ng = new THREE.Group();
           const b = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 1.8, 12), new THREE.MeshStandardMaterial({ color: [0x10b981, 0xf59e0b, 0xa855f7, 0x38bdf8][i % 4] }));
@@ -1537,13 +1927,12 @@
         autoInfraGroup = new THREE.Group();
         scene.add(autoInfraGroup);
 
-        // Seed initial roomed building, solar house, bridge/road & grid line
-        const initBldg = createRoomedBuilding3D(36, 28, 2, 0x94a3b8, 0x38bdf8, 'BLDG-01');
+        const initBldg = createRoomedBuilding3D(36, 28, 2, 0x94a3b8, 0x38bdf8, 'BLDG-01', 0);
         autoInfraGroup.add(initBldg.group);
         state.infraCounts.roomedBuildings += 1;
         state.infraCounts.totalRooms += initBldg.roomsCreated;
 
-        const initSolar = createSolarHouse3D(-36, 30, 'SOL-01');
+        const initSolar = createSolarHouse3D(-36, 30, 'SOL-01', 1);
         autoInfraGroup.add(initSolar.group);
         state.infraCounts.solarHouses += 1;
         state.infraCounts.totalRooms += initSolar.roomsCreated;
@@ -1559,7 +1948,6 @@
         autoInfraGroup.add(pylonB);
         state.infraCounts.gridPylons += 2;
 
-        // Outer Space Starfield, Spiral Galaxies & Warp Streaks (RKT-Q01)
         spaceGroup = new THREE.Group();
         spaceGroup.visible = false;
         scene.add(spaceGroup);
@@ -1610,6 +1998,73 @@
           bodyType: i % 2 === 0 ? 'SOLAR_BODY' : 'BULLETPROOF_BODY',
           x: 0, z: 0, yaw: 0, speed: 5
         }));
+      }
+
+      const projVec = hasThree ? new THREE.Vector3() : null;
+      function updateProjectedLabels() {
+        if (!labelsLayer) return;
+        if (!hasThree || !camera || state.viewMode !== '3D_WORLD' || state.inSpace) {
+          labelsLayer.innerHTML = '';
+          return;
+        }
+
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        const items = [];
+
+        if (state.showZoneLabels) {
+          LANDMARKS.forEach((lm) => {
+            items.push({
+              cls: 'zone-tag',
+              text: `${lm.zone} · ${lm.name}`,
+              x: lm.x,
+              y: getTerrainHeight(lm.x, lm.z) + 26,
+              z: lm.z
+            });
+          });
+        }
+
+        if (state.showAiLabels) {
+          state.npcs.forEach((npc) => {
+            items.push({
+              cls: 'ai-tag',
+              text: `${npc.name} [${npc.status}]`,
+              x: npc.x,
+              y: Math.max(0.2, getTerrainHeight(npc.x, npc.z)) + 3.1,
+              z: npc.z
+            });
+          });
+        }
+
+        if (state.showBuildingLabels) {
+          state.buildingSigns.forEach((bs) => {
+            items.push({
+              cls: 'bldg-tag',
+              text: bs.title,
+              x: bs.x,
+              y: bs.y,
+              z: bs.z
+            });
+          });
+        }
+
+        const frag = document.createDocumentFragment();
+        for (let i = 0; i < items.length; i++) {
+          const it = items[i];
+          projVec.set(it.x, it.y, it.z).project(camera);
+          if (projVec.z < -1 || projVec.z > 1) continue;
+          const sx = (projVec.x * 0.5 + 0.5) * w;
+          const sy = (-projVec.y * 0.5 + 0.5) * h;
+          if (sx < -80 || sx > w + 80 || sy < 40 || sy > h - 60) continue;
+          const el = document.createElement('div');
+          el.className = `world-tag ${it.cls}`;
+          el.style.left = `${sx.toFixed(1)}px`;
+          el.style.top = `${sy.toFixed(1)}px`;
+          el.textContent = it.text;
+          frag.appendChild(el);
+        }
+        labelsLayer.innerHTML = '';
+        labelsLayer.appendChild(frag);
       }
 
       // =========================================================================
@@ -1666,6 +2121,8 @@
         document.getElementById('flying-car-select').innerHTML = FLYING_CARS.map((f) => `<option value="${f.id}">${f.id} · ${f.name}</option>`).join('');
         document.getElementById('tbm-select').innerHTML = TUNNEL_BORERS.map((t) => `<option value="${t.id}">${t.id} · ${t.name}</option>`).join('');
         renderInteriorRoomSelector();
+        renderDeviceSelector();
+        renderScreenControls();
 
         document.getElementById('landmarks-list').innerHTML = LANDMARKS.map((l) => `
           <button data-tp-x="${l.x}" data-tp-z="${l.z}" data-tp-label="${l.name}" class="tp-item tactile-btn w-full text-left bg-slate-950/90 hover:bg-slate-800 border border-slate-800 rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-2">
@@ -1870,9 +2327,9 @@
       }
 
       // =========================================================================
-      // 6. TELEPORT, VIEW SWITCHER, MODALS & DRAWERS
+      // 6. TELEPORT, SCREEN SWITCHER, VIEW SWITCHER, MODALS & DRAWERS
       // =========================================================================
-      function teleportTo(x, z, label = 'Coordinates') {
+      function teleportTo(x, z, label = 'Coordinates', exactY = null) {
         const cx = Math.max(-HALF_WORLD + 20, Math.min(HALF_WORLD - 20, x));
         const cz = Math.max(-HALF_WORLD + 20, Math.min(HALF_WORLD - 20, z));
         state.inSpace = false;
@@ -1890,15 +2347,15 @@
         if (dMars < 62) {
           state.gravity = GUEST_ISLANDS.MARS.gravity;
           state.currentGuestIsland = 'ISL-MARS';
-          state.player.y = 10;
+          state.player.y = exactY !== null ? exactY : 10;
         } else if (dJup < 62) {
           state.gravity = GUEST_ISLANDS.JUPITER.gravity;
           state.currentGuestIsland = 'ISL-JUP';
-          state.player.y = 10;
+          state.player.y = exactY !== null ? exactY : 10;
         } else {
           state.gravity = 1.0;
           state.currentGuestIsland = null;
-          state.player.y = getTerrainHeight(cx, cz) + 0.5;
+          state.player.y = exactY !== null ? exactY : getTerrainHeight(cx, cz) + 0.5;
         }
 
         state.player.x = cx;
@@ -1915,6 +2372,57 @@
         showToast(`Warped to ${label} (${Math.round(cx)}, ${Math.round(cz)})`, 'info');
         updateHud();
       }
+
+      document.getElementById('apply-screen-mode-btn').addEventListener('click', () => {
+        const sid = document.getElementById('screen-device-select').value;
+        const mode = document.getElementById('screen-mode-select').value;
+        setScreenMode(sid, mode);
+      });
+
+      document.getElementById('tp-screen-device-btn').addEventListener('click', () => {
+        const sid = document.getElementById('screen-device-select').value;
+        const scr = state.interactiveScreens.find((s) => s.id === sid);
+        if (!scr) return;
+        state.activeVehicleId = null;
+        state.activeVehicleKind = null;
+        teleportTo(scr.x, scr.z + 3.2, scr.label, scr.y - 0.8);
+      });
+
+      document.getElementById('toggle-ai-labels-btn').addEventListener('click', (e) => {
+        state.showAiLabels = !state.showAiLabels;
+        e.target.textContent = `AI Names: ${state.showAiLabels ? 'ON' : 'OFF'}`;
+        e.target.className = state.showAiLabels
+          ? 'tactile-btn bg-emerald-700 hover:bg-emerald-600 text-white py-1.5 px-2 rounded-xl text-[10px] font-bold'
+          : 'tactile-btn bg-slate-800 hover:bg-slate-700 text-slate-300 py-1.5 px-2 rounded-xl text-[10px] font-bold';
+        recordAudit('LABEL_AI_TOGGLE', `showAiLabels=${state.showAiLabels}`);
+      });
+
+      document.getElementById('toggle-zone-labels-btn').addEventListener('click', (e) => {
+        state.showZoneLabels = !state.showZoneLabels;
+        e.target.textContent = `Zones: ${state.showZoneLabels ? 'ON' : 'OFF'}`;
+        e.target.className = state.showZoneLabels
+          ? 'tactile-btn bg-sky-700 hover:bg-sky-600 text-white py-1.5 px-2 rounded-xl text-[10px] font-bold'
+          : 'tactile-btn bg-slate-800 hover:bg-slate-700 text-slate-300 py-1.5 px-2 rounded-xl text-[10px] font-bold';
+        recordAudit('LABEL_ZONE_TOGGLE', `showZoneLabels=${state.showZoneLabels}`);
+      });
+
+      document.getElementById('toggle-bldg-labels-btn').addEventListener('click', (e) => {
+        state.showBuildingLabels = !state.showBuildingLabels;
+        e.target.textContent = `Bldg Signs: ${state.showBuildingLabels ? 'ON' : 'OFF'}`;
+        e.target.className = state.showBuildingLabels
+          ? 'tactile-btn bg-amber-700 hover:bg-amber-600 text-white py-1.5 px-2 rounded-xl text-[10px] font-bold'
+          : 'tactile-btn bg-slate-800 hover:bg-slate-700 text-slate-300 py-1.5 px-2 rounded-xl text-[10px] font-bold';
+        recordAudit('LABEL_BLDG_TOGGLE', `showBuildingLabels=${state.showBuildingLabels}`);
+      });
+
+      document.getElementById('tp-device-btn').addEventListener('click', () => {
+        const did = document.getElementById('device-focus-select').value;
+        const spot = state.deviceSpots.find((d) => d.id === did);
+        if (!spot) return;
+        state.activeVehicleId = null;
+        state.activeVehicleKind = null;
+        teleportTo(spot.x, spot.z + 2.5, spot.label, spot.y - 0.8);
+      });
 
       function setViewMode(mode) {
         state.viewMode = mode;
@@ -1962,7 +2470,6 @@
         b.addEventListener('click', () => document.getElementById(`drawer-${b.dataset.closeDrawer}`).classList.add('hidden'));
       });
 
-      // Interior room camera & room-to-room teleport controls
       document.getElementById('tp-interior-room-btn').addEventListener('click', () => {
         const rid = document.getElementById('interior-room-select').value;
         teleportToInteriorRoom(rid);
@@ -1974,7 +2481,6 @@
         teleportToInteriorRoom(nextRoom.id);
       });
 
-      // Board Flying Car or Tunnel-Boring Vehicle (TBM)
       document.getElementById('board-flying-car-btn').addEventListener('click', () => {
         const fid = document.getElementById('flying-car-select').value;
         const fc = FLYING_CARS.find((item) => item.id === fid);
@@ -2009,7 +2515,6 @@
         updateHud();
       });
 
-      // Manual Auto-Build triggers in World & Build drawer
       document.getElementById('toggle-autobuild-btn').addEventListener('click', (e) => {
         state.autoBuildEnabled = !state.autoBuildEnabled;
         e.target.textContent = state.autoBuildEnabled ? 'AUTO: ON' : 'AUTO: OFF';
@@ -2021,11 +2526,11 @@
       });
       document.getElementById('build-room-bldg-btn').addEventListener('click', () => {
         executeBuildAction('ROOM_BLDG', 'Manual-Trigger');
-        showToast('Constructed roomed building with entrance & interior rooms', 'success');
+        showToast('Constructed building with walls, windows, glass front, billboard & tech devices', 'success');
       });
       document.getElementById('build-solar-house-btn').addEventListener('click', () => {
         executeBuildAction('SOLAR_HOUSE', 'Manual-Trigger');
-        showToast('Constructed solar house with interior & solar panels', 'success');
+        showToast('Constructed solar house with interior rooms & devices', 'success');
       });
       document.getElementById('build-road-bridge-btn').addEventListener('click', () => {
         executeBuildAction('ROAD_BRIDGE', 'Manual-Trigger');
@@ -2036,7 +2541,6 @@
         showToast('Erected electricity grid pylon & power line', 'info');
       });
 
-      // Search / Coords warp
       function runSearch() {
         const raw = document.getElementById('travel-input').value.trim();
         if (!raw) return;
@@ -2046,7 +2550,7 @@
           return;
         }
         const q = raw.toUpperCase();
-        const lm = LANDMARKS.find((l) => l.id.includes(q) || l.name.toUpperCase().includes(q));
+        const lm = LANDMARKS.find((l) => l.id.includes(q) || l.name.toUpperCase().includes(q) || l.zone.toUpperCase().includes(q));
         if (lm) { teleportTo(lm.x, lm.z, lm.name); return; }
         const uni = UNIVERSITIES.find((u) => u.id.includes(q) || u.name.toUpperCase().includes(q));
         if (uni) { teleportTo(uni.x, uni.z, uni.name); return; }
@@ -2078,7 +2582,6 @@
         if (e.key === 'Enter') runSearch();
       });
 
-      // Enter / Exit action
       function toggleEnterExit() {
         if (state.inSpace) {
           state.inSpace = false;
@@ -2106,7 +2609,6 @@
           state.player.x += 2.5;
           showToast('Exited vehicle to Sentry rig', 'info');
         } else {
-          // Check if near any built interior room entrance first
           let nearRoom = null;
           let bestRoomDist = 18;
           state.interiorRooms.forEach((rm) => {
@@ -2140,7 +2642,6 @@
       }
       document.getElementById('enter-exit-btn').addEventListener('click', toggleEnterExit);
 
-      // Speech-to-text / Live Mic toggle
       document.getElementById('mic-toggle-btn').addEventListener('click', () => {
         const btn = document.getElementById('mic-toggle-btn');
         state.micOn = !state.micOn;
@@ -2171,7 +2672,6 @@
         }
       });
 
-      // Radar Map Modal
       const mapPanel = document.getElementById('world-map-panel');
       const radarCanvas = document.getElementById('radar-canvas');
       const radarCtx = radarCanvas.getContext('2d');
@@ -2234,7 +2734,6 @@
         mapPanel.classList.add('hidden');
       });
 
-      // QR Gate Pass
       function renderQrGatePass() {
         const qc = document.getElementById('qr-canvas');
         const ctx = qc.getContext('2d');
@@ -2298,7 +2797,6 @@
       });
       document.getElementById('close-qr-btn').addEventListener('click', () => document.getElementById('qr-modal').classList.add('hidden'));
 
-      // Sign-In / Demo Guard Modal
       document.getElementById('signin-btn').addEventListener('click', () => document.getElementById('signin-modal').classList.remove('hidden'));
       document.getElementById('close-signin-btn').addEventListener('click', () => document.getElementById('signin-modal').classList.add('hidden'));
       document.getElementById('save-signin-btn').addEventListener('click', () => {
@@ -2309,7 +2807,6 @@
         showToast(`Active session: ${state.callsign}`, 'success');
       });
 
-      // World & Build Controls
       document.getElementById('mini-building-select').addEventListener('change', (e) => {
         state.miniTargetId = e.target.value;
         rebuildMiniViewportModel(state.miniTargetId);
@@ -2429,7 +2926,6 @@
         updateHud();
       });
 
-      // JBD Note logging
       document.getElementById('jbd-add-note-btn').addEventListener('click', () => {
         const inp = document.getElementById('jbd-note-input');
         const val = inp.value.trim();
@@ -2442,7 +2938,6 @@
         showToast('Logged JBD commercial/licensing note', 'success');
       });
 
-      // NPC Dispatch & Audit Export
       function sendNpcPrompt(text) {
         const clean = (text || '').trim();
         if (!clean) return;
@@ -2490,7 +2985,7 @@
       });
 
       // =========================================================================
-      // 7. JOYSTICK, D-PAD, ACCEL/BRAKE/JUMP, KEYBOARD & ORBIT CAMERA
+      // 7. JOYSTICK, D-PAD, ACCEL/BRAKE/JUMP, KEYBOARD, RAYCAST CLICK & CAMERA
       // =========================================================================
       const joyZone = document.getElementById('joystick-zone');
       const joyKnob = document.getElementById('joystick-knob');
@@ -2583,11 +3078,14 @@
         state.input.keys[e.code] = false;
       });
 
+      let downX = 0, downY = 0;
       canvas.addEventListener('pointerdown', (e) => {
         if (e.target !== canvas) return;
         state.camera.dragging = true;
         state.camera.lastX = e.clientX;
         state.camera.lastY = e.clientY;
+        downX = e.clientX;
+        downY = e.clientY;
       });
       window.addEventListener('pointermove', (e) => {
         if (!state.camera.dragging) return;
@@ -2598,8 +3096,23 @@
         state.camera.yaw -= dx * 0.0065;
         state.camera.pitch = Math.max(0.08, Math.min(1.15, state.camera.pitch + dy * 0.0055));
       });
-      window.addEventListener('pointerup', () => {
+      window.addEventListener('pointerup', (e) => {
+        const wasDragging = state.camera.dragging;
         state.camera.dragging = false;
+        if (!wasDragging || !hasThree || !raycaster || !camera) return;
+        const moved = Math.hypot(e.clientX - downX, e.clientY - downY);
+        if (moved < 6 && state.viewMode === '3D_WORLD') {
+          pointerNDC.x = (e.clientX / window.innerWidth) * 2 - 1;
+          pointerNDC.y = -(e.clientY / window.innerHeight) * 2 + 1;
+          raycaster.setFromCamera(pointerNDC, camera);
+          const hits = raycaster.intersectObjects(interactiveScreenMeshes, false);
+          if (hits.length > 0 && hits[0].object.userData.screenId) {
+            const clickedId = hits[0].object.userData.screenId;
+            const sel = document.getElementById('screen-device-select');
+            if (sel) sel.value = clickedId;
+            setScreenMode(clickedId, 'CYCLE');
+          }
+        }
       });
       canvas.addEventListener('wheel', (e) => {
         e.preventDefault();
@@ -2655,13 +3168,19 @@
 
       let lastTs = performance.now();
       let miniAngle = 0.7;
+      let screenSyncAccum = 0;
 
       function loop(now) {
         requestAnimationFrame(loop);
         const dt = Math.min(0.05, (now - lastTs) / 1000);
         lastTs = now;
 
-        // Autonomous NPC builder cycle
+        screenSyncAccum += dt;
+        if (screenSyncAccum >= 1.5) {
+          screenSyncAccum = 0;
+          refreshAllScreenTelemetries();
+        }
+
         if (state.autoBuildEnabled) {
           state.autoBuildTimer += dt;
           if (state.autoBuildTimer >= 3.2) {
@@ -2708,7 +3227,6 @@
         }
 
         if (state.insideRoom) {
-          // Keep player inside current floor room bounds
           if (state.input.jumpRequested) {
             state.player.y = Math.min(22, state.player.y + 4.2);
           }
@@ -2742,7 +3260,6 @@
         }
         state.input.jumpRequested = false;
 
-        // Animate autonomous Flying Cars & Tunnel-Boring Vehicles
         FLYING_CARS.forEach((fc) => {
           if (state.activeVehicleId !== fc.id) {
             fc.x += Math.sin(fc.yaw) * fc.speed * dt;
@@ -2780,7 +3297,6 @@
           }
         });
 
-        // Update NPCs
         state.npcs.forEach((npc) => {
           npc.x += npc.vx * dt;
           npc.z += npc.vz * dt;
@@ -2790,7 +3306,6 @@
           }
         });
 
-        // Update 150-vehicle fleet
         if (state._fleet) {
           for (let i = 0; i < state._fleet.length; i++) {
             const v = state._fleet[i];
@@ -2853,6 +3368,7 @@
           );
           camera.lookAt(state.player.x, lookY, state.player.z);
           renderer.render(scene, camera);
+          updateProjectedLabels();
 
           if (!document.getElementById('drawer-world').classList.contains('hidden') && miniRenderer && miniScene && miniCamera) {
             if (state.miniOrbit) miniAngle += dt * 0.9;
