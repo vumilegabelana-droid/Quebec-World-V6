@@ -2606,6 +2606,266 @@
         rig.rotation.y = Math.atan2(Math.cos(ang), -Math.sin(ang));
         animateCharacterRig(rig, 0.75, tSec);
       });
+    };    // === QUEBEC WORLD V6 (2550u) — FULL ROAD & BRIDGE TRAVEL + ACTIVATE NPC CONSTRUCTIONS ===
+    const ROAD_BRIDGE_WAYPOINTS_2550 = [
+      { x: 0, z: 0, kind: 'ROAD', label: 'Central Hub Interchange' },
+      { x: 95, z: 0, kind: 'BRIDGE', label: 'Mainland Sky & River Bridge' },
+      { x: 260, z: 0, kind: 'ROAD', label: 'East Trunk Highway' },
+      { x: 460, z: 155, kind: 'BRIDGE', label: 'Supercomputer Causeway Bridge' },
+      { x: 460, z: 310, kind: 'ROAD', label: 'Supercomputer Island Ring' },
+      { x: -110, z: 0, kind: 'ROAD', label: 'Bank & Treasury Junction' },
+      { x: -110, z: 85, kind: 'ROAD', label: 'Quebec Bank Approach' },
+      { x: -360, z: 170, kind: 'BRIDGE', label: 'Jozi Viaduct Bridge' },
+      { x: -360, z: 340, kind: 'ROAD', label: 'Jozi Blueprint Ring' },
+      { x: -560, z: 430, kind: 'BRIDGE', label: 'Cape Bay Overpass Bridge' },
+      { x: -560, z: 520, kind: 'ROAD', label: 'Cape Town Waterfront Corridor' },
+      { x: 260, z: -180, kind: 'ROAD', label: 'Mega-Build Industrial Road' },
+      { x: -490, z: -360, kind: 'ROAD', label: 'Test Bay Access Highway' },
+      { x: 520, z: -290, kind: 'BRIDGE', label: 'Durban Harbour Bridge & Esplanade' }
+    ];
+
+    let roadAssistActive = false;
+    let roadAssistTarget = null;
+    let npcRoadRoutes = [];
+    let activeConstructionGroup = null;
+    let activatedConstructionCount = 0;
+
+    function getNearestRoadOrBridgePoint(x, z) {
+      let best = ROAD_BRIDGE_WAYPOINTS_2550[0];
+      let bestDist = Infinity;
+      for (const wp of ROAD_BRIDGE_WAYPOINTS_2550) {
+        const d = Math.hypot(wp.x - x, wp.z - z);
+        if (d < bestDist) {
+          bestDist = d;
+          best = wp;
+        }
+      }
+      // Also project onto primary X/Z highway axes so road travel is continuous across 2550u
+      const nearXAxis = { x: clamp2550(x), z: 0, kind: 'ROAD', label: 'East-West Highway' };
+      const nearZAxis = { x: 0, z: clamp2550(z), kind: 'ROAD', label: 'North-South Highway' };
+      const dX = Math.abs(z);
+      const dZ = Math.abs(x);
+
+      if (dX < bestDist && dX < 60) return nearXAxis;
+      if (dZ < bestDist && dZ < 60) return nearZAxis;
+      return best;
+    }
+
+    function getBridgeElevationAt(x, z) {
+      if (inSpace) return playerY;
+      // Elevated deck along main bridge at x ~ 95, |z| <= 120
+      if (Math.abs(x - 95) <= 10 && Math.abs(z) <= 120) return 8.0;
+      // Elevated causeway toward Supercomputer Island
+      if (Math.hypot(x - 280, z - 80) <= 110) return 4.2;
+      return 0;
+    }
+
+    (async () => {
+      try {
+        const THREE = await import('https://esm.sh/three@0.169.0');
+        if (!threeScene) return;
+
+        activeConstructionGroup = new THREE.Group();
+        threeScene.add(activeConstructionGroup);
+
+        // Build full connected 2550u road & bridge network in 3D
+        const roadNetGroup = new THREE.Group();
+        const roadMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.75, metalness: 0.2 });
+        const bridgeMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.35, metalness: 0.6 });
+
+        for (let i = 0; i < ROAD_BRIDGE_WAYPOINTS_2550.length; i++) {
+          const a = ROAD_BRIDGE_WAYPOINTS_2550[i];
+          const b = ROAD_BRIDGE_WAYPOINTS_2550[(i + 1) % ROAD_BRIDGE_WAYPOINTS_2550.length];
+          const dx = b.x - a.x;
+          const dz = b.z - a.z;
+          const len = Math.hypot(dx, dz);
+          if (len < 1) continue;
+
+          const isBridge = a.kind === 'BRIDGE' || b.kind === 'BRIDGE';
+          const seg = new THREE.Mesh(
+            new THREE.BoxGeometry(10, isBridge ? 1.1 : 0.3, len),
+            isBridge ? bridgeMat : roadMat
+          );
+          seg.position.set((a.x + b.x) / 2, isBridge ? 4.5 : 0.16, (a.z + b.z) / 2);
+          seg.rotation.y = Math.atan2(dx, dz);
+          roadNetGroup.add(seg);
+        }
+        threeScene.add(roadNetGroup);
+
+        // Assign each live NPC a multi-stop road & bridge circuit across 2550u
+        if (Array.isArray(LIVE_NPCS)) {
+          npcRoadRoutes = LIVE_NPCS.map((npc, idx) => {
+            const startIdx = idx % ROAD_BRIDGE_WAYPOINTS_2550.length;
+            const waypoints = [];
+            for (let k = 0; k < 5; k++) {
+              waypoints.push(ROAD_BRIDGE_WAYPOINTS_2550[(startIdx + k * 3) % ROAD_BRIDGE_WAYPOINTS_2550.length]);
+            }
+            return {
+              npc,
+              waypoints,
+              wpIndex: 0,
+              x: npc.x,
+              z: npc.z
+            };
+          });
+        }
+      } catch (_) {
+        // Fallback silently if Three.js isn't initialized
+      }
+    })();
+
+    function spawn3dConstructionSite(x, z, label) {
+      if (!threeReady || !threeScene || !activeConstructionGroup) return;
+      (async () => {
+        const THREE = await import('https://esm.sh/three@0.169.0');
+        const site = new THREE.Group();
+        const height = 10 + ((activatedConstructionCount % 5) * 6);
+
+        const foundation = new THREE.Mesh(
+          new THREE.BoxGeometry(14, 1.2, 14),
+          new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.4, roughness: 0.5 })
+        );
+        foundation.position.y = 0.6;
+
+        const tower = new THREE.Mesh(
+          new THREE.BoxGeometry(8, height, 8),
+          new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.55, roughness: 0.3 })
+        );
+        tower.position.y = 1.2 + height / 2;
+
+        const craneArm = new THREE.Mesh(
+          new THREE.BoxGeometry(16, 1.0, 1.2),
+          new THREE.MeshStandardMaterial({ color: 0xf97316, metalness: 0.6, roughness: 0.35 })
+        );
+        craneArm.position.set(3, 1.2 + height + 1.5, 0);
+
+        site.add(foundation, tower, craneArm);
+        site.position.set(clamp2550(x), 0, clamp2550(z));
+        activeConstructionGroup.add(site);
+        activatedConstructionCount += 1;
+        pushLog(`NPC construction active at ${label} (#${activatedConstructionCount}) — structure raised ${height}u.`);
+      })();
+    }
+
+    window.qw6ActivateNpcConstruction = function(npcIndex = null) {
+      let idx = typeof npcIndex === 'number' ? npcIndex : -1;
+      if (idx < 0 || idx >= LIVE_NPCS.length) {
+        let bestDist = Infinity;
+        LIVE_NPCS.forEach((n, i) => {
+          const d = Math.hypot(n.x - playerX, n.z - playerZ);
+          if (d < bestDist) {
+            bestDist = d;
+            idx = i;
+          }
+        });
+      }
+      const npc = LIVE_NPCS[idx >= 0 ? idx : 0];
+      if (!npc) return;
+
+      const route = npcRoadRoutes[idx];
+      const cx = route ? route.x : npc.x;
+      const cz = route ? route.z : npc.z;
+
+      if (typeof internalInventory !== 'undefined' && internalInventory.length > 0) {
+        internalInventory[idx % internalInventory.length].qty += 1;
+        if (typeof renderInventory === 'function') renderInventory();
+      }
+
+      spawn3dConstructionSite(cx + 9, cz + 9, `${npc.name} (${npc.zone})`);
+      recordQuebecBank(`Activated NPC construction: ${npc.project} [${npc.zone}]`, npc.qbReward);
+    };
+
+    window.qw6SnapToRoadOrBridge = function() {
+      const pt = getNearestRoadOrBridgePoint(playerX, playerZ);
+      inSpace = false;
+      playerX = pt.x;
+      playerZ = pt.z;
+      playerY = getBridgeElevationAt(playerX, playerZ);
+      if (threeReady && threePlayer && threeControls && threeCamera) {
+        threePlayer.position.set(playerX, playerY + 1.1, playerZ);
+        threeControls.target.set(playerX, playerY + 1.5, playerZ);
+        threeCamera.position.set(playerX - 18, playerY + 12, playerZ + 22);
+      }
+      pushLog(`Snapped onto ${pt.label} [${pt.kind}] at (${Math.round(playerX)}, ${Math.round(playerZ)}).`);
+      if (typeof syncAllUI === 'function') syncAllUI();
+    };
+
+    window.qw6RouteToNearestRoad = function() {
+      roadAssistTarget = getNearestRoadOrBridgePoint(playerX, playerZ);
+      roadAssistActive = true;
+      pushLog(`Routing along road/bridge network toward ${roadAssistTarget.label}.`);
+    };
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'KeyB') window.qw6ActivateNpcConstruction();
+      if (e.code === 'KeyR') window.qw6SnapToRoadOrBridge();
+    });
+
+    const _prevExtrasRoadAndBuild = window.__qw6UpdateWorldExtras;
+    window.__qw6UpdateWorldExtras = function(now, dt) {
+      if (_prevExtrasRoadAndBuild) _prevExtrasRoadAndBuild(now, dt);
+      if (!threeReady) return;
+
+      const tSec = now * 0.001;
+
+      // Auto-follow road/bridge assist if toggled
+      if (roadAssistActive && roadAssistTarget && !inSpace) {
+        const dx = roadAssistTarget.x - playerX;
+        const dz = roadAssistTarget.z - playerZ;
+        const dist = Math.hypot(dx, dz);
+        if (dist > 4) {
+          playerYaw = Math.atan2(dx, dz);
+          const step = Math.min(dist, (typeof locomotionMode !== 'undefined' && locomotionMode === 'FOOT' ? 22 : 46) * dt);
+          playerX = clamp2550(playerX + Math.sin(playerYaw) * step);
+          playerZ = clamp2550(playerZ + Math.cos(playerYaw) * step);
+        } else {
+          roadAssistActive = false;
+          pushLog(`Arrived on ${roadAssistTarget.label} [${roadAssistTarget.kind}].`);
+        }
+      }
+
+      // Align ground/bridge height when not in space
+      if (!inSpace) {
+        playerY = getBridgeElevationAt(playerX, playerZ);
+      }
+
+      // Move every NPC along connected roads & bridges across the 2550u map
+      if (Array.isArray(npcRoadRoutes) && Array.isArray(npcCharacterRigs)) {
+        npcRoadRoutes.forEach((route, idx) => {
+          const wp = route.waypoints[route.wpIndex % route.waypoints.length];
+          const dx = wp.x - route.x;
+          const dz = wp.z - route.z;
+          const dist = Math.hypot(dx, dz);
+          const speed = 28;
+
+          if (dist < 6) {
+            route.wpIndex = (route.wpIndex + 1) % route.waypoints.length;
+            // Every full waypoint cycle, NPC automatically activates a construction asset
+            if (route.wpIndex === 0 && typeof runAutomaticNpcAssetBuild === 'function') {
+              runAutomaticNpcAssetBuild(false);
+            }
+          } else {
+            const step = Math.min(dist, speed * dt);
+            route.x = clamp2550(route.x + (dx / dist) * step);
+            route.z = clamp2550(route.z + (dz / dist) * step);
+          }
+
+          const rig = npcCharacterRigs[idx];
+          if (rig) {
+            const ry = getBridgeElevationAt(route.x, route.z);
+            rig.position.set(route.x, ry, route.z);
+            rig.rotation.y = Math.atan2(dx, dz);
+            if (typeof animateCharacterRig === 'function') {
+              animateCharacterRig(rig, 0.9, tSec + idx * 0.4);
+            }
+          }
+
+          if (Array.isArray(npcMeshes) && npcMeshes[idx]) {
+            const my = getBridgeElevationAt(route.x, route.z);
+            npcMeshes[idx].position.set(route.x + 3.2, my + 1.1, route.z + 2.4);
+          }
+        });
+      }
     };
   </script>    // === QUEBEC WORLD V6 (2550u) — 3D RAYCAST PICKING & PROXIMITY COLLECT ===
     const collectedAssetKeys = new Set();
