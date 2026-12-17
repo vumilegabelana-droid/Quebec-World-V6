@@ -2205,7 +2205,140 @@
     }
 
     syncAllUI();
-    requestAnimationFrame(loop);
+    requestAnimationFrame(loop);    // === QUEBEC WORLD V6 — MASTER DOSSIER TELEMETRY, FNV-1A AUDIT & DIAGNOSTICS ===
+    const QW6_GOVERNANCE_LOCK = Object.freeze({
+      baseline: 'v6.0.0-demo1',
+      operating_demo: true,
+      settlement_disabled: true,
+      live_release: false,
+      repository_mode: 'MANUAL_ONLY'
+    });
+
+    let fnvAuditChain = '811c9dc5';
+
+    function computeFnv1a32Hex(inputStr, seedHex = '811c9dc5') {
+      let hash = parseInt(seedHex, 16) >>> 0;
+      for (let i = 0; i < inputStr.length; i++) {
+        hash ^= inputStr.charCodeAt(i);
+        hash = Math.imul(hash, 0x01000193) >>> 0;
+      }
+      return ('00000000' + hash.toString(16)).slice(-8);
+    }
+
+    const syncChannel = (typeof BroadcastChannel !== 'undefined')
+      ? new BroadcastChannel('quebec_world_v6_sync')
+      : null;
+
+    const RD_TRACKS_V6 = [
+      'RD11: Everything-to-Grid',
+      'RD12: Sodium/Lithium Packs',
+      'RD13: Structural Composites',
+      'RD14: Radiative Cooling',
+      'RD15: Embodied Pit-Crew',
+      'RD16: Autonomous Mobility',
+      'RD17: Orbital Relay',
+      'RD18: Bio-Cargo Manifest',
+      'RD19: Quantum/Agentic Tuning'
+    ];
+
+    const baselineResources = {
+      dripKits: 46,
+      operatorKits: 32,
+      cebPresses: 9,
+      sensors: 23,
+      stabilizers: 96,
+      gpsTags: 132,
+      seedCoatingL: 6,
+      bioFertilizerL: 18,
+      minReserveM3: 1200,
+      foundationReserveBufferM3: 450
+    };
+
+    function getFiveDomainTelemetry() {
+      return {
+        buildings: { unlockedCount: BUILDINGS.length, total: BUILDINGS.length },
+        inventory: {
+          virtualAssetTypes: internalInventory.length,
+          totalUnits: internalInventory.reduce((sum, it) => sum + it.qty, 0),
+          spawned3dInWorld: typeof spawnedAssetCount === 'number' ? spawnedAssetCount : 0
+        },
+        despatch: {
+          activeCraftKind: activeCraft.kind,
+          activeCraftIndex: activeCraft.index,
+          inSpace
+        },
+        constructions: {
+          liveNpcCrews: LIVE_NPCS.length,
+          reserveFloorM3: baselineResources.minReserveM3 + baselineResources.foundationReserveBufferM3
+        },
+        roads: {
+          worldSpan: WORLD_SIZE,
+          statesCount: STATES_54.length,
+          homesCount: HOMES_312.length
+        }
+      };
+    }
+
+    const _origRecordQuebecBank = recordQuebecBank;
+    recordQuebecBank = function(entry, amount = 0) {
+      _origRecordQuebecBank(entry, amount);
+      fnvAuditChain = computeFnv1a32Hex(`${fnvAuditChain}|${entry}|${amount}|${bankBalance}`, fnvAuditChain);
+      if (syncChannel) {
+        syncChannel.postMessage({
+          type: 'QW6_TELEMETRY_SYNC',
+          auditHash: fnvAuditChain,
+          pos: { x: Math.round(playerX), y: Number(playerY.toFixed(1)), z: Math.round(playerZ) },
+          bankBalance,
+          gems,
+          lock: QW6_GOVERNANCE_LOCK
+        });
+      }
+    };
+
+    window.qwV6ExportSnapshot = function() {
+      const snapshot = {
+        exportedAt: new Date().toISOString(),
+        governance: QW6_GOVERNANCE_LOCK,
+        auditChainFnv1a: fnvAuditChain,
+        player: {
+          x: Math.round(playerX),
+          y: Number(playerY.toFixed(1)),
+          z: Math.round(playerZ),
+          yaw: Number(playerYaw.toFixed(3)),
+          starterRide,
+          inSpace
+        },
+        economyDemo: { bankBalance, gems, tflops },
+        domains: getFiveDomainTelemetry(),
+        baselineResources,
+        rdTracks: RD_TRACKS_V6,
+        recentLedger: bankLedger.slice(0, 8)
+      };
+      const blob = new Blob([JSON.stringify(snapshot, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `quebec-world-v6-snapshot-${fnvAuditChain}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      pushLog(`Exported 2550u JSON snapshot (FNV-1a: ${fnvAuditChain}).`);
+      return snapshot;
+    };
+
+    window.qwV6WorldDiag = function() {
+      const info = threeReady && threeRenderer ? threeRenderer.info : null;
+      return {
+        threeReady,
+        auditChainFnv1a: fnvAuditChain,
+        domains: getFiveDomainTelemetry(),
+        renderer: info ? {
+          calls: info.render.calls,
+          triangles: info.render.triangles,
+          geometries: info.memory.geometries,
+          textures: info.memory.textures
+        } : null
+      };
+    };
   </script>    // === QUEBEC WORLD V6 (2550u) — 3D RAYCAST PICKING & PROXIMITY COLLECT ===
     const collectedAssetKeys = new Set();
     let raycaster = null;
