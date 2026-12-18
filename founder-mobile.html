@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#080e19" />
-  <title>QUEBEC WORLD • Founder Mobile</title>
+  <title>QUEBEC WORLD • Founder Mobile (Despatch + Designer + Furniture)</title>
   <style>
     :root {
       --bg: #070d18;
@@ -32,7 +32,7 @@
       background: #091220; border: 1px solid var(--line); border-radius: 9px;
       padding: 8px 10px; font-size: 12px; width: 100%;
     }
-    .wrap { max-width: 960px; margin: 0 auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+    .wrap { max-width: 980px; margin: 0 auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
 
     .topbar {
       display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
@@ -105,7 +105,7 @@
       border-top: 1px solid var(--line); padding: 8px 14px;
     }
     .dock-inner {
-      max-width: 960px; margin: 0 auto; display: flex; justify-content: space-between;
+      max-width: 980px; margin: 0 auto; display: flex; justify-content: space-between;
       align-items: center; gap: 10px; font-size: 11px; color: #bae6fd;
     }
     .dock-inner span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -162,14 +162,44 @@
       </div>
     </section>
 
-    <!-- NPC DESPATCH -->
+    <!-- NPC DESPATCH (INCLUDES BUILDING DESIGNER + FURNITURE & TECH) -->
     <section id="p-despatch" class="card panel">
-      <div class="sec"><span>NPC Despatch &mdash; Roads, Buildings &amp; Highways</span><span id="fm-active-crew" style="color:var(--green);">IDLE</span></div>
-      <div class="row">
-        <button class="btn go" data-dsp="ROADS">Despatch Roads</button>
-        <button class="btn go" data-dsp="BUILDINGS">Despatch Buildings</button>
-        <button class="btn go" data-dsp="HIGHWAYS">Despatch Highways</button>
+      <div class="sec">
+        <span>NPC Despatch &mdash; Roads, Buildings, Designer &amp; Furniture</span>
+        <span id="fm-active-crew" style="color:var(--green);">IDLE</span>
       </div>
+      <div class="row">
+        <button class="btn go" data-dsp="ROADS">Roads</button>
+        <button class="btn go" data-dsp="BUILDINGS">Buildings</button>
+        <button class="btn go" data-dsp="HIGHWAYS">Highways</button>
+        <button class="btn" data-dsp="DESIGNER">Designer</button>
+        <button class="btn" data-dsp="FURNITURE_TECH">Furniture &amp; Tech</button>
+      </div>
+
+      <div class="card" style="margin-top:10px;padding:12px;background:#0b1424;">
+        <div class="sec" style="margin-bottom:6px;"><span>Web Building Designer &amp; Furniture/Tech Allocation</span><span style="color:var(--gold);">GLB / 3D SYNC</span></div>
+        <div class="row" style="margin-top:0;">
+          <select id="dsp-arch-preset">
+            <option value="arrcc">ARRCC Private Villa (Cantilever Glass)</option>
+            <option value="dhk">dhk Corporate Tower (Stepped Core)</option>
+            <option value="mds">MDS Mall Atrium (Retail Precinct)</option>
+            <option value="bofill">Bofill Parametric Shell (Landmark)</option>
+          </select>
+          <select id="dsp-furn-pack">
+            <option value="corp-tech">Corporate Desks, Racks &amp; LED Walls</option>
+            <option value="mall-retail">Mall Kiosks, Seating &amp; Signage</option>
+            <option value="villa-home">Enclave Sofas, Islands &amp; Smart Panels</option>
+            <option value="bay-telemetry">Test Bay Server Racks &amp; Beacons</option>
+          </select>
+        </div>
+        <div class="row">
+          <input id="dsp-billboard" type="text" placeholder="Front facade / billboard label..." value="QUEBEC WORLD V6" />
+          <input id="dsp-x" type="number" value="220" placeholder="X" style="max-width:95px;" />
+          <input id="dsp-z" type="number" value="-240" placeholder="Z" style="max-width:95px;" />
+          <button class="btn warn" id="btn-dsp-package">Despatch Designer + Furniture</button>
+        </div>
+      </div>
+
       <div style="margin-top:10px;" id="dsp-list"></div>
     </section>
 
@@ -225,7 +255,7 @@
 
   <footer class="dock">
     <div class="dock-inner">
-      <span id="fm-log">Founder Mobile ready &mdash; synced with quebec_world_v6_sync.</span>
+      <span id="fm-log">Founder Mobile ready &mdash; Despatch includes Building Designer &amp; Furniture/Tech.</span>
       <span id="fm-clock">00:00:00</span>
     </div>
   </footer>
@@ -246,229 +276,21 @@
       'exec-ev': { name: 'Executive EV Flagship', vClass: 'Hauler', color: '#d6b36a', zone: 'Quebec Bank (-110, 85)', x: -110, z: 85 }
     };
 
+    const ARCH_PRESETS = {
+      arrcc: { label: 'ARRCC Private Villa', h: 24, w: 32, color: 0x34d399, x: -780, z: -520 },
+      dhk: { label: 'dhk Corporate Tower', h: 120, w: 38, color: 0x38bdf8, x: -280, z: 120 },
+      mds: { label: 'MDS Mall Atrium', h: 38, w: 56, color: 0xfbbf24, x: 220, z: -240 },
+      bofill: { label: 'Bofill Parametric Shell', h: 145, w: 46, color: 0xd6b36a, x: 0, z: 0 }
+    };
+
+    const FURN_PACKS = {
+      'corp-tech': { label: 'Corporate Desks, Racks & LED Walls', glbSlots: ['desk_set_glb', 'server_rack_glb', 'led_wall_glb'], qb: 240 },
+      'mall-retail': { label: 'Mall Kiosks, Seating & Signage', glbSlots: ['kiosk_glb', 'atrium_bench_glb', 'totem_sign_glb'], qb: 210 },
+      'villa-home': { label: 'Enclave Sofas, Islands & Smart Panels', glbSlots: ['sofa_pbr_glb', 'kitchen_island_glb', 'home_panel_glb'], qb: 180 },
+      'bay-telemetry': { label: 'Test Bay Server Racks & Beacons', glbSlots: ['telemetry_rack_glb', 'beacon_mast_glb'], qb: 260 }
+    };
+
     const CREWS = [
       { role: 'ROADS', npc: 'Bongani', zone: 'Mainland Arterial & Sky Bridge', x: 95, z: 0, qb: 310 },
       { role: 'BUILDINGS', npc: 'Zanele', zone: 'Corporate & Mall Precinct', x: 220, z: -240, qb: 450 },
-      { role: 'HIGHWAYS', npc: 'Dr. Mokoena', zone: '2550u Ring & Test Bay Highway', x: -490, z: -360, qb: 380 }
-    ];
-
-    const DISTRICTS = [
-      { name: 'Apex Shell Observatory (Landmark)', x: 0, z: 0 },
-      { name: 'Waterfall Atrium Mall', x: 220, z: -240 },
-      { name: 'Sandton-Quebec Corporate Towers', x: -280, z: 120 },
-      { name: 'Jozi Blueprint Grid', x: -360, z: 340 },
-      { name: 'Durban Harbour & Promenade', x: 520, z: -290 },
-      { name: 'Cape Town Table Bay Blueprint', x: -560, z: 520 },
-      { name: 'West Private Enclave', x: -780, z: -520 },
-      { name: 'East Private Enclave', x: 760, z: 540 }
-    ];
-
-    const fleet = [];
-    const ledger = [{ ts: new Date().toTimeString().slice(0, 8), note: 'Demo reserve initialized', amt: 25000 }];
-
-    const setLog = (msg) => { document.getElementById('fm-log').textContent = msg; };
-
-    function sendCmd(payload) {
-      txCount += 1;
-      const msg = { ...payload, source: 'FOUNDER_MOBILE_CONSOLE', ts: Date.now() };
-      if (channel) channel.postMessage(msg);
-      localStorage.setItem('QW6_MOBILE_CMD', JSON.stringify(msg));
-    }
-
-    function recordBank(note, amt = 0) {
-      qbBalance += amt;
-      ledger.unshift({ ts: new Date().toTimeString().slice(0, 8), note, amt });
-      let h = parseInt(fnvHash, 16) >>> 0;
-      const raw = `${fnvHash}|${note}|${amt}|${qbBalance}`;
-      for (let i = 0; i < raw.length; i++) { h ^= raw.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
-      fnvHash = ('00000000' + h.toString(16)).slice(-8);
-      renderHeader();
-      renderLedger();
-    }
-
-    function warp(x, z, label) {
-      pos.x = x; pos.z = z;
-      if (t3dReady && t3dBeacon) t3dBeacon.position.set(x, 0, z);
-      sendCmd({ type: 'WARP', x, z, label });
-      setLog(`Warped to ${label} (${x}, ${z}).`);
-      renderHeader();
-    }
-
-    // Tabs
-    document.querySelectorAll('.tabs button').forEach((b) => {
-      b.addEventListener('click', () => {
-        document.querySelectorAll('.tabs button').forEach((x) => x.classList.toggle('active', x === b));
-        document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('active', p.id === b.dataset.tab));
-      });
-    });
-
-    // Live 3D controls
-    document.getElementById('btn-warp-hub').onclick = () => warp(0, 0, 'Mainland Hub');
-    document.getElementById('btn-warp-jozi').onclick = () => warp(-360, 340, 'Jozi Blueprint');
-    document.getElementById('btn-warp-dbn').onclick = () => warp(520, -290, 'Durban Blueprint');
-    document.getElementById('btn-warp-cpt').onclick = () => warp(-560, 520, 'Cape Town Blueprint');
-    document.getElementById('btn-build').onclick = () => { sendCmd({ type: 'ACTIVATE_CONSTRUCTION' }); recordBank('Activated NPC construction', 250); };
-    document.getElementById('btn-foot').onclick = () => { sendCmd({ type: 'TOGGLE_FOOT_VEHICLE' }); setLog('Toggled Vehicle / Foot mode.'); };
-    document.getElementById('btn-road').onclick = () => { sendCmd({ type: 'SNAP_ROAD_BRIDGE' }); setLog('Snapped onto road/bridge.'); };
-
-    // Despatch
-    document.querySelectorAll('[data-dsp]').forEach((b) => {
-      b.addEventListener('click', () => {
-        const crew = CREWS.find((c) => c.role === b.dataset.dsp) || CREWS[0];
-        document.getElementById('fm-active-crew').textContent = `${crew.npc} -> ${crew.role}`;
-        sendCmd({ type: 'DESPATCH_NPC', category: crew.role, npc: crew.npc, x: crew.x, z: crew.z, label: crew.zone });
-        recordBank(`Despatched ${crew.npc} for ${crew.role}`, crew.qb);
-        setLog(`Despatched ${crew.npc} to ${crew.zone}.`);
-      });
-    });
-    document.getElementById('dsp-list').innerHTML = CREWS.map((c) => `
-      <div class="list-item">
-        <div><strong>${c.role}</strong> &bull; ${c.npc}<small>${c.zone} (${c.x}, ${c.z})</small></div>
-        <button class="btn go" onclick="window.__fmWarp(${c.x},${c.z},'${c.zone}')">Warp 3D</button>
-      </div>
-    `).join('');
-    window.__fmWarp = warp;
-
-    // Fleet preview & presets
-    const vCan = document.getElementById('fm-veh-canvas'), vCtx = vCan.getContext('2d');
-    function drawVeh() {
-      const col = document.getElementById('fm-vcolor').value;
-      const cls = document.getElementById('fm-vclass').value;
-      vCtx.fillStyle = '#071022'; vCtx.fillRect(0, 0, vCan.width, vCan.height);
-      vCtx.fillStyle = '#1e293b'; vCtx.fillRect(0, 96, vCan.width, 24);
-      const len = cls === 'Hauler' ? 156 : 128, x = (vCan.width - len) / 2;
-      vCtx.fillStyle = col; vCtx.fillRect(x, 60, len, 26);
-      vCtx.fillStyle = '#bae6fd'; vCtx.fillRect(x + 22, 38, len * .5, 22);
-      vCtx.fillStyle = '#0f172a';
-      for (const wx of [x + 24, x + len - 24]) { vCtx.beginPath(); vCtx.arc(wx, 90, 11, 0, Math.PI * 2); vCtx.fill(); }
-    }
-    document.querySelectorAll('[data-preset]').forEach((b) => {
-      b.addEventListener('click', () => {
-        const p = PRESETS[b.dataset.preset];
-        if (!p) return;
-        document.getElementById('fm-vname').value = p.name;
-        document.getElementById('fm-vclass').value = p.vClass;
-        document.getElementById('fm-vcolor').value = p.color;
-        document.querySelectorAll('[data-preset]').forEach((x) => x.classList.toggle('active', x === b));
-        drawVeh();
-        setLog(`Selected ${p.name} (${p.zone}).`);
-      });
-    });
-    ['fm-vname', 'fm-vclass', 'fm-vcolor'].forEach((id) => document.getElementById(id).addEventListener('input', drawVeh));
-    function renderFleet() {
-      document.getElementById('fm-fleet-count').textContent = `${fleet.length} DEPLOYED`;
-      document.getElementById('fleet-list').innerHTML = fleet.map((f) => `
-        <div class="list-item"><div><strong>${f.name}</strong> [${f.vClass}]<small>${f.zone}</small></div><button class="btn" onclick="window.__fmWarp(${f.x},${f.z},'${f.name}')">Locate</button></div>
-      `).join('');
-    }
-    document.getElementById('btn-deploy-veh').onclick = () => {
-      const name = (document.getElementById('fm-vname').value || 'Custom Rig').trim();
-      const vClass = document.getElementById('fm-vclass').value;
-      const color = document.getElementById('fm-vcolor').value;
-      const match = Object.values(PRESETS).find((p) => p.name === name) || { x: -490, z: -360, zone: 'Test Bay (-490, -360)' };
-      fleet.unshift({ name, vClass, color, x: match.x, z: match.z, zone: match.zone });
-      renderFleet();
-      sendCmd({ type: 'DEPLOY_CUSTOM_VEHICLE', vehicle: { name, vClass, color, targetZone: match.zone } });
-      recordBank(`Deployed ${name}`, 320);
-    };
-
-    // Districts
-    document.getElementById('district-list').innerHTML = DISTRICTS.map((d) => `
-      <div class="list-item"><div><strong>${d.name}</strong><small>Coords (${d.x}, ${d.z})</small></div><button class="btn go" onclick="window.__fmWarp(${d.x},${d.z},'${d.name}')">Warp</button></div>
-    `).join('');
-
-    // Bank & export
-    function renderLedger() {
-      document.getElementById('ledger-list').innerHTML = ledger.slice(0, 10).map((e) => `
-        <div class="list-item"><div><strong>${e.note}</strong><small>${e.ts} &bull; FNV-1a: ${fnvHash}</small></div><strong>${e.amt >= 0 ? '+' : ''}${e.amt.toLocaleString()} QB</strong></div>
-      `).join('');
-    }
-    document.getElementById('btn-post-qb').onclick = () => {
-      const note = (document.getElementById('fm-note').value || 'Manual audit note').trim();
-      const amt = Number(document.getElementById('fm-amt').value || 0);
-      recordBank(note, amt);
-      document.getElementById('fm-note').value = ''; document.getElementById('fm-amt').value = '';
-    };
-    document.getElementById('btn-export').onclick = () => {
-      const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), worldSize: WORLD_SIZE, fnvHash, qbBalance, pos, fleet, ledger }, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a'); a.href = url; a.download = `founder-mobile-${fnvHash}.json`; a.click(); URL.revokeObjectURL(url);
-    };
-
-    // Three.js viewport
-    let t3dReady = false, t3dScene, t3dCamera, t3dRenderer, t3dControls, t3dBeacon, t3dNpcs = [];
-    (async () => {
-      try {
-        const [THREE, { OrbitControls }] = await Promise.all([
-          import('https://esm.sh/three@0.169.0'),
-          import('https://esm.sh/three@0.169.0/examples/jsm/controls/OrbitControls.js')
-        ]);
-        const c = document.getElementById('fm-3d');
-        t3dRenderer = new THREE.WebGLRenderer({ canvas: c, antialias: true });
-        t3dRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-        t3dRenderer.setSize(c.clientWidth || 800, c.clientHeight || 290, false);
-        t3dScene = new THREE.Scene();
-        t3dScene.background = new THREE.Color(0x050914);
-        t3dCamera = new THREE.PerspectiveCamera(55, (c.clientWidth || 800) / (c.clientHeight || 290), 0.5, 5000);
-        t3dCamera.position.set(-140, 120, 190);
-        t3dControls = new OrbitControls(t3dCamera, c);
-        t3dControls.enableDamping = true;
-        t3dScene.add(new THREE.HemisphereLight(0x93c5fd, 0x0f172a, 1.3));
-        const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(280, 400, 220); t3dScene.add(sun);
-        t3dScene.add(new THREE.GridHelper(WORLD_SIZE, 85, 0x1e3a5f, 0x101c30));
-        for (const m of [[-360,340,0xfbbf24],[520,-290,0x06b6d4],[-560,520,0x34d399]]) {
-          const tow = new THREE.Mesh(new THREE.BoxGeometry(22, 64, 22), new THREE.MeshStandardMaterial({ color: m[2] }));
-          tow.position.set(m[0], 32, m[1]); t3dScene.add(tow);
-        }
-        for (let i = 0; i < 8; i++) {
-          const n = new THREE.Mesh(new THREE.BoxGeometry(3, 7, 3), new THREE.MeshStandardMaterial({ color: 0xfb923c }));
-          t3dScene.add(n); t3dNpcs.push(n);
-        }
-        t3dBeacon = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 2.5, 55, 12), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
-        t3dBeacon.position.set(0, 27, 0); t3dScene.add(t3dBeacon);
-        t3dReady = true;
-      } catch (_) { t3dReady = false; }
-    })();
-
-    if (channel) {
-      channel.onmessage = (ev) => {
-        const d = ev.data || {};
-        if (d.source === 'FOUNDER_MOBILE_CONSOLE') return;
-        rxCount += 1;
-        document.getElementById('fm-link').textContent = '3D Link: LIVE';
-        if (d.pos) { pos = d.pos; if (t3dReady && t3dBeacon) t3dBeacon.position.set(pos.x, 27, pos.z); }
-        if (typeof d.bankBalance === 'number') qbBalance = d.bankBalance;
-        if (d.auditHash) fnvHash = d.auditHash;
-        renderHeader(); renderLedger();
-      };
-    }
-
-    function renderHeader() {
-      document.getElementById('fm-pos').textContent = `${Math.round(pos.x)}, ${Number(pos.y || 0).toFixed(1)}, ${Math.round(pos.z)}`;
-      document.getElementById('fm-qb').textContent = `QB ${qbBalance.toLocaleString()}`;
-      document.getElementById('fm-hash').textContent = fnvHash;
-      document.getElementById('fm-meta').textContent = `2550u • Demo Mode • FNV-1a: ${fnvHash}`;
-    }
-
-    function loop(now) {
-      frames += 1;
-      if (now - lastFps >= 1000) {
-        fps = Math.min(120, Math.round((frames * 1000) / (now - lastFps)));
-        frames = 0; lastFps = now;
-        document.getElementById('fm-fps').textContent = `${fps} FPS (RX ${rxCount}/TX ${txCount})`;
-      }
-      if (t3dReady) {
-        const t = now * 0.0005;
-        t3dNpcs.forEach((n, i) => { n.position.set(Math.cos(t + i) * 260, 3.5, Math.sin(t + i) * 260); });
-        t3dControls.update();
-        t3dRenderer.render(t3dScene, t3dCamera);
-      }
-      document.getElementById('fm-clock').textContent = new Date().toTimeString().slice(0, 8);
-      requestAnimationFrame(loop);
-    }
-
-    drawVeh(); renderFleet(); renderHeader(); renderLedger();
-    requestAnimationFrame(loop);
-  </script>
-</body>
-</html>
+      { role: 'HIGHWAYS', npc: 'Dr. Mokoena', zone: '2550u Ring & Test Bay Highway', x:
