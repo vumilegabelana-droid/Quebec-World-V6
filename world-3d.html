@@ -2101,7 +2101,272 @@
     renderFleetLists();
     renderInventory();
     syncAllUI();
-    requestAnimationFrame(loop);
+    requestAnimationFrame(loop);// === QUEBEC WORLD V6 — 3D SYNC RECEIVER (world-3d.html) ===
+(() => {
+  const CHANNEL_NAME = 'quebec_world_v6_sync';
+  const CMD_STORAGE_KEY = 'QW6_MOBILE_CMD';
+  const SOURCE_FILTER = 'FOUNDER_MOBILE_CONSOLE';
+
+  const channel = (typeof BroadcastChannel !== 'undefined')
+    ? new BroadcastChannel(CHANNEL_NAME)
+    : null;
+
+  // Deduplicate messages delivered via both BroadcastChannel and storage events
+  let lastProcessedTs = 0;
+
+  // Optional 3D registry groups (replace or bind to your existing Three.js scene/group)
+  const qw6SyncState = {
+    scene: window.qw6Scene || null,
+    designerGroup: window.qw6DesignerGroup || null,
+    fleetGroup: window.qw6FleetGroup || null,
+    spawnedStructures: new Map(),
+    spawnedVehicles: new Map(),
+    telemetry: {
+      pos: { x: 0, y: 0, z: 0 },
+      qbBalance: 25000,
+      fnvHash: '811c9dc5',
+      fleetCount: 0,
+      lastBillboard: 'QUEBEC WORLD V6'
+    }
+  };
+
+  function ensureGroups() {
+    const THREE = window.THREE;
+    if (!THREE || !qw6SyncState.scene) return;
+    if (!qw6SyncState.designerGroup) {
+      qw6SyncState.designerGroup = new THREE.Group();
+      qw6SyncState.designerGroup.name = 'QW6_Mobile_Designer_Group';
+      qw6SyncState.scene.add(qw6SyncState.designerGroup);
+    }
+    if (!qw6SyncState.fleetGroup) {
+      qw6SyncState.fleetGroup = new THREE.Group();
+      qw6SyncState.fleetGroup.name = 'QW6_Mobile_Fleet_Group';
+      qw6SyncState.scene.add(qw6SyncState.fleetGroup);
+    }
+  }
+
+  function makeBillboardSprite(text) {
+    const THREE = window.THREE;
+    if (!THREE) return null;
+    const canvas = document.createElement('canvas');
+    canvas.width = 512;
+    canvas.height = 96;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = 'rgba(7, 13, 24, 0.88)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.strokeStyle = '#d6b36a';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(4, 4, canvas.width - 8, canvas.height - 8);
+    ctx.fillStyle = '#eef4ff';
+    ctx.font = 'bold 34px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(text || 'QUEBEC WORLD V6').slice(0, 28), canvas.width / 2, canvas.height / 2);
+
+    const tex = new THREE.CanvasTexture(canvas);
+    const mat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+    const sprite = new THREE.Sprite(mat);
+    sprite.scale.set(46, 8.8, 1);
+    return sprite;
+  }
+
+  function handleDespatchDesignerFurniture(msg) {
+    const x = Number(msg.x ?? 0);
+    const z = Number(msg.z ?? 0);
+    const archPreset = msg.archPreset || 'dhk';
+    const archLabel = msg.archLabel || 'Designer Mass';
+    const billboard = msg.billboard || 'QUEBEC WORLD V6';
+    const glbSlots = Array.isArray(msg.glbSlots) ? msg.glbSlots : [];
+
+    const specs = {
+      arrcc: { w: 32, h: 24, d: 28, color: 0x34d399 },
+      dhk: { w: 38, h: 120, d: 38, color: 0x38bdf8 },
+      mds: { w: 64, h: 38, d: 52, color: 0xfbbf24 },
+      bofill: { w: 46, h: 145, d: 46, color: 0xd6b36a }
+    };
+    const spec = specs[archPreset] || specs.dhk;
+
+    ensureGroups();
+    if (window.THREE && qw6SyncState.designerGroup) {
+      const key = `${archPreset}:${x}:${z}`;
+      const prev = qw6SyncState.spawnedStructures.get(key);
+      if (prev) qw6SyncState.designerGroup.remove(prev);
+
+      const group = new window.THREE.Group();
+      group.position.set(x, 0, z);
+
+      const body = new window.THREE.Mesh(
+        new window.THREE.BoxGeometry(spec.w, spec.h, spec.d),
+        new window.THREE.MeshStandardMaterial({
+          color: spec.color,
+          metalness: 0.45,
+          roughness: 0.35
+        })
+      );
+      body.position.y = spec.h / 2;
+      group.add(body);
+
+      const sign = makeBillboardSprite(`${archLabel} • ${billboard}`);
+      if (sign) {
+        sign.position.set(0, spec.h + 10, 0);
+        group.add(sign);
+      }
+
+      // Metadata hook for your GLB furniture/tech loader
+      group.userData = {
+        archPreset,
+        archLabel,
+        billboard,
+        furniturePack: msg.furniturePack || null,
+        glbSlots
+      };
+
+      qw6SyncState.designerGroup.add(group);
+      qw6SyncState.spawnedStructures.set(key, group);
+    }
+
+    qw6SyncState.telemetry.lastBillboard = billboard;
+    if (typeof window.onQw6DesignerFurnitureDespatched === 'function') {
+      window.onQw6DesignerFurnitureDespatched({ x, z, archPreset, archLabel, billboard, glbSlots });
+    }
+    if (typeof window.setWorldHudStatus === 'function') {
+      window.setWorldHudStatus(`Despatched ${archLabel} (${glbSlots.length} GLB slots) @ (${x}, ${z})`);
+    }
+  }
+
+  function handleDeployCustomVehicle(msg) {
+    const veh = msg.vehicle || {};
+    const name = veh.name || 'Custom Rig';
+    const vClass = veh.vClass || 'Sedan';
+    const colorHex = veh.color || '#38bdf8';
+    const targetZone = veh.targetZone || 'Test Bay (-490, -360)';
+
+    // Parse "(x, z)" if present, defaulting to Test Bay
+    const match = targetZone.match(/\((-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)\)/);
+    const x = match ? Number(match[1]) : -490;
+    const z = match ? Number(match[2]) : -360;
+
+    ensureGroups();
+    if (window.THREE && qw6SyncState.fleetGroup) {
+      const length = vClass === 'Hauler' ? 14 : vClass === 'SUV' ? 10 : 8.5;
+      const height = vClass === 'Hauler' ? 5.2 : vClass === 'SUV' ? 3.6 : 2.6;
+      const width = vClass === 'Hauler' ? 4.4 : 3.6;
+
+      const rig = new window.THREE.Group();
+      rig.position.set(x, 0, z);
+
+      const chassis = new window.THREE.Mesh(
+        new window.THREE.BoxGeometry(width, height, length),
+        new window.THREE.MeshStandardMaterial({
+          color: new window.THREE.Color(colorHex),
+          metalness: 0.6,
+          roughness: 0.25
+        })
+      );
+      chassis.position.y = height / 2 + 1.1;
+      rig.add(chassis);
+
+      rig.userData = { name, vClass, color: colorHex, targetZone };
+      qw6SyncState.fleetGroup.add(rig);
+      qw6SyncState.spawnedVehicles.set(`${name}:${x}:${z}`, rig);
+    }
+
+    if (typeof window.onQw6VehicleDeployed === 'function') {
+      window.onQw6VehicleDeployed({ name, vClass, color: colorHex, targetZone, x, z });
+    }
+    if (typeof window.setWorldHudStatus === 'function') {
+      window.setWorldHudStatus(`Deployed ${name} [${vClass}] -> ${targetZone}`);
+    }
+  }
+
+  function handleFullStateSync(msg) {
+    if (msg.pos && typeof msg.pos === 'object') {
+      qw6SyncState.telemetry.pos = {
+        x: Number(msg.pos.x ?? 0),
+        y: Number(msg.pos.y ?? 0),
+        z: Number(msg.pos.z ?? 0)
+      };
+    }
+    if (typeof msg.qbBalance === 'number') {
+      qw6SyncState.telemetry.qbBalance = msg.qbBalance;
+    }
+    if (typeof msg.fnvHash === 'string') {
+      qw6SyncState.telemetry.fnvHash = msg.fnvHash;
+    }
+    if (typeof msg.fleetCount === 'number') {
+      qw6SyncState.telemetry.fleetCount = msg.fleetCount;
+    }
+
+    if (typeof window.onQw6FullStateSync === 'function') {
+      window.onQw6FullStateSync(qw6SyncState.telemetry);
+    }
+    if (typeof window.setWorldHudStatus === 'function') {
+      const { x, z } = qw6SyncState.telemetry.pos;
+      window.setWorldHudStatus(
+        `Synced Mobile State • QB ${qw6SyncState.telemetry.qbBalance.toLocaleString()} • (${Math.round(x)}, ${Math.round(z)})`
+      );
+    }
+  }
+
+  function dispatchMobileMessage(msg) {
+    if (!msg || typeof msg !== 'object') return;
+    if (msg.source !== SOURCE_FILTER) return;
+
+    const ts = Number(msg.ts || 0);
+    if (ts && ts <= lastProcessedTs) return;
+    if (ts) lastProcessedTs = ts;
+
+    switch (msg.type) {
+      case 'DESPATCH_DESIGNER_FURNITURE':
+        handleDespatchDesignerFurniture(msg);
+        break;
+      case 'DEPLOY_CUSTOM_VEHICLE':
+        handleDeployCustomVehicle(msg);
+        break;
+      case 'FULL_STATE_SYNC':
+        handleFullStateSync(msg);
+        break;
+      default:
+        break;
+    }
+  }
+
+  if (channel) {
+    channel.addEventListener('message', (event) => {
+      dispatchMobileMessage(event.data);
+    });
+  }
+
+  window.addEventListener('storage', (event) => {
+    if (event.key !== CMD_STORAGE_KEY || !event.newValue) return;
+    try {
+      dispatchMobileMessage(JSON.parse(event.newValue));
+    } catch (_) {
+      // Ignore malformed storage writes
+    }
+  });
+
+  // Replay any pending command written before world-3d.html finished mounting
+  try {
+    const initialRaw = localStorage.getItem(CMD_STORAGE_KEY);
+    if (initialRaw) dispatchMobileMessage(JSON.parse(initialRaw));
+  } catch (_) {}
+
+  window.qw6SyncReceiver = {
+    state: qw6SyncState,
+    dispatch: dispatchMobileMessage,
+    acknowledgeToMobile(extra = {}) {
+      const payload = {
+        source: 'WORLD_3D_CONSOLE',
+        type: 'WORLD_3D_ACK',
+        ts: Date.now(),
+        pos: qw6SyncState.telemetry.pos,
+        bankBalance: qw6SyncState.telemetry.qbBalance,
+        auditHash: qw6SyncState.telemetry.fnvHash,
+        ...extra
+      };
+      if (channel) channel.postMessage(payload);
+    }
   </script>
 </body>
 </html>
