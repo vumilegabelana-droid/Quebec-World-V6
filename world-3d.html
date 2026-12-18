@@ -528,7 +528,55 @@
       { x: -560, z: 520, kind: 'ROAD', label: 'Cape Town Island Esplanade' },
       { x: 490, z: -120, kind: 'BRIDGE', label: 'Harbour Channel Bridge' },
       { x: 520, z: -290, kind: 'ROAD', label: 'Durban Harbour Island Ring' }
-    ];
+    ];<script type="module">
+  import * as THREE from 'https://esm.sh/three@0.169.0';
+  import { RepoAssetLoader } from './qw6-repo-loader.js';
+  import { createGroundedWorld } from './qw6-grounded-world.js';
+
+  // Assume `scene` is already created in world-3d.html; expose for sync receiver
+  window.THREE = THREE;
+  window.qw6Scene = scene;
+
+  const grounded = createGroundedWorld(THREE, scene, { size: 2550, segments: 220 });
+  window.qw6GroundObject = grounded.groundObject;
+  window.qw6GetTerrainHeight = grounded.getTerrainHeight;
+
+  // Ground existing buildings/vehicles/furniture hooks
+  if (window.qw6SyncReceiver) {
+    const origDesigner = window.onQw6DesignerFurnitureDespatched;
+    window.onQw6DesignerFurnitureDespatched = (payload) => {
+      origDesigner?.(payload);
+      const grp = window.qw6SyncReceiver.state.designerGroup;
+      const last = grp?.children?.[grp.children.length - 1];
+      if (last) grounded.groundObject(last, payload.x, payload.z, { sink: 2.0 });
+    };
+  }
+
+  // Discover & load additional repo JS modules + list related prototype HTMLs
+  const loader = new RepoAssetLoader({
+    onModuleLoaded: (url) => console.log('[QW6] Loaded repo JS:', url),
+    onPrototypeDiscovered: (path) => {
+      const select = document.getElementById('qw6-proto-select');
+      if (select && ![...select.options].some((o) => o.value === path)) {
+        const opt = document.createElement('option');
+        opt.value = path;
+        opt.textContent = path;
+        select.appendChild(opt);
+      }
+    }
+
+
+  const discovered = await loader.discover();
+  await loader.loadAllJs(discovered.jsFiles);
+
+  // Optional drawer mount button for any discovered prototype HTML
+  const mountBtn = document.getElementById('qw6-mount-proto');
+  mountBtn?.addEventListener('click', () => {
+    const path = document.getElementById('qw6-proto-select')?.value;
+    const host = document.getElementById('qw6-proto-host');
+    if (path && host) loader.mountPrototype(path, host);
+  });
+</script>
 
     const UNIVERSITIES_10 = [
       'Quebec Institute of Engineering',
