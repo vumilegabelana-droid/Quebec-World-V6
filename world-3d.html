@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>World 3D — 2550u Atlas, Highways &amp; NOC Boutique</title>
+  <title>World 3D — 2550u Atlas, Highways, 54 Islands &amp; NOC Boutique</title>
   <style>
     :root {
       --bg: #040d18;
@@ -256,7 +256,7 @@
       </div>
       <div class="card" style="padding:8px;margin-bottom:8px;">
         <div id="insp-name" style="font-weight:700;margin-bottom:2px;">Ready</div>
-        <div id="insp-desc">Click map or 3D structure/NPC to inspect.</div>
+        <div id="insp-desc">Click map or any 3D island, vehicle, NPC, or building to inspect.</div>
         <div class="btn-row" style="flex-wrap:wrap;">
           <button class="go" id="btn-insp-warp">Warp Here</button>
           <button id="btn-focus-building">Focus Building</button>
@@ -304,7 +304,6 @@
       </div>
     </section>
 
-    <!-- Additional Page 13: 54-Island Remake & 20 University Campuses -->
     <section class="info-page" data-page="13">
       <div class="sec-title">
         <span>Page 13 — 54 Islands &amp; 20 University Campuses</span>
@@ -314,7 +313,6 @@
       <div class="scroll-box" id="p13-campus-list"></div>
     </section>
 
-    <!-- Additional Page 14: 5 Aeroplane & Boat Mega-Factories (4-Wall Spec) -->
     <section class="info-page" data-page="14">
       <div class="sec-title">
         <span>Page 14 — Aeroplane, Boat &amp; Heavy Mega-Factories</span>
@@ -326,7 +324,6 @@
       <div class="scroll-box" id="p14-mega-list"></div>
     </section>
 
-    <!-- Additional Page 15: 5 Private Estate Islands (100 House Designs) -->
     <section class="info-page" data-page="15">
       <div class="sec-title">
         <span>Page 15 — 5 Private Islands &amp; 100 House Designs</span>
@@ -342,7 +339,6 @@
       <div class="scroll-box" id="p15-house-list"></div>
     </section>
 
-    <!-- Additional Page 16: Corporate Office Towers & 5 Entertainment Islands -->
     <section class="info-page" data-page="16">
       <div class="sec-title">
         <span>Page 16 — Corporate Towers &amp; Entertainment Islands</span>
@@ -354,7 +350,6 @@
       <div class="scroll-box" id="p16-corp-ent-list"></div>
     </section>
 
-    <!-- Additional Page 17: 60 Live NPCs, 20 Faction Depts & 150 Vehicles -->
     <section class="info-page" data-page="17">
       <div class="sec-title">
         <span>Page 17 — 60 Live NPCs, 20 Factions &amp; 150 Vehicles</span>
@@ -426,6 +421,7 @@
     let qbBalance = 5000;
     const held = new Set();
     const ledger = [];
+    const highwayCruise = { active: false, corridorIdx: 0, segmentIdx: 0, direction: 1 };
 
     const logLine = document.getElementById('log-line');
     function log(msg) {
@@ -482,7 +478,7 @@
     waterMesh.position.y = WATER_SURFACE_Y;
     threeScene.add(waterMesh);
 
-    // Subsea cables (instanced)
+    // Subsea cables
     const subseaCables = (() => {
       const group = new THREE.Group();
       group.name = 'QW6_Subsea_Cables';
@@ -612,18 +608,16 @@
 
     // Spatial lookup
     const BUILDING_CELL_SIZE = 120;
-    let buildingSpatialIndex = null;
-    function buildBuildingSpatialIndex(catalog = []) {
+    const buildingSpatialIndex = (() => {
       const buckets = new Map();
       const keyOf = (cx, cz) => `${cx},${cz}`;
-      for (const b of catalog) {
+      for (const b of buildings200.catalog) {
         const k = keyOf(Math.floor(b.x / BUILDING_CELL_SIZE), Math.floor(b.z / BUILDING_CELL_SIZE));
         if (!buckets.has(k)) buckets.set(k, []);
         buckets.get(k).push(b);
       }
       return { buckets, keyOf };
-    }
-    buildingSpatialIndex = buildBuildingSpatialIndex(buildings200.catalog);
+    })();
 
     function findNearestBuilding200(wx, wz, maxRadius = 75) {
       const catalog = buildings200?.catalog;
@@ -671,13 +665,13 @@
         if (!building) return;
         activeBuilding = building;
         expiresAt = performance.now() + durationMs;
-        const totalH = Math.max(10, building.height * 1.25);
-        wireBox.scale.set(building.width * 1.18, totalH, building.depth * 1.18);
-        wireBox.position.set(building.x, building.baseY + totalH * 0.5, building.z);
+        const totalH = Math.max(10, (building.height || 18) * 1.25);
+        wireBox.scale.set((building.width || 16) * 1.18, totalH, (building.depth || 16) * 1.18);
+        wireBox.position.set(building.x, (building.baseY || 0) + totalH * 0.5, building.z);
         wireBox.rotation.set(0, building.yaw || 0, 0);
-        const pad = Math.max(building.width, building.depth) * 1.15;
+        const pad = Math.max(building.width || 16, building.depth || 16) * 1.15;
         baseRing.scale.set(pad, 1, pad);
-        baseRing.position.set(building.x, building.baseY + 0.6, building.z);
+        baseRing.position.set(building.x, (building.baseY || 0) + 0.6, building.z);
         group.visible = true;
       }
       function clear() { activeBuilding = null; expiresAt = 0; group.visible = false; }
@@ -695,7 +689,7 @@
     }
     const buildingSelectionMarker = createBuildingSelectionMarker(threeScene);
 
-    // Focus Building orbit + pause/resume + clear
+    // Focus Building orbit
     let lastSelectedBuilding200 = null;
     let buildingOrbitState = { active: false, building: null, angle: 0.65, radius: 90, heightOffset: 38 };
 
@@ -723,7 +717,7 @@
 
     function focusBuilding200(building = lastSelectedBuilding200, opts = {}) {
       if (!building) {
-        log('No building from buildings200.catalog selected yet.');
+        log('No building selected yet.');
         syncFocusBuildingButton();
         return;
       }
@@ -736,7 +730,7 @@
         return;
       }
       lastSelectedBuilding200 = building;
-      const span = Math.max(building.width || 18, building.depth || 18, building.height * 0.45);
+      const span = Math.max(building.width || 18, building.depth || 18, (building.height || 30) * 0.45);
       buildingOrbitState = {
         active: true, building, angle: 0.65,
         radius: Math.max(55, Math.min(260, span * 2.4)),
@@ -745,10 +739,10 @@
       buildingSelectionMarker.highlight(building, 12000);
       syncFocusBuildingButton();
       cancelAllOverlays();
-      log(`Focusing 3D camera on ${building.id} (${building.name}).`);
+      log(`Focusing 3D camera on ${building.id} (${building.name || 'Target'}).`);
     }
 
-    // NOC Boutique Storefront (localStorage + cross-tab sync)
+    // NOC Boutique Storefront
     const NOC_STORE_KEY = 'qw6_noc_clothing_store_v1';
     const NOC_APPAREL_SEED = [
       { id: 'NOC-DRP-01', name: 'Subsea Cable Trench Hoodie', category: 'Outerwear', size: 'L', priceQB: 450, stock: 24, palette: ['#031b2e', '#38bdf8'], motif: 'LINK-01/02/03 seabed contour stitch' },
@@ -946,6 +940,56 @@
     }
     const roadNetwork = buildRoadNetwork(threeScene);
 
+    function findNearestHighwayPoint(x, z, maxDist = 44) {
+      let best = null, bestD = maxDist;
+      roadNetwork.corridors.forEach((lane, corIdx) => {
+        lane.points.forEach((point, segIdx) => {
+          const d = Math.hypot(x - point.x, z - point.z);
+          if (d < bestD) { bestD = d; best = { lane, corIdx, segIdx, point, dist: d }; }
+        });
+      });
+      return best;
+    }
+
+    function snapGroundVehicleToHighway(maxDist = 160) {
+      const s = findNearestHighwayPoint(playerX, playerZ, maxDist);
+      if (s) warpTo(s.point.x, s.point.z, s.lane.id);
+    }
+
+    function toggleHighwayCruise(corridorId = null) {
+      if (corridorId) {
+        const idx = roadNetwork.corridors.findIndex((c) => c.id === corridorId);
+        if (idx >= 0) {
+          highwayCruise.active = true;
+          highwayCruise.corridorIdx = idx;
+          highwayCruise.segmentIdx = 0;
+          highwayCruise.direction = 1;
+          syncMobileRoadPadVisibility();
+          log(`Cruising ${corridorId}.`);
+          return;
+        }
+      }
+      if (highwayCruise.active) {
+        highwayCruise.active = false;
+        log('Highway cruise paused.');
+      } else {
+        const near = findNearestHighwayPoint(playerX, playerZ, 260);
+        highwayCruise.active = true;
+        highwayCruise.corridorIdx = near ? near.corIdx : 0;
+        highwayCruise.segmentIdx = near ? near.segIdx : 0;
+        highwayCruise.direction = 1;
+        log(`Cruising ${roadNetwork.corridors[highwayCruise.corridorIdx].id}.`);
+      }
+      syncMobileRoadPadVisibility();
+    }
+
+    function flipHighwayCruiseDirection() {
+      if (!highwayCruise.active) return;
+      highwayCruise.direction = highwayCruise.direction === 1 ? -1 : 1;
+      syncMobileRoadTelemetry();
+      log(`Cruise direction: ${highwayCruise.direction === 1 ? 'FWD' : 'REV'}`);
+    }
+
     // =========================================================================
     // 54-ISLAND ARCHIPELAGO, 4-WALL BUILDINGS, 100 PRIVATE HOUSES,
     // CORPORATE TOWERS, ENTERTAINMENT ISLANDS, 60 NPCs / 20 FACTIONS & 150 VEHICLES
@@ -994,7 +1038,7 @@
     }
 
     function createFourWallExteriorBlock(scene, opts) {
-      const { x, y, z, width, depth, height, floors = 4, color = 0x38bdf8, billboardColor = 0xfbbf24, hasInterior = false } = opts;
+      const { x, y, z, width, depth, height, floors = 4, color = 0x38bdf8, billboardColor = 0xfbbf24, hasInterior = false, islandId = null } = opts;
       const group = new THREE.Group();
       group.position.set(x, y, z);
 
@@ -1047,6 +1091,7 @@
         group.add(core);
       }
 
+      if (islandId) group.traverse((obj) => { if (obj.isMesh) obj.userData.islandId = islandId; });
       scene.add(group);
       return group;
     }
@@ -1075,41 +1120,43 @@
           new THREE.MeshStandardMaterial({ color: zoneColors[isl.zone] || 0x334155, roughness: 0.78, metalness: 0.15 })
         );
         deck.position.set(isl.x, baseY + 1.2, isl.z);
+        deck.userData.islandId = isl.id;
         islands54Group.add(deck);
 
         if (isl.zone === 'UNIVERSITY_CAMPUS') {
           createFourWallExteriorBlock(islands54Group, {
             x: isl.x, y: baseY + 2.5, z: isl.z, width: 22, depth: 18, height: 26, floors: 5,
-            color: 0x22c55e, billboardColor: 0xfde047
+            color: 0x22c55e, billboardColor: 0xfde047, islandId: isl.id
           });
         } else if (isl.zone === 'MEGA_MANUFACTURING') {
           createFourWallExteriorBlock(islands54Group, {
             x: isl.x, y: baseY + 2.5, z: isl.z - 8, width: 42, depth: 26, height: 34, floors: 3,
-            color: 0xf97316, billboardColor: 0x38bdf8
+            color: 0xf97316, billboardColor: 0x38bdf8, islandId: isl.id
           });
-          // Runway / boat slip pad
           const slip = new THREE.Mesh(new THREE.BoxGeometry(46, 0.8, 12), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
           slip.position.set(isl.x, baseY + 2.7, isl.z + 18);
+          slip.userData.islandId = isl.id;
           islands54Group.add(slip);
         } else if (isl.zone === 'PRIVATE_ESTATE') {
-          // 4-bed villa + 2-garage + balcony + helipad marker
           const villa = new THREE.Mesh(new THREE.BoxGeometry(20, 10, 16), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 }));
           villa.position.set(isl.x - 6, baseY + 7.5, isl.z);
+          villa.userData.islandId = isl.id;
           const balcony = new THREE.Mesh(new THREE.BoxGeometry(22, 1.2, 5), new THREE.MeshStandardMaterial({ color: 0x38bdf8 }));
           balcony.position.set(isl.x - 6, baseY + 11.5, isl.z + 8);
+          balcony.userData.islandId = isl.id;
           const helipad = new THREE.Mesh(new THREE.CylinderGeometry(6.5, 6.5, 0.5, 16), new THREE.MeshBasicMaterial({ color: 0xfbbf24 }));
           helipad.position.set(isl.x + 16, baseY + 3.1, isl.z - 10);
+          helipad.userData.islandId = isl.id;
           islands54Group.add(villa, balcony, helipad);
         } else if (isl.zone === 'ENTERTAINMENT') {
-          // Food court, cinema, Playgul games block
           createFourWallExteriorBlock(islands54Group, {
             x: isl.x, y: baseY + 2.5, z: isl.z, width: 26, depth: 22, height: 22, floors: 3,
-            color: 0xec4899, billboardColor: 0xfbbf24
+            color: 0xec4899, billboardColor: 0xfbbf24, islandId: isl.id
           });
         } else if (isl.zone === 'CORPORATE_TOWERS') {
           createFourWallExteriorBlock(islands54Group, {
             x: isl.x, y: baseY + 2.5, z: isl.z, width: 20, depth: 20, height: 68, floors: 14,
-            color: 0x3b82f6, billboardColor: 0x34d399, hasInterior: true
+            color: 0x3b82f6, billboardColor: 0x34d399, hasInterior: true, islandId: isl.id
           });
         }
       });
@@ -1123,6 +1170,7 @@
       return {
         id: `F-NPC-${String(i + 1).padStart(2, '0')}`,
         dept,
+        islandId: isl.id,
         angle: (i * 1.13) % (Math.PI * 2),
         radius: 14 + (i % 4) * 5,
         speed: 0.25 + (i % 5) * 0.06,
@@ -1149,15 +1197,19 @@
     );
     const vCol = new THREE.Color();
     const vehicles150 = Array.from({ length: 150 }, (_, i) => {
-      const cor = roadNetwork.corridors[i % roadNetwork.corridors.length];
+      const corIdx = i % roadNetwork.corridors.length;
+      const cor = roadNetwork.corridors[corIdx];
+      const dept = FACTION_DEPARTMENTS_20[i % FACTION_DEPARTMENTS_20.length];
       const segIdx = i % cor.points.length;
       const pt = cor.points[segIdx];
       vCol.setHex(cor.color);
       vehicles150Inst.setColorAt(i, vCol);
       return {
         id: `VEH-${String(i + 1).padStart(3, '0')}`,
-        corIdx: i % roadNetwork.corridors.length,
-        t: (i / 150),
+        corIdx,
+        corridorId: cor.id,
+        dept,
+        t: i / 150,
         speed: 0.022 + (i % 7) * 0.004,
         x: pt.x,
         y: pt.y + 0.9,
@@ -1409,19 +1461,25 @@
       }
       return null;
     }
+    function setInspectorInfo(title, baseDesc, spot) {
+      document.getElementById('insp-name').textContent = title;
+      const descEl = document.getElementById('insp-desc');
+      descEl.dataset.baseDesc = baseDesc;
+      descEl.textContent = baseDesc;
+      if (spot) selectedSpot = spot;
+      syncNocSalesHud(true);
+      openInfoPage(2);
+    }
     function inspectNocShopperNpc(npc) {
       if (!npc) return;
       lastInspectedNpcId = npc.id;
       const g = nocStoreState.items.find((x) => x.id === npc.garmentId) || NOC_APPAREL_SEED[0];
       const pos = npc.rig.root.position;
-      const baseDesc = `NPC (${npc.id}) • Wearing: ${g.name} (${g.id} • ${g.category}, ${g.priceQB} QB) • ${pos.x.toFixed(0)}u, ${pos.z.toFixed(0)}u`;
-      document.getElementById('insp-name').textContent = `${npc.name} — NOC Shopper`;
-      const descEl = document.getElementById('insp-desc');
-      descEl.dataset.baseDesc = baseDesc;
-      descEl.textContent = baseDesc;
-      selectedSpot = { name: `${npc.name} (${g.id})`, x: pos.x, z: pos.z };
-      syncNocSalesHud(true);
-      openInfoPage(2);
+      setInspectorInfo(
+        `${npc.name} — NOC Shopper`,
+        `NPC (${npc.id}) • Wearing: ${g.name} (${g.id} • ${g.category}, ${g.priceQB} QB) • ${pos.x.toFixed(0)}u, ${pos.z.toFixed(0)}u`,
+        { name: `${npc.name} (${g.id})`, x: pos.x, z: pos.z }
+      );
       log(`Inspected ${npc.name} — wearing ${g.name}.`);
     }
     function syncNpcGarmentsFromStore() {
@@ -1560,19 +1618,13 @@
         const b = bldMatch.building;
         lastSelectedBuilding200 = b;
         buildingSelectionMarker.highlight(b, 7000);
-        selectedSpot = { name: `${b.id} — ${b.name}`, x: b.x, z: b.z };
-        const baseDesc = formatBuilding200Summary(bldMatch);
-        document.getElementById('insp-name').textContent = selectedSpot.name;
-        const descEl = document.getElementById('insp-desc');
-        descEl.dataset.baseDesc = baseDesc;
-        descEl.textContent = baseDesc;
-        syncNocSalesHud(true);
+        setInspectorInfo(`${b.id} — ${b.name}`, formatBuilding200Summary(bldMatch), { name: `${b.id} — ${b.name}`, x: b.x, z: b.z });
         syncFocusBuildingButton();
         if (mapMode === 'WARP') warpTo(b.x, b.z, b.id);
       }
     });
 
-    // 3D raycast (NPCs first, then NOC Boutique showroom)
+    // 3D raycast: NOC shoppers -> 60 faction NPCs -> 150 vehicles -> 54 islands -> NOC showroom
     const raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2();
     let downPos = null;
     threeRenderer.domElement.addEventListener('pointerdown', (e) => { downPos = { x: e.clientX, y: e.clientY }; });
@@ -1583,12 +1635,69 @@
       pointer.y = -((e.clientY - r.top) / r.height) * 2 + 1;
       raycaster.setFromCamera(pointer, threeCamera);
 
+      // 1. NOC shopper NPCs
       const npcHits = raycaster.intersectObjects(nocShopperNpcs.map((n) => n.rig.root), true);
       if (npcHits.length) {
         const hitNpc = findNocNpcByObject(npcHits[0].object);
         if (hitNpc) return inspectNocShopperNpc(hitNpc);
       }
-      if (raycaster.intersectObjects(nocBoutiqueShowroom.pickTargets, false).length) warpToNocBoutiquePage12('click');
+
+      // 2. 60 Live Faction NPCs (InstancedMesh)
+      if (fleet150Group.visible) {
+        const fNpcHits = raycaster.intersectObject(npc60Inst, false);
+        if (fNpcHits.length && typeof fNpcHits[0].instanceId === 'number') {
+          const n = liveNpcs60[fNpcHits[0].instanceId];
+          if (n) {
+            setInspectorInfo(
+              `${n.id} — ${n.dept}`,
+              `Live Faction NPC • Assigned Island: ${n.islandId} • Pos: ${Math.round(n.x)}u, ${Math.round(n.z)}u`,
+              { name: n.id, x: n.x, z: n.z }
+            );
+            return log(`Inspected ${n.id} (${n.dept}).`);
+          }
+        }
+
+        // 3. 150 Vehicles (InstancedMesh)
+        const vehHits = raycaster.intersectObject(vehicles150Inst, false);
+        if (vehHits.length && typeof vehHits[0].instanceId === 'number') {
+          const v = vehicles150[vehHits[0].instanceId];
+          if (v) {
+            setInspectorInfo(
+              `${v.id} — ${v.dept}`,
+              `Instanced Vehicle • Corridor: ${v.corridorId} • Progress: ${Math.round(v.t * 100)}% • Pos: ${Math.round(v.x)}u, ${Math.round(v.z)}u`,
+              { name: v.id, x: v.x, z: v.z }
+            );
+            return log(`Inspected ${v.id} (${v.corridorId} • ${v.dept}).`);
+          }
+        }
+      }
+
+      // 4. 54 Islands (deck + 4-wall buildings + villas + helipads)
+      if (islands54Group.visible) {
+        const islHits = raycaster.intersectObjects(islands54Group.children, true);
+        if (islHits.length) {
+          let cur = islHits[0].object;
+          while (cur && !cur.userData?.islandId) cur = cur.parent;
+          const islId = cur?.userData?.islandId;
+          const isl = islands54Spec.find((i) => i.id === islId);
+          if (isl) {
+            lastSelectedBuilding200 = { id: isl.id, name: isl.zone, x: isl.x, z: isl.z, baseY: Math.max(0.4, getSeabedHeight(isl.x, isl.z)), width: isl.radius, depth: isl.radius, height: isl.floors * 4 };
+            buildingSelectionMarker.highlight(lastSelectedBuilding200, 7000);
+            setInspectorInfo(
+              `${isl.id} — ${isl.zone}`,
+              `54-Island Ecosystem • Radius: ${isl.radius}u • Floors: ${isl.floors} • Pos: ${Math.round(isl.x)}u, ${Math.round(isl.z)}u`,
+              { name: `${isl.id} (${isl.zone})`, x: isl.x, z: isl.z }
+            );
+            syncFocusBuildingButton();
+            return log(`Inspected ${isl.id} (${isl.zone}).`);
+          }
+        }
+      }
+
+      // 5. NOC Boutique Showroom
+      if (raycaster.intersectObjects(nocBoutiqueShowroom.pickTargets, false).length) {
+        warpToNocBoutiquePage12('click');
+      }
     });
 
     function renderPagesData() {
@@ -1596,12 +1705,7 @@
       document.getElementById('p10-warp-list').innerHTML = buildings200.catalog.filter((_, i) => i % 25 === 0).map((b) =>
         `<div class="row"><span><strong>${b.id}</strong> ${b.name} (${b.height}m)</span><button class="go" data-warp="${b.x},${b.z},${b.id}">Warp</button></div>`
       ).join('');
-      document.querySelectorAll('[data-warp]').forEach((btn) => btn.addEventListener('click', () => {
-        const [x, z, name] = btn.dataset.warp.split(',');
-        warpTo(Number(x), Number(z), name);
-      }));
 
-      // Page 13: 54 Islands & 20 University Campuses
       const campuses = islands54Spec.filter((i) => i.zone === 'UNIVERSITY_CAMPUS');
       document.getElementById('p13-island-summary').innerHTML =
         `<span>54 Islands • 20 Campuses • 5 Mega • 5 Private • 5 Ent • 9 Corp • 10 Remake</span>`;
@@ -1609,13 +1713,11 @@
         `<div class="row"><span><strong>${c.id}</strong> University Campus (${Math.round(c.x)}, ${Math.round(c.z)})</span><button class="go" data-warp="${c.x},${c.z},${c.id}">Warp</button></div>`
       ).join('');
 
-      // Page 14: 5 Aeroplane & Boat Mega-Factories
       const megas = islands54Spec.filter((i) => i.zone === 'MEGA_MANUFACTURING');
       document.getElementById('p14-mega-list').innerHTML = megas.map((m, idx) =>
         `<div class="row"><span><strong>${m.id}</strong> Aero/Boat Foundry #${idx + 1} (4-Wall + Slip)</span><button class="go" data-warp="${m.x},${m.z},${m.id}">Warp</button></div>`
       ).join('');
 
-      // Page 15: 5 Private Estate Islands & 100 House Designs
       const estates = islands54Spec.filter((i) => i.zone === 'PRIVATE_ESTATE');
       const selHouse = document.getElementById('sel-house-design-100');
       if (selHouse && !selHouse.options.length) {
@@ -1625,13 +1727,11 @@
         `<div class="row"><span><strong>${e.id}</strong> Estate #${idx + 1} (4-Bed, 2-Garage, Boat &amp; Helipad)</span><button class="go" data-warp="${e.x},${e.z},${e.id}">Warp</button></div>`
       ).join('');
 
-      // Page 16: Corporate Towers & 5 Entertainment Islands
       const corpEnt = islands54Spec.filter((i) => i.zone === 'CORPORATE_TOWERS' || i.zone === 'ENTERTAINMENT');
       document.getElementById('p16-corp-ent-list').innerHTML = corpEnt.map((item) =>
         `<div class="row"><span><strong>${item.id}</strong> ${item.zone === 'CORPORATE_TOWERS' ? 'Corporate Tower (Int+Ext)' : 'Entertainment (Food/Cinema/Playgul)'}</span><button class="go" data-warp="${item.x},${item.z},${item.id}">Warp</button></div>`
       ).join('');
 
-      // Page 17: 60 Live NPCs, 20 Factions & 150 Vehicles
       document.getElementById('p17-fleet-summary').innerHTML =
         `<span>Active: ${liveNpcs60.length} NPCs • ${FACTION_DEPARTMENTS_20.length} Factions • ${vehicles150.length} Vehicles</span>`;
       document.getElementById('p17-faction-list').innerHTML = FACTION_DEPARTMENTS_20.map((dept, idx) => {
@@ -1697,7 +1797,7 @@
     bindHold('m-brake', (v) => { roadVehicleState.mobileInput.brake = v; });
     bindHold('m-steer-left', (v) => { roadVehicleState.mobileInput.steer = v ? -1 : 0; });
     bindHold('m-steer-right', (v) => { roadVehicleState.mobileInput.steer = v ? 1 : 0; });
-    document.getElementById('m-road-snap').addEventListener('click', () => { const s = findNearestHighwayPoint(playerX, playerZ, 260); if (s) warpTo(s.point.x, s.point.z, s.lane.id); });
+    document.getElementById('m-road-snap').addEventListener('click', () => snapGroundVehicleToHighway(260));
     document.getElementById('m-road-cruise').addEventListener('click', () => toggleHighwayCruise());
     document.getElementById('m-road-telemetry').addEventListener('click', flipHighwayCruiseDirection);
 
@@ -1736,7 +1836,7 @@
     renderPagesData();
     syncMobileRoadPadVisibility();
     syncMobileRoadTelemetry();
-    log('World 3D ready — 54 islands, 4-wall blocks, 100 house designs, 60 NPCs & 150 vehicles active.');
+    log('World 3D ready — click any island, vehicle, NPC, or building to inspect.');
 
     // Render loop
     let lastNow = performance.now();
@@ -1756,8 +1856,8 @@
         buildingOrbitState.angle += dt * 0.42;
         const cx = b.x + Math.cos(buildingOrbitState.angle) * buildingOrbitState.radius;
         const cz = b.z + Math.sin(buildingOrbitState.angle) * buildingOrbitState.radius;
-        const cy = Math.max(inSpace ? 120 : WATER_SURFACE_Y + 3, b.baseY + buildingOrbitState.heightOffset);
-        threeControls.target.lerp(new THREE.Vector3(b.x, b.baseY + Math.min(b.height * 0.55, 48), b.z), Math.min(1, dt * 6));
+        const cy = Math.max(inSpace ? 120 : WATER_SURFACE_Y + 3, (b.baseY || 0) + buildingOrbitState.heightOffset);
+        threeControls.target.lerp(new THREE.Vector3(b.x, (b.baseY || 0) + Math.min((b.height || 20) * 0.55, 48), b.z), Math.min(1, dt * 6));
         threeCamera.position.lerp(new THREE.Vector3(cx, cy, cz), Math.min(1, dt * 5));
       }
 
