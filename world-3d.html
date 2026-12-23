@@ -139,6 +139,11 @@
       cursor: crosshair;
     }
     #insp-desc { color: var(--muted); font-size: 11px; margin-bottom: 8px; line-height: 1.35; }
+    .scroll-box {
+      max-height: 190px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
 
     /* Mobile Road Pad */
     #mobile-road-pad {
@@ -211,8 +216,13 @@
     <div class="hud-group">
       <button class="go" data-open-page="1">P01</button>
       <button class="go" data-open-page="2">P02 Map</button>
-      <button data-open-page="10">P10 Warps</button>
+      <button class="go" data-open-page="10">P10 Warps</button>
       <button class="go" data-open-page="12">P12 NOC</button>
+      <button class="go" data-open-page="13">P13 Islands</button>
+      <button class="go" data-open-page="14">P14 Mega</button>
+      <button class="go" data-open-page="15">P15 Villas</button>
+      <button class="go" data-open-page="16">P16 Corp/Ent</button>
+      <button class="go" data-open-page="17">P17 NPC/Veh</button>
       <button id="btn-cancel-overlays">Cancel</button>
     </div>
   </header>
@@ -241,6 +251,8 @@
         <label><input type="checkbox" id="tgl-bldg200" checked /> 200 Structures</label>
         <label><input type="checkbox" id="tgl-roads" checked /> Highways</label>
         <label><input type="checkbox" id="tgl-cables" checked /> Subsea Cables</label>
+        <label><input type="checkbox" id="tgl-islands54" checked /> 54 Islands</label>
+        <label><input type="checkbox" id="tgl-fleet150" checked /> 60 NPC / 150 Veh</label>
       </div>
       <div class="card" style="padding:8px;margin-bottom:8px;">
         <div id="insp-name" style="font-weight:700;margin-bottom:2px;">Ready</div>
@@ -290,6 +302,66 @@
         </div>
         <div id="noc-store-list"></div>
       </div>
+    </section>
+
+    <!-- Additional Page 13: 54-Island Remake & 20 University Campuses -->
+    <section class="info-page" data-page="13">
+      <div class="sec-title">
+        <span>Page 13 — 54 Islands &amp; 20 University Campuses</span>
+        <button class="go" id="btn-rebuild-islands">Remake Empty Islands</button>
+      </div>
+      <div class="row" id="p13-island-summary"><span>Loading 54-island zoning...</span></div>
+      <div class="scroll-box" id="p13-campus-list"></div>
+    </section>
+
+    <!-- Additional Page 14: 5 Aeroplane & Boat Mega-Factories (4-Wall Spec) -->
+    <section class="info-page" data-page="14">
+      <div class="sec-title">
+        <span>Page 14 — Aeroplane, Boat &amp; Heavy Mega-Factories</span>
+        <span class="pill">5 Islands</span>
+      </div>
+      <div class="row">
+        <span>Walls: Front Entrance+Windows • Left Billboard • Right Windows • Solid Back</span>
+      </div>
+      <div class="scroll-box" id="p14-mega-list"></div>
+    </section>
+
+    <!-- Additional Page 15: 5 Private Estate Islands (100 House Designs) -->
+    <section class="info-page" data-page="15">
+      <div class="sec-title">
+        <span>Page 15 — 5 Private Islands &amp; 100 House Designs</span>
+        <span class="pill">4-Bed + Helipad</span>
+      </div>
+      <div class="row">
+        <span>Spec: 4-Bed, Dining, Kitchen, Shower, 2-Car Garage, Boat Bay, Helipad, Balcony</span>
+      </div>
+      <div class="btn-row" style="margin-bottom:6px;">
+        <select id="sel-house-design-100" style="flex:1;"></select>
+        <button class="go" id="btn-warp-house-island">Warp Estate</button>
+      </div>
+      <div class="scroll-box" id="p15-house-list"></div>
+    </section>
+
+    <!-- Additional Page 16: Corporate Office Towers & 5 Entertainment Islands -->
+    <section class="info-page" data-page="16">
+      <div class="sec-title">
+        <span>Page 16 — Corporate Towers &amp; Entertainment Islands</span>
+        <span class="pill">5 Ent. Islands</span>
+      </div>
+      <div class="row">
+        <span>Corporate: Interior Cores + 4-Wall Exterior • Entertainment: Food Courts, Cinemas, Playgul</span>
+      </div>
+      <div class="scroll-box" id="p16-corp-ent-list"></div>
+    </section>
+
+    <!-- Additional Page 17: 60 Live NPCs, 20 Faction Depts & 150 Vehicles -->
+    <section class="info-page" data-page="17">
+      <div class="sec-title">
+        <span>Page 17 — 60 Live NPCs, 20 Factions &amp; 150 Vehicles</span>
+        <button class="go" id="btn-pulse-fleet">Ping Fleet</button>
+      </div>
+      <div class="row" id="p17-fleet-summary"><span>60 NPCs • 20 Factions • 150 Vehicles</span></div>
+      <div class="scroll-box" id="p17-faction-list"></div>
     </section>
   </aside>
 
@@ -846,7 +918,7 @@
       const segments = [];
       const pA = new THREE.Vector3(), pB = new THREE.Vector3(), mid = new THREE.Vector3(), dir = new THREE.Vector3(), quat = new THREE.Quaternion();
       const up = new THREE.Vector3(0, 1, 0);
-      corridors.forEach((cor, cIdx) => {
+      corridors.forEach((cor) => {
         for (let i = 0; i < cor.points.length - 1; i++) {
           const pt0 = cor.points[i], pt1 = cor.points[i + 1];
           pA.set(pt0.x, pt0.y, pt0.z); pB.set(pt1.x, pt1.y, pt1.z);
@@ -874,46 +946,263 @@
     }
     const roadNetwork = buildRoadNetwork(threeScene);
 
-    let highwayCruise = { active: false, corridorIdx: 0, segmentIdx: 0, direction: 1 };
-    function findNearestHighwayPoint(wx, wz, maxDist = 42) {
-      let best = null, bestDist = Infinity;
-      roadNetwork.corridors.forEach((cor, cIdx) => {
-        cor.points.forEach((pt, pIdx) => {
-          const d = Math.hypot(wx - pt.x, wz - pt.z);
-          if (d <= maxDist && d < bestDist) { bestDist = d; best = { corridorIdx: cIdx, segmentIdx: pIdx, point: pt, dist: d, lane: cor }; }
+    // =========================================================================
+    // 54-ISLAND ARCHIPELAGO, 4-WALL BUILDINGS, 100 PRIVATE HOUSES,
+    // CORPORATE TOWERS, ENTERTAINMENT ISLANDS, 60 NPCs / 20 FACTIONS & 150 VEHICLES
+    // =========================================================================
+    const PRIVATE_HOUSE_STYLES = [
+      'Courtyard Villa', 'Cliffside Cantilever', 'Solar Pavilion', 'Harbour Duplex', 'Skyline Glasshouse',
+      'Terrace Atrium', 'Coral Veranda', 'Monolith Loft', 'Lagoon Residence', 'Timber Sanctuary'
+    ];
+    const HOUSE_DESIGNS_100 = Array.from({ length: 100 }, (_, i) => ({
+      id: `HS-${String(i + 1).padStart(3, '0')}`,
+      style: `${PRIVATE_HOUSE_STYLES[i % PRIVATE_HOUSE_STYLES.length]} v${Math.floor(i / 10) + 1}`,
+      spec: '4-Bed • Dining • Kitchen • Shower • 2-Garage • Boat Bay • Helipad • Balcony'
+    }));
+
+    const FACTION_DEPARTMENTS_20 = [
+      'Atlas Survey', 'Campus Ops', 'Aero Foundry', 'Shipyard Core', 'Estate Security',
+      'Corporate Grid', 'Food Court Guild', 'Cinema Union', 'Playgul Arcade', 'Highway Patrol',
+      'Tar & Paving', 'Subsea Cable', 'Energy Dispatch', 'Logistics Rail', 'Med & Wellness',
+      'Trade & NOC', 'Drone Command', 'Port Customs', 'Civic Archive', 'Orbital Relay'
+    ];
+
+    function build54IslandsSpec() {
+      const islands = [];
+      for (let i = 0; i < 54; i++) {
+        const angle = (i / 54) * Math.PI * 2 + (i % 3) * 0.06;
+        const radius = 340 + (i % 6) * 145;
+        const x = clamp1250(Math.cos(angle) * radius);
+        const z = clamp1250(Math.sin(angle) * radius);
+        let zone = 'EMPTY_REMAKE';
+        if (i < 20) zone = 'UNIVERSITY_CAMPUS';
+        else if (i < 25) zone = 'MEGA_MANUFACTURING';
+        else if (i < 30) zone = 'PRIVATE_ESTATE';
+        else if (i < 35) zone = 'ENTERTAINMENT';
+        else if (i < 44) zone = 'CORPORATE_TOWERS';
+        islands.push({
+          id: `ISL-${String(i + 1).padStart(2, '0')}`,
+          index: i,
+          zone,
+          x,
+          z,
+          radius: zone === 'MEGA_MANUFACTURING' ? 48 : zone === 'PRIVATE_ESTATE' ? 42 : 34,
+          floors: zone === 'CORPORATE_TOWERS' ? 14 : zone === 'UNIVERSITY_CAMPUS' ? 5 : 3
         });
-      });
-      return best;
-    }
-    function snapGroundVehicleToHighway(maxDist = 48) {
-      const snap = findNearestHighwayPoint(playerX, playerZ, maxDist);
-      if (!snap) return null;
-      playerX += (snap.point.x - playerX) * 0.22;
-      playerZ += (snap.point.z - playerZ) * 0.22;
-      playerY = Math.max(WATER_SURFACE_Y + 0.65, snap.point.y + 0.45);
-      return snap;
-    }
-    function toggleHighwayCruise(corridorId = null) {
-      const corridors = roadNetwork.corridors;
-      if (corridorId) {
-        const idx = corridors.findIndex((c) => c.id === corridorId);
-        if (idx >= 0) { highwayCruise = { active: true, corridorIdx: idx, segmentIdx: 0, direction: 1 }; }
-      } else {
-        highwayCruise.active = !highwayCruise.active;
       }
-      if (highwayCruise.active && locomotionMode !== 'ROVER' && locomotionMode !== 'SEDAN') setLoco('SEDAN');
-      syncMobileRoadPadVisibility();
-      syncMobileRoadTelemetry();
-      const cor = corridors[highwayCruise.corridorIdx];
-      log(highwayCruise.active ? `Highway cruise engaged on ${cor.id}.` : 'Highway cruise disengaged.');
+      return islands;
     }
-    function flipHighwayCruiseDirection() {
-      if (!highwayCruise.active) return log('Engage highway cruise first to flip FWD/REV.');
-      const cor = roadNetwork.corridors[highwayCruise.corridorIdx];
-      highwayCruise.direction = highwayCruise.direction === -1 ? 1 : -1;
-      highwayCruise.segmentIdx = Math.max(0, Math.min(cor.points.length - 1, highwayCruise.segmentIdx + highwayCruise.direction));
-      syncMobileRoadTelemetry();
-      log(`Cruise ${cor.id} flipped to ${highwayCruise.direction === 1 ? 'FWD' : 'REV'}.`);
+
+    function createFourWallExteriorBlock(scene, opts) {
+      const { x, y, z, width, depth, height, floors = 4, color = 0x38bdf8, billboardColor = 0xfbbf24, hasInterior = false } = opts;
+      const group = new THREE.Group();
+      group.position.set(x, y, z);
+
+      const wallMat = new THREE.MeshStandardMaterial({ color, roughness: 0.48, metalness: 0.35 });
+      const solidBackMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85, metalness: 0.2 });
+      const glassMat = new THREE.MeshStandardMaterial({ color: 0x7dd3fc, emissive: 0x0284c7, emissiveIntensity: 0.3, roughness: 0.2 });
+      const billMat = new THREE.MeshStandardMaterial({ color: billboardColor, emissive: billboardColor, emissiveIntensity: 0.45 });
+
+      // Back wall: full solid wall (-Z)
+      const backWall = new THREE.Mesh(new THREE.BoxGeometry(width, height, 1.2), solidBackMat);
+      backWall.position.set(0, height * 0.5, -depth * 0.5);
+      group.add(backWall);
+
+      // Front wall (+Z): entrance bay + per-floor window strips
+      const frontBase = new THREE.Mesh(new THREE.BoxGeometry(width, height, 1.0), wallMat);
+      frontBase.position.set(0, height * 0.5, depth * 0.5);
+      group.add(frontBase);
+      const entrance = new THREE.Mesh(new THREE.BoxGeometry(Math.min(8, width * 0.32), 4.2, 1.4), glassMat);
+      entrance.position.set(0, 2.1, depth * 0.5 + 0.2);
+      group.add(entrance);
+
+      // Left wall (-X): billboard panel
+      const leftWall = new THREE.Mesh(new THREE.BoxGeometry(1.0, height, depth), wallMat);
+      leftWall.position.set(-width * 0.5, height * 0.5, 0);
+      group.add(leftWall);
+      const billboard = new THREE.Mesh(new THREE.BoxGeometry(1.4, Math.max(4, height * 0.38), depth * 0.72), billMat);
+      billboard.position.set(-width * 0.5 - 0.35, height * 0.58, 0);
+      group.add(billboard);
+
+      // Right wall (+X): per-floor windows
+      const rightWall = new THREE.Mesh(new THREE.BoxGeometry(1.0, height, depth), wallMat);
+      rightWall.position.set(width * 0.5, height * 0.5, 0);
+      group.add(rightWall);
+
+      const floorH = height / Math.max(1, floors);
+      for (let f = 0; f < floors; f++) {
+        const wy = f * floorH + floorH * 0.55;
+        const winFront = new THREE.Mesh(new THREE.BoxGeometry(width * 0.78, Math.max(1.2, floorH * 0.35), 1.3), glassMat);
+        winFront.position.set(0, wy, depth * 0.5 + 0.15);
+        group.add(winFront);
+
+        const winRight = new THREE.Mesh(new THREE.BoxGeometry(1.3, Math.max(1.2, floorH * 0.35), depth * 0.78), glassMat);
+        winRight.position.set(width * 0.5 + 0.15, wy, 0);
+        group.add(winRight);
+      }
+
+      if (hasInterior) {
+        const core = new THREE.Mesh(new THREE.BoxGeometry(width * 0.42, height * 0.85, depth * 0.42), new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0x38bdf8, emissiveIntensity: 0.15 }));
+        core.position.set(0, height * 0.45, 0);
+        group.add(core);
+      }
+
+      scene.add(group);
+      return group;
+    }
+
+    const islands54Spec = build54IslandsSpec();
+    const islands54Group = new THREE.Group();
+    islands54Group.name = 'QW6_54_Islands_Ecosystem';
+    threeScene.add(islands54Group);
+
+    function rebuild54IslandsWorld() {
+      while (islands54Group.children.length) islands54Group.remove(islands54Group.children[0]);
+
+      const zoneColors = {
+        UNIVERSITY_CAMPUS: 0x166534,
+        MEGA_MANUFACTURING: 0x9a3412,
+        PRIVATE_ESTATE: 0x0f766e,
+        ENTERTAINMENT: 0x9d174d,
+        CORPORATE_TOWERS: 0x1d4ed8,
+        EMPTY_REMAKE: 0x334155
+      };
+
+      islands54Spec.forEach((isl) => {
+        const baseY = Math.max(WATER_SURFACE_Y + 0.4, getSeabedHeight(isl.x, isl.z));
+        const deck = new THREE.Mesh(
+          new THREE.CylinderGeometry(isl.radius, isl.radius * 1.15, 3.2, 12),
+          new THREE.MeshStandardMaterial({ color: zoneColors[isl.zone] || 0x334155, roughness: 0.78, metalness: 0.15 })
+        );
+        deck.position.set(isl.x, baseY + 1.2, isl.z);
+        islands54Group.add(deck);
+
+        if (isl.zone === 'UNIVERSITY_CAMPUS') {
+          createFourWallExteriorBlock(islands54Group, {
+            x: isl.x, y: baseY + 2.5, z: isl.z, width: 22, depth: 18, height: 26, floors: 5,
+            color: 0x22c55e, billboardColor: 0xfde047
+          });
+        } else if (isl.zone === 'MEGA_MANUFACTURING') {
+          createFourWallExteriorBlock(islands54Group, {
+            x: isl.x, y: baseY + 2.5, z: isl.z - 8, width: 42, depth: 26, height: 34, floors: 3,
+            color: 0xf97316, billboardColor: 0x38bdf8
+          });
+          // Runway / boat slip pad
+          const slip = new THREE.Mesh(new THREE.BoxGeometry(46, 0.8, 12), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+          slip.position.set(isl.x, baseY + 2.7, isl.z + 18);
+          islands54Group.add(slip);
+        } else if (isl.zone === 'PRIVATE_ESTATE') {
+          // 4-bed villa + 2-garage + balcony + helipad marker
+          const villa = new THREE.Mesh(new THREE.BoxGeometry(20, 10, 16), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 }));
+          villa.position.set(isl.x - 6, baseY + 7.5, isl.z);
+          const balcony = new THREE.Mesh(new THREE.BoxGeometry(22, 1.2, 5), new THREE.MeshStandardMaterial({ color: 0x38bdf8 }));
+          balcony.position.set(isl.x - 6, baseY + 11.5, isl.z + 8);
+          const helipad = new THREE.Mesh(new THREE.CylinderGeometry(6.5, 6.5, 0.5, 16), new THREE.MeshBasicMaterial({ color: 0xfbbf24 }));
+          helipad.position.set(isl.x + 16, baseY + 3.1, isl.z - 10);
+          islands54Group.add(villa, balcony, helipad);
+        } else if (isl.zone === 'ENTERTAINMENT') {
+          // Food court, cinema, Playgul games block
+          createFourWallExteriorBlock(islands54Group, {
+            x: isl.x, y: baseY + 2.5, z: isl.z, width: 26, depth: 22, height: 22, floors: 3,
+            color: 0xec4899, billboardColor: 0xfbbf24
+          });
+        } else if (isl.zone === 'CORPORATE_TOWERS') {
+          createFourWallExteriorBlock(islands54Group, {
+            x: isl.x, y: baseY + 2.5, z: isl.z, width: 20, depth: 20, height: 68, floors: 14,
+            color: 0x3b82f6, billboardColor: 0x34d399, hasInterior: true
+          });
+        }
+      });
+    }
+    rebuild54IslandsWorld();
+
+    // 60 Live NPCs (20 faction departments) + 150 Instanced Vehicles
+    const liveNpcs60 = Array.from({ length: 60 }, (_, i) => {
+      const dept = FACTION_DEPARTMENTS_20[i % FACTION_DEPARTMENTS_20.length];
+      const isl = islands54Spec[i % islands54Spec.length];
+      return {
+        id: `F-NPC-${String(i + 1).padStart(2, '0')}`,
+        dept,
+        angle: (i * 1.13) % (Math.PI * 2),
+        radius: 14 + (i % 4) * 5,
+        speed: 0.25 + (i % 5) * 0.06,
+        x: isl.x,
+        z: isl.z,
+        homeX: isl.x,
+        homeZ: isl.z
+      };
+    });
+
+    const fleet150Group = new THREE.Group();
+    fleet150Group.name = 'QW6_60NPC_150Vehicles';
+    threeScene.add(fleet150Group);
+
+    const npc60Inst = new THREE.InstancedMesh(
+      new THREE.CapsuleGeometry(0.6, 1.4, 4, 6),
+      new THREE.MeshStandardMaterial({ color: 0x34d399, emissive: 0x059669, emissiveIntensity: 0.25 }),
+      60
+    );
+    const vehicles150Inst = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(3.2, 1.5, 6.2),
+      new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35, metalness: 0.55 }),
+      150
+    );
+    const vCol = new THREE.Color();
+    const vehicles150 = Array.from({ length: 150 }, (_, i) => {
+      const cor = roadNetwork.corridors[i % roadNetwork.corridors.length];
+      const segIdx = i % cor.points.length;
+      const pt = cor.points[segIdx];
+      vCol.setHex(cor.color);
+      vehicles150Inst.setColorAt(i, vCol);
+      return {
+        id: `VEH-${String(i + 1).padStart(3, '0')}`,
+        corIdx: i % roadNetwork.corridors.length,
+        t: (i / 150),
+        speed: 0.022 + (i % 7) * 0.004,
+        x: pt.x,
+        y: pt.y + 0.9,
+        z: pt.z,
+        yaw: 0
+      };
+    });
+    if (vehicles150Inst.instanceColor) vehicles150Inst.instanceColor.needsUpdate = true;
+    fleet150Group.add(npc60Inst, vehicles150Inst);
+
+    const fleetDummy = new THREE.Object3D();
+    function stepLiveNpc60AndVehicles150(dt, now) {
+      if (!fleet150Group.visible) return;
+      for (let i = 0; i < liveNpcs60.length; i++) {
+        const n = liveNpcs60[i];
+        n.angle += n.speed * dt;
+        n.x = clamp1250(n.homeX + Math.cos(n.angle) * n.radius);
+        n.z = clamp1250(n.homeZ + Math.sin(n.angle) * n.radius);
+        const y = Math.max(WATER_SURFACE_Y + 2.2, getSeabedHeight(n.x, n.z) + 2.2);
+        fleetDummy.position.set(n.x, y + Math.abs(Math.sin(now * 0.006 + i)) * 0.4, n.z);
+        fleetDummy.rotation.set(0, -n.angle, 0);
+        fleetDummy.scale.set(1.2, 1.2, 1.2);
+        fleetDummy.updateMatrix();
+        npc60Inst.setMatrixAt(i, fleetDummy.matrix);
+      }
+      npc60Inst.instanceMatrix.needsUpdate = true;
+
+      for (let i = 0; i < vehicles150.length; i++) {
+        const v = vehicles150[i];
+        const cor = roadNetwork.corridors[v.corIdx];
+        v.t = (v.t + v.speed * dt) % 1;
+        const idx = Math.floor(v.t * (cor.points.length - 1));
+        const p0 = cor.points[idx];
+        const p1 = cor.points[Math.min(cor.points.length - 1, idx + 1)];
+        v.x = p0.x;
+        v.y = p0.y + 0.9;
+        v.z = p0.z;
+        v.yaw = Math.atan2(p1.x - p0.x, p1.z - p0.z);
+        fleetDummy.position.set(v.x, v.y, v.z);
+        fleetDummy.rotation.set(0, v.yaw, 0);
+        fleetDummy.scale.set(1, 1, 1);
+        fleetDummy.updateMatrix();
+        vehicles150Inst.setMatrixAt(i, fleetDummy.matrix);
+      }
+      vehicles150Inst.instanceMatrix.needsUpdate = true;
     }
 
     // Stable road vehicle physics + mobile controls
@@ -1235,13 +1524,30 @@
         });
         mapCtx.setLineDash([]);
       }
+      if (islands54Group.visible) {
+        islands54Spec.forEach((isl) => {
+          mapCtx.fillStyle =
+            isl.zone === 'UNIVERSITY_CAMPUS' ? '#22c55e' :
+            isl.zone === 'MEGA_MANUFACTURING' ? '#f97316' :
+            isl.zone === 'PRIVATE_ESTATE' ? '#14b8a6' :
+            isl.zone === 'ENTERTAINMENT' ? '#ec4899' :
+            isl.zone === 'CORPORATE_TOWERS' ? '#3b82f6' : '#475569';
+          mapCtx.beginPath(); mapCtx.arc(tx(isl.x), ty(isl.z), 2.8, 0, Math.PI * 2); mapCtx.fill();
+        });
+      }
       if (buildings200.group.visible) {
-        mapCtx.fillStyle = 'rgba(148,163,184,0.55)';
-        buildings200.catalog.forEach((b) => mapCtx.fillRect(tx(b.x) - 1.5, ty(b.z) - 1.5, 3, 3));
+        mapCtx.fillStyle = 'rgba(148,163,184,0.45)';
+        buildings200.catalog.forEach((b) => mapCtx.fillRect(tx(b.x) - 1.2, ty(b.z) - 1.2, 2.4, 2.4));
+      }
+      if (fleet150Group.visible) {
+        mapCtx.fillStyle = 'rgba(251,191,36,0.75)';
+        vehicles150.forEach((v) => mapCtx.fillRect(tx(v.x) - 1, ty(v.z) - 1, 2, 2));
+        mapCtx.fillStyle = '#34d399';
+        liveNpcs60.forEach((n) => mapCtx.fillRect(tx(n.x) - 1.5, ty(n.z) - 1.5, 3, 3));
       }
       mapCtx.fillStyle = '#fbbf24';
       mapCtx.beginPath(); mapCtx.arc(tx(nocBoutiqueShowroom.x), ty(nocBoutiqueShowroom.z), 5, 0, Math.PI * 2); mapCtx.fill();
-      mapCtx.fillStyle = '#34d399';
+      mapCtx.fillStyle = '#ffffff';
       mapCtx.beginPath(); mapCtx.arc(tx(playerX), ty(playerZ), 4.5, 0, Math.PI * 2); mapCtx.fill();
     }
 
@@ -1286,7 +1592,7 @@
     });
 
     function renderPagesData() {
-      document.getElementById('p1-stats').textContent = `Catalog: ${buildings200.catalog.length} structures • Highways: ${roadNetwork.corridors.length} • NPCs: ${nocShopperNpcs.length}`;
+      document.getElementById('p1-stats').textContent = `Catalog: ${buildings200.catalog.length} structures • 54 Islands • 60 NPCs • 150 Vehicles`;
       document.getElementById('p10-warp-list').innerHTML = buildings200.catalog.filter((_, i) => i % 25 === 0).map((b) =>
         `<div class="row"><span><strong>${b.id}</strong> ${b.name} (${b.height}m)</span><button class="go" data-warp="${b.x},${b.z},${b.id}">Warp</button></div>`
       ).join('');
@@ -1294,6 +1600,52 @@
         const [x, z, name] = btn.dataset.warp.split(',');
         warpTo(Number(x), Number(z), name);
       }));
+
+      // Page 13: 54 Islands & 20 University Campuses
+      const campuses = islands54Spec.filter((i) => i.zone === 'UNIVERSITY_CAMPUS');
+      document.getElementById('p13-island-summary').innerHTML =
+        `<span>54 Islands • 20 Campuses • 5 Mega • 5 Private • 5 Ent • 9 Corp • 10 Remake</span>`;
+      document.getElementById('p13-campus-list').innerHTML = campuses.map((c) =>
+        `<div class="row"><span><strong>${c.id}</strong> University Campus (${Math.round(c.x)}, ${Math.round(c.z)})</span><button class="go" data-warp="${c.x},${c.z},${c.id}">Warp</button></div>`
+      ).join('');
+
+      // Page 14: 5 Aeroplane & Boat Mega-Factories
+      const megas = islands54Spec.filter((i) => i.zone === 'MEGA_MANUFACTURING');
+      document.getElementById('p14-mega-list').innerHTML = megas.map((m, idx) =>
+        `<div class="row"><span><strong>${m.id}</strong> Aero/Boat Foundry #${idx + 1} (4-Wall + Slip)</span><button class="go" data-warp="${m.x},${m.z},${m.id}">Warp</button></div>`
+      ).join('');
+
+      // Page 15: 5 Private Estate Islands & 100 House Designs
+      const estates = islands54Spec.filter((i) => i.zone === 'PRIVATE_ESTATE');
+      const selHouse = document.getElementById('sel-house-design-100');
+      if (selHouse && !selHouse.options.length) {
+        selHouse.innerHTML = HOUSE_DESIGNS_100.map((h) => `<option value="${h.id}">${h.id} — ${h.style}</option>`).join('');
+      }
+      document.getElementById('p15-house-list').innerHTML = estates.map((e, idx) =>
+        `<div class="row"><span><strong>${e.id}</strong> Estate #${idx + 1} (4-Bed, 2-Garage, Boat &amp; Helipad)</span><button class="go" data-warp="${e.x},${e.z},${e.id}">Warp</button></div>`
+      ).join('');
+
+      // Page 16: Corporate Towers & 5 Entertainment Islands
+      const corpEnt = islands54Spec.filter((i) => i.zone === 'CORPORATE_TOWERS' || i.zone === 'ENTERTAINMENT');
+      document.getElementById('p16-corp-ent-list').innerHTML = corpEnt.map((item) =>
+        `<div class="row"><span><strong>${item.id}</strong> ${item.zone === 'CORPORATE_TOWERS' ? 'Corporate Tower (Int+Ext)' : 'Entertainment (Food/Cinema/Playgul)'}</span><button class="go" data-warp="${item.x},${item.z},${item.id}">Warp</button></div>`
+      ).join('');
+
+      // Page 17: 60 Live NPCs, 20 Factions & 150 Vehicles
+      document.getElementById('p17-fleet-summary').innerHTML =
+        `<span>Active: ${liveNpcs60.length} NPCs • ${FACTION_DEPARTMENTS_20.length} Factions • ${vehicles150.length} Vehicles</span>`;
+      document.getElementById('p17-faction-list').innerHTML = FACTION_DEPARTMENTS_20.map((dept, idx) => {
+        const count = liveNpcs60.filter((n) => n.dept === dept).length;
+        return `<div class="row"><span><strong>DEPT-${String(idx + 1).padStart(2, '0')}</strong> ${dept}</span><span class="pill">${count} NPCs</span></div>`;
+      }).join('');
+
+      document.querySelectorAll('#atlas-drawer [data-warp]').forEach((btn) => {
+        btn.onclick = () => {
+          const [x, z, name] = btn.dataset.warp.split(',');
+          warpTo(Number(x), Number(z), name);
+        };
+      });
+
       renderNocStorePanel();
       syncNocSalesHud(false);
     }
@@ -1309,6 +1661,16 @@
     document.getElementById('btn-clear-focus').addEventListener('click', () => stopBuildingOrbit(false, true));
     document.getElementById('btn-map-mode').addEventListener('click', (e) => { mapMode = mapMode === 'WARP' ? 'INSPECT' : 'WARP'; e.target.textContent = `Tap: ${mapMode === 'WARP' ? 'Warp' : 'Inspect'}`; });
     document.getElementById('btn-warp-showroom').addEventListener('click', () => warpToNocBoutiquePage12('button'));
+    document.getElementById('btn-rebuild-islands').addEventListener('click', () => { rebuild54IslandsWorld(); log('Rebuilt 54 islands (20 campuses, 5 mega, 5 estates, 5 ent, 9 corp).'); });
+    document.getElementById('btn-warp-house-island').addEventListener('click', () => {
+      const est = islands54Spec.find((i) => i.zone === 'PRIVATE_ESTATE');
+      const hId = document.getElementById('sel-house-design-100')?.value || 'HS-001';
+      if (est) warpTo(est.x, est.z, `${est.id} (${hId})`);
+    });
+    document.getElementById('btn-pulse-fleet').addEventListener('click', () => {
+      stepLiveNpc60AndVehicles150(0.4, performance.now());
+      log('Pinged 60 live NPCs across 20 factions & 150 vehicles.');
+    });
     document.getElementById('btn-noc-mint-design').addEventListener('click', () => {
       createNocGarmentDesign({
         name: document.getElementById('noc-garment-name').value,
@@ -1322,6 +1684,8 @@
     document.getElementById('tgl-bldg200').onchange = (e) => { buildings200.group.visible = e.target.checked; };
     document.getElementById('tgl-roads').onchange = (e) => { roadNetwork.group.visible = e.target.checked; };
     document.getElementById('tgl-cables').onchange = (e) => { subseaCables.group.visible = e.target.checked; };
+    document.getElementById('tgl-islands54').onchange = (e) => { islands54Group.visible = e.target.checked; };
+    document.getElementById('tgl-fleet150').onchange = (e) => { fleet150Group.visible = e.target.checked; };
 
     function bindHold(id, fn) {
       const el = document.getElementById(id);
@@ -1372,7 +1736,7 @@
     renderPagesData();
     syncMobileRoadPadVisibility();
     syncMobileRoadTelemetry();
-    log('World 3D ready — 200 buildings, highways, NOC Boutique & 3 NPC shoppers active.');
+    log('World 3D ready — 54 islands, 4-wall blocks, 100 house designs, 60 NPCs & 150 vehicles active.');
 
     // Render loop
     let lastNow = performance.now();
@@ -1403,6 +1767,7 @@
       }
       playerHumanRig.update(now, roadVehicleState.speed, roadVehicleState.yaw, handActionAnim);
       stepNocBoutiqueNpcs(dt, now);
+      stepLiveNpc60AndVehicles150(dt, now);
       buildingSelectionMarker.update(now);
       nocBoutiqueShowroom.update(now);
 
