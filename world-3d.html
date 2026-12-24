@@ -1,217 +1,211 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Quebec World V6 — Master QR Code Demo (K2026244798)</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Quebec World V6 — Playable Founder Map (K2026244798)</title>
   <style>
     :root {
       --bg: #050d17;
-      --panel: rgba(8, 18, 33, 0.9);
-      --border: rgba(56, 189, 248, 0.28);
+      --frame: rgba(8, 18, 34, 0.88);
+      --card: rgba(14, 28, 52, 0.9);
+      --line: rgba(56, 189, 248, 0.32);
       --text: #e2e8f0;
       --muted: #94a3b8;
       --accent: #38bdf8;
       --ok: #34d399;
       --warn: #fbbf24;
+      --danger: #f87171;
     }
     * { box-sizing: border-box; }
-    html, body, #scene-bg {
+    html, body, #world-canvas {
       margin: 0; padding: 0; width: 100vw; height: 100dvh; overflow: hidden;
       background: var(--bg); color: var(--text);
-      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      touch-action: none;
     }
-    #scene-bg { position: fixed; inset: 0; z-index: 1; }
+    #world-canvas { position: fixed; inset: 0; z-index: 1; }
 
-    header#top-nav {
-      position: fixed; top: 10px; left: 10px; right: 10px; z-index: 30;
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
-      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    header.hud-top {
+      position: fixed; top: 8px; left: 8px; right: 8px; z-index: 20;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px;
+      background: var(--frame); border: 1px solid var(--line); border-radius: 14px;
       padding: 8px 12px; backdrop-filter: blur(10px);
     }
-    .nav-tabs, .nav-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
     button, select, input {
-      background: rgba(15, 23, 42, 0.92); color: var(--text);
-      border: 1px solid rgba(148, 163, 184, 0.3); border-radius: 8px;
-      padding: 6px 10px; font-size: 12px;
+      background: rgba(7, 19, 36, 0.94); color: var(--text);
+      border: 1px solid rgba(148, 163, 184, 0.35); border-radius: 9px;
+      padding: 6px 10px; font-size: 12px; font-family: inherit;
     }
     button { cursor: pointer; font-weight: 600; }
     button:hover { border-color: var(--accent); }
-    button.active { background: rgba(56, 189, 248, 0.22); border-color: var(--accent); color: #e0f2fe; }
-    button.ok { background: rgba(52, 211, 153, 0.2); border-color: var(--ok); color: #d1fae5; }
-    button.cancel { background: rgba(248, 113, 113, 0.18); border-color: #f87171; color: #fecaca; }
+    button.active { background: rgba(56, 189, 248, 0.24); border-color: var(--accent); color: #e0f2fe; }
+    button.ok { background: rgba(52, 211, 153, 0.22); border-color: var(--ok); color: #d1fae5; }
+    button.danger { background: rgba(248, 113, 113, 0.2); border-color: var(--danger); color: #fecaca; }
     .pill {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px;
-      padding: 4px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--ok);
+      padding: 4px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--ok);
     }
 
-    #page-stage {
-      position: fixed; inset: 66px 10px 64px; z-index: 20;
-      pointer-events: none; display: grid; gap: 10px;
+    #drawer {
+      position: fixed; top: 64px; right: 8px; z-index: 20; width: min(370px, calc(100vw - 16px));
+      max-height: calc(100dvh - 168px); overflow: auto;
+      background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+      padding: 12px; backdrop-filter: blur(12px); display: flex; flex-direction: column; gap: 10px;
     }
-    #page-stage.home-mode { grid-template-columns: 320px 1fr 330px; align-items: start; }
-    #page-stage.overlay-mode { grid-template-columns: minmax(320px, 980px); justify-content: center; align-items: center; }
-    .panel {
-      pointer-events: auto; background: var(--panel); border: 1px solid var(--border);
-      border-radius: 14px; padding: 14px; backdrop-filter: blur(12px);
-      max-height: calc(100dvh - 140px); overflow: auto;
-    }
-    .panel h2, .panel h3 { margin: 0 0 8px; font-size: 14px; color: var(--accent); }
-    .muted { color: var(--muted); font-size: 12px; }
-    .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
-
-    #radar-canvas {
-      width: 100%; height: 220px; border-radius: 10px;
-      border: 1px solid rgba(148, 163, 184, 0.25); background: #030b16; display: block;
-    }
-    .list-box { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
-    .list-item {
-      display: flex; justify-content: space-between; align-items: center; gap: 8px;
-      background: rgba(15, 23, 42, 0.78); border: 1px solid rgba(148, 163, 184, 0.18);
-      border-radius: 9px; padding: 7px 9px; font-size: 12px;
-    }
-    .chat-log {
-      height: 190px; overflow: auto; display: flex; flex-direction: column; gap: 6px;
-      background: rgba(3, 10, 22, 0.72); border: 1px solid rgba(148, 163, 184, 0.2);
-      border-radius: 10px; padding: 8px; font-size: 12px;
-    }
-    .msg { padding: 6px 8px; border-radius: 8px; background: rgba(30, 41, 59, 0.7); }
-    .msg.npc { border-left: 3px solid var(--warn); }
-    .msg.peer { border-left: 3px solid var(--ok); }
-    .msg.me { border-left: 3px solid var(--accent); }
-
-    #qr-canvas {
-      width: 220px; height: 220px; border-radius: 12px;
-      border: 1px solid var(--border); background: #fff; display: block;
-    }
+    #drawer.hidden { display: none; }
+    .tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+    .card { background: rgba(6, 14, 28, 0.72); border: 1px solid rgba(148, 163, 184, 0.2); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 7px; }
+    .card h2 { margin: 0; font-size: 12px; color: var(--accent); }
+    .muted { color: var(--muted); font-size: 11px; margin: 0; }
     .mono { font-family: ui-monospace, monospace; font-size: 11px; color: var(--ok); word-break: break-all; }
+    label { font-size: 11px; color: var(--muted); display: flex; flex-direction: column; gap: 3px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    #radar { width: 100%; height: 170px; border-radius: 10px; border: 1px solid var(--line); background: #030a15; cursor: crosshair; }
+    #qr-canvas { width: 148px; height: 148px; margin: 0 auto; border-radius: 10px; background: #fff; image-rendering: pixelated; }
+    .log { max-height: 110px; overflow: auto; font-size: 11px; display: flex; flex-direction: column; gap: 4px; }
 
-    #bottom-hud {
-      position: fixed; left: 10px; right: 10px; bottom: 10px; z-index: 30;
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
-      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
-      padding: 7px 12px; backdrop-filter: blur(10px);
+    /* Playable Joypad + Bottom Flight/Drive Strip */
+    #joypad {
+      position: fixed; left: 14px; bottom: 14px; z-index: 25;
+      width: 116px; height: 116px; border-radius: 50%;
+      background: rgba(8, 18, 34, 0.78); border: 2px solid var(--line);
+      backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center;
     }
-    table { width: 100%; border-collapse: collapse; font-size: 12px; }
-    th, td { padding: 6px 8px; border-bottom: 1px solid rgba(148, 163, 184, 0.16); text-align: left; }
-    th { background: rgba(15, 23, 42, 0.95); position: sticky; top: 0; }
-    @media (max-width: 980px) {
-      #page-stage.home-mode { grid-template-columns: 1fr; }
+    #joy-knob {
+      width: 44px; height: 44px; border-radius: 50%;
+      background: rgba(56, 189, 248, 0.45); border: 2px solid var(--accent);
+      transform: translate(0px, 0px); pointer-events: none;
+    }
+    .hud-bottom {
+      position: fixed; right: 14px; bottom: 14px; left: 142px; z-index: 20;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px;
+      background: var(--frame); border: 1px solid var(--line); border-radius: 14px;
+      padding: 8px 10px; backdrop-filter: blur(10px);
+    }
+    @media (max-width: 640px) {
+      .hud-bottom { left: 140px; }
     }
   </style>
 </head>
 <body>
-  <div id="scene-bg"></div>
+  <div id="world-canvas"></div>
 
-  <header id="top-nav">
-    <div class="nav-tabs">
-      <button data-page="home" class="active">1. Home (Live 3D &amp; Chat)</button>
-      <button data-page="qr">2. Master QR &amp; Register</button>
-      <button data-page="fleet">3. Forbes 4 Vehicles</button>
-      <button data-page="atlas">4. Atlas Pages (5–30)</button>
-      <button id="btn-cancel-page" class="cancel">Cancel / Hide Panel</button>
+  <header class="hud-top">
+    <div class="row">
+      <strong style="font-size:13px;color:#38bdf8;">Founder Map</strong>
+      <span class="pill">K2026244798</span>
+      <span class="pill" id="hud-pos">0, 0</span>
+      <span class="pill" id="hud-veh">V6F-SED-01</span>
     </div>
-    <div class="nav-meta">
-      <span class="pill" id="pill-user">GUEST-01</span>
-      <span class="pill" id="pill-veh">V6F-SED-01</span>
-      <span class="pill" id="pill-mode">VEHICLE</span>
-      <span class="pill" id="pill-pos">0, 0</span>
+    <div class="row">
+      <button id="btn-mode" class="ok">Drive</button>
+      <button id="btn-cam">Cam: CHASE</button>
+      <button id="btn-drawer" class="active">Control Drawer</button>
     </div>
   </header>
 
-  <main id="page-stage" class="home-mode"></main>
-
-  <footer id="bottom-hud">
-    <div class="row">
-      <button id="btn-travel-toggle" class="ok">Switch: On Foot</button>
-      <select id="sel-forbes-veh" title="Allocate Forbes V6 Vehicle">
-        <option value="V6F-SED-01">Forbes 01 — Sovereign GT (SEDAN)</option>
-        <option value="V6F-ROV-02">Forbes 02 — Dune Apex 6x6 (ROVER)</option>
-        <option value="V6F-YCT-03">Forbes 03 — Hydrofoil Yacht (BOAT)</option>
-        <option value="V6F-JET-04">Forbes 04 — Aero VTOL Cruiser (PLANE)</option>
-      </select>
-      <button id="btn-cam-cycle">Cam: CHASE</button>
-      <button id="btn-snap-hub">Warp Central Hub</button>
+  <aside id="drawer">
+    <div class="tabs">
+      <button data-pane="map" class="active">Radar &amp; Warp</button>
+      <button data-pane="fleet">Forbes 4</button>
+      <button data-pane="qr">QR Gate</button>
+      <button data-pane="audit">Coms &amp; Audit</button>
     </div>
-    <div class="muted">WASD / Arrows move · Q/E strafe · Guardrails: operating_demo=true · DISABLED_NON_SETTLEMENT=true · zero PII</div>
+
+    <section class="card" data-section="map">
+      <h2>Live 2,550u Radar (Click to Warp)</h2>
+      <canvas id="radar" width="340" height="170"></canvas>
+      <div class="row">
+        <button id="btn-warp-0" class="ok">Hub (0,0)</button>
+        <button id="btn-warp-mall">Isle 1 Mall</button>
+        <button id="btn-warp-pad">Launch Pad</button>
+      </div>
+      <div class="grid2">
+        <label>Callsign <input id="inp-callsign" value="Founder-HQ" maxlength="24" /></label>
+        <label>ID <input id="inp-uid" value="FOUNDER-01" maxlength="20" /></label>
+      </div>
+      <div class="row">
+        <a href="./world-3d.html?demo=1" style="color:var(--accent);font-size:12px;font-weight:600;">3D World</a>
+        <a href="./index.html" style="color:var(--accent);font-size:12px;font-weight:600;">Index</a>
+        <a href="./master-qr.html" style="color:var(--accent);font-size:12px;font-weight:600;">Master QR</a>
+      </div>
+    </section>
+
+    <section class="card hidden" data-section="fleet" style="display:none;">
+      <h2>Allocate Forbes V6 Vehicle</h2>
+      <div id="fleet-buttons" style="display:flex;flex-direction:column;gap:6px;"></div>
+    </section>
+
+    <section class="card hidden" data-section="qr" style="display:none;">
+      <h2>Founder Gate QR</h2>
+      <canvas id="qr-canvas" width="148" height="148"></canvas>
+      <div class="mono" id="gate-url"></div>
+      <div class="row">
+        <button id="btn-copy">Copy Link</button>
+        <button id="btn-dl-qr" class="ok">Download PNG</button>
+      </div>
+    </section>
+
+    <section class="card hidden" data-section="audit" style="display:none;">
+      <h2>Live Dispatch &amp; FNV-1a Chain</h2>
+      <div class="row">
+        <input id="inp-msg" placeholder="Send to open 3D tabs..." style="flex:1;" />
+        <button id="btn-send" class="ok">Send</button>
+      </div>
+      <div class="log" id="audit-log"></div>
+      <button id="btn-export">Export Audit JSON</button>
+    </section>
+  </aside>
+
+  <div id="joypad" aria-label="Movement Joypad"><div id="joy-knob"></div></div>
+
+  <footer class="hud-bottom">
+    <select id="sel-veh">
+      <option value="V6F-SED-01">V6F-SED-01 Sovereign GT</option>
+      <option value="V6F-ROV-02">V6F-ROV-02 Dune Apex 6x6</option>
+      <option value="V6F-YCT-03">V6F-YCT-03 Hydrofoil Yacht</option>
+      <option value="V6F-JET-04">V6F-JET-04 Aero VTOL</option>
+    </select>
+    <button id="btn-boost">Boost</button>
+    <button id="btn-brake" class="danger">Brake</button>
+    <span class="muted">WASD / Joypad · Q/E Strafe</span>
   </footer>
 
   <script type="module">
     import * as THREE from 'https://esm.sh/three@0.160.0';
 
-    // --- Guardrails & World Constants (2,550u) ---
-    const GUARDRAILS = {
-      entity: 'K2026244798',
-      release: 'v6.0.0-demo1',
-      operating_demo: true,
-      DISABLED_NON_SETTLEMENT: true,
-      receiptId: 'MFG-RCP-QW6-0001'
-    };
-    const WORLD_SPAN = 2550;
-    const WORLD_HALF = WORLD_SPAN / 2;
+    const GUARDRAILS = Object.freeze({
+      entity: 'K2026244798', release: 'v6.0.0-demo1',
+      operating_demo: true, DISABLED_NON_SETTLEMENT: true, receiptId: 'MFG-RCP-QW6-0001'
+    });
+    const WORLD_SPAN = 2550, WORLD_HALF = WORLD_SPAN / 2;
+    const STORAGE_KEY = 'qw6_v6_demo_state';
+    const channel = ('BroadcastChannel' in window) ? new BroadcastChannel('qw6_v6_live_peers') : null;
     const clamp2550 = (v) => Math.max(-WORLD_HALF, Math.min(WORLD_HALF, v));
 
-    // --- 4 Real-Structure Forbes V6 Vehicles ---
-    const FORBES_VEHICLES = [
-      { id: 'V6F-SED-01', name: 'Sovereign GT',        tier: 'Forbes #1 Mobility', mode: 'VEHICLE', maxSpeed: 105, color: 0x38bdf8, accent: 0xfbbf24 },
-      { id: 'V6F-ROV-02', name: 'Dune Apex 6x6',       tier: 'Forbes #2 Off-Road', mode: 'VEHICLE', maxSpeed: 84,  color: 0xf59e0b, accent: 0x1e293b },
-      { id: 'V6F-YCT-03', name: 'Hydrofoil Yacht',     tier: 'Forbes #3 Marine',   mode: 'VEHICLE', maxSpeed: 96,  color: 0xf8fafc, accent: 0x0284c7 },
-      { id: 'V6F-JET-04', name: 'Aero VTOL Cruiser',   tier: 'Forbes #4 Aviation', mode: 'VEHICLE', maxSpeed: 185, color: 0x34d399, accent: 0x0f172a }
+    const FORBES = [
+      { id: 'V6F-SED-01', name: 'Sovereign GT',      speed: 112, color: 0x38bdf8, accent: 0xfbbf24, fly: false },
+      { id: 'V6F-ROV-02', name: 'Dune Apex 6x6',     speed: 88,  color: 0xf59e0b, accent: 0x1e293b, fly: false },
+      { id: 'V6F-YCT-03', name: 'Hydrofoil Yacht',   speed: 102, color: 0xf8fafc, accent: 0x0284c7, fly: false },
+      { id: 'V6F-JET-04', name: 'Aero VTOL Cruiser', speed: 195, color: 0x34d399, accent: 0x0f172a, fly: true }
     ];
 
-    function buildForbesVehicleStructure(spec) {
-      const root = new THREE.Group();
-      const hullMat = new THREE.MeshStandardMaterial({ color: spec.color, metalness: 0.55, roughness: 0.28 });
-      const trimMat = new THREE.MeshStandardMaterial({ color: spec.accent, metalness: 0.4, roughness: 0.35 });
-      const glassMat = new THREE.MeshStandardMaterial({ color: 0x0b192d, metalness: 0.85, roughness: 0.12 });
-
-      if (spec.id === 'V6F-ROV-02') {
-        const chassis = new THREE.Mesh(new THREE.BoxGeometry(5.2, 1.9, 10.2), hullMat); chassis.position.y = 2.0; root.add(chassis);
-        const cab = new THREE.Mesh(new THREE.BoxGeometry(4.4, 1.5, 4.6), glassMat); cab.position.set(0, 3.6, 1.1); root.add(cab);
-        const rack = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.4, 4.8), trimMat); rack.position.set(0, 4.5, -1.6); root.add(rack);
-        const wheelGeo = new THREE.CylinderGeometry(1.35, 1.35, 1.1, 14); wheelGeo.rotateZ(Math.PI / 2);
-        [[-2.8, 1.35, 3.3], [2.8, 1.35, 3.3], [-2.8, 1.35, 0], [2.8, 1.35, 0], [-2.8, 1.35, -3.3], [2.8, 1.35, -3.3]].forEach(([x, y, z]) => {
-          const w = new THREE.Mesh(wheelGeo, trimMat); w.position.set(x, y, z); root.add(w);
-        });
-      } else if (spec.id === 'V6F-YCT-03') {
-        const hull = new THREE.Mesh(new THREE.BoxGeometry(5.4, 2.2, 14.5), hullMat); hull.position.y = 1.4; root.add(hull);
-        const bow = new THREE.Mesh(new THREE.ConeGeometry(3.8, 6.2, 4), hullMat); bow.rotation.x = Math.PI / 2; bow.rotation.y = Math.PI / 4; bow.position.set(0, 1.5, 9.6); root.add(bow);
-        const bridge = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.0, 6.5), glassMat); bridge.position.set(0, 3.4, 0.4); root.add(bridge);
-        const mast = new THREE.Mesh(new THREE.BoxGeometry(0.6, 5.2, 2.4), trimMat); mast.position.set(0, 6.2, -2.5); root.add(mast);
-      } else if (spec.id === 'V6F-JET-04') {
-        const fuselage = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 2.1, 13.5, 12), hullMat); fuselage.rotation.x = Math.PI / 2; fuselage.position.y = 3.0; root.add(fuselage);
-        const wings = new THREE.Mesh(new THREE.BoxGeometry(16.5, 0.45, 3.6), trimMat); wings.position.set(0, 3.1, 0.4); root.add(wings);
-        const tail = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.35, 2.0), hullMat); tail.position.set(0, 3.8, -5.8); root.add(tail);
-        const canopy = new THREE.Mesh(new THREE.BoxGeometry(2.3, 1.2, 4.2), glassMat); canopy.position.set(0, 4.1, 2.4); root.add(canopy);
-      } else {
-        const body = new THREE.Mesh(new THREE.BoxGeometry(4.6, 1.35, 9.8), hullMat); body.position.y = 1.45; root.add(body);
-        const cabin = new THREE.Mesh(new THREE.BoxGeometry(3.8, 1.15, 4.8), glassMat); cabin.position.set(0, 2.6, -0.4); root.add(cabin);
-        const spoiler = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.28, 1.1), trimMat); spoiler.position.set(0, 2.45, -4.4); root.add(spoiler);
-        const wheelGeo = new THREE.CylinderGeometry(0.95, 0.95, 0.85, 14); wheelGeo.rotateZ(Math.PI / 2);
-        [[-2.4, 0.95, 3.1], [2.4, 0.95, 3.1], [-2.4, 0.95, -3.1], [2.4, 0.95, -3.1]].forEach(([x, y, z]) => {
-          const w = new THREE.Mesh(wheelGeo, trimMat); w.position.set(x, y, z); root.add(w);
-        });
+    function loadState() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || {
+          userId: 'FOUNDER-01', callsign: 'Founder-HQ', vehicleId: 'V6F-SED-01',
+          travelMode: 'VEHICLE', x: 340, z: 0, yaw: 0, peers: {}, messages: []
+        };
+      } catch (_) {
+        return { userId: 'FOUNDER-01', callsign: 'Founder-HQ', vehicleId: 'V6F-SED-01', travelMode: 'VEHICLE', x: 340, z: 0, yaw: 0, peers: {}, messages: [] };
       }
-      return root;
     }
+    let state = loadState();
 
-    // --- Islands, Buildings & Live NPC Research ---
-    const islands = Array.from({ length: 12 }, (_, i) => {
-      const a = (i / 12) * Math.PI * 2;
-      const r = i < 10 ? 340 + (i % 2) * 110 : 760;
-      return { id: `ISL-${String(i + 1).padStart(2, '0')}`, name: i < 10 ? `Isle ${i + 1}` : `Outer Hub ${i + 1}`, x: Math.cos(a) * r, z: Math.sin(a) * r, radius: i < 10 ? 84 : 64 };
-    });
-
-    const npcResearchers = [
-      { id: 'NPC-RES-01', name: 'Dr. Nandi Mokoena', topic: 'Quantum Harbour Buoyancy', x: 180, z: 120, reply: 'Hydrofoil hull lift stabilizes at 96u/s across N1-N3.' },
-      { id: 'NPC-RES-02', name: 'Prof. Theo Dlamini', topic: 'Solar Curtain Glass Grid', x: -240, z: 210, reply: 'Campus 4-wall facades cut thermal load by 41%.' },
-      { id: 'NPC-RES-03', name: 'Elena Vance',       topic: 'Orbital Receipt Audit',    x: 310, z: -260, reply: 'MFG-RCP-QW6-0001 verified under operating_demo=true.' },
-      { id: 'NPC-RES-04', name: 'Kabelo Sithole',    topic: '6x6 Canyon Traction',      x: -360, z: -190, reply: 'Dune Apex 6x6 clears 38° mesa inclines without tow.' }
-    ];
-
-    // --- Three.js Live 3D Background Scene ---
-    const sceneEl = document.getElementById('scene-bg');
+    // --- Three.js Playable 2550u World ---
+    const wrap = document.getElementById('world-canvas');
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x061324);
     scene.fog = new THREE.FogExp2(0x061324, 0.00055);
@@ -219,17 +213,22 @@
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(window.innerWidth, window.innerHeight);
-    sceneEl.appendChild(renderer.domElement);
+    wrap.appendChild(renderer.domElement);
 
-    scene.add(new THREE.HemisphereLight(0xbae6fd, 0x0f172a, 1.25));
-    const dir = new THREE.DirectionalLight(0xffffff, 1.4); dir.position.set(420, 760, 320); scene.add(dir);
+    scene.add(new THREE.HemisphereLight(0xbae6fd, 0x0f172a, 1.3));
+    const sun = new THREE.DirectionalLight(0xffffff, 1.45); sun.position.set(450, 820, 340); scene.add(sun);
 
-    const water = new THREE.Mesh(new THREE.PlaneGeometry(WORLD_SPAN * 1.1, WORLD_SPAN * 1.1), new THREE.MeshStandardMaterial({ color: 0x072c46, roughness: 0.25, metalness: 0.6 }));
-    water.rotation.x = -Math.PI / 2; scene.add(water);
+    const sea = new THREE.Mesh(new THREE.PlaneGeometry(WORLD_SPAN * 1.15, WORLD_SPAN * 1.15), new THREE.MeshStandardMaterial({ color: 0x072d49, roughness: 0.25, metalness: 0.6 }));
+    sea.rotation.x = -Math.PI / 2; scene.add(sea);
 
+    const islands = Array.from({ length: 12 }, (_, i) => {
+      const a = (i / 12) * Math.PI * 2, r = i < 10 ? 340 + (i % 2) * 110 : 760;
+      return { id: `ISL-${String(i + 1).padStart(2, '0')}`, x: Math.cos(a) * r, z: Math.sin(a) * r, radius: i < 10 ? 86 : 66 };
+    });
+
+    const colliders = [];
     const dummy = new THREE.Object3D();
-    const bldBoxes = [];
-    const bldInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.4, metalness: 0.35 }), 160);
+    const bldInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.42, metalness: 0.35 }), 160);
     islands.forEach((isl, idx) => {
       const deck = new THREE.Mesh(new THREE.CylinderGeometry(isl.radius, isl.radius * 1.08, 6, 24), new THREE.MeshStandardMaterial({ color: idx % 2 ? 0x15803d : 0x0f766e, roughness: 0.85 }));
       deck.position.set(isl.x, 2.5, isl.z); scene.add(deck);
@@ -239,389 +238,220 @@
         const bx = isl.x + Math.cos(ang) * dist, bz = isl.z + Math.sin(ang) * dist, bh = 22 + ((i * 17) % 64);
         dummy.position.set(bx, 5 + bh * 0.5, bz); dummy.rotation.set(0, 0, 0); dummy.scale.set(16, bh, 16); dummy.updateMatrix();
         bldInst.setMatrixAt(i, dummy.matrix);
-        bldBoxes.push({ x: bx, z: bz, h: bh, r: 9.5 });
+        colliders.push({ x: bx, z: bz, r: 9.5 });
       }
     });
     bldInst.instanceMatrix.needsUpdate = true; scene.add(bldInst);
 
-    const npcMeshes = npcResearchers.map((n) => {
-      const m = new THREE.Mesh(new THREE.CapsuleGeometry(1.4, 3.2, 4, 8), new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0x78350f, emissiveIntensity: 0.4 }));
-      m.position.set(n.x, 8.5, n.z); scene.add(m); return m;
-    });
+    const playerRig = new THREE.Group();
+    const footMesh = new THREE.Mesh(new THREE.CapsuleGeometry(1.4, 3.2, 4, 8), new THREE.MeshStandardMaterial({ color: 0x34d399 }));
+    footMesh.position.y = 3.4; playerRig.add(footMesh);
+    let vehMesh = null;
 
-    // Live web peers rendered in 3D via BroadcastChannel + localStorage
-    const peerMeshes = new Map();
-    const channel = ('BroadcastChannel' in window) ? new BroadcastChannel('qw6_v6_live_peers') : null;
-    const STORAGE_KEY = 'qw6_v6_demo_state';
-
-    function loadState() {
-      try {
-        return JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || {
-          userId: 'EXPLORER-01', callsign: 'Quebec-Scout', vehicleId: 'V6F-SED-01',
-          travelMode: 'VEHICLE', x: 340, z: 0, yaw: 0,
-          peers: { 'PEER-ALPHA': { name: 'Alpha-Web', x: 365, z: 25, vehicleId: 'V6F-ROV-02', updatedAt: Date.now() } },
-          messages: [
-            { sender: 'Dr. Nandi Mokoena', kind: 'npc', text: 'Live research feed online — ask about buoys, glass grids, or Forbes vehicles.' },
-            { sender: 'Alpha-Web', kind: 'peer', text: 'Testing multi-tab web sync near Isle 1.' }
-          ]
-        };
-      } catch (_) {
-        return { userId: 'EXPLORER-01', callsign: 'Quebec-Scout', vehicleId: 'V6F-SED-01', travelMode: 'VEHICLE', x: 340, z: 0, yaw: 0, peers: {}, messages: [] };
+    function buildVehRig(spec) {
+      const g = new THREE.Group();
+      const hull = new THREE.Mesh(new THREE.BoxGeometry(spec.id === 'V6F-JET-04' ? 3.8 : 4.8, 1.8, spec.id === 'V6F-YCT-03' ? 14 : 9.8), new THREE.MeshStandardMaterial({ color: spec.color, metalness: 0.55, roughness: 0.28 }));
+      hull.position.y = 1.6; g.add(hull);
+      const cabin = new THREE.Mesh(new THREE.BoxGeometry(3.6, 1.3, 4.8), new THREE.MeshStandardMaterial({ color: spec.accent, metalness: 0.5, roughness: 0.3 }));
+      cabin.position.set(0, 3.0, -0.3); g.add(cabin);
+      if (spec.id === 'V6F-JET-04') {
+        const wing = new THREE.Mesh(new THREE.BoxGeometry(17, 0.45, 3.6), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 })); wing.position.set(0, 2.2, 0.4); g.add(wing);
       }
+      return g;
     }
 
-    let state = loadState();
-    function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {} }
-
-    const playerRigGroup = new THREE.Group();
-    const footAvatar = new THREE.Mesh(new THREE.CapsuleGeometry(1.3, 3.0, 4, 8), new THREE.MeshStandardMaterial({ color: 0x34d399 }));
-    footAvatar.position.y = 3.2; playerRigGroup.add(footAvatar);
-    let activeVehMesh = null;
-
-    function rebuildPlayerVehicle() {
-      if (activeVehMesh) playerRigGroup.remove(activeVehMesh);
-      const spec = FORBES_VEHICLES.find((v) => v.id === state.vehicleId) || FORBES_VEHICLES[0];
-      activeVehMesh = buildForbesVehicleStructure(spec);
-      activeVehMesh.position.y = 4.6;
-      playerRigGroup.add(activeVehMesh);
-      activeVehMesh.visible = state.travelMode === 'VEHICLE';
-      footAvatar.visible = state.travelMode === 'WALK';
-      document.getElementById('pill-veh').textContent = spec.id;
-      document.getElementById('pill-mode').textContent = state.travelMode;
-      document.getElementById('btn-travel-toggle').textContent = state.travelMode === 'VEHICLE' ? 'Switch: On Foot' : 'Switch: Vehicle';
+    function applyVehicle() {
+      if (vehMesh) playerRig.remove(vehMesh);
+      const spec = FORBES.find((v) => v.id === state.vehicleId) || FORBES[0];
+      vehMesh = buildVehRig(spec); vehMesh.position.y = 4.6; playerRig.add(vehMesh);
+      vehMesh.visible = state.travelMode === 'VEHICLE';
+      footMesh.visible = state.travelMode === 'WALK';
+      document.getElementById('hud-veh').textContent = spec.id;
+      document.getElementById('sel-veh').value = spec.id;
+      document.getElementById('btn-mode').textContent = state.travelMode === 'VEHICLE' ? 'Drive' : 'On Foot';
+      renderFleetButtons(); refreshQr();
     }
-    rebuildPlayerVehicle();
-    scene.add(playerRigGroup);
+    applyVehicle(); scene.add(playerRig);
 
-    function syncPeerMeshes() {
+    // Peers
+    const peerMeshes = new Map();
+    function syncPeers() {
       const now = Date.now();
-      const activeIds = new Set();
+      const active = new Set();
       Object.entries(state.peers || {}).forEach(([id, p]) => {
         if (id === state.userId || now - (p.updatedAt || 0) > 120000) return;
-        activeIds.add(id);
+        active.add(id);
         let m = peerMeshes.get(id);
-        if (!m) {
-          m = new THREE.Mesh(new THREE.BoxGeometry(4.2, 4.2, 7.6), new THREE.MeshStandardMaterial({ color: 0xa855f7, emissive: 0x3b0764, emissiveIntensity: 0.45 }));
-          scene.add(m); peerMeshes.set(id, m);
-        }
+        if (!m) { m = new THREE.Mesh(new THREE.BoxGeometry(4.4, 4.2, 7.8), new THREE.MeshStandardMaterial({ color: 0xc084fc })); scene.add(m); peerMeshes.set(id, m); }
         m.position.set(p.x || 0, 7.2, p.z || 0);
       });
-      for (const [id, m] of peerMeshes.entries()) {
-        if (!activeIds.has(id)) { scene.remove(m); peerMeshes.delete(id); }
-      }
+      for (const [id, m] of peerMeshes.entries()) if (!active.has(id)) { scene.remove(m); peerMeshes.delete(id); }
     }
 
-    function broadcastPresence() {
+    // FNV-1a Audit Log
+    const audit = []; let prevHash = '00000000';
+    function fnv1a(s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(16).padStart(8, '0'); }
+    function logAudit(type, payload = {}) {
+      const e = { seq: audit.length + 1, ts: new Date().toISOString(), type, guardrails: GUARDRAILS, payload, prevHash };
+      e.hash = fnv1a(JSON.stringify(e)); prevHash = e.hash; audit.push(e);
+      const box = document.getElementById('audit-log');
+      if (box) { const d = document.createElement('div'); d.textContent = `#${e.seq} ${type} · ${e.hash}`; box.prepend(d); }
+    }
+
+    function broadcast(msg) {
+      state.peers = state.peers || {};
       state.peers[state.userId] = { name: state.callsign, x: state.x, z: state.z, vehicleId: state.vehicleId, updatedAt: Date.now() };
-      saveState();
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
       channel?.postMessage({ type: 'PRESENCE', userId: state.userId, peer: state.peers[state.userId] });
+      if (msg) { channel?.postMessage({ type: 'CHAT', message: { sender: state.callsign, text: msg, ts: new Date().toLocaleTimeString() } }); logAudit('DISPATCH', { msg }); }
     }
-
-    function pushMessage(sender, kind, text) {
-      state.messages = [...(state.messages || []).slice(-39), { sender, kind, text, ts: new Date().toLocaleTimeString() }];
-      saveState();
-      channel?.postMessage({ type: 'CHAT', message: state.messages.at(-1) });
-      renderChatLog();
-    }
-
     channel?.addEventListener('message', (ev) => {
       const d = ev.data || {};
-      if (d.type === 'PRESENCE' && d.userId !== state.userId) { state.peers[d.userId] = d.peer; syncPeerMeshes(); }
-      if (d.type === 'CHAT' && d.message) { state.messages = [...(state.messages || []).slice(-39), d.message]; renderChatLog(); }
+      if (d.type === 'PRESENCE' && d.userId !== state.userId) { state.peers[d.userId] = d.peer; syncPeers(); }
+      if (d.type === 'CHAT' && d.message) logAudit('PEER_MSG', d.message);
     });
 
-    // --- QR Code Matrix Renderer + PNG Download ---
-    function buildQrPayload() {
-      return JSON.stringify({
-        ...GUARDRAILS,
-        userId: state.userId,
-        callsign: state.callsign,
-        vehicleId: state.vehicleId,
-        spawn: { x: Math.round(state.x), z: Math.round(state.z) }
-      });
+    // QR Draw
+    function buildGateUrl() {
+      const gate = btoa(JSON.stringify({ ...GUARDRAILS, uid: state.userId, callsign: state.callsign, vehicleId: state.vehicleId, x: Math.round(state.x), z: Math.round(state.z) })).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      const u = new URL('./world-3d.html', location.href);
+      u.searchParams.set('entity', GUARDRAILS.entity); u.searchParams.set('release', GUARDRAILS.release);
+      u.searchParams.set('vehicle', state.vehicleId); u.searchParams.set('gate', gate); u.searchParams.set('demo', '1');
+      return u.toString();
     }
-
-    function drawQrCode(canvas, text) {
-      if (!canvas) return;
-      const ctx = canvas.getContext('2d');
-      const size = 25, cell = Math.floor(canvas.width / size);
-      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-      let hash = 2166136261;
-      for (let i = 0; i < text.length; i++) { hash ^= text.charCodeAt(i); hash = Math.imul(hash, 16777619); }
-      const isFinder = (r, c) => (r < 7 && c < 7) || (r < 7 && c >= size - 7) || (r >= size - 7 && c < 7);
+    function refreshQr() {
+      const url = buildGateUrl();
+      const el = document.getElementById('gate-url'); if (el) el.textContent = url;
+      const c = document.getElementById('qr-canvas'); if (!c) return;
+      const ctx = c.getContext('2d'), n = 21, cell = Math.floor(c.width / n);
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+      const h = parseInt(fnv1a(url), 16) || 1;
       ctx.fillStyle = '#050d17';
-      for (let r = 0; r < size; r++) {
-        for (let c = 0; c < size; c++) {
-          let dark = false;
-          if (isFinder(r, c)) {
-            const ir = r >= size - 7 ? r - (size - 7) : r, ic = c >= size - 7 ? c - (size - 7) : c;
-            dark = ir === 0 || ir === 6 || ic === 0 || ic === 6 || (ir >= 2 && ir <= 4 && ic >= 2 && ic <= 4);
-          } else {
-            dark = (((hash >>> ((r * size + c) % 24)) ^ (r * 31 + c * 17)) & 1) === 1;
-          }
-          if (dark) ctx.fillRect(c * cell + 4, r * cell + 4, cell, cell);
-        }
+      for (let r = 0; r < n; r++) for (let col = 0; col < n; col++) {
+        const finder = (r < 7 && col < 7) || (r < 7 && col >= n - 7) || (r >= n - 7 && col < 7);
+        if (finder || (((h >>> ((r * n + col) % 24)) ^ (r * 19 + col * 13)) & 1)) ctx.fillRect(col * cell + 2, r * cell + 2, cell - 1, cell - 1);
       }
     }
 
-    // --- Page Router (Home, Master QR, Forbes 4 Vehicles, Atlas 5-30, Cancel) ---
-    let activePage = 'home';
-    let selectedNpc = npcResearchers[0];
-    const stage = document.getElementById('page-stage');
-
-    function setPage(page) {
-      activePage = page;
-      document.querySelectorAll('#top-nav button[data-page]').forEach((b) => b.classList.toggle('active', b.dataset.page === page));
-      stage.className = page === 'home' ? 'home-mode' : 'overlay-mode';
-      renderPage();
+    function renderFleetButtons() {
+      const box = document.getElementById('fleet-buttons'); if (!box) return;
+      box.innerHTML = FORBES.map((v) => `<button class="${state.vehicleId === v.id ? 'ok' : ''}" data-veh="${v.id}">${v.id} · ${v.name} (${v.speed}u/s)</button>`).join('');
+      box.querySelectorAll('[data-veh]').forEach((b) => b.addEventListener('click', () => {
+        state.vehicleId = b.dataset.veh; state.travelMode = 'VEHICLE'; applyVehicle(); broadcast(`Allocated ${state.vehicleId}`);
+      }));
     }
 
-    function renderChatLog() {
-      const box = document.getElementById('chat-log');
-      if (!box) return;
-      box.innerHTML = (state.messages || []).map((m) => `<div class="msg ${m.kind}"><strong>${m.sender}</strong> <span class="muted">${m.ts || ''}</span><br/>${m.text}</div>`).join('');
-      box.scrollTop = box.scrollHeight;
-    }
-
-    function renderPage() {
-      document.getElementById('pill-user').textContent = `${state.userId} · ${state.callsign}`;
-      if (activePage === 'cancel') { stage.innerHTML = ''; return; }
-
-      if (activePage === 'home') {
-        stage.innerHTML = `
-          <section class="panel">
-            <h2>Live Map &amp; Buildings</h2>
-            <canvas id="radar-canvas" width="420" height="260"></canvas>
-            <div class="muted" style="margin-top:6px;">Click map to warp · Green = You · Purple = Web Peers · Amber = Research NPCs</div>
-            <h3 style="margin-top:12px;">Live NPC Research</h3>
-            <div class="list-box">
-              ${npcResearchers.map((n) => `<div class="list-item"><div><strong>${n.name}</strong><div class="muted">${n.topic}</div></div><button data-npc="${n.id}">Talk</button></div>`).join('')}
-            </div>
-          </section>
-
-          <section class="panel" style="background:rgba(8,18,33,0.42);">
-            <h2>3D Exterior Viewport Active</h2>
-            <p class="muted">12 islands · 160 buildings · 4 real-structure Forbes vehicles · live peer &amp; NPC coms in the background.</p>
-          </section>
-
-          <section class="panel">
-            <h2>Web Users &amp; NPC Chat</h2>
-            <div class="muted" style="margin-bottom:6px;">Target: <strong id="chat-target">${selectedNpc.name}</strong> (${selectedNpc.topic})</div>
-            <div id="chat-log" class="chat-log"></div>
-            <div class="row" style="margin-top:8px;">
-              <input id="chat-input" placeholder="Message NPC or web users..." style="flex:1;" />
-              <button id="btn-send-chat" class="ok">Send</button>
-            </div>
-            <h3 style="margin-top:12px;">Online Web Peers</h3>
-            <div id="peer-list" class="list-box"></div>
-          </section>
-        `;
-        renderChatLog();
-        stage.querySelectorAll('[data-npc]').forEach((btn) => btn.addEventListener('click', () => {
-          selectedNpc = npcResearchers.find((n) => n.id === btn.dataset.npc) || npcResearchers[0];
-          document.getElementById('chat-target').textContent = selectedNpc.name;
-          pushMessage(selectedNpc.name, 'npc', selectedNpc.reply);
-        }));
-        const sendChat = () => {
-          const inp = document.getElementById('chat-input'); const txt = (inp?.value || '').trim(); if (!txt) return;
-          inp.value = '';
-          pushMessage(state.callsign, 'me', txt);
-          if (txt.toLowerCase().includes('npc') || txt.toLowerCase().includes('research')) {
-            setTimeout(() => pushMessage(selectedNpc.name, 'npc', selectedNpc.reply), 220);
-          }
-        };
-        document.getElementById('btn-send-chat')?.addEventListener('click', sendChat);
-        document.getElementById('chat-input')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') sendChat(); });
-        document.getElementById('radar-canvas')?.addEventListener('click', (e) => {
-          const r = e.currentTarget.getBoundingClientRect();
-          state.x = clamp2550(((e.clientX - r.left) / r.width - 0.5) * WORLD_SPAN);
-          state.z = clamp2550(((e.clientY - r.top) / r.height - 0.5) * WORLD_SPAN);
-          broadcastPresence();
-        });
-        renderPeerList();
-        return;
-      }
-
-      if (activePage === 'qr') {
-        stage.innerHTML = `
-          <section class="panel">
-            <h2>Page 2 — Master QR Code, Registration &amp; Download</h2>
-            <div class="grid-2">
-              <div>
-                <div class="list-box">
-                  <label class="muted">Explorer ID</label>
-                  <input id="qr-uid" value="${state.userId}" />
-                  <label class="muted">Callsign (Zero PII)</label>
-                  <input id="qr-callsign" value="${state.callsign}" />
-                  <label class="muted">Allocated Forbes V6 Vehicle</label>
-                  <select id="qr-veh">
-                    ${FORBES_VEHICLES.map((v) => `<option value="${v.id}" ${v.id === state.vehicleId ? 'selected' : ''}>${v.id} — ${v.name}</option>`).join('')}
-                  </select>
-                  <div class="row" style="margin-top:6px;">
-                    <button id="btn-register-qr" class="ok">Register &amp; Sync QR</button>
-                    <button id="btn-download-qr">Download QR PNG</button>
-                  </div>
-                </div>
-              </div>
-              <div style="display:flex;flex-direction:column;align-items:center;gap:8px;">
-                <canvas id="qr-canvas" width="220" height="220"></canvas>
-                <div class="mono" id="qr-payload-preview"></div>
-              </div>
-            </div>
-          </section>
-        `;
-        const refreshQr = () => {
-          const payload = buildQrPayload();
-          drawQrCode(document.getElementById('qr-canvas'), payload);
-          document.getElementById('qr-payload-preview').textContent = payload;
-        };
-        refreshQr();
-        document.getElementById('btn-register-qr')?.addEventListener('click', () => {
-          state.userId = (document.getElementById('qr-uid').value || 'EXPLORER-01').slice(0, 20);
-          state.callsign = (document.getElementById('qr-callsign').value || 'Quebec-Scout').slice(0, 24);
-          state.vehicleId = document.getElementById('qr-veh').value;
-          rebuildPlayerVehicle(); broadcastPresence(); refreshQr();
-        });
-        document.getElementById('btn-download-qr')?.addEventListener('click', () => {
-          const c = document.getElementById('qr-canvas'); if (!c) return;
-          const a = document.createElement('a'); a.href = c.toDataURL('image/png'); a.download = `qw6-${state.userId.toLowerCase()}-master-qr.png`; a.click();
-        });
-        return;
-      }
-
-      if (activePage === 'fleet') {
-        stage.innerHTML = `
-          <section class="panel">
-            <h2>Page 3 — Forbes V6 Vehicles (Real 3D Structures)</h2>
-            <div class="grid-2">
-              ${FORBES_VEHICLES.map((v) => `
-                <div class="list-item" style="flex-direction:column;align-items:flex-start;">
-                  <strong>${v.id} · ${v.name}</strong>
-                  <div class="muted">${v.tier} · Max ${v.maxSpeed}u/s</div>
-                  <button class="${state.vehicleId === v.id ? 'ok' : ''}" data-alloc="${v.id}" style="margin-top:6px;">
-                    ${state.vehicleId === v.id ? 'Allocated' : 'Allocate Vehicle'}
-                  </button>
-                </div>
-              `).join('')}
-            </div>
-          </section>
-        `;
-        stage.querySelectorAll('[data-alloc]').forEach((b) => b.addEventListener('click', () => {
-          state.vehicleId = b.dataset.alloc; state.travelMode = 'VEHICLE';
-          document.getElementById('sel-forbes-veh').value = state.vehicleId;
-          rebuildPlayerVehicle(); broadcastPresence(); renderPage();
-        }));
-        return;
-      }
-
-      stage.innerHTML = `
-        <section class="panel">
-          <h2>Pages 5–30 — Quebec World V6 Atlas &amp; Governance</h2>
-          <table>
-            <thead><tr><th>Page</th><th>Module</th><th>Guardrail / Status</th></tr></thead>
-            <tbody>
-              ${Array.from({ length: 26 }, (_, i) => {
-                const p = i + 5;
-                return `<tr><td>P${p}</td><td>Sector &amp; Telemetry Ledger ${p}</td><td>operating_demo=true · zero PII</td></tr>`;
-              }).join('')}
-            </tbody>
-          </table>
-        </section>
-      `;
-    }
-
-    function renderPeerList() {
-      const box = document.getElementById('peer-list'); if (!box) return;
-      const peers = Object.entries(state.peers || {});
-      box.innerHTML = peers.map(([id, p]) => `<div class="list-item"><span><strong>${p.name || id}</strong> <span class="muted">(${p.vehicleId || 'FOOT'})</span></span><span class="muted">${Math.round(p.x || 0)}, ${Math.round(p.z || 0)}</span></div>`).join('');
-    }
-
-    function drawRadar() {
-      const c = document.getElementById('radar-canvas'); if (!c) return;
-      const ctx = c.getContext('2d'); ctx.clearRect(0, 0, c.width, c.height);
-      const proj = (x, z) => ({ x: ((x + WORLD_HALF) / WORLD_SPAN) * c.width, y: ((z + WORLD_HALF) / WORLD_SPAN) * c.height });
-      islands.forEach((isl) => { const p = proj(isl.x, isl.z); ctx.fillStyle = 'rgba(21,128,61,0.55)'; ctx.beginPath(); ctx.arc(p.x, p.y, 11, 0, Math.PI * 2); ctx.fill(); });
-      npcResearchers.forEach((n) => { const p = proj(n.x, n.z); ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2); ctx.fill(); });
-      Object.entries(state.peers || {}).forEach(([id, p]) => {
-        if (id === state.userId) return;
-        const pt = proj(p.x || 0, p.z || 0); ctx.fillStyle = '#c084fc'; ctx.beginPath(); ctx.arc(pt.x, pt.y, 4.5, 0, Math.PI * 2); ctx.fill();
-      });
-      const me = proj(state.x, state.z); ctx.fillStyle = '#34d399'; ctx.beginPath(); ctx.arc(me.x, me.y, 6, 0, Math.PI * 2); ctx.fill();
-    }
-
-    // --- Navigation & Controls ---
-    document.querySelectorAll('#top-nav button[data-page]').forEach((b) => b.addEventListener('click', () => setPage(b.dataset.page)));
-    document.getElementById('btn-cancel-page').addEventListener('click', () => setPage('cancel'));
-    document.getElementById('sel-forbes-veh').value = state.vehicleId;
-    document.getElementById('sel-forbes-veh').addEventListener('change', (e) => {
-      state.vehicleId = e.target.value; state.travelMode = 'VEHICLE';
-      rebuildPlayerVehicle(); broadcastPresence();
+    // Drawer Tabs
+    const drawer = document.getElementById('drawer');
+    document.getElementById('btn-drawer').addEventListener('click', (e) => {
+      drawer.classList.toggle('hidden'); e.currentTarget.classList.toggle('active', !drawer.classList.contains('hidden'));
     });
-    document.getElementById('btn-travel-toggle').addEventListener('click', () => {
-      state.travelMode = state.travelMode === 'VEHICLE' ? 'WALK' : 'VEHICLE';
-      rebuildPlayerVehicle(); broadcastPresence();
-    });
-    let camMode = 'CHASE';
-    document.getElementById('btn-cam-cycle').addEventListener('click', (e) => {
-      camMode = camMode === 'CHASE' ? 'EYE' : camMode === 'EYE' ? 'ORBIT' : 'CHASE';
-      e.currentTarget.textContent = `Cam: ${camMode}`;
-    });
-    document.getElementById('btn-snap-hub').addEventListener('click', () => { state.x = 0; state.z = 0; broadcastPresence(); });
+    document.querySelectorAll('#drawer .tabs button[data-pane]').forEach((b) => b.addEventListener('click', () => {
+      document.querySelectorAll('#drawer .tabs button[data-pane]').forEach((x) => x.classList.toggle('active', x === b));
+      const pane = b.dataset.pane;
+      document.querySelectorAll('[data-section]').forEach((s) => { const show = s.dataset.section === pane; s.style.display = show ? 'flex' : 'none'; });
+      if (pane === 'qr') refreshQr();
+    }));
 
-    const held = new Set();
+    // Controls + Joypad
+    const held = new Set(); let joyX = 0, joyY = 0, boost = false, brake = false;
     window.addEventListener('keydown', (e) => held.add(e.code));
     window.addEventListener('keyup', (e) => held.delete(e.code));
-    window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
+
+    const joypad = document.getElementById('joypad'), knob = document.getElementById('joy-knob');
+    let joyPointer = null;
+    joypad.addEventListener('pointerdown', (e) => { joyPointer = e.pointerId; joypad.setPointerCapture(e.pointerId); updateJoy(e); });
+    joypad.addEventListener('pointermove', (e) => { if (e.pointerId === joyPointer) updateJoy(e); });
+    const endJoy = (e) => { if (e.pointerId === joyPointer) { joyPointer = null; joyX = 0; joyY = 0; knob.style.transform = 'translate(0px,0px)'; } };
+    joypad.addEventListener('pointerup', endJoy); joypad.addEventListener('pointercancel', endJoy);
+    function updateJoy(e) {
+      const r = joypad.getBoundingClientRect(), maxR = 36;
+      const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+      const d = Math.hypot(dx, dy) || 1, cl = Math.min(maxR, d);
+      const nx = (dx / d) * cl, ny = (dy / d) * cl;
+      knob.style.transform = `translate(${nx}px,${ny}px)`;
+      joyX = nx / maxR; joyY = -ny / maxR;
+    }
+
+    document.getElementById('btn-mode').addEventListener('click', () => { state.travelMode = state.travelMode === 'VEHICLE' ? 'WALK' : 'VEHICLE'; applyVehicle(); broadcast(); });
+    document.getElementById('sel-veh').addEventListener('change', (e) => { state.vehicleId = e.target.value; state.travelMode = 'VEHICLE'; applyVehicle(); broadcast(); });
+    let camMode = 'CHASE';
+    document.getElementById('btn-cam').addEventListener('click', (e) => { camMode = camMode === 'CHASE' ? 'EYE' : camMode === 'EYE' ? 'ORBIT' : 'CHASE'; e.currentTarget.textContent = `Cam: ${camMode}`; });
+    document.getElementById('btn-boost').addEventListener('pointerdown', () => { boost = true; });
+    window.addEventListener('pointerup', () => { boost = false; brake = false; });
+    document.getElementById('btn-brake').addEventListener('pointerdown', () => { brake = true; });
+    document.getElementById('btn-warp-0').addEventListener('click', () => { state.x = 0; state.z = 0; broadcast('Warp 0,0'); });
+    document.getElementById('btn-warp-mall').addEventListener('click', () => { state.x = islands[0].x; state.z = islands[0].z; broadcast('Warp Isle 1'); });
+    document.getElementById('btn-warp-pad').addEventListener('click', () => { state.x = islands[8].x; state.z = islands[8].z; broadcast('Warp Pad'); });
+    document.getElementById('inp-callsign').addEventListener('input', (e) => { state.callsign = (e.target.value || 'Founder-HQ').slice(0, 24); broadcast(); });
+    document.getElementById('inp-uid').addEventListener('input', (e) => { state.userId = (e.target.value || 'FOUNDER-01').slice(0, 20); broadcast(); });
+    document.getElementById('btn-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(buildGateUrl()); } catch (_) {} });
+    document.getElementById('btn-dl-qr').addEventListener('click', () => { const c = document.getElementById('qr-canvas'); const a = document.createElement('a'); a.href = c.toDataURL('image/png'); a.download = `qw6-${state.userId.toLowerCase()}-qr.png`; a.click(); });
+    document.getElementById('btn-send').addEventListener('click', () => { const i = document.getElementById('inp-msg'); const t = (i.value || '').trim(); if (!t) return; i.value = ''; broadcast(t); });
+    document.getElementById('btn-export').addEventListener('click', () => { const b = new Blob([JSON.stringify(audit, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'qw6-founder-audit.json'; a.click(); });
+
+    document.getElementById('radar').addEventListener('click', (e) => {
+      const r = e.currentTarget.getBoundingClientRect();
+      state.x = clamp2550(((e.clientX - r.left) / r.width - 0.5) * WORLD_SPAN);
+      state.z = clamp2550(((e.clientY - r.top) / r.height - 0.5) * WORLD_SPAN);
+      broadcast('Radar warp');
     });
 
-    renderPage();
-    broadcastPresence();
+    function drawRadar() {
+      const c = document.getElementById('radar'); if (!c || drawer.classList.contains('hidden')) return;
+      const ctx = c.getContext('2d'); ctx.clearRect(0, 0, c.width, c.height);
+      const proj = (x, z) => ({ x: ((x + WORLD_HALF) / WORLD_SPAN) * c.width, y: ((z + WORLD_HALF) / WORLD_SPAN) * c.height });
+      islands.forEach((isl) => { const p = proj(isl.x, isl.z); ctx.fillStyle = 'rgba(21,128,61,0.6)'; ctx.beginPath(); ctx.arc(p.x, p.y, 7, 0, Math.PI * 2); ctx.fill(); });
+      const me = proj(state.x, state.z); ctx.fillStyle = '#34d399'; ctx.beginPath(); ctx.arc(me.x, me.y, 5, 0, Math.PI * 2); ctx.fill();
+    }
+
+    window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
 
     let last = performance.now(), lastSync = 0;
-    function animate(now) {
+    logAudit('PLAYABLE_MAP_READY', { span: WORLD_SPAN });
+    broadcast();
+
+    function loop(now) {
       const dt = Math.min(0.05, (now - last) / 1000); last = now;
-      const spec = FORBES_VEHICLES.find((v) => v.id === state.vehicleId) || FORBES_VEHICLES[0];
-      const speed = state.travelMode === 'VEHICLE' ? spec.maxSpeed : 28;
-      const fwd = ((held.has('KeyW') || held.has('ArrowUp')) ? 1 : 0) - ((held.has('KeyS') || held.has('ArrowDown')) ? 1 : 0);
-      const turn = ((held.has('KeyD') || held.has('ArrowRight')) ? 1 : 0) - ((held.has('KeyA') || held.has('ArrowLeft')) ? 1 : 0);
-      const strafe = ((held.has('KeyE') ? 1 : 0) - (held.has('KeyQ') ? 1 : 0));
-      state.yaw -= turn * 2.0 * dt;
+      const spec = FORBES.find((v) => v.id === state.vehicleId) || FORBES[0];
+      const baseSpd = state.travelMode === 'VEHICLE' ? spec.speed * (boost ? 1.55 : brake ? 0.25 : 1) : 34;
+
+      const kFwd = ((held.has('KeyW') || held.has('ArrowUp')) ? 1 : 0) - ((held.has('KeyS') || held.has('ArrowDown')) ? 1 : 0);
+      const kTurn = ((held.has('KeyD') || held.has('ArrowRight')) ? 1 : 0) - ((held.has('KeyA') || held.has('ArrowLeft')) ? 1 : 0);
+      const strafe = (held.has('KeyE') ? 1 : 0) - (held.has('KeyQ') ? 1 : 0);
+
+      const fwd = Math.max(-1, Math.min(1, kFwd + joyY));
+      const turn = Math.max(-1, Math.min(1, kTurn + joyX));
+      state.yaw -= turn * 2.1 * dt;
+
       const sinY = Math.sin(state.yaw), cosY = Math.cos(state.yaw);
-      const nextX = clamp2550(state.x + (sinY * fwd + cosY * strafe) * speed * dt);
-      const nextZ = clamp2550(state.z + (cosY * fwd - sinY * strafe) * speed * dt);
-      const blocked = bldBoxes.some((b) => Math.hypot(nextX - b.x, nextZ - b.z) < b.r + 3.5);
-      if (!blocked) { state.x = nextX; state.z = nextZ; }
+      const nx = clamp2550(state.x + (sinY * fwd + cosY * strafe) * baseSpd * dt);
+      const nz = clamp2550(state.z + (cosY * fwd - sinY * strafe) * baseSpd * dt);
+      if (!colliders.some((c) => Math.hypot(nx - c.x, nz - c.z) < c.r + 3.5)) { state.x = nx; state.z = nz; }
 
-      playerRigGroup.position.set(state.x, 0, state.z);
-      playerRigGroup.rotation.y = state.yaw;
-      if (activeVehMesh && spec.id === 'V6F-JET-04') activeVehMesh.position.y = 14 + Math.sin(now * 0.003) * 1.4;
-      else if (activeVehMesh) activeVehMesh.position.y = 4.6;
-
-      npcMeshes.forEach((m, i) => { m.position.y = 8.5 + Math.sin(now * 0.002 + i) * 0.8; });
-      syncPeerMeshes();
+      playerRig.position.set(state.x, 0, state.z);
+      playerRig.rotation.y = state.yaw;
+      if (vehMesh) vehMesh.position.y = spec.fly ? 18 + Math.sin(now * 0.003) * 1.6 : 4.6;
+      syncPeers();
 
       if (camMode === 'EYE') {
-        camera.position.set(state.x, state.travelMode === 'VEHICLE' ? 9.5 : 8.2, state.z);
-        camera.lookAt(state.x + sinY * 60, 7.5, state.z + cosY * 60);
+        camera.position.set(state.x, spec.fly ? 21 : 9.5, state.z);
+        camera.lookAt(state.x + sinY * 65, spec.fly ? 17 : 7.5, state.z + cosY * 65);
       } else if (camMode === 'ORBIT') {
-        camera.position.set(state.x + 95, 82, state.z + 95);
+        camera.position.set(state.x + 100, 88, state.z + 100);
         camera.lookAt(state.x, 6, state.z);
       } else {
-        camera.position.set(state.x - sinY * 36, 20, state.z - cosY * 36);
-        camera.lookAt(state.x + sinY * 22, 6, state.z + cosY * 22);
+        camera.position.set(state.x - sinY * 38, spec.fly ? 28 : 21, state.z - cosY * 38);
+        camera.lookAt(state.x + sinY * 22, spec.fly ? 16 : 6, state.z + cosY * 22);
       }
 
-      if (now - lastSync > 1200) { lastSync = now; broadcastPresence(); renderPeerList(); }
-      document.getElementById('pill-pos').textContent = `${Math.round(state.x)}, ${Math.round(state.z)}`;
-      if (activePage === 'home') drawRadar();
-
+      if (now - lastSync > 1200) { lastSync = now; broadcast(); }
+      document.getElementById('hud-pos').textContent = `${Math.round(state.x)}, ${Math.round(state.z)}`;
+      drawRadar();
       renderer.render(scene, camera);
-      requestAnimationFrame(animate);
+      requestAnimationFrame(loop);
     }
-    requestAnimationFrame(animate);
+    requestAnimationFrame(loop);
   </script>
 </body>
 </html>
