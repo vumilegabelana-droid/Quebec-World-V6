@@ -3,295 +3,81 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Quebec World V6 — Founder Mobile OS (K2026244798)</title>
+  <title>Quebec World V6 — Founder Control Centre (K2026244798)</title>
   <style>
     :root {
       --bg: #050d17;
-      --frame: #0b1628;
-      --card: #10203a;
-      --line: rgba(56, 189, 248, 0.28);
+      --frame: rgba(10, 22, 40, 0.9);
+      --card: rgba(16, 32, 58, 0.92);
+      --line: rgba(56, 189, 248, 0.3);
       --text: #e2e8f0;
       --muted: #94a3b8;
       --accent: #38bdf8;
       --ok: #34d399;
-      --warn: #f59e0b;
+      --warn: #fbbf24;
+      --danger: #f87171;
     }
     * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      background: radial-gradient(circle at top, #0f2947 0%, var(--bg) 65%);
-      color: var(--text);
+    html, body {
+      margin: 0; padding: 0; width: 100%; min-height: 100dvh;
+      background: var(--bg); color: var(--text);
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
+      overflow-x: hidden;
     }
-    .phone {
-      width: 100%;
-      max-width: 430px;
-      background: var(--frame);
-      border: 2px solid var(--line);
-      border-radius: 32px;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65);
+    #live-bg {
+      position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0;
+      background: radial-gradient(circle at top, #0d2744 0%, #050d17 70%);
     }
-    .notch {
-      width: 120px; height: 6px; border-radius: 999px;
-      background: rgba(148, 163, 184, 0.35); margin: 0 auto 2px;
+    .shell {
+      position: relative; z-index: 1;
+      max-width: 980px; margin: 0 auto; padding: 14px;
+      display: flex; flex-direction: column; gap: 12px;
     }
-    .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .top h1 { margin: 0; font-size: 1rem; }
+    header.cc-top {
+      background: var(--frame); border: 1px solid var(--line); border-radius: 18px;
+      padding: 12px 16px; backdrop-filter: blur(12px);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .cc-top h1 { margin: 0; font-size: 1.08rem; }
+    .pills { display: flex; flex-wrap: wrap; gap: 6px; }
     .pill {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 11px; padding: 3px 8px; border-radius: 999px;
-      border: 1px solid var(--line); color: var(--ok);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px;
+      padding: 4px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--ok);
     }
-    .pill.warn { color: var(--warn); border-color: rgba(245, 158, 11, 0.45); }
+    .pill.warn { color: var(--warn); border-color: rgba(251, 191, 36, 0.45); }
+    .tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+    button, select, input {
+      background: rgba(7, 19, 36, 0.94); color: var(--text);
+      border: 1px solid rgba(148, 163, 184, 0.3); border-radius: 10px;
+      padding: 8px 11px; font-size: 12px; font-family: inherit;
+    }
+    button { cursor: pointer; font-weight: 600; }
+    button:hover { border-color: var(--accent); }
+    button.active { background: rgba(56, 189, 248, 0.22); border-color: var(--accent); color: #e0f2fe; }
+    button.ok { background: rgba(52, 211, 153, 0.2); border-color: var(--ok); color: #d1fae5; }
+    button.danger { background: rgba(248, 113, 113, 0.18); border-color: var(--danger); color: #fecaca; }
+    a.btn {
+      text-decoration: none; display: inline-flex; align-items: center; justify-content: center;
+      background: #0284c7; color: #fff; border: 1px solid var(--accent);
+      border-radius: 10px; padding: 8px 12px; font-size: 12px; font-weight: 600;
+    }
+    a.btn.alt { background: rgba(7, 19, 36, 0.94); color: var(--text); border-color: var(--line); }
+    a.btn.ok { background: #059669; border-color: var(--ok); }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 12px; }
     .card {
-      background: var(--card); border: 1px solid rgba(148, 163, 184, 0.18);
-      border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 8px;
+      background: var(--card); border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 16px; padding: 14px; backdrop-filter: blur(12px);
+      display: flex; flex-direction: column; gap: 8px;
     }
-    .card h2 { margin: 0; font-size: 0.85rem; color: var(--accent); letter-spacing: 0.02em; }
+    .card h2 { margin: 0; font-size: 0.92rem; color: var(--accent); }
+    .muted { color: var(--muted); font-size: 12px; margin: 0; }
+    .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     label { font-size: 11px; color: var(--muted); display: flex; flex-direction: column; gap: 3px; }
-    select, input {
-      background: #071324; color: var(--text); border: 1px solid var(--line);
-      border-radius: 9px; padding: 7px 9px; font: inherit; font-size: 12px;
+    #radar {
+      width: 100%; height: 220px; border-radius: 12px;
+      border: 1px solid var(--line); background: rgba(3, 10, 22, 0.92); display: block; cursor: crosshair;
     }
-    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
-    button, a.btn {
-      flex: 1; min-width: 120px; text-align: center; text-decoration: none;
-      background: #0284c7; color: #fff; border: 1px solid var(--accent);
-      border-radius: 10px; padding: 9px 10px; font-size: 12px; font-weight: 600; cursor: pointer;
-    }
-    button.alt, a.btn.alt { background: #071324; color: var(--text); border-color: var(--line); }
-    button.ok { background: #059669; border-color: var(--ok); }
     #qr-canvas {
-      width: 164px; height: 164px; margin: 0 auto; border-radius: 10px;
-      background: #fff; image-rendering: pixelated; display: block;
-    }
-    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; word-break: break-all; }
-    .log {
-      max-height: 120px; overflow: auto; background: #060f1d; border-radius: 10px;
-      padding: 8px; font-size: 11px; display: flex; flex-direction: column; gap: 4px;
-    }
-    .nav { display: flex; justify-content: space-around; padding-top: 4px; font-size: 12px; }
-    .nav a { color: var(--accent); text-decoration: none; font-weight: 600; }
-  </style>
-</head>
-<body>
-  <main class="phone">
-    <div class="notch"></div>
-    <div class="top">
-      <div>
-        <h1>Jupiter Founder Mobile OS</h1>
-        <div class="mono" style="color:var(--muted);">INTERNAL-SMARTPHONE-01 · Zero PII</div>
-      </div>
-      <span class="pill warn">DEMO</span>
-    </div>
-
-    <div class="card">
-      <h2>Guardrails &amp; Receipt</h2>
-      <div class="mono" style="color:var(--ok);">
-        K2026244798 · v6.0.0-demo1 · operating_demo: true · DISABLED_NON_SETTLEMENT: true
-      </div>
-      <div class="mono" style="color:var(--muted);">Receipt: MFG-RCP-QW6-0001 · Manual review required</div>
-    </div>
-
-    <div class="card">
-      <h2>Fleet &amp; Hub Dispatch</h2>
-      <div class="grid2">
-        <label>Landmark Hub
-          <select id="sel-lm">
-            <option value="LM-AIRPORT">LM-AIRPORT (Sentry)</option>
-            <option value="ISL-01">ISL-01 (Central Mall)</option>
-            <option value="ISL-04">ISL-04 (East Jupiter)</option>
-            <option value="ISL-05">ISL-05 (West Jozi)</option>
-            <option value="ISL-09">ISL-09 (Mars Pad)</option>
-          </select>
-        </label>
-        <label>Callsign (Zero PII)
-          <input id="inp-uid" value="FOUNDER-01" maxlength="20" />
-        </label>
-        <label>Vehicle
-          <select id="sel-veh">
-            <option value="VEH-01">VEH-01</option>
-            <option value="VEH-02">VEH-02</option>
-            <option value="VEH-03">VEH-03</option>
-            <option value="VEH-04">VEH-04</option>
-          </select>
-        </label>
-        <label>Rocket
-          <select id="sel-rkt">
-            <option value="RKT-01">RKT-01</option>
-            <option value="RKT-02">RKT-02</option>
-            <option value="RKT-03">RKT-03</option>
-            <option value="RKT-04">RKT-04</option>
-          </select>
-        </label>
-      </div>
-      <div class="btn-row">
-        <a id="btn-launch-3d" class="btn ok" href="./world-3d.html?landmark=LM-AIRPORT&amp;demo=1">Launch 3D World</a>
-        <a class="btn alt" href="./quebec-world-v6-qr-app.html?landmark=LM-AIRPORT&amp;demo=1">Open QR App</a>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>Founder Gate QR</h2>
-      <canvas id="qr-canvas" width="164" height="164"></canvas>
-      <div class="mono" id="gate-url" style="color:var(--muted);"></div>
-      <div class="btn-row">
-        <button id="btn-copy" class="alt" type="button">Copy Gate URL</button>
-        <button id="btn-dl" type="button">Download PNG</button>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>FNV-1a Audit Chain</h2>
-      <div class="log" id="audit-log"></div>
-      <div class="btn-row">
-        <button id="btn-ping" class="alt" type="button">Log Dispatch</button>
-        <button id="btn-export" class="alt" type="button">Export JSON</button>
-      </div>
-    </div>
-
-    <nav class="nav">
-      <a href="./index.html">Index</a>
-      <a href="./master-qr.html">Master QR</a>
-      <a href="./qr-scanner.html">Scanner</a>
-      <a href="./signin.html">Sign In</a>
-    </nav>
-  </main>
-
-  <script>
-    const GUARDRAILS = Object.freeze({
-      entity: 'K2026244798',
-      release: 'v6.0.0-demo1',
-      operating_demo: true,
-      live_release: false,
-      manual_review_required: true,
-      DISABLED_NON_SETTLEMENT: true,
-      zero_pii: true
-    });
-
-    function fnv1a(str) {
-      let h = 0x811c9dc5;
-      for (let i = 0; i < str.length; i++) {
-        h ^= str.charCodeAt(i);
-        h = Math.imul(h, 0x01000193);
-      }
-      return (h >>> 0).toString(16).padStart(8, '0');
-    }
-
-    const chain = [];
-    let prevHash = '00000000';
-    function logEvent(type, payload = {}) {
-      const entry = { seq: chain.length + 1, ts: new Date().toISOString(), type, guardrails: GUARDRAILS, payload, prevHash };
-      entry.hash = fnv1a(JSON.stringify(entry));
-      prevHash = entry.hash;
-      chain.push(entry);
-      const box = document.getElementById('audit-log');
-      const row = document.createElement('div');
-      row.textContent = `#${entry.seq} ${type} · ${entry.hash}`;
-      box.prepend(row);
-    }
-
-    function drawQr(canvas, text) {
-      const ctx = canvas.getContext('2d');
-      const size = 25;
-      const cell = Math.floor(canvas.width / (size + 4));
-      const pad = Math.floor((canvas.width - size * cell) / 2);
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      const grid = Array.from({ length: size }, () => Array(size).fill(0));
-      const finder = (ox, oy) => {
-        for (let y = -1; y <= 7; y++) for (let x = -1; x <= 7; x++) {
-          const px = ox + x, py = oy + y;
-          if (px < 0 || py < 0 || px >= size || py >= size) continue;
-          const border = x === -1 || y === -1 || x === 7 || y === 7;
-          const outer = x === 0 || y === 0 || x === 6 || y === 6;
-          const inner = x >= 2 && x <= 4 && y >= 2 && y <= 4;
-          grid[py][px] = !border && (outer || inner) ? 1 : 0;
-        }
-      };
-      finder(0, 0); finder(size - 7, 0); finder(0, size - 7);
-      let s = parseInt(fnv1a(text), 16) || 0x9e3779b9;
-      for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-        if ((x < 8 && y < 8) || (x >= size - 8 && y < 8) || (x < 8 && y >= size - 8)) continue;
-        s ^= s << 13; s >>>= 0; s ^= s >>> 17; s >>>= 0; s ^= s << 5; s >>>= 0;
-        grid[y][x] = ((s ^ (text.charCodeAt((y * size + x) % text.length) * 2654435761)) >>> 0) % 3 === 0 ? 1 : 0;
-      }
-      ctx.fillStyle = '#071426';
-      for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-        if (grid[y][x]) ctx.fillRect(pad + x * cell, pad + y * cell, cell, cell);
-      }
-    }
-
-    const selLm = document.getElementById('sel-lm');
-    const inpUid = document.getElementById('inp-uid');
-    const selVeh = document.getElementById('sel-veh');
-    const selRkt = document.getElementById('sel-rkt');
-    const launch3d = document.getElementById('btn-launch-3d');
-    const gateUrlEl = document.getElementById('gate-url');
-    const qrCanvas = document.getElementById('qr-canvas');
-
-    function buildGateUrl() {
-      const payload = {
-        ...GUARDRAILS,
-        uid: (inpUid.value || 'FOUNDER-01').slice(0, 20),
-        landmark: selLm.value,
-        vehicleId: selVeh.value,
-        rocketId: selRkt.value,
-        receiptId: 'MFG-RCP-QW6-0001'
-      };
-      const gate = btoa(JSON.stringify(payload)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-      const u = new URL('./world-3d.html', location.href);
-      u.searchParams.set('entity', GUARDRAILS.entity);
-      u.searchParams.set('release', GUARDRAILS.release);
-      u.searchParams.set('landmark', selLm.value);
-      u.searchParams.set('gate', gate);
-      u.searchParams.set('demo', '1');
-      return u.toString();
-    }
-
-    function sync() {
-      const url = buildGateUrl();
-      launch3d.href = url;
-      gateUrlEl.textContent = url;
-      drawQr(qrCanvas, url);
-      try { localStorage.setItem('qw6_enrolled_user', JSON.stringify({ uid: inpUid.value, landmark: selLm.value, vehicleId: selVeh.value, rocketId: selRkt.value })); } catch (_) {}
-    }
-
-    [selLm, inpUid, selVeh, selRkt].forEach((el) => el.addEventListener('input', sync));
-    document.getElementById('btn-copy').addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText(buildGateUrl()); } catch (_) {}
-      logEvent('FOUNDER_GATE_COPIED', { landmark: selLm.value });
-    });
-    document.getElementById('btn-dl').addEventListener('click', () => {
-      const a = document.createElement('a');
-      a.download = `qw6-founder-${selLm.value.toLowerCase()}.png`;
-      a.href = qrCanvas.toDataURL('image/png');
-      a.click();
-      logEvent('FOUNDER_QR_DOWNLOADED', { landmark: selLm.value });
-    });
-    document.getElementById('btn-ping').addEventListener('click', () => {
-      logEvent('FOUNDER_DISPATCH', { landmark: selLm.value, vehicleId: selVeh.value, rocketId: selRkt.value });
-    });
-    document.getElementById('btn-export').addEventListener('click', () => {
-      const blob = new Blob([JSON.stringify(chain, null, 2)], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'qw6-founder-audit.json';
-      a.click();
-    });
-
-    sync();
-    logEvent('FOUNDER_MOBILE_READY', { device: 'INTERNAL-SMARTPHONE-01' });
-  </script>
-</body>
-</html>
+      width: 184px; height: 184px; margin: 0 auto
