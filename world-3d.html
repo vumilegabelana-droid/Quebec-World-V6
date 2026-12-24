@@ -3,228 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
-  <title>Quebec World V6 — 2550u Live 3D World &amp; NPCs</title>
-  <style>
-    :root {
-      --bg: #050d17;
-      --panel: rgba(9, 19, 34, 0.9);
-      --line: rgba(56, 189, 248, 0.28);
-      --text: #e2e8f0;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --ok: #34d399;
-      --warn: #f59e0b;
-    }
-    * { box-sizing: border-box; }
-    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
-    #scene-canvas { display: block; width: 100%; height: 100%; touch-action: none; }
-
-    .hud-top {
-      position: fixed; top: 8px; left: 8px; right: 8px; z-index: 20;
-      display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between;
-      pointer-events: none;
-    }
-    .bar {
-      pointer-events: auto; display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
-      background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px;
-      backdrop-filter: blur(8px);
-    }
-    .pill {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px;
-      padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--ok);
-    }
-    button, select, input {
-      font: inherit; font-size: 12px; color: var(--text); background: #071629;
-      border: 1px solid var(--line); border-radius: 7px; padding: 4px 8px;
-    }
-    button { cursor: pointer; }
-    button.go { background: #0284c7; border-color: #38bdf8; color: #fff; font-weight: 600; }
-    button.active { background: #059669; border-color: #34d399; color: #fff; }
-    a.link { color: var(--accent); text-decoration: none; font-size: 12px; padding: 0 4px; }
-
-    #chat-hud {
-      position: fixed; left: 8px; bottom: 8px; z-index: 25; width: 300px;
-      background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px;
-      display: flex; flex-direction: column; gap: 6px;
-    }
-    #chat-log { max-height: 92px; overflow: auto; background: rgba(3, 10, 20, 0.72); border-radius: 6px; padding: 4px; }
-    .chat-row { font-size: 11px; padding: 2px 4px; border-bottom: 1px solid rgba(148, 163, 184, 0.14); }
-
-    #joypad {
-      position: fixed; right: 16px; bottom: 16px; z-index: 25; width: 112px; height: 112px;
-      border-radius: 999px; border: 1px solid var(--line); background: rgba(9, 19, 34, 0.72);
-      touch-action: none; display: flex; align-items: center; justify-content: center;
-    }
-    #joy-knob {
-      width: 44px; height: 44px; border-radius: 999px;
-      background: rgba(56, 189, 248, 0.45); border: 2px solid var(--accent);
-      transform: translate(0px, 0px);
-    }
-
-    .hud-bottom-hint {
-      position: fixed; left: 320px; bottom: 10px; z-index: 20;
-      background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
-      padding: 5px 10px; font-size: 11px; color: var(--muted);
-    }
-    @media (max-width: 780px) {
-      .hud-bottom-hint { display: none; }
-      #chat-hud { width: 220px; }
-    }
-  </style>
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "https://unpkg.com/three@0.169.0/build/three.module.js",
-        "three/addons/": "https://unpkg.com/three@0.169.0/examples/jsm/"
-      }
-    }
-  </script>
-</head>
-<body>
-  <canvas id="scene-canvas"></canvas>
-
-  <div class="hud-top">
-    <div class="bar">
-      <strong>QW-V6 2550u</strong>
-      <span class="pill" id="hud-guard">K2026244798 · DEMO</span>
-      <span class="pill" id="hud-zone">ZONE:WORLD</span>
-      <span class="pill" id="hud-pos">X:0 Z:0</span>
-      <a class="link" href="./index.html">Hub</a>
-      <a class="link" href="./master-qr.html">QR</a>
-      <a class="link" href="./qr-scanner.html">Scan</a>
-    </div>
-
-    <div class="bar">
-      <button id="btn-mode-walk" class="active" type="button">Walk (F)</button>
-      <button id="btn-mode-veh" type="button">Drive (V)</button>
-      <select id="sel-veh">
-        <option value="SEDAN">SEDAN</option>
-        <option value="ROVER">ROVER</option>
-        <option value="BOAT">BOAT</option>
-        <option value="PLANE">PLANE</option>
-      </select>
-      <button id="btn-cam" type="button">Cam: CHASE</button>
-      <button id="btn-warp-mall" class="go" type="button">Mall ISL-01</button>
-      <select id="sel-univ"><option value="">Campus ISL-02..20</option></select>
-      <button id="btn-warp-univ" type="button">Warp</button>
-    </div>
-  </div>
-
-  <div id="chat-hud">
-    <div style="display:flex;justify-content:space-between;align-items:center;">
-      <strong style="font-size:11px;color:var(--accent);">Comms · NPCs &amp; Peers</strong>
-      <button id="btn-voice" type="button" style="padding:2px 7px;font-size:11px;">Voice Off</button>
-    </div>
-    <div id="chat-log"></div>
-    <div style="display:flex;gap:4px;">
-      <select id="sel-scope" style="padding:3px 4px;font-size:11px;">
-        <option value="ZONE">Zone</option>
-        <option value="WORLD">World</option>
-      </select>
-      <input id="inp-chat" placeholder="Say something..." style="flex:1;padding:3px 6px;font-size:11px;" />
-      <button id="btn-send" class="go" type="button" style="padding:3px 8px;font-size:11px;">Send</button>
-    </div>
-  </div>
-
-  <div class="hud-bottom-hint">WASD/Arrows move · Shift sprint · F walk/drive · C camera · E talk to NPC</div>
-
-  <div id="joypad" aria-label="Movement Joypad">
-    <div id="joy-knob"></div>
-  </div>
-
-  <script type="module">
-    import * as THREE from 'three';
-    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-
-    const WORLD_SIZE = 2550;
-    const WATER_Y = 0.5;
-
-    // --- QR / Session Hydration (Zero PII) ---
-    const url = new URL(location.href);
-    let enrolledUser = 'EXPLORER-01';
-    let initialLandmark = url.searchParams.get('landmark') || 'LM-AIRPORT';
-    try {
-      const saved = JSON.parse(localStorage.getItem('qw6_enrolled_user') || 'null');
-      if (saved?.uid) enrolledUser = String(saved.uid).slice(0, 20);
-      if (!url.searchParams.get('landmark') && saved?.landmark) initialLandmark = saved.landmark;
-      const gateRaw = url.searchParams.get('gate');
-      if (gateRaw) {
-        const decoded = JSON.parse(atob(gateRaw.replace(/-/g, '+').replace(/_/g, '/')));
-        if (decoded?.uid) enrolledUser = String(decoded.uid).slice(0, 20);
-        if (decoded?.landmark) initialLandmark = decoded.landmark;
-      }
-    } catch (_) {}
-
-    // --- Scene, Renderer, Lights ---
-    const canvas = document.getElementById('scene-canvas');
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.shadowMap.enabled = true;
-
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x061326);
-    scene.fog = new THREE.FogExp2(0x081a30, 0.00055);
-
-    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.4, 4200);
-    const controls = new OrbitControls(camera, canvas);
-    controls.enableDamping = true;
-    controls.maxPolarAngle = Math.PI * 0.49;
-
-    scene.add(new THREE.HemisphereLight(0x7dd3fc, 0x0f172a, 0.9));
-    const sun = new THREE.DirectionalLight(0xffffff, 1.5);
-    sun.position.set(420, 620, 340);
-    sun.castShadow = true;
-    scene.add(sun);
-
-    // --- 2,550u Terrain & Animated Ocean ---
-    function sampleTerrainHeight(x, z) {
-      const r = Math.hypot(x, z);
-      const islandMask = Math.max(0, 1 - r / 1220);
-      const hills = (Math.sin(x * 0.0055) * Math.cos(z * 0.0055) * 26 + Math.sin((x + z) * 0.0028) * 14) * islandMask;
-      const river = Math.exp(-Math.pow((z - Math.sin(x * 0.006) * 180) / 85, 2)) * -10;
-      return (islandMask > 0.14 ? 4.2 : -6.5) + hills + river;
-    }
-
-    const terrainGeo = new THREE.PlaneGeometry(WORLD_SIZE, WORLD_SIZE, 128, 128);
-    terrainGeo.rotateX(-Math.PI / 2);
-    const tPos = terrainGeo.attributes.position;
-    for (let i = 0; i < tPos.count; i++) {
-      tPos.setY(i, sampleTerrainHeight(tPos.getX(i), tPos.getZ(i)));
-    }
-    terrainGeo.computeVertexNormals();
-    const terrain = new THREE.Mesh(terrainGeo, new THREE.MeshStandardMaterial({ color: 0x1e3f35, roughness: 0.9 }));
-    terrain.receiveShadow = true;
-    scene.add(terrain);
-
-    const oceanGeo = new THREE.PlaneGeometry(WORLD_SIZE * 2.2, WORLD_SIZE * 2.2, 64, 64);
-    oceanGeo.rotateX(-Math.PI / 2);
-    const ocean = new THREE.Mesh(oceanGeo, new THREE.MeshStandardMaterial({
-      color: 0x0b4f6c, roughness: 0.22, metalness: 0.45, transparent: true, opacity: 0.84
-    }));
-    ocean.position.y = WATER_Y;
-    scene.add(ocean);
-
-    // --- 54 Islands Registry (ISL-01 Mall + ISL-02..20 Campuses + Outer Atolls) ---
-    const islands54 = [];
-    for (let i = 0; i < 54; i++) {
-      const angle = i * 2.39996;
-      const radius = 140 + Math.sqrt(i + 1) * 135;
-      const x = i === 0 ? 180 : Math.cos(angle) * radius;
-      const z = i === 0 ? 120 : Math.sin(angle) * radius;
-      islands54.push({
-        id: `ISL-${String(i + 1).padStart(2, '0')}`,
-        x: Math.max(-1150, Math.min(1150, x)),
-        z: Math.max(-1150, Math.min(1150, z)),
-        radius: i === 0 ? 95 : i < 20 ? 52 : 34,
-        universityName: i >= 1 && i < 20 ? `Campus Faculty ${i + 1}` : null
-      });
-    }<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
-  <title>Quebec World V6 — 2550u Live 3D World, 10 Islands & Live Map</title>
+  <title>Quebec World V6 — 2550u Live 3D World, 10 Islands, NPCs &amp; Live Map</title>
   <style>
     :root {
       --bg: #050d17;
@@ -269,20 +48,30 @@
     a.link { color: var(--accent); text-decoration: none; font-size: 12px; padding: 0 3px; }
 
     #live-map-card {
-      position: fixed; right: 10px; top: 62px; z-index: 22; width: 220px;
+      position: fixed; right: 10px; top: 62px; z-index: 22; width: 212px;
       background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
       padding: 8px; backdrop-filter: blur(8px);
     }
     #live-map-canvas {
-      width: 100%; height: 204px; display: block; border-radius: 8px;
+      width: 100%; height: 196px; display: block; border-radius: 8px;
       background: #041222; border: 1px solid var(--line); cursor: crosshair;
     }
-    #build-dock {
-      position: fixed; left: 10px; bottom: 10px; z-index: 24;
-      background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
-      padding: 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
-      max-width: calc(100vw - 140px); backdrop-filter: blur(8px);
+
+    #chat-hud {
+      position: fixed; left: 8px; bottom: 56px; z-index: 25; width: 288px;
+      background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px;
+      display: flex; flex-direction: column; gap: 6px; backdrop-filter: blur(8px);
     }
+    #chat-log { max-height: 86px; overflow: auto; background: rgba(3, 10, 20, 0.72); border-radius: 6px; padding: 4px; }
+    .chat-row { font-size: 11px; padding: 2px 4px; border-bottom: 1px solid rgba(148, 163, 184, 0.14); }
+
+    #build-dock {
+      position: fixed; left: 8px; bottom: 8px; z-index: 24;
+      background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+      padding: 6px 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+      max-width: calc(100vw - 136px); backdrop-filter: blur(8px);
+    }
+
     #joypad {
       position: fixed; right: 14px; bottom: 14px; z-index: 25; width: 104px; height: 104px;
       border-radius: 999px; border: 1px solid var(--line); background: rgba(9, 19, 34, 0.72);
@@ -292,9 +81,11 @@
       width: 40px; height: 40px; border-radius: 999px;
       background: rgba(56, 189, 248, 0.45); border: 2px solid var(--accent);
     }
-    @media (max-width: 720px) {
-      #live-map-card { width: 164px; top: 96px; }
-      #live-map-canvas { height: 148px; }
+
+    @media (max-width: 760px) {
+      #live-map-card { width: 156px; top: 96px; }
+      #live-map-canvas { height: 140px; }
+      #chat-hud { width: 224px; bottom: 64px; }
     }
   </style>
   <script type="importmap">
@@ -312,7 +103,7 @@
   <div class="hud-top">
     <div class="bar">
       <strong>QW-V6 2550u</strong>
-      <span class="pill">K2026244798 · DEMO</span>
+      <span class="pill" id="hud-guard">K2026244798 · DEMO</span>
       <span class="pill" id="hud-zone">ISL-01</span>
       <span class="pill" id="hud-pos">X:0 Z:0</span>
       <a class="link" href="./index.html">Hub</a>
@@ -324,11 +115,12 @@
     <div class="bar">
       <select id="sel-island10" title="Warp to any of the 10 Featured Islands"></select>
       <button id="btn-warp-isl" class="go" type="button">Warp</button>
+      <button id="btn-warp-mall" type="button">Mall</button>
       <button id="btn-mode-walk" class="active" type="button">Walk</button>
       <button id="btn-mode-veh" type="button">Drive</button>
       <button id="btn-mode-boat" type="button">Boat</button>
       <button id="btn-mode-plane" type="button">Plane</button>
-      <button id="btn-spawn-fleet" type="button">Spawn Fleet</button>
+      <button id="btn-spawn-fleet" type="button">Fleet</button>
       <button id="btn-cam" type="button">Cam: CHASE</button>
     </div>
   </div>
@@ -339,7 +131,23 @@
       <span id="map-bldg-count" style="font-size:10px;color:var(--ok);">Bldg: 0</span>
     </div>
     <canvas id="live-map-canvas" width="220" height="220" title="Click anywhere on map to warp"></canvas>
-    <div style="font-size:10px;color:var(--muted);margin-top:4px;">Click map to warp · Gold=Islands · Green=You</div>
+    <div style="font-size:10px;color:var(--muted);margin-top:4px;">Click map to warp · Q/Z Plane alt · E Talk</div>
+  </div>
+
+  <div id="chat-hud">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <strong style="font-size:11px;color:var(--accent);">Comms · NPCs &amp; Peers</strong>
+      <button id="btn-voice" type="button" style="padding:2px 7px;font-size:11px;">Voice Off</button>
+    </div>
+    <div id="chat-log"></div>
+    <div style="display:flex;gap:4px;">
+      <select id="sel-scope" style="padding:3px 4px;font-size:11px;">
+        <option value="ZONE">Zone</option>
+        <option value="WORLD">World</option>
+      </select>
+      <input id="inp-chat" placeholder="Say something..." style="flex:1;padding:3px 6px;font-size:11px;" />
+      <button id="btn-send" class="go" type="button" style="padding:3px 8px;font-size:11px;">Send</button>
+    </div>
   </div>
 
   <div id="build-dock">
@@ -368,6 +176,22 @@
     const HALF = WORLD_SIZE / 2;
     const WATER_Y = 0.5;
 
+    // --- QR / Session Hydration (Zero PII) ---
+    const url = new URL(location.href);
+    let enrolledUser = 'EXPLORER-01';
+    let initialLandmark = url.searchParams.get('landmark') || 'ISL-01';
+    try {
+      const saved = JSON.parse(localStorage.getItem('qw6_enrolled_user') || 'null');
+      if (saved?.uid) enrolledUser = String(saved.uid).slice(0, 20);
+      if (!url.searchParams.get('landmark') && saved?.landmark) initialLandmark = saved.landmark;
+      const gateRaw = url.searchParams.get('gate');
+      if (gateRaw) {
+        const decoded = JSON.parse(atob(gateRaw.replace(/-/g, '+').replace(/_/g, '/')));
+        if (decoded?.uid) enrolledUser = String(decoded.uid).slice(0, 20);
+        if (decoded?.landmark) initialLandmark = decoded.landmark;
+      }
+    } catch (_) {}
+
     // --- 10 Featured Islands (Districts Separated by Navigable Waterways) ---
     const ISLANDS_10 = [
       { id: 'ISL-01', name: 'Central Mega Mall (300 Stores)', x: 180, z: 120, r: 105, color: 0x38bdf8, elev: 9 },
@@ -381,6 +205,22 @@
       { id: 'ISL-09', name: 'Jupiter Relay Atoll', x: 795, z: -380, r: 86, color: 0xfb923c, elev: 13 },
       { id: 'ISL-10', name: 'Mars Launch Island', x: 915, z: 360, r: 88, color: 0xef4444, elev: 11 }
     ];
+
+    // --- 54-Island Constellation (for campus spires & zone lookup) ---
+    const islands54 = ISLANDS_10.slice();
+    for (let i = 10; i < 54; i++) {
+      const angle = i * 2.39996;
+      const radius = 260 + Math.sqrt(i + 1) * 125;
+      islands54.push({
+        id: `ISL-${String(i + 1).padStart(2, '0')}`,
+        name: i < 20 ? `Campus Faculty ${i + 1}` : `Outer Atoll ${i + 1}`,
+        x: Math.max(-1150, Math.min(1150, Math.cos(angle) * radius)),
+        z: Math.max(-1150, Math.min(1150, Math.sin(angle) * radius)),
+        r: i < 20 ? 52 : 34,
+        color: 0x34d399,
+        elev: 8
+      });
+    }
 
     // --- Scene, Camera & Lighting ---
     const canvas = document.getElementById('scene-canvas');
@@ -404,7 +244,7 @@
     sun.position.set(420, 620, 340);
     scene.add(sun);
 
-    // Animated Ocean
+    // --- Animated Ocean ---
     const ocean = new THREE.Mesh(
       new THREE.PlaneGeometry(WORLD_SIZE * 2.1, WORLD_SIZE * 2.1, 48, 48).rotateX(-Math.PI / 2),
       new THREE.MeshStandardMaterial({ color: 0x0b4f6c, roughness: 0.22, metalness: 0.45, transparent: true, opacity: 0.88 })
@@ -412,7 +252,7 @@
     ocean.position.y = WATER_Y;
     scene.add(ocean);
 
-    // Simple Collision Registry (Circle + AABB)
+    // --- Colliders ---
     const colliders = [];
     function resolveCollisions(x, z, radius = 1.6, allowFly = false) {
       const lim = HALF - 26;
@@ -429,7 +269,7 @@
       return { x: Math.max(-lim, Math.min(lim, nx)), z: Math.max(-lim, Math.min(lim, nz)) };
     }
 
-    // 4-Wall Architectural Building Helper (Front glass/door, Left AI ads, Right full glass, Back brick)
+    // --- 4-Wall Architectural Building Helper (Front glass, Left AI ads, Right full glass, Back brick) ---
     const brickMat = new THREE.MeshStandardMaterial({ color: 0x7c2d12, roughness: 0.85 });
     const glassMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.15, metalness: 0.55, transparent: true, opacity: 0.68 });
     const adMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0x78350f, emissiveIntensity: 0.48 });
@@ -451,14 +291,15 @@
       g.add(front, back, left, right, roof);
       scene.add(g);
 
-      colliders.push({ x, z, r: Math.max(w, d) * 0.52 });
-      const rec = { x, y, z, w, h, d, color: roofColor, mesh: g, ...meta };
+      const collider = { x, z, r: Math.max(w, d) * 0.52 };
+      colliders.push(collider);
+      const rec = { x, y, z, w, h, d, color: roofColor, mesh: g, collider, ...meta };
       liveBuildings.push(rec);
       document.getElementById('map-bldg-count').textContent = `Bldg: ${liveBuildings.length}`;
       return rec;
     }
 
-    // Build the 10 Featured Islands & Anchor Landmarks
+    // --- Build the 10 Featured Islands & Anchor Landmarks ---
     const selIsl = document.getElementById('sel-island10');
     ISLANDS_10.forEach((isl, idx) => {
       const opt = document.createElement('option');
@@ -467,16 +308,14 @@
       selIsl.appendChild(opt);
 
       const land = new THREE.Mesh(
-        new THREE.CylinderGeometry(isl.r, isl.r + 14, isl.elev + 4, 20),
+        new THREE.CylinderGeometry(isl.r, isl.r + 14, isl.elev + 4, 24),
         new THREE.MeshStandardMaterial({ color: 0x1e3f35, roughness: 0.9 })
       );
       land.position.set(isl.x, (isl.elev - 4) * 0.5, isl.z);
       scene.add(land);
 
-      // Anchor 4-wall landmark building on each island
       createFourWallBuilding(isl.x, isl.elev, isl.z, 34, 22 + (idx % 3) * 14, 28, isl.color, { id: isl.id, kind: 'ANCHOR' });
 
-      // Beacon Spire
       const spire = new THREE.Mesh(
         new THREE.ConeGeometry(4, 24, 6),
         new THREE.MeshStandardMaterial({ color: isl.color, emissive: isl.color, emissiveIntensity: 0.45 })
@@ -485,376 +324,56 @@
       scene.add(spire);
     });
 
-    // Bridges connecting core islands
-    const BRIDGES = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [0, 6], [0, 7], [7, 8], [8, 9]];
-    const bridgeMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.7 });
-    for (const [ai, bi] of BRIDGES) {
-      const a = ISLANDS_10[ai], b = ISLANDS_10[bi];
-      const len = Math.hypot(b.x - a.x, b.z - a.z);
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(10, 1.2, len), bridgeMat);
-      mesh.position.set((a.x + b.x) / 2, 7.2, (a.z + b.z) / 2);
-      mesh.rotation.y = Math.atan2(b.x - a.x, b.z - a.z);
-      scene.add(mesh);
-    }
-
-    function sampleGroundY(x, z) {
-      for (const isl of ISLANDS_10) {
-        if (Math.hypot(x - isl.x, z - isl.z) <= isl.r + 4) return isl.elev;
-      }
-      return WATER_Y;
-    }
-
-    // --- Player Rig & Live NPCs ---
-    function createHuman(color) {
-      const g = new THREE.Group();
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.5, 10, 10), new THREE.MeshStandardMaterial({ color: 0xf1c27d }));
-      head.position.y = 2.6;
-      const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.45, 1.1, 4, 8), new THREE.MeshStandardMaterial({ color }));
-      body.position.y = 1.45;
-      g.add(head, body);
-      scene.add(g);
-      return g;
-    }
-
-    const playerRig = createHuman(0x34d399);
-    const vehMesh = new THREE.Mesh(
-      new THREE.BoxGeometry(3.4, 1.4, 6.4),
-      new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.6, roughness: 0.3 })
+    // --- ISL-01 300-Store Instanced Mega Mall Ring ---
+    const mallBase = ISLANDS_10[0];
+    const storeInst = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(5.5, 4.5, 4.5),
+      new THREE.MeshStandardMaterial({ color: 0x1e3a5f, roughness: 0.45, metalness: 0.35 }),
+      300
     );
-    vehMesh.visible = false;
-    scene.add(vehMesh);
-
-    const npcs = ISLANDS_10.map((isl, i) => ({
-      mesh: createHuman(0xf59e0b),
-      cx: isl.x, cz: isl.z, r: 44, angle: i * 0.7, speed: 0.25 + (i % 3) * 0.06, elev: isl.elev
-    }));
-
-    // --- Live Build Placement (4 Archetypes) ---
-    let buildMode = false;
-    const placedHistory = [];
-    const ARCHETYPES = {
-      TOWER: { w: 18, h: 44, d: 18, color: 0x38bdf8 },
-      CIVIC: { w: 28, h: 24, d: 22, color: 0x34d399 },
-      HANGAR: { w: 32, h: 16, d: 26, color: 0xf59e0b },
-      DOME: { w: 24, h: 20, d: 24, color: 0xa855f7 }
-    };
-
-    function placeBuildingAt(x, z) {
-      const kind = document.getElementById('sel-bldg-type').value;
-      const spec = ARCHETYPES[kind] || ARCHETYPES.TOWER;
-      const y = sampleGroundY(x, z);
-      const rec = createFourWallBuilding(x, y, z, spec.w, spec.h, spec.d, spec.color, { kind, userPlaced: true });
-      placedHistory.push(rec);
-    }
-
-    document.getElementById('btn-build-toggle').addEventListener('click', (e) => {
-      buildMode = !buildMode;
-      e.currentTarget.textContent = `3D Build: ${buildMode ? 'ON' : 'OFF'}`;
-      e.currentTarget.classList.toggle('active', buildMode);
-    });
-    document.getElementById('btn-place-here').addEventListener('click', () => placeBuildingAt(playerX + 18, playerZ + 18));
-    document.getElementById('btn-undo-bldg').addEventListener('click', () => {
-      const last = placedHistory.pop();
-      if (!last) return;
-      scene.remove(last.mesh);
-      const idx = liveBuildings.indexOf(last);
-      if (idx >= 0) liveBuildings.splice(idx, 1);
-      colliders.pop();
-      document.getElementById('map-bldg-count').textContent = `Bldg: ${liveBuildings.length}`;
-    });
-
-    // --- State & Controls ---
-    let playerX = ISLANDS_10[0].x + 36, playerZ = ISLANDS_10[0].z + 36, playerY = ISLANDS_10[0].elev, yaw = 0;
-    let mode = 'WALK'; // WALK | VEHICLE | BOAT | PLANE
-    let camMode = 'CHASE';
-    let planeAlt = 42;
-    let joyX = 0, joyY = 0;
-    const held = new Set();
-
-    function setMode(next) {
-      mode = next;
-      ['walk', 'veh', 'boat', 'plane'].forEach((k) => {
-        const el = document.getElementById(`btn-mode-${k}`);
-        if (el) el.classList.toggle('active', k.toUpperCase() === (next === 'VEHICLE' ? 'VEH' : next));
-      });
-    }
-    document.getElementById('btn-mode-walk').addEventListener('click', () => setMode('WALK'));
-    document.getElementById('btn-mode-veh').addEventListener('click', () => setMode('VEHICLE'));
-    document.getElementById('btn-mode-boat').addEventListener('click', () => setMode('BOAT'));
-    document.getElementById('btn-mode-plane').addEventListener('click', () => setMode('PLANE'));
-
-    document.getElementById('btn-warp-isl').addEventListener('click', () => {
-      const isl = ISLANDS_10[Number(selIsl.value) || 0];
-      if (!isl) return;
-      playerX = isl.x + 34; playerZ = isl.z + 34;
-    });
-
-    document.getElementById('btn-cam').addEventListener('click', (e) => {
-      camMode = camMode === 'CHASE' ? 'ORBIT' : camMode === 'ORBIT' ? 'EYE' : 'CHASE';
-      e.currentTarget.textContent = `Cam: ${camMode}`;
-    });
-
-    document.getElementById('btn-spawn-fleet').addEventListener('click', () => {
-      const reg = window.QW_V6_30_AIR_WATER_SEA;
-      if (!reg) return;
-      reg.spawn('V6F-AIR-01', { x: ISLANDS_10[1].x + 25, y: 46, z: ISLANDS_10[1].z, scene });
-      reg.spawn('V6F-WTR-01', { x: ISLANDS_10[4].x + 95, y: WATER_Y + 0.5, z: ISLANDS_10[4].z, scene });
-      reg.spawn('V6F-SEA-01', { x: ISLANDS_10[0].x + 120, y: WATER_Y + 0.6, z: ISLANDS_10[0].z + 80, scene });
-    });
-
-    // Optional Dynamic Wire for Internal Hardware Suite (if present in repo)
-    import('./src/world/internal-hardware-suite.js').then((mod) => {
-      mod.createInternalDeviceHardwareSuite?.(scene, { anchor: { x: ISLANDS_10[0].x - 16, y: ISLANDS_10[0].elev + 6, z: ISLANDS_10[0].z + 24 } });
-    }).catch(() => {});
-
-    // Click-on-Ground Build
-    const raycaster = new THREE.Raycaster();
-    canvas.addEventListener('pointerdown', (e) => {
-      if (!buildMode) return;
-      const ndc = new THREE.Vector2((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
-      raycaster.setFromCamera(ndc, camera);
-      const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -ISLANDS_10[0].elev);
-      const hit = new THREE.Vector3();
-      if (raycaster.ray.intersectPlane(plane, hit)) placeBuildingAt(Math.round(hit.x), Math.round(hit.z));
-    });
-
-    // Live 2D Map / Radar Drawing & Click-to-Warp
-    const mapCanvas = document.getElementById('live-map-canvas');
-    const mctx = mapCanvas.getContext('2d');
-    const toMap = (wx, wz) => [
-      ((wx + HALF) / WORLD_SIZE) * mapCanvas.width,
-      ((wz + HALF) / WORLD_SIZE) * mapCanvas.height
-    ];
-    mapCanvas.addEventListener('click', (e) => {
-      const r = mapCanvas.getBoundingClientRect();
-      playerX = ((e.clientX - r.left) / r.width) * WORLD_SIZE - HALF;
-      playerZ = ((e.clientY - r.top) / r.height) * WORLD_SIZE - HALF;
-    });
-
-    function drawLiveMap() {
-      mctx.fillStyle = '#041222';
-      mctx.fillRect(0, 0, mapCanvas.width, mapCanvas.height);
-
-      // Islands
-      for (const isl of ISLANDS_10) {
-        const [mx, my] = toMap(isl.x, isl.z);
-        const mr = (isl.r / WORLD_SIZE) * mapCanvas.width;
-        mctx.beginPath(); mctx.arc(mx, my, Math.max(4, mr), 0, Math.PI * 2);
-        mctx.fillStyle = 'rgba(30, 63, 53, 0.9)'; mctx.fill();
-        mctx.strokeStyle = '#' + isl.color.toString(16).padStart(6, '0'); mctx.stroke();
-      }
-      // Buildings
-      mctx.fillStyle = '#f59e0b';
-      for (const b of liveBuildings) {
-        const [bx, by] = toMap(b.x, b.z);
-        mctx.fillRect(bx - 1.5, by - 1.5, 3, 3);
-      }
-      // NPCs
-      mctx.fillStyle = '#fb923c';
-      for (const n of npcs) {
-        const [nx, ny] = toMap(n.mesh.position.x, n.mesh.position.z);
-        mctx.fillRect(nx - 1, ny - 1, 2, 2);
-      }
-      // Player
-      const [px, py] = toMap(playerX, playerZ);
-      mctx.beginPath(); mctx.arc(px, py, 3.5, 0, Math.PI * 2);
-      mctx.fillStyle = '#34d399'; mctx.fill();
-    }
-
-    // Keyboard & Joypad
-    window.addEventListener('keydown', (e) => held.add(e.code));
-    window.addEventListener('keyup', (e) => held.delete(e.code));
-    const joy = document.getElementById('joypad'), knob = document.getElementById('joy-knob');
-    let joyOn = false;
-    const moveJoy = (cx, cy) => {
-      const r = joy.getBoundingClientRect();
-      const dx = Math.max(-30, Math.min(30, cx - (r.left + r.width / 2)));
-      const dy = Math.max(-30, Math.min(30, cy - (r.top + r.height / 2)));
-      knob.style.transform = `translate(${dx}px,${dy}px)`;
-      joyX = dx / 30; joyY = dy / 30;
-    };
-    joy.addEventListener('pointerdown', (e) => { joyOn = true; joy.setPointerCapture(e.pointerId); moveJoy(e.clientX, e.clientY); });
-    joy.addEventListener('pointermove', (e) => { if (joyOn) moveJoy(e.clientX, e.clientY); });
-    joy.addEventListener('pointerup', () => { joyOn = false; joyX = 0; joyY = 0; knob.style.transform = 'translate(0,0)'; });
-
-    window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-    });
-
-    // Main Loop
-    let prev = performance.now();
-    const hudZone = document.getElementById('hud-zone');
-    const hudPos = document.getElementById('hud-pos');
-
-    function tick(now) {
-      const dt = Math.min(0.05, (now - prev) / 1000);
-      prev = now;
-      ocean.position.y = WATER_Y + Math.sin(now * 0.0014) * 0.4;
-
-      let fwd = -joyY, turn = joyX;
-      if (held.has('KeyW') || held.has('ArrowUp')) fwd += 1;
-      if (held.has('KeyS') || held.has('ArrowDown')) fwd -= 1;
-      if (held.has('KeyA') || held.has('ArrowLeft')) turn -= 1;
-      if (held.has('KeyD') || held.has('ArrowRight')) turn += 1;
-      if (mode === 'PLANE' && held.has('KeyQ')) planeAlt = Math.min(180, planeAlt + 35 * dt);
-      if (mode === 'PLANE' && held.has('KeyZ')) planeAlt = Math.max(12, planeAlt - 35 * dt);
-
-      const speed = mode === 'PLANE' ? 110 : mode === 'VEHICLE' ? 76 : mode === 'BOAT' ? 62 : 28;
-      yaw -= turn * 2.2 * dt;
-      const res = resolveCollisions(
-        playerX + Math.sin(yaw) * fwd * speed * dt,
-        playerZ + Math.cos(yaw) * fwd * speed * dt,
-        mode === 'WALK' ? 1.5 : 4.2,
-        mode === 'PLANE'
-      );
-      playerX = res.x; playerZ = res.z;
-      playerY = mode === 'PLANE' ? planeAlt : mode === 'BOAT' ? WATER_Y + 0.9 : sampleGroundY(playerX, playerZ);
-
-      const isVeh = mode !== 'WALK';
-      vehMesh.visible = isVeh;
-      playerRig.visible = !isVeh && camMode !== 'EYE';
-      vehMesh.position.set(playerX, playerY + 0.8, playerZ); vehMesh.rotation.y = yaw;
-      playerRig.position.set(playerX, playerY, playerZ); playerRig.rotation.y = yaw;
-
-      for (const n of npcs) {
-        n.angle += n.speed * dt;
-        n.mesh.position.set(n.cx + Math.cos(n.angle) * n.r, n.elev, n.cz + Math.sin(n.angle) * n.r);
-      }
-
-      if (camMode === 'EYE') {
-        camera.position.set(playerX, playerY + 2.8, playerZ);
-        camera.lookAt(playerX + Math.sin(yaw) * 24, playerY + 2.5, playerZ + Math.cos(yaw) * 24);
-      } else if (camMode === 'CHASE') {
-        const d = isVeh ? 24 : 13, h = isVeh ? 10 : 6.5;
-        camera.position.lerp(new THREE.Vector3(playerX - Math.sin(yaw) * d, playerY + h, playerZ - Math.cos(yaw) * d), Math.min(1, dt * 8));
-        controls.target.lerp(new THREE.Vector3(playerX, playerY + 2, playerZ), Math.min(1, dt * 12));
-        controls.update();
-      } else {
-        controls.target.set(playerX, playerY + 2, playerZ);
-        controls.update();
-      }
-
-      const near = ISLANDS_10.find((isl) => Math.hypot(playerX - isl.x, playerZ - isl.z) <= isl.r + 12);
-      hudZone.textContent = near ? near.id : 'OPEN-SEA';
-      hudPos.textContent = `X:${Math.round(playerX)} Z:${Math.round(playerZ)}`;
-
-      drawLiveMap();
-      renderer.render(scene, camera);
-      requestAnimationFrame(tick);
-    }
-    requestAnimationFrame(tick);
-  </script
-
-    // --- Landmarks (4-Wall Design Pattern) & Colliders ---
-    const LANDMARKS = [
-      { id: 'LM-AIRPORT', name: 'Quantum Airport Hub', x: -350, z: -475, w: 68, h: 34, d: 46, color: 0x38bdf8 },
-      { id: 'LM-JOZI', name: 'Jozi Command', x: -735, z: -420, w: 54, h: 68, d: 54, color: 0xf59e0b },
-      { id: 'LM-CAPETOWN', name: 'Cape Town Bay', x: -875, z: 520, w: 62, h: 30, d: 44, color: 0x2dd4bf },
-      { id: 'LM-DURBAN', name: 'Durban Port', x: -230, z: 640, w: 66, h: 28, d: 46, color: 0x60a5fa },
-      { id: 'LM-RECEIPT', name: 'Manufacturing Receipt', x: 145, z: 90, w: 72, h: 34, d: 52, color: 0xa855f7 },
-      { id: 'LM-JUPITER', name: 'Jupiter Relay', x: 795, z: -380, w: 56, h: 60, d: 56, color: 0xfb923c },
-      { id: 'LM-MARS', name: 'Mars Sector', x: 915, z: 360, w: 60, h: 32, d: 50, color: 0xef4444 }
-    ];
-
-    const colliders = [];
-    const brickMat = new THREE.MeshStandardMaterial({ color: 0x7c2d12, roughness: 0.85 });
-    const glassMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.15, metalness: 0.5, transparent: true, opacity: 0.65 });
-    const adMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0x78350f, emissiveIntensity: 0.45 });
-
-    for (const lm of LANDMARKS) {
-      const y = Math.max(WATER_Y + 1.5, sampleTerrainHeight(lm.x, lm.z));
-      const g = new THREE.Group();
-      g.position.set(lm.x, y, lm.z);
-
-      // Front (entrance + glass), Back (brick), Left (ads), Right (glass)
-      const front = new THREE.Mesh(new THREE.BoxGeometry(lm.w, lm.h, 2), glassMat);
-      front.position.set(0, lm.h / 2, lm.d / 2);
-      const back = new THREE.Mesh(new THREE.BoxGeometry(lm.w, lm.h, 2), brickMat);
-      back.position.set(0, lm.h / 2, -lm.d / 2);
-      const left = new THREE.Mesh(new THREE.BoxGeometry(2, lm.h, lm.d), adMat);
-      left.position.set(-lm.w / 2, lm.h / 2, 0);
-      const right = new THREE.Mesh(new THREE.BoxGeometry(2, lm.h, lm.d), glassMat);
-      right.position.set(lm.w / 2, lm.h / 2, 0);
-      const roof = new THREE.Mesh(new THREE.BoxGeometry(lm.w * 1.04, 3, lm.d * 1.04), new THREE.MeshStandardMaterial({ color: lm.color, roughness: 0.4 }));
-      roof.position.y = lm.h + 1.5;
-
-      g.add(front, back, left, right, roof);
-      scene.add(g);
-      colliders.push({ x: lm.x, z: lm.z, radius: Math.max(lm.w, lm.d) * 0.55 });
-    }
-
-    // --- ISL-01 300-Store Instanced Ring + ISL-02..20 Campus Spires ---
-    const mallBase = islands54[0];
-    const mallY = Math.max(WATER_Y + 2, sampleTerrainHeight(mallBase.x, mallBase.z));
-    const storeGeo = new THREE.BoxGeometry(6, 5, 5);
-    const storeMat = new THREE.MeshStandardMaterial({ color: 0x1e3a5f, roughness: 0.45, metalness: 0.35 });
-    const storeInst = new THREE.InstancedMesh(storeGeo, storeMat, 300);
     const dummy = new THREE.Object3D();
     for (let i = 0; i < 300; i++) {
       const level = i % 3;
       const a = (i / 100) * Math.PI * 2;
       const rad = 58 + level * 7;
-      dummy.position.set(mallBase.x + Math.cos(a) * rad, mallY + 2.5 + level * 6.5, mallBase.z + Math.sin(a) * rad);
+      dummy.position.set(mallBase.x + Math.cos(a) * rad, mallBase.elev + 2.25 + level * 6, mallBase.z + Math.sin(a) * rad);
       dummy.rotation.set(0, -a, 0);
       dummy.updateMatrix();
       storeInst.setMatrixAt(i, dummy.matrix);
     }
     scene.add(storeInst);
 
-    const campusSpireInst = new THREE.InstancedMesh(
-      new THREE.ConeGeometry(4, 26, 6),
-      new THREE.MeshStandardMaterial({ color: 0x34d399, emissive: 0x059669, emissiveIntensity: 0.5 }),
-      19
-    );
-    for (let i = 1; i < 20; i++) {
-      const isl = islands54[i];
-      const cy = Math.max(WATER_Y + 2, sampleTerrainHeight(isl.x, isl.z));
-      dummy.position.set(isl.x, cy + 13, isl.z);
-      dummy.rotation.set(0, 0, 0);
-      dummy.updateMatrix();
-      campusSpireInst.setMatrixAt(i - 1, dummy.matrix);
-    }
-    scene.add(campusSpireInst);
-
-    // --- Highways & Bridges Connecting Hubs ---
-    const roadSegments = [];
-    const CORRIDORS = [
-      [[-350, -475], [-735, -420]],
-      [[-735, -420], [-875, 520]],
-      [[-875, 520], [-230, 640]],
-      [[-230, 640], [145, 90]],
-      [[145, 90], [mallBase.x, mallBase.z]],
-      [[145, 90], [795, -380]],
-      [[795, -380], [915, 360]]
-    ];
-    const deckMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.65 });
-    for (const [[ax, az], [bx, bz]] of CORRIDORS) {
-      const dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz);
-      const deckY = 6.2;
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(14, 1.2, len), deckMat);
-      mesh.position.set((ax + bx) * 0.5, deckY, (az + bz) * 0.5);
-      mesh.rotation.y = Math.atan2(dx, dz);
+    // --- Bridges Connecting Core Islands ---
+    const BRIDGES = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [0, 6], [0, 7], [7, 8], [8, 9]];
+    const bridgeMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.7 });
+    const bridgeSegs = [];
+    for (const [ai, bi] of BRIDGES) {
+      const a = ISLANDS_10[ai], b = ISLANDS_10[bi];
+      const len = Math.hypot(b.x - a.x, b.z - a.z);
+      const deckY = 7.2;
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(10, 1.2, len), bridgeMat);
+      mesh.position.set((a.x + b.x) / 2, deckY, (a.z + b.z) / 2);
+      mesh.rotation.y = Math.atan2(b.x - a.x, b.z - a.z);
       scene.add(mesh);
-      roadSegments.push({ ax, az, bx, bz, halfW: 7, y: deckY + 0.6 });
+      bridgeSegs.push({ ax: a.x, az: a.z, bx: b.x, bz: b.z, halfW: 5, y: deckY + 0.6 });
     }
 
-    function sampleRoadY(x, z, fallback) {
-      let best = fallback, snapped = false;
-      for (const s of roadSegments) {
+    function sampleGroundY(x, z) {
+      for (const isl of ISLANDS_10) {
+        if (Math.hypot(x - isl.x, z - isl.z) <= isl.r + 4) return isl.elev;
+      }
+      for (const s of bridgeSegs) {
         const vx = s.bx - s.ax, vz = s.bz - s.az, lenSq = vx * vx + vz * vz || 1;
         const t = Math.max(0, Math.min(1, ((x - s.ax) * vx + (z - s.az) * vz) / lenSq));
-        const d = Math.hypot(x - (s.ax + vx * t), z - (s.az + vz * t));
-        if (d <= s.halfW + 1.5) { snapped = true; if (s.y > best) best = s.y; }
+        if (Math.hypot(x - (s.ax + vx * t), z - (s.az + vz * t)) <= s.halfW + 1.5) return s.y;
       }
-      return { y: best, snapped };
+      return WATER_Y;
     }
 
     // --- 3D Human Character Rig (Self + Remote + NPCs) ---
     function createHumanRig(label, accentHex = 0x38bdf8) {
       const root = new THREE.Group();
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.45, 12, 12), new THREE.MeshStandardMaterial({ color: 0xf1c27d, roughness: 0.65 }));
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.45, 10, 10), new THREE.MeshStandardMaterial({ color: 0xf1c27d, roughness: 0.65 }));
       head.position.y = 2.6;
       const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.42, 0.95, 5, 8), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5 }));
       torso.position.y = 1.55;
@@ -885,71 +404,121 @@
       };
     }
 
-    // --- Live Patrolling NPCs (24 Human Rigs Across Hubs & Mall) ---
+    // --- 24 Live Patrolling NPCs ---
     const NPC_ROLES = ['Guide', 'Merchant', 'Professor', 'Marshal', 'Engineer', 'Courier'];
     const npcs = [];
     for (let i = 0; i < 24; i++) {
-      const anchor = i < 12 ? LANDMARKS[i % LANDMARKS.length] : { x: mallBase.x, z: mallBase.z };
-      const angle = (i / 24) * Math.PI * 2;
-      const orbitR = 32 + (i % 4) * 14;
+      const anchor = ISLANDS_10[i % ISLANDS_10.length];
       const rig = createHumanRig(`NPC-${String(i + 1).padStart(2, '0')} ${NPC_ROLES[i % NPC_ROLES.length]}`, 0xf59e0b);
       scene.add(rig.root);
       npcs.push({
-        id: `NPC-${i + 1}`,
-        role: NPC_ROLES[i % NPC_ROLES.length],
-        rig,
-        cx: anchor.x,
-        cz: anchor.z,
-        angle,
-        orbitR,
-        speed: 0.14 + (i % 3) * 0.04,
-        talkTimer: 0
+        id: `NPC-${i + 1}`, role: NPC_ROLES[i % NPC_ROLES.length], rig,
+        cx: anchor.x, cz: anchor.z, elev: anchor.elev,
+        angle: (i / 24) * Math.PI * 2, orbitR: 38 + (i % 3) * 14,
+        speed: 0.14 + (i % 3) * 0.05, talkTimer: 0
       });
     }
 
-    // --- Player Rig & Vehicle Rig ---
     const localRig = createHumanRig(`${enrolledUser} (YOU)`, 0x34d399);
     scene.add(localRig.root);
 
-    const vehGroup = new THREE.Group();
-    const hull = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.3, 6.2), new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.3, metalness: 0.6 }));
-    hull.position.y = 1.1;
-    vehGroup.add(hull);
-    scene.add(vehGroup);
+    const vehMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(3.4, 1.4, 6.4),
+      new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.6, roughness: 0.3 })
+    );
+    vehMesh.visible = false;
+    scene.add(vehMesh);
 
-    // --- Spawn & State ---
-    const startLm = LANDMARKS.find((l) => l.id === initialLandmark) || LANDMARKS[0];
-    let playerX = startLm.x + 28, playerZ = startLm.z + 36, playerY = 10, yaw = 0;
-    let travelMode = 'WALK'; // 'WALK' | 'VEHICLE'
-    let vehicleMode = 'SEDAN';
-    let camMode = 'CHASE'; // 'CHASE' | 'ORBIT' | 'EYE'
+    // --- Live Build Placement (4 Archetypes) ---
+    let buildMode = false;
+    const placedHistory = [];
+    const ARCHETYPES = {
+      TOWER: { w: 18, h: 44, d: 18, color: 0x38bdf8 },
+      CIVIC: { w: 28, h: 24, d: 22, color: 0x34d399 },
+      HANGAR: { w: 32, h: 16, d: 26, color: 0xf59e0b },
+      DOME: { w: 24, h: 20, d: 24, color: 0xa855f7 }
+    };
+
+    function placeBuildingAt(x, z) {
+      const kind = document.getElementById('sel-bldg-type').value;
+      const spec = ARCHETYPES[kind] || ARCHETYPES.TOWER;
+      const rec = createFourWallBuilding(x, sampleGroundY(x, z), z, spec.w, spec.h, spec.d, spec.color, { kind, userPlaced: true });
+      placedHistory.push(rec);
+    }
+
+    document.getElementById('btn-build-toggle').addEventListener('click', (e) => {
+      buildMode = !buildMode;
+      e.currentTarget.textContent = `3D Build: ${buildMode ? 'ON' : 'OFF'}`;
+      e.currentTarget.classList.toggle('active', buildMode);
+    });
+    document.getElementById('btn-place-here').addEventListener('click', () => placeBuildingAt(playerX + 18, playerZ + 18));
+    document.getElementById('btn-undo-bldg').addEventListener('click', () => {
+      const last = placedHistory.pop();
+      if (!last) return;
+      scene.remove(last.mesh);
+      const bi = liveBuildings.indexOf(last);
+      if (bi >= 0) liveBuildings.splice(bi, 1);
+      const ci = colliders.indexOf(last.collider);
+      if (ci >= 0) colliders.splice(ci, 1);
+      document.getElementById('map-bldg-count').textContent = `Bldg: ${liveBuildings.length}`;
+    });
+
+    // --- State & Controls ---
+    const startIsl = ISLANDS_10.find((l) => l.id === initialLandmark) || ISLANDS_10[0];
+    let playerX = startIsl.x + 36, playerZ = startIsl.z + 36, playerY = startIsl.elev, yaw = 0;
+    let mode = 'WALK'; // WALK | VEHICLE | BOAT | PLANE
+    let camMode = 'CHASE'; // CHASE | ORBIT | EYE
+    let planeAlt = 44;
     let joyX = 0, joyY = 0;
     const held = new Set();
 
-    function resolveColliders(x, z, radius = 1.6) {
-      let nx = x, nz = z;
-      for (const c of colliders) {
-        const dx = nx - c.x, dz = nz - c.z, minD = c.radius + radius, d2 = dx * dx + dz * dz;
-        if (d2 < minD * minD) {
-          const d = Math.sqrt(d2) || 0.001;
-          nx += (dx / d) * (minD - d);
-          nz += (dz / d) * (minD - d);
-        }
-      }
-      const lim = WORLD_SIZE * 0.48;
-      return { x: Math.max(-lim, Math.min(lim, nx)), z: Math.max(-lim, Math.min(lim, nz)) };
+    function setMode(next) {
+      mode = next;
+      const key = next === 'VEHICLE' ? 'veh' : next.toLowerCase();
+      ['walk', 'veh', 'boat', 'plane'].forEach((k) => {
+        document.getElementById(`btn-mode-${k}`)?.classList.toggle('active', k === key);
+      });
     }
+    document.getElementById('btn-mode-walk').addEventListener('click', () => setMode('WALK'));
+    document.getElementById('btn-mode-veh').addEventListener('click', () => setMode('VEHICLE'));
+    document.getElementById('btn-mode-boat').addEventListener('click', () => setMode('BOAT'));
+    document.getElementById('btn-mode-plane').addEventListener('click', () => setMode('PLANE'));
 
-    // --- Multiplayer Sync (BroadcastChannel + Pluggable WebSocket) ---
+    document.getElementById('btn-warp-isl').addEventListener('click', () => {
+      const isl = ISLANDS_10[Number(selIsl.value) || 0];
+      if (!isl) return;
+      playerX = isl.x + 34; playerZ = isl.z + 34;
+    });
+    document.getElementById('btn-warp-mall').addEventListener('click', () => {
+      playerX = ISLANDS_10[0].x + 34; playerZ = ISLANDS_10[0].z + 34;
+    });
+    document.getElementById('btn-cam').addEventListener('click', (e) => {
+      camMode = camMode === 'CHASE' ? 'ORBIT' : camMode === 'ORBIT' ? 'EYE' : 'CHASE';
+      e.currentTarget.textContent = `Cam: ${camMode}`;
+    });
+
+    document.getElementById('btn-spawn-fleet').addEventListener('click', () => {
+      const reg = window.QW_V6_30_AIR_WATER_SEA;
+      if (!reg) { appendChat('FLEET', 'Fleet registry script not found in ./src/world/.', 'ZONE'); return; }
+      reg.spawn('V6F-AIR-01', { x: ISLANDS_10[1].x + 25, y: 46, z: ISLANDS_10[1].z, scene });
+      reg.spawn('V6F-WTR-01', { x: ISLANDS_10[4].x + 95, y: WATER_Y + 0.5, z: ISLANDS_10[4].z, scene });
+      reg.spawn('V6F-SEA-01', { x: ISLANDS_10[0].x + 120, y: WATER_Y + 0.6, z: ISLANDS_10[0].z + 80, scene });
+      appendChat('FLEET', 'Spawned V6F-AIR-01, V6F-WTR-01 & V6F-SEA-01.', 'WORLD');
+    });
+
+    // Optional Dynamic Wire for Internal Hardware Suite
+    import('./src/world/internal-hardware-suite.js').then((mod) => {
+      mod.createInternalDeviceHardwareSuite?.(scene, { anchor: { x: ISLANDS_10[0].x - 16, y: ISLANDS_10[0].elev + 6, z: ISLANDS_10[0].z + 24 } });
+    }).catch(() => {});
+
+    // --- Comms, NPC Talk & BroadcastChannel Multiplayer ---
     const mpChan = ('BroadcastChannel' in window) ? new BroadcastChannel('qw6_world_2550_mp') : null;
     const remotePlayers = new Map();
-    let mpSocket = null;
 
     function currentZoneId() {
-      const nearIsl = islands54.find((isl) => Math.hypot(playerX - isl.x, playerZ - isl.z) <= isl.radius + 25);
-      return nearIsl ? `ZONE:${nearIsl.id}` : 'WORLD:2550';
+      const near = islands54.find((isl) => Math.hypot(playerX - isl.x, playerZ - isl.z) <= isl.r + 18);
+      return near ? near.id : 'OPEN-SEA';
     }
-
     function appendChat(sender, text, scope = 'ZONE') {
       const log = document.getElementById('chat-log');
       const div = document.createElement('div');
@@ -959,70 +528,8 @@
       log.scrollTop = log.scrollHeight;
     }
 
-    function sendMp(payload) {
-      mpChan?.postMessage(payload);
-      if (mpSocket && mpSocket.readyState === WebSocket.OPEN) mpSocket.send(JSON.stringify(payload));
-    }
-
-    mpChan?.addEventListener('message', (ev) => {
-      const msg = ev.data;
-      if (!msg || msg.id === enrolledUser) return;
-      if (msg.type === 'state') {
-        let entry = remotePlayers.get(msg.id);
-        if (!entry) {
-          entry = { rig: createHumanRig(msg.name || msg.id, 0x38bdf8), target: msg, lastSeen: performance.now() };
-          scene.add(entry.rig.root);
-          remotePlayers.set(msg.id, entry);
-        } else {
-          entry.target = msg;
-          entry.lastSeen = performance.now();
-        }
-      } else if (msg.type === 'leave') {
-        const entry = remotePlayers.get(msg.id);
-        if (entry) { scene.remove(entry.rig.root); remotePlayers.delete(msg.id); }
-      } else if (msg.type === 'chat') {
-        if (msg.scope === 'WORLD' || msg.zoneId === currentZoneId()) appendChat(msg.name || msg.id, msg.text, msg.scope);
-      }
-    });
-
-    // --- UI Wiring ---
-    const selUniv = document.getElementById('sel-univ');
-    for (let i = 1; i < 20; i++) {
-      const opt = document.createElement('option');
-      opt.value = String(i);
-      opt.textContent = `${islands54[i].id} — ${islands54[i].universityName}`;
-      selUniv.appendChild(opt);
-    }
-
-    function warpToIsland(idx) {
-      const isl = islands54[idx];
-      if (!isl) return;
-      playerX = isl.x + 22;
-      playerZ = isl.z + 22;
-      appendChat('WARP', `Moved to ${isl.id}`, 'ZONE');
-    }
-    document.getElementById('btn-warp-mall').addEventListener('click', () => warpToIsland(0));
-    document.getElementById('btn-warp-univ').addEventListener('click', () => {
-      const idx = Number(selUniv.value);
-      if (idx >= 1 && idx < 20) warpToIsland(idx);
-    });
-
-    function toggleMode() {
-      travelMode = travelMode === 'WALK' ? 'VEHICLE' : 'WALK';
-      document.getElementById('btn-mode-walk').classList.toggle('active', travelMode === 'WALK');
-      document.getElementById('btn-mode-veh').classList.toggle('active', travelMode === 'VEHICLE');
-    }
-    document.getElementById('btn-mode-walk').addEventListener('click', () => { travelMode = 'WALK'; toggleMode(); toggleMode(); });
-    document.getElementById('btn-mode-veh').addEventListener('click', () => { travelMode = 'VEHICLE'; toggleMode(); toggleMode(); });
-    document.getElementById('sel-veh').addEventListener('change', (e) => { vehicleMode = e.target.value; });
-
-    document.getElementById('btn-cam').addEventListener('click', (e) => {
-      camMode = camMode === 'CHASE' ? 'ORBIT' : camMode === 'ORBIT' ? 'EYE' : 'CHASE';
-      e.currentTarget.textContent = `Cam: ${camMode}`;
-    });
-
     function talkNearestNpc() {
-      let best = null, bestD = 36;
+      let best = null, bestD = 38;
       for (const n of npcs) {
         const d = Math.hypot(n.rig.root.position.x - playerX, n.rig.root.position.z - playerZ);
         if (d < bestD) { bestD = d; best = n; }
@@ -1038,11 +545,29 @@
       if (!text) return;
       const scope = document.getElementById('sel-scope').value;
       appendChat(`${enrolledUser} (YOU)`, text, scope);
-      sendMp({ type: 'chat', id: enrolledUser, name: enrolledUser, zoneId: currentZoneId(), scope, text });
+      mpChan?.postMessage({ type: 'chat', id: enrolledUser, name: enrolledUser, zoneId: currentZoneId(), scope, text });
       inp.value = '';
     };
     document.getElementById('btn-send').addEventListener('click', sendChat);
     document.getElementById('inp-chat').addEventListener('keydown', (e) => { if (e.key === 'Enter') sendChat(); });
+
+    mpChan?.addEventListener('message', (ev) => {
+      const msg = ev.data;
+      if (!msg || msg.id === enrolledUser) return;
+      if (msg.type === 'state') {
+        let entry = remotePlayers.get(msg.id);
+        if (!entry) {
+          entry = { rig: createHumanRig(msg.name || msg.id, 0x38bdf8), target: msg, lastSeen: performance.now() };
+          scene.add(entry.rig.root);
+          remotePlayers.set(msg.id, entry);
+        } else {
+          entry.target = msg;
+          entry.lastSeen = performance.now();
+        }
+      } else if (msg.type === 'chat' && (msg.scope === 'WORLD' || msg.zoneId === currentZoneId())) {
+        appendChat(msg.name || msg.id, msg.text, msg.scope);
+      }
+    });
 
     let voiceStream = null;
     document.getElementById('btn-voice').addEventListener('click', async (e) => {
@@ -1063,27 +588,74 @@
       }
     });
 
-    // --- Keyboard & Joypad ---
+    // Click-on-Ground Build
+    const raycaster = new THREE.Raycaster();
+    canvas.addEventListener('pointerdown', (e) => {
+      if (!buildMode) return;
+      const ndc = new THREE.Vector2((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
+      raycaster.setFromCamera(ndc, camera);
+      const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -ISLANDS_10[0].elev);
+      const hit = new THREE.Vector3();
+      if (raycaster.ray.intersectPlane(plane, hit)) placeBuildingAt(Math.round(hit.x), Math.round(hit.z));
+    });
+
+    // Live 2D Map / Radar Drawing & Click-to-Warp
+    const mapCanvas = document.getElementById('live-map-canvas');
+    const mctx = mapCanvas.getContext('2d');
+    const toMap = (wx, wz) => [((wx + HALF) / WORLD_SIZE) * mapCanvas.width, ((wz + HALF) / WORLD_SIZE) * mapCanvas.height];
+    mapCanvas.addEventListener('click', (e) => {
+      const r = mapCanvas.getBoundingClientRect();
+      playerX = ((e.clientX - r.left) / r.width) * WORLD_SIZE - HALF;
+      playerZ = ((e.clientY - r.top) / r.height) * WORLD_SIZE - HALF;
+    });
+
+    function drawLiveMap() {
+      mctx.fillStyle = '#041222';
+      mctx.fillRect(0, 0, mapCanvas.width, mapCanvas.height);
+
+      for (const isl of ISLANDS_10) {
+        const [mx, my] = toMap(isl.x, isl.z);
+        const mr = (isl.r / WORLD_SIZE) * mapCanvas.width;
+        mctx.beginPath(); mctx.arc(mx, my, Math.max(4, mr), 0, Math.PI * 2);
+        mctx.fillStyle = 'rgba(30, 63, 53, 0.9)'; mctx.fill();
+        mctx.strokeStyle = '#' + isl.color.toString(16).padStart(6, '0'); mctx.stroke();
+      }
+      mctx.fillStyle = '#f59e0b';
+      for (const b of liveBuildings) {
+        const [bx, by] = toMap(b.x, b.z);
+        mctx.fillRect(bx - 1.5, by - 1.5, 3, 3);
+      }
+      mctx.fillStyle = '#fb923c';
+      for (const n of npcs) {
+        const [nx, ny] = toMap(n.rig.root.position.x, n.rig.root.position.z);
+        mctx.fillRect(nx - 1, ny - 1, 2, 2);
+      }
+      const [px, py] = toMap(playerX, playerZ);
+      mctx.beginPath(); mctx.arc(px, py, 3.5, 0, Math.PI * 2);
+      mctx.fillStyle = '#34d399'; mctx.fill();
+    }
+
+    // Keyboard & Joypad
     window.addEventListener('keydown', (e) => {
       held.add(e.code);
-      if (e.code === 'KeyF' || e.code === 'KeyV') toggleMode();
+      if (e.code === 'KeyF' || e.code === 'KeyV') setMode(mode === 'WALK' ? 'VEHICLE' : 'WALK');
       if (e.code === 'KeyC') document.getElementById('btn-cam').click();
       if (e.code === 'KeyE') talkNearestNpc();
     });
     window.addEventListener('keyup', (e) => held.delete(e.code));
 
     const joy = document.getElementById('joypad'), knob = document.getElementById('joy-knob');
-    let joyActive = false;
-    const setJoy = (clientX, clientY) => {
+    let joyOn = false;
+    const moveJoy = (cx, cy) => {
       const r = joy.getBoundingClientRect();
-      const dx = Math.max(-34, Math.min(34, clientX - (r.left + r.width / 2)));
-      const dy = Math.max(-34, Math.min(34, clientY - (r.top + r.height / 2)));
-      knob.style.transform = `translate(${dx}px, ${dy}px)`;
-      joyX = dx / 34; joyY = dy / 34;
+      const dx = Math.max(-30, Math.min(30, cx - (r.left + r.width / 2)));
+      const dy = Math.max(-30, Math.min(30, cy - (r.top + r.height / 2)));
+      knob.style.transform = `translate(${dx}px,${dy}px)`;
+      joyX = dx / 30; joyY = dy / 30;
     };
-    joy.addEventListener('pointerdown', (e) => { joyActive = true; joy.setPointerCapture(e.pointerId); setJoy(e.clientX, e.clientY); });
-    joy.addEventListener('pointermove', (e) => { if (joyActive) setJoy(e.clientX, e.clientY); });
-    joy.addEventListener('pointerup', () => { joyActive = false; joyX = 0; joyY = 0; knob.style.transform = 'translate(0,0)'; });
+    joy.addEventListener('pointerdown', (e) => { joyOn = true; joy.setPointerCapture(e.pointerId); moveJoy(e.clientX, e.clientY); });
+    joy.addEventListener('pointermove', (e) => { if (joyOn) moveJoy(e.clientX, e.clientY); });
+    joy.addEventListener('pointerup', () => { joyOn = false; joyX = 0; joyY = 0; knob.style.transform = 'translate(0,0)'; });
 
     window.addEventListener('resize', () => {
       camera.aspect = window.innerWidth / window.innerHeight;
@@ -1096,48 +668,42 @@
     const hudZone = document.getElementById('hud-zone');
     const hudPos = document.getElementById('hud-pos');
 
-    function loop(now) {
+    function tick(now) {
       const dt = Math.min(0.05, (now - prev) / 1000);
       prev = now;
+      ocean.position.y = WATER_Y + Math.sin(now * 0.0014) * 0.4;
 
-      ocean.position.y = WATER_Y + Math.sin(now * 0.0014) * 0.45;
-
-      // Movement
       let fwd = -joyY, turn = joyX;
       if (held.has('KeyW') || held.has('ArrowUp')) fwd += 1;
       if (held.has('KeyS') || held.has('ArrowDown')) fwd -= 1;
       if (held.has('KeyA') || held.has('ArrowLeft')) turn -= 1;
       if (held.has('KeyD') || held.has('ArrowRight')) turn += 1;
+      if (mode === 'PLANE' && held.has('KeyQ')) planeAlt = Math.min(180, planeAlt + 35 * dt);
+      if (mode === 'PLANE' && held.has('KeyZ')) planeAlt = Math.max(12, planeAlt - 35 * dt);
 
-      const sprint = (held.has('ShiftLeft') || held.has('ShiftRight')) ? 1.8 : 1;
-      const speed = (travelMode === 'VEHICLE' ? 78 : 26) * sprint;
+      const sprint = (held.has('ShiftLeft') || held.has('ShiftRight')) ? 1.6 : 1;
+      const speed = (mode === 'PLANE' ? 110 : mode === 'VEHICLE' ? 76 : mode === 'BOAT' ? 62 : 28) * sprint;
       yaw -= turn * 2.2 * dt;
       const moving = Math.abs(fwd) > 0.05;
-      const nextX = playerX + Math.sin(yaw) * fwd * speed * dt;
-      const nextZ = playerZ + Math.cos(yaw) * fwd * speed * dt;
-      const resolved = resolveColliders(nextX, nextZ, travelMode === 'VEHICLE' ? 4.2 : 1.5);
-      playerX = resolved.x;
-      playerZ = resolved.z;
+      const res = resolveCollisions(
+        playerX + Math.sin(yaw) * fwd * speed * dt,
+        playerZ + Math.cos(yaw) * fwd * speed * dt,
+        mode === 'WALK' ? 1.5 : 4.2,
+        mode === 'PLANE'
+      );
+      playerX = res.x; playerZ = res.z;
+      playerY = mode === 'PLANE' ? planeAlt : mode === 'BOAT' ? WATER_Y + 0.9 : sampleGroundY(playerX, playerZ);
 
-      const terrainY = Math.max(WATER_Y + 0.6, sampleTerrainHeight(playerX, playerZ));
-      const road = sampleRoadY(playerX, playerZ, terrainY);
-      playerY = (travelMode === 'VEHICLE' && vehicleMode === 'BOAT') ? WATER_Y + 0.8 : (road.snapped ? road.y : terrainY);
-
-      // Self Rig vs Vehicle Rig
-      const isVeh = travelMode === 'VEHICLE';
-      vehGroup.visible = isVeh;
-      if (isVeh) {
-        vehGroup.position.set(playerX, playerY, playerZ);
-        vehGroup.rotation.y = yaw;
-      }
+      const isVeh = mode !== 'WALK';
+      vehMesh.visible = isVeh;
       localRig.root.visible = !isVeh && camMode !== 'EYE';
+      vehMesh.position.set(playerX, playerY + 0.8, playerZ); vehMesh.rotation.y = yaw;
       if (localRig.root.visible) {
         localRig.root.position.set(playerX, playerY, playerZ);
         localRig.root.rotation.y = yaw;
         localRig.animate(now * 0.012, moving);
       }
 
-      // Live NPC Patrol
       for (const n of npcs) {
         if (n.talkTimer > 0) {
           n.talkTimer -= dt;
@@ -1148,22 +714,20 @@
         n.angle += n.speed * dt;
         const nx = n.cx + Math.cos(n.angle) * n.orbitR;
         const nz = n.cz + Math.sin(n.angle) * n.orbitR;
-        const ny = Math.max(WATER_Y + 0.6, sampleTerrainHeight(nx, nz));
         n.rig.root.rotation.y = Math.atan2(nx - n.rig.root.position.x, nz - n.rig.root.position.z);
-        n.rig.root.position.set(nx, ny, nz);
+        n.rig.root.position.set(nx, n.elev, nz);
         n.rig.animate(now * 0.012, true);
       }
 
-      // Multiplayer Broadcast (~15 Hz) & Remote Interpolation
       const zId = currentZoneId();
       if (now - lastSend > 66) {
         lastSend = now;
-        sendMp({ type: 'state', id: enrolledUser, name: enrolledUser, zoneId: zId, travelMode, vehicleMode, x: playerX, y: playerY, z: playerZ, yaw, moving });
+        mpChan?.postMessage({ type: 'state', id: enrolledUser, name: enrolledUser, zoneId: zId, travelMode: mode, x: playerX, y: playerY, z: playerZ, yaw, moving });
       }
       for (const [id, entry] of remotePlayers.entries()) {
         if (now - entry.lastSeen > 15000) { scene.remove(entry.rig.root); remotePlayers.delete(id); continue; }
         const k = Math.min(1, dt * 10);
-        entry.rig.root.visible = entry.target.zoneId === zId && entry.target.travelMode !== 'VEHICLE';
+        entry.rig.root.visible = entry.target.zoneId === zId && entry.target.travelMode === 'WALK';
         if (!entry.rig.root.visible) continue;
         entry.rig.root.position.x += (entry.target.x - entry.rig.root.position.x) * k;
         entry.rig.root.position.z += (entry.target.z - entry.rig.root.position.z) * k;
@@ -1172,27 +736,26 @@
         entry.rig.animate(now * 0.012, Boolean(entry.target.moving));
       }
 
-      // Camera Driver
       if (camMode === 'EYE') {
-        camera.position.set(playerX, playerY + 2.75, playerZ);
-        camera.lookAt(playerX + Math.sin(yaw) * 20, playerY + 2.6, playerZ + Math.cos(yaw) * 20);
+        camera.position.set(playerX, playerY + 2.8, playerZ);
+        camera.lookAt(playerX + Math.sin(yaw) * 24, playerY + 2.5, playerZ + Math.cos(yaw) * 24);
       } else if (camMode === 'CHASE') {
-        const dist = isVeh ? 22 : 12, h = isVeh ? 9 : 6.2;
-        const tx = playerX - Math.sin(yaw) * dist, tz = playerZ - Math.cos(yaw) * dist;
-        camera.position.lerp(new THREE.Vector3(tx, playerY + h, tz), Math.min(1, dt * 8));
-        controls.target.lerp(new THREE.Vector3(playerX, playerY + 2.4, playerZ), Math.min(1, dt * 12));
+        const d = isVeh ? 24 : 13, h = isVeh ? 10 : 6.5;
+        camera.position.lerp(new THREE.Vector3(playerX - Math.sin(yaw) * d, playerY + h, playerZ - Math.cos(yaw) * d), Math.min(1, dt * 8));
+        controls.target.lerp(new THREE.Vector3(playerX, playerY + 2, playerZ), Math.min(1, dt * 12));
         controls.update();
       } else {
-        controls.target.set(playerX, playerY + 2.0, playerZ);
+        controls.target.set(playerX, playerY + 2, playerZ);
         controls.update();
       }
 
       hudZone.textContent = zId;
       hudPos.textContent = `X:${Math.round(playerX)} Z:${Math.round(playerZ)}`;
+      drawLiveMap();
       renderer.render(scene, camera);
-      requestAnimationFrame(loop);
+      requestAnimationFrame(tick);
     }
-    requestAnimationFrame(loop);
+    requestAnimationFrame(tick);
   </script>
 </body>
 </html>
