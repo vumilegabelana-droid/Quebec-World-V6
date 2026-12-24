@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>Quebec World V6 — Exterior Districts, 4-Way Highways, Yards, Gardens &amp; Street Lights</title>
+  <title>Quebec World V6 — 80 Buildings/Island, 4-Part Facades, Terraced Islands</title>
   <style>
     :root {
       --bg: #0b2545;
@@ -100,7 +100,7 @@
     .msg.peer { border-left-color: var(--ok); }
     .msg small { color: var(--muted); display: block; font-size: 10px; }
     .small { font-size: 11px; color: var(--muted); }
-    .arch-list { max-height: 220px; overflow: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; font-size: 10px; }
+    .arch-list { max-height: 240px; overflow: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; font-size: 10px; }
     .arch-item { padding: 4px 6px; border-radius: 5px; background: rgba(2, 6, 23, 0.7); border: 1px solid rgba(148, 163, 184, 0.18); }
 
     #login-gate {
@@ -132,9 +132,9 @@
     <div class="login-card">
       <div style="display:flex;justify-content:space-between;align-items:center;">
         <strong>Quebec World V6 • Exterior Entry</strong>
-        <span class="pill" style="color:var(--ok);">90 BLDG/ISL • 4-WAY</span>
+        <span class="pill" style="color:var(--ok);">80 BLDG/ISL • v0.6</span>
       </div>
-      <div class="small">Exterior districts, inter-island causeways, 4-way highways, street lights, gardens, house yards, 90 buildings/island (50 archetypes + 40 AI names), doors, cruise, and tow/repair.</div>
+      <div class="small">54 organic terraced islands, 80 buildings per island (4,320 total) with 4-part massing (podium, facade window atlas, crown, roof parapet), 4-way highways, street lights, gardens &amp; house yards.</div>
       <label class="small">Callsign</label>
       <input id="login-callsign" type="text" maxlength="24" value="V6-SCOUT" />
       <div class="row">
@@ -222,7 +222,7 @@
 
     const WORLD_SPAN = 3400, WORLD_HALF = WORLD_SPAN / 2, WATER_Y = 0;
     const ISLAND_SCALE = 1.35;
-    const BUILDINGS_PER_ISLAND = 90;
+    const BUILDINGS_PER_ISLAND = 80; // 54 * 80 = 4,320 buildings with 4-part massing
 
     const GUARDRAILS = Object.freeze({
       entity: 'K2026244798',
@@ -244,7 +244,7 @@
       'Monorail Station Canopy', 'Solar Microgrid Substation', 'Coastal Lighthouse Beacon', 'Orbital Launch Gantry', 'Eco-Park Pavilion'
     ];
 
-    const ADDITIONAL_AI_BUILDING_NAMES_40 = [
+    const ADDITIONAL_AI_BUILDING_NAMES_30 = [
       'Aether Neural Spire', 'Chrono-Grid Exchange', 'Helios Telemetry Vault', 'Kalahari Mesh Pavilion',
       'Ubuntu Civic Nexus', 'Vortex Optical Loom', 'Stratos Relay Bastion', 'Meridian Ledger Hall',
       'Cortex Acoustic Dome', 'Solstice Hydro Tower', 'Atlas Vector Foundry', 'Boreal Cryo Atrium',
@@ -252,16 +252,10 @@
       'Prism Lattice Works', 'Cobalt Compute Terrace', 'Sentinel Harbor Gate', 'Horizon Flux Rotunda',
       'Aegis Quorum Chamber', 'Pulse Transit Arcade', 'Tundra Thermal Stack', 'Vertex Synth Lab',
       'Savanna Solar Canopy', 'Cipher Vault Annex', 'Zephyr Drone Deck', 'Lumen Glasshouse',
-      'Catalyst Bio-Forum', 'Onyx Freight Spine', 'Mirage Holo-Theater', 'Vectoric Dockyard',
-      'Relic Data Sanctum', 'Zenith Comm Mast', 'Fathom Subsea Lodge', 'Arbor Drone-Yard',
-      'Kinetix Turbine Hall', 'Halcyon Sky-Court', 'Axiom Policy Spire', 'Orbit-Link Terminal'
+      'Catalyst Bio-Forum', 'Onyx Freight Spine'
     ];
 
-    const ALL_BUILDING_NAMES_90 = [...BUILDING_ARCHETYPES_50, ...ADDITIONAL_AI_BUILDING_NAMES_40];
-
-    function getBuildingName(slotIndex) {
-      return ALL_BUILDING_NAMES_90[slotIndex % ALL_BUILDING_NAMES_90.length];
-    }
+    const ALL_BUILDING_NAMES_80 = [...BUILDING_ARCHETYPES_50, ...ADDITIONAL_AI_BUILDING_NAMES_30];
 
     const EXTERIOR_ISLANDS = [
       { id: 'ISL-01', name: 'Mall & Resort Pools', x: 540, z: 102, r: 145, theme: 'resort', sky: 'day', badge: 'ENTERTAINMENT • RESORT POOLS' },
@@ -295,6 +289,33 @@
     const selIsland = document.getElementById('sel-island');
     selIsland.innerHTML = EXTERIOR_ISLANDS.map((isl, idx) => `<option value="${idx}">${isl.id} • ${isl.name}</option>`).join('');
 
+    // Procedural Facade & Window Atlas matching the Building Layout Design reference
+    function makeFacadeTexture() {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#e2e8f0'; ctx.fillRect(0, 0, c.width, c.height);
+      const cols = 4, rows = 12;
+      const padX = 14, padY = 8;
+      const cw = (c.width - padX * (cols + 1)) / cols;
+      const ch = (c.height - padY * (rows + 1)) / rows;
+      for (let r = 0; r < rows; r++) {
+        for (let col = 0; col < cols; col++) {
+          const x = padX + col * (cw + padX);
+          const y = padY + r * (ch + padY);
+          const lit = ((r * 7 + col * 13) % 5) === 0;
+          ctx.fillStyle = lit ? '#ffd97a' : '#12283f';
+          ctx.fillRect(x, y, cw, ch);
+          ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(x, y, cw, ch);
+        }
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
     function makeSignTexture(title, sub, bg, fg = '#f8fafc', accent = '#38bdf8') {
       const c = document.createElement('canvas'); c.width = 512; c.height = 128;
       const ctx = c.getContext('2d');
@@ -304,6 +325,34 @@
       ctx.fillStyle = '#fde68a'; ctx.font = '22px monospace'; ctx.fillText(sub, 24, 102);
       const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
       return tex;
+    }
+
+    // Organic terraced island shape builder (irregular coastline lobes + beach skirt)
+    function createOrganicIslandDeck(radius, seed, deckColor, rimColor) {
+      const shape = new THREE.Shape();
+      const segs = 28;
+      for (let i = 0; i <= segs; i++) {
+        const a = (i / segs) * Math.PI * 2;
+        const lobe = 1 + 0.14 * Math.sin(a * 3 + seed) + 0.08 * Math.cos(a * 5 - seed * 1.4);
+        const rx = Math.cos(a) * radius * lobe;
+        const ry = Math.sin(a) * radius * lobe;
+        if (i === 0) shape.moveTo(rx, ry);
+        else shape.lineTo(rx, ry);
+      }
+      const group = new THREE.Group();
+      const topGeo = new THREE.ExtrudeGeometry(shape, { depth: 3.4, bevelEnabled: true, bevelThickness: 1.0, bevelSize: 2.2, bevelSegments: 2 });
+      topGeo.rotateX(Math.PI / 2);
+      const topMesh = new THREE.Mesh(topGeo, new THREE.MeshStandardMaterial({ color: deckColor, roughness: 0.88, flatShading: true }));
+      topMesh.position.y = 2.4;
+      group.add(topMesh);
+
+      const baseGeo = new THREE.ExtrudeGeometry(shape, { depth: 3.2, bevelEnabled: false });
+      baseGeo.rotateX(Math.PI / 2);
+      baseGeo.scale(1.09, 1, 1.09);
+      const baseMesh = new THREE.Mesh(baseGeo, new THREE.MeshStandardMaterial({ color: rimColor, roughness: 0.92, flatShading: true }));
+      baseMesh.position.y = 0.2;
+      group.add(baseMesh);
+      return group;
     }
 
     const wrap = document.getElementById('canvas-wrap');
@@ -345,7 +394,10 @@
       m.position.set(x, y, z); parent.add(m); return m;
     }
 
-    // Instanced layers: 4-way highways, gardening, street lights, house yards, and 90 buildings/island
+    // Shared facade atlas & 4-part instanced building layers (all 80 buildings per island)
+    const facadeTex = makeFacadeTexture();
+    const totalBldgs = islands54.length * BUILDINGS_PER_ISLAND;
+
     const roadInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.9 }), islands54.length * 2);
     const laneMarkInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0xfbbf24 }), islands54.length * 2);
 
@@ -362,36 +414,37 @@
     const yardLawnInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0x4ade80, roughness: 0.9 }), islands54.length * yardsPerIsl);
     const yardFenceInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.75 }), islands54.length * yardsPerIsl * 4);
 
-    const bldgInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, flatShading: true }), islands54.length * BUILDINGS_PER_ISLAND);
+    // 4-Part Building Massing: 1) Podium  2) Windowed Shaft  3) Setback Crown  4) Roof Parapet/Mechanical
+    const bldgPodiumInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.75 }), totalBldgs);
+    const bldgShaftInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, map: facadeTex, roughness: 0.45 }), totalBldgs);
+    const bldgCrownInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.5 }), totalBldgs);
+    const bldgRoofInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 }), totalBldgs);
 
     const dummy = new THREE.Object3D();
     const col = new THREE.Color();
-    const palette = [0xe87a1e, 0x2e7cc7, 0x1fa8a0, 0xe9c547, 0x3fa75a, 0x4a5a6b, 0x0e8a9e, 0x9333ea];
+    // Palette matching Image 2 (Orange Anchor, Sky Blue, Teal, Mustard, Green, Slate, Billboard Teal)
+    const palette = [0xf59a23, 0x2e7cc7, 0x1fa8a0, 0xe9c547, 0x3fa75a, 0x4a5a6b, 0x0e8a9e];
 
     let rIdx = 0, pIdx = 0, tIdx = 0, lIdx = 0, yIdx = 0, fIdx = 0, bIdx = 0;
 
     function buildExteriorDistrict(isl, idx) {
-      const g = new THREE.Group(); g.position.set(isl.x, WATER_Y, isl.z);
       const deckColor = isl.theme === 'mars' ? 0xb45309 : (isl.theme === 'harbour' ? 0x334155 : 0x2e7d32);
-      const deck = new THREE.Mesh(new THREE.CylinderGeometry(isl.r, isl.r + 14, 4.4, 24), new THREE.MeshStandardMaterial({ color: deckColor, roughness: 0.88 }));
-      deck.position.y = 0; g.add(deck);
+      const rimColor = isl.theme === 'mars' ? 0x7c2d12 : (isl.theme === 'harbour' ? 0x475569 : 0xc2b280);
+      const g = createOrganicIslandDeck(isl.r, idx * 1.37, deckColor, rimColor);
+      g.position.set(isl.x, WATER_Y, isl.z);
 
       // Theme-specific exterior landmarks
       if (isl.theme === 'resort') {
         const pool = new THREE.Mesh(new THREE.BoxGeometry(44, 1.2, 28), new THREE.MeshStandardMaterial({ color: 0x06b6d4, roughness: 0.15 }));
-        pool.position.set(-34, 2.4, 22); g.add(pool);
-        const rim = new THREE.Mesh(new THREE.CylinderGeometry(8, 9, 2, 16), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }));
-        rim.position.set(-34, 3.0, -24); g.add(rim);
+        pool.position.set(-34, 2.8, 22); g.add(pool);
         const wheel = new THREE.Mesh(new THREE.TorusGeometry(26, 2.2, 8, 24), new THREE.MeshStandardMaterial({ color: 0xf43f5e }));
         wheel.position.set(54, 30, -32); g.add(wheel);
         const stageSign = new THREE.Mesh(new THREE.PlaneGeometry(42, 10), new THREE.MeshBasicMaterial({ map: makeSignTexture('ENTERTAINMENT', 'ISL-01 RESORT', '#581c87') }));
         stageSign.position.set(62, 14, 34); stageSign.rotation.y = -0.5; g.add(stageSign);
-        box(34, 26, 26, 0xe2e8f0, -64, 15, -48, g);
       } else if (isl.theme === 'hangar') {
         box(120, 48, 86, 0x1e293b, -24, 26, -24, g);
         const fuse = new THREE.Mesh(new THREE.CylinderGeometry(7, 7, 54, 12), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
         fuse.rotation.z = Math.PI / 2; fuse.position.set(-28, 16, 24); g.add(fuse);
-        box(8, 52, 8, 0xeab308, 34, 28, -28, g);
         const rkt = new THREE.Mesh(new THREE.CylinderGeometry(4.5, 6, 62, 12), new THREE.MeshStandardMaterial({ color: 0xf1f5f9 }));
         rkt.position.set(68, 33, -24); g.add(rkt);
         const sign = new THREE.Mesh(new THREE.PlaneGeometry(44, 11), new THREE.MeshBasicMaterial({ map: makeSignTexture('ISL-02 QUANTUM AIR', 'BAY 02 • ASSEMBLY', '#0f172a') }));
@@ -405,57 +458,45 @@
         for (let c = 0; c < 14; c++) {
           box(9, 6, 18, [0xef4444, 0x0ea5e9, 0xf59e0b, 0x10b981][c % 4], -62 + (c % 5) * 12, 5 + Math.floor(c / 5) * 6, 28, g);
         }
-        box(12, 9, 24, 0xdc2626, 56, 5, 92, g);
       } else if (isl.theme === 'cbd') {
         box(108, 16, 18, 0xf8fafc, 0, 10, -42, g);
         const sign = new THREE.Mesh(new THREE.PlaneGeometry(96, 11), new THREE.MeshBasicMaterial({ map: makeSignTexture('CHECKERS • WOOLWORTHS', 'EDGARS • JOZI CBD', '#991b1b', '#fde68a', '#f59e0b') }));
         sign.position.set(0, 16, -32.5); g.add(sign);
-        box(24, 76, 24, 0xe87a1e, -56, 40, -68, g);
-        box(26, 64, 24, 0x0284c7, 52, 34, -68, g);
+        const qSign = new THREE.Mesh(new THREE.PlaneGeometry(24, 52), new THREE.MeshBasicMaterial({ map: makeSignTexture('QUEBEC', 'ATLAS MAP', '#0e8a9e', '#ffffff', '#ffd97a') }));
+        qSign.position.set(-56, 44, -52); g.add(qSign);
       } else if (isl.theme === 'villas') {
         for (let v = -1; v <= 1; v += 2) {
           box(34, 20, 26, 0xe2e8f0, v * 48, 12, -36, g);
           const pad = new THREE.Mesh(new THREE.CylinderGeometry(9, 9, 1.2, 16), new THREE.MeshStandardMaterial({ color: 0xeab308 }));
           pad.position.set(v * 48, 22.8, -36); g.add(pad);
         }
-        box(14, 7, 38, 0xf8fafc, 36, 4, 72, g);
       } else if (isl.theme === 'supercom') {
         box(76, 10, 10, 0x334155, 0, 14, 52, g);
         const gSign = new THREE.Mesh(new THREE.PlaneGeometry(54, 8), new THREE.MeshBasicMaterial({ map: makeSignTexture('ISL-07 NE SUPERCOM', 'COMMAND GATE', '#0f172a', '#34d399', '#34d399') }));
         gSign.position.set(0, 14, 57.5); g.add(gSign);
-        box(24, 88, 24, 0xeab308, -36, 46, -54, g);
         const dish = new THREE.Mesh(new THREE.SphereGeometry(14, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, side: THREE.DoubleSide }));
         dish.position.set(58, 36, -34); g.add(dish);
       } else if (isl.theme === 'nightlife') {
         box(32, 68, 28, 0x1e293b, -58, 36, -42, g);
         const cSign = new THREE.Mesh(new THREE.PlaneGeometry(38, 12), new THREE.MeshBasicMaterial({ map: makeSignTexture('CINEMA • CLUB', 'CAPE TOWN BAY', '#701a75', '#f0abfc', '#38bdf8') }));
         cSign.position.set(34, 18, 28); g.add(cSign);
-        box(36, 12, 22, 0xf59e0b, 54, 8, 52, g);
       } else if (isl.theme === 'mars') {
         box(16, 76, 16, 0x9a3412, 42, 40, -34, g);
         const rkt = new THREE.Mesh(new THREE.CylinderGeometry(5, 6.5, 72, 12), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
         rkt.position.set(28, 38, -34); g.add(rkt);
-        box(14, 42, 14, 0xe2e8f0, -62, 23, -44, g);
       } else if (isl.theme === 'campus') {
         box(18, 66, 18, 0xb45309, 0, 35, -56, g);
-        box(56, 20, 18, 0x991b1b, -62, 12, -32, g);
         const ftn = new THREE.Mesh(new THREE.CylinderGeometry(11, 12, 2.5, 16), new THREE.MeshStandardMaterial({ color: 0x38bdf8 }));
         ftn.position.set(0, 3, 36); g.add(ftn);
       } else if (isl.theme === 'dam') {
         box(126, 46, 24, 0x64748b, 0, 24, -44, g);
         const wf = new THREE.Mesh(new THREE.PlaneGeometry(34, 40), new THREE.MeshBasicMaterial({ color: 0x7dd3fc, side: THREE.DoubleSide }));
         wf.position.set(8, 22, -31.5); g.add(wf);
-        for (let t = 0; t < 4; t++) {
-          const pit = new THREE.Mesh(new THREE.CylinderGeometry(58 - t * 11, 64 - t * 11, 8, 20), new THREE.MeshStandardMaterial({ color: 0xb45309 }));
-          pit.position.set(-64, 4 + t * 5, 56); g.add(pit);
-        }
-      } else {
-        box(16, 18, 16, 0x475569, 0, 11, 0, g);
       }
       scene.add(g);
 
       // 4-Way Highways (NS + EW)
-      const y0 = WATER_Y + 2.4, roadW = 24;
+      const y0 = WATER_Y + 2.6, roadW = 24;
       dummy.position.set(isl.x, y0 + 0.35, isl.z); dummy.rotation.set(0, 0, 0); dummy.scale.set(roadW, 0.7, isl.r * 1.9); dummy.updateMatrix();
       roadInst.setMatrixAt(rIdx, dummy.matrix);
       dummy.scale.set(1.1, 0.8, isl.r * 1.82); dummy.updateMatrix();
@@ -511,7 +552,6 @@
         const yw = 30, yd = 24;
         dummy.position.set(yx, y0 + 0.65, yz); dummy.rotation.set(0, 0, 0); dummy.scale.set(yw, 0.8, yd); dummy.updateMatrix();
         yardLawnInst.setMatrixAt(yIdx++, dummy.matrix);
-
         const fences = [
           [yx, y0 + 1.8, yz - yd * 0.5, yw, 2.2, 0.8],
           [yx, y0 + 1.8, yz + yd * 0.5, yw, 2.2, 0.8],
@@ -524,25 +564,52 @@
         }
       }
 
-      // 90 buildings per island (50 archetypes + 40 AI building names, kept clear of 4-way highways)
+      // 80 buildings per island — ALL with 4-part massing (Podium + Windowed Shaft + Crown + Roof)
       for (let a = 0; a < BUILDINGS_PER_ISLAND; a++) {
-        const archIdx = a % ALL_BUILDING_NAMES_90.length;
-        const isAiSlot = a >= BUILDING_ARCHETYPES_50.length;
+        const archIdx = a % ALL_BUILDING_NAMES_80.length;
         let ang = (a / BUILDINGS_PER_ISLAND) * Math.PI * 2 + idx * 0.21;
         const mod = ang % (Math.PI * 0.5);
-        if (mod < 0.2 || mod > Math.PI * 0.5 - 0.2) ang += 0.28;
-        const ring = a < 30 ? 0.58 : (a < 60 ? 0.74 : 0.88);
+        if (mod < 0.18 || mod > Math.PI * 0.5 - 0.18) ang += 0.25;
+        const ring = a < 24 ? 0.54 : (a < 52 ? 0.71 : 0.86);
         const dist = isl.r * ring;
         const bx = isl.x + Math.cos(ang) * dist;
         const bz = isl.z + Math.sin(ang) * dist;
-        const isTower = archIdx % 7 === 0;
-        const bw = isTower ? 14.5 : 11;
-        const bd = isTower ? 14.5 : 11;
-        const bh = isTower ? (44 + (archIdx % 5) * 11) : (14 + (archIdx % 6) * 7);
-        dummy.position.set(bx, y0 + bh * 0.5, bz); dummy.rotation.set(0, ang, 0); dummy.scale.set(bw, bh, bd); dummy.updateMatrix();
-        bldgInst.setMatrixAt(bIdx, dummy.matrix);
-        const paletteIdx = isAiSlot ? (archIdx + idx * 5 + 2) % palette.length : (archIdx + idx * 3) % palette.length;
-        col.setHex(palette[paletteIdx]); bldgInst.setColorAt(bIdx, col);
+
+        const isTower = archIdx % 6 === 0;
+        const bw = isTower ? 13.5 : 10.5;
+        const bd = isTower ? 13.5 : 10.5;
+        const totalH = isTower ? (46 + (archIdx % 5) * 11) : (15 + (archIdx % 6) * 6.5);
+        const podiumH = 4.2;
+        const crownH = isTower ? 4.5 : 2.6;
+        const shaftH = Math.max(6, totalH - podiumH - crownH);
+
+        // 1. Podium base
+        dummy.position.set(bx, y0 + podiumH * 0.5, bz);
+        dummy.rotation.set(0, ang, 0);
+        dummy.scale.set(bw * 1.18, podiumH, bd * 1.18);
+        dummy.updateMatrix();
+        bldgPodiumInst.setMatrixAt(bIdx, dummy.matrix);
+
+        // 2. Windowed shaft
+        dummy.position.set(bx, y0 + podiumH + shaftH * 0.5, bz);
+        dummy.scale.set(bw, shaftH, bd);
+        dummy.updateMatrix();
+        bldgShaftInst.setMatrixAt(bIdx, dummy.matrix);
+        col.setHex(palette[(archIdx + idx * 3) % palette.length]);
+        bldgShaftInst.setColorAt(bIdx, col);
+
+        // 3. Setback crown
+        dummy.position.set(bx, y0 + podiumH + shaftH + crownH * 0.5, bz);
+        dummy.scale.set(bw * 0.78, crownH, bd * 0.78);
+        dummy.updateMatrix();
+        bldgCrownInst.setMatrixAt(bIdx, dummy.matrix);
+
+        // 4. Roof parapet / mechanical block
+        dummy.position.set(bx, y0 + podiumH + shaftH + crownH + 1.1, bz);
+        dummy.scale.set(bw * 0.42, 2.2, bd * 0.42);
+        dummy.updateMatrix();
+        bldgRoofInst.setMatrixAt(bIdx, dummy.matrix);
+
         bIdx++;
       }
     }
@@ -556,13 +623,13 @@
       const a = islands54[0], b = islands54[i];
       const dx = b.x - a.x, dz = b.z - a.z, len = Math.hypot(dx, dz);
       const bridge = new THREE.Mesh(new THREE.BoxGeometry(14, 2.0, len), bridgeMat);
-      bridge.position.set((a.x + b.x) * 0.5, WATER_Y + 1.8, (a.z + b.z) * 0.5);
+      bridge.position.set((a.x + b.x) * 0.5, WATER_Y + 2.0, (a.z + b.z) * 0.5);
       bridge.rotation.y = Math.atan2(dx, dz);
       bridgeGroup.add(bridge);
     }
     scene.add(bridgeGroup);
 
-    [roadInst, laneMarkInst, planterInst, treeInst, poleInst, bulbInst, yardLawnInst, yardFenceInst, bldgInst].forEach((m) => {
+    [roadInst, laneMarkInst, planterInst, treeInst, poleInst, bulbInst, yardLawnInst, yardFenceInst, bldgPodiumInst, bldgShaftInst, bldgCrownInst, bldgRoofInst].forEach((m) => {
       m.instanceMatrix.needsUpdate = true;
       if (m.instanceColor) m.instanceColor.needsUpdate = true;
       scene.add(m);
@@ -588,7 +655,7 @@
         name: `Guide ${isl.id}`,
         cx: isl.x, cz: isl.z, angle: i * 0.7, radius: 38, speed: 0.22, rig,
         lines: [
-          `${isl.name} (${isl.badge}) is live with 90 buildings, 4-way highways, street lights & yards.`,
+          `${isl.name} (${isl.badge}) has 80 four-part buildings on an organic terraced island.`,
           `Peers and NPCs sync in Talk / Chat across open tabs.`
         ]
       };
@@ -601,7 +668,7 @@
     let callsign = 'V6-SCOUT', mode = 'VEHICLE', vehicleType = 'SEDAN', camMode = 'EYE';
     let playerX = 540, playerZ = 102, playerY = 6, yaw = 0, speed = 0, cruise = false, doorsOpen = false;
     let hullHp = 91, zoomFactor = 1.0, drawerTab = 'districts', npcsEnabled = true;
-    const chatMessages = [{ kind: 'npc', from: 'Guide ISL-01', text: 'Exterior districts, 90 buildings/island (50 archetypes + 40 AI names), 4-way highways, street lights, gardens & house yards loaded.' }];
+    const chatMessages = [{ kind: 'npc', from: 'Guide ISL-01', text: '54 organic terraced islands • 80 four-part buildings per island (4,320 total) loaded.' }];
     const channel = ('BroadcastChannel' in window) ? new BroadcastChannel('qw6_v6_live_peers') : null;
     let wsSocket = null;
 
@@ -725,8 +792,8 @@
           <div class="grid-warps">${EXTERIOR_ISLANDS.map((isl, i) => `<button class="go" data-warp="${i}">${isl.id} • ${isl.name}</button>`).join('')}</div>
         </div>
         <div class="card">
-          <strong>90 Buildings / Island (50 Archetypes + 40 AI Names)</strong>
-          <div class="arch-list">${ALL_BUILDING_NAMES_90.map((name, i) => `<div class="arch-item">${i + 1}. ${i >= 50 ? 'AI ' : ''}${name}</div>`).join('')}</div>
+          <strong>80 Buildings / Island (50 Archetypes + 30 AI Names)</strong>
+          <div class="arch-list">${ALL_BUILDING_NAMES_80.map((name, i) => `<div class="arch-item">${i + 1}. ${i >= 50 ? 'AI ' : ''}${name}</div>`).join('')}</div>
         </div>`;
       body.querySelectorAll('[data-warp]').forEach((b) => b.addEventListener('click', () => warpToIsland(Number(b.dataset.warp))));
     }
