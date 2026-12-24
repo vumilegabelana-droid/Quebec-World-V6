@@ -1,83 +1,345 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Quebec World V6 — Founder Control Centre (K2026244798)</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Quebec World V6 — Founder Mobile Control Centre</title>
   <style>
     :root {
-      --bg: #050d17;
-      --frame: rgba(10, 22, 40, 0.9);
-      --card: rgba(16, 32, 58, 0.92);
-      --line: rgba(56, 189, 248, 0.3);
+      --bg: #071322;
+      --panel: rgba(9, 19, 34, 0.92);
+      --border: rgba(56, 189, 248, 0.28);
       --text: #e2e8f0;
       --muted: #94a3b8;
       --accent: #38bdf8;
       --ok: #34d399;
-      --warn: #fbbf24;
-      --danger: #f87171;
+      --amber: #fbbf24;
     }
     * { box-sizing: border-box; }
-    html, body {
-      margin: 0; padding: 0; width: 100%; min-height: 100dvh;
-      background: var(--bg); color: var(--text);
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      overflow-x: hidden;
+    html, body, #canvas-wrap {
+      margin: 0; padding: 0; width: 100vw; height: 100dvh;
+      overflow: hidden; background: var(--bg); color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
     }
-    #live-bg {
-      position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0;
-      background: radial-gradient(circle at top, #0d2744 0%, #050d17 70%);
+    #canvas-wrap { position: fixed; inset: 0; }
+    header#top {
+      position: fixed; top: 8px; left: 8px; right: 8px; z-index: 30;
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+      padding: 8px 10px; backdrop-filter: blur(10px);
     }
-    .shell {
-      position: relative; z-index: 1;
-      max-width: 980px; margin: 0 auto; padding: 14px;
-      display: flex; flex-direction: column; gap: 12px;
-    }
-    header.cc-top {
-      background: var(--frame); border: 1px solid var(--line); border-radius: 18px;
-      padding: 12px 16px; backdrop-filter: blur(12px);
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
-    }
-    .cc-top h1 { margin: 0; font-size: 1.08rem; }
-    .pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pills { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
     .pill {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px;
-      padding: 4px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--ok);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px;
+      padding: 3px 7px; border-radius: 999px; background: rgba(2, 6, 23, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.25); color: #bae6fd;
     }
-    .pill.warn { color: var(--warn); border-color: rgba(251, 191, 36, 0.45); }
-    .tabs { display: flex; flex-wrap: wrap; gap: 6px; }
-    button, select, input {
-      background: rgba(7, 19, 36, 0.94); color: var(--text);
-      border: 1px solid rgba(148, 163, 184, 0.3); border-radius: 10px;
-      padding: 8px 11px; font-size: 12px; font-family: inherit;
+    .pill.ok { color: var(--ok); border-color: rgba(52, 211, 153, 0.4); }
+    button, select, input, a.btn {
+      background: rgba(15, 23, 42, 0.92); color: var(--text);
+      border: 1px solid rgba(148, 163, 184, 0.32); border-radius: 8px;
+      padding: 6px 9px; font-size: 12px; cursor: pointer; text-decoration: none;
     }
-    button { cursor: pointer; font-weight: 600; }
-    button:hover { border-color: var(--accent); }
-    button.active { background: rgba(56, 189, 248, 0.22); border-color: var(--accent); color: #e0f2fe; }
-    button.ok { background: rgba(52, 211, 153, 0.2); border-color: var(--ok); color: #d1fae5; }
-    button.danger { background: rgba(248, 113, 113, 0.18); border-color: var(--danger); color: #fecaca; }
-    a.btn {
-      text-decoration: none; display: inline-flex; align-items: center; justify-content: center;
-      background: #0284c7; color: #fff; border: 1px solid var(--accent);
-      border-radius: 10px; padding: 8px 12px; font-size: 12px; font-weight: 600;
-    }
-    a.btn.alt { background: rgba(7, 19, 36, 0.94); color: var(--text); border-color: var(--line); }
-    a.btn.ok { background: #059669; border-color: var(--ok); }
+    input { cursor: text; }
+    button:hover, a.btn:hover { border-color: var(--accent); }
+    button.go, a.btn.go { background: rgba(14, 165, 233, 0.24); border-color: var(--accent); color: #e0f2fe; font-weight: 600; }
+    button.active { background: rgba(52, 211, 153, 0.2); border-color: var(--ok); color: #d1fae5; }
 
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 12px; }
+    #drawer {
+      position: fixed; left: 8px; right: 8px; bottom: 8px; z-index: 32;
+      max-height: 54dvh; overflow: auto;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+      padding: 10px; display: flex; flex-direction: column; gap: 10px; backdrop-filter: blur(12px);
+    }
+    body.drawer-hidden #drawer { display: none; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 6px; }
     .card {
-      background: var(--card); border: 1px solid rgba(148, 163, 184, 0.2);
-      border-radius: 16px; padding: 14px; backdrop-filter: blur(12px);
-      display: flex; flex-direction: column; gap: 8px;
+      border: 1px solid rgba(56, 189, 248, 0.22); border-radius: 10px;
+      padding: 10px; background: rgba(15, 23, 42, 0.72); display: flex; flex-direction: column; gap: 8px;
     }
-    .card h2 { margin: 0; font-size: 0.92rem; color: var(--accent); }
-    .muted { color: var(--muted); font-size: 12px; margin: 0; }
-    .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    label { font-size: 11px; color: var(--muted); display: flex; flex-direction: column; gap: 3px; }
-    #radar {
-      width: 100%; height: 220px; border-radius: 12px;
-      border: 1px solid var(--line); background: rgba(3, 10, 22, 0.92); display: block; cursor: crosshair;
+    .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+    .row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .row > * { flex: 1; min-width: 110px; }
+    canvas#radar { width: 100%; height: 150px; border-radius: 8px; border: 1px solid var(--border); background: #030a14; cursor: crosshair; }
+    canvas#qr-founder { width: 128px; height: 128px; border-radius: 8px; background: #fff; }
+    .small { font-size: 11px; color: var(--muted); }
+    pre { margin: 0; font-size: 10px; color: #bae6fd; background: rgba(2, 6, 23, 0.85); padding: 8px; border-radius: 8px; overflow: auto; max-height: 120px; }
+    #show-drawer {
+      display: none; position: fixed; right: 12px; bottom: 12px; z-index: 35;
     }
-    #qr-canvas {
-      width: 184px; height: 184px; margin: 0 auto
+    body.drawer-hidden #show-drawer { display: inline-flex; }
+  </style>
+</head>
+<body>
+  <div id="canvas-wrap"></div>
+
+  <header id="top">
+    <div class="pills">
+      <strong>Founder OS</strong>
+      <span class="pill">K2026244798</span>
+      <span class="pill ok">DEMO</span>
+      <span class="pill" id="hud-pos">0, 0</span>
+    </div>
+    <div class="row" style="flex:0 0 auto;">
+      <button id="btn-drive" class="active">Drive</button>
+      <button id="btn-walk">Walk</button>
+      <button id="btn-zoom-in">+</button>
+      <button id="btn-zoom-out">-</button>
+      <button id="btn-hide-drawer">Hide</button>
+    </div>
+  </header>
+
+  <button class="go" id="show-drawer">Open Control Centre</button>
+
+  <aside id="drawer">
+    <div class="tabs">
+      <button class="active" data-tab="ops">Ops &amp; Map</button>
+      <button data-tab="fleet">Fleet</button>
+      <button data-tab="qr">QR Gate</button>
+      <button data-tab="audit">Audit</button>
+      <a class="btn go" id="link-3d" href="./world-3d.html">Open 3D World</a>
+    </div>
+    <div id="tab-body"></div>
+  </aside>
+
+  <script type="module">
+    import * as THREE from 'https://esm.sh/three@0.160.0';
+
+    const GUARDRAILS = Object.freeze({
+      entity: 'K2026244798',
+      release: 'v6.0.0-demo1',
+      operating_demo: true,
+      DISABLED_NON_SETTLEMENT: true,
+      gatewayNode: 'ISL-07-GATEWAY'
+    });
+
+    const WORLD_SPAN = 2550, WORLD_HALF = WORLD_SPAN / 2;
+    const clampWorld = (v) => Math.max(-WORLD_HALF, Math.min(WORLD_HALF, v));
+    const getIslandTopY = (x, z) => Math.max(0.4, Math.sin(x * 0.0042) * Math.cos(z * 0.0042) * 3.2 - 1.4) + 3.0;
+
+    const FEATURED_10 = [
+      { id: 'ISL-01', name: 'Telemetry Hub', x: 0, z: 0, r: 136, color: 0x2e7cc7, zone: 'MALL_300' },
+      { id: 'ISL-02', name: 'Quantum Air', x: 0, z: -560, r: 124, color: 0x1fa8a0, zone: 'TRANSIT' },
+      { id: 'ISL-03', name: 'Durban Harbour', x: 0, z: 580, r: 126, color: 0x3fa75a, zone: 'MARITIME' },
+      { id: 'ISL-04', name: 'Jupiter Relay', x: 610, z: 0, r: 104, color: 0xf59a23, zone: 'ORBITAL' },
+      { id: 'ISL-05', name: 'Jozi Command', x: -610, z: 0, r: 120, color: 0xe9c547, zone: 'COMMAND' },
+      { id: 'ISL-06', name: 'NW Cryo Lab', x: -460, z: -440, r: 122, color: 0x0e8a9e, zone: 'CRYO_LAB' },
+      { id: 'ISL-07', name: 'Gateway Node', x: 460, z: -440, r: 124, color: 0x2e7cc7, zone: 'GATEWAY' },
+      { id: 'ISL-08', name: 'Cape Town Bay', x: -480, z: 460, r: 128, color: 0x1fa8a0, zone: 'COASTAL' },
+      { id: 'ISL-09', name: 'Mars Launch Pad', x: 520, z: 470, r: 126, color: 0xf59a23, zone: 'LAUNCH' },
+      { id: 'ISL-10', name: 'Receipt Foundry', x: 960, z: -340, r: 94, color: 0xe9c547, zone: 'FOUNDRY' }
+    ];
+
+    const FLEET = [
+      { id: 'V6F-SED-01', name: 'Ground Cruiser', mode: 'VEHICLE' },
+      { id: 'V6F-ROV-02', name: 'Terrain Rover', mode: 'VEHICLE' },
+      { id: 'V6F-YCT-03', name: 'Harbour Yacht', mode: 'VEHICLE' },
+      { id: 'V6F-JET-04', name: 'Aero Interceptor', mode: 'VEHICLE' }
+    ];
+
+    const islands54 = Array.from({ length: 54 }, (_, i) => {
+      if (i < 10) return { ...FEATURED_10[i], featured: true };
+      const ang = ((i - 10) / 44) * Math.PI * 2;
+      const dist = 760 + ((i * 37) % 340);
+      return {
+        id: `ISL-${String(i + 1).padStart(2, '0')}`,
+        name: `Sector ${i + 1}`,
+        x: clampWorld(Math.cos(ang) * dist),
+        z: clampWorld(Math.sin(ang) * dist),
+        r: 54,
+        color: 0x4a5a6b,
+        zone: 'SECTOR',
+        featured: false
+      };
+    });
+
+    const wrap = document.getElementById('canvas-wrap');
+    const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0b2545);
+    const camera = new THREE.PerspectiveCamera(60, 1, 0.5, 4600);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    wrap.appendChild(renderer.domElement);
+
+    scene.add(new THREE.HemisphereLight(0xbae6fd, 0x0f172a, 1.3));
+    const dir = new THREE.DirectionalLight(0xfff4d6, 1.6); dir.position.set(420, 780, 360); scene.add(dir);
+
+    const water = new THREE.Mesh(new THREE.PlaneGeometry(WORLD_SPAN * 1.08, WORLD_SPAN * 1.08), new THREE.MeshStandardMaterial({ color: 0x082f49, roughness: 0.3, metalness: 0.5 }));
+    water.rotation.x = -Math.PI / 2; scene.add(water);
+
+    islands54.forEach((isl) => {
+      const y0 = getIslandTopY(isl.x, isl.z);
+      const deck = new THREE.Mesh(new THREE.CylinderGeometry(isl.r, isl.r + 8, 3, 20), new THREE.MeshStandardMaterial({ color: isl.color, flatShading: true }));
+      deck.position.set(isl.x, y0 - 1.5, isl.z); scene.add(deck);
+      if (isl.featured) {
+        const spire = new THREE.Mesh(new THREE.BoxGeometry(18, 34, 18), new THREE.MeshStandardMaterial({ color: 0x38bdf8, flatShading: true }));
+        spire.position.set(isl.x, y0 + 17, isl.z); scene.add(spire);
+      }
+    });
+
+    const rig = new THREE.Mesh(new THREE.BoxGeometry(5, 2.2, 9.5), new THREE.MeshStandardMaterial({ color: 0x34d399 }));
+    scene.add(rig);
+
+    let callsign = 'V6-FOUNDER', fleetId = FLEET[0].id, mode = 'VEHICLE', zoom = 1.0, activeTab = 'ops';
+    let px = 0, pz = 42, py = 10, yaw = 0;
+    const auditChain = [];
+    let prevHash = '0x811c9dc5';
+
+    function fnv1a(str, seed = 0x811c9dc5) {
+      let h = seed >>> 0;
+      for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+      return '0x' + (h >>> 0).toString(16).padStart(8, '0');
+    }
+
+    function appendAudit(action, detail) {
+      const entry = { ts: new Date().toISOString(), action, detail, prevHash, entity: GUARDRAILS.entity };
+      entry.hash = fnv1a(JSON.stringify(entry));
+      prevHash = entry.hash;
+      auditChain.unshift(entry);
+      if (auditChain.length > 40) auditChain.pop();
+    }
+
+    const channel = ('BroadcastChannel' in window) ? new BroadcastChannel('qw6_v6_live_peers') : null;
+
+    function syncState(action, detail) {
+      const state = { callsign, fleetId, mode, x: px, y: py, z: pz, yaw, ...GUARDRAILS };
+      try {
+        localStorage.setItem('qw6_v6_demo_state', JSON.stringify(state));
+        localStorage.setItem('qw6_enrolled_user', JSON.stringify({ callsign, vehicle: fleetId, mode }));
+      } catch {}
+      channel?.postMessage({ type: 'founder_sync', action, detail, state });
+      const payload = { ...GUARDRAILS, islandId: nearestIsland().id, callsign, vehicle: fleetId, mode, page: 1 };
+      document.getElementById('link-3d').href = `./world-3d.html?qw6_qr=${encodeURIComponent(JSON.stringify(payload))}`;
+      appendAudit(action, detail);
+    }
+
+    function nearestIsland() {
+      return islands54.reduce((b, isl) => Math.hypot(isl.x - px, isl.z - pz) < Math.hypot(b.x - px, b.z - pz) ? isl : b, islands54[0]);
+    }
+
+    function warpTo(idx) {
+      const isl = islands54[idx] || islands54[0];
+      px = isl.x; pz = isl.z + 34; py = getIslandTopY(px, pz) + 2;
+      syncState('WARP', `${isl.id} (${isl.zone})`);
+      renderTab();
+    }
+
+    function renderQr(canvas, text) {
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d'), size = 25;
+      let h = 2166136261;
+      for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); }
+      const cell = Math.floor(canvas.width / (size + 4));
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#0b1020';
+      const finder = (r0, c0) => {
+        for (let r = 0; r < 7; r++) for (let c = 0; c < 7; c++) {
+          if (r === 0 || r === 6 || c === 0 || c === 6 || (r >= 2 && r <= 4 && c >= 2 && c <= 4)) {
+            ctx.fillRect((c0 + c + 2) * cell, (r0 + r + 2) * cell, cell, cell);
+          }
+        }
+      };
+      finder(0, 0); finder(0, size - 7); finder(size - 7, 0);
+      let s = h >>> 0;
+      for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) {
+        if ((r < 8 && c < 8) || (r < 8 && c >= size - 8) || (r >= size - 8 && c < 8)) continue;
+        s = (Math.imul(1664525, s) + 1013904223) >>> 0;
+        if (((s >>> 24) & 1) === 1) ctx.fillRect((c + 2) * cell, (r + 2) * cell, cell, cell);
+      }
+    }
+
+    function drawRadar() {
+      const radar = document.getElementById('radar'); if (!radar) return;
+      const ctx = radar.getContext('2d'); ctx.clearRect(0, 0, radar.width, radar.height);
+      const proj = (x, z) => ({ x: ((x + WORLD_HALF) / WORLD_SPAN) * radar.width, y: ((z + WORLD_HALF) / WORLD_SPAN) * radar.height });
+      islands54.forEach((isl) => {
+        const p = proj(isl.x, isl.z);
+        ctx.fillStyle = isl.featured ? '#38bdf8' : '#475569';
+        ctx.beginPath(); ctx.arc(p.x, p.y, isl.featured ? 4.5 : 2, 0, Math.PI * 2); ctx.fill();
+      });
+      const me = proj(px, pz); ctx.fillStyle = '#34d399'; ctx.beginPath(); ctx.arc(me.x, me.y, 5, 0, Math.PI * 2); ctx.fill();
+    }
+
+    function renderTab() {
+      const body = document.getElementById('tab-body');
+      document.querySelectorAll('#drawer [data-tab]').forEach((b) => b.classList.toggle('active', b.dataset.tab === activeTab));
+      const near = nearestIsland();
+
+      if (activeTab === 'fleet') {
+        body.innerHTML = `<div class="card"><strong>Fleet Allocator</strong><div class="grid2">${FLEET.map((f) => `<button class="${f.id === fleetId ? 'active' : ''}" data-fleet="${f.id}">${f.id} • ${f.name}</button>`).join('')}</div></div>`;
+        body.querySelectorAll('[data-fleet]').forEach((b) => b.addEventListener('click', () => { fleetId = b.dataset.fleet; syncState('FLEET', fleetId); renderTab(); }));
+        return;
+      }
+
+      if (activeTab === 'qr') {
+        const payload = { ...GUARDRAILS, islandId: near.id, callsign, vehicle: fleetId, mode, page: 1 };
+        const url = `${new URL('./world-3d.html', window.location.href).href}?qw6_qr=${encodeURIComponent(JSON.stringify(payload))}`;
+        body.innerHTML = `<div class="card"><strong>Founder QR Gate • ${near.id}</strong><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;"><canvas id="qr-founder" width="128" height="128"></canvas><pre style="flex:1;">${JSON.stringify(payload, null, 2)}</pre></div><div class="row"><button id="btn-copy-url">Copy Gate URL</button><button id="btn-dl-qr">Download PNG</button></div></div>`;
+        const c = document.getElementById('qr-founder');
+        renderQr(c, url);
+        document.getElementById('btn-copy-url')?.addEventListener('click', () => navigator.clipboard?.writeText(url));
+        document.getElementById('btn-dl-qr')?.addEventListener('click', () => { const a = document.createElement('a'); a.download = `qw6-founder-${near.id.toLowerCase()}.png`; a.href = c.toDataURL('image/png'); a.click(); });
+        return;
+      }
+
+      if (activeTab === 'audit') {
+        body.innerHTML = `<div class="card"><strong>FNV-1a Audit Chain (${auditChain.length})</strong><pre>${JSON.stringify(auditChain.slice(0, 12), null, 2)}</pre></div>`;
+        return;
+      }
+
+      body.innerHTML = `
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;"><strong>Live Dispatch Map</strong><span class="small">Near: ${near.id} (${near.zone})</span></div>
+          <canvas id="radar" width="480" height="150"></canvas>
+          <div class="grid2">${FEATURED_10.map((isl, i) => `<button class="go" data-warp="${i}">${isl.id} • ${isl.zone}</button>`).join('')}</div>
+        </div>`;
+      body.querySelectorAll('[data-warp]').forEach((b) => b.addEventListener('click', () => warpTo(Number(b.dataset.warp))));
+      const radar = document.getElementById('radar');
+      radar?.addEventListener('click', (e) => {
+        const r = radar.getBoundingClientRect();
+        const wx = ((e.clientX - r.left) / r.width) * WORLD_SPAN - WORLD_HALF;
+        const wz = ((e.clientY - r.top) / r.height) * WORLD_SPAN - WORLD_HALF;
+        let best = 0, bestD = Infinity;
+        islands54.forEach((isl, i) => { const d = Math.hypot(isl.x - wx, isl.z - wz); if (d < bestD) { bestD = d; best = i; } });
+        warpTo(best);
+      });
+      drawRadar();
+    }
+
+    document.querySelectorAll('#drawer [data-tab]').forEach((b) => b.addEventListener('click', () => { activeTab = b.dataset.tab; renderTab(); }));
+    document.getElementById('btn-hide-drawer').addEventListener('click', () => document.body.classList.add('drawer-hidden'));
+    document.getElementById('show-drawer').addEventListener('click', () => { document.body.classList.remove('drawer-hidden'); renderTab(); });
+    document.getElementById('btn-drive').addEventListener('click', (e) => { mode = 'VEHICLE'; e.currentTarget.classList.add('active'); document.getElementById('btn-walk').classList.remove('active'); syncState('MODE', mode); });
+    document.getElementById('btn-walk').addEventListener('click', (e) => { mode = 'WALK'; e.currentTarget.classList.add('active'); document.getElementById('btn-drive').classList.remove('active'); syncState('MODE', mode); });
+    document.getElementById('btn-zoom-in').addEventListener('click', () => { zoom = Math.max(0.55, zoom - 0.15); });
+    document.getElementById('btn-zoom-out').addEventListener('click', () => { zoom = Math.min(2.2, zoom + 0.15); });
+
+    function resize() { camera.aspect = window.innerWidth / Math.max(1, window.innerHeight); camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); }
+    window.addEventListener('resize', resize);
+
+    syncState('BOOT', 'Founder Mobile OS initialized');
+    renderTab();
+    resize();
+
+    let last = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      yaw += dt * (mode === 'VEHICLE' ? 0.18 : 0.08);
+      px = clampWorld(px + Math.sin(yaw) * dt * (mode === 'VEHICLE' ? 14 : 6));
+      pz = clampWorld(pz + Math.cos(yaw) * dt * (mode === 'VEHICLE' ? 14 : 6));
+      py = getIslandTopY(px, pz) + 1.8;
+      rig.position.set(px, py - 1.0, pz); rig.rotation.y = yaw;
+
+      const dist = 48 * zoom;
+      camera.position.set(px - Math.sin(yaw) * dist, py + dist * 0.65, pz - Math.cos(yaw) * dist);
+      camera.lookAt(px, py + 2, pz);
+
+      document.getElementById('hud-pos').textContent = `${Math.round(px)}, ${Math.round(pz)}`;
+      if (!document.body.classList.contains('drawer-hidden') && activeTab === 'ops') drawRadar();
+      renderer.render(scene, camera);
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
