@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>Quebec World V6 — 54 Islands v0.6 Layout (world-3d.html)</title>
+  <title>Quebec World V6 — Voxel Facade System (world-3d.html)</title>
   <style>
     :root {
       --bg: #0b2545;
@@ -152,7 +152,7 @@
       <button id="btn-l3" class="interior-only">L3</button>
       <button id="btn-lift" class="interior-only">Lift (R)</button>
       <button id="btn-jump" style="border-color:var(--danger);color:#fecaca;">Jump (J)</button>
-      <span class="pill" id="hud-stats">54 ISL • 4,860 BLDG • v0.6</span>
+      <span class="pill" id="hud-stats">54 ISL • 4,860 BLDG • VOXEL v0.6</span>
     </div>
   </header>
 
@@ -180,7 +180,7 @@
     <div class="drawer-head">
       <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
         <button class="active" id="btn-tab-atlas">Atlas Pages</button>
-        <button id="btn-tab-layout">Layout Spec</button>
+        <button id="btn-tab-layout">Facade Spec</button>
         <button id="btn-tab-qr">Master QR</button>
         <select id="sel-page"></select>
       </div>
@@ -211,45 +211,37 @@
       totalBuildings: 54 * BUILDINGS_PER_ISLAND
     });
 
-    // Map-wide Building System v0.6 Layout Spec
-    const QW6_BUILDING_LAYOUT = Object.freeze({
-      version: 'v0.6',
-      scope: 'ALL_54_ISLANDS',
-      anchorIslandId: 'ISL-06',
-      anchorName: 'NW CRYO LAB',
-      gridModuleMeters: 15,
-      waterfrontSetbackMeters: 12,
-      bridgeClearanceMeters: 18,
-      streets: ['Rue Saint-Jean', 'Boul. Charlesbourg', 'Av. Du Port', 'Fleuve Channel'],
-      zoning: [
-        { code: 'CORE', label: 'Core High-Rise', floors: '12–32 fl', count: 1240, hex: '#10b981' },
-        { code: 'MID', label: 'Mid-Rise', floors: '6–11 fl', count: 1860, hex: '#f59e0b' },
-        { code: 'LOW', label: 'Low-Rise', floors: '2–5 fl', count: 1320, hex: '#38bdf8' },
-        { code: 'IND', label: 'Industrial / Logistics', floors: 'flex', count: 310, hex: '#64748b' },
-        { code: 'CRYO', label: 'Civic / Cryo Lab', floors: '4 fl + annex', count: 0, hex: '#22d3ee' },
-        { code: 'PARK', label: 'Green / Plaza / Park', floors: 'every 4th block', count: 130, hex: '#22c55e' }
+    // Low-Poly / Voxel Exterior Facade System (from reference sheet)
+    const QW6_EXTERIOR_SPEC = Object.freeze({
+      system: 'LOW-POLY / VOXEL FACADE v0.6',
+      windowCoverage: '30–60% facade coverage',
+      scale: { groundMeters: 3, midFloors: '6–12F', towerFloors: '20F+' },
+      palette: [
+        { name: 'Tower Orange', hex: '#F59A23' },
+        { name: 'Sky Blue', hex: '#2E7CC7' },
+        { name: 'Teal', hex: '#1FA8A0' },
+        { name: 'Mustard', hex: '#E9C547' },
+        { name: 'Green', hex: '#3FA75A' },
+        { name: 'Slate', hex: '#4A5A6B' },
+        { name: 'Dark Glass', hex: '#12283F' },
+        { name: 'Lit Window', hex: '#FFD97A' },
+        { name: 'Billboard Teal', hex: '#0E8A9E' }
       ],
-      typologies: [
-        { id: 'A', name: 'TOWER', floors: '18–32 fl', footprint: '20x20' },
-        { id: 'B', name: 'SLAB', floors: '6–11 fl', footprint: '30x18' },
-        { id: 'C', name: 'PODIUM', floors: '2–5 fl', footprint: '24x20' },
-        { id: 'D', name: 'ANNEXE', floors: '1–2 fl', footprint: '28x20' }
+      windowModes: [
+        'A — Glass Grid (2×2)',
+        'B — Strip Window (accent)',
+        'C — Lit / Dark Mix',
+        'D — Feature Window'
       ],
-      facadeKit: [
-        { name: 'Glass', hex: '#7dd3fc' },
-        { name: 'Panel — Orange', hex: '#ea580c' },
-        { name: 'Panel — Teal', hex: '#0d9488' },
-        { name: 'Concrete', hex: '#94a3b8' },
-        { name: 'Brick', hex: '#9a3412' },
-        { name: 'Louvre / Vent', hex: '#334155' }
+      billboards: [
+        'Vertical — tower side (QUEBEC)',
+        'Horizontal — podium wall (ATLAS MAP)'
       ],
-      placementRules: [
-        '01 Align to grid — 15m lot module across all 54 islands',
-        '02 Keep waterfront setback 12m',
-        '03 Max height steps down from core',
-        '04 Bridge clearance 18m',
-        '05 Annexes snap to rear lot line',
-        '06 Every 4th block = green / plaza'
+      massing: [
+        'Roof: parapet + block + antenna',
+        'Crown: accent color setback',
+        'Mid: window grid',
+        'Podium: entrance + awning + billboard'
       ]
     });
 
@@ -259,7 +251,7 @@
         release: QW6_GUARDRAILS.release,
         operating_demo: QW6_GUARDRAILS.operating_demo,
         DISABLED_NON_SETTLEMENT: QW6_GUARDRAILS.DISABLED_NON_SETTLEMENT,
-        layoutVersion: QW6_BUILDING_LAYOUT.version,
+        facadeSystem: QW6_EXTERIOR_SPEC.system,
         page: pageNum,
         islandId,
         buildingsPerIsland: BUILDINGS_PER_ISLAND,
@@ -319,9 +311,64 @@
       }
     }
 
+    function createFacadeWindowTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, 256, 256);
+
+      // Subtle architectural grid + lit/dark voxel windows (30-60% coverage)
+      const cols = 8, rows = 16;
+      const cw = 256 / cols, ch = 256 / rows;
+      let seed = 1337;
+      const rnd = () => { seed = (Math.imul(1664525, seed) + 1013904223) >>> 0; return (seed >>> 24) / 255; };
+
+      for (let r = 0; r < rows; r++) {
+        for (let cl = 0; cl < cols; cl++) {
+          const v = rnd();
+          if (v < 0.22) {
+            ctx.fillStyle = 'rgba(255, 217, 122, 0.92)'; // Lit warm window
+          } else if (v < 0.56) {
+            ctx.fillStyle = 'rgba(18, 40, 63, 0.72)'; // Dark glass
+          } else {
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.12)'; // Exterior wall
+          }
+          ctx.fillRect(cl * cw + 4, r * ch + 3, cw - 8, ch - 6);
+        }
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(1, 2);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createBillboardTexture(title, subtitle, bgHex, accentHex) {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = bgHex;
+      ctx.fillRect(0, 0, 512, 256);
+      ctx.strokeStyle = accentHex;
+      ctx.lineWidth = 12;
+      ctx.strokeRect(10, 10, 492, 236);
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 64px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(title, 256, 124);
+      ctx.fillStyle = accentHex;
+      ctx.font = '600 28px monospace';
+      ctx.fillText(subtitle, 256, 182);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
     window.QWV6 = Object.assign({}, window.QWV6, {
       meta: QW6_GUARDRAILS,
-      layoutSpec: QW6_BUILDING_LAYOUT,
+      exteriorSpec: QW6_EXTERIOR_SPEC,
       buildGatePayload,
       verifyGatePayload,
       renderQrCanvas
@@ -332,16 +379,16 @@
     const getIslandTopY = (x, z) => Math.max(WATER_Y + 0.4, getSeabedY(x, z)) + 1.4 + 1.6;
 
     const FEATURED_10 = [
-      { name: 'ISL-01 Mall (300) & Hub', x: 0, z: 0, r: 128, color: 0x10b981, zone: 'MALL_300' },
-      { name: 'ISL-02 Quantum Airport', x: 0, z: -560, r: 108, color: 0x0d9488, zone: 'TRANSIT' },
-      { name: 'ISL-03 Durban Harbour', x: 0, z: 580, r: 106, color: 0x22c55e, zone: 'MARITIME' },
-      { name: 'ISL-04 Jupiter Relay', x: 610, z: 0, r: 104, color: 0xea580c, zone: 'ORBITAL' },
-      { name: 'ISL-05 Jozi Command', x: -610, z: 0, r: 110, color: 0xf59e0b, zone: 'COMMAND' },
-      { name: 'ISL-06 NW Cryo Lab', x: -460, z: -440, r: 104, color: 0x22d3ee, zone: 'CRYO_LAB' },
-      { name: 'ISL-07 NE Supercomputer', x: 460, z: -440, r: 96, color: 0x38bdf8, zone: 'LAB' },
-      { name: 'ISL-08 Cape Town Bay', x: -480, z: 460, r: 102, color: 0x0d9488, zone: 'COASTAL' },
-      { name: 'ISL-09 Mars Launch Pad', x: 520, z: 470, r: 104, color: 0xea580c, zone: 'LAUNCH' },
-      { name: 'ISL-10 Receipt Foundry', x: 960, z: -340, r: 94, color: 0xf59e0b, zone: 'FOUNDRY' }
+      { name: 'ISL-01 Mall (300) & Hub', x: 0, z: 0, r: 128, color: 0x2e7cc7, zone: 'MALL_300' },
+      { name: 'ISL-02 Quantum Airport', x: 0, z: -560, r: 108, color: 0x1fa8a0, zone: 'TRANSIT' },
+      { name: 'ISL-03 Durban Harbour', x: 0, z: 580, r: 106, color: 0x3fa75a, zone: 'MARITIME' },
+      { name: 'ISL-04 Jupiter Relay', x: 610, z: 0, r: 104, color: 0xf59a23, zone: 'ORBITAL' },
+      { name: 'ISL-05 Jozi Command', x: -610, z: 0, r: 110, color: 0xe9c547, zone: 'COMMAND' },
+      { name: 'ISL-06 NW Cryo Lab', x: -460, z: -440, r: 104, color: 0x0e8a9e, zone: 'CRYO_LAB' },
+      { name: 'ISL-07 NE Supercomputer', x: 460, z: -440, r: 96, color: 0x2e7cc7, zone: 'LAB' },
+      { name: 'ISL-08 Cape Town Bay', x: -480, z: 460, r: 102, color: 0x1fa8a0, zone: 'COASTAL' },
+      { name: 'ISL-09 Mars Launch Pad', x: 520, z: 470, r: 104, color: 0xf59a23, zone: 'LAUNCH' },
+      { name: 'ISL-10 Receipt Foundry', x: 960, z: -340, r: 94, color: 0xe9c547, zone: 'FOUNDRY' }
     ];
 
     const ANNEXES = [
@@ -364,7 +411,7 @@
         x: clampWorld(Math.cos(ang) * dist),
         z: clampWorld(Math.sin(ang) * dist),
         r: 48 + (i % 3) * 8,
-        color: i % 4 === 0 ? 0x22c55e : (i % 2 === 0 ? 0x0d9488 : 0x10b981),
+        color: i % 4 === 0 ? 0x3fa75a : (i % 2 === 0 ? 0x1fa8a0 : 0x4a5a6b),
         zone: i < 20 ? 'UNIVERSITY' : 'SECTOR',
         featured: false,
         annexes: [],
@@ -385,8 +432,8 @@
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     wrap.appendChild(renderer.domElement);
 
-    scene.add(new THREE.HemisphereLight(0xbae6fd, 0x0f172a, 1.3));
-    const dirLight = new THREE.DirectionalLight(0xfff4d6, 1.65);
+    scene.add(new THREE.HemisphereLight(0xbae6fd, 0x0f172a, 1.32));
+    const dirLight = new THREE.DirectionalLight(0xfff4d6, 1.68);
     dirLight.position.set(420, 780, 360);
     scene.add(dirLight);
 
@@ -405,8 +452,8 @@
       skyGroup.add(sunDisc, sunHalo);
 
       const puffCount = options.cloudCount || 180;
-      const puffGeo = new THREE.IcosahedronGeometry(1, 1);
-      const puffMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.95, metalness: 0.0, transparent: true, opacity: 0.86 });
+      const puffGeo = new THREE.IcosahedronGeometry(1, 0); // Low-poly voxel-like cloud puffs
+      const puffMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.95, metalness: 0.0, transparent: true, opacity: 0.88, flatShading: true });
       const cloudsInst = new THREE.InstancedMesh(puffGeo, puffMat, puffCount);
       cloudsInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
 
@@ -441,7 +488,7 @@
         puffMat.color.setHex(isSunset ? 0xffd7ba : 0xf8fafc);
         if (sunLight) {
           sunLight.color.setHex(isSunset ? 0xffa96b : 0xfff4d6);
-          sunLight.intensity = isSunset ? 1.35 : 1.65;
+          sunLight.intensity = isSunset ? 1.35 : 1.68;
           sunLight.position.copy(sunDir.clone().multiplyScalar(920));
         }
         return mode;
@@ -492,31 +539,50 @@
     const colliders = [];
     window.QW6_COLLISIONS = colliders;
 
+    const facadeTex = createFacadeWindowTexture();
+    const quebecBoardTex = createBillboardTexture('QUEBEC', 'VILLE • CULTURE • FESTIVAL', '#2e1065', '#e879f9');
+    const atlasBoardTex = createBillboardTexture('ATLAS MAP', '54 ISL • LIVE', '#0e8a9e', '#67e8f9');
+
     const secPerIsland = BUILDINGS_PER_ISLAND - 1;
     const totalSecondary = islands54.length * secPerIsland;
     const bldgGeo = new THREE.BoxGeometry(1, 1, 1);
-    const bldgMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.62, metalness: 0.18 });
+    const bldgMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      map: facadeTex,
+      roughness: 0.58,
+      metalness: 0.16,
+      flatShading: true
+    });
     const cityInst = new THREE.InstancedMesh(bldgGeo, bldgMat, totalSecondary);
     const dummyB = new THREE.Object3D();
     const colorTmp = new THREE.Color();
 
-    // v0.6 Façade Kit + Zoning Palette applied across all 54 islands
-    const v06Palette = [
-      0x10b981, // CORE high-rise
-      0xf59e0b, // MID-RISE panel
-      0x38bdf8, // LOW-RISE glass
-      0x64748b, // IND concrete
-      0xea580c, // Orange panel
-      0x0d9488, // Teal panel
-      0x9a3412, // Brick
-      0x22d3ee  // Cryo accent
+    // Exterior Palette from Reference Sheet
+    const voxelPalette = [
+      0xf59a23, // Tower Orange
+      0x2e7cc7, // Sky Blue
+      0x1fa8a0, // Teal
+      0xe9c547, // Mustard
+      0x3fa75a, // Green
+      0x4a5a6b, // Slate
+      0x0e8a9e  // Billboard Teal
     ];
 
     const roadMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.9, metalness: 0.05 });
     const laneMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
     const railMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.5, roughness: 0.4 });
     const pierMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.8 });
-    const padMat = new THREE.MeshBasicMaterial({ color: 0x34d399 });
+    const padMat = new THREE.MeshBasicMaterial({ color: 0xffd97a });
+
+    // Instanced low-poly street trees along avenues
+    const treeTrunkGeo = new THREE.CylinderGeometry(0.35, 0.45, 2.4, 5);
+    const treeCrownGeo = new THREE.DodecahedronGeometry(1.9, 0);
+    const treeTrunkMat = new THREE.MeshStandardMaterial({ color: 0x6b3e26, flatShading: true });
+    const treeCrownMat = new THREE.MeshStandardMaterial({ color: 0x3fa75a, flatShading: true });
+    const treeCount = islands54.length * 8;
+    const treeTrunks = new THREE.InstancedMesh(treeTrunkGeo, treeTrunkMat, treeCount);
+    const treeCrowns = new THREE.InstancedMesh(treeCrownGeo, treeCrownMat, treeCount);
+    let treeIdx = 0;
 
     let secIdx = 0;
 
@@ -524,12 +590,11 @@
       const groundTopY = getIslandTopY(isl.x, isl.z);
       const deck = new THREE.Mesh(
         new THREE.CylinderGeometry(isl.r, isl.r + 10, 3.2, 24),
-        new THREE.MeshStandardMaterial({ color: isl.color, roughness: 0.84 })
+        new THREE.MeshStandardMaterial({ color: isl.color, roughness: 0.84, flatShading: true })
       );
       deck.position.set(isl.x, groundTopY - 1.6, isl.z);
       scene.add(deck);
 
-      // 15m-module local cross avenues + ring road
       const roadW = idx === 0 ? 7.5 : 4.2;
       const crossNS = new THREE.Mesh(new THREE.BoxGeometry(roadW, 0.18, isl.r * 1.88), roadMat);
       crossNS.position.set(isl.x, groundTopY + 0.09, isl.z);
@@ -540,39 +605,64 @@
       ringRoad.position.set(isl.x, groundTopY + 0.11, isl.z);
       infraGroup.add(crossNS, crossEW, ringRoad);
 
-      // Anchor building (4-wall kit)
-      const h = idx === 0 ? 36 : (idx === 5 ? 32 : 18 + (idx % 5) * 8);
+      // Anchor Tower / Podium Massing (with Crown, Parapet, Antenna & Billboards)
+      const h = idx === 0 ? 38 : (idx === 5 ? 34 : 18 + (idx % 5) * 8);
       const w = idx === 0 ? 30 : (idx === 5 ? 24 : 14);
       const bldg = new THREE.Group();
       bldg.position.set(isl.x, groundTopY, isl.z);
-      const frontColor = idx === 5 ? 0x22d3ee : 0x38bdf8;
-      const front = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.8), new THREE.MeshStandardMaterial({ color: frontColor, emissive: 0x0284c7, emissiveIntensity: idx === 5 ? 0.45 : 0.25 }));
+
+      const anchorHex = idx === 5 ? 0x0e8a9e : (idx % 3 === 0 ? 0xf59a23 : 0x2e7cc7);
+      const front = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.9), new THREE.MeshStandardMaterial({ color: anchorHex, map: facadeTex, flatShading: true }));
       front.position.set(0, h * 0.5, w * 0.5);
-      const back = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.8), new THREE.MeshStandardMaterial({ color: 0x9a3412, roughness: 0.88 }));
+      const back = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.9), new THREE.MeshStandardMaterial({ color: 0x4a5a6b, map: facadeTex, flatShading: true }));
       back.position.set(0, h * 0.5, -w * 0.5);
-      const left = new THREE.Mesh(new THREE.BoxGeometry(0.8, h, w), new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xb45309, emissiveIntensity: 0.3 }));
+      const left = new THREE.Mesh(new THREE.BoxGeometry(0.9, h, w), new THREE.MeshStandardMaterial({ color: 0xe9c547, map: facadeTex, flatShading: true }));
       left.position.set(-w * 0.5, h * 0.5, 0);
-      const right = new THREE.Mesh(new THREE.BoxGeometry(0.8, h, w), new THREE.MeshStandardMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.72 }));
+      const right = new THREE.Mesh(new THREE.BoxGeometry(0.9, h, w), new THREE.MeshStandardMaterial({ color: 0x1fa8a0, map: facadeTex, flatShading: true }));
       right.position.set(w * 0.5, h * 0.5, 0);
       bldg.add(front, back, left, right);
 
-      // Helipad rings across all 10 featured islands + cryo beacon on ISL-06 & ISL-01
+      // Setback Crown + Antenna on featured islands
       if (isl.featured) {
+        const crown = new THREE.Mesh(new THREE.BoxGeometry(w * 0.56, 4.5, w * 0.56), new THREE.MeshStandardMaterial({ color: 0xffd97a, flatShading: true }));
+        crown.position.set(0, h + 2.25, 0);
+        const antenna = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.5, 9, 6), new THREE.MeshStandardMaterial({ color: 0xcbd5e1 }));
+        antenna.position.set(0, h + 9, 0);
         const pad = new THREE.Mesh(new THREE.RingGeometry(2.6, 3.8, 20), padMat);
         pad.rotation.x = -Math.PI / 2;
-        pad.position.set(0, h + 0.35, 0);
-        bldg.add(pad);
-        if (idx === 0 || idx === 5) {
-          const beacon = new THREE.Mesh(new THREE.OctahedronGeometry(3.2, 0), new THREE.MeshStandardMaterial({ color: 0x67e8f9, emissive: 0x22d3ee, emissiveIntensity: 0.9 }));
-          beacon.position.set(0, h + 5.5, 0);
-          bldg.add(beacon);
-        }
+        pad.position.set(0, h + 4.65, 0);
+        bldg.add(crown, antenna, pad);
+
+        // Billboard Walls (Vertical QUEBEC + Horizontal ATLAS MAP)
+        const vBoard = new THREE.Mesh(new THREE.PlaneGeometry(8, 12), new THREE.MeshBasicMaterial({ map: quebecBoardTex, side: THREE.DoubleSide }));
+        vBoard.position.set(w * 0.5 + 1.2, h * 0.62, 0);
+        vBoard.rotation.y = Math.PI / 2;
+        const hBoard = new THREE.Mesh(new THREE.PlaneGeometry(14, 7), new THREE.MeshBasicMaterial({ map: atlasBoardTex, side: THREE.DoubleSide }));
+        hBoard.position.set(0, 6.5, w * 0.5 + 1.2);
+        bldg.add(vBoard, hBoard);
       }
 
       scene.add(bldg);
       colliders.push({ id: isl.id, label: isl.name, x: isl.x, z: isl.z, radius: w * 0.62, height: h, baseY: groundTopY });
 
-      // 89 secondary buildings using v0.6 zoning height steps & every-4th-block plaza rule
+      // Street trees along avenue quadrants
+      for (let t = 0; t < 8; t++) {
+        const side = t % 2 === 0 ? 1 : -1;
+        const offset = 16 + Math.floor(t / 2) * 14;
+        const tx = isl.x + (t < 4 ? side * (roadW * 0.72) : side * offset);
+        const tz = isl.z + (t < 4 ? side * offset : side * (roadW * 0.72));
+        dummyB.position.set(tx, groundTopY + 1.2, tz);
+        dummyB.rotation.set(0, t * 0.7, 0);
+        dummyB.scale.set(1, 1, 1);
+        dummyB.updateMatrix();
+        treeTrunks.setMatrixAt(treeIdx, dummyB.matrix);
+        dummyB.position.set(tx, groundTopY + 3.6, tz);
+        dummyB.updateMatrix();
+        treeCrowns.setMatrixAt(treeIdx, dummyB.matrix);
+        treeIdx++;
+      }
+
+      // 89 secondary voxel buildings
       for (let b = 0; b < secPerIsland; b++) {
         const ringBand = b < 32 ? 0.32 : (b < 64 ? 0.69 : 0.83);
         const countInBand = b < 32 ? 32 : (b < 64 ? 32 : 25);
@@ -586,8 +676,8 @@
         if (Math.abs(dxA) < roadW * 0.95) bx += (dxA >= 0 ? 1 : -1) * roadW * 1.1;
         if (Math.abs(dzA) < roadW * 0.95) bz += (dzA >= 0 ? 1 : -1) * roadW * 1.1;
 
-        const bw = (idx === 0 ? 4.4 : 2.6) + ((b * 13 + idx * 7) % 10) * 0.22;
-        const bd = (idx === 0 ? 4.4 : 2.6) + ((b * 17 + idx * 5) % 10) * 0.2;
+        const bw = (idx === 0 ? 4.6 : 2.8) + ((b * 13 + idx * 7) % 10) * 0.24;
+        const bd = (idx === 0 ? 4.6 : 2.8) + ((b * 17 + idx * 5) % 10) * 0.22;
         const isPlaza = b % 4 === 0 && b % 12 === 0;
         const stepFactor = ringBand < 0.4 ? 1.0 : (ringBand < 0.75 ? 0.65 : 0.42);
         const bh = isPlaza ? 0.6 : Math.max(4, ((idx === 0 ? 12 : 6) + ((b * 19 + idx * 11) % 24)) * stepFactor);
@@ -597,16 +687,15 @@
         dummyB.scale.set(bw, bh, bd);
         dummyB.updateMatrix();
         cityInst.setMatrixAt(secIdx, dummyB.matrix);
-        colorTmp.setHex(isPlaza ? 0x22c55e : v06Palette[(b + idx) % v06Palette.length]);
+        colorTmp.setHex(isPlaza ? 0x3fa75a : voxelPalette[(b + idx) % voxelPalette.length]);
         cityInst.setColorAt(secIdx, colorTmp);
         secIdx++;
       }
 
-      // Rear-lot annexes
       isl.annexes.forEach((a) => {
         const pad = new THREE.Mesh(
           new THREE.BoxGeometry(10, 2.2, 10),
-          new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xd97706, emissiveIntensity: 0.25 })
+          new THREE.MeshStandardMaterial({ color: 0xe9c547, emissive: 0xb45309, emissiveIntensity: 0.22, flatShading: true })
         );
         pad.position.set(isl.x + a.dx, groundTopY + 1.1, isl.z + a.dz);
         annexGroup.add(pad);
@@ -615,7 +704,9 @@
 
     cityInst.instanceMatrix.needsUpdate = true;
     if (cityInst.instanceColor) cityInst.instanceColor.needsUpdate = true;
-    scene.add(cityInst);
+    treeTrunks.instanceMatrix.needsUpdate = true;
+    treeCrowns.instanceMatrix.needsUpdate = true;
+    scene.add(cityInst, treeTrunks, treeCrowns);
 
     function addHighwayBridge(a, b, width = 11, elevation = 18) {
       const dx = b.x - a.x, dz = b.z - a.z;
@@ -628,7 +719,6 @@
       const bridge = new THREE.Group();
       bridge.position.set(midX, deckY, midZ);
       bridge.rotation.y = angle;
-
       bridge.add(new THREE.Mesh(new THREE.BoxGeometry(width, 0.9, dist), roadMat));
 
       const dashes = Math.max(2, Math.floor(dist / 26));
@@ -652,7 +742,6 @@
         pier.position.set(0, -pierH * 0.5, pz);
         bridge.add(pier);
       }
-
       infraGroup.add(bridge);
     }
 
@@ -668,7 +757,6 @@
     addHighwayBridge(islands54[5], islands54[1], 9, 18);
     addHighwayBridge(islands54[6], islands54[9], 9, 18);
     addHighwayBridge(islands54[3], islands54[9], 9, 18);
-
     for (let i = 10; i < islands54.length; i++) {
       const next = i + 1 < islands54.length ? i + 1 : 10;
       addHighwayBridge(islands54[i], islands54[next], 5.6, 18);
@@ -868,24 +956,23 @@
       const nearIsl = islands54.reduce((best, isl) => Math.hypot(isl.x - playerX, isl.z - playerZ) < Math.hypot(best.x - playerX, best.z - playerZ) ? isl : best, islands54[0]);
 
       if (drawerTab === 'layout') {
-        const s = QW6_BUILDING_LAYOUT;
+        const s = QW6_EXTERIOR_SPEC;
         body.innerHTML = `
           <div class="card">
             <div style="display:flex;justify-content:space-between;align-items:center;">
-              <strong>Building System ${s.version} — Active Across All 54 Islands</strong>
+              <strong>${s.system}</strong>
               <button class="go" id="btn-warp-cryo">Warp ISL-06</button>
             </div>
-            <div class="small">Grid: ${s.gridModuleMeters}m • Setback: ${s.waterfrontSetbackMeters}m • Bridge Clearance: ${s.bridgeClearanceMeters}m</div>
-            <div class="swatch-row">${s.zoning.map((z) => `<span class="swatch"><i style="background:${z.hex}"></i>${z.label} (${z.floors})</span>`).join('')}</div>
+            <div class="small">${s.windowCoverage} • Ground ${s.scale.groundMeters}m • Mid ${s.scale.midFloors} • Towers ${s.scale.towerFloors}</div>
+            <div class="swatch-row">${s.palette.map((p) => `<span class="swatch"><i style="background:${p.hex}"></i>${p.name}</span>`).join('')}</div>
           </div>
           <div class="card">
-            <strong>Block Typologies &amp; Façade Kit</strong>
-            <div class="small">${s.typologies.map((t) => `${t.id}—${t.name} (${t.floors}, ${t.footprint})`).join(' • ')}</div>
-            <div class="swatch-row">${s.facadeKit.map((f) => `<span class="swatch"><i style="background:${f.hex}"></i>${f.name}</span>`).join('')}</div>
+            <strong>Window Modes &amp; Billboards</strong>
+            <pre>${[...s.windowModes, ...s.billboards].join('\n')}</pre>
           </div>
           <div class="card">
-            <strong>Placement Rules</strong>
-            <pre>${s.placementRules.join('\n')}</pre>
+            <strong>Massing Rules</strong>
+            <pre>${s.massing.join('\n')}</pre>
           </div>`;
         document.getElementById('btn-warp-cryo')?.addEventListener('click', () => { selIsland.value = '5'; warpToIsland(5); });
         return;
@@ -926,7 +1013,7 @@
             <span class="small">Near: ${nearIsl.id} (90 bldgs)</span>
           </div>
           <canvas id="radar" width="520" height="210"></canvas>
-          <div class="small">Total: 54 Islands • 4,860 v0.6 Buildings • 18m Bridge Clearance</div>
+          <div class="small">Total: 54 Islands • 4,860 Voxel Facade Buildings • 18m Bridge Clearance</div>
         </div>
         <div class="tbl-wrap">
           <table>
