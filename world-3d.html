@@ -90,7 +90,7 @@
     body.page-minimized #joypad { right: 16px; }
 
     #minimized-bar {
-      display: none; position: fixed; right: 12px; top: 108px; z-index: 45;
+      display: none; position: fixed; right: 12px; top: 128px; z-index: 45;
       background: var(--panel); border: 1px solid var(--accent); border-radius: 10px;
       padding: 6px 10px; align-items: center; gap: 8px;
     }
@@ -117,6 +117,14 @@
     .swatch { display: inline-flex; align-items: center; gap: 5px; font-size: 10px; padding: 3px 6px; border-radius: 6px; border: 1px solid rgba(148,163,184,0.25); background: rgba(2,6,23,0.7); }
     .swatch i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
     pre { margin: 0; font-size: 10px; color: #bae6fd; background: rgba(2, 6, 23, 0.85); padding: 8px; border-radius: 7px; overflow: auto; }
+
+    @media (max-width: 760px) {
+      body.drawer-open #canvas-wrap { width: 100vw; }
+      body.drawer-open #page-drawer { width: 100vw; top: 54vh; }
+      body.drawer-open #joypad, #joypad { right: 12px; bottom: 12px; width: 96px; height: 96px; }
+      body.drawer-open #hud-bottom, #hud-bottom { max-width: calc(100vw - 124px); }
+      #minimized-bar { top: auto; bottom: 124px; right: 12px; }
+    }
   </style>
 </head>
 <body class="mode-vehicle drawer-open">
@@ -153,7 +161,7 @@
       <button id="btn-l3" class="interior-only">L3</button>
       <button id="btn-lift" class="interior-only">Lift (R)</button>
       <button id="btn-jump" style="border-color:var(--danger);color:#fecaca;">Jump (J)</button>
-      <span class="pill" id="hud-stats">54 ISL • 4,860 BLDG • VOXEL v0.6</span>
+      <span class="pill" id="hud-stats">54 ISL • 4,860 BLDG • 10 BIOMES v0.6</span>
     </div>
   </header>
 
@@ -212,18 +220,18 @@
     });
 
     const QW6_EXTERIOR_SPEC = Object.freeze({
-      system: 'LOW-POLY / VOXEL FACADE v0.6 + CAPE TOWN BAY + NE SUPERCOM + MARS LAUNCH',
-      capeTownBay: {
-        damAndMine: 'Hydroelectric dam spillways, terraced quarry benches, conveyors, dump trucks',
-        farmland: 'Crop fields, silos, barns, coastal highways',
-        nightlife: 'Cape Town Grand Hotel, SPA, CLUB BAY NIGHTS, CINEMA, FOOD COURT'
-      },
-      neSupercom: {
-        checkpoint: 'ISL-07 NE SUPERCOM gate, barriers, armored trucks, logistics yard',
-        airSupport: 'Control towers, radar dish, flags, orbiting & rooftop helicopters'
-      },
-      marsLaunch: {
-        spaceport: 'ISL-09 Mars Launch Airport, control tower, ISL-09 flag, gantry rockets, domes'
+      system: 'LOW-POLY / VOXEL FACADE v0.6 • ALL 10 FEATURED ISLAND BIOMES',
+      featured10: {
+        'ISL-01': 'Mall (300) & @hub — Resort pools, promenade, central beacon',
+        'ISL-02': 'Quantum Air — Hangars, runways, telemetry towers',
+        'ISL-03': 'Durban Harbour — Gantry cranes, container ships, quay',
+        'ISL-04': 'Jupiter Relay — Dish arrays, orbital rings, comms masts',
+        'ISL-05': 'Jozi Command — CBD storefronts, Pritchard strip, transit deck',
+        'ISL-06': 'NW Cryo Lab — Helipads, cryo towers, marina yachts',
+        'ISL-07': 'NE Supercomputer — Checkpoint gate, radar dome, orbiting helis',
+        'ISL-08': 'Cape Town Bay — Hydro dam, mine benches, farms, Club Bay',
+        'ISL-09': 'Mars Launch Pad — Spaceport, gantry rocket, domes',
+        'ISL-10': 'Receipt Foundry — Kilns, crane bays, MFG-RCP-QW6-0001'
       },
       palette: [
         { name: 'Tower Orange', hex: '#F59A23' }, { name: 'Sky Blue', hex: '#2E7CC7' },
@@ -288,7 +296,8 @@
         const url = new URL(window.location.href);
         const raw = url.searchParams.get('qw6_qr') || url.searchParams.get('gate');
         if (!raw) return null;
-        const parsed = JSON.parse(decodeURIComponent(raw));
+        let parsed = null;
+        try { parsed = JSON.parse(decodeURIComponent(raw)); } catch { parsed = JSON.parse(raw); }
         return verifyGatePayload(parsed) ? parsed : null;
       } catch {
         return null;
@@ -315,8 +324,8 @@
       const c = document.createElement('canvas'); c.width = 512; c.height = 256;
       const ctx = c.getContext('2d'); ctx.fillStyle = bgHex; ctx.fillRect(0, 0, 512, 256);
       ctx.strokeStyle = accentHex; ctx.lineWidth = 12; ctx.strokeRect(10, 10, 492, 236);
-      ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 48px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(title, 256, 122);
-      ctx.fillStyle = accentHex; ctx.font = '600 24px monospace'; ctx.fillText(subtitle, 256, 184);
+      ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 46px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(title, 256, 120);
+      ctx.fillStyle = accentHex; ctx.font = '600 23px monospace'; ctx.fillText(subtitle, 256, 184);
       const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
       return tex;
     }
@@ -326,16 +335,16 @@
     const getIslandTopY = (x, z) => Math.max(WATER_Y + 0.4, getSeabedY(x, z)) + 3.0;
 
     const FEATURED_10 = [
-      { name: 'ISL-01 Mall (300) & @hub', x: 0, z: 0, r: 136, color: 0x2e7cc7, zone: 'MALL_300' },
-      { name: 'ISL-02 Quantum Air', x: 0, z: -560, r: 124, color: 0x1fa8a0, zone: 'TRANSIT' },
-      { name: 'ISL-03 Durban Harbour', x: 0, z: 580, r: 126, color: 0x3fa75a, zone: 'MARITIME' },
-      { name: 'ISL-04 Jupiter Relay', x: 610, z: 0, r: 104, color: 0xf59a23, zone: 'ORBITAL' },
-      { name: 'ISL-05 Jozi Command', x: -610, z: 0, r: 120, color: 0xe9c547, zone: 'COMMAND' },
-      { name: 'ISL-06 NW Cryo Lab', x: -460, z: -440, r: 122, color: 0x0e8a9e, zone: 'CRYO_LAB' },
-      { name: 'ISL-07 NE Supercomputer', x: 460, z: -440, r: 124, color: 0x2e7cc7, zone: 'LAB' },
-      { name: 'ISL-08 Cape Town Bay', x: -480, z: 460, r: 128, color: 0x1fa8a0, zone: 'COASTAL' },
-      { name: 'ISL-09 Mars Launch Pad', x: 520, z: 470, r: 126, color: 0xf59a23, zone: 'LAUNCH' },
-      { name: 'ISL-10 Receipt Foundry', x: 960, z: -340, r: 94, color: 0xe9c547, zone: 'FOUNDRY' }
+      { name: 'ISL-01 Mall (300) & @hub', x: 0, z: 0, r: 136, color: 0x2e7cc7, zone: 'MALL_300', accent: '#38bdf8' },
+      { name: 'ISL-02 Quantum Air', x: 0, z: -560, r: 124, color: 0x1fa8a0, zone: 'TRANSIT', accent: '#34d399' },
+      { name: 'ISL-03 Durban Harbour', x: 0, z: 580, r: 126, color: 0x3fa75a, zone: 'MARITIME', accent: '#fbbf24' },
+      { name: 'ISL-04 Jupiter Relay', x: 610, z: 0, r: 104, color: 0xf59a23, zone: 'ORBITAL', accent: '#fdba74' },
+      { name: 'ISL-05 Jozi Command', x: -610, z: 0, r: 120, color: 0xe9c547, zone: 'COMMAND', accent: '#fde047' },
+      { name: 'ISL-06 NW Cryo Lab', x: -460, z: -440, r: 122, color: 0x0e8a9e, zone: 'CRYO_LAB', accent: '#67e8f9' },
+      { name: 'ISL-07 NE Supercomputer', x: 460, z: -440, r: 124, color: 0x2e7cc7, zone: 'LAB', accent: '#34d399' },
+      { name: 'ISL-08 Cape Town Bay', x: -480, z: 460, r: 128, color: 0x1fa8a0, zone: 'COASTAL', accent: '#f472b6' },
+      { name: 'ISL-09 Mars Launch Pad', x: 520, z: 470, r: 126, color: 0xf59a23, zone: 'LAUNCH', accent: '#fb923c' },
+      { name: 'ISL-10 Receipt Foundry', x: 960, z: -340, r: 94, color: 0xe9c547, zone: 'FOUNDRY', accent: '#fcd34d' }
     ];
 
     const ANNEXES = [
@@ -402,51 +411,134 @@
     const water = new THREE.Mesh(new THREE.PlaneGeometry(WORLD_SPAN * 1.08, WORLD_SPAN * 1.08), new THREE.MeshStandardMaterial({ color: 0x082f49, roughness: 0.25, metalness: 0.6, transparent: true, opacity: 0.88 }));
     water.rotation.x = -Math.PI / 2; scene.add(water);
 
-    const annexGroup = new THREE.Group(); const infraGroup = new THREE.Group(); const capeTownGroup = new THREE.Group(); const supercomGroup = new THREE.Group(); const marsGroup = new THREE.Group();
-    scene.add(annexGroup, infraGroup, capeTownGroup, supercomGroup, marsGroup);
+    const annexGroup = new THREE.Group(); const infraGroup = new THREE.Group(); const biomesGroup = new THREE.Group();
+    scene.add(annexGroup, infraGroup, biomesGroup);
 
     const facadeTex = createFacadeWindowTexture();
-    const supercomGateTex = createBillboardTexture('ISL-07 NE SUPERCOM', 'CHECKPOINT • CLEARANCE', '#0f172a', '#34d399');
-    const supercomWallTex = createBillboardTexture('NE SUPERCOM', 'MILITARY • LOGISTICS', '#1e293b', '#38bdf8');
-    const marsAirportTex = createBillboardTexture('ISL-09 MARS LAUNCH', 'SPACEPORT • GANTRY 02', '#431407', '#fb923c');
-    const capeHotelTex = createBillboardTexture('CAPE TOWN GRAND', 'HOTEL • SPA • BAY', '#0f172a', '#38bdf8');
-    const clubBayTex = createBillboardTexture('CLUB BAY NIGHTS', 'CINEMA • FOOD COURT', '#3b0764', '#f472b6');
+    const waterfalls = [], orbitingHelis = [], spinningDishes = [], colliders = [];
 
-    const waterfalls = [], orbitingHelis = [], colliders = [];
-
-    function buildCapeTownScene(isl, y0) {
-      const g = new THREE.Group(); g.position.set(isl.x, y0, isl.z);
-      g.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(78, 28, 12), new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.85 })), { position: new THREE.Vector3(16, 14, -34) }));
-      for (let w = 0; w < 2; w++) { const sp = new THREE.Mesh(new THREE.BoxGeometry(11, 24, 3.2), new THREE.MeshStandardMaterial({ color: 0xe0f2fe, emissive: 0x38bdf8, emissiveIntensity: 0.45 })); sp.position.set(4 + w * 24, 12, -27.8); g.add(sp); waterfalls.push(sp); }
-      for (let t = 0; t < 3; t++) g.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(44 - t * 6, 6, 22), new THREE.MeshStandardMaterial({ color: t === 0 ? 0xb45309 : 0xd97706, flatShading: true })), { position: new THREE.Vector3(-46, 3 + t * 5.5, -18 - t * 8) }));
-      for (let f = 0; f < 4; f++) g.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(24, 0.5, 16), new THREE.MeshStandardMaterial({ color: f % 2 === 0 ? 0xeab308 : 0x16a34a })), { position: new THREE.Vector3(-42 + f * 26, 0.35, 16) }));
-      g.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(28, 34, 16), new THREE.MeshStandardMaterial({ color: 0x1e293b, map: facadeTex, flatShading: true })), { position: new THREE.Vector3(-48, 17, 42) }));
-      g.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(24, 5.5, 1.2), new THREE.MeshBasicMaterial({ map: capeHotelTex })), { position: new THREE.Vector3(-48, 32, 50.5) }));
-      g.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(36, 9, 1.4), new THREE.MeshBasicMaterial({ map: clubBayTex })), { position: new THREE.Vector3(16, 8.5, 48) }));
-      capeTownGroup.add(g);
+    function addSign(parent, title, subtitle, x, y, z, bg, accent) {
+      const sign = new THREE.Mesh(
+        new THREE.BoxGeometry(34, 8.5, 1.4),
+        new THREE.MeshBasicMaterial({ map: createBillboardTexture(title, subtitle, bg, accent) })
+      );
+      sign.position.set(x, y, z);
+      parent.add(sign);
     }
 
-    function buildSupercomScene(isl, y0) {
-      const s = new THREE.Group(); s.position.set(isl.x, y0, isl.z);
-      s.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(44, 7.5, 2.2), new THREE.MeshBasicMaterial({ map: supercomGateTex })), { position: new THREE.Vector3(0, 8.5, 34) }));
-      s.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(56, 20, 22), new THREE.MeshStandardMaterial({ color: 0x334155, map: facadeTex, flatShading: true })), { position: new THREE.Vector3(16, 10, -24) }));
-      s.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(32, 7.5, 1.3), new THREE.MeshBasicMaterial({ map: supercomWallTex })), { position: new THREE.Vector3(16, 15, -12.6) }));
-      s.add(Object.assign(new THREE.Mesh(new THREE.SphereGeometry(6.5, 12, 12), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, flatShading: true })), { position: new THREE.Vector3(-28, 12, -16) }));
-      const heliOrbit = new THREE.Group(); heliOrbit.position.set(0, 42, 0);
-      heliOrbit.add(new THREE.Mesh(new THREE.BoxGeometry(3.8, 2.6, 9.5), new THREE.MeshStandardMaterial({ color: 0x365314 })));
-      const rotor = new THREE.Mesh(new THREE.BoxGeometry(15, 0.22, 0.8), new THREE.MeshStandardMaterial({ color: 0x0f172a })); rotor.position.y = 1.8;
-      heliOrbit.add(rotor); s.add(heliOrbit); orbitingHelis.push({ group: heliOrbit, rotor, radius: 34, speed: 0.45 });
-      supercomGroup.add(s);
-    }
+    function buildFeaturedBiome(isl, y0) {
+      const g = new THREE.Group();
+      g.position.set(isl.x, y0, isl.z);
 
-    function buildMarsScene(isl, y0) {
-      const m = new THREE.Group(); m.position.set(isl.x, y0, isl.z);
-      m.add(Object.assign(new THREE.Mesh(new THREE.CylinderGeometry(isl.r * 0.94, isl.r * 0.98, 1.4, 24), new THREE.MeshStandardMaterial({ color: 0xc2410c, roughness: 0.92, flatShading: true })), { position: new THREE.Vector3(0, 0.6, 0) }));
-      m.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(46, 12, 16), new THREE.MeshStandardMaterial({ color: 0x7c2d12, map: facadeTex, flatShading: true })), { position: new THREE.Vector3(-34, 6.5, -18) }));
-      m.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(26, 6.5, 1.3), new THREE.MeshBasicMaterial({ map: marsAirportTex })), { position: new THREE.Vector3(-34, 11, -9.6) }));
-      m.add(Object.assign(new THREE.Mesh(new THREE.CylinderGeometry(3.4, 4.2, 54, 14), new THREE.MeshStandardMaterial({ color: 0xf8fafc })), { position: new THREE.Vector3(34, 27.5, -10) }));
-      m.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(16, 60, 16), new THREE.MeshStandardMaterial({ color: 0xea580c, wireframe: true })), { position: new THREE.Vector3(34, 30.5, -10) }));
-      marsGroup.add(m);
+      // Floating biome header sign above every featured island
+      addSign(g, isl.id, isl.zone, 0, 56, 0, '#091322', isl.accent || '#38bdf8');
+
+      switch (isl.id) {
+        case 'ISL-01': { // Mall (300) & @hub — Resort pools, promenade, ferris ring
+          const pool = new THREE.Mesh(new THREE.BoxGeometry(58, 1.2, 34), new THREE.MeshStandardMaterial({ color: 0x0284c7, emissive: 0x0369a1, emissiveIntensity: 0.35 }));
+          pool.position.set(-48, 0.7, 36); g.add(pool);
+          const wheel = new THREE.Mesh(new THREE.TorusGeometry(22, 1.6, 8, 24), new THREE.MeshStandardMaterial({ color: 0xf59e0b }));
+          wheel.position.set(52, 26, 38); g.add(wheel);
+          addSign(g, 'MALL (300) @HUB', 'RESORT • PROMENADE', 0, 22, 54, '#0f172a', '#38bdf8');
+          break;
+        }
+        case 'ISL-02': { // Quantum Air — Runway, hangars, control mast
+          const runway = new THREE.Mesh(new THREE.BoxGeometry(118, 0.6, 22), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+          runway.position.set(0, 0.4, 24); g.add(runway);
+          for (let h = 0; h < 2; h++) {
+            const hangar = new THREE.Mesh(new THREE.BoxGeometry(34, 16, 28), new THREE.MeshStandardMaterial({ color: 0x0f766e, map: facadeTex }));
+            hangar.position.set(-34 + h * 68, 8, -32); g.add(hangar);
+          }
+          addSign(g, 'QUANTUM AIR', 'GATEWAY • RUNWAY 02', 0, 24, -44, '#042f2e', '#34d399');
+          break;
+        }
+        case 'ISL-03': { // Durban Harbour — Gantry cranes, container ship, quay
+          for (let c = 0; c < 3; c++) {
+            const legA = new THREE.Mesh(new THREE.BoxGeometry(2.6, 34, 2.6), new THREE.MeshStandardMaterial({ color: 0xeab308 }));
+            const legB = legA.clone();
+            const boom = new THREE.Mesh(new THREE.BoxGeometry(4.2, 3.2, 48), new THREE.MeshStandardMaterial({ color: 0xca8a04 }));
+            legA.position.set(-56 + c * 56, 17, 26); legB.position.set(-56 + c * 56, 17, 46);
+            boom.position.set(-56 + c * 56, 34, 48); g.add(legA, legB, boom);
+          }
+          const ship = new THREE.Mesh(new THREE.BoxGeometry(22, 12, 74), new THREE.MeshStandardMaterial({ color: 0x1d4ed8 }));
+          ship.position.set(0, 2, 108); g.add(ship);
+          addSign(g, 'DURBAN HARBOUR', 'QUAY • FLEET OPS', 0, 22, 56, '#0f172a', '#fbbf24');
+          break;
+        }
+        case 'ISL-04': { // Jupiter Relay — Dish arrays & orbital rings
+          const ring = new THREE.Mesh(new THREE.TorusGeometry(46, 2.2, 10, 32), new THREE.MeshStandardMaterial({ color: 0xf59a23, metalness: 0.5, roughness: 0.3 }));
+          ring.rotation.x = Math.PI / 2.4; ring.position.set(0, 34, 0); g.add(ring);
+          const dish = new THREE.Mesh(new THREE.SphereGeometry(14, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, side: THREE.DoubleSide }));
+          dish.position.set(36, 28, -28); dish.rotation.x = Math.PI * 0.7; g.add(dish);
+          spinningDishes.push(dish);
+          addSign(g, 'JUPITER RELAY', 'DEEP TELEMETRY', 0, 24, 48, '#431407', '#fdba74');
+          break;
+        }
+        case 'ISL-05': { // Jozi Command — CBD storefronts & transit strip
+          const colors = [0xdc2626, 0x2563eb, 0x16a34a, 0xeab308, 0x7c3aed];
+          for (let s = 0; s < 5; s++) {
+            const shop = new THREE.Mesh(new THREE.BoxGeometry(20, 14, 12), new THREE.MeshStandardMaterial({ color: colors[s], map: facadeTex }));
+            shop.position.set(-48 + s * 24, 7, 44); g.add(shop);
+          }
+          addSign(g, 'JOZI CBD', 'PRITCHARD • COMMAND', 0, 22, 56, '#1e1b4b', '#fde047');
+          break;
+        }
+        case 'ISL-06': { // NW Cryo Lab — Helipads & marina yachts
+          for (let p = 0; p < 2; p++) {
+            const pad = new THREE.Mesh(new THREE.CylinderGeometry(14, 14, 1.2, 20), new THREE.MeshStandardMaterial({ color: 0x0e7490 }));
+            pad.position.set(-44 + p * 88, 22, -26); g.add(pad);
+            const hRing = new THREE.Mesh(new THREE.RingGeometry(7, 9.5, 20), new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide }));
+            hRing.rotation.x = -Math.PI / 2; hRing.position.set(-44 + p * 88, 22.7, -26); g.add(hRing);
+          }
+          const yacht = new THREE.Mesh(new THREE.BoxGeometry(10, 5, 32), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
+          yacht.position.set(0, 1, 102); g.add(yacht);
+          addSign(g, 'NW CRYO LAB', 'HELIPADS • MARINA', 0, 34, -26, '#083344', '#67e8f9');
+          break;
+        }
+        case 'ISL-07': { // NE Supercomputer — Checkpoint gate, radar dome, orbiting helis
+          addSign(g, 'ISL-07 NE SUPERCOM', 'CHECKPOINT • CLEARANCE', 0, 16, 36, '#0f172a', '#34d399');
+          const tower = new THREE.Mesh(new THREE.BoxGeometry(56, 20, 22), new THREE.MeshStandardMaterial({ color: 0x334155, map: facadeTex, flatShading: true }));
+          tower.position.set(16, 10, -24); g.add(tower);
+          const dome = new THREE.Mesh(new THREE.SphereGeometry(6.5, 12, 12), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, flatShading: true }));
+          dome.position.set(-28, 12, -16); g.add(dome);
+          const heliOrbit = new THREE.Group(); heliOrbit.position.set(0, 42, 0);
+          heliOrbit.add(new THREE.Mesh(new THREE.BoxGeometry(3.8, 2.6, 9.5), new THREE.MeshStandardMaterial({ color: 0x365314 })));
+          const rotor = new THREE.Mesh(new THREE.BoxGeometry(15, 0.22, 0.8), new THREE.MeshStandardMaterial({ color: 0x0f172a })); rotor.position.y = 1.8;
+          heliOrbit.add(rotor); g.add(heliOrbit); orbitingHelis.push({ group: heliOrbit, rotor, radius: 34, speed: 0.45 });
+          break;
+        }
+        case 'ISL-08': { // Cape Town Bay — Dam spillways, mine benches, farms, Club Bay
+          g.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(78, 28, 12), new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.85 })), { position: new THREE.Vector3(16, 14, -34) }));
+          for (let w = 0; w < 2; w++) {
+            const sp = new THREE.Mesh(new THREE.BoxGeometry(11, 24, 3.2), new THREE.MeshStandardMaterial({ color: 0xe0f2fe, emissive: 0x38bdf8, emissiveIntensity: 0.45 }));
+            sp.position.set(4 + w * 24, 12, -27.8); g.add(sp); waterfalls.push(sp);
+          }
+          for (let t = 0; t < 3; t++) {
+            g.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(44 - t * 6, 6, 22), new THREE.MeshStandardMaterial({ color: t === 0 ? 0xb45309 : 0xd97706, flatShading: true })), { position: new THREE.Vector3(-46, 3 + t * 5.5, -18 - t * 8) }));
+          }
+          for (let f = 0; f < 4; f++) {
+            g.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(24, 0.5, 16), new THREE.MeshStandardMaterial({ color: f % 2 === 0 ? 0xeab308 : 0x16a34a })), { position: new THREE.Vector3(-42 + f * 26, 0.35, 16) }));
+          }
+          addSign(g, 'CAPE TOWN GRAND', 'DAM • MINE • CLUB BAY', 16, 24, 50, '#3b0764', '#f472b6');
+          break;
+        }
+        case 'ISL-09': { // Mars Launch Pad — Spaceport, gantry tower, rocket
+          g.add(Object.assign(new THREE.Mesh(new THREE.CylinderGeometry(isl.r * 0.94, isl.r * 0.98, 1.4, 24), new THREE.MeshStandardMaterial({ color: 0xc2410c, roughness: 0.92, flatShading: true })), { position: new THREE.Vector3(0, 0.6, 0) }));
+          g.add(Object.assign(new THREE.Mesh(new THREE.CylinderGeometry(3.4, 4.2, 54, 14), new THREE.MeshStandardMaterial({ color: 0xf8fafc })), { position: new THREE.Vector3(34, 27.5, -10) }));
+          g.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(16, 60, 16), new THREE.MeshStandardMaterial({ color: 0xea580c, wireframe: true })), { position: new THREE.Vector3(34, 30.5, -10) }));
+          addSign(g, 'ISL-09 MARS LAUNCH', 'SPACEPORT • GANTRY 02', -34, 20, -10, '#431407', '#fb923c');
+          break;
+        }
+        case 'ISL-10': { // Receipt Foundry — Kilns, crane bay, MFG-RCP-QW6-0001
+          for (let k = 0; k < 3; k++) {
+            const kiln = new THREE.Mesh(new THREE.CylinderGeometry(8, 10, 26, 12), new THREE.MeshStandardMaterial({ color: 0x78350f, map: facadeTex }));
+            kiln.position.set(-28 + k * 28, 13, -24); g.add(kiln);
+          }
+          addSign(g, 'RECEIPT FOUNDRY', 'MFG-RCP-QW6-0001', 0, 28, 26, '#292524', '#fcd34d');
+          break;
+        }
+      }
+      biomesGroup.add(g);
     }
 
     const secPerIsland = BUILDINGS_PER_ISLAND - 1;
@@ -460,9 +552,7 @@
       const deck = new THREE.Mesh(new THREE.CylinderGeometry(isl.r, isl.r + 10, 3.2, 24), new THREE.MeshStandardMaterial({ color: isl.color, roughness: 0.84, flatShading: true }));
       deck.position.set(isl.x, y0 - 1.6, isl.z); scene.add(deck);
 
-      if (isl.zone === 'COASTAL') buildCapeTownScene(isl, y0);
-      if (isl.zone === 'LAB') buildSupercomScene(isl, y0);
-      if (isl.zone === 'LAUNCH') buildMarsScene(isl, y0);
+      if (isl.featured) buildFeaturedBiome(isl, y0);
 
       const h = idx === 0 ? 38 : (idx === 5 ? 34 : 18 + (idx % 5) * 8);
       const w = idx === 0 ? 30 : (idx === 5 ? 24 : 14);
@@ -494,18 +584,22 @@
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, 0.9, dist), roadMat);
       mesh.position.set((a.x + b.x) * 0.5, deckY, (a.z + b.z) * 0.5); mesh.rotation.y = Math.atan2(dx, dz); infraGroup.add(mesh);
     };
-    for (let i = 1; i <= 8; i++) addBridge(islands54[0], islands54[i], 12);
+    for (let i = 1; i <= 9; i++) addBridge(islands54[0], islands54[i], 12);
     for (let i = 10; i < islands54.length; i++) addBridge(islands54[i], islands54[i + 1 < islands54.length ? i + 1 : 10], 5.6);
 
     const carRig = new THREE.Group();
-    carRig.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(4.2, 1.35, 8.6), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.5, roughness: 0.3 })), { position: new THREE.Vector3(0, 1.15, 0) }));
+    const carBody = new THREE.Mesh(new THREE.BoxGeometry(4.2, 1.35, 8.6), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.5, roughness: 0.3 }));
+    carBody.position.set(0, 1.15, 0);
+    const doorLeft = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.9, 3.2), new THREE.MeshStandardMaterial({ color: 0x38bdf8 }));
+    doorLeft.position.set(-2.2, 1.15, 0);
+    carRig.add(carBody, doorLeft);
     scene.add(carRig);
 
     const SPECS = { SEDAN: { maxSpeed: 98, maxHp: 100, armor: 1.0 }, ROVER: { maxSpeed: 82, maxHp: 140, armor: 0.78 }, BOAT: { maxSpeed: 88, maxHp: 120, armor: 0.85 }, SUB: { maxSpeed: 72, maxHp: 150, armor: 0.72 }, PLANE: { maxSpeed: 195, maxHp: 90, armor: 1.15 }, SPACE: { maxSpeed: 260, maxHp: 110, armor: 1.0 } };
     let mode = 'VEHICLE', camMode = 'EYE', vehicleType = 'SEDAN', hullHp = 100, maxHullHp = 100, disabled = false;
     let playerX = 0, playerZ = 48, playerY = 12, yaw = 0, speed = 0, cruise = false, driveBoost = false;
     let doorsOpen = false, hazardTimer = 0, playerHp = 100, towCount = 0, callsign = 'V6-SCOUT';
-    let drawerTab = 'map', currentPage = 1;
+    let drawerTab = 'map', currentPage = 1, paused = false;
 
     function warpToIsland(idx) {
       const isl = islands54[idx] || islands54[0];
@@ -520,6 +614,7 @@
     const held = new Set(); let joyX = 0, joyY = 0;
     window.addEventListener('keydown', (e) => { held.add(e.code); if (e.code === 'KeyO' && !e.repeat) doorsOpen = !doorsOpen; });
     window.addEventListener('keyup', (e) => held.delete(e.code));
+    document.addEventListener('visibilitychange', () => { paused = document.hidden; });
 
     const joy = document.getElementById('joypad'), knob = document.getElementById('joy-knob'); let joyActive = false;
     const moveKnob = (cx, cy) => { const r = joy.getBoundingClientRect(), dx = Math.max(-34, Math.min(34, cx - (r.left + r.width / 2))), dy = Math.max(-34, Math.min(34, cy - (r.top + r.height / 2))); knob.style.transform = `translate(${dx}px,${dy}px)`; joyX = dx / 34; joyY = -dy / 34; };
@@ -536,9 +631,9 @@
     document.getElementById('btn-sky-mode').addEventListener('click', (e) => { e.currentTarget.textContent = `Sky: ${applySky(skyMode === 'DAY' ? 'SUNSET' : 'DAY')}`; });
     document.getElementById('sel-vehicle').addEventListener('change', (e) => { vehicleType = e.target.value; maxHullHp = SPECS[vehicleType].maxHp; hullHp = maxHullHp; disabled = false; });
     document.getElementById('btn-drive').addEventListener('click', () => { driveBoost = !driveBoost; if (driveBoost) speed = Math.max(speed, SPECS[vehicleType].maxSpeed * 0.45); });
-    document.getElementById('btn-doors').addEventListener('click', () => { doorsOpen = !doorsOpen; });
+    document.getElementById('btn-doors').addEventListener('click', (e) => { doorsOpen = !doorsOpen; e.currentTarget.classList.toggle('active', doorsOpen); });
     document.getElementById('btn-cruise').addEventListener('click', (e) => { cruise = !cruise; e.currentTarget.classList.toggle('active', cruise); });
-    document.getElementById('btn-walk').addEventListener('click', () => { mode = mode === 'VEHICLE' ? 'WALK' : 'VEHICLE'; speed = 0; document.body.classList.toggle('mode-vehicle', mode === 'VEHICLE'); document.body.classList.toggle('mode-walk', mode === 'WALK'); });
+    document.getElementById('btn-walk').addEventListener('click', (e) => { mode = mode === 'VEHICLE' ? 'WALK' : 'VEHICLE'; speed = 0; e.currentTarget.classList.toggle('active', mode === 'WALK'); document.body.classList.toggle('mode-vehicle', mode === 'VEHICLE'); document.body.classList.toggle('mode-walk', mode === 'WALK'); });
     document.getElementById('btn-repair').addEventListener('click', () => { hullHp = maxHullHp; disabled = false; doorsOpen = false; hazardTimer = 0; });
     document.getElementById('btn-latch').addEventListener('click', () => { doorsOpen = false; hazardTimer = 0; });
     document.querySelectorAll('#hud-bottom [data-cam]').forEach((b) => b.addEventListener('click', () => { camMode = b.dataset.cam; document.querySelectorAll('#hud-bottom [data-cam]').forEach((x) => x.classList.toggle('active', x === b)); }));
@@ -565,7 +660,7 @@
       const ctx = radar.getContext('2d'); ctx.clearRect(0, 0, radar.width, radar.height);
       const proj = (x, z) => ({ x: ((x + WORLD_HALF) / WORLD_SPAN) * radar.width, y: ((z + WORLD_HALF) / WORLD_SPAN) * radar.height });
       ctx.strokeStyle = 'rgba(148,163,184,0.45)'; ctx.lineWidth = 1.2;
-      for (let i = 1; i <= 8; i++) { const a = proj(islands54[0].x, islands54[0].z), b = proj(islands54[i].x, islands54[i].z); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+      for (let i = 1; i <= 9; i++) { const a = proj(islands54[0].x, islands54[0].z), b = proj(islands54[i].x, islands54[i].z); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
       islands54.forEach((isl) => { const p = proj(isl.x, isl.z); ctx.fillStyle = `#${isl.color.toString(16).padStart(6, '0')}`; ctx.beginPath(); ctx.arc(p.x, p.y, isl.featured ? 5.5 : 2.6, 0, Math.PI * 2); ctx.fill(); });
       const me = proj(playerX, playerZ); ctx.fillStyle = '#34d399'; ctx.beginPath(); ctx.arc(me.x, me.y, 5, 0, Math.PI * 2); ctx.fill();
     }
@@ -579,8 +674,7 @@
         const s = QW6_EXTERIOR_SPEC;
         body.innerHTML = `
           <div class="card"><strong>${s.system}</strong><div class="swatch-row">${s.palette.map((p) => `<span class="swatch"><i style="background:${p.hex}"></i>${p.name}</span>`).join('')}</div></div>
-          <div class="card"><strong>ISL-08 Cape Town Bay</strong><pre>${Object.entries(s.capeTownBay).map(([k, v]) => `${k.toUpperCase()}: ${v}`).join('\n')}</pre></div>
-          <div class="card"><strong>ISL-07 NE Supercom &amp; ISL-09 Mars</strong><pre>${Object.entries(s.neSupercom).map(([k, v]) => `${k.toUpperCase()}: ${v}`).join('\n')}\n${Object.entries(s.marsLaunch).map(([k, v]) => `${k.toUpperCase()}: ${v}`).join('\n')}</pre></div>`;
+          <div class="card"><strong>All 10 Featured Islands</strong><pre>${Object.entries(s.featured10).map(([k, v]) => `${k}: ${v}`).join('\n')}</pre></div>`;
         return;
       }
 
@@ -598,7 +692,7 @@
         const sliceStart = ((currentPage - 1) * 2) % islands54.length;
         const rows = islands54.slice(sliceStart, sliceStart + 16);
         body.innerHTML = `
-          <div class="card"><strong>@hub Quick Warps</strong><div class="grid-warps">${islands54.slice(0, 10).map((isl, i) => `<button class="go" data-warp="${i}">${isl.id} • ${isl.name.split(' ')[1] || isl.name}</button>`).join('')}</div></div>
+          <div class="card"><strong>@hub All 10 Featured Warps</strong><div class="grid-warps">${islands54.slice(0, 10).map((isl, i) => `<button class="go" data-warp="${i}">${isl.id} • ${isl.zone}</button>`).join('')}</div></div>
           <div class="tbl-wrap"><table><thead><tr><th>Island</th><th>Zone</th><th>Bldgs</th></tr></thead><tbody>${rows.map((i) => `<tr><td>${i.id}</td><td>${i.zone}</td><td>${i.buildingCount}</td></tr>`).join('')}</tbody></table></div>`;
         body.querySelectorAll('[data-warp]').forEach((b) => b.addEventListener('click', () => warpToIsland(Number(b.dataset.warp))));
         return;
@@ -608,12 +702,7 @@
         <div class="card">
           <div style="display:flex;justify-content:space-between;"><strong>Playable World Map (Click to Warp)</strong><span class="small">Near: ${nearIsl.id}</span></div>
           <canvas id="radar" width="520" height="240"></canvas>
-          <div class="grid-warps">
-            <button class="go" data-warp="0">@hub ISL-01</button>
-            <button class="go" data-warp="6">ISL-07 NE Supercom</button>
-            <button class="go" data-warp="7">ISL-08 Cape Town Bay</button>
-            <button class="go" data-warp="8">ISL-09 Mars Launch</button>
-          </div>
+          <div class="grid-warps">${islands54.slice(0, 10).map((isl, i) => `<button class="go" data-warp="${i}">${isl.id} ${isl.zone}</button>`).join('')}</div>
         </div>`;
       body.querySelectorAll('[data-warp]').forEach((b) => b.addEventListener('click', () => warpToIsland(Number(b.dataset.warp))));
       const radar = document.getElementById('radar');
@@ -637,6 +726,8 @@
     let last = performance.now();
     function loop(now) {
       const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      if (paused) { requestAnimationFrame(loop); return; }
+
       sunHalo.scale.setScalar(1 + Math.sin(now * 0.0014) * 0.04);
       let idx = 0;
       for (const c of clusters) {
@@ -650,7 +741,9 @@
       cloudsInst.instanceMatrix.needsUpdate = true;
 
       waterfalls.forEach((w, i) => { w.scale.z = 0.9 + Math.sin(now * 0.01 + i) * 0.25; });
+      spinningDishes.forEach((d) => { d.rotation.y += dt * 0.6; });
       orbitingHelis.forEach((o, i) => { const a = now * 0.0004 * o.speed + i; o.group.position.set(Math.cos(a) * o.radius, 42 + Math.sin(now * 0.002 + i) * 3, Math.sin(a) * o.radius); o.group.rotation.y = -a; o.rotor.rotation.y += dt * 22; });
+      doorLeft.position.x = doorsOpen ? -3.4 : -2.2;
 
       const fwd = ((held.has('KeyW') || held.has('ArrowUp')) ? 1 : 0) - ((held.has('KeyS') || held.has('ArrowDown')) ? 1 : 0) + joyY;
       const turn = ((held.has('KeyD') || held.has('ArrowRight')) ? 1 : 0) - ((held.has('KeyA') || held.has('ArrowLeft')) ? 1 : 0) + joyX;
