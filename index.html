@@ -1,746 +1,846 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
-  <title>World 3D — Quebec World V6 (Landscape, 15 Pages, QR Register &amp; 2550u Atlas)</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>World 3D — 2550u Driving, 54 Islands, 5 Research + 5 Featured &amp; Per-University Sync Inbox</title>
   <style>
     :root {
-      --bg: #050811;
-      --panel: rgba(9, 15, 28, 0.92);
-      --panel-solid: rgba(7, 12, 22, 0.98);
+      --bg: #040d18;
+      --panel: rgba(8, 19, 36, 0.91);
       --border: rgba(56, 189, 248, 0.3);
-      --accent: #38bdf8;
-      --ok: #10b981;
-      --gold: #fbbf24;
-      --danger: #f43f5e;
-      --text: #f1f5f9;
+      --text: #e2e8f0;
       --muted: #94a3b8;
+      --accent: #38bdf8;
+      --gold: #fbbf24;
+      --ok: #34d399;
     }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    * { box-sizing: border-box; }
     html, body {
-      width: 100%; height: 100%; overflow: hidden;
-      background: var(--bg); color: var(--text);
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      font-size: 12px;
+      user-select: none;
     }
-
-    #viewport { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 1; }
-
+    #canvas-wrap { position: fixed; inset: 0; z-index: 1; }
     .card {
-      background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
-      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55); pointer-events: auto;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
     }
+    button, input, select, textarea {
+      background: rgba(15, 23, 42, 0.94);
+      color: var(--text);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 7px;
+      padding: 5px 9px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    input, textarea { user-select: text; cursor: text; }
+    button:hover { border-color: var(--accent); }
+    button.go {
+      background: rgba(14, 165, 233, 0.24);
+      border-color: var(--accent);
+      color: #f0f9ff;
+      font-weight: 600;
+    }
+    button.active {
+      background: rgba(251, 191, 36, 0.22);
+      border-color: var(--gold);
+      color: #fef08a;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: rgba(15, 23, 42, 0.85);
+      font-size: 10px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    .btn-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .sec-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      margin-bottom: 5px;
+    }
+    .toggle-row { display: flex; flex-wrap: wrap; gap: 10px; margin: 6px 0; font-size: 11px; }
+    .toggle-row label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
 
-    /* Landscape HUD */
     .hud-top {
-      position: fixed; top: 8px; left: 8px; right: 8px; z-index: 30;
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      padding: 6px 10px; pointer-events: none;
+      position: fixed;
+      top: 10px; left: 10px; right: 10px;
+      z-index: 20;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 7px 10px;
     }
-    .hud-left, .hud-right { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; pointer-events: auto; }
-    .brand { font-size: 12px; font-weight: 800; color: #fff; white-space: nowrap; }
-    .pill { font-size: 9px; padding: 2px 6px; border-radius: 999px; background: rgba(16,185,129,0.18); border: 1px solid rgba(16,185,129,0.4); color: #6ee7b7; }
-    .wallet { font-size: 10px; font-weight: 700; color: var(--gold); background: rgba(2,6,23,0.8); border: 1px solid rgba(251,191,36,0.35); border-radius: 6px; padding: 4px 7px; }
+    .hud-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 
-    button, select, input {
-      font-family: inherit; font-size: 10px; color: var(--text);
-      background: rgba(15, 23, 42, 0.95); border: 1px solid rgba(148, 163, 184, 0.34);
-      border-radius: 6px; padding: 4px 8px; cursor: pointer;
+    #atlas-drawer {
+      position: fixed;
+      top: 62px; right: 10px;
+      width: min(490px, calc(100vw - 20px));
+      max-height: calc(100vh - 165px);
+      overflow-y: auto;
+      z-index: 24;
+      padding: 10px;
+      display: none;
     }
-    button:hover, select:hover { border-color: var(--accent); background: rgba(30, 41, 59, 0.98); }
-    button.active { border-color: var(--ok); color: #a7f3d0; box-shadow: inset 0 0 0 1px var(--ok); }
-    button.go { border-color: var(--ok); background: rgba(16, 185, 129, 0.2); color: #a7f3d0; font-weight: 700; }
-    button.cancel { border-color: rgba(244, 63, 94, 0.6); background: rgba(244, 63, 94, 0.16); color: #fecdd3; font-weight: 700; }
-
-    /* Homepage Live Demo + QR Register Overlay (Landscape) */
-    #home-demo-qr {
-      position: fixed; right: 108px; bottom: 44px; z-index: 25;
-      width: min(410px, calc(100vw - 230px)); padding: 10px;
-      display: flex; gap: 10px; align-items: center;
-    }
-    #home-demo-qr.hidden { display: none; }
-    #home-qr-canvas { width: 88px; height: 88px; border-radius: 6px; background: #fff; border: 2px solid var(--accent); flex-shrink: 0; }
-    .home-qr-body { flex: 1; min-width: 0; }
-    .home-qr-title { font-size: 10.5px; font-weight: 800; color: #fff; margin-bottom: 3px; }
-    .home-qr-sub { font-size: 9px; color: var(--muted); margin-bottom: 6px; }
-    .home-qr-row { display: flex; gap: 4px; flex-wrap: wrap; }
-
-    /* Separated 15-Page Atlas Stage */
-    #pages-stage {
-      display: none; position: fixed; top: 52px; left: 106px; right: 108px; bottom: 44px;
-      z-index: 35; flex-direction: column; gap: 6px; padding: 10px;
-    }
-    #pages-stage.open { display: flex; }
-
-    .pages-nav {
-      display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
-      padding-bottom: 6px; border-bottom: 1px solid rgba(148, 163, 184, 0.22);
-    }
-    .page-strip { display: flex; gap: 3px; overflow-x: auto; max-width: 72%; padding-bottom: 2px; }
-    .page-strip button { padding: 3px 6px; font-size: 9px; flex-shrink: 0; }
-
-    .pages-body { flex: 1; overflow-y: auto; padding-right: 2px; }
+    #atlas-drawer.open { display: block; }
     .info-page { display: none; }
     .info-page.active { display: block; }
 
-    .sec-title { font-size: 11px; font-weight: 800; color: var(--accent); text-transform: uppercase; margin-bottom: 6px; display: flex; justify-content: space-between; }
-    .grid-2 { display: grid; grid-template-columns: minmax(220px, 300px) 1fr; gap: 10px; align-items: start; }
-    #live-map { width: 100%; aspect-ratio: 1 / 1; max-height: 290px; background: #040811; border: 1px solid var(--border); border-radius: 8px; cursor: crosshair; }
-    .row { background: rgba(2,6,23,0.7); border: 1px solid rgba(148,163,184,0.18); border-radius: 6px; padding: 6px 8px; margin-bottom: 5px; font-size: 9.8px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .kv { display: flex; justify-content: space-between; font-size: 10px; margin-bottom: 4px; }
-    .kv .k { color: var(--muted); }
-    .kv .v { font-weight: 700; color: #f8fafc; }
-    .btn-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
-    .toggle-row { display: flex; gap: 12px; flex-wrap: wrap; font-size: 10px; color: var(--muted); margin-top: 6px; }
-    .toggle-row label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
-
-    /* Left & Right Gamepad Pads (Landscape) */
-    .pad-left {
-      position: fixed; left: 8px; bottom: 42px; z-index: 28; pointer-events: auto;
-      display: grid; grid-template-columns: repeat(3, 30px); grid-template-rows: repeat(2, 30px); gap: 3px;
+    #live-map {
+      width: 100%; height: 225px;
+      border-radius: 8px; border: 1px solid var(--border);
+      background: #03111f; display: block; margin-bottom: 8px; cursor: crosshair;
     }
-    .pad-right {
-      position: fixed; right: 8px; bottom: 42px; z-index: 28; pointer-events: auto;
-      display: flex; flex-direction: column; gap: 3px; width: 92px;
-    }
-    .pad-btn { width: 30px; height: 30px; padding: 0; font-weight: 700; background: var(--panel-solid); }
-    .act-btn { padding: 4px 6px; font-size: 9.5px; font-weight: 700; background: var(--panel-solid); text-align: center; }
+    .scroll-box { max-height: 215px; overflow-y: auto; padding-right: 2px; }
 
-    /* Footer */
+    #drive-pad {
+      position: fixed;
+      left: 10px; bottom: 44px;
+      z-index: 25;
+      padding: 6px 10px;
+      display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+    }
     .hud-bottom {
-      position: fixed; left: 8px; right: 8px; bottom: 6px; z-index: 30;
-      padding: 5px 10px; font-size: 10px; color: #bae6fd;
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      position: fixed;
+      left: 10px; right: 10px; bottom: 8px;
+      z-index: 20;
+      padding: 6px 10px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      font-size: 11px;
     }
-
-    /* Portrait Orientation Guard */
-    #portrait-guard {
-      display: none; position: fixed; inset: 0; z-index: 60;
-      background: rgba(5, 8, 17, 0.96); color: #fff;
-      flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 20px; text-align: center;
-    }
-    @media (orientation: portrait) and (max-width: 820px) {
-      #portrait-guard { display: flex; }
-    }
+    #log-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #cbd5e1; }
   </style>
 </head>
 <body>
-  <canvas id="viewport"></canvas>
-
-  <div id="portrait-guard">
-    <div style="font-size:15px;font-weight:800;color:var(--accent);">Rotate to Landscape Mode</div>
-    <div style="font-size:11px;color:var(--muted);max-width:300px;">World 3D is structured for landscape gamepad play, 15 separated pages, and live 2550u navigation.</div>
-    <button class="go" id="btn-dismiss-portrait">Continue Anyway</button>
-  </div>
+  <div id="canvas-wrap"></div>
 
   <header class="card hud-top">
-    <div class="hud-left">
-      <span class="brand">WORLD 3D <span class="pill">LANDSCAPE &bull; 15 PAGES</span></span>
-      <button id="btn-mode-walk">Walk</button>
-      <button id="btn-mode-rover" class="active">Rover</button>
-      <button id="btn-mode-sedan">Sedan</button>
-      <button id="btn-mode-boat">Boat</button>
-      <button id="btn-mode-plane">Plane</button>
-      <span class="pill" id="hud-page-pill">PAGE 01 / 15</span>
+    <div class="hud-group">
+      <strong>WORLD 3D</strong>
+      <span class="pill" id="hud-pos">0, 0</span>
+      <span class="pill" id="hud-speed" style="color:#fde68a;">SEDAN • 0.0 u/s</span>
+      <button class="go" data-loco="SEDAN">Sedan</button>
+      <button data-loco="ROVER">Rover</button>
+      <button data-loco="BOAT">Boat</button>
+      <button data-loco="SUB">Sub</button>
+      <button data-loco="PLANE">Plane (Full Map)</button>
+      <button id="btn-space">Space (Full Map)</button>
     </div>
-    <div class="hud-right">
-      <span class="wallet" id="hud-qb">QB &#129689; 25,000</span>
-      <button class="go" id="btn-open-15-pages">15 Pages</button>
-      <button id="btn-toggle-home-qr">QR Card</button>
-      <button class="cancel" id="btn-global-cancel">Cancel</button>
+    <div class="hud-group">
+      <button class="go" data-open-page="2">Live Map</button>
+      <button data-open-page="13">54 Islands</button>
+      <button data-open-page="17">60 NPC / 150 Veh</button>
+      <button class="go" data-open-page="21">Uni Sync Inbox</button>
+      <button id="btn-close-drawer">Close</button>
     </div>
   </header>
 
-  <!-- Homepage Live Demo + QR Register Card -->
-  <aside class="card" id="home-demo-qr">
-    <canvas id="home-qr-canvas" width="140" height="140"></canvas>
-    <div class="home-qr-body">
-      <div class="home-qr-title">LIVE DEMO &bull; QR REGISTER</div>
-      <div class="home-qr-sub" id="home-qr-status">Unregistered Demo &bull; Scan or register to unlock Uni &amp; Factions.</div>
-      <div class="home-qr-row">
-        <input id="quick-handle" type="text" placeholder="Handle" style="width:95px;" />
-        <button class="go" id="btn-quick-register">Register QR</button>
-        <button id="btn-go-page-2">Page 02 (Atlas)</button>
-        <button class="cancel" id="btn-cancel-home-qr">Cancel</button>
+  <aside id="atlas-drawer" class="card open">
+    <!-- Page 2: Live 2550u Map -->
+    <section class="info-page active" data-page="2">
+      <div class="sec-title">
+        <span>2550u Live Map (Driving Fog-of-War)</span>
+        <span class="pill" id="p2-fog-pct">0% Discovered</span>
       </div>
-    </div>
+      <canvas id="live-map" width="460" height="225"></canvas>
+      <div class="toggle-row">
+        <label><input type="checkbox" id="tgl-bldg200" checked /> 200 Buildings</label>
+        <label><input type="checkbox" id="tgl-roads" checked /> Highways</label>
+        <label><input type="checkbox" id="tgl-cables" checked /> Subsea Cables</label>
+        <label><input type="checkbox" id="tgl-islands54" checked /> 54 Islands</label>
+        <label><input type="checkbox" id="tgl-fleet150" checked /> 60 NPC / 150 Veh</label>
+      </div>
+      <div class="card" style="padding:8px;margin-bottom:8px;">
+        <div id="insp-name" style="font-weight:700;margin-bottom:2px;">Inspector Ready</div>
+        <div id="insp-desc" style="color:var(--muted);margin-bottom:6px;">Drive, cruise a highway, or click a 3D island/vehicle to inspect.</div>
+        <div class="btn-row">
+          <button class="go" id="btn-insp-warp">Warp Here</button>
+          <button id="btn-reset-fog">Reset Fog</button>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button data-cruise="N1-N3">Cruise N1-N3</button>
+        <button data-cruise="N2-COAST">Cruise N2-COAST</button>
+        <button data-cruise="N1-AXIS">Cruise N1-AXIS</button>
+      </div>
+    </section>
+
+    <!-- Page 13: 54 Islands -->
+    <section class="info-page" data-page="13">
+      <div class="sec-title">
+        <span>54 Islands (20 Uni • 5 Labs • 5 Featured)</span>
+        <span class="pill">2550u</span>
+      </div>
+      <div class="scroll-box" id="p13-island-list"></div>
+    </section>
+
+    <!-- Page 17: 60 NPC & 150 Vehicles -->
+    <section class="info-page" data-page="17">
+      <div class="sec-title">
+        <span>60 Live NPCs • 20 Factions • 150 Vehicles</span>
+        <span class="pill">LIVE</span>
+      </div>
+      <div class="scroll-box" id="p17-faction-list"></div>
+    </section>
+
+    <!-- Page 21: Separate Master Sync Inbox for Each University -->
+    <section class="info-page" data-page="21">
+      <div class="sec-title">
+        <span>Master Sync Inbox — Per University</span>
+        <span class="pill" id="uni-inbox-badge" style="color:var(--ok);">0 Synced</span>
+      </div>
+
+      <div class="btn-row" style="margin-bottom:6px;">
+        <select id="uni-inbox-selector" style="flex:1;"></select>
+        <button class="go" id="btn-sync-selected-uni">Sync Campus</button>
+        <button id="btn-sync-all-unis">Sync All 20</button>
+      </div>
+
+      <div class="btn-row" style="margin-bottom:8px;">
+        <button class="go" id="btn-uni-export-csv">Excel (.csv)</button>
+        <button id="btn-uni-export-md">Report (.md)</button>
+        <button class="go" id="btn-uni-export-pdf">Print / PDF</button>
+      </div>
+
+      <div class="row" style="flex-direction:column;align-items:stretch;gap:5px;">
+        <div style="font-weight:700;color:#fde68a;">Manual Plain-English Campus Note</div>
+        <input id="uni-manual-title" type="text" placeholder="Title (e.g. Seed Germination Trial)" />
+        <textarea id="uni-manual-plain" rows="2" placeholder="Write plain English note (auto-simplified if blank)..."></textarea>
+        <button class="go" id="btn-uni-add-manual">Add to Selected University Inbox</button>
+      </div>
+
+      <div class="scroll-box" id="uni-inbox-list"></div>
+    </section>
   </aside>
 
-  <!-- Separated 15-Page Information Stage -->
-  <main class="card" id="pages-stage">
-    <div class="pages-nav">
-      <div class="page-strip" id="page-strip"></div>
-      <div style="display:flex;gap:4px;">
-        <button id="btn-prev-page">Prev</button>
-        <button id="btn-next-page">Next</button>
-        <button class="cancel" id="btn-cancel-stage">Cancel [Esc]</button>
-      </div>
-    </div>
-
-    <div class="pages-body">
-      <!-- Page 01 -->
-      <section class="info-page active" data-page="1">
-        <div class="sec-title"><span>Page 01 — Live Demo &amp; Master QR Registration</span><span>HOME</span></div>
-        <div class="kv"><span class="k">Account</span><span class="v" id="p1-acct">DEMO (Unregistered)</span></div>
-        <div class="kv"><span class="k">Master QR Payload</span><span class="v" id="p1-qr-text">QW6-MASTER-QR...</span></div>
-        <div class="btn-row">
-          <select id="p1-provider">
-            <option value="Google">Google</option>
-            <option value="GitHub">GitHub</option>
-            <option value="Discord">Discord</option>
-            <option value="X (Twitter)">X (Twitter)</option>
-          </select>
-          <input id="p1-handle" type="text" placeholder="Enter handle" />
-          <button class="go" id="p1-register">Sign Up &amp; Save QR</button>
-          <button id="p1-download-qr">Download QR PNG</button>
-        </div>
-      </section>
-
-      <!-- Page 02 -->
-      <section class="info-page" data-page="2">
-        <div class="sec-title"><span>Page 02 — Full 2550u Map &amp; Blueprint Snap</span><span>MAP</span></div>
-        <div class="grid-2">
-          <div>
-            <select id="map-filter" style="width:100%;margin-bottom:6px;">
-              <option value="ALL">All Layers</option>
-              <option value="BLUEPRINTS">Blueprints (Jozi, Durban, Cape Town)</option>
-              <option value="ISLANDS">District Islands</option>
-              <option value="STATES_54">54 Islands</option>
-              <option value="FEATURED_10">10 Featured Islands</option>
-            </select>
-            <canvas id="live-map" width="320" height="320"></canvas>
-          </div>
-          <div>
-            <div class="row" style="flex-direction:column;align-items:flex-start;">
-              <strong id="insp-name" style="color:var(--accent);">Central Island Hub</strong>
-              <span id="insp-desc" style="color:var(--muted);font-size:9px;">Click map to warp or snap to nearest blueprint.</span>
-              <div class="btn-row">
-                <button class="go" id="btn-insp-warp">Warp Here</button>
-                <button id="btn-map-mode">Tap: Warp</button>
-              </div>
-            </div>
-            <div class="toggle-row">
-              <label><input type="checkbox" id="tgl-roads" checked /> Roads</label>
-              <label><input type="checkbox" id="tgl-districts" checked /> Districts</label>
-              <label><input type="checkbox" id="tgl-islands54" checked /> 54 Islands</label>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Page 03 -->
-      <section class="info-page" data-page="3">
-        <div class="sec-title"><span>Page 03 — Jozi Mainland Blueprint</span><span>BP-JHB</span></div>
-        <div id="p3-content"></div>
-        <div class="btn-row"><button class="go" data-warp="-360,340,Jozi Blueprint">Warp to Jozi</button></div>
-      </section>
-
-      <!-- Page 04 -->
-      <section class="info-page" data-page="4">
-        <div class="sec-title"><span>Page 04 — Durban Mainland Blueprint</span><span>BP-DBN</span></div>
-        <div id="p4-content"></div>
-        <div class="btn-row"><button class="go" data-warp="520,-290,Durban Blueprint">Warp to Durban</button></div>
-      </section>
-
-      <!-- Page 05 -->
-      <section class="info-page" data-page="5">
-        <div class="sec-title"><span>Page 05 — Cape Town Mainland Blueprint</span><span>BP-CPT</span></div>
-        <div id="p5-content"></div>
-        <div class="btn-row"><button class="go" data-warp="-560,520,Cape Town Blueprint">Warp to Cape Town</button></div>
-      </section>
-
-      <!-- Page 06 -->
-      <section class="info-page" data-page="6">
-        <div class="sec-title"><span>Page 06 — 54 Islands Registry</span><span>INSTANCED</span></div>
-        <div id="p6-content"></div>
-      </section>
-
-      <!-- Page 07 -->
-      <section class="info-page" data-page="7">
-        <div class="sec-title"><span>Page 07 — 10 Featured Tier-1 Islands</span><span>FEATURED</span></div>
-        <div id="p7-content"></div>
-      </section>
-
-      <!-- Page 08 -->
-      <section class="info-page" data-page="8">
-        <div class="sec-title"><span>Page 08 — Fleet: Cars, Boats &amp; Planes</span><span>LOCO</span></div>
-        <div id="p8-content"></div>
-      </section>
-
-      <!-- Page 09 -->
-      <section class="info-page" data-page="9">
-        <div class="sec-title"><span>Page 09 — 4 Rockets &amp; Orbital Launch</span><span>SPACE</span></div>
-        <div id="p9-content"></div>
-        <div class="btn-row"><button class="go" id="btn-launch-space">Launch to Other Space</button></div>
-      </section>
-
-      <!-- Page 10 -->
-      <section class="info-page" data-page="10">
-        <div class="sec-title"><span>Page 10 — Walkable Building Interiors</span><span>ROOMS</span></div>
-        <div id="p10-content"></div>
-      </section>
-
-      <!-- Page 11 -->
-      <section class="info-page" data-page="11">
-        <div class="sec-title"><span>Page 11 — Live NPC Crews &amp; Patrols</span><span>NPCS</span></div>
-        <div id="p11-content"></div>
-      </section>
-
-      <!-- Page 12 -->
-      <section class="info-page" data-page="12">
-        <div class="sec-title"><span>Page 12 — Quebec Bank &amp; FNV-1a Ledger</span><span>BANK</span></div>
-        <div id="p12-content"></div>
-        <div class="btn-row"><button class="go" id="btn-record-qb">Record Telemetry (+1,000 QB)</button></div>
-      </section>
-
-      <!-- Page 13 -->
-      <section class="info-page" data-page="13">
-        <div class="sec-title"><span>Page 13 — Live 3D Virtual Objects</span><span>INVENTORY</span></div>
-        <div id="p13-content"></div>
-        <div class="btn-row"><button class="go" id="btn-spawn-3d">Spawn 3D Object (+220 QB)</button></div>
-      </section>
-
-      <!-- Page 14 -->
-      <section class="info-page" data-page="14">
-        <div class="sec-title"><span>Page 14 — Cosmic Atlas (Mars, Jupiter, Milky Way)</span><span>ATLAS</span></div>
-        <div class="btn-row">
-          <select id="cosmic-select">
-            <option value="mars">Mars Full Map</option>
-            <option value="jupiter">Jupiter Full Map</option>
-            <option value="milkyWay">Milky Way Full Map</option>
-          </select>
-          <button class="go" id="btn-redraw-cosmic">Redraw</button>
-        </div>
-        <canvas id="cosmic-canvas" width="640" height="220" style="width:100%;max-height:220px;margin-top:6px;border-radius:8px;border:1px solid var(--border);background:#040812;"></canvas>
-        <div id="p14-regions" style="margin-top:6px;"></div>
-      </section>
-
-      <!-- Page 15 -->
-      <section class="info-page" data-page="15">
-        <div class="sec-title"><span>Page 15 — Universities, Factions &amp; Governance</span><span>LOCK</span></div>
-        <div class="btn-row">
-          <select id="uni-select" style="flex:1;"></select>
-          <button class="go" id="btn-enroll-uni">Enroll</button>
-        </div>
-        <div class="btn-row">
-          <select id="faction-select" style="flex:1;">
-            <option value="Quebec Sovereign Grid">Quebec Sovereign Grid</option>
-            <option value="Orbital Rocket & Space Corps">Orbital Rocket &amp; Space Corps</option>
-            <option value="Mega-Build & TBM Guild">Mega-Build &amp; TBM Guild</option>
-          </select>
-          <button class="go" id="btn-join-faction">Join</button>
-        </div>
-        <div class="row" style="margin-top:8px;"><span>Baseline: v6.0.0-demo1 &bull; Manual Repository Lock</span><span style="color:#a7f3d0;">ACTIVE</span></div>
-      </section>
-    </div>
-  </main>
-
-  <!-- Landscape Gamepad Pads -->
-  <div class="pad-left">
-    <div></div><button class="pad-btn" data-key="KeyW">W</button><div></div>
-    <button class="pad-btn" data-key="KeyA">A</button><button class="pad-btn" data-key="KeyS">S</button><button class="pad-btn" data-key="KeyD">D</button>
-  </div>
-  <div class="pad-right">
-    <button class="act-btn" id="pad-interact">Interact [E]</button>
-    <button class="act-btn" id="pad-foot">Walk/Car [F]</button>
-    <button class="act-btn" id="pad-interior">Interior [I]</button>
-    <button class="act-btn" id="pad-pages">15 Pages</button>
-    <button class="act-btn cancel" id="pad-cancel">Cancel</button>
+  <!-- Driving Controls -->
+  <div id="drive-pad" class="card">
+    <button id="d-left">◀ Left</button>
+    <button id="d-right">Right ▶</button>
+    <button class="go" id="d-gas">Gas ▲</button>
+    <button id="d-brake">Brake</button>
+    <button id="d-snap">Snap Road</button>
+    <button id="d-cruise">Cruise</button>
+    <button id="d-flip">Flip FWD/REV</button>
   </div>
 
-  <footer class="card hud-bottom" id="event-log">World 3D landscape ready — drive, sail, fly, scan QR on homepage, or open 15 separated info pages.</footer>
+  <footer class="card hud-bottom">
+    <div id="log-line">Booting 2550u World 3D driving &amp; university sync atlas...</div>
+    <span class="pill" style="color:var(--ok);">2550u • 54 ISL</span>
+  </footer>
 
   <script type="module">
-    const WORLD_SIZE = 2550, HALF_WORLD = WORLD_SIZE / 2;
-    const clamp2550 = (v) => Math.max(-HALF_WORLD + 20, Math.min(HALF_WORLD - 20, v));
+    import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
+    import { OrbitControls } from 'https://unpkg.com/three@0.169.0/examples/jsm/controls/OrbitControls.js';
 
-    const PAGE_TITLES = [
-      '01 Home/QR', '02 Map', '03 Jozi', '04 Durban', '05 Cape',
-      '06 54 Isl', '07 Top 10', '08 Fleet', '09 Rockets', '10 Rooms',
-      '11 NPCs', '12 Bank', '13 3D Obj', '14 Cosmic', '15 Uni/Lock'
-    ];
+    const WORLD_HALF = 1275;
+    const WATER_SURFACE_Y = 0;
+    const clamp1250 = (v) => Math.max(-WORLD_HALF + 25, Math.min(WORLD_HALF - 25, Number(v) || 0));
 
     const MAINLAND_BLUEPRINTS = {
-      jozi: { id: 'BP-JHB', name: 'Johannesburg (Jozi)', color: '#fbbf24', origin: { x: -360, z: 340 }, bounds: { width: 420, depth: 420 }, districts: [{ code: 'JHB-CBD', label: 'Inner City', offset: [0, 0], type: 'core' }, { code: 'JHB-SDT', label: 'Sandton', offset: [90, -110], type: 'towers' }, { code: 'JHB-SOW', label: 'Soweto', offset: [-120, 110], type: 'civic' }], roads: [[[-200, -110], [0, 0], [90, -110], [180, -180]], [[-180, 170], [-120, 110], [0, 0], [140, 120]]] },
-      durban: { id: 'BP-DBN', name: 'Durban Harbour', color: '#06b6d4', origin: { x: 520, z: -290 }, bounds: { width: 380, depth: 360 }, districts: [{ code: 'DBN-PRT', label: 'Port Terminal', offset: [95, 70], type: 'port' }, { code: 'DBN-GLM', label: 'Golden Mile', offset: [-40, -60], type: 'coastal' }, { code: 'DBN-CBD', label: 'Embankment', offset: [10, 10], type: 'core' }], roads: [[[-160, -120], [10, 10], [110, 80]], [[-60, -140], [-40, -60], [10, 10], [70, 130]]] },
-      capetown: { id: 'BP-CPT', name: 'Cape Town Bay', color: '#10b981', origin: { x: -560, z: 520 }, bounds: { width: 440, depth: 400 }, districts: [{ code: 'CPT-TBL', label: 'Table Base', offset: [0, 95], type: 'mountain' }, { code: 'CPT-VWA', label: 'V&A Basin', offset: [45, -75], type: 'port' }, { code: 'CPT-CBD', label: 'Foreshore', offset: [0, -15], type: 'core' }], roads: [[[45, -75], [0, -15], [175, 25]], [[-140, 20], [0, -15], [0, 95]]] }
+      jozi: { x: 0, z: -260 },
+      durban: { x: 460, z: 180 },
+      capetown: { x: -480, z: 320 }
     };
 
-    const ISLANDS_54 = Array.from({ length: 54 }, (_, i) => {
-      const featured = i < 10, angle = i * 2.3999632, radius = featured ? 220 + i * 78 : 340 + ((i - 10) / 44) * 920;
-      return { id: `ISL-${String(i + 1).padStart(2, '0')}`, name: featured ? `Featured Island #${i + 1}` : `Atoll #${i + 1}`, featured, radius: featured ? 135 : 58, x: Math.round(Math.cos(angle) * radius), z: Math.round(Math.sin(angle) * radius) };
+    function getSeabedHeight(x, z) {
+      const r = Math.hypot(x, z);
+      const wave = Math.sin(x * 0.008) * Math.cos(z * 0.008) * 14;
+      return r < 680 ? 1.0 + Math.max(0, wave * 0.25) : -28 + wave;
+    }
+
+    let playerX = 35, playerY = 2.2, playerZ = -235;
+    let locomotionMode = 'SEDAN';
+    let inSpace = false;
+    let selectedSpot = { name: 'Jozi Hub', x: 0, z: -260 };
+    const held = new Set();
+    const driveInput = { throttle: 0, brake: 0, steer: 0 };
+    const vehicleState = { speed: 0, yaw: 0, roll: 0 };
+    const highwayCruise = { active: false, corridorIdx: 0, segmentIdx: 0, direction: 1 };
+
+    const logLine = document.getElementById('log-line');
+    const log = (msg) => { if (logLine) logLine.textContent = msg; };
+
+    // Three.js scene
+    const wrap = document.getElementById('canvas-wrap');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x051324);
+    scene.fog = new THREE.FogExp2(0x051324, 0.00058);
+
+    const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.5, 5000);
+    camera.position.set(130, 105, -110);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    wrap.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.maxDistance = 1400;
+
+    scene.add(new THREE.HemisphereLight(0xbae6fd, 0x0f172a, 1.15));
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1.4);
+    dirLight.position.set(280, 460, 190);
+    scene.add(dirLight);
+
+    // 2550u terrain & water
+    const terrainGeo = new THREE.PlaneGeometry(WORLD_HALF * 2, WORLD_HALF * 2, 72, 72).rotateX(-Math.PI / 2);
+    const tPos = terrainGeo.attributes.position;
+    for (let i = 0; i < tPos.count; i++) tPos.setY(i, getSeabedHeight(tPos.getX(i), tPos.getZ(i)));
+    terrainGeo.computeVertexNormals();
+    scene.add(new THREE.Mesh(terrainGeo, new THREE.MeshStandardMaterial({ color: 0x132a3e, roughness: 0.9 })));
+
+    const waterMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(WORLD_HALF * 2, WORLD_HALF * 2).rotateX(-Math.PI / 2),
+      new THREE.MeshStandardMaterial({ color: 0x0284c7, transparent: true, opacity: 0.34, roughness: 0.2 })
+    );
+    waterMesh.position.y = WATER_SURFACE_Y;
+    scene.add(waterMesh);
+
+    // Subsea cables
+    const cablesGroup = new THREE.Group();
+    [
+      [MAINLAND_BLUEPRINTS.jozi, MAINLAND_BLUEPRINTS.durban],
+      [MAINLAND_BLUEPRINTS.durban, MAINLAND_BLUEPRINTS.capetown],
+      [MAINLAND_BLUEPRINTS.capetown, MAINLAND_BLUEPRINTS.jozi]
+    ].forEach(([a, b]) => {
+      const curve = new THREE.LineCurve3(new THREE.Vector3(a.x, -14, a.z), new THREE.Vector3(b.x, -14, b.z));
+      cablesGroup.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 12, 2.2, 6, false), new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.65 })));
+    });
+    scene.add(cablesGroup);
+
+    // Highways
+    const HIGHWAY_LANES = [
+      { id: 'N1-N3', keys: ['jozi', 'durban'], color: 0xfbbf24, width: 7.5, speedMult: 1.35 },
+      { id: 'N2-COAST', keys: ['durban', 'capetown'], color: 0x38bdf8, width: 7.0, speedMult: 1.3 },
+      { id: 'N1-AXIS', keys: ['capetown', 'jozi'], color: 0xa78bfa, width: 7.5, speedMult: 1.35 }
+    ];
+    const corridors = HIGHWAY_LANES.map((lane, idx) => {
+      const a = MAINLAND_BLUEPRINTS[lane.keys[0]], b = MAINLAND_BLUEPRINTS[lane.keys[1]];
+      const dx = b.x - a.x, dz = b.z - a.z, span = Math.hypot(dx, dz) || 1;
+      const nx = -dz / span, nz = dx / span, bow = span * (idx === 0 ? 0.05 : -0.05);
+      const points = [];
+      for (let i = 0; i <= 28; i++) {
+        const t = i / 28, bend = Math.sin(t * Math.PI) * bow;
+        const x = clamp1250(a.x + dx * t + nx * bend);
+        const z = clamp1250(a.z + dz * t + nz * bend);
+        points.push({ x, y: Math.max(WATER_SURFACE_Y + 0.35, getSeabedHeight(x, z) + 0.35), z });
+      }
+      return { ...lane, points };
     });
 
-    const DISTRICT_ISLANDS = [
-      { id: 'ISL-CENTRAL', name: 'Central Hub', x: 0, z: 20, radius: 175, color: 0x13263f },
-      { id: 'ISL-SUPERCOMP', name: 'Supercomputer Island', x: 460, z: 310, radius: 145, color: 0x0f2942 },
-      { id: 'ISL-MEGA', name: 'Test Bay Island', x: -340, z: -260, radius: 225, color: 0x162438 }
+    const roadsGroup = new THREE.Group();
+    const roadSegs = [];
+    const vA = new THREE.Vector3(), vB = new THREE.Vector3(), vMid = new THREE.Vector3(), vDir = new THREE.Vector3(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
+    corridors.forEach((cor) => {
+      for (let i = 0; i < cor.points.length - 1; i++) {
+        const p0 = cor.points[i], p1 = cor.points[i + 1];
+        vA.set(p0.x, p0.y, p0.z); vB.set(p1.x, p1.y, p1.z);
+        const len = vA.distanceTo(vB);
+        if (len < 0.1) continue;
+        vMid.copy(vA).add(vB).multiplyScalar(0.5);
+        vDir.subVectors(vB, vA).normalize();
+        q.setFromUnitVectors(up, vDir);
+        roadSegs.push({ mid: vMid.clone(), quat: q.clone(), len: len * 1.06, width: cor.width, color: cor.color });
+      }
+    });
+    const roadInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.35, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 }), roadSegs.length);
+    const dummy = new THREE.Object3D(), col = new THREE.Color();
+    roadSegs.forEach((s, i) => {
+      dummy.position.copy(s.mid); dummy.quaternion.copy(s.quat); dummy.scale.set(s.width, 1, s.len); dummy.updateMatrix();
+      roadInst.setMatrixAt(i, dummy.matrix);
+      col.setHex(s.color).lerp(new THREE.Color(0x0f172a), 0.5);
+      roadInst.setColorAt(i, col);
+    });
+    roadInst.instanceMatrix.needsUpdate = true;
+    if (roadInst.instanceColor) roadInst.instanceColor.needsUpdate = true;
+    roadsGroup.add(roadInst);
+    scene.add(roadsGroup);
+
+    // 200 buildings
+    const buildingsCatalog = Array.from({ length: 200 }, (_, idx) => {
+      const angle = ((idx * 137.508) % 360) * (Math.PI / 180);
+      const radius = 110 + ((idx * 53) % 920);
+      const x = clamp1250(Math.cos(angle) * radius), z = clamp1250(Math.sin(angle) * radius);
+      const baseY = Math.max(0.8, getSeabedHeight(x, z)), height = 18 + ((idx * 19) % 68);
+      return { id: `BLD-${String(idx + 1).padStart(3, '0')}`, x, z, baseY, height, color: idx % 2 === 0 ? 0x38bdf8 : 0x60a5fa };
+    });
+    const buildingsGroup = new THREE.Group();
+    const bldInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45, metalness: 0.4 }), buildingsCatalog.length);
+    buildingsCatalog.forEach((b, i) => {
+      dummy.position.set(b.x, b.baseY + b.height * 0.5, b.z);
+      dummy.rotation.set(0, (i * 0.4) % Math.PI, 0);
+      dummy.scale.set(16, b.height, 16); dummy.updateMatrix();
+      bldInst.setMatrixAt(i, dummy.matrix);
+      col.setHex(b.color); bldInst.setColorAt(i, col);
+    });
+    bldInst.instanceMatrix.needsUpdate = true;
+    if (bldInst.instanceColor) bldInst.instanceColor.needsUpdate = true;
+    buildingsGroup.add(bldInst);
+    scene.add(buildingsGroup);
+
+    // 54 Islands: 20 Uni, 5 Mega, 5 Estate, 5 Ent, 9 Corp, 5 Specialized Labs, 5 Featured
+    const SPECIALIZED_5 = [
+      { code: 'SEED_FARM', name: 'Seed Harvesting Farm', color: 0x15803d, beacon: 0x4ade80, height: 34 },
+      { code: 'BIOMED_COURT', name: 'Biomedicine Lab & Court', color: 0x0369a1, beacon: 0x38bdf8, height: 52 },
+      { code: 'WATER_LAB', name: 'Water Research Island', color: 0x0e7490, beacon: 0x22d3ee, height: 46 },
+      { code: 'VACCINE_FARM', name: 'Vaccine Farm & Labs', color: 0x6d28d9, beacon: 0xc4b5fd, height: 48 },
+      { code: 'FOOD_MED_SEC', name: 'Food & Medicine Security Lab', color: 0xb45309, beacon: 0xfbbf24, height: 54 }
+    ];
+    const FEATURED_5 = [
+      { name: 'Jozi Beacon Atoll', color: 0x06b6d4, beacon: 0x38bdf8, height: 54 },
+      { name: 'Durban Tidal Spire', color: 0x0284c7, beacon: 0x22d3ee, height: 48 },
+      { name: 'Cape Cable Sanctuary', color: 0x0d9488, beacon: 0x5eead4, height: 44 },
+      { name: 'Solar Relay Key', color: 0xd97706, beacon: 0xfbbf24, height: 58 },
+      { name: 'Atlas Archive Crown', color: 0x2563eb, beacon: 0x93c5fd, height: 60 }
     ];
 
-    const COSMIC_ATLAS = {
-      mars: { sectorId: 'SECTOR_MARS', name: 'Mars Full Map', regions: [{ id: 'MARS-OLY', name: 'Olympus Mons', coords: [-134, 18] }, { id: 'MARS-JEZ', name: 'Jezero Crater', coords: [77, 18] }] },
-      jupiter: { sectorId: 'SECTOR_JUPITER', name: 'Jupiter Full Map', regions: [{ id: 'JUP-GRS', name: 'Great Red Spot', coords: [-25, -22] }, { id: 'JUP-EUR', name: 'Europa Dock', coords: [155, -12] }] },
-      milkyWay: { sectorId: 'SECTOR_MILKY_WAY', name: 'Milky Way Full Map', regions: [{ id: 'MW-SGR', name: 'Sagittarius A*', coords: [0, 0] }, { id: 'MW-SOL', name: 'Sol Spur', coords: [265, 12] }] }
-    };
-
-    const VEHICLES_4 = [
-      { id: 'VEH-01', kind: 'Rover', name: 'Quebec Rover V6', x: 0, z: 20, color: 0x38bdf8 },
-      { id: 'VEH-03', kind: 'Sedan', name: 'Metro Sedan', x: 0, z: 20, color: 0x10b981 },
-      { id: 'BOAT-01', kind: 'Boat', name: 'Harbour Boat', x: 215, z: 160, color: 0x06b6d4 },
-      { id: 'PLN-01', kind: 'Plane', name: 'Sky-Liner V6', x: 0, z: -65, color: 0xf8fafc }
-    ];
-    const ROCKETS_4 = ['Falcon-Q1', 'Heavy Lift-02', 'Aurora Relay', 'Nexus Cargo-04'];
-    const BUILDINGS = [
-      { id: 'QB-B-01', name: 'QUEBEC BANK', x: -85, z: 55, h: 36, color: 0xfbbf24, room: { cx: -85, cz: 78, halfW: 11, halfD: 10 } },
-      { id: 'BLD-MEGA-1', name: 'MEGA TOWER', x: -250, z: -220, h: 68, color: 0x38bdf8, room: { cx: -250, cz: -197, halfW: 11, halfD: 10 } },
-      { id: 'BLD-BAY-1', name: 'TEST BAY', x: -430, z: -310, h: 26, color: 0xf97316, room: { cx: -430, cz: -287, halfW: 11, halfD: 10 } }
-    ];
-    const LIVE_NPCS = [
-      { name: 'Kaelen', zone: 'Central Hub', x: 14, z: -10, qb: 120 },
-      { name: 'Zanele', zone: 'Mega Tower', x: -250, z: -195, qb: 450 },
-      { name: 'Dr. Mokoena', zone: 'Test Bay', x: -430, z: -285, qb: 520 }
-    ];
-    const UNIVERSITIES_10 = [
-      'Quebec Institute of Engineering', 'Johannesburg Orbital University', 'Supercomputer Academy',
-      'Mega-Structures College', 'Maritime Engineering Uni', 'Agri-Tech Institute',
-      'Quebec Financial School', 'Materials Lab Uni', 'Deep Space Academy', 'Fleet University'
-    ];
-
-    let currentPage = 1, locomotionMode = 'ROVER', planeAltitude = 42;
-    let playerX = 0, playerY = 1.6, playerZ = 20, playerYaw = 0, activeCraftIdx = 0;
-    let inSpace = false, activeInterior = null, bankBalance = 25000, fnvHash = '811c9dc5';
-    let mapMode = 'WARP', mapFilter = 'ALL', selectedSpot = { name: 'Central Island Hub', x: 0, z: 20 };
-    let account = { signedUp: false, provider: null, handle: 'DemoVisitor', university: null, faction: null };
-    const ledger = ['QB-B-01 ready.', 'Jozi, Durban & Cape Town blueprints + 54 islands active.'];
-    const inventory3d = [{ name: 'Reinforced Alloy Crate', qty: 4 }, { name: 'Solar Microgrid Node', qty: 4 }];
-
-    const syncChannel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('quebec_world_v6_sync') : null;
-    const log = (m) => { document.getElementById('event-log').textContent = m; };
-
-    function fnv1a(s, seed = '811c9dc5') {
-      let h = parseInt(seed, 16) >>> 0;
-      for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
-      return ('00000000' + h.toString(16)).slice(-8);
+    const islands54Spec = [];
+    let sIdx = 0, fIdx = 0, uIdx = 0;
+    for (let i = 0; i < 54; i++) {
+      const angle = (i / 54) * Math.PI * 2 + (i % 3) * 0.06;
+      const radius = 340 + (i % 6) * 145;
+      const x = clamp1250(Math.cos(angle) * radius), z = clamp1250(Math.sin(angle) * radius);
+      let zone = 'FEATURED_ISLAND', label = '', color = 0x0ea5e9, beacon = 0x38bdf8, height = 46;
+      if (i < 20) { uIdx++; zone = 'UNIVERSITY_CAMPUS'; label = `University Campus ${uIdx}`; color = 0x166534; }
+      else if (i < 25) { zone = 'MEGA_MANUFACTURING'; label = 'Mega Manufacturing'; color = 0x9a3412; }
+      else if (i < 30) { zone = 'PRIVATE_ESTATE'; label = 'Private Estate'; color = 0x0f766e; }
+      else if (i < 35) { zone = 'ENTERTAINMENT'; label = 'Entertainment Island'; color = 0x9d174d; }
+      else if (i < 44) { zone = 'CORPORATE_TOWERS'; label = 'Corporate Towers'; color = 0x1d4ed8; }
+      else if (i < 49) { const sp = SPECIALIZED_5[sIdx++]; zone = 'SPECIALIZED_RESEARCH'; label = sp.name; color = sp.color; beacon = sp.beacon; height = sp.height; }
+      else { const ft = FEATURED_5[fIdx++]; zone = 'FEATURED_ISLAND'; label = ft.name; color = ft.color; beacon = ft.beacon; height = ft.height; }
+      islands54Spec.push({ id: `ISL-${String(i + 1).padStart(2, '0')}`, zone, label, x, z, radius: zone === 'MEGA_MANUFACTURING' ? 48 : 40, color, beacon, height });
     }
 
-    function qrPayload() {
-      return `QW6-QR|USER:${account.handle}|MODE:${locomotionMode}|PAGE:${currentPage}|QB:${bankBalance}|FNV:${fnvHash}`;
-    }
+    const islandsGroup = new THREE.Group();
+    const halos = [];
+    islands54Spec.forEach((isl) => {
+      const baseY = Math.max(WATER_SURFACE_Y + 0.4, getSeabedHeight(isl.x, isl.z));
+      const deck = new THREE.Mesh(new THREE.CylinderGeometry(isl.radius, isl.radius * 1.15, 3.2, 12), new THREE.MeshStandardMaterial({ color: isl.color, roughness: 0.78 }));
+      deck.position.set(isl.x, baseY + 1.2, isl.z);
+      deck.userData.islandId = isl.id;
+      islandsGroup.add(deck);
+      if (isl.zone === 'FEATURED_ISLAND' || isl.zone === 'SPECIALIZED_RESEARCH') {
+        const pylon = new THREE.Mesh(new THREE.CylinderGeometry(3, 6, isl.height * 0.5, 8), new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.7 }));
+        pylon.position.set(isl.x, baseY + 2.5 + isl.height * 0.25, isl.z);
+        pylon.userData.islandId = isl.id;
+        const halo = new THREE.Mesh(new THREE.TorusGeometry(12, 0.85, 10, 24).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: isl.beacon, transparent: true, opacity: 0.9 }));
+        halo.position.set(isl.x, baseY + 2.5 + isl.height * 0.55, isl.z);
+        halo.userData.baseY = halo.position.y;
+        halo.userData.islandId = isl.id;
+        halos.push(halo);
+        islandsGroup.add(pylon, halo);
+      }
+    });
+    scene.add(islandsGroup);
 
-    function drawQr(canvasEl, text) {
-      if (!canvasEl) return;
-      const ctx = canvasEl.getContext('2d'), size = 21, pad = 10;
-      const mod = Math.max(3, Math.floor((canvasEl.width - pad * 2) / size));
-      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvasEl.width, canvasEl.height);
-      ctx.fillStyle = '#050811';
-      let h = 2166136261;
-      for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); }
-      const ox = Math.floor((canvasEl.width - size * mod) / 2), oy = Math.floor((canvasEl.height - size * mod) / 2);
-      for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) {
-        const finder = (r < 7 && c < 7) || (r < 7 && c >= size - 7) || (r >= size - 7 && c < 7);
-        const dark = finder ? ((r % 6 === 0 || c % 6 === 0) || (r >= 2 && r <= 4 && c >= 2 && c <= 4)) : (((h ^ (r * 131 + c * 17)) & 1) === 1);
-        if (dark) ctx.fillRect(ox + c * mod, oy + r * mod, mod, mod);
+    // 60 NPCs + 150 Vehicles
+    const FACTIONS_20 = [
+      'Atlas Survey', 'Campus Ops', 'Aero Foundry', 'Shipyard Core', 'Estate Security',
+      'Corporate Grid', 'Food Court Guild', 'Cinema Union', 'Playgul Arcade', 'Highway Patrol',
+      'Tar & Paving', 'Subsea Cable', 'Energy Dispatch', 'Logistics Rail', 'Med & Wellness',
+      'Trade & NOC', 'Drone Command', 'Port Customs', 'Civic Archive', 'Orbital Relay'
+    ];
+    const liveNpcs60 = Array.from({ length: 60 }, (_, i) => {
+      const isl = islands54Spec[i % islands54Spec.length];
+      return { id: `F-NPC-${String(i + 1).padStart(2, '0')}`, dept: FACTIONS_20[i % 20], angle: i * 1.1, radius: 16 + (i % 4) * 4, speed: 0.25 + (i % 5) * 0.05, homeX: isl.x, homeZ: isl.z, x: isl.x, z: isl.z };
+    });
+    const vehicles150 = Array.from({ length: 150 }, (_, i) => ({ id: `VEH-${String(i + 1).padStart(3, '0')}`, corIdx: i % corridors.length, t: i / 150, speed: 0.02 + (i % 7) * 0.004, x: 0, z: 0 }));
+
+    const fleetGroup = new THREE.Group();
+    const npc60Inst = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.65, 1.4, 4, 6), new THREE.MeshStandardMaterial({ color: 0x34d399 }), 60);
+    const veh150Inst = new THREE.InstancedMesh(new THREE.BoxGeometry(3.2, 1.5, 6.2), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35 }), 150);
+    vehicles150.forEach((v, i) => { col.setHex(corridors[v.corIdx].color); veh150Inst.setColorAt(i, col); });
+    if (veh150Inst.instanceColor) veh150Inst.instanceColor.needsUpdate = true;
+    fleetGroup.add(npc60Inst, veh150Inst);
+    scene.add(fleetGroup);
+
+    // Player vehicle mesh
+    const playerMesh = new THREE.Mesh(new THREE.BoxGeometry(5.5, 2.6, 10.5), new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xd97706, emissiveIntensity: 0.25 }));
+    scene.add(playerMesh);
+
+    // Driving & Fog-of-War
+    const GRID_N = 20, CELL_W = (WORLD_HALF * 2) / GRID_N;
+    const discoveredCells = new Set();
+    const hasFullMapAccess = () => inSpace || locomotionMode === 'PLANE';
+
+    function revealMapCells() {
+      const radius = hasFullMapAccess() ? WORLD_HALF * 3 : (locomotionMode === 'BOAT' || locomotionMode === 'SUB' ? 460 : 310);
+      const steps = Math.ceil(radius / CELL_W);
+      const cgx = Math.floor((playerX + WORLD_HALF) / CELL_W), cgz = Math.floor((playerZ + WORLD_HALF) / CELL_W);
+      for (let dz = -steps; dz <= steps; dz++) for (let dx = -steps; dx <= steps; dx++) {
+        const gx = cgx + dx, gz = cgz + dz;
+        if (gx < 0 || gz < 0 || gx >= GRID_N || gz >= GRID_N) continue;
+        const wx = -WORLD_HALF + (gx + 0.5) * CELL_W, wz = -WORLD_HALF + (gz + 0.5) * CELL_W;
+        if (Math.hypot(wx - playerX, wz - playerZ) <= radius) discoveredCells.add(`${gx},${gz}`);
       }
     }
 
-    function recordQb(entry, delta = 0) {
-      bankBalance += delta;
-      ledger.unshift(`[${new Date().toTimeString().slice(0, 8)}] ${entry} (${delta >= 0 ? '+' : ''}${delta} QB)`);
-      if (ledger.length > 8) ledger.pop();
-      fnvHash = fnv1a(`${fnvHash}|${entry}|${bankBalance}`, fnvHash);
-      syncChannel?.postMessage({ source: 'WORLD_3D_CONSOLE', type: 'QW6_TELEMETRY_SYNC', auditHash: fnvHash, bankBalance });
-      renderPagesData();
-    }
-
-    function warpTo(x, z, label, space = false) {
-      activeInterior = null; inSpace = space;
-      playerX = clamp2550(x); playerZ = clamp2550(z);
-      playerY = space ? 220 : (locomotionMode === 'PLANE' ? planeAltitude : locomotionMode === 'BOAT' ? -0.35 : 1.6);
-      if (threeReady) { threeControls.target.set(playerX, playerY + 1.5, playerZ); threeCamera.position.set(playerX - 24, playerY + 16, playerZ + 32); }
-      log(`Warped to ${label} (${Math.round(playerX)}, ${Math.round(playerZ)}).`);
-    }
-
-    function setLoco(mode) {
-      locomotionMode = mode; activeInterior = null; inSpace = false;
-      const map = { ROVER: 0, SEDAN: 1, BOAT: 2, PLANE: 3 };
-      if (map[mode] !== undefined) activeCraftIdx = map[mode];
-      if (mode === 'BOAT' && Math.hypot(playerX, playerZ) < 180) { playerX = 215; playerZ = 160; }
-      playerY = mode === 'PLANE' ? planeAltitude : mode === 'BOAT' ? -0.35 : 1.6;
-      ['walk', 'rover', 'sedan', 'boat', 'plane'].forEach((m) => document.getElementById(`btn-mode-${m}`).classList.toggle('active', mode === m.toUpperCase()));
-      log(`Mode: ${mode}.`);
-      renderPagesData();
-    }
-
-    function openPage(n, showStage = true) {
-      currentPage = Math.max(1, Math.min(15, n));
-      document.querySelectorAll('.info-page').forEach((sec) => sec.classList.toggle('active', Number(sec.dataset.page) === currentPage));
-      document.querySelectorAll('#page-strip button').forEach((b, i) => b.classList.toggle('active', i + 1 === currentPage));
-      document.getElementById('hud-page-pill').textContent = `PAGE ${String(currentPage).padStart(2, '0')} / 15`;
-      document.getElementById('pages-stage').classList.toggle('open', showStage);
-      if (currentPage === 14) drawCosmic();
-      renderPagesData();
-    }
-
-    function cancelAllOverlays() {
-      document.getElementById('pages-stage').classList.remove('open');
-      document.getElementById('home-demo-qr').classList.add('hidden');
-      log('Cancelled overlay — full landscape 3D view active.');
-    }
-
-    // Build 15-page strip
-    const strip = document.getElementById('page-strip');
-    PAGE_TITLES.forEach((label, idx) => {
-      const b = document.createElement('button');
-      b.textContent = label;
-      if (idx === 0) b.classList.add('active');
-      b.addEventListener('click', () => openPage(idx + 1, true));
-      strip.appendChild(b);
-    });
-    document.getElementById('uni-select').innerHTML = UNIVERSITIES_10.map((u) => `<option>${u}</option>`).join('');
-
-    function renderBlueprintPage(elId, key) {
-      const bp = MAINLAND_BLUEPRINTS[key];
-      document.getElementById(elId).innerHTML = bp.districts.map((d) => `<div class="row"><span><strong>${d.code}</strong> — ${d.label}</span><span>(${bp.origin.x + d.offset[0]}, ${bp.origin.z + d.offset[1]})</span></div>`).join('');
-    }
-
-    function renderPagesData() {
-      const qr = qrPayload();
-      drawQr(document.getElementById('home-qr-canvas'), qr);
-      document.getElementById('hud-qb').textContent = `QB 🪙 ${bankBalance.toLocaleString()}`;
-      document.getElementById('p1-acct').textContent = account.signedUp ? `${account.provider}: ${account.handle}` : 'DEMO (Unregistered)';
-      document.getElementById('p1-qr-text').textContent = qr;
-      document.getElementById('home-qr-status').textContent = account.signedUp ? `Registered: ${account.handle}` : 'Unregistered Demo • Scan or register QR.';
-
-      renderBlueprintPage('p3-content', 'jozi');
-      renderBlueprintPage('p4-content', 'durban');
-      renderBlueprintPage('p5-content', 'capetown');
-
-      document.getElementById('p6-content').innerHTML = ISLANDS_54.slice(0, 18).map((i) => `<div class="row"><span><strong>${i.id}</strong> ${i.name}</span><button data-warp="${i.x},${i.z},${i.name}">Warp</button></div>`).join('');
-      document.getElementById('p7-content').innerHTML = ISLANDS_54.filter((i) => i.featured).map((i) => `<div class="row"><span><strong>${i.id}</strong> ${i.name}</span><button data-warp="${i.x},${i.z},${i.name}">Warp</button></div>`).join('');
-      document.getElementById('p8-content').innerHTML = VEHICLES_4.map((v) => `<div class="row"><span><strong>${v.name}</strong> [${v.kind}]</span><button data-warp="${v.x},${v.z},${v.name}">Board</button></div>`).join('');
-      document.getElementById('p9-content').innerHTML = ROCKETS_4.map((r, i) => `<div class="row"><span><strong>RKT-0${i + 1}</strong> ${r}</span><span>Test Bay</span></div>`).join('');
-      document.getElementById('p10-content').innerHTML = BUILDINGS.map((b, i) => `<div class="row"><span><strong>${b.name}</strong></span><button data-enter="${i}">Walk Inside</button></div>`).join('');
-      document.getElementById('p11-content').innerHTML = LIVE_NPCS.map((n) => `<div class="row"><span><strong>${n.name}</strong> (${n.zone})</span><button data-warp="${n.x},${n.z},${n.name}">Warp</button></div>`).join('');
-      document.getElementById('p12-content').innerHTML = `<div class="kv"><span class="k">Reserve</span><span class="v">${bankBalance.toLocaleString()} QB</span></div>` + ledger.map((x) => `<div class="row">${x}</div>`).join('');
-      document.getElementById('p13-content').innerHTML = inventory3d.map((x) => `<div class="row"><span><strong>${x.name}</strong></span><span>&times; ${x.qty}</span></div>`).join('');
-
-      document.querySelectorAll('[data-warp]').forEach((b) => b.onclick = () => { const [x, z, l] = b.dataset.warp.split(','); warpTo(Number(x), Number(z), l, false); cancelAllOverlays(); });
-      document.querySelectorAll('[data-enter]').forEach((b) => b.onclick = () => { const r = BUILDINGS[Number(b.dataset.enter)].room; setLoco('WALK'); activeInterior = r; playerX = r.cx; playerZ = r.cz + r.halfD - 2; playerY = 1.6; cancelAllOverlays(); });
-    }
-
-    function drawCosmic() {
-      const c = document.getElementById('cosmic-canvas'), ctx = c.getContext('2d');
-      const atlas = COSMIC_ATLAS[document.getElementById('cosmic-select').value] || COSMIC_ATLAS.mars;
-      ctx.fillStyle = '#040812'; ctx.fillRect(0, 0, c.width, c.height);
-      ctx.strokeStyle = 'rgba(56,189,248,0.25)';
-      for (const rad of [45, 85]) { ctx.beginPath(); ctx.arc(c.width / 2, c.height / 2, rad, 0, Math.PI * 2); ctx.stroke(); }
-      atlas.regions.forEach((reg, idx) => {
-        const px = c.width / 2 + (reg.coords[0] / 280) * 220, py = c.height / 2 - (reg.coords[1] / 180) * 75;
-        ctx.fillStyle = idx === 0 ? '#fbbf24' : '#38bdf8'; ctx.beginPath(); ctx.arc(px, py, 5, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#e2e8f0'; ctx.font = '10px monospace'; ctx.fillText(reg.name, px + 8, py + 3);
-      });
-      document.getElementById('p14-regions').innerHTML = atlas.regions.map((r) => `<div class="row"><span><strong>${r.name}</strong></span><span>${r.id}</span></div>`).join('');
-    }
-
-    // Map click with nearest-blueprint snapping
-    const mapCanvas = document.getElementById('live-map'), mapCtx = mapCanvas.getContext('2d');
-    function findNearestBlueprint(wx, wz, maxRadius = 220) {
-      let best = null, bestDist = Infinity;
-      for (const [key, bp] of Object.entries(MAINLAND_BLUEPRINTS)) {
-        const inside = Math.abs(wx - bp.origin.x) <= bp.bounds.width / 2 && Math.abs(wz - bp.origin.z) <= bp.bounds.depth / 2;
-        const dist = Math.hypot(wx - bp.origin.x, wz - bp.origin.z);
-        if ((inside || dist <= maxRadius) && dist < bestDist) { bestDist = dist; best = { key, bp, dist: Math.round(dist) }; }
-      }
+    function findNearestHighwayPoint(x, z, maxDist = 60) {
+      let best = null, bestD = maxDist;
+      corridors.forEach((cor, corIdx) => cor.points.forEach((pt, segIdx) => {
+        const d = Math.hypot(x - pt.x, z - pt.z);
+        if (d < bestD) { bestD = d; best = { cor, corIdx, segIdx, pt }; }
+      }));
       return best;
     }
-    mapCanvas.addEventListener('click', (e) => {
-      const r = mapCanvas.getBoundingClientRect();
-      const wx = clamp2550(((e.clientX - r.left) / r.width - 0.5) * WORLD_SIZE);
-      const wz = clamp2550(((e.clientY - r.top) / r.height - 0.5) * WORLD_SIZE);
-      const match = findNearestBlueprint(wx, wz, 220);
-      if (match) {
-        selectedSpot = { name: `${match.bp.name} (Snapped)`, x: match.bp.origin.x, z: match.bp.origin.z };
-        document.getElementById('insp-desc').textContent = `${match.bp.id} • ${match.dist}u • ${match.bp.districts.map((d) => d.code).join(', ')}`;
-        if (mapMode === 'WARP') warpTo(match.bp.origin.x, match.bp.origin.z, match.bp.name, false);
+
+    function stepDriving(dt) {
+      const maxSpd = inSpace ? 260 : locomotionMode === 'PLANE' ? 195 : locomotionMode === 'SEDAN' ? 98 : 76;
+      const throttle = Math.max(driveInput.throttle, (held.has('KeyW') || held.has('ArrowUp')) ? 1 : 0);
+      const brake = Math.max(driveInput.brake, (held.has('KeyS') || held.has('ArrowDown')) ? 1 : 0);
+      const steer = Math.max(-1, Math.min(1, driveInput.steer + ((held.has('KeyA') || held.has('ArrowLeft')) ? -1 : 0) + ((held.has('KeyD') || held.has('ArrowRight')) ? 1 : 0)));
+
+      if (highwayCruise.active) {
+        const cor = corridors[highwayCruise.corridorIdx];
+        const pt = cor.points[highwayCruise.segmentIdx];
+        const dx = pt.x - playerX, dz = pt.z - playerZ, dist = Math.hypot(dx, dz);
+        vehicleState.yaw = Math.atan2(dx, dz);
+        vehicleState.speed = maxSpd * 0.72 * cor.speedMult * highwayCruise.direction;
+        playerX += Math.sin(vehicleState.yaw) * vehicleState.speed * dt;
+        playerZ += Math.cos(vehicleState.yaw) * vehicleState.speed * dt;
+        if (dist < 22) {
+          highwayCruise.segmentIdx += highwayCruise.direction;
+          if (highwayCruise.segmentIdx >= cor.points.length) { highwayCruise.direction = -1; highwayCruise.segmentIdx = cor.points.length - 2; }
+          else if (highwayCruise.segmentIdx < 0) { highwayCruise.direction = 1; highwayCruise.segmentIdx = 1; }
+        }
       } else {
-        selectedSpot = { name: `Sector (${Math.round(wx)}, ${Math.round(wz)})`, x: wx, z: wz };
-        document.getElementById('insp-desc').textContent = '2550u open coordinate.';
-        if (mapMode === 'WARP') warpTo(wx, wz, selectedSpot.name, false);
+        if (throttle > 0) vehicleState.speed = Math.min(maxSpd, vehicleState.speed + throttle * 75 * dt);
+        else if (brake > 0) vehicleState.speed = Math.max(-maxSpd * 0.4, vehicleState.speed - brake * 85 * dt);
+        else vehicleState.speed *= Math.max(0, 1 - 3.6 * dt);
+        vehicleState.yaw += steer * 2.2 * dt;
+        playerX += Math.sin(vehicleState.yaw) * vehicleState.speed * dt;
+        playerZ += Math.cos(vehicleState.yaw) * vehicleState.speed * dt;
       }
-      document.getElementById('insp-name').textContent = selectedSpot.name;
-    });
+
+      playerX = clamp1250(playerX); playerZ = clamp1250(playerZ);
+      const nearRoad = findNearestHighwayPoint(playerX, playerZ, 44);
+      const targetY = inSpace ? 220 : locomotionMode === 'PLANE' ? 88 : locomotionMode === 'SUB' ? -14 : (nearRoad ? nearRoad.pt.y + 1.4 : Math.max(WATER_SURFACE_Y + 1.4, getSeabedHeight(playerX, playerZ) + 1.4));
+      playerY += (targetY - playerY) * Math.min(1, dt * 8);
+      playerMesh.position.set(playerX, playerY, playerZ);
+      playerMesh.rotation.set(0, vehicleState.yaw, -steer * 0.12);
+    }
+
+    // Live 2D Map
+    const mapCanvas = document.getElementById('live-map');
+    const mapCtx = mapCanvas.getContext('2d');
+    const tx = (wx) => ((wx + WORLD_HALF) / (WORLD_HALF * 2)) * mapCanvas.width;
+    const ty = (wz) => ((wz + WORLD_HALF) / (WORLD_HALF * 2)) * mapCanvas.height;
 
     function drawLiveMap() {
-      const w = mapCanvas.width, h = mapCanvas.height, s = w / WORLD_SIZE;
-      const tx = (x) => ((x + HALF_WORLD) / WORLD_SIZE) * w, ty = (z) => ((z + HALF_WORLD) / WORLD_SIZE) * h;
-      mapCtx.fillStyle = '#06203d'; mapCtx.fillRect(0, 0, w, h);
-      if (mapFilter === 'ALL' || mapFilter === 'BLUEPRINTS') {
-        mapCtx.save(); mapCtx.font = 'bold 8px monospace';
-        for (const [k, bp] of Object.entries(MAINLAND_BLUEPRINTS)) {
-          const rx = tx(bp.origin.x) - (bp.bounds.width * s) / 2, ry = ty(bp.origin.z) - (bp.bounds.depth * s) / 2;
-          mapCtx.strokeStyle = bp.color; mapCtx.setLineDash([4, 3]); mapCtx.strokeRect(rx, ry, bp.bounds.width * s, bp.bounds.depth * s); mapCtx.setLineDash([]);
-          mapCtx.fillStyle = bp.color; mapCtx.fillText(k.toUpperCase(), rx + 2, Math.max(10, ry - 3));
-        }
-        mapCtx.restore();
+      revealMapCells();
+      const full = hasFullMapAccess();
+      mapCtx.clearRect(0, 0, mapCanvas.width, mapCanvas.height);
+      mapCtx.fillStyle = '#03111f';
+      mapCtx.fillRect(0, 0, mapCanvas.width, mapCanvas.height);
+
+      if (roadsGroup.visible) corridors.forEach((cor) => {
+        mapCtx.strokeStyle = `#${cor.color.toString(16).padStart(6, '0')}`; mapCtx.lineWidth = 2; mapCtx.beginPath();
+        cor.points.forEach((pt, i) => i === 0 ? mapCtx.moveTo(tx(pt.x), ty(pt.z)) : mapCtx.lineTo(tx(pt.x), ty(pt.z)));
+        mapCtx.stroke();
+      });
+      if (islandsGroup.visible) islands54Spec.forEach((isl) => {
+        mapCtx.fillStyle = isl.zone === 'UNIVERSITY_CAMPUS' ? '#22c55e' : isl.zone === 'SPECIALIZED_RESEARCH' ? '#4ade80' : '#38bdf8';
+        mapCtx.beginPath(); mapCtx.arc(tx(isl.x), ty(isl.z), 3.6, 0, Math.PI * 2); mapCtx.fill();
+      });
+      if (fleetGroup.visible) {
+        mapCtx.fillStyle = 'rgba(251,191,36,0.75)';
+        vehicles150.forEach((v) => mapCtx.fillRect(tx(v.x) - 1, ty(v.z) - 1, 2, 2));
+        mapCtx.fillStyle = '#34d399';
+        liveNpcs60.forEach((n) => mapCtx.fillRect(tx(n.x) - 1.5, ty(n.z) - 1.5, 3, 3));
       }
-      if (mapFilter === 'ALL' || mapFilter === 'STATES_54' || mapFilter === 'FEATURED_10') {
-        for (const st of ISLANDS_54) {
-          if (mapFilter === 'FEATURED_10' && !st.featured) continue;
-          mapCtx.fillStyle = st.featured ? '#10b981' : 'rgba(56,189,248,0.45)';
-          mapCtx.beginPath(); mapCtx.arc(tx(st.x), ty(st.z), st.featured ? 3 : 1.6, 0, Math.PI * 2); mapCtx.fill();
-        }
-      }
-      mapCtx.fillStyle = '#fff'; mapCtx.beginPath(); mapCtx.arc(tx(playerX), ty(playerZ), 4.5, 0, Math.PI * 2); mapCtx.fill();
-    }
-
-    // Wire buttons & keys
-    ['walk', 'rover', 'sedan', 'boat', 'plane'].forEach((m) => document.getElementById(`btn-mode-${m}`).onclick = () => setLoco(m.toUpperCase()));
-    document.getElementById('btn-open-15-pages').onclick = () => openPage(currentPage === 1 ? 2 : currentPage, true);
-    document.getElementById('pad-pages').onclick = () => openPage(2, true);
-    document.getElementById('btn-go-page-2').onclick = () => openPage(2, true);
-    document.getElementById('btn-prev-page').onclick = () => openPage(currentPage - 1, true);
-    document.getElementById('btn-next-page').onclick = () => openPage(currentPage + 1, true);
-    document.getElementById('btn-toggle-home-qr').onclick = () => document.getElementById('home-demo-qr').classList.toggle('hidden');
-    document.getElementById('btn-cancel-home-qr').onclick = () => document.getElementById('home-demo-qr').classList.add('hidden');
-    document.getElementById('btn-cancel-stage').onclick = cancelAllOverlays;
-    document.getElementById('btn-global-cancel').onclick = cancelAllOverlays;
-    document.getElementById('pad-cancel').onclick = cancelAllOverlays;
-    document.getElementById('btn-dismiss-portrait').onclick = () => { document.getElementById('portrait-guard').style.display = 'none'; };
-    document.getElementById('btn-quick-register').onclick = () => { account.signedUp = true; account.provider = 'QR'; account.handle = document.getElementById('quick-handle').value.trim() || 'FounderQR'; renderPagesData(); log(`Registered QR for ${account.handle}.`); };
-    document.getElementById('p1-register').onclick = () => { account.signedUp = true; account.provider = document.getElementById('p1-provider').value; account.handle = document.getElementById('p1-handle').value.trim() || 'Member'; renderPagesData(); log(`Signed up via ${account.provider}.`); };
-    document.getElementById('p1-download-qr').onclick = () => { const c = document.createElement('canvas'); c.width = c.height = 300; drawQr(c, qrPayload()); const a = document.createElement('a'); a.download = 'world-3d-qr.png'; a.href = c.toDataURL(); a.click(); };
-    document.getElementById('btn-record-qb').onclick = () => recordQb('Telemetry snapshot', 1000);
-    document.getElementById('btn-spawn-3d').onclick = () => { inventory3d[0].qty += 1; recordQb('Spawned 3D virtual crate', 220); };
-    document.getElementById('btn-launch-space').onclick = () => { warpTo(380, -380, 'Other Space', true); cancelAllOverlays(); };
-    document.getElementById('btn-redraw-cosmic').onclick = drawCosmic;
-    document.getElementById('cosmic-select').onchange = drawCosmic;
-    document.getElementById('btn-enroll-uni').onclick = () => { account.university = document.getElementById('uni-select').value; log(`Enrolled: ${account.university}`); };
-    document.getElementById('btn-join-faction').onclick = () => { account.faction = document.getElementById('faction-select').value; log(`Joined: ${account.faction}`); };
-    document.getElementById('map-filter').onchange = (e) => { mapFilter = e.target.value; };
-    document.getElementById('btn-map-mode').onclick = (e) => { mapMode = mapMode === 'WARP' ? 'INSPECT' : 'WARP'; e.target.textContent = mapMode === 'WARP' ? 'Tap: Warp' : 'Tap: Inspect'; };
-    document.getElementById('btn-insp-warp').onclick = () => warpTo(selectedSpot.x, selectedSpot.z, selectedSpot.name, false);
-    document.getElementById('pad-interact').onclick = () => recordQb('NPC interaction', 200);
-    document.getElementById('pad-foot').onclick = () => setLoco(locomotionMode === 'WALK' ? 'ROVER' : 'WALK');
-    document.getElementById('pad-interior').onclick = () => { const r = BUILDINGS[0].room; setLoco('WALK'); activeInterior = r; playerX = r.cx; playerZ = r.cz + r.halfD - 2; playerY = 1.6; };
-
-    const held = new Set();
-    window.addEventListener('keydown', (e) => { if (e.code === 'Escape') cancelAllOverlays(); held.add(e.code); });
-    window.addEventListener('keyup', (e) => held.delete(e.code));
-    document.querySelectorAll('[data-key]').forEach((b) => {
-      const k = b.dataset.key;
-      b.addEventListener('pointerdown', (e) => { e.preventDefault(); held.add(k); });
-      b.addEventListener('pointerup', () => held.delete(k));
-      b.addEventListener('pointerleave', () => held.delete(k));
-    });
-
-    // Three.js Scene
-    const canvas = document.getElementById('viewport');
-    let threeReady = false, threeScene, threeCamera, threeRenderer, threeControls, vehicleMeshes = [];
-    let roadsGroup, districtsGroup, islands54Group;
-
-    (async () => {
-      try {
-        const [THREE, { OrbitControls }] = await Promise.all([
-          import('https://esm.sh/three@0.169.0'),
-          import('https://esm.sh/three@0.169.0/examples/jsm/controls/OrbitControls.js')
-        ]);
-        threeRenderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-        threeRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-        threeRenderer.setSize(window.innerWidth, window.innerHeight);
-        threeScene = new THREE.Scene(); threeScene.background = new THREE.Color(0x050914); threeScene.fog = new THREE.FogExp2(0x050914, 0.00025);
-        threeCamera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.5, 6500);
-        threeCamera.position.set(-24, 18, 52);
-        threeControls = new OrbitControls(threeCamera, canvas); threeControls.enableDamping = true; threeControls.target.set(0, 2, 20);
-        threeScene.add(new THREE.HemisphereLight(0x93c5fd, 0x0f172a, 1.35));
-        const sun = new THREE.DirectionalLight(0xffffff, 1.8); sun.position.set(300, 480, 260); threeScene.add(sun);
-
-        const sea = new THREE.Mesh(new THREE.PlaneGeometry(5400, 5400).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x06294e, roughness: 0.2, metalness: 0.65 }));
-        sea.position.y = -0.35; threeScene.add(sea);
-
-        for (const isl of DISTRICT_ISLANDS) {
-          const m = new THREE.Mesh(new THREE.CylinderGeometry(isl.radius * 0.94, isl.radius, 2.2, 36), new THREE.MeshStandardMaterial({ color: isl.color, roughness: 0.8 }));
-          m.position.set(isl.x, 0.5, isl.z); threeScene.add(m);
-        }
-
-        // Blueprint Roads
-        roadsGroup = new THREE.Group();
-        const roadMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 }), deckGeo = new THREE.BoxGeometry(14, 0.9, 1);
-        const p0 = new THREE.Vector3(), p1 = new THREE.Vector3(), mid = new THREE.Vector3();
-        for (const bp of Object.values(MAINLAND_BLUEPRINTS)) for (const poly of bp.roads) {
-          const curve = new THREE.CatmullRomCurve3(poly.map(([dx, dz]) => new THREE.Vector3(bp.origin.x + dx, 0, bp.origin.z + dz)));
-          const steps = (poly.length - 1) * 16;
-          for (let i = 0; i < steps; i++) {
-            curve.getPoint(i / steps, p0); curve.getPoint((i + 1) / steps, p1);
-            mid.copy(p0).add(p1).multiplyScalar(0.5); const len = p0.distanceTo(p1); if (len < 0.05) continue;
-            const seg = new THREE.Mesh(deckGeo, roadMat); seg.scale.set(1, 1, len * 1.16); seg.position.set(mid.x, 1.9, mid.z); seg.lookAt(p1.x, 1.9, p1.z);
-            roadsGroup.add(seg);
+      if (!full) {
+        const cw = mapCanvas.width / GRID_N, ch = mapCanvas.height / GRID_N;
+        for (let gz = 0; gz < GRID_N; gz++) for (let gx = 0; gx < GRID_N; gx++) {
+          if (!discoveredCells.has(`${gx},${gz}`)) {
+            mapCtx.fillStyle = 'rgba(2,8,18,0.88)';
+            mapCtx.fillRect(gx * cw, gz * ch, cw + 0.5, ch + 0.5);
           }
         }
-        threeScene.add(roadsGroup);
-
-        // Blueprint Districts
-        districtsGroup = new THREE.Group();
-        const recs = [];
-        for (const bp of Object.values(MAINLAND_BLUEPRINTS)) for (const d of bp.districts) {
-          const wx = bp.origin.x + d.offset[0], wz = bp.origin.z + d.offset[1];
-          recs.push({ x: wx, z: wz, h: d.type === 'towers' ? 68 : 36, w: 15, col: new THREE.Color(bp.color) });
-          for (let b = 0; b < 5; b++) { const a = b * 1.25, rad = 26 + b * 7; recs.push({ x: wx + Math.cos(a) * rad, z: wz + Math.sin(a) * rad, h: 16 + b * 8, w: 9, col: new THREE.Color(bp.color).lerp(new THREE.Color(0x334155), 0.5) }); }
-        }
-        const dInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 }), recs.length);
-        const dummy = new THREE.Object3D();
-        recs.forEach((r, i) => { dummy.position.set(r.x, r.h / 2 - 1, r.z); dummy.scale.set(r.w, r.h + 2.5, r.w); dummy.updateMatrix(); dInst.setMatrixAt(i, dummy.matrix); dInst.setColorAt(i, r.col); });
-        dInst.instanceMatrix.needsUpdate = true; if (dInst.instanceColor) dInst.instanceColor.needsUpdate = true;
-        districtsGroup.add(dInst); threeScene.add(districtsGroup);
-
-        // 54 Instanced Islands
-        islands54Group = new THREE.Group();
-        const iInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.92, 1, 3.2, 20), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 }), ISLANDS_54.length);
-        const col = new THREE.Color();
-        ISLANDS_54.forEach((isl, i) => { dummy.position.set(isl.x, 0.8, isl.z); dummy.scale.set(isl.radius, isl.featured ? 1.5 : 0.8, isl.radius); dummy.updateMatrix(); iInst.setMatrixAt(i, dummy.matrix); col.setHex(isl.featured ? 0x38bdf8 : 0x164e63); iInst.setColorAt(i, col); });
-        iInst.instanceMatrix.needsUpdate = true; if (iInst.instanceColor) iInst.instanceColor.needsUpdate = true;
-        islands54Group.add(iInst); threeScene.add(islands54Group);
-
-        for (const v of VEHICLES_4) {
-          const m = new THREE.Mesh(new THREE.BoxGeometry(v.kind === 'Plane' ? 12 : 3.6, 1.8, v.kind === 'Boat' ? 10 : 6.4), new THREE.MeshStandardMaterial({ color: v.color, metalness: 0.6 }));
-          m.position.set(v.x, 1.6, v.z); threeScene.add(m); vehicleMeshes.push(m);
-        }
-
-        document.getElementById('tgl-roads').onchange = (e) => { if (roadsGroup) roadsGroup.visible = e.target.checked; };
-        document.getElementById('tgl-districts').onchange = (e) => { if (districtsGroup) districtsGroup.visible = e.target.checked; };
-        document.getElementById('tgl-islands54').onchange = (e) => { if (islands54Group) islands54Group.visible = e.target.checked; };
-
-        threeReady = true;
-        window.addEventListener('resize', () => { threeCamera.aspect = window.innerWidth / window.innerHeight; threeCamera.updateProjectionMatrix(); threeRenderer.setSize(window.innerWidth, window.innerHeight); });
-      } catch (_) {}
-    })();
-
-    let lastTs = performance.now();
-    function loop(now) {
-      const dt = Math.min((now - lastTs) / 1000, 0.05); lastTs = now;
-      let fwd = 0, turn = 0;
-      if (held.has('KeyW') || held.has('ArrowUp')) fwd += 1;
-      if (held.has('KeyS') || held.has('ArrowDown')) fwd -= 1;
-      if (held.has('KeyD') || held.has('ArrowRight')) turn += 1;
-      if (held.has('KeyA') || held.has('ArrowLeft')) turn -= 1;
-      if (turn) playerYaw -= turn * 2.1 * dt;
-      const spd = inSpace ? 85 : locomotionMode === 'PLANE' ? 110 : locomotionMode === 'BOAT' ? 58 : locomotionMode === 'WALK' ? 14 : 48;
-      const px = playerX, pz = playerZ;
-      if (fwd) { playerX = clamp2550(playerX + Math.sin(playerYaw) * fwd * spd * dt); playerZ = clamp2550(playerZ + Math.cos(playerYaw) * fwd * spd * dt); }
-      if (threeReady) {
-        const activeMesh = vehicleMeshes[activeCraftIdx];
-        if (activeMesh && locomotionMode !== 'WALK') { activeMesh.position.set(playerX, playerY + 0.9, playerZ); activeMesh.rotation.y = playerYaw; }
-        const dx = playerX - px, dz = playerZ - pz;
-        if (dx || dz) { threeControls.target.x += dx; threeControls.target.z += dz; threeCamera.position.x += dx; threeCamera.position.z += dz; }
-        threeControls.update(); threeRenderer.render(threeScene, threeCamera);
       }
-      if (currentPage === 2) drawLiveMap();
-      requestAnimationFrame(loop);
+      mapCtx.fillStyle = '#fbbf24';
+      mapCtx.beginPath(); mapCtx.arc(tx(playerX), ty(playerZ), 4.5, 0, Math.PI * 2); mapCtx.fill();
+      const pct = Math.round((discoveredCells.size / (GRID_N * GRID_N)) * 100);
+      document.getElementById('p2-fog-pct').textContent = full ? 'FULL MAP (Vehicle)' : `${pct}% Discovered`;
     }
 
-    renderPagesData();
-    drawCosmic();
+    // Separate Master Sync Inbox for Each University (Page 21)
+    const UNI_ISLANDS = islands54Spec.filter((i) => i.zone === 'UNIVERSITY_CAMPUS');
+    const UNI_SYNC_KEY = 'qw6_per_university_sync_inbox_v1';
+
+    function simplifyPlainEnglish(raw) {
+      return String(raw || '').trim()
+        .replace(/\bLINK-01\/02\/03\b/gi, 'the undersea cables')
+        .replace(/\btelemetry\b/gi, 'status reading')
+        .replace(/\blatency\b/gi, 'delay')
+        .replace(/\s+/g, ' ') || 'Campus research update.';
+    }
+
+    function loadUniInboxStore() {
+      try {
+        const raw = localStorage.getItem(UNI_SYNC_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (_) {}
+      const store = {};
+      UNI_ISLANDS.forEach((u, idx) => {
+        store[u.id] = [{
+          id: `${u.id}-SYNC-01`,
+          ts: new Date().toISOString().slice(0, 16).replace('T', ' '),
+          title: `Baseline Sync #${idx + 1}`,
+          technical: `${u.label} telemetry verified at (${Math.round(u.x)}, ${Math.round(u.z)}).`,
+          plainEnglish: `${u.label} reported normal status near its island dock.`,
+          manual: false
+        }];
+      });
+      return store;
+    }
+
+    let uniInboxStore = loadUniInboxStore();
+    const saveUniInboxStore = () => { try { localStorage.setItem(UNI_SYNC_KEY, JSON.stringify(uniInboxStore)); } catch (_) {} };
+
+    const uniSelector = document.getElementById('uni-inbox-selector');
+    uniSelector.innerHTML = UNI_ISLANDS.map((u) => `<option value="${u.id}">${u.id} — ${u.label}</option>`).join('');
+
+    function syncUniversity(uniId) {
+      const u = UNI_ISLANDS.find((x) => x.id === uniId);
+      if (!u) return;
+      if (!uniInboxStore[uniId]) uniInboxStore[uniId] = [];
+      const n = uniInboxStore[uniId].length + 1;
+      const tech = `Sync #${n}: node latency ${(11 + (n * 3) % 14)}ms, fleet nearby ${Math.round(Math.hypot(playerX - u.x, playerZ - u.z))}u.`;
+      uniInboxStore[uniId].unshift({
+        id: `${uniId}-SYNC-${String(n).padStart(2, '0')}`,
+        ts: new Date().toISOString().slice(0, 16).replace('T', ' '),
+        title: `${u.label} Research Sync #${n}`,
+        technical: tech,
+        plainEnglish: simplifyPlainEnglish(tech),
+        manual: false
+      });
+      saveUniInboxStore();
+      renderUniInbox();
+      log(`Synced ${u.id} (${u.label}).`);
+    }
+
+    function renderUniInbox() {
+      const uniId = uniSelector.value;
+      const items = uniInboxStore[uniId] || [];
+      const total = Object.values(uniInboxStore).reduce((acc, arr) => acc + (arr?.length || 0), 0);
+      document.getElementById('uni-inbox-badge').textContent = `${total} Total • ${items.length} Here`;
+      document.getElementById('uni-inbox-list').innerHTML = items.map((it) => `
+        <div class="row" style="flex-direction:column;align-items:stretch;gap:4px;">
+          <div style="display:flex;justify-content:space-between;"><strong>${it.id} • ${it.title}</strong><span class="pill">${it.ts}</span></div>
+          <div><strong>Plain English:</strong> ${it.plainEnglish}</div>
+          <div style="color:var(--muted);font-size:10px;">${it.technical}${it.manual ? ' • Manual' : ''}</div>
+          <div class="btn-row"><button data-edit-uni="${it.id}">Edit Plain English</button></div>
+        </div>
+      `).join('');
+      document.querySelectorAll('[data-edit-uni]').forEach((btn) => btn.addEventListener('click', () => {
+        const it = items.find((x) => x.id === btn.dataset.editUni);
+        if (!it) return;
+        const next = window.prompt('Manual plain English:', it.plainEnglish);
+        if (next === null) return;
+        it.plainEnglish = next.trim() || simplifyPlainEnglish(it.technical);
+        it.manual = true;
+        saveUniInboxStore();
+        renderUniInbox();
+      }));
+    }
+
+    function downloadFile(name, mime, content) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = name; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function flatUniRows() {
+      const rows = [];
+      UNI_ISLANDS.forEach((u) => (uniInboxStore[u.id] || []).forEach((it) => rows.push({ uniId: u.id, uniName: u.label, ...it })));
+      return rows;
+    }
+
+    document.getElementById('btn-sync-selected-uni').addEventListener('click', () => syncUniversity(uniSelector.value));
+    document.getElementById('btn-sync-all-unis').addEventListener('click', () => { UNI_ISLANDS.forEach((u) => syncUniversity(u.id)); log('Synced all 20 university inboxes.'); });
+    document.getElementById('btn-uni-add-manual').addEventListener('click', () => {
+      const uniId = uniSelector.value;
+      const title = document.getElementById('uni-manual-title').value.trim() || 'Manual Campus Note';
+      const plain = document.getElementById('uni-manual-plain').value.trim();
+      if (!uniInboxStore[uniId]) uniInboxStore[uniId] = [];
+      uniInboxStore[uniId].unshift({
+        id: `${uniId}-MAN-${Date.now().toString(36).slice(-3).toUpperCase()}`,
+        ts: new Date().toISOString().slice(0, 16).replace('T', ' '),
+        title,
+        technical: plain || title,
+        plainEnglish: plain || simplifyPlainEnglish(title),
+        manual: true
+      });
+      saveUniInboxStore(); renderUniInbox();
+      document.getElementById('uni-manual-title').value = '';
+      document.getElementById('uni-manual-plain').value = '';
+    });
+    document.getElementById('btn-uni-export-csv').addEventListener('click', () => {
+      const rows = flatUniRows();
+      const csv = ['UniversityID,University,SyncID,Timestamp,Title,PlainEnglish,Technical,Manual']
+        .concat(rows.map((r) => [r.uniId, r.uniName, r.id, r.ts, r.title, r.plainEnglish, r.technical, r.manual ? 'YES' : 'NO'].map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')))
+        .join('\n');
+      downloadFile('universities-sync-inbox.csv', 'text/csv;charset=utf-8;', csv);
+    });
+    document.getElementById('btn-uni-export-md').addEventListener('click', () => {
+      const rows = flatUniRows();
+      const md = ['# Master University Sync Inbox (Plain English)', '']
+        .concat(rows.map((r) => `- **${r.uniId} (${r.uniName}) — ${r.title}** (${r.ts}): ${r.plainEnglish}`))
+        .join('\n');
+      downloadFile('universities-sync-inbox.md', 'text/markdown;charset=utf-8;', md);
+    });
+    document.getElementById('btn-uni-export-pdf').addEventListener('click', () => {
+      const win = window.open('', '_blank', 'width=840,height=900');
+      if (!win) return log('Allow pop-ups to print/save PDF.');
+      const rows = flatUniRows().map((r) => `<tr><td>${r.uniId}</td><td>${r.uniName}</td><td>${r.title}</td><td>${r.plainEnglish}</td><td>${r.ts}</td></tr>`).join('');
+      win.document.write(`<!DOCTYPE html><html><head><title>University Sync Inbox PDF</title><style>body{font-family:system-ui;padding:24px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #cbd5e1;padding:7px;font-size:12px;text-align:left}</style></head><body><h1>Master University Sync Inbox</h1><table><thead><tr><th>ID</th><th>University</th><th>Title</th><th>Plain English</th><th>Time</th></tr></thead><tbody>${rows}</tbody></table></body></html>`);
+      win.document.close(); win.print();
+    });
+    uniSelector.addEventListener('change', renderUniInbox);
+    renderUniInbox();
+
+    // Lists & UI bindings
+    function warpTo(x, z, label) {
+      highwayCruise.active = false;
+      playerX = clamp1250(x); playerZ = clamp1250(z);
+      playerY = inSpace ? 220 : Math.max(WATER_SURFACE_Y + 2, getSeabedHeight(playerX, playerZ) + 2);
+      controls.target.set(playerX, playerY, playerZ);
+      camera.position.set(playerX + 90, playerY + 70, playerZ + 90);
+      revealMapCells(); log(`Warped to ${label}.`);
+    }
+    document.getElementById('p13-island-list').innerHTML = islands54Spec.map((isl) =>
+      `<div class="row"><span><strong>${isl.id}</strong> ${isl.label}</span><button class="go" data-w="${isl.x},${isl.z},${isl.label}">Warp</button></div>`
+    ).join('');
+    document.getElementById('p17-faction-list').innerHTML = FACTIONS_20.map((dept, i) =>
+      `<div class="row"><span><strong>DEPT-${String(i + 1).padStart(2, '0')}</strong> ${dept}</span><span class="pill">3 NPC • Fleet</span></div>`
+    ).join('');
+
+    const drawer = document.getElementById('atlas-drawer');
+    document.querySelectorAll('[data-open-page]').forEach((b) => b.addEventListener('click', () => {
+      drawer.classList.add('open');
+      const p = b.dataset.openPage;
+      document.querySelectorAll('.info-page').forEach((s) => s.classList.toggle('active', s.dataset.page === p));
+      if (p === '2') drawLiveMap();
+      if (p === '21') renderUniInbox();
+    }));
+    document.getElementById('btn-close-drawer').addEventListener('click', () => drawer.classList.remove('open'));
+    document.querySelectorAll('[data-loco]').forEach((b) => b.addEventListener('click', () => {
+      locomotionMode = b.dataset.loco; inSpace = false;
+      document.querySelectorAll('[data-loco]').forEach((x) => x.classList.toggle('go', x === b));
+      revealMapCells(); drawLiveMap();
+    }));
+    document.getElementById('btn-space').addEventListener('click', () => { inSpace = !inSpace; revealMapCells(); drawLiveMap(); });
+    document.getElementById('btn-reset-fog').addEventListener('click', () => { discoveredCells.clear(); revealMapCells(); drawLiveMap(); });
+    document.getElementById('btn-insp-warp').addEventListener('click', () => warpTo(selectedSpot.x, selectedSpot.z, selectedSpot.name));
+    document.querySelectorAll('#atlas-drawer [data-w]').forEach((b) => b.addEventListener('click', () => { const [x, z, n] = b.dataset.w.split(','); warpTo(Number(x), Number(z), n); }));
+    document.querySelectorAll('[data-cruise]').forEach((b) => b.addEventListener('click', () => {
+      const idx = corridors.findIndex((c) => c.id === b.dataset.cruise);
+      if (idx >= 0) { highwayCruise.active = true; highwayCruise.corridorIdx = idx; highwayCruise.segmentIdx = 0; highwayCruise.direction = 1; log(`Cruising ${b.dataset.cruise}`); }
+    }));
+    document.getElementById('tgl-bldg200').onchange = (e) => { buildingsGroup.visible = e.target.checked; };
+    document.getElementById('tgl-roads').onchange = (e) => { roadsGroup.visible = e.target.checked; };
+    document.getElementById('tgl-cables').onchange = (e) => { cablesGroup.visible = e.target.checked; };
+    document.getElementById('tgl-islands54').onchange = (e) => { islandsGroup.visible = e.target.checked; };
+    document.getElementById('tgl-fleet150').onchange = (e) => { fleetGroup.visible = e.target.checked; };
+
+    function holdBtn(id, fn) {
+      const el = document.getElementById(id);
+      ['pointerdown', 'touchstart'].forEach((ev) => el.addEventListener(ev, (e) => { e.preventDefault(); fn(1); }, { passive: false }));
+      ['pointerup', 'pointercancel', 'pointerleave', 'touchend'].forEach((ev) => el.addEventListener(ev, (e) => { e.preventDefault(); fn(0); }, { passive: false }));
+    }
+    holdBtn('d-gas', (v) => { highwayCruise.active = false; driveInput.throttle = v; });
+    holdBtn('d-brake', (v) => { highwayCruise.active = false; driveInput.brake = v; });
+    holdBtn('d-left', (v) => { highwayCruise.active = false; driveInput.steer = v ? -1 : 0; });
+    holdBtn('d-right', (v) => { highwayCruise.active = false; driveInput.steer = v ? 1 : 0; });
+    document.getElementById('d-snap').addEventListener('click', () => { const s = findNearestHighwayPoint(playerX, playerZ, 260); if (s) warpTo(s.pt.x, s.pt.z, s.cor.id); });
+    document.getElementById('d-cruise').addEventListener('click', () => { highwayCruise.active = !highwayCruise.active; });
+    document.getElementById('d-flip').addEventListener('click', () => { highwayCruise.direction *= -1; log(`Cruise: ${highwayCruise.direction === 1 ? 'FWD' : 'REV'}`); });
+
+    const raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2();
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      const r = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - r.left) / r.width) * 2 - 1; pointer.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(islandsGroup.children, false);
+      if (hits.length) {
+        const isl = islands54Spec.find((i) => i.id === hits[0].object.userData.islandId);
+        if (isl) {
+          selectedSpot = { name: isl.label, x: isl.x, z: isl.z };
+          document.getElementById('insp-name').textContent = `${isl.id} — ${isl.label}`;
+          document.getElementById('insp-desc').textContent = `2550u Pos: ${Math.round(isl.x)}, ${Math.round(isl.z)}`;
+          if (isl.zone === 'UNIVERSITY_CAMPUS') { uniSelector.value = isl.id; renderUniInbox(); }
+        }
+      }
+    });
+
+    window.addEventListener('keydown', (e) => { held.add(e.code); if (['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) highwayCruise.active = false; });
+    window.addEventListener('keyup', (e) => held.delete(e.code));
+    window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
+
+    let last = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      stepDriving(dt);
+
+      halos.forEach((h, i) => { h.rotation.z = now * 0.001 + i * 0.3; h.position.y = h.userData.baseY + Math.sin(now * 0.002 + i) * 1.5; });
+      liveNpcs60.forEach((n, i) => {
+        n.angle += n.speed * dt;
+        n.x = clamp1250(n.homeX + Math.cos(n.angle) * n.radius); n.z = clamp1250(n.homeZ + Math.sin(n.angle) * n.radius);
+        dummy.position.set(n.x, Math.max(2, getSeabedHeight(n.x, n.z) + 2), n.z); dummy.rotation.set(0, -n.angle, 0); dummy.scale.set(1.2, 1.2, 1.2); dummy.updateMatrix();
+        npc60Inst.setMatrixAt(i, dummy.matrix);
+      });
+      npc60Inst.instanceMatrix.needsUpdate = true;
+
+      vehicles150.forEach((v, i) => {
+        const cor = corridors[v.corIdx]; v.t = (v.t + v.speed * dt) % 1;
+        const idx = Math.floor(v.t * (cor.points.length - 1));
+        const p0 = cor.points[idx], p1 = cor.points[Math.min(cor.points.length - 1, idx + 1)];
+        v.x = p0.x; v.z = p0.z;
+        dummy.position.set(v.x, p0.y + 1, v.z); dummy.rotation.set(0, Math.atan2(p1.x - p0.x, p1.z - p0.z), 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
+        veh150Inst.setMatrixAt(i, dummy.matrix);
+      });
+      veh150Inst.instanceMatrix.needsUpdate = true;
+
+      document.getElementById('hud-pos').textContent = `${Math.round(playerX)}, ${Math.round(playerZ)}`;
+      document.getElementById('hud-speed').textContent = `${inSpace ? 'SPACE' : locomotionMode} • ${Math.abs(vehicleState.speed).toFixed(1)} u/s`;
+      if (drawer.classList.contains('open') && document.querySelector('.info-page[data-page="2"]')?.classList.contains('active')) drawLiveMap();
+
+      controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop);
+    }
+    revealMapCells();
     requestAnimationFrame(loop);
   </script>
 </body>
