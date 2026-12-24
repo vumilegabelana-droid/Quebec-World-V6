@@ -1,215 +1,233 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Quebec World V6 — QR Scanner</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Quebec World V6 — QR Gate Scanner</title>
   <style>
     :root {
       color-scheme: dark;
-      --bg: #0b1020;
-      --panel: #131b33;
-      --border: #26335c;
-      --text: #f1f5f9;
+      --bg: #050d17;
+      --panel: #091322;
+      --line: rgba(56, 189, 248, 0.28);
+      --text: #e2e8f0;
       --muted: #94a3b8;
       --accent: #38bdf8;
-      --ok: #22c55e;
-      --err: #ef4444;
+      --ok: #34d399;
+      --err: #f87171;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--bg);
+      background: radial-gradient(circle at top, #0d223b 0%, var(--bg) 65%);
       color: var(--text);
-      padding: 20px;
+      padding: 18px;
     }
-    .wrap { max-width: 960px; margin: 0 auto; display: grid; gap: 16px; }
-    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
-    h1 { margin: 0 0 6px; font-size: 1.35rem; }
-    .meta { color: var(--muted); font-size: 0.9rem; }
-    video { width: 100%; max-height: 300px; background: #070b16; border-radius: 10px; margin-top: 12px; object-fit: cover; }
-    textarea, input[type="file"] {
-      width: 100%;
-      margin-top: 8px;
-      background: #0c1224;
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 9px 10px;
+    .wrap { max-width: 960px; margin: 0 auto; display: grid; gap: 14px; }
+    header, .card {
+      background: rgba(9, 19, 34, 0.94);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px;
     }
-    textarea { min-height: 95px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8rem; }
-    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
-    button, a.btn {
-      background: var(--accent);
-      color: #06101d;
-      border: 0;
-      border-radius: 8px;
-      padding: 9px 14px;
-      font-weight: 600;
-      cursor: pointer;
-      text-decoration: none;
-      font-size: 0.9rem;
+    header { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; }
+    nav a { color: var(--accent); text-decoration: none; margin-left: 12px; font-size: 13px; }
+    h1 { margin: 0; font-size: 20px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+    video {
+      width: 100%; max-height: 280px; background: #030912;
+      border-radius: 10px; border: 1px solid var(--line); object-fit: cover;
     }
-    button.secondary { background: #1e294b; color: var(--text); border: 1px solid var(--border); }
-    .status { margin-top: 10px; padding: 10px 12px; border-radius: 8px; font-size: 0.88rem; border: 1px solid var(--border); }
-    .status.ok { border-color: var(--ok); color: #bbf7d0; background: rgba(34, 197, 94, 0.12); }
-    .status.err { border-color: var(--err); color: #fecaca; background: rgba(239, 68, 68, 0.12); }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    button, a.btn, input[type="file"] {
+      font: inherit; font-size: 13px; border-radius: 8px; padding: 8px 12px;
+      border: 1px solid var(--line); background: #0c2742; color: var(--text);
+      text-decoration: none; cursor: pointer;
+    }
+    button.primary, a.btn.primary { background: #0284c7; border-color: #38bdf8; color: #fff; font-weight: 600; }
+    textarea {
+      width: 100%; min-height: 128px; margin-top: 8px; border-radius: 8px;
+      border: 1px solid var(--line); background: #040a12; color: var(--text);
+      padding: 10px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px;
+    }
+    .banner {
+      margin-top: 10px; padding: 10px 12px; border-radius: 8px; font-size: 13px;
+      border: 1px solid var(--line);
+    }
+    .banner.ok { border-color: var(--ok); color: #bbf7d0; background: rgba(52, 211, 153, 0.12); }
+    .banner.err { border-color: var(--err); color: #fecaca; background: rgba(248, 113, 113, 0.12); }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <div class="card">
-      <h1>Quebec World V6 — QR Gate Scanner</h1>
-      <div class="meta">Entity: <strong>K2026244798</strong> | Release: <strong>v6.0.0-demo1</strong> | operating_demo: <strong>true</strong> | DISABLED_NON_SETTLEMENT: <strong>true</strong></div>
-      <div class="actions">
-        <button id="startCamBtn" type="button">Start Camera Scan</button>
-        <button id="stopCamBtn" type="button" class="secondary">Stop Camera</button>
-        <a class="secondary btn" href="./master-qr.html">Back to Master QR</a>
+    <header>
+      <div>
+        <h1>QR Gate Scanner</h1>
+        <div style="font-size:12px;color:var(--muted);">K2026244798 · v6.0.0-demo1 · operating_demo: true · DISABLED_NON_SETTLEMENT: true</div>
       </div>
-      <video id="videoPreview" playsinline muted></video>
-      <label style="display:block; margin-top:12px; color:var(--muted); font-size:0.85rem;">
-        Upload QR Image (PNG / JPG)
-        <input id="fileInput" type="file" accept="image/*" />
-      </label>
-      <div id="scanStatus" class="status ok">Scanner ready. Use camera, upload an image, or paste a gate URL/JSON below.</div>
-    </div>
+      <nav>
+        <a href="./index.html">Hub</a>
+        <a href="./world-3d.html">3D World</a>
+        <a href="./founder-mobile.html">Founder OS</a>
+        <a href="./master-qr.html">Master QR</a>
+      </nav>
+    </header>
 
-    <div class="card">
-      <label style="display:block; color:var(--muted); font-size:0.85rem;">
-        Decoded URL / Payload JSON
-        <textarea id="decodedInput" placeholder="Paste launch URL with ?gate=... or JSON payload here"></textarea>
-      </label>
-      <div class="actions">
-        <button id="decodeBtn" type="button">Verify & Prepare Route</button>
-        <a id="launchTargetBtn" class="secondary btn" href="./world-3d.html">Open Target Route</a>
+    <div class="grid">
+      <div class="card">
+        <strong>Camera &amp; Image Decode</strong>
+        <video id="cam-video" playsinline muted></video>
+        <div class="row">
+          <button id="btn-start-cam" class="primary" type="button">Start Camera</button>
+          <button id="btn-stop-cam" type="button">Stop Camera</button>
+          <input id="inp-file" type="file" accept="image/png,image/jpeg,image/webp" />
+        </div>
+      </div>
+
+      <div class="card">
+        <strong>Payload / URL Verification</strong>
+        <textarea id="txt-raw" placeholder="Paste a launch URL (?gate=...), base64 gate token, or JSON payload..."></textarea>
+        <div class="row">
+          <button id="btn-verify" class="primary" type="button">Verify Gate</button>
+          <a id="btn-launch" class="btn" href="./world-3d.html">Launch Route</a>
+        </div>
+        <div id="status-banner" class="banner">Waiting for QR scan, image upload, or pasted payload.</div>
       </div>
     </div>
   </div>
 
-  <script type="module">
-    import { verifyGatePayload } from "./src/ui/qr-canvas.js";
-    import { createAuditChain } from "./src/session/audit-chain.js";
-
-    const audit = createAuditChain();
-    const video = document.getElementById("videoPreview");
-    const fileInput = document.getElementById("fileInput");
-    const decodedInput = document.getElementById("decodedInput");
-    const scanStatus = document.getElementById("scanStatus");
-    const launchTargetBtn = document.getElementById("launchTargetBtn");
+  <script src="./assets/qw-v6.js"></script>
+  <script>
+    const video = document.getElementById('cam-video');
+    const txtRaw = document.getElementById('txt-raw');
+    const banner = document.getElementById('status-banner');
+    const launchBtn = document.getElementById('btn-launch');
 
     let stream = null;
     let scanTimer = null;
 
     function setStatus(ok, msg) {
-      scanStatus.className = `status ${ok ? "ok" : "err"}`;
-      scanStatus.textContent = msg;
+      banner.className = `banner ${ok ? 'ok' : 'err'}`;
+      banner.textContent = msg;
     }
 
-    function extractPayloadFromText(rawText) {
-      const trimmed = (rawText || "").trim();
-      if (!trimmed) return { payloadText: "", targetHref: "./world-3d.html" };
-
-      try {
-        const url = new URL(trimmed);
-        const token = url.searchParams.get("gate") || url.searchParams.get("qw6_qr") || "";
-        if (token) {
-          const norm = token.replace(/-/g, "+").replace(/_/g, "/");
-          const padded = norm + "=".repeat((4 - (norm.length % 4)) % 4);
-          const jsonText = decodeURIComponent(escape(atob(padded)));
-          return { payloadText: jsonText, targetHref: url.toString() };
-        }
-        return { payloadText: trimmed, targetHref: url.toString() };
-      } catch (_) {
-        return { payloadText: trimmed, targetHref: "./world-3d.html" };
-      }
+    function decodeToken(token) {
+      const norm = token.replace(/-/g, '+').replace(/_/g, '/');
+      const padded = norm + '='.repeat((4 - (norm.length % 4)) % 4);
+      return decodeURIComponent(escape(atob(padded)));
     }
 
-    function handleDecodedValue(rawValue) {
-      const { payloadText, targetHref } = extractPayloadFromText(rawValue);
-      decodedInput.value = payloadText || rawValue;
-      launchTargetBtn.href = targetHref;
-
-      const check = verifyGatePayload(payloadText);
-      if (check.valid) {
-        setStatus(
-          true,
-          `Verified Gate Pass: ${check.payload.landmark || ""} (${check.payload.entity} / ${check.payload.release})`
-        );
-        audit.appendEvent("QR_SCAN_VERIFIED", {
-          landmark: check.payload.landmark || null,
-          targetHref
-        });
-      } else {
-        setStatus(false, `Gate check warning: ${check.reason}`);
-        audit.appendEvent("QR_SCAN_REJECTED", { reason: check.reason });
-      }
-    }
-
-    async function startCamera() {
-      if (!("BarcodeDetector" in window)) {
-        setStatus(false, "BarcodeDetector is not supported in this browser; upload a QR image or paste payload JSON.");
+    function verifyRaw(rawText) {
+      const trimmed = String(rawText || '').trim();
+      if (!trimmed) {
+        setStatus(false, 'No payload provided.');
         return;
       }
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
-        video.srcObject = stream;
-        await video.play();
-        const detector = new window.BarcodeDetector({ formats: ["qr_code"] });
-        setStatus(true, "Camera active — point at a Quebec World V6 QR code.");
 
-        scanTimer = window.setInterval(async () => {
-          if (video.readyState < 2) return;
+      let candidate = trimmed;
+      let targetUrl = './world-3d.html';
+
+      try {
+        const u = new URL(trimmed, location.href);
+        targetUrl = u.toString();
+        const gate = u.searchParams.get('gate') || u.searchParams.get('qw6_qr');
+        if (gate) candidate = decodeToken(gate);
+      } catch (_) {
+        if (!trimmed.startsWith('{')) {
+          try { candidate = decodeToken(trimmed); } catch (_) {}
+        }
+      }
+
+      const verifier = window.QWV6?.verifyGatePayload;
+      const result = typeof verifier === 'function'
+        ? verifier(candidate)
+        : { valid: false, reason: 'QWV6 verifier unavailable' };
+
+      if (result.valid) {
+        const p = result.payload;
+        if (p.route) {
           try {
-            const barcodes = await detector.detect(video);
-            if (barcodes.length > 0 && barcodes[0].rawValue) {
-              stopCamera();
-              handleDecodedValue(barcodes[0].rawValue);
-            }
+            const dest = new URL(p.route.replace(/^\.\//, ''), location.href);
+            dest.searchParams.set('entity', p.entity);
+            dest.searchParams.set('release', p.release);
+            dest.searchParams.set('demo', '1');
+            if (p.landmark) dest.searchParams.set('landmark', p.landmark);
+            targetUrl = dest.toString();
           } catch (_) {}
-        }, 350);
-      } catch (err) {
-        setStatus(false, `Camera unavailable: ${err.message || err}`);
+        }
+        launchBtn.href = targetUrl;
+        setStatus(true, `Verified ${p.entity} (${p.release}) · Landmark: ${p.landmark || 'LM-AIRPORT'} · Vehicle: ${p.vehicleId || 'VEH-01'}`);
+      } else {
+        setStatus(false, `Verification failed: ${result.reason}`);
       }
     }
 
-    function stopCamera() {
-      if (scanTimer) {
-        window.clearInterval(scanTimer);
-        scanTimer = null;
-      }
+    async function stopCamera() {
+      if (scanTimer) { clearInterval(scanTimer); scanTimer = null; }
       if (stream) {
         stream.getTracks().forEach((t) => t.stop());
         stream = null;
       }
-      video.srcObject = null;
     }
 
-    fileInput.addEventListener("change", async (e) => {
+    document.getElementById('btn-start-cam').addEventListener('click', async () => {
+      try {
+        await stopCamera();
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+        video.srcObject = stream;
+        await video.play();
+
+        const Detector = window.BarcodeDetector;
+        if (!Detector) {
+          setStatus(false, 'Camera active, but BarcodeDetector is unsupported here. Paste a URL or upload a PNG.');
+          return;
+        }
+        const detector = new Detector({ formats: ['qr_code'] });
+        setStatus(true, 'Scanning live camera for V6 QR gate...');
+
+        scanTimer = setInterval(async () => {
+          if (video.readyState < 2) return;
+          try {
+            const codes = await detector.detect(video);
+            if (codes && codes.length > 0 && codes[0].rawValue) {
+              txtRaw.value = codes[0].rawValue;
+              verifyRaw(codes[0].rawValue);
+              await stopCamera();
+            }
+          } catch (_) {}
+        }, 450);
+      } catch (_) {
+        setStatus(false, 'Camera permission denied or unavailable.');
+      }
+    });
+
+    document.getElementById('btn-stop-cam').addEventListener('click', stopCamera);
+
+    document.getElementById('inp-file').addEventListener('change', async (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
-      if (!("BarcodeDetector" in window)) {
-        setStatus(false, "Image BarcodeDetector is unsupported in this browser; paste gate URL or JSON below.");
+      if (!window.BarcodeDetector) {
+        setStatus(false, 'BarcodeDetector unsupported in this browser; paste the launch URL or JSON instead.');
         return;
       }
       try {
         const bitmap = await createImageBitmap(file);
-        const detector = new window.BarcodeDetector({ formats: ["qr_code"] });
+        const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
         const codes = await detector.detect(bitmap);
-        if (codes.length > 0 && codes[0].rawValue) {
-          handleDecodedValue(codes[0].rawValue);
+        if (codes?.[0]?.rawValue) {
+          txtRaw.value = codes[0].rawValue;
+          verifyRaw(codes[0].rawValue);
         } else {
-          setStatus(false, "No QR code detected in uploaded image.");
+          setStatus(false, 'No QR code detected in the selected image.');
         }
-      } catch (err) {
-        setStatus(false, `Could not decode image: ${err.message || err}`);
+      } catch (_) {
+        setStatus(false, 'Failed to decode uploaded image.');
       }
     });
 
-    document.getElementById("startCamBtn").addEventListener("click", startCamera);
-    document.getElementById("stopCamBtn").addEventListener("click", stopCamera);
-    document.getElementById("decodeBtn").addEventListener("click", () => handleDecodedValue(decodedInput.value));
-    window.addEventListener("beforeunload", stopCamera);
+    document.getElementById('btn-verify').addEventListener('click', () => verifyRaw(txtRaw.value));
+    window.addEventListener('beforeunload', stopCamera);
   </script>
 </body>
 </html>
