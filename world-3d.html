@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>Quebec World V6 — Cape Town Dam &amp; Bay, NE Supercom, Mars Launch &amp; Voxel Facades (world-3d.html)</title>
+  <title>Quebec World V6 — Prototype World 3D (@hub + Playable Map)</title>
   <style>
     :root {
       --bg: #0b2545;
@@ -80,7 +80,7 @@
 
     #page-drawer {
       display: none; position: fixed; top: 0; right: 0; bottom: 0; width: 44vw; z-index: 40;
-      background: rgba(7, 19, 34, 0.94); border-left: 1px solid var(--border);
+      background: rgba(7, 19, 34, 0.95); border-left: 1px solid var(--border);
       flex-direction: column; backdrop-filter: blur(10px);
     }
     body.drawer-open #page-drawer { display: flex; }
@@ -105,9 +105,10 @@
       border: 1px solid rgba(56, 189, 248, 0.22); border-radius: 8px;
       padding: 10px; background: rgba(15, 23, 42, 0.72); display: flex; flex-direction: column; gap: 8px;
     }
-    canvas#radar { width: 100%; height: 210px; border-radius: 8px; border: 1px solid var(--border); background: #030a14; cursor: crosshair; }
+    .grid-warps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+    canvas#radar { width: 100%; height: 240px; border-radius: 8px; border: 1px solid var(--border); background: #030a14; cursor: crosshair; }
     canvas#qr-canvas { width: 152px; height: 152px; border-radius: 8px; background: #fff; }
-    .tbl-wrap { overflow: auto; border: 1px solid rgba(148, 163, 184, 0.22); border-radius: 8px; max-height: 32vh; }
+    .tbl-wrap { overflow: auto; border: 1px solid rgba(148, 163, 184, 0.22); border-radius: 8px; max-height: 30vh; }
     table { width: 100%; border-collapse: collapse; font-size: 11px; }
     th, td { padding: 5px 7px; border-bottom: 1px solid rgba(148, 163, 184, 0.14); text-align: left; }
     th { background: rgba(15, 23, 42, 0.95); position: sticky; top: 0; }
@@ -123,9 +124,9 @@
 
   <header id="hud-top">
     <div class="bar">
-      <a class="nav-btn" href="./index.html#home">Hub</a>
-      <a class="nav-btn" href="./master-qr.html">QR Gate</a>
-      <a class="nav-btn" href="./qr-scanner.html">Scanner</a>
+      <button class="go" id="btn-hub-warp">@hub</button>
+      <button id="btn-open-map">World Map</button>
+      <button id="btn-open-qr">QR Gate</button>
       <button class="go active" id="btn-toggle-drawer">Pages / Map</button>
       <button id="btn-min-page">Minimize Page</button>
       <select id="sel-island" title="Warp to Island"></select>
@@ -179,7 +180,8 @@
   <aside id="page-drawer">
     <div class="drawer-head">
       <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
-        <button class="active" id="btn-tab-atlas">Atlas Pages</button>
+        <button class="active" id="btn-tab-map">Playable Map</button>
+        <button id="btn-tab-hub">@hub &amp; Atlas</button>
         <button id="btn-tab-layout">Facade Spec</button>
         <button id="btn-tab-qr">Master QR</button>
         <select id="sel-page"></select>
@@ -191,8 +193,6 @@
     </div>
     <div class="drawer-body" id="drawer-body"></div>
   </aside>
-
-  <script src="./assets/qw-v6.js" onerror="window.__QW6_HELPER_MISSING=true"></script>
 
   <script type="module">
     import * as THREE from 'https://esm.sh/three@0.160.0';
@@ -213,11 +213,9 @@
 
     const QW6_EXTERIOR_SPEC = Object.freeze({
       system: 'LOW-POLY / VOXEL FACADE v0.6 + CAPE TOWN BAY + NE SUPERCOM + MARS LAUNCH',
-      windowCoverage: '30–60% facade coverage',
-      scale: { groundMeters: 3, midFloors: '6–12F', towerFloors: '20F+' },
       capeTownBay: {
-        damAndMine: 'Hydroelectric dam spillways, terraced quarry/mining benches, conveyors, dump trucks',
-        farmland: 'Crop fields, silos, barns, greenhouses, coastal highways',
+        damAndMine: 'Hydroelectric dam spillways, terraced quarry benches, conveyors, dump trucks',
+        farmland: 'Crop fields, silos, barns, coastal highways',
         nightlife: 'Cape Town Grand Hotel, SPA, CLUB BAY NIGHTS, CINEMA, FOOD COURT'
       },
       neSupercom: {
@@ -227,34 +225,11 @@
       marsLaunch: {
         spaceport: 'ISL-09 Mars Launch Airport, control tower, ISL-09 flag, gantry rockets, domes'
       },
-      joziCbd: {
-        retail: 'Checkers, Woolworths, Mr Price, PEP, FNB, Edgars, Cotton On, H&M, Clicks',
-        streetLife: 'Pedestrians, lamps, taxi/bus transit, Jozi CBD Pritchard St sign'
-      },
-      cryoLuxury: {
-        amenities: 'Garages with cars, rooftop H helipads with helicopters, glass balconies',
-        marina: 'Private boats / yachts docked on the water'
-      },
-      harbourPort: {
-        containers: 'Colour stacks (orange, blue, green, red) on quay + ship',
-        boats: 'Big container ship docked, tugboat in front, small boat behind',
-        portHub: 'Gantry cranes lifting a container, warehouses, port road, bollards + dock edge'
-      },
-      quantumAir: {
-        aircraft: 'Teal/yellow tail, second aircraft in back hangar',
-        rockets: '2 tall rockets on launch scaffolds, MANUFACTURING BAY 02 sign',
-        factoryLife: 'Overhead yellow crane, forklift, workers, welding sparks, crates, control desks',
-        signage: 'Big ISL-02 QUANTUM AIR wall'
-      },
       palette: [
-        { name: 'Tower Orange', hex: '#F59A23' },
-        { name: 'Sky Blue', hex: '#2E7CC7' },
-        { name: 'Teal', hex: '#1FA8A0' },
-        { name: 'Mustard', hex: '#E9C547' },
-        { name: 'Green', hex: '#3FA75A' },
-        { name: 'Slate', hex: '#4A5A6B' },
-        { name: 'Brick Quad', hex: '#A84A2D' },
-        { name: 'Limestone', hex: '#D6CEBF' },
+        { name: 'Tower Orange', hex: '#F59A23' }, { name: 'Sky Blue', hex: '#2E7CC7' },
+        { name: 'Teal', hex: '#1FA8A0' }, { name: 'Mustard', hex: '#E9C547' },
+        { name: 'Green', hex: '#3FA75A' }, { name: 'Slate', hex: '#4A5A6B' },
+        { name: 'Brick Quad', hex: '#A84A2D' }, { name: 'Limestone', hex: '#D6CEBF' },
         { name: 'Lit Window', hex: '#FFD97A' }
       ]
     });
@@ -285,7 +260,6 @@
 
     function renderQrCanvas(canvas, text) {
       if (!canvas) return;
-      if (window.QWV6?.renderQrCanvas) { window.QWV6.renderQrCanvas(canvas, text); return; }
       const ctx = canvas.getContext('2d');
       const size = 25;
       let hash = 2166136261;
@@ -310,10 +284,6 @@
     }
 
     function readIncomingGatePass() {
-      if (window.QWV6?.consumeUrlGatePass) {
-        const g = window.QWV6.consumeUrlGatePass();
-        if (g) return g;
-      }
       try {
         const url = new URL(window.location.href);
         const raw = url.searchParams.get('qw6_qr') || url.searchParams.get('gate');
@@ -326,53 +296,37 @@
     }
 
     function createFacadeWindowTexture() {
-      const c = document.createElement('canvas');
-      c.width = 256; c.height = 256;
-      const ctx = c.getContext('2d');
-      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 256, 256);
+      const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d'); ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 256, 256);
       const cols = 8, rows = 16, cw = 256 / cols, ch = 256 / rows;
       let seed = 1337;
       const rnd = () => { seed = (Math.imul(1664525, seed) + 1013904223) >>> 0; return (seed >>> 24) / 255; };
       for (let r = 0; r < rows; r++) for (let cl = 0; cl < cols; cl++) {
         const v = rnd();
-        if (v < 0.22) ctx.fillStyle = 'rgba(255, 217, 122, 0.92)';
-        else if (v < 0.56) ctx.fillStyle = 'rgba(18, 40, 63, 0.72)';
-        else ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+        ctx.fillStyle = v < 0.22 ? 'rgba(255,217,122,0.92)' : (v < 0.56 ? 'rgba(18,40,63,0.72)' : 'rgba(255,255,255,0.12)');
         ctx.fillRect(cl * cw + 4, r * ch + 3, cw - 8, ch - 6);
       }
       const tex = new THREE.CanvasTexture(c);
-      tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(1, 2); tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(1, 2); tex.colorSpace = THREE.SRGBColorSpace;
       return tex;
     }
 
     function createBillboardTexture(title, subtitle, bgHex, accentHex) {
-      const c = document.createElement('canvas');
-      c.width = 512; c.height = 256;
-      const ctx = c.getContext('2d');
-      ctx.fillStyle = bgHex; ctx.fillRect(0, 0, 512, 256);
+      const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+      const ctx = c.getContext('2d'); ctx.fillStyle = bgHex; ctx.fillRect(0, 0, 512, 256);
       ctx.strokeStyle = accentHex; ctx.lineWidth = 12; ctx.strokeRect(10, 10, 492, 236);
-      ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 50px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(title, 256, 122);
+      ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 48px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(title, 256, 122);
       ctx.fillStyle = accentHex; ctx.font = '600 24px monospace'; ctx.fillText(subtitle, 256, 184);
       const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
       return tex;
     }
 
-    window.QWV6 = Object.assign({}, window.QWV6, {
-      meta: QW6_GUARDRAILS,
-      exteriorSpec: QW6_EXTERIOR_SPEC,
-      buildGatePayload,
-      verifyGatePayload,
-      renderQrCanvas
-    });
-
     const clampWorld = (v) => Math.max(-WORLD_HALF, Math.min(WORLD_HALF, v));
     const getSeabedY = (x, z) => Math.sin(x * 0.0042) * Math.cos(z * 0.0042) * 3.2 - 1.4;
-    const getIslandTopY = (x, z) => Math.max(WATER_Y + 0.4, getSeabedY(x, z)) + 1.4 + 1.6;
+    const getIslandTopY = (x, z) => Math.max(WATER_Y + 0.4, getSeabedY(x, z)) + 3.0;
 
     const FEATURED_10 = [
-      { name: 'ISL-01 Mall (300) & Hub', x: 0, z: 0, r: 136, color: 0x2e7cc7, zone: 'MALL_300' },
+      { name: 'ISL-01 Mall (300) & @hub', x: 0, z: 0, r: 136, color: 0x2e7cc7, zone: 'MALL_300' },
       { name: 'ISL-02 Quantum Air', x: 0, z: -560, r: 124, color: 0x1fa8a0, zone: 'TRANSIT' },
       { name: 'ISL-03 Durban Harbour', x: 0, z: 580, r: 126, color: 0x3fa75a, zone: 'MARITIME' },
       { name: 'ISL-04 Jupiter Relay', x: 610, z: 0, r: 104, color: 0xf59a23, zone: 'ORBITAL' },
@@ -385,13 +339,10 @@
     ];
 
     const ANNEXES = [
-      { isl: 0, id: 'ANX-QR-MAP', label: 'QR Code Map (12-15)', dx: 24, dz: 18 },
-      { isl: 0, id: 'ANX-EARLY-V6', label: 'Early Notes (12-14b)', dx: -26, dz: 20 },
-      { isl: 1, id: 'ANX-LAYOUT', label: 'Layout Std (12-16)', dx: 22, dz: -16 },
-      { isl: 4, id: 'ANX-CORE-SPEC', label: 'Core Spec (12-16)', dx: -24, dz: -14 },
-      { isl: 5, id: 'ANX-CRYO-ANCHOR', label: 'Cryo Lab Annex (v0.6)', dx: 22, dz: 18 },
-      { isl: 5, id: 'ANX-CANVAS', label: 'QR Canvas (12-14)', dx: -20, dz: 16 },
-      { isl: 6, id: 'ANX-GATEWAY', label: 'Master QR (12-14a)', dx: -18, dz: 16 }
+      { isl: 0, id: 'ANX-QR-MAP', dx: 24, dz: 18 }, { isl: 0, id: 'ANX-EARLY-V6', dx: -26, dz: 20 },
+      { isl: 1, id: 'ANX-LAYOUT', dx: 22, dz: -16 }, { isl: 4, id: 'ANX-CORE-SPEC', dx: -24, dz: -14 },
+      { isl: 5, id: 'ANX-CRYO-ANCHOR', dx: 22, dz: 18 }, { isl: 5, id: 'ANX-CANVAS', dx: -20, dz: 16 },
+      { isl: 6, id: 'ANX-GATEWAY', dx: -18, dz: 16 }
     ];
 
     const islands54 = Array.from({ length: 54 }, (_, i) => {
@@ -407,9 +358,7 @@
         r: isUniv ? 66 + (i % 3) * 6 : 48 + (i % 3) * 8,
         color: isUniv ? 0x3fa75a : (i % 2 === 0 ? 0x1fa8a0 : 0x4a5a6b),
         zone: isUniv ? 'UNIVERSITY' : 'SECTOR',
-        featured: false,
-        annexes: [],
-        buildingCount: BUILDINGS_PER_ISLAND
+        featured: false, annexes: [], buildingCount: BUILDINGS_PER_ISLAND
       };
     });
 
@@ -417,692 +366,159 @@
     selIsland.innerHTML = islands54.slice(0, 20).map((isl, idx) => `<option value="${idx}">Warp: ${isl.id} ${isl.name.slice(0, 18)}</option>`).join('');
 
     const wrap = document.getElementById('canvas-wrap');
-    const scene = new THREE.Scene();
-    scene.fog = null;
-    scene.background = new THREE.Color(0x0b2545);
-
+    const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0b2545);
     const camera = new THREE.PerspectiveCamera(60, 1, 0.5, 4600);
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     wrap.appendChild(renderer.domElement);
 
     scene.add(new THREE.HemisphereLight(0xbae6fd, 0x0f172a, 1.32));
-    const dirLight = new THREE.DirectionalLight(0xfff4d6, 1.68);
-    dirLight.position.set(420, 780, 360);
-    scene.add(dirLight);
+    const dirLight = new THREE.DirectionalLight(0xfff4d6, 1.68); dirLight.position.set(420, 780, 360); scene.add(dirLight);
 
-    function createSkyWithSunAndClouds(targetScene, options = {}) {
-      const skyGroup = new THREE.Group();
-      const domeCanvas = document.createElement('canvas');
-      domeCanvas.width = 32; domeCanvas.height = 256;
-      const dctx = domeCanvas.getContext('2d');
-      const domeTex = new THREE.CanvasTexture(domeCanvas);
-      domeTex.colorSpace = THREE.SRGBColorSpace;
-      skyGroup.add(new THREE.Mesh(new THREE.SphereGeometry(3600, 32, 20), new THREE.MeshBasicMaterial({ map: domeTex, side: THREE.BackSide, depthWrite: false })));
-
-      const sunDist = options.sunDistance || 2600;
-      const sunDisc = new THREE.Mesh(new THREE.SphereGeometry(92, 24, 24), new THREE.MeshBasicMaterial({ color: 0xfff7cc, fog: false }));
-      const sunHalo = new THREE.Mesh(new THREE.SphereGeometry(165, 24, 24), new THREE.MeshBasicMaterial({ color: 0xfde68a, transparent: true, opacity: 0.26, depthWrite: false, fog: false }));
-      skyGroup.add(sunDisc, sunHalo);
-
-      const puffCount = options.cloudCount || 180;
-      const puffGeo = new THREE.BoxGeometry(1, 0.28, 0.72);
-      const puffMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.95, metalness: 0.0, transparent: true, opacity: 0.9, flatShading: true });
-      const cloudsInst = new THREE.InstancedMesh(puffGeo, puffMat, puffCount);
-      cloudsInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-
-      const clusters = Array.from({ length: 30 }, (_, i) => {
-        const angle = (i / 30) * Math.PI * 2;
-        const radius = 160 + ((i * 73) % 1050);
-        return { x: Math.cos(angle) * radius, y: 260 + (i % 5) * 38, z: Math.sin(angle) * radius, speed: 8 + (i % 4) * 3.5, scale: 28 + (i % 6) * 11 };
-      });
-      const dummySky = new THREE.Object3D();
-      const bounds = 1450;
-      const sunLight = options.sunLight || null;
-      let mode = 'DAY';
-
-      function applyPreset(nextMode = 'DAY') {
-        mode = nextMode === 'SUNSET' ? 'SUNSET' : 'DAY';
-        const isSunset = mode === 'SUNSET';
-        const grad = dctx.createLinearGradient(0, 0, 0, 256);
-        if (isSunset) {
-          grad.addColorStop(0.0, '#121336'); grad.addColorStop(0.45, '#6b2d5c'); grad.addColorStop(0.78, '#ea580c'); grad.addColorStop(1.0, '#fde68a');
-          targetScene.background = new THREE.Color(0x2b193d);
-        } else {
-          grad.addColorStop(0.0, '#071936'); grad.addColorStop(0.45, '#164e87'); grad.addColorStop(0.78, '#38bdf8'); grad.addColorStop(1.0, '#bae6fd');
-          targetScene.background = new THREE.Color(0x0b2545);
-        }
-        dctx.fillStyle = grad; dctx.fillRect(0, 0, 32, 256); domeTex.needsUpdate = true;
-
-        const sunDir = isSunset ? new THREE.Vector3(0.84, 0.21, 0.5).normalize() : new THREE.Vector3(0.45, 0.58, 0.68).normalize();
-        const sunPos = sunDir.clone().multiplyScalar(sunDist);
-        sunDisc.position.copy(sunPos); sunHalo.position.copy(sunPos);
-        sunDisc.material.color.setHex(isSunset ? 0xffb36b : 0xfff7cc);
-        sunHalo.material.color.setHex(isSunset ? 0xf97316 : 0xfde68a);
-        puffMat.color.setHex(isSunset ? 0xffd7ba : 0xf8fafc);
-        if (sunLight) {
-          sunLight.color.setHex(isSunset ? 0xffa96b : 0xfff4d6);
-          sunLight.intensity = isSunset ? 1.35 : 1.68;
-          sunLight.position.copy(sunDir.clone().multiplyScalar(920));
-        }
-        return mode;
-      }
-
-      function update(dt = 0, elapsed = 0) {
-        sunHalo.scale.setScalar(1 + Math.sin(elapsed * 1.4) * 0.04);
-        let idx = 0;
-        for (const c of clusters) {
-          c.x += c.speed * dt;
-          if (c.x > bounds) c.x = -bounds;
-          for (let p = 0; p < 6 && idx < puffCount; p++, idx++) {
-            dummySky.position.set(c.x + (p - 2.5) * c.scale * 0.62, c.y + (p % 2 === 0 ? 1 : -0.35) * c.scale * 0.25, c.z + Math.sin(p * 1.7) * c.scale * 0.35);
-            dummySky.rotation.set(0, p * 0.5, 0);
-            dummySky.scale.set(c.scale * 1.35, c.scale * 0.58, c.scale * 0.95);
-            dummySky.updateMatrix();
-            cloudsInst.setMatrixAt(idx, dummySky.matrix);
-          }
-        }
-        cloudsInst.instanceMatrix.needsUpdate = true;
-      }
-
-      skyGroup.add(cloudsInst);
-      targetScene.add(skyGroup);
-      applyPreset('DAY');
-      update(0, 0);
-      return { applyPreset, getMode: () => mode, update };
+    // Sky + Sun + Clouds
+    const skyGroup = new THREE.Group();
+    const domeCanvas = document.createElement('canvas'); domeCanvas.width = 32; domeCanvas.height = 256;
+    const dctx = domeCanvas.getContext('2d'); const domeTex = new THREE.CanvasTexture(domeCanvas); domeTex.colorSpace = THREE.SRGBColorSpace;
+    skyGroup.add(new THREE.Mesh(new THREE.SphereGeometry(3600, 32, 20), new THREE.MeshBasicMaterial({ map: domeTex, side: THREE.BackSide, depthWrite: false })));
+    const sunDisc = new THREE.Mesh(new THREE.SphereGeometry(92, 24, 24), new THREE.MeshBasicMaterial({ color: 0xfff7cc }));
+    const sunHalo = new THREE.Mesh(new THREE.SphereGeometry(165, 24, 24), new THREE.MeshBasicMaterial({ color: 0xfde68a, transparent: true, opacity: 0.26, depthWrite: false }));
+    skyGroup.add(sunDisc, sunHalo);
+    const cloudsInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.28, 0.72), new THREE.MeshStandardMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.9, flatShading: true }), 180);
+    const clusters = Array.from({ length: 30 }, (_, i) => ({ x: Math.cos((i / 30) * Math.PI * 2) * (160 + ((i * 73) % 1050)), y: 260 + (i % 5) * 38, z: Math.sin((i / 30) * Math.PI * 2) * (160 + ((i * 73) % 1050)), speed: 8 + (i % 4) * 3.5, scale: 28 + (i % 6) * 11 }));
+    const dummySky = new THREE.Object3D();
+    let skyMode = 'DAY';
+    function applySky(next) {
+      skyMode = next === 'SUNSET' ? 'SUNSET' : 'DAY';
+      const g = dctx.createLinearGradient(0, 0, 0, 256);
+      if (skyMode === 'SUNSET') { g.addColorStop(0, '#121336'); g.addColorStop(0.45, '#6b2d5c'); g.addColorStop(0.78, '#ea580c'); g.addColorStop(1, '#fde68a'); scene.background = new THREE.Color(0x2b193d); }
+      else { g.addColorStop(0, '#071936'); g.addColorStop(0.45, '#164e87'); g.addColorStop(0.78, '#38bdf8'); g.addColorStop(1, '#bae6fd'); scene.background = new THREE.Color(0x0b2545); }
+      dctx.fillStyle = g; dctx.fillRect(0, 0, 32, 256); domeTex.needsUpdate = true;
+      const sunPos = (skyMode === 'SUNSET' ? new THREE.Vector3(0.84, 0.21, 0.5) : new THREE.Vector3(0.45, 0.58, 0.68)).normalize().multiplyScalar(2600);
+      sunDisc.position.copy(sunPos); sunHalo.position.copy(sunPos);
+      return skyMode;
     }
+    skyGroup.add(cloudsInst); scene.add(skyGroup); applySky('DAY');
 
-    const sky = createSkyWithSunAndClouds(scene, { sunLight: dirLight, cloudCount: 180 });
+    const water = new THREE.Mesh(new THREE.PlaneGeometry(WORLD_SPAN * 1.08, WORLD_SPAN * 1.08), new THREE.MeshStandardMaterial({ color: 0x082f49, roughness: 0.25, metalness: 0.6, transparent: true, opacity: 0.88 }));
+    water.rotation.x = -Math.PI / 2; scene.add(water);
 
-    const water = new THREE.Mesh(
-      new THREE.PlaneGeometry(WORLD_SPAN * 1.08, WORLD_SPAN * 1.08),
-      new THREE.MeshStandardMaterial({ color: 0x082f49, roughness: 0.25, metalness: 0.6, transparent: true, opacity: 0.88 })
-    );
-    water.rotation.x = -Math.PI / 2;
-    scene.add(water);
-
-    const annexGroup = new THREE.Group();
-    const infraGroup = new THREE.Group();
-    const quadGroup = new THREE.Group();
-    const mallGroup = new THREE.Group();
-    const harbourGroup = new THREE.Group();
-    const airportGroup = new THREE.Group();
-    const cbdGroup = new THREE.Group();
-    const cryoLuxuryGroup = new THREE.Group();
-    const capeTownGroup = new THREE.Group();
-    const supercomGroup = new THREE.Group();
-    const marsGroup = new THREE.Group();
-
-    const ferrisWheels = [];
-    const fountainJets = [];
-    const stageLights = [];
-    const gantryHoists = [];
-    const overheadCranes = [];
-    const weldSparks = [];
-    const harborBoats = [];
-    const helicopters = [];
-    const orbitingHelis = [];
-    const yachts = [];
-    const waterfalls = [];
-    let cbdBus = null;
-    scene.add(annexGroup, infraGroup, quadGroup, mallGroup, harbourGroup, airportGroup, cbdGroup, cryoLuxuryGroup, capeTownGroup, supercomGroup, marsGroup);
-
-    const FLOORS = [
-      { label: 'L1 Concourse', localY: 0 },
-      { label: 'L2 Retail & Lab', localY: 9 },
-      { label: 'L3 Sky Deck', localY: 18 }
-    ];
-    const colliders = [];
-    window.QW6_COLLISIONS = colliders;
+    const annexGroup = new THREE.Group(); const infraGroup = new THREE.Group(); const capeTownGroup = new THREE.Group(); const supercomGroup = new THREE.Group(); const marsGroup = new THREE.Group();
+    scene.add(annexGroup, infraGroup, capeTownGroup, supercomGroup, marsGroup);
 
     const facadeTex = createFacadeWindowTexture();
-    const quebecBoardTex = createBillboardTexture('QUEBEC', 'VILLE • CULTURE • FESTIVAL', '#2e1065', '#e879f9');
-    const atlasBoardTex = createBillboardTexture('ATLAS MAP', '54 ISL • LIVE', '#0e8a9e', '#67e8f9');
-    const resortPoolsTex = createBillboardTexture('RESORT POOLS', 'BIG POOL • FOUNTAIN • SPA', '#0f766e', '#5eead4');
-    const entStageTex = createBillboardTexture('ENTERTAINMENT', 'LIVE STAGE • LIGHTS', '#311042', '#f472b6');
-    const quantumAirTex = createBillboardTexture('ISL-02 QUANTUM AIR', 'HANGAR • ROCKET BAY', '#0f172a', '#38bdf8');
-    const bay02Tex = createBillboardTexture('MANUFACTURING BAY 02', 'AIRCRAFT • ROCKETS', '#1e293b', '#fbbf24');
-    const pritchardSignTex = createBillboardTexture('Jozi CBD', '↑ Pritchard St', '#065f46', '#f8fafc');
-    const heliPadTex = createBillboardTexture('H', 'HELIPAD • VIP', '#0f172a', '#facc15');
     const supercomGateTex = createBillboardTexture('ISL-07 NE SUPERCOM', 'CHECKPOINT • CLEARANCE', '#0f172a', '#34d399');
     const supercomWallTex = createBillboardTexture('NE SUPERCOM', 'MILITARY • LOGISTICS', '#1e293b', '#38bdf8');
     const marsAirportTex = createBillboardTexture('ISL-09 MARS LAUNCH', 'SPACEPORT • GANTRY 02', '#431407', '#fb923c');
     const capeHotelTex = createBillboardTexture('CAPE TOWN GRAND', 'HOTEL • SPA • BAY', '#0f172a', '#38bdf8');
     const clubBayTex = createBillboardTexture('CLUB BAY NIGHTS', 'CINEMA • FOOD COURT', '#3b0764', '#f472b6');
 
-    const brickMat = new THREE.MeshStandardMaterial({ color: 0xa84a2d, map: facadeTex, roughness: 0.82, flatShading: true });
-    const stoneMat = new THREE.MeshStandardMaterial({ color: 0xd6cebf, roughness: 0.86, flatShading: true });
-    const glassPavMat = new THREE.MeshStandardMaterial({ color: 0x2e7cc7, emissive: 0x0c4a6e, emissiveIntensity: 0.35, roughness: 0.2, metalness: 0.6 });
-    const ochreMat = new THREE.MeshStandardMaterial({ color: 0xe9c547, map: facadeTex, roughness: 0.72, flatShading: true });
-    const lawnMat = new THREE.MeshStandardMaterial({ color: 0x3fa75a, roughness: 0.92, flatShading: true });
-    const pathMat = new THREE.MeshStandardMaterial({ color: 0xcab99a, roughness: 0.9 });
-    const fountainMat = new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x0284c7, emissiveIntensity: 0.45, roughness: 0.15 });
-    const lampMat = new THREE.MeshBasicMaterial({ color: 0xffd97a });
-    const hedgeMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.88, flatShading: true });
-    const palmTrunkMat = new THREE.MeshStandardMaterial({ color: 0x854d27, flatShading: true });
-    const palmFrondMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, flatShading: true });
-    const poolWaterMat = new THREE.MeshStandardMaterial({ color: 0x06b6d4, emissive: 0x0369a1, emissiveIntensity: 0.42, roughness: 0.12, metalness: 0.25 });
-    const resortWallMat = new THREE.MeshStandardMaterial({ color: 0xf3ead8, roughness: 0.78, flatShading: true });
-    const awningMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.7 });
-    const umbrellaTealMat = new THREE.MeshStandardMaterial({ color: 0x0d9488, roughness: 0.65 });
+    const waterfalls = [], orbitingHelis = [], colliders = [];
 
-    // ISL-08 Cape Town Bay: Dam, quarry/mining benches, farms, silos, Cape Town Grand Hotel, Spa, Club, Cinema, Food Court
-    function buildCapeTownDamFarmAndBayComplex(isl, groundTopY) {
-      const g = new THREE.Group(); g.position.set(isl.x, groundTopY, isl.z);
-
-      // Hydroelectric dam wall + animated spillways
-      const damWall = new THREE.Mesh(new THREE.BoxGeometry(78, 28, 12), new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.85 }));
-      damWall.position.set(16, 14, -34);
-      g.add(damWall);
-      for (let w = 0; w < 2; w++) {
-        const spill = new THREE.Mesh(new THREE.BoxGeometry(11, 24, 3.2), new THREE.MeshStandardMaterial({ color: 0xe0f2fe, emissive: 0x38bdf8, emissiveIntensity: 0.45 }));
-        spill.position.set(4 + w * 24, 12, -27.8);
-        g.add(spill); waterfalls.push(spill);
-      }
-
-      // Terraced mining/quarry benches + conveyor + dump trucks
-      for (let t = 0; t < 3; t++) {
-        const bench = new THREE.Mesh(new THREE.BoxGeometry(44 - t * 6, 6, 22), new THREE.MeshStandardMaterial({ color: t === 0 ? 0xb45309 : 0xd97706, flatShading: true }));
-        bench.position.set(-46, 3 + t * 5.5, -18 - t * 8);
-        g.add(bench);
-      }
-      const conveyor = new THREE.Mesh(new THREE.BoxGeometry(36, 1.8, 3.6), new THREE.MeshStandardMaterial({ color: 0xeab308 }));
-      conveyor.position.set(-38, 14, -22); conveyor.rotation.z = -0.32; g.add(conveyor);
-
-      // Farmland + silos + barns
-      const fieldMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.9 });
-      const cropMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.9 });
-      for (let f = 0; f < 4; f++) {
-        const plot = new THREE.Mesh(new THREE.BoxGeometry(24, 0.5, 16), new THREE.MeshStandardMaterial({ color: f % 2 === 0 ? 0xeab308 : 0x16a34a }));
-        plot.position.set(-42 + f * 26, 0.35, 16);
-        g.add(plot);
-      }
-      for (let s = 0; s < 3; s++) {
-        const silo = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 12, 12), new THREE.MeshStandardMaterial({ color: 0xf1f5f9 }));
-        silo.position.set(-14 + s * 6.5, 6, 6); g.add(silo);
-      }
-
-      // Cape Town Grand Hotel, SPA, CLUB BAY NIGHTS, CINEMA, FOOD COURT
-      const hotel = new THREE.Mesh(new THREE.BoxGeometry(28, 34, 16), new THREE.MeshStandardMaterial({ color: 0x1e293b, map: facadeTex, flatShading: true }));
-      hotel.position.set(-48, 17, 42);
-      const hotelSign = new THREE.Mesh(new THREE.BoxGeometry(24, 5.5, 1.2), new THREE.MeshBasicMaterial({ map: capeHotelTex }));
-      hotelSign.position.set(-48, 32, 50.5);
-      const clubSign = new THREE.Mesh(new THREE.BoxGeometry(36, 9, 1.4), new THREE.MeshBasicMaterial({ map: clubBayTex }));
-      clubSign.position.set(16, 8.5, 48);
-      const spaBox = new THREE.Mesh(new THREE.BoxGeometry(16, 6, 10), new THREE.MeshStandardMaterial({ color: 0x0d9488, emissive: 0x14b8a6, emissiveIntensity: 0.35 }));
-      spaBox.position.set(-22, 3, 46);
-      const foodCourt = new THREE.Mesh(new THREE.BoxGeometry(24, 6.5, 12), new THREE.MeshStandardMaterial({ color: 0x78350f, emissive: 0xf59e0b, emissiveIntensity: 0.25 }));
-      foodCourt.position.set(48, 3.25, 44);
-      g.add(hotel, hotelSign, clubSign, spaBox, foodCourt);
-
+    function buildCapeTownScene(isl, y0) {
+      const g = new THREE.Group(); g.position.set(isl.x, y0, isl.z);
+      g.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(78, 28, 12), new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.85 })), { position: new THREE.Vector3(16, 14, -34) }));
+      for (let w = 0; w < 2; w++) { const sp = new THREE.Mesh(new THREE.BoxGeometry(11, 24, 3.2), new THREE.MeshStandardMaterial({ color: 0xe0f2fe, emissive: 0x38bdf8, emissiveIntensity: 0.45 })); sp.position.set(4 + w * 24, 12, -27.8); g.add(sp); waterfalls.push(sp); }
+      for (let t = 0; t < 3; t++) g.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(44 - t * 6, 6, 22), new THREE.MeshStandardMaterial({ color: t === 0 ? 0xb45309 : 0xd97706, flatShading: true })), { position: new THREE.Vector3(-46, 3 + t * 5.5, -18 - t * 8) }));
+      for (let f = 0; f < 4; f++) g.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(24, 0.5, 16), new THREE.MeshStandardMaterial({ color: f % 2 === 0 ? 0xeab308 : 0x16a34a })), { position: new THREE.Vector3(-42 + f * 26, 0.35, 16) }));
+      g.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(28, 34, 16), new THREE.MeshStandardMaterial({ color: 0x1e293b, map: facadeTex, flatShading: true })), { position: new THREE.Vector3(-48, 17, 42) }));
+      g.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(24, 5.5, 1.2), new THREE.MeshBasicMaterial({ map: capeHotelTex })), { position: new THREE.Vector3(-48, 32, 50.5) }));
+      g.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(36, 9, 1.4), new THREE.MeshBasicMaterial({ map: clubBayTex })), { position: new THREE.Vector3(16, 8.5, 48) }));
       capeTownGroup.add(g);
     }
 
-    // ISL-07 NE Supercomputer: Gate, barriers, logistics trucks, radar dish, flags, helicopters
-    function buildNeSupercomComplex(isl, groundTopY) {
-      const s = new THREE.Group(); s.position.set(isl.x, groundTopY, isl.z);
-
-      const gate = new THREE.Mesh(new THREE.BoxGeometry(44, 7.5, 2.2), new THREE.MeshBasicMaterial({ map: supercomGateTex }));
-      gate.position.set(0, 8.5, 34);
-      const pillarL = new THREE.Mesh(new THREE.BoxGeometry(3.5, 12, 3.5), new THREE.MeshStandardMaterial({ color: 0x334155 })); pillarL.position.set(-21, 6, 34);
-      const pillarR = pillarL.clone(); pillarR.position.x = 21;
-      const barrier = new THREE.Mesh(new THREE.BoxGeometry(14, 0.55, 0.55), new THREE.MeshBasicMaterial({ color: 0xef4444 })); barrier.position.set(-7, 2.4, 34);
-      s.add(gate, pillarL, pillarR, barrier);
-
-      const HQ = new THREE.Mesh(new THREE.BoxGeometry(56, 20, 22), new THREE.MeshStandardMaterial({ color: 0x334155, map: facadeTex, flatShading: true }));
-      HQ.position.set(16, 10, -24);
-      const hqSign = new THREE.Mesh(new THREE.BoxGeometry(32, 7.5, 1.3), new THREE.MeshBasicMaterial({ map: supercomWallTex }));
-      hqSign.position.set(16, 15, -12.6);
-      const radarDish = new THREE.Mesh(new THREE.SphereGeometry(6.5, 12, 12), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, flatShading: true }));
-      radarDish.position.set(-28, 12, -16);
-      s.add(HQ, hqSign, radarDish);
-
-      for (let f = 0; f < 4; f++) {
-        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.3, 14, 6), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 })); pole.position.set(8 + f * 9, 7, 10);
-        const flag = new THREE.Mesh(new THREE.BoxGeometry(4.5, 2.4, 0.3), new THREE.MeshStandardMaterial({ color: f % 2 === 0 ? 0x15803d : 0x1d4ed8 })); flag.position.set(10.2, 12.6, 10);
-        s.add(pole, flag);
-      }
-
-      for (let t = 0; t < 4; t++) {
-        const truck = new THREE.Mesh(new THREE.BoxGeometry(4.2, 3.6, 9.5), new THREE.MeshStandardMaterial({ color: t % 2 === 0 ? 0x3f6212 : 0x475569 }));
-        truck.position.set(-26 + t * 14, 1.8, 18 + (t % 2) * 8);
-        s.add(truck);
-      }
-
+    function buildSupercomScene(isl, y0) {
+      const s = new THREE.Group(); s.position.set(isl.x, y0, isl.z);
+      s.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(44, 7.5, 2.2), new THREE.MeshBasicMaterial({ map: supercomGateTex })), { position: new THREE.Vector3(0, 8.5, 34) }));
+      s.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(56, 20, 22), new THREE.MeshStandardMaterial({ color: 0x334155, map: facadeTex, flatShading: true })), { position: new THREE.Vector3(16, 10, -24) }));
+      s.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(32, 7.5, 1.3), new THREE.MeshBasicMaterial({ map: supercomWallTex })), { position: new THREE.Vector3(16, 15, -12.6) }));
+      s.add(Object.assign(new THREE.Mesh(new THREE.SphereGeometry(6.5, 12, 12), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, flatShading: true })), { position: new THREE.Vector3(-28, 12, -16) }));
       const heliOrbit = new THREE.Group(); heliOrbit.position.set(0, 42, 0);
-      const hBody = new THREE.Mesh(new THREE.BoxGeometry(3.8, 2.6, 9.5), new THREE.MeshStandardMaterial({ color: 0x365314 }));
-      const hRotor = new THREE.Mesh(new THREE.BoxGeometry(15, 0.22, 0.8), new THREE.MeshStandardMaterial({ color: 0x0f172a })); hRotor.position.y = 1.8;
-      heliOrbit.add(hBody, hRotor); s.add(heliOrbit);
-      orbitingHelis.push({ group: heliOrbit, rotor: hRotor, radius: 34, speed: 0.45 });
-
+      heliOrbit.add(new THREE.Mesh(new THREE.BoxGeometry(3.8, 2.6, 9.5), new THREE.MeshStandardMaterial({ color: 0x365314 })));
+      const rotor = new THREE.Mesh(new THREE.BoxGeometry(15, 0.22, 0.8), new THREE.MeshStandardMaterial({ color: 0x0f172a })); rotor.position.y = 1.8;
+      heliOrbit.add(rotor); s.add(heliOrbit); orbitingHelis.push({ group: heliOrbit, rotor, radius: 34, speed: 0.45 });
       supercomGroup.add(s);
     }
 
-    // ISL-09 Mars Launch Pad: Spaceport terminal, tower, flag, gantry rockets, domes
-    function buildMarsLaunchComplex(isl, groundTopY) {
-      const m = new THREE.Group(); m.position.set(isl.x, groundTopY, isl.z);
-      const marsGround = new THREE.Mesh(new THREE.CylinderGeometry(isl.r * 0.94, isl.r * 0.98, 1.4, 24), new THREE.MeshStandardMaterial({ color: 0xc2410c, roughness: 0.92, flatShading: true }));
-      marsGround.position.y = 0.6; m.add(marsGround);
-
-      const term = new THREE.Mesh(new THREE.BoxGeometry(46, 12, 16), new THREE.MeshStandardMaterial({ color: 0x7c2d12, map: facadeTex, flatShading: true }));
-      term.position.set(-34, 6.5, -18);
-      const termSign = new THREE.Mesh(new THREE.BoxGeometry(26, 6.5, 1.3), new THREE.MeshBasicMaterial({ map: marsAirportTex }));
-      termSign.position.set(-34, 11, -9.6);
-      const tower = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 4.4, 34, 8), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }));
-      tower.position.set(-8, 17, -22);
-      m.add(term, termSign, tower);
-
-      const rocket = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 4.2, 54, 14), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
-      rocket.position.set(34, 27.5, -10);
-      const nose = new THREE.Mesh(new THREE.ConeGeometry(3.6, 10, 14), new THREE.MeshStandardMaterial({ color: 0xea580c }));
-      nose.position.set(34, 59.5, -10);
-      const gantry = new THREE.Mesh(new THREE.BoxGeometry(16, 60, 16), new THREE.MeshStandardMaterial({ color: 0xea580c, wireframe: true }));
-      gantry.position.set(34, 30.5, -10);
-      m.add(rocket, nose, gantry);
-
-      for (let d = 0; d < 2; d++) {
-        const dome = new THREE.Mesh(new THREE.SphereGeometry(8.5, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), new THREE.MeshStandardMaterial({ color: 0xfdba74, transparent: true, opacity: 0.65 }));
-        dome.position.set(14 + d * 24, 1.2, 26); m.add(dome);
-      }
-
+    function buildMarsScene(isl, y0) {
+      const m = new THREE.Group(); m.position.set(isl.x, y0, isl.z);
+      m.add(Object.assign(new THREE.Mesh(new THREE.CylinderGeometry(isl.r * 0.94, isl.r * 0.98, 1.4, 24), new THREE.MeshStandardMaterial({ color: 0xc2410c, roughness: 0.92, flatShading: true })), { position: new THREE.Vector3(0, 0.6, 0) }));
+      m.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(46, 12, 16), new THREE.MeshStandardMaterial({ color: 0x7c2d12, map: facadeTex, flatShading: true })), { position: new THREE.Vector3(-34, 6.5, -18) }));
+      m.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(26, 6.5, 1.3), new THREE.MeshBasicMaterial({ map: marsAirportTex })), { position: new THREE.Vector3(-34, 11, -9.6) }));
+      m.add(Object.assign(new THREE.Mesh(new THREE.CylinderGeometry(3.4, 4.2, 54, 14), new THREE.MeshStandardMaterial({ color: 0xf8fafc })), { position: new THREE.Vector3(34, 27.5, -10) }));
+      m.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(16, 60, 16), new THREE.MeshStandardMaterial({ color: 0xea580c, wireframe: true })), { position: new THREE.Vector3(34, 30.5, -10) }));
       marsGroup.add(m);
     }
 
-    // ISL-05 Jozi CBD
-    function buildJoziCbdComplex(isl, groundTopY) {
-      const c = new THREE.Group(); c.position.set(isl.x, groundTopY, isl.z);
-      const brands = [
-        { name: 'Checkers', color: 0xdc2626 }, { name: 'Woolworths', color: 0x111827 }, { name: 'Mr Price', color: 0x1d4ed8 },
-        { name: 'PEP', color: 0xeab308 }, { name: 'FNB', color: 0x0d9488 }, { name: 'Edgars', color: 0xb91c1c },
-        { name: 'Cotton On', color: 0x1e293b }, { name: 'H&M', color: 0xef4444 }, { name: 'Clicks', color: 0x2563eb }
-      ];
-      brands.forEach((b, i) => {
-        const xOff = -56 + i * 14;
-        c.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(13.2, 8.5, 11), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, map: facadeTex, flatShading: true })), { position: new THREE.Vector3(xOff, 4.25, 22) }));
-        c.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(13.4, 2.2, 0.7), new THREE.MeshStandardMaterial({ color: b.color, emissive: b.color, emissiveIntensity: 0.2 })), { position: new THREE.Vector3(xOff, 7.6, 27.6) }));
-        c.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(11.4, 4.2, 0.4), new THREE.MeshStandardMaterial({ color: 0xffd97a, emissive: 0xf59e0b, emissiveIntensity: 0.35 })), { position: new THREE.Vector3(xOff, 3.1, 27.6) }));
-      });
-      c.add(Object.assign(new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.4, 8.5, 8), new THREE.MeshStandardMaterial({ color: 0x334155 })), { position: new THREE.Vector3(66, 4.25, 34) }));
-      c.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(12, 4.2, 0.6), new THREE.MeshBasicMaterial({ map: pritchardSignTex })), { position: new THREE.Vector3(66, 7.6, 34) }));
-      for (let p = -4; p <= 4; p++) {
-        c.add(Object.assign(new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.28, 9, 6), new THREE.MeshStandardMaterial({ color: 0x1e293b })), { position: new THREE.Vector3(p * 15, 4.5, 32) }));
-        c.add(Object.assign(new THREE.Mesh(new THREE.SphereGeometry(0.7, 8, 8), lampMat), { position: new THREE.Vector3(p * 15, 9.1, 32) }));
-        c.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(0.9, 2.1, 0.9), new THREE.MeshStandardMaterial({ color: p % 2 === 0 ? 0x38bdf8 : 0xf97316 })), { position: new THREE.Vector3(p * 12 + 4, 1.05, 31) }));
-      }
-      const bus = new THREE.Group(); bus.position.set(-40, 1.8, 38);
-      bus.add(new THREE.Mesh(new THREE.BoxGeometry(14, 3.8, 4.2), new THREE.MeshStandardMaterial({ color: 0xfef3c7 })));
-      bus.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(14.1, 0.9, 4.3), new THREE.MeshStandardMaterial({ color: 0x0ea5e9 })), { position: new THREE.Vector3(0, 0.2, 0) }));
-      c.add(bus); cbdBus = bus; cbdGroup.add(c);
-    }
-
-    // ISL-06 NW Cryo Lab
-    function buildCryoLuxuryComplex(isl, groundTopY) {
-      const v = new THREE.Group(); v.position.set(isl.x, groundTopY, isl.z);
-      const glassBalconyMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45, roughness: 0.1, metalness: 0.7 });
-      const carPalette = [0xf8fafc, 0x2563eb, 0xdc2626, 0x111827];
-      [[-34, -12, 0], [6, -18, 0.2], [38, -8, -0.15]].forEach(([vx, vz, rot], idx) => {
-        const villa = new THREE.Group(); villa.position.set(vx, 0, vz); villa.rotation.y = rot;
-        villa.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(26, 16, 18), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, map: facadeTex, flatShading: true })), { position: new THREE.Vector3(0, 8, 0) }));
-        villa.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(10, 4.2, 1.2), new THREE.MeshStandardMaterial({ color: 0x0f172a })), { position: new THREE.Vector3(-6, 2.2, 9.1) }));
-        villa.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.6, 6.2), new THREE.MeshStandardMaterial({ color: carPalette[idx % carPalette.length] })), { position: new THREE.Vector3(-6, 1.1, 8.2) }));
-        villa.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(27.2, 1.6, 2.4), glassBalconyMat), { position: new THREE.Vector3(0, 6.2, 9.8) }));
-        villa.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(27.2, 1.6, 2.4), glassBalconyMat), { position: new THREE.Vector3(0, 11.8, 9.8) }));
-        villa.add(Object.assign(new THREE.Mesh(new THREE.CylinderGeometry(7.2, 7.6, 0.8, 20), new THREE.MeshBasicMaterial({ map: heliPadTex })), { position: new THREE.Vector3(4, 16.4, 0) }));
-        const heli = new THREE.Group(); heli.position.set(4, 18.2, 0);
-        heli.add(new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.4, 7.5), new THREE.MeshStandardMaterial({ color: 0xf8fafc })));
-        heli.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.3, 6.5), new THREE.MeshStandardMaterial({ color: 0x0e8a9e })), { position: new THREE.Vector3(0, 0.4, -6.2) }));
-        const rotor = new THREE.Mesh(new THREE.BoxGeometry(12, 0.18, 0.7), new THREE.MeshStandardMaterial({ color: 0x1e293b })); rotor.position.y = 1.6;
-        heli.add(rotor); helicopters.push(rotor); villa.add(heli); v.add(villa);
-      });
-      v.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(92, 1.2, 6), stoneMat), { position: new THREE.Vector3(0, 0.4, 24) }));
-      [[-28, 36, 0xf8fafc], [0, 40, 0xe2e8f0], [28, 35, 0x0ea5e9]].forEach(([yx, yz, col], idx) => {
-        const yacht = new THREE.Group(); yacht.position.set(yx, -groundTopY + 0.6, yz);
-        yacht.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(5.6, 2.4, 17), new THREE.MeshStandardMaterial({ color: col })), { position: new THREE.Vector3(0, 1.1, 0) }));
-        yacht.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.5, 8.5), new THREE.MeshStandardMaterial({ color: 0xf8fafc })), { position: new THREE.Vector3(0, 3.2, -1) }));
-        v.add(yacht); yachts.push({ mesh: yacht, baseX: yx, phase: idx * 1.3 });
-      });
-      cryoLuxuryGroup.add(v);
-    }
-
-    const containerColors = [0xf97316, 0x2563eb, 0x16a34a, 0xdc2626];
-    function addContainerStack(parent, x, y, z, cols, rows, hCount, seed = 0) {
-      for (let c = 0; c < cols; c++) for (let r = 0; r < rows; r++) for (let h = 0; h < hCount; h++) {
-        const hex = containerColors[(c + r * 2 + h + seed) % containerColors.length];
-        const box = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.8, 7.6), new THREE.MeshStandardMaterial({ color: hex, roughness: 0.6, metalness: 0.2, flatShading: true }));
-        box.position.set(x + c * 3.6, y + 1.4 + h * 2.9, z + r * 8.2); parent.add(box);
-      }
-    }
-
-    function buildHarbourPortComplex(isl, groundTopY) {
-      const p = new THREE.Group(); p.position.set(isl.x, groundTopY, isl.z);
-      p.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(118, 2.4, 34), new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.88 })), { position: new THREE.Vector3(0, -0.4, -22) }));
-      p.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(118, 0.22, 1.1), new THREE.MeshBasicMaterial({ color: 0xfacc15 })), { position: new THREE.Vector3(0, 0.85, -5.5) }));
-      for (let b = -5; b <= 5; b++) p.add(Object.assign(new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.7, 1.5, 8), new THREE.MeshStandardMaterial({ color: 0xfbbf24 })), { position: new THREE.Vector3(b * 10, 1.4, -6.5) }));
-      for (let w = 0; w < 3; w++) p.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(26, 13, 18), new THREE.MeshStandardMaterial({ color: w % 2 === 0 ? 0x334155 : 0x1e3a5f, map: facadeTex, flatShading: true })), { position: new THREE.Vector3(-34 + w * 32, 6.5, -48) }));
-      addContainerStack(p, -48, 0.8, -24, 3, 2, 3, 0); addContainerStack(p, 16, 0.8, -24, 3, 2, 2, 2);
-      for (let g = 0; g < 2; g++) {
-        const crane = new THREE.Group(); crane.position.set(-22 + g * 44, 0.8, -8);
-        const legMat = new THREE.MeshStandardMaterial({ color: g === 0 ? 0xeab308 : 0xea580c, metalness: 0.45, roughness: 0.4 });
-        const legL = new THREE.Mesh(new THREE.BoxGeometry(2.2, 38, 2.2), legMat); legL.position.set(-6, 19, -5);
-        const legR = legL.clone(); legR.position.z = 5;
-        const boom = new THREE.Mesh(new THREE.BoxGeometry(42, 2.4, 3.2), legMat); boom.position.set(8, 38, 0);
-        const hoist = new THREE.Group(); hoist.position.set(14, 36.5, 0);
-        const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 16, 6), new THREE.MeshBasicMaterial({ color: 0x0f172a })); cable.position.y = -8;
-        const liftedBox = new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.8, 7.6), new THREE.MeshStandardMaterial({ color: g === 0 ? 0x16a34a : 0xf97316 })); liftedBox.position.y = -16.5;
-        hoist.add(cable, liftedBox); crane.add(legL, legR, boom, hoist); p.add(crane); gantryHoists.push(hoist);
-      }
-      const ship = new THREE.Group(); ship.position.set(8, -groundTopY + 0.8, 24);
-      ship.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(22, 8.5, 76), new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.65 })), { position: new THREE.Vector3(0, 3.2, 0) }));
-      ship.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(16, 14, 12), new THREE.MeshStandardMaterial({ color: 0xf8fafc })), { position: new THREE.Vector3(0, 12, -26) }));
-      addContainerStack(ship, -7.5, 7.2, -12, 5, 3, 3, 1); addContainerStack(ship, -7.5, 7.2, 16, 5, 2, 2, 3); p.add(ship);
-      const tug = new THREE.Group(); tug.position.set(30, -groundTopY + 0.8, 56);
-      tug.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(8.5, 4.2, 18), new THREE.MeshStandardMaterial({ color: 0xdc2626 })), { position: new THREE.Vector3(0, 1.8, 0) }));
-      tug.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(6.2, 4.5, 7), new THREE.MeshStandardMaterial({ color: 0xf8fafc })), { position: new THREE.Vector3(0, 5.2, 1) }));
-      p.add(tug); harborBoats.push({ mesh: tug, baseX: 30, baseZ: 56, phase: 0 });
-      const smallBoat = new THREE.Group(); smallBoat.position.set(42, -groundTopY + 0.8, 16);
-      smallBoat.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(5.5, 2.8, 13), new THREE.MeshStandardMaterial({ color: 0xf8fafc })), { position: new THREE.Vector3(0, 1.2, 0) }));
-      p.add(smallBoat); harborBoats.push({ mesh: smallBoat, baseX: 42, baseZ: 16, phase: 1.7 });
-      harbourGroup.add(p);
-    }
-
-    function buildQuantumAirportComplex(isl, groundTopY) {
-      const a = new THREE.Group(); a.position.set(isl.x, groundTopY, isl.z);
-      a.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(64, 16, 2.5), new THREE.MeshBasicMaterial({ map: quantumAirTex })), { position: new THREE.Vector3(-14, 8, -36) }));
-      a.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(28, 9, 1.4), new THREE.MeshBasicMaterial({ map: bay02Tex })), { position: new THREE.Vector3(42, 26, -24) }));
-      const plane1 = new THREE.Group(); plane1.position.set(-22, 7.5, -4);
-      const fuse1 = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.2, 34, 12), new THREE.MeshStandardMaterial({ color: 0xf1f5f9 })); fuse1.rotation.x = Math.PI / 2;
-      const wing1 = new THREE.Mesh(new THREE.BoxGeometry(36, 0.8, 7), new THREE.MeshStandardMaterial({ color: 0xcbd5e1 }));
-      const tailTeal = new THREE.Mesh(new THREE.BoxGeometry(1.4, 11, 7), new THREE.MeshStandardMaterial({ color: 0x0e8a9e })); tailTeal.position.set(0, 5.5, -14);
-      const tailYellow = new THREE.Mesh(new THREE.BoxGeometry(1.5, 4.2, 7.2), new THREE.MeshStandardMaterial({ color: 0xeab308 })); tailYellow.position.set(0, 9.2, -14);
-      plane1.add(fuse1, wing1, tailTeal, tailYellow); a.add(plane1);
-      const plane2 = new THREE.Group(); plane2.position.set(8, 5.5, -24);
-      const fuse2 = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 24, 10), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 })); fuse2.rotation.x = Math.PI / 2;
-      plane2.add(fuse2, new THREE.Mesh(new THREE.BoxGeometry(24, 0.6, 5), new THREE.MeshStandardMaterial({ color: 0x94a3b8 }))); a.add(plane2);
-      [28, 48].forEach((rx, idx) => {
-        const rh = idx === 0 ? 44 : 34;
-        a.add(Object.assign(new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.6, rh, 12), new THREE.MeshStandardMaterial({ color: 0xf8fafc })), { position: new THREE.Vector3(rx, rh * 0.5, -8) }));
-        a.add(Object.assign(new THREE.Mesh(new THREE.ConeGeometry(2.3, 7, 12), new THREE.MeshStandardMaterial({ color: 0xdc2626 })), { position: new THREE.Vector3(rx, rh + 3.5, -8) }));
-        a.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(9.5, rh + 4, 9.5), new THREE.MeshStandardMaterial({ color: 0xeab308, wireframe: true })), { position: new THREE.Vector3(rx, (rh + 4) * 0.5, -8) }));
-      });
-      const craneRail = new THREE.Group(); craneRail.position.set(0, 29, 4);
-      craneRail.add(new THREE.Mesh(new THREE.BoxGeometry(96, 2.4, 2.8), new THREE.MeshStandardMaterial({ color: 0xfacc15 })), new THREE.Mesh(new THREE.BoxGeometry(7, 3.2, 6), new THREE.MeshStandardMaterial({ color: 0xea580c })));
-      a.add(craneRail); overheadCranes.push(craneRail);
-      a.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.8, 5.2), new THREE.MeshStandardMaterial({ color: 0xf59e0b })), { position: new THREE.Vector3(-4, 1.4, 18) }));
-      for (let c = 0; c < 6; c++) {
-        a.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.6, 3.2), new THREE.MeshStandardMaterial({ color: c % 2 === 0 ? 0xb45309 : 0x2563eb })), { position: new THREE.Vector3(-28 + c * 6.5, 1.3, 24) }));
-        a.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(4.2, 1.5, 1.8), new THREE.MeshStandardMaterial({ color: 0x0f172a, emissive: 0x0284c7, emissiveIntensity: 0.45 })), { position: new THREE.Vector3(16 + (c % 3) * 8, 0.75, 22) }));
-        a.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(0.9, 2.1, 0.9), new THREE.MeshStandardMaterial({ color: 0xf97316 })), { position: new THREE.Vector3(-16 + c * 7.2, 1.05, 14) }));
-      }
-      for (let s = 0; s < 10; s++) {
-        const spark = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.45, 0.45), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
-        spark.position.set(22 + (s % 4) * 3, 2.5 + (s % 3), 6); a.add(spark); weldSparks.push({ mesh: spark, phase: s * 0.7 });
-      }
-      airportGroup.add(a);
-    }
-
-    function addPalmTree(parent, x, y, z, scale = 1) {
-      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.32 * scale, 0.55 * scale, 7.5 * scale, 6), palmTrunkMat); trunk.position.set(x, y + 3.75 * scale, z); parent.add(trunk);
-      for (let i = 0; i < 6; i++) {
-        const a = (i / 6) * Math.PI * 2;
-        const frond = new THREE.Mesh(new THREE.BoxGeometry(0.6 * scale, 0.25 * scale, 3.6 * scale), palmFrondMat);
-        frond.position.set(x + Math.cos(a) * 1.4 * scale, y + 7.4 * scale, z + Math.sin(a) * 1.4 * scale); frond.rotation.set(0.35, a, 0); parent.add(frond);
-      }
-    }
-
-    function buildMallResortComplex(isl, groundTopY) {
-      const m = new THREE.Group(); m.position.set(isl.x, groundTopY, isl.z);
-      m.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(86, 0.35, 74), lawnMat), { position: new THREE.Vector3(-22, 0.18, 26) }));
-      m.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(92, 0.22, 6.2), pathMat), { position: new THREE.Vector3(-14, 0.24, 46) }));
-      const flowerColors = [0xf43f5e, 0xfbbf24, 0xa855f7, 0x38bdf8];
-      for (let i = -3; i <= 3; i++) {
-        m.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(6.5, 1.5, 1.8), hedgeMat), { position: new THREE.Vector3(-48 + (i + 3) * 8.5, 0.75, 41.5) }));
-        m.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.45, 2.2), new THREE.MeshStandardMaterial({ color: flowerColors[(i + 3) % flowerColors.length] })), { position: new THREE.Vector3(-48 + (i + 3) * 8.5, 0.35, 43.2) }));
-        m.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.75, 1.1), new THREE.MeshStandardMaterial({ color: 0x78350f })), { position: new THREE.Vector3(-44 + (i + 3) * 8.5, 0.45, 49.6) }));
-      }
-      [[-58, 12], [-58, 36], [14, 14], [14, 38], [-22, -4]].forEach(([px, pz]) => addPalmTree(m, px, 0, pz, 1.15));
-      for (let t = 0; t < 3; t++) {
-        const w = 26 - t * 4, h = 6.2, d = 14 - t * 2.2;
-        m.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(w, h, d), resortWallMat), { position: new THREE.Vector3(-46, t * h + h * 0.5, -16 - t * 2.4) }));
-        m.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(w + 0.6, 0.5, 3.2), awningMat), { position: new THREE.Vector3(-46, t * h + h - 0.3, -16 - t * 2.4 + d * 0.5 + 1.1) }));
-      }
-      m.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(34, 0.4, 22), stoneMat), { position: new THREE.Vector3(-22, 0.25, 12) }));
-      m.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(24, 0.45, 13), poolWaterMat), { position: new THREE.Vector3(-24, 0.36, 12) }));
-      m.add(Object.assign(new THREE.Mesh(new THREE.CylinderGeometry(5.5, 6.2, 0.9, 20), poolWaterMat), { position: new THREE.Vector3(-6, 0.45, 24) }));
-      const jet = new THREE.Mesh(new THREE.ConeGeometry(1.4, 5.2, 8), new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.78 })); jet.position.set(-6, 3.2, 24);
-      fountainJets.push(jet); m.add(jet);
-      m.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(11, 2.6, 0.6), new THREE.MeshBasicMaterial({ map: resortPoolsTex })), { position: new THREE.Vector3(-14, 2.2, 34) }));
-      const wheelGroup = new THREE.Group(); wheelGroup.position.set(42, 18, 22);
-      wheelGroup.add(new THREE.Mesh(new THREE.TorusGeometry(15, 0.55, 8, 24), new THREE.MeshStandardMaterial({ color: 0xfbbf24 })));
-      for (let s = 0; s < 8; s++) {
-        const ang = (s / 8) * Math.PI * 2;
-        const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.32, 30, 0.32), new THREE.MeshStandardMaterial({ color: 0x38bdf8 })); spoke.rotation.z = ang;
-        const cabin = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.2, 2.6), new THREE.MeshStandardMaterial({ color: flowerColors[s % flowerColors.length] })); cabin.position.set(Math.cos(ang) * 15, Math.sin(ang) * 15, 0);
-        wheelGroup.add(spoke, cabin);
-      }
-      m.add(wheelGroup); ferrisWheels.push(wheelGroup);
-      m.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(26, 3.2, 14), new THREE.MeshStandardMaterial({ color: 0x1e1b4b })), { position: new THREE.Vector3(54, 1.6, -8) }));
-      m.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(24, 7.5, 1.2), new THREE.MeshBasicMaterial({ map: entStageTex })), { position: new THREE.Vector3(54, 9.5, -14.2) }));
-      const lightBar = new THREE.Mesh(new THREE.BoxGeometry(24, 0.9, 1.6), new THREE.MeshBasicMaterial({ color: 0xf472b6 })); lightBar.position.set(54, 13.8, -13.6);
-      stageLights.push(lightBar); m.add(lightBar); mallGroup.add(m);
-    }
-
-    function buildUniversityQuadStructure(isl, groundTopY) {
-      const q = new THREE.Group(); q.position.set(isl.x, groundTopY, isl.z);
-      q.add(Object.assign(new THREE.Mesh(new THREE.CylinderGeometry(isl.r * 0.72, isl.r * 0.76, 0.35, 24), lawnMat), { position: new THREE.Vector3(0, 0.18, 0) }));
-      q.add(Object.assign(new THREE.Mesh(new THREE.CylinderGeometry(6.2, 6.8, 1.1, 16), stoneMat), { position: new THREE.Vector3(0, 0.55, 16) }));
-      q.add(Object.assign(new THREE.Mesh(new THREE.CylinderGeometry(5.1, 5.1, 0.35, 16), fountainMat), { position: new THREE.Vector3(0, 1.05, 16) }));
-      q.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(9.5, 34, 9.5), stoneMat), { position: new THREE.Vector3(0, 17, -14) }));
-      q.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(10.8, 5.5, 10.8), brickMat), { position: new THREE.Vector3(0, 36.5, -14) }));
-      const spire = new THREE.Mesh(new THREE.ConeGeometry(7.6, 12, 4), new THREE.MeshStandardMaterial({ color: 0x334155, flatShading: true })); spire.rotation.y = Math.PI / 4; spire.position.set(0, 45, -14);
-      q.add(spire, Object.assign(new THREE.Mesh(new THREE.BoxGeometry(18, 12, 9), brickMat), { position: new THREE.Vector3(-18, 6, -12) }));
-      q.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(18, 12, 9), brickMat), { position: new THREE.Vector3(18, 6, -12) }));
-      q.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(15, 10, 8), glassPavMat), { position: new THREE.Vector3(-16, 5, 14) }));
-      q.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(12, 13, 8), ochreMat), { position: new THREE.Vector3(16, 6.5, 14) }));
-      quadGroup.add(q);
-    }
-
     const secPerIsland = BUILDINGS_PER_ISLAND - 1;
-    const totalSecondary = islands54.length * secPerIsland;
-    const bldgGeo = new THREE.BoxGeometry(1, 1, 1);
-    const bldgMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: facadeTex, roughness: 0.58, metalness: 0.16, flatShading: true });
-    const cityInst = new THREE.InstancedMesh(bldgGeo, bldgMat, totalSecondary);
-    const dummyB = new THREE.Object3D();
-    const colorTmp = new THREE.Color();
-
-    const voxelPalette = [0xf59a23, 0x2e7cc7, 0x1fa8a0, 0xe9c547, 0x3fa75a, 0x4a5a6b, 0x0e8a9e];
-    const univPalette = [0xa84a2d, 0xd6cebf, 0x3fa75a, 0xe9c547, 0x2e7cc7];
-
-    const roadMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.9, metalness: 0.05 });
-    const laneMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
-    const railMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.5, roughness: 0.4 });
-    const pierMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.8 });
-    const padMat = new THREE.MeshBasicMaterial({ color: 0xffd97a });
-
-    const treeTrunkGeo = new THREE.CylinderGeometry(0.35, 0.45, 2.4, 5);
-    const treeCrownGeo = new THREE.DodecahedronGeometry(1.9, 0);
-    const treeTrunkMat = new THREE.MeshStandardMaterial({ color: 0x6b3e26, flatShading: true });
-    const treeCrownMat = new THREE.MeshStandardMaterial({ color: 0x3fa75a, flatShading: true });
-    const treeCount = islands54.length * 8;
-    const treeTrunks = new THREE.InstancedMesh(treeTrunkGeo, treeTrunkMat, treeCount);
-    const treeCrowns = new THREE.InstancedMesh(treeCrownGeo, treeCrownMat, treeCount);
-    let treeIdx = 0, secIdx = 0;
+    const cityInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, map: facadeTex, roughness: 0.58, metalness: 0.16, flatShading: true }), islands54.length * secPerIsland);
+    const dummyB = new THREE.Object3D(), colorTmp = new THREE.Color();
+    const palette = [0xf59a23, 0x2e7cc7, 0x1fa8a0, 0xe9c547, 0x3fa75a, 0x4a5a6b, 0x0e8a9e];
+    let secIdx = 0;
 
     islands54.forEach((isl, idx) => {
-      const groundTopY = getIslandTopY(isl.x, isl.z);
-      const isUniv = isl.zone === 'UNIVERSITY';
-      const isMall = isl.zone === 'MALL_300';
-      const isHarbour = isl.zone === 'MARITIME';
-      const isAirport = isl.zone === 'TRANSIT';
-      const isCbd = isl.zone === 'COMMAND';
-      const isCryo = isl.zone === 'CRYO_LAB';
-      const isCapeTown = isl.zone === 'COASTAL';
-      const isSupercom = isl.zone === 'LAB';
-      const isMars = isl.zone === 'LAUNCH';
-
+      const y0 = getIslandTopY(isl.x, isl.z);
       const deck = new THREE.Mesh(new THREE.CylinderGeometry(isl.r, isl.r + 10, 3.2, 24), new THREE.MeshStandardMaterial({ color: isl.color, roughness: 0.84, flatShading: true }));
-      deck.position.set(isl.x, groundTopY - 1.6, isl.z); scene.add(deck);
+      deck.position.set(isl.x, y0 - 1.6, isl.z); scene.add(deck);
 
-      const roadW = idx === 0 ? 7.5 : 4.2;
-      const crossNS = new THREE.Mesh(new THREE.BoxGeometry(roadW, 0.18, isl.r * 1.88), roadMat); crossNS.position.set(isl.x, groundTopY + 0.09, isl.z);
-      const crossEW = new THREE.Mesh(new THREE.BoxGeometry(isl.r * 1.88, 0.18, roadW), roadMat); crossEW.position.set(isl.x, groundTopY + 0.09, isl.z);
-      const ringRoad = new THREE.Mesh(new THREE.RingGeometry(isl.r * 0.52, isl.r * 0.62, 32), roadMat);
-      ringRoad.rotation.x = -Math.PI / 2; ringRoad.position.set(isl.x, groundTopY + 0.11, isl.z);
-      infraGroup.add(crossNS, crossEW, ringRoad);
+      if (isl.zone === 'COASTAL') buildCapeTownScene(isl, y0);
+      if (isl.zone === 'LAB') buildSupercomScene(isl, y0);
+      if (isl.zone === 'LAUNCH') buildMarsScene(isl, y0);
 
-      if (isMall) buildMallResortComplex(isl, groundTopY);
-      if (isHarbour) buildHarbourPortComplex(isl, groundTopY);
-      if (isAirport) buildQuantumAirportComplex(isl, groundTopY);
-      if (isCbd) buildJoziCbdComplex(isl, groundTopY);
-      if (isCryo) buildCryoLuxuryComplex(isl, groundTopY);
-      if (isCapeTown) buildCapeTownDamFarmAndBayComplex(isl, groundTopY);
-      if (isSupercom) buildNeSupercomComplex(isl, groundTopY);
-      if (isMars) buildMarsLaunchComplex(isl, groundTopY);
+      const h = idx === 0 ? 38 : (idx === 5 ? 34 : 18 + (idx % 5) * 8);
+      const w = idx === 0 ? 30 : (idx === 5 ? 24 : 14);
+      const tower = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), new THREE.MeshStandardMaterial({ color: idx === 0 ? 0x2e7cc7 : palette[idx % palette.length], map: facadeTex, flatShading: true }));
+      tower.position.set(isl.x, y0 + h * 0.5, isl.z); scene.add(tower);
+      colliders.push({ id: isl.id, label: isl.name, x: isl.x, z: isl.z, radius: w * 0.62, height: h, baseY: y0 });
 
-      if (isUniv) {
-        buildUniversityQuadStructure(isl, groundTopY);
-        colliders.push({ id: isl.id, label: isl.name, x: isl.x, z: isl.z - 14, radius: 14, height: 42, baseY: groundTopY });
-      } else {
-        const h = idx === 0 ? 38 : (idx === 5 ? 34 : 18 + (idx % 5) * 8);
-        const w = idx === 0 ? 30 : (idx === 5 ? 24 : 14);
-        const bldg = new THREE.Group(); bldg.position.set(isl.x, groundTopY, isl.z);
-        const anchorHex = idx === 5 ? 0x0e8a9e : (idx % 3 === 0 ? 0xf59a23 : 0x2e7cc7);
-        bldg.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.9), new THREE.MeshStandardMaterial({ color: anchorHex, map: facadeTex, flatShading: true })), { position: new THREE.Vector3(0, h * 0.5, w * 0.5) }));
-        bldg.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.9), new THREE.MeshStandardMaterial({ color: 0x4a5a6b, map: facadeTex, flatShading: true })), { position: new THREE.Vector3(0, h * 0.5, -w * 0.5) }));
-        bldg.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(0.9, h, w), new THREE.MeshStandardMaterial({ color: 0xe9c547, map: facadeTex, flatShading: true })), { position: new THREE.Vector3(-w * 0.5, h * 0.5, 0) }));
-        bldg.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(0.9, h, w), new THREE.MeshStandardMaterial({ color: 0x1fa8a0, map: facadeTex, flatShading: true })), { position: new THREE.Vector3(w * 0.5, h * 0.5, 0) }));
-        if (isl.featured) {
-          bldg.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(w * 0.56, 4.5, w * 0.56), new THREE.MeshStandardMaterial({ color: 0xffd97a, flatShading: true })), { position: new THREE.Vector3(0, h + 2.25, 0) }));
-          bldg.add(Object.assign(new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.5, 9, 6), new THREE.MeshStandardMaterial({ color: 0xcbd5e1 })), { position: new THREE.Vector3(0, h + 9, 0) }));
-          const pad = new THREE.Mesh(new THREE.RingGeometry(2.6, 3.8, 20), padMat); pad.rotation.x = -Math.PI / 2; pad.position.set(0, h + 4.65, 0); bldg.add(pad);
-          const vBoard = new THREE.Mesh(new THREE.PlaneGeometry(8, 12), new THREE.MeshBasicMaterial({ map: quebecBoardTex, side: THREE.DoubleSide })); vBoard.position.set(w * 0.5 + 1.2, h * 0.62, 0); vBoard.rotation.y = Math.PI / 2;
-          const hBoard = new THREE.Mesh(new THREE.PlaneGeometry(14, 7), new THREE.MeshBasicMaterial({ map: atlasBoardTex, side: THREE.DoubleSide })); hBoard.position.set(0, 6.5, w * 0.5 + 1.2);
-          bldg.add(vBoard, hBoard);
-        }
-        scene.add(bldg);
-        colliders.push({ id: isl.id, label: isl.name, x: isl.x, z: isl.z, radius: w * 0.62, height: h, baseY: groundTopY });
-      }
-
-      for (let t = 0; t < 8; t++) {
-        const side = t % 2 === 0 ? 1 : -1, offset = 16 + Math.floor(t / 2) * 14;
-        const tx = isl.x + (t < 4 ? side * (roadW * 0.72) : side * offset), tz = isl.z + (t < 4 ? side * offset : side * (roadW * 0.72));
-        dummyB.position.set(tx, groundTopY + 1.2, tz); dummyB.rotation.set(0, t * 0.7, 0); dummyB.scale.set(1, 1, 1); dummyB.updateMatrix(); treeTrunks.setMatrixAt(treeIdx, dummyB.matrix);
-        dummyB.position.set(tx, groundTopY + 3.6, tz); dummyB.updateMatrix(); treeCrowns.setMatrixAt(treeIdx, dummyB.matrix); treeIdx++;
-      }
-
-      const palette = isUniv ? univPalette : voxelPalette;
       for (let b = 0; b < secPerIsland; b++) {
         const ringBand = b < 32 ? 0.32 : (b < 64 ? 0.69 : 0.83);
-        const countInBand = b < 32 ? 32 : (b < 64 ? 32 : 25);
-        const bandIdx = b < 32 ? b : (b < 64 ? b - 32 : b - 64);
-        const ang = (bandIdx / countInBand) * Math.PI * 2 + (idx * 0.13);
-        const dist = isl.r * ringBand;
-        let bx = isl.x + Math.cos(ang) * dist, bz = isl.z + Math.sin(ang) * dist;
-        const dxA = bx - isl.x, dzA = bz - isl.z;
-        if (Math.abs(dxA) < roadW * 0.95) bx += (dxA >= 0 ? 1 : -1) * roadW * 1.1;
-        if (Math.abs(dzA) < roadW * 0.95) bz += (dzA >= 0 ? 1 : -1) * roadW * 1.1;
-        const bw = (idx === 0 ? 4.6 : 2.8) + ((b * 13 + idx * 7) % 10) * 0.24, bd = (idx === 0 ? 4.6 : 2.8) + ((b * 17 + idx * 5) % 10) * 0.22;
-        const isPlaza = b % 4 === 0 && b % 12 === 0;
-        const stepFactor = isUniv ? 0.48 : (ringBand < 0.4 ? 1.0 : (ringBand < 0.75 ? 0.65 : 0.42));
-        const bh = isPlaza ? 0.6 : Math.max(4, ((idx === 0 ? 12 : 6) + ((b * 19 + idx * 11) % 24)) * stepFactor);
-        dummyB.position.set(bx, groundTopY + bh * 0.5, bz); dummyB.rotation.set(0, ang, 0); dummyB.scale.set(bw, bh, bd); dummyB.updateMatrix();
+        const ang = ((b % 32) / 32) * Math.PI * 2 + idx * 0.13;
+        const bx = isl.x + Math.cos(ang) * isl.r * ringBand, bz = isl.z + Math.sin(ang) * isl.r * ringBand;
+        const bh = Math.max(4, (6 + ((b * 19 + idx * 11) % 22)) * (ringBand < 0.4 ? 1 : 0.6));
+        dummyB.position.set(bx, y0 + bh * 0.5, bz); dummyB.rotation.set(0, ang, 0); dummyB.scale.set(3.4, bh, 3.4); dummyB.updateMatrix();
         cityInst.setMatrixAt(secIdx, dummyB.matrix);
-        colorTmp.setHex(isPlaza ? 0x3fa75a : palette[(b + idx) % palette.length]); cityInst.setColorAt(secIdx, colorTmp); secIdx++;
+        colorTmp.setHex(palette[(b + idx) % palette.length]); cityInst.setColorAt(secIdx, colorTmp); secIdx++;
       }
 
       isl.annexes.forEach((a) => {
-        const pad = new THREE.Mesh(new THREE.BoxGeometry(10, 2.2, 10), new THREE.MeshStandardMaterial({ color: 0xe9c547, emissive: 0xb45309, emissiveIntensity: 0.22, flatShading: true }));
-        pad.position.set(isl.x + a.dx, groundTopY + 1.1, isl.z + a.dz); annexGroup.add(pad);
+        const pad = new THREE.Mesh(new THREE.BoxGeometry(10, 2.2, 10), new THREE.MeshStandardMaterial({ color: 0xe9c547, emissive: 0xb45309, emissiveIntensity: 0.22 }));
+        pad.position.set(isl.x + a.dx, y0 + 1.1, isl.z + a.dz); annexGroup.add(pad);
       });
     });
+    cityInst.instanceMatrix.needsUpdate = true; if (cityInst.instanceColor) cityInst.instanceColor.needsUpdate = true; scene.add(cityInst);
 
-    cityInst.instanceMatrix.needsUpdate = true;
-    if (cityInst.instanceColor) cityInst.instanceColor.needsUpdate = true;
-    treeTrunks.instanceMatrix.needsUpdate = true; treeCrowns.instanceMatrix.needsUpdate = true;
-    scene.add(cityInst, treeTrunks, treeCrowns);
-
-    function addHighwayBridge(a, b, width = 11, elevation = 18) {
+    const roadMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.9 });
+    const addBridge = (a, b, width = 10) => {
       const dx = b.x - a.x, dz = b.z - a.z, dist = Math.hypot(dx, dz); if (dist < 1) return;
-      const angle = Math.atan2(dx, dz), midX = (a.x + b.x) * 0.5, midZ = (a.z + b.z) * 0.5;
-      const deckY = Math.max(getIslandTopY(a.x, a.z), getIslandTopY(b.x, b.z)) + elevation;
-      const bridge = new THREE.Group(); bridge.position.set(midX, deckY, midZ); bridge.rotation.y = angle;
-      bridge.add(new THREE.Mesh(new THREE.BoxGeometry(width, 0.9, dist), roadMat));
-      const dashes = Math.max(2, Math.floor(dist / 26));
-      for (let i = 0; i < dashes; i++) bridge.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.12, 10), laneMat), { position: new THREE.Vector3(0, 0.52, -dist * 0.5 + (i + 0.5) * (dist / dashes)) }));
-      const railL = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.4, dist), railMat); railL.position.set(-width * 0.5 + 0.25, 0.9, 0);
-      const railR = railL.clone(); railR.position.x = width * 0.5 - 0.25; bridge.add(railL, railR);
-      const piers = Math.max(2, Math.floor(dist / 120));
-      for (let p = 1; p < piers; p++) { const pz = -dist * 0.5 + (p / piers) * dist, pierH = deckY + 4; bridge.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(width * 0.72, pierH, 4.2), pierMat), { position: new THREE.Vector3(0, -pierH * 0.5, pz) })); }
-      infraGroup.add(bridge);
-    }
-
-    const hub = islands54[0];
-    for (let i = 1; i <= 8; i++) addHighwayBridge(hub, islands54[i], 12, 18);
-    addHighwayBridge(islands54[1], islands54[6], 9, 18); addHighwayBridge(islands54[6], islands54[3], 9, 18);
-    addHighwayBridge(islands54[3], islands54[8], 9, 18); addHighwayBridge(islands54[8], islands54[2], 9, 18);
-    addHighwayBridge(islands54[2], islands54[7], 9, 18); addHighwayBridge(islands54[7], islands54[4], 9, 18);
-    addHighwayBridge(islands54[4], islands54[5], 9, 18); addHighwayBridge(islands54[5], islands54[1], 9, 18);
-    addHighwayBridge(islands54[6], islands54[9], 9, 18); addHighwayBridge(islands54[3], islands54[9], 9, 18);
-    for (let i = 10; i < islands54.length; i++) { const next = i + 1 < islands54.length ? i + 1 : 10; addHighwayBridge(islands54[i], islands54[next], 5.6, 18); }
-
-    const interiorRoom = new THREE.Group(); interiorRoom.visible = false;
-    interiorRoom.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(24, 22, 24)), new THREE.LineBasicMaterial({ color: 0x38bdf8 })));
-    const liftPad = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 0.4, 16), new THREE.MeshStandardMaterial({ color: 0x34d399, emissive: 0x059669, emissiveIntensity: 0.5 }));
-    interiorRoom.add(liftPad); scene.add(interiorRoom);
+      const deckY = Math.max(getIslandTopY(a.x, a.z), getIslandTopY(b.x, b.z)) + 18;
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, 0.9, dist), roadMat);
+      mesh.position.set((a.x + b.x) * 0.5, deckY, (a.z + b.z) * 0.5); mesh.rotation.y = Math.atan2(dx, dz); infraGroup.add(mesh);
+    };
+    for (let i = 1; i <= 8; i++) addBridge(islands54[0], islands54[i], 12);
+    for (let i = 10; i < islands54.length; i++) addBridge(islands54[i], islands54[i + 1 < islands54.length ? i + 1 : 10], 5.6);
 
     const carRig = new THREE.Group();
-    const bodyMesh = new THREE.Mesh(new THREE.BoxGeometry(4.2, 1.35, 8.6), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.5, roughness: 0.3 })); bodyMesh.position.y = 1.15; carRig.add(bodyMesh);
-    const doorL = new THREE.Group(); doorL.position.set(-2.12, 1.25, 1.75);
-    const dlp = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.15, 2.55), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 })); dlp.position.set(-0.12, 0, -1.27); doorL.add(dlp); carRig.add(doorL);
-    const doorR = new THREE.Group(); doorR.position.set(2.12, 1.25, 1.75);
-    const drp = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.15, 2.55), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 })); drp.position.set(0.12, 0, -1.27); doorR.add(drp); carRig.add(doorR);
-    const hazardMat = new THREE.MeshStandardMaterial({ color: 0x334155, emissive: 0xf59e0b, emissiveIntensity: 0 });
-    const hazardBar = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.35, 0.3), hazardMat); hazardBar.position.set(0, 1.2, 4.35); carRig.add(hazardBar); scene.add(carRig);
+    carRig.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(4.2, 1.35, 8.6), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.5, roughness: 0.3 })), { position: new THREE.Vector3(0, 1.15, 0) }));
+    scene.add(carRig);
 
-    const SPECS = {
-      SEDAN: { maxSpeed: 98, maxHp: 100, armor: 1.0 }, ROVER: { maxSpeed: 82, maxHp: 140, armor: 0.78 },
-      BOAT: { maxSpeed: 88, maxHp: 120, armor: 0.85 }, SUB: { maxSpeed: 72, maxHp: 150, armor: 0.72 },
-      PLANE: { maxSpeed: 195, maxHp: 90, armor: 1.15 }, SPACE: { maxSpeed: 260, maxHp: 110, armor: 1.0 }
-    };
+    const SPECS = { SEDAN: { maxSpeed: 98, maxHp: 100, armor: 1.0 }, ROVER: { maxSpeed: 82, maxHp: 140, armor: 0.78 }, BOAT: { maxSpeed: 88, maxHp: 120, armor: 0.85 }, SUB: { maxSpeed: 72, maxHp: 150, armor: 0.72 }, PLANE: { maxSpeed: 195, maxHp: 90, armor: 1.15 }, SPACE: { maxSpeed: 260, maxHp: 110, armor: 1.0 } };
     let mode = 'VEHICLE', camMode = 'EYE', vehicleType = 'SEDAN', hullHp = 100, maxHullHp = 100, disabled = false;
     let playerX = 0, playerZ = 48, playerY = 12, yaw = 0, speed = 0, cruise = false, driveBoost = false;
     let doorsOpen = false, hazardTimer = 0, playerHp = 100, towCount = 0, callsign = 'V6-SCOUT';
-    let activeBldg = null, activeRoof = null, liftIdx = 0, liftBaseY = 0, liftTargetY = 0, liftCurY = 0, jumpFalling = false, jumpVelY = 0;
-    let drawerTab = 'atlas', currentPage = 1;
+    let drawerTab = 'map', currentPage = 1;
 
     function warpToIsland(idx) {
-      const isl = islands54[idx] || islands54[0]; activeBldg = null; interiorRoom.visible = false;
-      playerX = isl.x; playerZ = isl.z + 36; playerY = getIslandTopY(playerX, playerZ) + 2; syncModeClass(); renderDrawer();
+      const isl = islands54[idx] || islands54[0];
+      playerX = isl.x; playerZ = isl.z + 36; playerY = getIslandTopY(playerX, playerZ) + 2;
+      if (idx < 20) selIsland.value = String(idx);
+      renderDrawer();
     }
-    function setLift(idx) {
-      if (mode !== 'INTERIOR' || !activeBldg) return;
-      liftIdx = ((idx % 3) + 3) % 3; liftTargetY = liftBaseY + FLOORS[liftIdx].localY + 1.7;
-      ['btn-l1', 'btn-l2', 'btn-l3'].forEach((id, i) => document.getElementById(id)?.classList.toggle('active', i === liftIdx));
-    }
-    function toggleEnter() {
-      if (mode === 'INTERIOR') {
-        const fromRoof = liftIdx === 2 && activeBldg, b = activeBldg; interiorRoom.visible = false; activeBldg = null; mode = 'WALK';
-        if (fromRoof && b) { playerX = b.x + b.radius + 4; playerZ = b.z; playerY = b.baseY + b.height + 1.7; activeRoof = b; } syncModeClass(); return;
-      }
-      if (mode !== 'WALK') return;
-      const near = colliders.find((c) => Math.hypot(playerX - c.x, playerZ - c.z) <= c.radius + 16); if (!near) return;
-      activeBldg = near; mode = 'INTERIOR'; liftIdx = 0; liftBaseY = near.baseY; liftCurY = liftBaseY + 1.7; liftTargetY = liftCurY;
-      interiorRoom.position.set(near.x, liftBaseY, near.z); interiorRoom.visible = true; playerX = near.x; playerZ = near.z + 5; playerY = liftCurY; setLift(0); syncModeClass();
-    }
-    function syncModeClass() {
-      document.body.classList.toggle('mode-vehicle', mode === 'VEHICLE'); document.body.classList.toggle('mode-walk', mode === 'WALK' || mode === 'INTERIOR'); document.body.classList.toggle('mode-interior', mode === 'INTERIOR');
-      const near = mode === 'WALK' ? colliders.find((c) => Math.hypot(playerX - c.x, playerZ - c.z) <= c.radius + 16) : null;
-      document.body.classList.toggle('can-enter', Boolean(near)); document.body.classList.toggle('on-roof', mode === 'WALK' && Boolean(activeRoof) && !jumpFalling);
-      const eb = document.getElementById('btn-enter'); if (eb) eb.textContent = mode === 'INTERIOR' ? `Exit ${activeBldg?.id} (F)` : near ? `Enter ${near.id} (F)` : 'Enter (F)';
-      document.getElementById('hud-callsign').textContent = callsign;
-    }
+
+    function setTab(tab) { drawerTab = tab; document.body.classList.remove('page-minimized'); document.body.classList.add('drawer-open'); resize(); renderDrawer(); }
     function setMinimized(min) { document.body.classList.toggle('page-minimized', min); document.getElementById('min-label').textContent = `Page ${currentPage} (${drawerTab.toUpperCase()}) Minimized • Live Map Active`; resize(); }
 
     const held = new Set(); let joyX = 0, joyY = 0;
-    window.addEventListener('keydown', (e) => {
-      held.add(e.code);
-      if (e.code === 'KeyO' && !e.repeat) doorsOpen = !doorsOpen; if (e.code === 'KeyF' && !e.repeat) toggleEnter();
-      if (e.code === 'KeyR' && !e.repeat && mode === 'INTERIOR') setLift(liftIdx + 1); if (e.code === 'KeyJ' && !e.repeat && activeRoof) { jumpFalling = true; jumpVelY = -6; activeRoof = null; }
-    });
+    window.addEventListener('keydown', (e) => { held.add(e.code); if (e.code === 'KeyO' && !e.repeat) doorsOpen = !doorsOpen; });
     window.addEventListener('keyup', (e) => held.delete(e.code));
 
     const joy = document.getElementById('joypad'), knob = document.getElementById('joy-knob'); let joyActive = false;
@@ -1112,18 +528,17 @@
     const stopJoy = () => { joyActive = false; joyX = 0; joyY = 0; knob.style.transform = 'translate(0px,0px)'; };
     joy.addEventListener('pointerup', stopJoy); joy.addEventListener('pointercancel', stopJoy);
 
+    document.getElementById('btn-hub-warp').addEventListener('click', () => { warpToIsland(0); setTab('hub'); });
+    document.getElementById('btn-open-map').addEventListener('click', () => setTab('map'));
+    document.getElementById('btn-open-qr').addEventListener('click', () => setTab('qr'));
     selIsland.addEventListener('change', (e) => warpToIsland(Number(e.target.value)));
     document.getElementById('btn-annexes').addEventListener('click', (e) => { annexGroup.visible = !annexGroup.visible; e.currentTarget.textContent = `Annexes: ${annexGroup.visible ? 'ON' : 'OFF'}`; e.currentTarget.classList.toggle('active', annexGroup.visible); });
-    document.getElementById('btn-sky-mode').addEventListener('click', (e) => { const next = sky.getMode() === 'DAY' ? 'SUNSET' : 'DAY'; e.currentTarget.textContent = `Sky: ${sky.applyPreset(next)}`; });
+    document.getElementById('btn-sky-mode').addEventListener('click', (e) => { e.currentTarget.textContent = `Sky: ${applySky(skyMode === 'DAY' ? 'SUNSET' : 'DAY')}`; });
     document.getElementById('sel-vehicle').addEventListener('change', (e) => { vehicleType = e.target.value; maxHullHp = SPECS[vehicleType].maxHp; hullHp = maxHullHp; disabled = false; });
     document.getElementById('btn-drive').addEventListener('click', () => { driveBoost = !driveBoost; if (driveBoost) speed = Math.max(speed, SPECS[vehicleType].maxSpeed * 0.45); });
     document.getElementById('btn-doors').addEventListener('click', () => { doorsOpen = !doorsOpen; });
     document.getElementById('btn-cruise').addEventListener('click', (e) => { cruise = !cruise; e.currentTarget.classList.toggle('active', cruise); });
-    document.getElementById('btn-walk').addEventListener('click', () => { if (mode === 'INTERIOR') return toggleEnter(); mode = mode === 'VEHICLE' ? 'WALK' : 'VEHICLE'; speed = 0; driveBoost = false; cruise = false; syncModeClass(); });
-    document.getElementById('btn-enter').addEventListener('click', toggleEnter);
-    document.getElementById('btn-l1').addEventListener('click', () => setLift(0)); document.getElementById('btn-l2').addEventListener('click', () => setLift(1)); document.getElementById('btn-l3').addEventListener('click', () => setLift(2));
-    document.getElementById('btn-lift').addEventListener('click', () => setLift(liftIdx + 1));
-    document.getElementById('btn-jump').addEventListener('click', () => { if (activeRoof) { jumpFalling = true; jumpVelY = -6; activeRoof = null; } });
+    document.getElementById('btn-walk').addEventListener('click', () => { mode = mode === 'VEHICLE' ? 'WALK' : 'VEHICLE'; speed = 0; document.body.classList.toggle('mode-vehicle', mode === 'VEHICLE'); document.body.classList.toggle('mode-walk', mode === 'WALK'); });
     document.getElementById('btn-repair').addEventListener('click', () => { hullHp = maxHullHp; disabled = false; doorsOpen = false; hazardTimer = 0; });
     document.getElementById('btn-latch').addEventListener('click', () => { doorsOpen = false; hazardTimer = 0; });
     document.querySelectorAll('#hud-bottom [data-cam]').forEach((b) => b.addEventListener('click', () => { camMode = b.dataset.cam; document.querySelectorAll('#hud-bottom [data-cam]').forEach((x) => x.classList.toggle('active', x === b)); }));
@@ -1135,9 +550,14 @@
     window.addEventListener('resize', resize);
 
     document.getElementById('btn-toggle-drawer').addEventListener('click', () => { document.body.classList.remove('page-minimized'); document.body.classList.toggle('drawer-open'); resize(); renderDrawer(); });
-    document.getElementById('btn-min-page').addEventListener('click', () => setMinimized(true)); document.getElementById('btn-drawer-min').addEventListener('click', () => setMinimized(true));
-    document.getElementById('btn-restore-page').addEventListener('click', () => setMinimized(false)); document.getElementById('btn-close-drawer').addEventListener('click', () => { document.body.classList.remove('page-minimized', 'drawer-open'); resize(); });
-    document.getElementById('btn-tab-atlas').addEventListener('click', () => { drawerTab = 'atlas'; renderDrawer(); }); document.getElementById('btn-tab-layout').addEventListener('click', () => { drawerTab = 'layout'; renderDrawer(); }); document.getElementById('btn-tab-qr').addEventListener('click', () => { drawerTab = 'qr'; renderDrawer(); });
+    document.getElementById('btn-min-page').addEventListener('click', () => setMinimized(true));
+    document.getElementById('btn-drawer-min').addEventListener('click', () => setMinimized(true));
+    document.getElementById('btn-restore-page').addEventListener('click', () => setMinimized(false));
+    document.getElementById('btn-close-drawer').addEventListener('click', () => { document.body.classList.remove('page-minimized', 'drawer-open'); resize(); });
+    document.getElementById('btn-tab-map').addEventListener('click', () => setTab('map'));
+    document.getElementById('btn-tab-hub').addEventListener('click', () => setTab('hub'));
+    document.getElementById('btn-tab-layout').addEventListener('click', () => setTab('layout'));
+    document.getElementById('btn-tab-qr').addEventListener('click', () => setTab('qr'));
     selPage.addEventListener('change', (e) => { currentPage = Number(e.target.value); renderDrawer(); });
 
     function drawRadar() {
@@ -1146,51 +566,63 @@
       const proj = (x, z) => ({ x: ((x + WORLD_HALF) / WORLD_SPAN) * radar.width, y: ((z + WORLD_HALF) / WORLD_SPAN) * radar.height });
       ctx.strokeStyle = 'rgba(148,163,184,0.45)'; ctx.lineWidth = 1.2;
       for (let i = 1; i <= 8; i++) { const a = proj(islands54[0].x, islands54[0].z), b = proj(islands54[i].x, islands54[i].z); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
-      for (let i = 10; i < islands54.length; i++) { const nxt = i + 1 < islands54.length ? i + 1 : 10, a = proj(islands54[i].x, islands54[i].z), b = proj(islands54[nxt].x, islands54[nxt].z); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
-      islands54.forEach((isl) => { const p = proj(isl.x, isl.z); ctx.fillStyle = `#${isl.color.toString(16).padStart(6, '0')}`; ctx.beginPath(); ctx.arc(p.x, p.y, isl.featured ? 5 : 2.6, 0, Math.PI * 2); ctx.fill(); });
-      const me = proj(playerX, playerZ); ctx.fillStyle = '#34d399'; ctx.beginPath(); ctx.arc(me.x, me.y, 4.5, 0, Math.PI * 2); ctx.fill();
+      islands54.forEach((isl) => { const p = proj(isl.x, isl.z); ctx.fillStyle = `#${isl.color.toString(16).padStart(6, '0')}`; ctx.beginPath(); ctx.arc(p.x, p.y, isl.featured ? 5.5 : 2.6, 0, Math.PI * 2); ctx.fill(); });
+      const me = proj(playerX, playerZ); ctx.fillStyle = '#34d399'; ctx.beginPath(); ctx.arc(me.x, me.y, 5, 0, Math.PI * 2); ctx.fill();
     }
 
     function renderDrawer() {
       const body = document.getElementById('drawer-body');
-      document.getElementById('btn-tab-atlas').classList.toggle('active', drawerTab === 'atlas'); document.getElementById('btn-tab-layout').classList.toggle('active', drawerTab === 'layout'); document.getElementById('btn-tab-qr').classList.toggle('active', drawerTab === 'qr');
+      ['map', 'hub', 'layout', 'qr'].forEach((t) => document.getElementById(`btn-tab-${t}`)?.classList.toggle('active', drawerTab === t));
       const nearIsl = islands54.reduce((best, isl) => Math.hypot(isl.x - playerX, isl.z - playerZ) < Math.hypot(best.x - playerX, best.z - playerZ) ? isl : best, islands54[0]);
 
       if (drawerTab === 'layout') {
         const s = QW6_EXTERIOR_SPEC;
         body.innerHTML = `
-          <div class="card">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
-              <strong>${s.system}</strong>
-              <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                <button class="go" id="btn-warp-supercom">ISL-07</button>
-                <button class="go" id="btn-warp-cape">ISL-08</button>
-                <button class="go" id="btn-warp-mars">ISL-09</button>
-              </div>
-            </div>
-            <div class="swatch-row">${s.palette.map((p) => `<span class="swatch"><i style="background:${p.hex}"></i>${p.name}</span>`).join('')}</div>
-          </div>
-          <div class="card"><strong>ISL-08 Cape Town Dam, Farms &amp; Bay</strong><pre>${Object.entries(s.capeTownBay).map(([k, v]) => `${k.toUpperCase()}: ${v}`).join('\n')}</pre></div>
-          <div class="card"><strong>ISL-07 NE Supercom &amp; ISL-09 Mars Launch</strong><pre>${Object.entries(s.neSupercom).map(([k, v]) => `${k.toUpperCase()}: ${v}`).join('\n')}\n${Object.entries(s.marsLaunch).map(([k, v]) => `${k.toUpperCase()}: ${v}`).join('\n')}</pre></div>`;
-        document.getElementById('btn-warp-supercom')?.addEventListener('click', () => { selIsland.value = '6'; warpToIsland(6); });
-        document.getElementById('btn-warp-cape')?.addEventListener('click', () => { selIsland.value = '7'; warpToIsland(7); });
-        document.getElementById('btn-warp-mars')?.addEventListener('click', () => { selIsland.value = '8'; warpToIsland(8); });
+          <div class="card"><strong>${s.system}</strong><div class="swatch-row">${s.palette.map((p) => `<span class="swatch"><i style="background:${p.hex}"></i>${p.name}</span>`).join('')}</div></div>
+          <div class="card"><strong>ISL-08 Cape Town Bay</strong><pre>${Object.entries(s.capeTownBay).map(([k, v]) => `${k.toUpperCase()}: ${v}`).join('\n')}</pre></div>
+          <div class="card"><strong>ISL-07 NE Supercom &amp; ISL-09 Mars</strong><pre>${Object.entries(s.neSupercom).map(([k, v]) => `${k.toUpperCase()}: ${v}`).join('\n')}\n${Object.entries(s.marsLaunch).map(([k, v]) => `${k.toUpperCase()}: ${v}`).join('\n')}</pre></div>`;
         return;
       }
 
       if (drawerTab === 'qr') {
-        const payload = buildGatePayload(currentPage, nearIsl.id, { vehicle: vehicleType, callsign }); const serialized = JSON.stringify(payload);
-        body.innerHTML = `<div class="card"><strong>Master QR Gate (${verifyGatePayload(payload) ? 'VERIFIED DEMO' : 'INVALID'})</strong><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;"><canvas id="qr-canvas" width="152" height="152"></canvas><pre style="flex:1;min-width:160px;">${JSON.stringify(payload, null, 2)}</pre></div><div style="display:flex;gap:8px;flex-wrap:wrap;"><button id="btn-qr-copy">Copy Payload</button><button id="btn-qr-dl">Download PNG</button></div></div>`;
+        const payload = buildGatePayload(currentPage, nearIsl.id, { vehicle: vehicleType, callsign });
+        const serialized = JSON.stringify(payload);
+        body.innerHTML = `<div class="card"><strong>Master QR Gate (${verifyGatePayload(payload) ? 'VERIFIED DEMO' : 'INVALID'})</strong><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;"><canvas id="qr-canvas" width="152" height="152"></canvas><pre style="flex:1;min-width:160px;">${JSON.stringify(payload, null, 2)}</pre></div><div style="display:flex;gap:8px;"><button id="btn-qr-copy">Copy Payload</button><button id="btn-qr-dl">Download PNG</button></div></div>`;
         renderQrCanvas(document.getElementById('qr-canvas'), serialized);
         document.getElementById('btn-qr-copy')?.addEventListener('click', () => navigator.clipboard?.writeText(serialized));
         document.getElementById('btn-qr-dl')?.addEventListener('click', () => { const a = document.createElement('a'); a.download = `qw6-p${currentPage}-${nearIsl.id}.png`; a.href = document.getElementById('qr-canvas').toDataURL('image/png'); a.click(); });
         return;
       }
 
-      const sliceStart = ((currentPage - 1) * 2) % islands54.length; const rows = islands54.slice(sliceStart, sliceStart + 18);
-      body.innerHTML = `<div class="card"><div style="display:flex;justify-content:space-between;"><strong>Page ${currentPage} / 30 • Live Radar (Click to Warp)</strong><span class="small">Near: ${nearIsl.id} (90 bldgs)</span></div><canvas id="radar" width="520" height="210"></canvas><div class="small">54 ISL • 4,860 BLDG • VOXEL v0.6 • Cape Town + NE Supercom + Mars Active</div></div><div class="tbl-wrap"><table><thead><tr><th>Island</th><th>Role</th><th>Bldgs</th><th>Annexes</th></tr></thead><tbody>${rows.map((i) => `<tr><td>${i.id}</td><td>${i.name}</td><td>${i.buildingCount}</td><td>${i.annexes.map((a) => a.id).join(', ') || '—'}</td></tr>`).join('')}</tbody></table></div>`;
+      if (drawerTab === 'hub') {
+        const sliceStart = ((currentPage - 1) * 2) % islands54.length;
+        const rows = islands54.slice(sliceStart, sliceStart + 16);
+        body.innerHTML = `
+          <div class="card"><strong>@hub Quick Warps</strong><div class="grid-warps">${islands54.slice(0, 10).map((isl, i) => `<button class="go" data-warp="${i}">${isl.id} • ${isl.name.split(' ')[1] || isl.name}</button>`).join('')}</div></div>
+          <div class="tbl-wrap"><table><thead><tr><th>Island</th><th>Zone</th><th>Bldgs</th></tr></thead><tbody>${rows.map((i) => `<tr><td>${i.id}</td><td>${i.zone}</td><td>${i.buildingCount}</td></tr>`).join('')}</tbody></table></div>`;
+        body.querySelectorAll('[data-warp]').forEach((b) => b.addEventListener('click', () => warpToIsland(Number(b.dataset.warp))));
+        return;
+      }
+
+      body.innerHTML = `
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;"><strong>Playable World Map (Click to Warp)</strong><span class="small">Near: ${nearIsl.id}</span></div>
+          <canvas id="radar" width="520" height="240"></canvas>
+          <div class="grid-warps">
+            <button class="go" data-warp="0">@hub ISL-01</button>
+            <button class="go" data-warp="6">ISL-07 NE Supercom</button>
+            <button class="go" data-warp="7">ISL-08 Cape Town Bay</button>
+            <button class="go" data-warp="8">ISL-09 Mars Launch</button>
+          </div>
+        </div>`;
+      body.querySelectorAll('[data-warp]').forEach((b) => b.addEventListener('click', () => warpToIsland(Number(b.dataset.warp))));
       const radar = document.getElementById('radar');
-      radar?.addEventListener('click', (e) => { const r = radar.getBoundingClientRect(), wx = ((e.clientX - r.left) / r.width) * WORLD_SPAN - WORLD_HALF, wz = ((e.clientY - r.top) / r.height) * WORLD_SPAN - WORLD_HALF; let bestIdx = 0, bestD = Infinity; islands54.forEach((isl, i) => { const d = Math.hypot(isl.x - wx, isl.z - wz); if (d < bestD) { bestD = d; bestIdx = i; } }); selIsland.value = String(bestIdx); warpToIsland(bestIdx); });
+      radar?.addEventListener('click', (e) => {
+        const r = radar.getBoundingClientRect(), wx = ((e.clientX - r.left) / r.width) * WORLD_SPAN - WORLD_HALF, wz = ((e.clientY - r.top) / r.height) * WORLD_SPAN - WORLD_HALF;
+        let bestIdx = 0, bestD = Infinity;
+        islands54.forEach((isl, i) => { const d = Math.hypot(isl.x - wx, isl.z - wz); if (d < bestD) { bestD = d; bestIdx = i; } });
+        warpToIsland(bestIdx);
+      });
       drawRadar();
     }
 
@@ -1198,56 +630,50 @@
     if (incomingGate) {
       if (Number.isFinite(Number(incomingGate.page))) { currentPage = Math.max(1, Math.min(30, Number(incomingGate.page))); selPage.value = String(currentPage); }
       if (typeof incomingGate.callsign === 'string' && incomingGate.callsign.trim()) callsign = incomingGate.callsign.trim().slice(0, 24);
-      if (incomingGate.vehicle && SPECS[incomingGate.vehicle]) { vehicleType = incomingGate.vehicle; document.getElementById('sel-vehicle').value = vehicleType; maxHullHp = SPECS[vehicleType].maxHp; hullHp = maxHullHp; }
-      const islIdx = islands54.findIndex((i) => i.id === incomingGate.islandId); if (islIdx >= 0) { if (islIdx < 20) selIsland.value = String(islIdx); warpToIsland(islIdx); }
+      const islIdx = islands54.findIndex((i) => i.id === incomingGate.islandId);
+      if (islIdx >= 0) warpToIsland(islIdx);
     }
-
-    import('./src/world/multidomain-vehicles-registry.js').then((mod) => { window.QW6_VEHICLES_REGISTRY = mod; }).catch(() => {});
 
     let last = performance.now();
     function loop(now) {
       const dt = Math.min(0.05, (now - last) / 1000); last = now;
-      sky.update(dt, now * 0.001);
+      sunHalo.scale.setScalar(1 + Math.sin(now * 0.0014) * 0.04);
+      let idx = 0;
+      for (const c of clusters) {
+        c.x += c.speed * dt; if (c.x > 1450) c.x = -1450;
+        for (let p = 0; p < 6 && idx < 180; p++, idx++) {
+          dummySky.position.set(c.x + (p - 2.5) * c.scale * 0.62, c.y + (p % 2 === 0 ? 1 : -0.35) * c.scale * 0.25, c.z + Math.sin(p * 1.7) * c.scale * 0.35);
+          dummySky.rotation.set(0, p * 0.5, 0); dummySky.scale.set(c.scale * 1.35, c.scale * 0.58, c.scale * 0.95); dummySky.updateMatrix();
+          cloudsInst.setMatrixAt(idx, dummySky.matrix);
+        }
+      }
+      cloudsInst.instanceMatrix.needsUpdate = true;
 
-      ferrisWheels.forEach((w) => { w.rotation.z += dt * 0.35; });
-      fountainJets.forEach((j, i) => { j.scale.y = 0.82 + Math.sin(now * 0.006 + i) * 0.24; });
-      stageLights.forEach((l, i) => { l.material.color.setHSL(((now * 0.00025 + i * 0.2) % 1), 0.9, 0.6); });
-      gantryHoists.forEach((h, i) => { h.position.y = 36.5 + Math.sin(now * 0.0015 + i * 1.4) * 2.8; });
-      overheadCranes.forEach((c, i) => { c.children[1].position.x = Math.sin(now * 0.0009 + i) * 34; });
-      weldSparks.forEach((s) => { s.mesh.position.y = 2.4 + Math.abs(Math.sin(now * 0.012 + s.phase)) * 3.2; s.mesh.visible = Math.sin(now * 0.02 + s.phase) > -0.2; });
-      harborBoats.forEach((b) => { b.mesh.position.x = b.baseX + Math.sin(now * 0.0012 + b.phase) * 5; b.mesh.position.y = -getIslandTopY(0, 580) + 0.8 + Math.sin(now * 0.003 + b.phase) * 0.35; });
-      helicopters.forEach((r) => { r.rotation.y += dt * 18; });
-      orbitingHelis.forEach((o, i) => { const a = now * 0.0004 * o.speed + i; o.group.position.set(Math.cos(a) * o.radius, 42 + Math.sin(now * 0.002 + i) * 3, Math.sin(a) * o.radius); o.group.rotation.y = -a; o.rotor.rotation.y += dt * 22; });
-      yachts.forEach((y) => { y.mesh.position.x = y.baseX + Math.sin(now * 0.001 + y.phase) * 3.5; y.mesh.position.y = -getIslandTopY(-460, -440) + 0.6 + Math.sin(now * 0.0028 + y.phase) * 0.25; });
       waterfalls.forEach((w, i) => { w.scale.z = 0.9 + Math.sin(now * 0.01 + i) * 0.25; });
-      if (cbdBus) cbdBus.position.x = -40 + Math.sin(now * 0.0004) * 52;
+      orbitingHelis.forEach((o, i) => { const a = now * 0.0004 * o.speed + i; o.group.position.set(Math.cos(a) * o.radius, 42 + Math.sin(now * 0.002 + i) * 3, Math.sin(a) * o.radius); o.group.rotation.y = -a; o.rotor.rotation.y += dt * 22; });
 
       const fwd = ((held.has('KeyW') || held.has('ArrowUp')) ? 1 : 0) - ((held.has('KeyS') || held.has('ArrowDown')) ? 1 : 0) + joyY;
       const turn = ((held.has('KeyD') || held.has('ArrowRight')) ? 1 : 0) - ((held.has('KeyA') || held.has('ArrowLeft')) ? 1 : 0) + joyX;
 
-      if (mode === 'INTERIOR' && activeBldg) {
+      if (mode === 'WALK') {
         carRig.visible = false; yaw -= turn * 2.2 * dt;
-        playerX = Math.max(activeBldg.x - 10, Math.min(activeBldg.x + 10, playerX + Math.sin(yaw) * fwd * 18 * dt));
-        playerZ = Math.max(activeBldg.z - 10, Math.min(activeBldg.z + 10, playerZ + Math.cos(yaw) * fwd * 18 * dt));
-        liftCurY += (liftTargetY - liftCurY) * Math.min(1, dt * 10); liftPad.position.y = Math.max(0.25, liftCurY - liftBaseY - 1.45); playerY = liftCurY;
-      } else if (mode === 'WALK') {
-        carRig.visible = false;
-        if (jumpFalling) { jumpVelY -= 48 * dt; playerY += jumpVelY * dt; const floorY = getIslandTopY(playerX, playerZ) + 1.7; if (playerY <= floorY) { jumpFalling = false; playerHp = Math.max(10, Math.round(playerHp * 0.5)); playerY = floorY; towCount += 1; } }
-        else { yaw -= turn * 2.2 * dt; playerX = clampWorld(playerX + Math.sin(yaw) * fwd * 28 * dt); playerZ = clampWorld(playerZ + Math.cos(yaw) * fwd * 28 * dt); const nearRoof = colliders.find((c) => Math.hypot(playerX - c.x, playerZ - c.z) <= c.radius * 1.1); activeRoof = nearRoof || null; playerY = (nearRoof ? nearRoof.baseY + nearRoof.height : getIslandTopY(playerX, playerZ)) + 1.7; }
+        playerX = clampWorld(playerX + Math.sin(yaw) * fwd * 28 * dt); playerZ = clampWorld(playerZ + Math.cos(yaw) * fwd * 28 * dt);
+        playerY = getIslandTopY(playerX, playerZ) + 1.7;
       } else {
         carRig.visible = true; const spec = SPECS[vehicleType];
         const targetSpd = disabled ? 0 : (cruise ? spec.maxSpeed * 0.55 : (driveBoost && Math.abs(fwd) < 0.1 ? spec.maxSpeed * 0.45 : fwd * spec.maxSpeed));
         speed += (targetSpd - speed) * Math.min(1, dt * 3.5); yaw -= turn * 1.8 * dt;
         playerX = clampWorld(playerX + Math.sin(yaw) * speed * dt); playerZ = clampWorld(playerZ + Math.cos(yaw) * speed * dt);
-        for (const c of colliders) { const dx = playerX - c.x, dz = playerZ - c.z, d = Math.hypot(dx, dz) || 0.001, minD = 5.2 + c.radius; if (d < minD) { playerX = clampWorld(playerX + (dx / d) * (minD - d)); playerZ = clampWorld(playerZ + (dz / d) * (minD - d)); if (Math.abs(speed) > 16) { hullHp = Math.max(0, hullHp - Math.round(Math.abs(speed) * 0.25 * spec.armor)); hazardTimer = 4.0; } speed = -speed * 0.25; } }
+        for (const c of colliders) {
+          const dx = playerX - c.x, dz = playerZ - c.z, d = Math.hypot(dx, dz) || 0.001, minD = 5.2 + c.radius;
+          if (d < minD) { playerX = clampWorld(playerX + (dx / d) * (minD - d)); playerZ = clampWorld(playerZ + (dz / d) * (minD - d)); if (Math.abs(speed) > 16) { hullHp = Math.max(0, hullHp - Math.round(Math.abs(speed) * 0.25 * spec.armor)); hazardTimer = 4.0; towCount++; } speed = -speed * 0.25; }
+        }
         if (hullHp <= 0) disabled = true;
         const baseY = getIslandTopY(playerX, playerZ) + (vehicleType === 'PLANE' ? 38 : 1.1);
         playerY += (baseY - playerY) * Math.min(1, dt * 8); carRig.position.set(playerX, playerY - 1.1, playerZ); carRig.rotation.y = yaw;
       }
 
-      const targetDoor = doorsOpen ? 1.05 : (hazardTimer > 0 ? 0.34 : 0);
-      doorL.rotation.y += (targetDoor - doorL.rotation.y) * Math.min(1, dt * 10); doorR.rotation.y += (-targetDoor - doorR.rotation.y) * Math.min(1, dt * 10);
-      if (hazardTimer > 0) { hazardTimer = Math.max(0, hazardTimer - dt); hazardMat.emissiveIntensity = (Math.floor(now / 160) % 2) ? 3.0 : 0.1; } else hazardMat.emissiveIntensity = doorsOpen ? 0.6 : 0;
+      if (hazardTimer > 0) hazardTimer = Math.max(0, hazardTimer - dt);
 
       if (camMode === 'EYE') { camera.position.set(playerX, playerY + (mode === 'VEHICLE' ? 2.3 : 0.4), playerZ); camera.lookAt(playerX + Math.sin(yaw) * 40, playerY + 1.2, playerZ + Math.cos(yaw) * 40); }
       else if (camMode === 'CHASE') { camera.position.set(playerX - Math.sin(yaw) * 24, playerY + 11, playerZ - Math.cos(yaw) * 24); camera.lookAt(playerX, playerY + 1.5, playerZ); }
@@ -1257,12 +683,12 @@
       document.getElementById('hud-hp').textContent = `HP ${playerHp}%`;
       document.getElementById('hud-tow').textContent = `TOW ${towCount}`;
       document.getElementById('hud-pos').textContent = `${Math.round(playerX)}, ${Math.round(playerZ)}`;
-      syncModeClass();
-      if (document.body.classList.contains('drawer-open') && !document.body.classList.contains('page-minimized') && drawerTab === 'atlas') drawRadar();
+      document.getElementById('hud-callsign').textContent = callsign;
+      if (document.body.classList.contains('drawer-open') && !document.body.classList.contains('page-minimized') && drawerTab === 'map') drawRadar();
       renderer.render(scene, camera); requestAnimationFrame(loop);
     }
 
-    resize(); syncModeClass(); renderDrawer(); requestAnimationFrame(loop);
+    resize(); renderDrawer(); requestAnimationFrame(loop);
   </script>
 </body>
 </html>
