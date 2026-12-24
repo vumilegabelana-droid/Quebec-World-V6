@@ -1,1331 +1,268 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <title>World3D — Quebec World V6 (2550 Units)</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Quebec World V6 — Master Hub (K2026244798)</title>
   <style>
     :root {
       --bg: #050d17;
-      --panel: rgba(9, 19, 34, 0.92);
-      --border: rgba(56, 189, 248, 0.24);
+      --panel: #091322;
+      --line: rgba(56, 189, 248, 0.25);
       --text: #e2e8f0;
       --muted: #94a3b8;
       --accent: #38bdf8;
-      --amber: #fbbf24;
       --ok: #34d399;
-      --danger: #f87171;
+      --warn: #f59e0b;
     }
-
     * { box-sizing: border-box; }
-
-    html, body, #canvas-wrap {
+    body {
       margin: 0;
-      padding: 0;
-      width: 100vw;
-      height: 100vh;
-      height: 100dvh;
-      overflow: hidden;
-      background: var(--bg);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(circle at top, #0d223b 0%, var(--bg) 62%);
       color: var(--text);
-      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      min-height: 100vh;
     }
-
-    #canvas-wrap {
-      position: fixed;
-      inset: 0;
-      transition: width 0.22s ease, height 0.22s ease;
-    }
-
-    body.split-open #canvas-wrap { width: 50vw; }
-
-    @media (max-width: 900px) and (orientation: portrait) {
-      body.split-open #canvas-wrap { width: 100vw; height: 50dvh; }
-    }
-
-    header#top-bar {
-      position: fixed;
-      top: 8px;
-      left: 8px;
-      right: 8px;
-      z-index: 30;
+    header {
       display: flex;
       flex-wrap: wrap;
+      gap: 12px;
       align-items: center;
-      gap: 6px;
-      pointer-events: none;
+      justify-content: space-between;
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(9, 19, 34, 0.88);
+      position: sticky;
+      top: 0;
+      z-index: 10;
     }
-
-    header#top-bar > * { pointer-events: auto; }
-
-    .bar-group {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 6px;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 5px 8px;
-      backdrop-filter: blur(10px);
-    }
-
-    button, select {
-      background: rgba(15, 23, 42, 0.92);
-      color: var(--text);
-      border: 1px solid rgba(148, 163, 184, 0.3);
-      border-radius: 7px;
-      padding: 5px 9px;
-      font-size: 12px;
-      cursor: pointer;
-    }
-
-    button:hover { border-color: var(--accent); }
-    button.go { background: rgba(14, 165, 233, 0.22); border-color: var(--accent); color: #e0f2fe; font-weight: 600; }
-    button.active { background: rgba(52, 211, 153, 0.2); border-color: var(--ok); color: #d1fae5; }
-
-    #btn-exit-split { display: none; }
-    body.split-open #btn-exit-split { display: inline-flex; align-items: center; }
-
-    #btn-latch-hazards.hazard-active {
-      border-color: #f59e0b;
-      color: #fde68a;
-      box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.38);
-    }
-
-    .veh-only, .walk-only, .interior-only, #btn-enter-bldg, #btn-jump-roof { display: none; }
-    body.in-vehicle .veh-only { display: inline-flex; align-items: center; }
-    body.on-foot .walk-only { display: inline-flex; align-items: center; }
-    body.in-interior .interior-only { display: inline-flex; align-items: center; }
-    body.can-enter-bldg .walk-only#btn-enter-bldg,
-    body.in-interior #btn-enter-bldg { display: inline-flex; align-items: center; }
-    body.on-foot.on-roof #btn-jump-roof { display: inline-flex; align-items: center; }
-
+    .brand { font-weight: 700; letter-spacing: 0.03em; }
     .pill {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 11px;
-      padding: 3px 7px;
-      border-radius: 999px;
-      background: rgba(15, 23, 42, 0.85);
-      border: 1px solid rgba(148, 163, 184, 0.25);
-    }
-
-    #cam-bar {
-      position: fixed;
-      left: 8px;
-      bottom: 8px;
-      z-index: 30;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 6px;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 6px 8px;
-      max-width: calc(100vw - 16px);
-    }
-
-    body.split-open #cam-bar { max-width: calc(50vw - 16px); }
-
-    #rotate-hint {
-      display: none;
-      position: fixed;
-      left: 12px;
-      right: 12px;
-      bottom: 64px;
-      z-index: 50;
-      padding: 9px 12px;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      background: var(--panel);
-      border: 1px solid var(--amber);
-      border-radius: 10px;
       font-size: 12px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      color: var(--ok);
     }
-
-    #rotate-hint.dismissed { display: none !important; }
-    @media (max-width: 900px) and (orientation: portrait) {
-      body:not(.split-open) #rotate-hint { display: flex; }
+    nav a {
+      color: var(--text);
+      text-decoration: none;
+      margin-left: 12px;
+      font-size: 14px;
     }
-
-    #atlas-drawer {
-      display: none;
-      position: fixed;
-      top: 0;
-      right: 0;
-      bottom: 0;
-      width: 50vw;
-      z-index: 40;
-      background: #071322;
-      border-left: 1px solid var(--border);
-      flex-direction: column;
+    nav a:hover { color: var(--accent); }
+    main { max-width: 1040px; margin: 28px auto; padding: 0 18px 48px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; }
+    .card {
+      background: rgba(9, 19, 34, 0.92);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 18px;
     }
-
-    body.split-open #atlas-drawer { display: flex; }
-
-    @media (max-width: 900px) and (orientation: portrait) {
-      #atlas-drawer {
-        top: 50dvh;
-        left: 0;
-        width: 100vw;
-        border-left: 0;
-        border-top: 1px solid var(--border);
-      }
-    }
-
-    .atlas-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 10px 12px;
-      border-bottom: 1px solid var(--border);
-      background: rgba(11, 24, 43, 0.96);
-    }
-
-    .atlas-body {
-      flex: 1;
-      overflow: auto;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .atlas-toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-
-    .atlas-table-wrap {
-      overflow: auto;
-      border: 1px solid rgba(148, 163, 184, 0.22);
+    h1 { margin: 0 0 8px; font-size: 26px; }
+    h2 { margin: 0 0 10px; font-size: 17px; color: var(--accent); }
+    p { margin: 0 0 12px; color: var(--muted); line-height: 1.5; font-size: 14px; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-top: 8px; }
+    input, select, button, a.btn {
+      font: inherit;
       border-radius: 8px;
-      max-height: 42vh;
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      text-decoration: none;
     }
-
-    table { width: 100%; border-collapse: collapse; font-size: 12px; }
-    th, td { padding: 6px 8px; border-bottom: 1px solid rgba(148, 163, 184, 0.14); text-align: left; }
-    th { background: rgba(15, 23, 42, 0.95); position: sticky; top: 0; }
-
-    canvas.map-canvas {
+    input, select {
       width: 100%;
-      max-height: 320px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: #030a14;
+      background: #040a12;
+      color: var(--text);
+      margin-top: 4px;
     }
-
-    .note-box {
-      border: 1px solid rgba(56, 189, 248, 0.22);
-      border-radius: 8px;
-      padding: 8px;
-      background: rgba(15, 23, 42, 0.65);
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
+    button, a.btn {
+      background: #0c2742;
+      color: var(--text);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      font-size: 14px;
     }
+    button.primary, a.btn.primary {
+      background: #0284c7;
+      border-color: #38bdf8;
+      color: #fff;
+      font-weight: 600;
+    }
+    .routes { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-top: 14px; }
+    .route-link {
+      display: block;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      color: var(--text);
+      text-decoration: none;
+      background: rgba(4, 10, 18, 0.72);
+      font-size: 13px;
+    }
+    .route-link:hover { border-color: var(--accent); color: var(--accent); }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: var(--ok); word-break: break-all; }
+    section[data-view] { display: none; }
+    section[data-view].active { display: block; }
   </style>
 </head>
-<body class="in-vehicle">
-  <div id="canvas-wrap"></div>
-
-  <header id="top-bar">
-    <div class="bar-group">
-      <strong style="font-size:12px;color:#38bdf8;">World3D • 2550u</strong>
-      <button class="go" id="btn-open-atlas">Atlas (30P)</button>
-      <button class="go" id="btn-fullscreen-landscape">Fullscreen Landscape</button>
-      <button id="btn-exit-split" class="active">Exit Split</button>
+<body>
+  <header>
+    <div class="row" style="margin:0;align-items:center;">
+      <span class="brand">Quebec World V6</span>
+      <span class="pill">K2026244798 · v6.0.0-demo1 · DEMO</span>
     </div>
-
-    <div class="bar-group">
-      <select id="sel-vehicle" class="veh-only" title="Vehicle Mode">
-        <option value="SEDAN">SEDAN</option>
-        <option value="ROVER">ROVER</option>
-        <option value="BOAT">BOAT</option>
-        <option value="SUB">SUB</option>
-        <option value="PLANE">PLANE</option>
-        <option value="SPACE">SPACE</option>
-      </select>
-      <button id="btn-drive" class="go veh-only active">Driving</button>
-      <button id="btn-doors" class="veh-only">Doors (O)</button>
-      <button id="btn-cruise" class="veh-only">Cruise</button>
-
-      <button id="btn-toggle-walk">Walk Free</button>
-      <button id="btn-walk-left" class="walk-only">Walk Left</button>
-      <button id="btn-walk-right" class="walk-only">Walk Right</button>
-      <button id="btn-enter-bldg" class="go walk-only">Enter Bldg (F)</button>
-      <button id="btn-elev-ground" class="interior-only active">Ground</button>
-      <button id="btn-elev-lab" class="interior-only">Lab</button>
-      <button id="btn-elev-roof" class="interior-only">Rooftop</button>
-      <button id="btn-elev-cycle" class="interior-only">Lift (R)</button>
-      <button id="btn-jump-roof" style="border-color:#f87171;color:#fecaca;">Jump to Bottom (J)</button>
-      <span class="pill" id="hud-status">READY • SETTLED</span>
-    </div>
+    <nav>
+      <a href="#home">Home</a>
+      <a href="#founder">Founder</a>
+      <a href="#qr">QR Gate</a>
+      <a href="./world-3d.html">3D World</a>
+      <a href="./master-qr.html">Master QR</a>
+      <a href="./qr-scanner.html">Scanner</a>
+      <a href="./signin.html">Sign In</a>
+    </nav>
   </header>
 
-  <div id="rotate-hint">
-    <span><strong>Rotate to landscape</strong> for full-screen 2550-unit driving and eye-view maps.</span>
-    <button id="btn-dismiss-rotate">Dismiss</button>
-  </div>
-
-  <div id="cam-bar">
-    <button data-cam="EYE" class="active">Eye View</button>
-    <button data-cam="CHASE">Chase</button>
-    <button data-cam="ORBIT">Orbit</button>
-    <button id="btn-snap-road" class="veh-only">Snap Road</button>
-    <span class="pill veh-only" id="hud-hp" style="color:#34d399;">HULL 100%</span>
-    <button id="btn-repair-veh" class="veh-only">Tow &amp; Repair</button>
-    <button id="btn-latch-hazards" class="veh-only">Latch Doors / Hazard Off</button>
-    <span class="pill" id="hud-health" style="color:#34d399;">HP 100%</span>
-    <span class="pill" id="hud-tow-dept" style="color:#fbbf24;">TOW 0</span>
-    <span class="pill" id="hud-pos">0, 0</span>
-  </div>
-
-  <aside id="atlas-drawer" aria-label="30-Page Atlas">
-    <div class="atlas-head">
-      <div style="display:flex;align-items:center;gap:6px;">
-        <button id="btn-prev-page">Prev</button>
-        <select id="sel-page"></select>
-        <button id="btn-next-page">Next</button>
-      </div>
-      <span class="pill" id="atlas-meta">2550u • 54 ISL • 10 FEAT • 4L</span>
-    </div>
-    <div class="atlas-body" id="atlas-content"></div>
-  </aside>
-
-  <script type="module">
-    import * as THREE from 'https://esm.sh/three@0.160.0';
-
-    // --- World Bounds (2550 units: -1275 to +1275) ---
-    const WORLD_SPAN = 2550;
-    const WORLD_HALF = WORLD_SPAN / 2;
-    const WATER_SURFACE_Y = 0;
-    const GRID_N = 32;
-    const CELL_W = WORLD_SPAN / GRID_N;
-    const clamp2550 = (v) => Math.max(-WORLD_HALF, Math.min(WORLD_HALF, v));
-
-    const GOVERNANCE = {
-      version: 'Quebec World V6',
-      worldSpanUnits: WORLD_SPAN,
-      status: 'SETTLED_READY',
-      ceoScope: 'Architecture & 3D Development',
-      delegatedTo: 'junior.gcaba@gmail.com (Commercial, Licensing, Tax Compliance)',
-      disclosures: ['skyndaba1212@gmail.com', 'junior.gcaba@gmail.com']
-    };
-
-    const PAGE_TITLES_30 = [
-      '1. Eye-View Heading Map', '2. Live Fog-of-War & Interchanges', '3. 54-Island Registry',
-      '4. 10 Featured Islands', '5. 200 Buildings & Rooftops', '6. 4-Lane Island Highways',
-      '7. Bridge & Ramp Graph', '8. AI Traffic Telemetry', '9. Vehicle Hull, Collisions & Tow Log',
-      '10. Water Drowning & Swim Log', '11. Doors & Hazard Strobe', '12. Campus Research Inbox',
-      '13. University Labs (1-10)', '14. University Labs (11-20)', '15. Specialized Research (5)',
-      '16. Mega Structures (5)', '17. Estate Zones (5)', '18. Entertainment Hubs (5)',
-      '19. Corporate Sectors (9)', '20. N1-N3 Corridor', '21. N2-COAST Corridor',
-      '22. N1-AXIS Corridor', '23. Plain-English Overrides', '24. Boarding & Parking Log',
-      '25. Camera Mode Audit', '26. InstancedMesh Budgets', '27. Settlement & Disclosures',
-      '28. Commercial Delegation', '29. Licensing & Tax Checklist', '30. Master Export & Archive'
-    ];
-
-    function getSeabedHeight(x, z) {
-      return Math.sin(x * 0.0042) * Math.cos(z * 0.0042) * 3.2 - 1.4;
-    }
-
-    // --- 54 Islands (10 Featured) ---
-    const ZONE_PLAN = [
-      ...Array(20).fill('UNIVERSITY'),
-      ...Array(5).fill('SPECIALIZED_RESEARCH'),
-      ...Array(5).fill('MEGA'),
-      ...Array(5).fill('ESTATE'),
-      ...Array(5).fill('ENTERTAINMENT'),
-      ...Array(9).fill('CORPORATE'),
-      ...Array(5).fill('FEATURED_BEACON')
-    ];
-
-    const islands54 = Array.from({ length: 54 }, (_, i) => {
-      const ring = 170 + (i % 6) * 185;
-      const angle = i * 2.3999632;
-      const isFeatured10 = i >= 44;
-      return {
-        id: `ISL-${String(i + 1).padStart(2, '0')}`,
-        name: `${ZONE_PLAN[i]} ${i + 1}`,
-        zone: ZONE_PLAN[i],
-        x: clamp2550(Math.cos(angle) * ring),
-        z: clamp2550(Math.sin(angle) * ring),
-        radius: isFeatured10 ? 46 : 40,
-        featuredRank: isFeatured10 ? i - 43 : null,
-        isFeatured10,
-        researchSync: `${68 + ((i * 7) % 31)}%`
-      };
-    });
-    const FEATURED_10_ISLANDS = islands54.filter((i) => i.isFeatured10);
-
-    const corridors = ['N1-N3', 'N2-COAST', 'N1-AXIS'].map((id, cIdx) => ({
-      id,
-      speedMult: 1.25 + cIdx * 0.1,
-      points: Array.from({ length: 13 }, (_, p) => {
-        const t = (p / 12) * Math.PI * 2;
-        const rad = 520 + cIdx * 240;
-        const x = clamp2550(Math.cos(t + cIdx * 0.7) * rad);
-        const z = clamp2550(Math.sin(t + cIdx * 0.7) * rad);
-        return { x, y: Math.max(WATER_SURFACE_Y + 0.6, getSeabedHeight(x, z) + 1.4), z };
-      })
-    }));
-
-    // --- Three.js Scene ---
-    const wrap = document.getElementById('canvas-wrap');
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x061220);
-    scene.fog = new THREE.FogExp2(0x061220, 0.00055);
-
-    const camera = new THREE.PerspectiveCamera(60, 1, 0.5, 4400);
-    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    wrap.appendChild(renderer.domElement);
-
-    scene.add(new THREE.HemisphereLight(0xbae6fd, 0x0f172a, 1.15));
-    const dirLight = new THREE.DirectionalLight(0xffffff, 1.35);
-    dirLight.position.set(420, 780, 360);
-    scene.add(dirLight);
-
-    const waterMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(WORLD_SPAN * 1.08, WORLD_SPAN * 1.08),
-      new THREE.MeshStandardMaterial({ color: 0x082f49, roughness: 0.25, metalness: 0.6, transparent: true, opacity: 0.88 })
-    );
-    waterMesh.rotation.x = -Math.PI / 2;
-    waterMesh.position.y = WATER_SURFACE_Y;
-    scene.add(waterMesh);
-
-    const dummy = new THREE.Object3D();
-    const deckInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1.08, 3.2, 18), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 }), 54);
-    const beaconInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(2.2, 3.2, 36, 8), new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.7 }), 10);
-
-    islands54.forEach((isl, i) => {
-      const y = Math.max(WATER_SURFACE_Y + 0.4, getSeabedHeight(isl.x, isl.z)) + 1.4;
-      dummy.position.set(isl.x, y, isl.z);
-      dummy.rotation.set(0, 0, 0);
-      dummy.scale.set(isl.radius, 1, isl.radius);
-      dummy.updateMatrix();
-      deckInst.setMatrixAt(i, dummy.matrix);
-    });
-    deckInst.instanceMatrix.needsUpdate = true;
-    scene.add(deckInst);
-
-    FEATURED_10_ISLANDS.forEach((isl, i) => {
-      const y = Math.max(WATER_SURFACE_Y + 0.4, getSeabedHeight(isl.x, isl.z)) + 20;
-      dummy.position.set(isl.x, y, isl.z);
-      dummy.scale.set(1, 1, 1);
-      dummy.updateMatrix();
-      beaconInst.setMatrixAt(i, dummy.matrix);
-    });
-    beaconInst.instanceMatrix.needsUpdate = true;
-    scene.add(beaconInst);
-
-    // 200 Buildings
-    const structureColliders = [];
-    const bldInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.55, metalness: 0.35 }), 200);
-    for (let i = 0; i < 200; i++) {
-      const angle = ((i * 137.508) % 360) * (Math.PI / 180);
-      const radius = 110 + ((i * 53) % 980);
-      const x = clamp2550(Math.cos(angle) * radius);
-      const z = clamp2550(Math.sin(angle) * radius);
-      const height = 18 + ((i * 19) % 68);
-      const baseY = Math.max(0.8, getSeabedHeight(x, z));
-      dummy.position.set(x, baseY + height * 0.5, z);
-      dummy.scale.set(18, height, 18);
-      dummy.updateMatrix();
-      bldInst.setMatrixAt(i, dummy.matrix);
-      structureColliders.push({ id: `BLD-${i + 1}`, x, z, radius: 10.5, height, kind: 'BUILDING' });
-    }
-    bldInst.instanceMatrix.needsUpdate = true;
-    scene.add(bldInst);
-
-    // 4-Lane Island Highways
-    function buildIsland4LaneHighways(islands, group) {
-      const segments = [], markings = [];
-      const pushRoad = (x, y, z, yaw, length, width = 12) => {
-        segments.push({ x, y, z, yaw, length, width });
-        markings.push({ x, y: y + 0.24, z, yaw, length: length * 0.94, width: 0.42 });
-      };
-      islands.forEach((isl) => {
-        const r = isl.radius || 40;
-        const roadY = Math.max(WATER_SURFACE_Y + 0.4, getSeabedHeight(isl.x, isl.z)) + 3.1;
-        const span = r * 1.62, ringHalf = r * 0.56;
-        pushRoad(isl.x, roadY, isl.z, 0, span);
-        pushRoad(isl.x, roadY, isl.z, Math.PI / 2, span);
-        pushRoad(isl.x, roadY, isl.z - ringHalf, Math.PI / 2, ringHalf * 2, 10.2);
-        pushRoad(isl.x, roadY, isl.z + ringHalf, Math.PI / 2, ringHalf * 2, 10.2);
-        pushRoad(isl.x - ringHalf, roadY, isl.z, 0, ringHalf * 2, 10.2);
-        pushRoad(isl.x + ringHalf, roadY, isl.z, 0, ringHalf * 2, 10.2);
-      });
-      const asphalt = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.42, 1), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.86 }), segments.length);
-      segments.forEach((s, i) => {
-        dummy.position.set(s.x, s.y, s.z); dummy.rotation.set(0, s.yaw, 0); dummy.scale.set(s.width, 1, s.length); dummy.updateMatrix();
-        asphalt.setMatrixAt(i, dummy.matrix);
-      });
-      asphalt.instanceMatrix.needsUpdate = true;
-      const stripes = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.08, 1), new THREE.MeshBasicMaterial({ color: 0xfbbf24 }), markings.length);
-      markings.forEach((m, i) => {
-        dummy.position.set(m.x, m.y, m.z); dummy.rotation.set(0, m.yaw, 0); dummy.scale.set(m.width, 1, m.length); dummy.updateMatrix();
-        stripes.setMatrixAt(i, dummy.matrix);
-      });
-      stripes.instanceMatrix.needsUpdate = true;
-      group.add(asphalt, stripes);
-    }
-    buildIsland4LaneHighways(islands54, scene);
-
-    // Bridges & Graph
-    function buildBridgesAndGraph(islands, highwayCorridors, group) {
-      const slabs = [], nodes = [], edges = [];
-      const vA = new THREE.Vector3(), vB = new THREE.Vector3(), vMid = new THREE.Vector3(), vDir = new THREE.Vector3(), q = new THREE.Quaternion();
-      const up = new THREE.Vector3(0, 1, 0);
-
-      highwayCorridors.forEach((cor) => {
-        const corNodes = cor.points.map((pt, pIdx) => {
-          const n = { id: `${cor.id}-P${pIdx}`, x: pt.x, y: pt.y + 0.45, z: pt.z, kind: 'HIGHWAY' };
-          nodes.push(n);
-          return n;
-        });
-        for (let i = 0; i < corNodes.length - 1; i++) {
-          edges.push({ id: `${cor.id}-E${i}`, from: corNodes[i], to: corNodes[i + 1], lanes: 4, kind: 'HIGHWAY', speedMult: cor.speedMult });
-        }
-      });
-
-      islands.forEach((isl, sIdx) => {
-        let best = null, bestD = Infinity;
-        for (const n of nodes) {
-          if (n.kind !== 'HIGHWAY') continue;
-          const d = Math.hypot(n.x - isl.x, n.z - isl.z);
-          if (d < bestD) { bestD = d; best = n; }
-        }
-        if (!best) return;
-        const y0 = Math.max(WATER_SURFACE_Y + 0.4, getSeabedHeight(isl.x, isl.z)) + 3.0;
-        vA.set(isl.x, y0, isl.z); vB.set(best.x, best.y, best.z);
-        const len = vA.distanceTo(vB);
-        if (len < 8) return;
-        vMid.copy(vA).add(vB).multiplyScalar(0.5);
-        vDir.subVectors(vB, vA).normalize();
-        q.setFromUnitVectors(up, vDir);
-        slabs.push({ mid: vMid.clone(), quat: q.clone(), len, isFeatured: Boolean(isl.isFeatured10) });
-
-        const deckNode = { id: `ISL-${isl.id}`, x: isl.x, y: y0 + 0.4, z: isl.z, kind: 'ISLAND_ROAD' };
-        const jctNode = { id: `JCT-${sIdx}`, x: best.x, y: best.y + 0.4, z: best.z, kind: 'INTERCHANGE' };
-        nodes.push(deckNode, jctNode);
-        edges.push({ id: `BRG-${sIdx}`, from: jctNode, to: deckNode, lanes: 4, kind: 'BRIDGE', isFeatured: Boolean(isl.isFeatured10) });
-        edges.push({ id: `RAMP-${sIdx}`, from: best, to: jctNode, lanes: 4, kind: 'RAMP', isFeatured: Boolean(isl.isFeatured10) });
-      });
-
-      const slabMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(12.6, 0.75, 1), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.65 }), slabs.length);
-      slabs.forEach((s, i) => {
-        dummy.position.copy(s.mid); dummy.quaternion.copy(s.quat); dummy.scale.set(s.isFeatured ? 1.15 : 1, 1, s.len); dummy.updateMatrix();
-        slabMesh.setMatrixAt(i, dummy.matrix);
-      });
-      slabMesh.instanceMatrix.needsUpdate = true;
-      group.add(slabMesh);
-      return { nodes, edges };
-    }
-    const connectedRoadGraph = buildBridgesAndGraph(islands54, corridors, scene);
-
-    // 150 Traffic + 60 NPCs
-    const traffic150 = Array.from({ length: 150 }, (_, i) => ({
-      cor: corridors[i % corridors.length],
-      t: (i / 150) * corridors[i % corridors.length].points.length,
-      speed: 0.65 + (i % 5) * 0.12
-    }));
-    const trafficInst = new THREE.InstancedMesh(new THREE.BoxGeometry(2.3, 1.3, 5.2), new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.35 }), 150);
-    scene.add(trafficInst);
-
-    const npcInst = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.45, 1.1, 4, 8), new THREE.MeshStandardMaterial({ color: 0xfbbf24 }), 60);
-    islands54.slice(0, 60).forEach((isl, i) => {
-      const y = Math.max(WATER_SURFACE_Y + 0.4, getSeabedHeight(isl.x, isl.z)) + 3.9;
-      dummy.position.set(isl.x + 8, y, isl.z - 8); dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
-      npcInst.setMatrixAt(i, dummy.matrix);
-    });
-    npcInst.instanceMatrix.needsUpdate = true;
-    scene.add(npcInst);
-
-    // Interior Room + Elevator Decks
-    const interiorRoom = new THREE.Group();
-    interiorRoom.visible = false;
-    const roomFloor = new THREE.Mesh(new THREE.BoxGeometry(26, 0.6, 26), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.7 }));
-    const roomCeiling = new THREE.Mesh(new THREE.BoxGeometry(26, 0.6, 26), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 }));
-    roomCeiling.position.y = 22;
-    const roomTrim = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(26, 22, 26)), new THREE.LineBasicMaterial({ color: 0x38bdf8 }));
-    roomTrim.position.y = 11;
-    const labDeckSlab = new THREE.Mesh(new THREE.BoxGeometry(26, 0.45, 26), new THREE.MeshStandardMaterial({ color: 0x134e4a, transparent: true, opacity: 0.38 }));
-    labDeckSlab.position.y = 9;
-    const roofDeckSlab = new THREE.Mesh(new THREE.BoxGeometry(26, 0.45, 26), new THREE.MeshStandardMaterial({ color: 0x78350f, transparent: true, opacity: 0.32 }));
-    roofDeckSlab.position.y = 18;
-    const liftPad = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.2, 0.35, 16), new THREE.MeshStandardMaterial({ color: 0x0ea5e9, emissive: 0x0284c7, emissiveIntensity: 0.55 }));
-    liftPad.position.set(0, 0.25, 0);
-    interiorRoom.add(roomFloor, roomCeiling, roomTrim, labDeckSlab, roofDeckSlab, liftPad);
-    scene.add(interiorRoom);
-
-    // Hinged Car Rig + Hazard Lamps
-    function createDetailedCarRig(colorHex = 0x38bdf8) {
-      const root = new THREE.Group();
-      const body = new THREE.Mesh(new THREE.BoxGeometry(4.2, 1.35, 8.6), new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.35, metalness: 0.45 }));
-      body.position.set(0, 1.15, 0);
-      root.add(body);
-      const cabin = new THREE.Mesh(new THREE.BoxGeometry(3.5, 1.05, 4.4), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.15, metalness: 0.7 }));
-      cabin.position.set(0, 2.25, -0.35);
-      root.add(cabin);
-      const makeHingedDoor = (side, zFront, length, height) => {
-        const pivot = new THREE.Group();
-        pivot.position.set(side * 2.12, 1.25, zFront);
-        const panel = new THREE.Mesh(new THREE.BoxGeometry(0.24, height, length), new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.32 }));
-        panel.position.set(side * 0.12, 0, -length * 0.5);
-        pivot.add(panel);
-        root.add(pivot);
-        return { pivot, side, targetAngle: 0, angle: 0 };
-      };
-      const doors = {
-        frontLeft: makeHingedDoor(-1, 1.75, 2.55, 1.15),
-        frontRight: makeHingedDoor(1, 1.75, 2.55, 1.15),
-        rearLeft: makeHingedDoor(-1, -0.95, 2.15, 1.12),
-        rearRight: makeHingedDoor(1, -0.95, 2.15, 1.12)
-      };
-      const hazardMat = new THREE.MeshStandardMaterial({ color: 0x334155, emissive: 0xf59e0b, emissiveIntensity: 0, roughness: 0.25 });
-      [[-1.75, 1.15, 4.35], [1.75, 1.15, 4.35], [-1.75, 1.15, -4.35], [1.75, 1.15, -4.35]].forEach(([hx, hy, hz]) => {
-        const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.34, 0.22), hazardMat);
-        lamp.position.set(hx, hy, hz);
-        root.add(lamp);
-      });
-      return { root, doors, hazardMat };
-    }
-    const playerCarRig = createDetailedCarRig(0x38bdf8);
-    const playerMesh = playerCarRig.root;
-    scene.add(playerMesh);
-
-    // --- Simulation State ---
-    const VEHICLE_SPECS = {
-      SEDAN: { maxSpeed: 98, maxHp: 100, armor: 1.0 },
-      ROVER: { maxSpeed: 82, maxHp: 140, armor: 0.78 },
-      BOAT:  { maxSpeed: 88, maxHp: 120, armor: 0.85 },
-      SUB:   { maxSpeed: 72, maxHp: 150, armor: 0.72 },
-      PLANE: { maxSpeed: 195, maxHp: 90, armor: 1.15 },
-      SPACE: { maxSpeed: 260, maxHp: 110, armor: 1.0 }
-    };
-
-    const ELEVATOR_FLOORS = [
-      { id: 'GROUND', label: 'Ground', localY: 0, accent: 0x38bdf8 },
-      { id: 'LAB',    label: 'Lab',    localY: 9, accent: 0x34d399 },
-      { id: 'ROOF',   label: 'Rooftop', localY: 18, accent: 0xfbbf24 }
-    ];
-
-    const TOW_DEPARTMENTS = [
-      { code: 'ROADS-OPS',      name: 'Roads & Bridge Operations',  infraction: 'Unattended roadway wreck / lane obstruction' },
-      { code: 'MARITIME-SALV',  name: 'Maritime Salvage & Harbor',  infraction: 'Submerged hull hazard in navigable basin' },
-      { code: 'FACILITIES-SEC', name: 'Campus Facilities & Safety', infraction: 'Perimeter & plaza structural impact' },
-      { code: 'METRO-TRANSIT',  name: 'Corridor Traffic Control',   infraction: 'Interchange clearance & tow hold' }
-    ];
-    const TOW_FILTER_DEPARTMENTS = ['ALL', ...TOW_DEPARTMENTS.map((d) => d.code)];
-
-    let vehicleMode = 'SEDAN', vehicleMaxHp = 100, vehicleHp = 100, vehicleDisabled = false;
-    let travelMode = 'VEHICLE'; // 'VEHICLE' | 'WALK' | 'INTERIOR' | 'SWIMMING'
-    let carDrowned = false, parkedCar = null, boardCooldownUntil = 0;
-    let activeRoofCollider = null, groundSurfaceY = 0.5, activeBuilding = null, interiorOrigin = null;
-    let elevatorFloorIndex = 0, elevatorBaseY = 0, elevatorTargetY = 0, elevatorCurrentY = 0, elevatorMoving = false;
-    let walkStrafeDir = 0, driveEngageBoost = false, cruiseActive = false;
-    let swimStamina = 100, playerHealth = 100, hospitalState = null;
-    let roofJumpFalling = false, roofJumpSource = null, roofJumpVelY = 0, lastHitAt = 0;
-
-    let cameraMode = 'EYE';
-    let playerX = corridors[0].points[0].x, playerZ = corridors[0].points[0].z, playerY = corridors[0].points[0].y + 1.8;
-    let yaw = 0, speed = 0;
-
-    const DOOR_OPEN_ANGLE = 1.08, DOOR_AJAR_ANGLE = 0.34;
-    let doorsManuallyOpen = false, doorAutoCloseTimer = 0, hazardFlashTimer = 0, doorAjarHoldTimer = 0;
-
-    const discovered = new Set();
-    const npcTowInfractionLog = [];
-    let activeTowDeptFilter = 'ALL';
-
-    function revealCells() {
-      const gx = Math.floor((playerX + WORLD_HALF) / CELL_W);
-      const gz = Math.floor((playerZ + WORLD_HALF) / CELL_W);
-      for (let dx = -2; dx <= 2; dx++) {
-        for (let dz = -2; dz <= 2; dz++) {
-          const nx = gx + dx, nz = gz + dz;
-          if (nx >= 0 && nx < GRID_N && nz >= 0 && nz < GRID_N) discovered.add(`${nx},${nz}`);
-        }
-      }
-    }
-    revealCells();
-
-    function findNearestConnectedRoad(x, z, maxDist = 45) {
-      let best = null;
-      for (const edge of connectedRoadGraph.edges) {
-        const ax = edge.from.x, az = edge.from.z, bx = edge.to.x, bz = edge.to.z;
-        const abx = bx - ax, abz = bz - az, lenSq = abx * abx + abz * abz || 1;
-        const t = Math.max(0, Math.min(1, ((x - ax) * abx + (z - az) * abz) / lenSq));
-        const px = ax + abx * t, pz = az + abz * t, py = edge.from.y + (edge.to.y - edge.from.y) * t;
-        const dist = Math.hypot(x - px, z - pz);
-        if (dist < maxDist && (!best || dist < best.dist)) best = { edge, point: { x: px, y: py, z: pz }, yaw: Math.atan2(abx, abz), dist };
-      }
-      return best;
-    }
-
-    function isOnSupportSurface(x, z) {
-      if (islands54.some((isl) => Math.hypot(x - isl.x, z - isl.z) <= isl.radius + 4)) return true;
-      if (findNearestConnectedRoad(x, z, 20)) return true;
-      return getSeabedHeight(x, z) > WATER_SURFACE_Y + 0.6;
-    }
-
-    function getWalkableSurfaceAt(x, z, currentY) {
-      for (const c of structureColliders) {
-        if (c.kind === 'BUILDING' && Math.hypot(x - c.x, z - c.z) <= c.radius * 1.15) {
-          const roofY = Math.max(0.8, getSeabedHeight(c.x, c.z)) + c.height;
-          if (currentY >= roofY - 14) return { y: roofY, roof: c, isLand: true };
-        }
-      }
-      for (const isl of islands54) {
-        if (Math.hypot(x - isl.x, z - isl.z) <= isl.radius + 4) {
-          return { y: Math.max(WATER_SURFACE_Y + 0.4, getSeabedHeight(isl.x, isl.z)) + 3.35, roof: null, isLand: true };
-        }
-      }
-      const road = findNearestConnectedRoad(x, z, 20);
-      if (road) return { y: road.point.y + 0.6, roof: null, isLand: true };
-      const bedY = getSeabedHeight(x, z);
-      if (bedY > WATER_SURFACE_Y + 0.6) return { y: bedY + 0.4, roof: null, isLand: true };
-      return { y: null, roof: null, isLand: false };
-    }
-
-    function findNearestBuilding(maxDist = 26) {
-      let best = null;
-      for (const c of structureColliders) {
-        if (c.kind !== 'BUILDING') continue;
-        const d = Math.hypot(playerX - c.x, playerZ - c.z);
-        if (d <= maxDist && (!best || d < best.dist)) best = { ...c, dist: d };
-      }
-      return best;
-    }
-
-    const btnLatchHazards = document.getElementById('btn-latch-hazards');
-    function syncLatchHazardButtonState() {
-      btnLatchHazards?.classList.toggle('hazard-active', hazardFlashTimer > 0 || doorAjarHoldTimer > 0 || doorsManuallyOpen);
-    }
-
-    function setCarDoorsOpen(open, includeRear = false) {
-      const { doors } = playerCarRig;
-      doors.frontLeft.targetAngle = open ? DOOR_OPEN_ANGLE : 0;
-      doors.frontRight.targetAngle = open ? -DOOR_OPEN_ANGLE : 0;
-      doors.rearLeft.targetAngle = open && includeRear ? DOOR_OPEN_ANGLE * 0.85 : 0;
-      doors.rearRight.targetAngle = open && includeRear ? -DOOR_OPEN_ANGLE * 0.85 : 0;
-      doorAutoCloseTimer = open ? 3.2 : 0;
-      syncLatchHazardButtonState();
-    }
-
-    function latchDoorsAndHazardsOff() {
-      hazardFlashTimer = 0; doorAjarHoldTimer = 0; doorAutoCloseTimer = 0; doorsManuallyOpen = false;
-      setCarDoorsOpen(false, true);
-      playerCarRig.hazardMat.emissiveIntensity = 0;
-      document.getElementById('btn-doors')?.classList.remove('active');
-      syncLatchHazardButtonState();
-      document.getElementById('hud-status').textContent = 'DOORS LATCHED • HAZARDS OFF';
-    }
-
-    function triggerHeavyImpactEffects(collider, dmg) {
-      if (dmg < 14 && Math.abs(speed) < 34) return;
-      hazardFlashTimer = Math.max(hazardFlashTimer, 4.5);
-      const dx = (collider?.x ?? playerX) - playerX, dz = (collider?.z ?? playerZ) - playerZ;
-      const localX = dx * Math.cos(-yaw) - dz * Math.sin(-yaw);
-      const door = localX <= 0 ? playerCarRig.doors.frontLeft : playerCarRig.doors.frontRight;
-      const desired = (door.side < 0 ? 1 : -1) * DOOR_AJAR_ANGLE;
-      if (Math.abs(door.angle) < Math.abs(desired)) door.targetAngle = desired;
-      doorAjarHoldTimer = 5.0;
-      syncLatchHazardButtonState();
-    }
-
-    function stepCarDoors(dt) {
-      if (hazardFlashTimer > 0) {
-        hazardFlashTimer = Math.max(0, hazardFlashTimer - dt);
-        const phase = (performance.now() * 0.006) % 1;
-        playerCarRig.hazardMat.emissiveIntensity = (phase < 0.22 || (phase > 0.34 && phase < 0.56)) ? 3.2 : 0.05;
-      } else {
-        playerCarRig.hazardMat.emissiveIntensity = doorsManuallyOpen ? 0.6 : 0;
-      }
-      if (doorAjarHoldTimer > 0) doorAjarHoldTimer = Math.max(0, doorAjarHoldTimer - dt);
-      Object.values(playerCarRig.doors).forEach((d) => {
-        d.angle += (d.targetAngle - d.angle) * Math.min(1, dt * 11);
-        d.pivot.rotation.y = d.angle;
-      });
-      if (travelMode === 'VEHICLE' && !doorsManuallyOpen && Math.abs(speed) > 10) {
-        doorAjarHoldTimer = 0;
-        setCarDoorsOpen(false, false);
-      }
-      syncLatchHazardButtonState();
-    }
-
-    function repairVehicleToFull() {
-      vehicleHp = vehicleMaxHp; vehicleDisabled = false; carDrowned = false; speed = 0; cruiseActive = false;
-      latchDoorsAndHazardsOff();
-    }
-
-    function parkCurrentCar() {
-      const road = findNearestConnectedRoad(playerX, playerZ, 20);
-      parkedCar = {
-        x: playerX,
-        y: road ? road.point.y + 1.3 : Math.max(WATER_SURFACE_Y + 0.5, getSeabedHeight(playerX, playerZ) + 1.6),
-        z: playerZ, yaw,
-        mode: (vehicleMode === 'BOAT' || vehicleMode === 'SUB') ? 'SEDAN' : vehicleMode,
-        hp: vehicleHp, maxHp: vehicleMaxHp
-      };
-      playerMesh.position.set(parkedCar.x, parkedCar.y, parkedCar.z);
-      playerMesh.rotation.set(0, parkedCar.yaw, 0);
-      playerMesh.visible = true;
-    }
-
-    function tryAutoBoardParkedCar(nowMs) {
-      if (travelMode !== 'WALK' || !parkedCar || carDrowned || nowMs < boardCooldownUntil || activeRoofCollider) return false;
-      const onRoadOrDeck = islands54.some((isl) => Math.hypot(playerX - isl.x, playerZ - isl.z) <= isl.radius + 4) || Boolean(findNearestConnectedRoad(playerX, playerZ, 20));
-      if (!onRoadOrDeck || Math.hypot(playerX - parkedCar.x, playerZ - parkedCar.z) > 14) return false;
-      travelMode = 'VEHICLE'; vehicleMode = parkedCar.mode; vehicleMaxHp = parkedCar.maxHp;
-      vehicleHp = Math.max(1, parkedCar.hp); vehicleDisabled = false;
-      playerX = parkedCar.x; playerZ = parkedCar.z; playerY = parkedCar.y + 1.1; yaw = parkedCar.yaw; speed = 0;
-      parkedCar = null;
-      setCarDoorsOpen(true, false);
-      document.getElementById('hud-status').textContent = `AUTO-BOARDED ${vehicleMode}`;
-      syncTravelControlsUI();
-      return true;
-    }
-
-    function syncElevatorButtons() {
-      ['btn-elev-ground', 'btn-elev-lab', 'btn-elev-roof'].forEach((id, idx) => {
-        document.getElementById(id)?.classList.toggle('active', idx === elevatorFloorIndex);
-      });
-    }
-
-    function setBuildingElevatorFloor(index) {
-      if (travelMode !== 'INTERIOR' || !activeBuilding) return;
-      elevatorFloorIndex = ((index % ELEVATOR_FLOORS.length) + ELEVATOR_FLOORS.length) % ELEVATOR_FLOORS.length;
-      const deck = ELEVATOR_FLOORS[elevatorFloorIndex];
-      elevatorTargetY = elevatorBaseY + deck.localY + 1.7;
-      elevatorMoving = true;
-      liftPad.material.color.setHex(deck.accent);
-      liftPad.material.emissive.setHex(deck.accent);
-      syncElevatorButtons();
-      document.getElementById('hud-status').textContent = `LIFT → ${deck.label.toUpperCase()} (${activeBuilding.id})`;
-    }
-
-    function enterNearestBuilding() {
-      if (travelMode === 'INTERIOR') return exitBuildingInterior();
-      if (travelMode !== 'WALK') return;
-      const bldg = findNearestBuilding(26);
-      if (!bldg) return;
-      activeBuilding = bldg;
-      interiorOrigin = { x: playerX, y: playerY, z: playerZ, yaw, id: bldg.id };
-      travelMode = 'INTERIOR'; walkStrafeDir = 0;
-      elevatorBaseY = Math.max(WATER_SURFACE_Y + 0.6, getSeabedHeight(bldg.x, bldg.z) + 1.2);
-      elevatorFloorIndex = 0; elevatorCurrentY = elevatorBaseY + 1.7; elevatorTargetY = elevatorCurrentY;
-      interiorRoom.position.set(bldg.x, elevatorBaseY, bldg.z);
-      interiorRoom.visible = true;
-      playerMesh.visible = false;
-      playerX = clamp2550(bldg.x); playerZ = clamp2550(bldg.z + 6); playerY = elevatorCurrentY;
-      syncElevatorButtons();
-      syncTravelControlsUI();
-      document.getElementById('hud-status').textContent = `INSIDE ${bldg.id} (GROUND)`;
-    }
-
-    function exitBuildingInterior() {
-      if (travelMode !== 'INTERIOR') return;
-      const exitedFromRoof = elevatorFloorIndex === 2 && Boolean(activeBuilding);
-      const bldg = activeBuilding;
-      interiorRoom.visible = false; elevatorFloorIndex = 0; elevatorMoving = false;
-      syncElevatorButtons();
-      if (exitedFromRoof && bldg) {
-        const roofY = Math.max(WATER_SURFACE_Y + 0.6, getSeabedHeight(bldg.x, bldg.z)) + (bldg.height || 24);
-        const exitYaw = interiorOrigin?.yaw ?? yaw;
-        playerX = clamp2550(bldg.x + Math.sin(exitYaw) * ((bldg.radius || 10.5) + 2.2));
-        playerZ = clamp2550(bldg.z + Math.cos(exitYaw) * ((bldg.radius || 10.5) + 2.2));
-        groundSurfaceY = roofY; playerY = roofY + (cameraMode === 'EYE' ? 1.7 : 0.4); yaw = exitYaw;
-        activeRoofCollider = bldg;
-        boardCooldownUntil = Math.max(boardCooldownUntil, performance.now() + 1200);
-        document.getElementById('hud-status').textContent = `EXITED ONTO ${bldg.id} ROOFTOP`;
-      } else if (interiorOrigin) {
-        playerX = clamp2550(interiorOrigin.x); playerZ = clamp2550(interiorOrigin.z); playerY = interiorOrigin.y; yaw = interiorOrigin.yaw;
-        activeRoofCollider = null;
-        document.getElementById('hud-status').textContent = 'EXITED BUILDING — WALKING FREE';
-      }
-      activeBuilding = null; interiorOrigin = null; travelMode = 'WALK';
-      playerMesh.visible = Boolean(parkedCar);
-      syncTravelControlsUI();
-    }
-
-    function triggerRooftopJumpToBottom() {
-      if (travelMode !== 'WALK' || !activeRoofCollider || roofJumpFalling || hospitalState) return;
-      roofJumpFalling = true;
-      roofJumpSource = { id: activeRoofCollider.id };
-      roofJumpVelY = -6;
-      activeRoofCollider = null;
-      document.getElementById('hud-status').textContent = `JUMPING OFF ${roofJumpSource.id} ROOF...`;
-    }
-
-    function admitPlayerToHospitalAfterJump(impactY) {
-      const prevHealth = playerHealth;
-      playerHealth = Math.max(0, Math.round(playerHealth * 0.5));
-      const hosp = FEATURED_10_ISLANDS[0] || islands54[0];
-      const nowMs = performance.now();
-      hospitalState = { admittedAt: nowMs, dischargeAt: nowMs + 4500, hospitalId: `HOSP-${hosp.id}`, prevHealth };
-      const floorY = Math.max(WATER_SURFACE_Y + 0.5, getSeabedHeight(playerX, playerZ) + 0.5);
-      playerY = Math.min(impactY, floorY + 1.4);
-      roofJumpFalling = false; roofJumpSource = null; roofJumpVelY = 0;
-      travelMode = isOnSupportSurface(playerX, playerZ) ? 'WALK' : 'SWIMMING';
-      syncTravelControlsUI();
-      document.getElementById('hud-status').textContent = `ADMITTED ${hospitalState.hospitalId} • HP -50% (${playerHealth}%)`;
-    }
-
-    function selectNpcTowDepartment(x, z, wasDrowned) {
-      if (wasDrowned) return TOW_DEPARTMENTS[1];
-      const nearRoad = findNearestConnectedRoad(x, z, 36);
-      if (nearRoad) return (nearRoad.edge?.kind === 'INTERCHANGE' || nearRoad.edge?.kind === 'HIGHWAY') ? TOW_DEPARTMENTS[3] : TOW_DEPARTMENTS[0];
-      return TOW_DEPARTMENTS[2];
-    }
-
-    function dispatchHospitalTowAndRepair(hospId) {
-      const wasDrowned = Boolean(carDrowned);
-      const dept = selectNpcTowDepartment(playerX, playerZ, wasDrowned);
-      const prevHull = vehicleHp;
-      repairVehicleToFull();
-      if (parkedCar) parkedCar.hp = parkedCar.maxHp || vehicleMaxHp;
-      if (travelMode === 'WALK' || travelMode === 'SWIMMING') {
-        const road = findNearestConnectedRoad(playerX, playerZ, 260);
-        const tx = road ? road.point.x : playerX, tz = road ? road.point.z : playerZ;
-        const ty = road ? road.point.y + 1.3 : Math.max(WATER_SURFACE_Y + 0.5, getSeabedHeight(tx, tz) + 1.6);
-        parkedCar = { x: tx, y: ty, z: tz, yaw, mode: (vehicleMode === 'BOAT' || vehicleMode === 'SUB') ? 'SEDAN' : vehicleMode, hp: vehicleMaxHp, maxHp: vehicleMaxHp };
-        travelMode = 'WALK';
-        playerMesh.position.set(parkedCar.x, parkedCar.y, parkedCar.z);
-        playerMesh.rotation.set(0, parkedCar.yaw, 0);
-      }
-      playerMesh.visible = true;
-      npcTowInfractionLog.push({
-        timestamp: new Date().toISOString(),
-        hospitalId: hospId,
-        departmentCode: dept.code,
-        departmentName: dept.name,
-        infraction: dept.infraction,
-        wasDrowned,
-        hpBefore: prevHull,
-        recoveredTo: vehicleMaxHp
-      });
-      document.getElementById('hud-tow-dept').textContent = `TOW ${dept.code} (${npcTowInfractionLog.length})`;
-      document.getElementById('hud-status').textContent = `DISCHARGED (${hospId}) • ${dept.code} INFRACTION TOW`;
-      syncTravelControlsUI();
-    }
-
-    function syncTravelControlsUI() {
-      const isVeh = travelMode === 'VEHICLE', isWalk = travelMode === 'WALK', isInterior = travelMode === 'INTERIOR';
-      document.body.classList.toggle('in-vehicle', isVeh);
-      document.body.classList.toggle('on-foot', isWalk || isInterior);
-      document.body.classList.toggle('in-interior', isInterior);
-      const nearBldg = isWalk ? findNearestBuilding(24) : null;
-      document.body.classList.toggle('can-enter-bldg', Boolean(nearBldg));
-      document.body.classList.toggle('on-roof', isWalk && Boolean(activeRoofCollider) && !roofJumpFalling);
-      const enterBtn = document.getElementById('btn-enter-bldg');
-      if (enterBtn) enterBtn.textContent = isInterior ? `Exit ${activeBuilding?.id || 'Bldg'} (F)` : nearBldg ? `Enter ${nearBldg.id} (F)` : 'Enter Bldg (F)';
-      const walkBtn = document.getElementById('btn-toggle-walk');
-      if (walkBtn) { walkBtn.textContent = (isWalk || isInterior) ? 'Board Car' : 'Walk Free'; walkBtn.classList.toggle('active', isWalk || isInterior); }
-      const driveBtn = document.getElementById('btn-drive');
-      if (driveBtn) driveBtn.classList.toggle('active', isVeh && (driveEngageBoost || cruiseActive || Math.abs(speed) > 1));
-    }
-
-    // --- Input & Fullscreen Landscape ---
-    const held = new Set();
-    window.addEventListener('keydown', (e) => {
-      held.add(e.code);
-      if (e.code === 'KeyO' && !e.repeat) { doorsManuallyOpen = !doorsManuallyOpen; setCarDoorsOpen(doorsManuallyOpen, true); }
-      if (e.code === 'KeyF' && !e.repeat) enterNearestBuilding();
-      if (e.code === 'KeyJ' && !e.repeat) triggerRooftopJumpToBottom();
-      if (travelMode === 'INTERIOR') {
-        if (e.code === 'KeyR' && !e.repeat) setBuildingElevatorFloor(elevatorFloorIndex + 1);
-        if (e.code === 'Digit1') setBuildingElevatorFloor(0);
-        if (e.code === 'Digit2') setBuildingElevatorFloor(1);
-        if (e.code === 'Digit3') setBuildingElevatorFloor(2);
-      }
-    });
-    window.addEventListener('keyup', (e) => held.delete(e.code));
-
-    const bindHold = (id, downFn, upFn) => {
-      const el = document.getElementById(id);
-      if (!el) return;
-      const down = (e) => { e.preventDefault(); downFn(); };
-      el.addEventListener('pointerdown', down);
-      el.addEventListener('pointerup', upFn);
-      el.addEventListener('pointerleave', upFn);
-      el.addEventListener('pointercancel', upFn);
-    };
-    bindHold('btn-walk-left', () => { walkStrafeDir = -1; }, () => { walkStrafeDir = 0; });
-    bindHold('btn-walk-right', () => { walkStrafeDir = 1; }, () => { walkStrafeDir = 0; });
-
-    function resizeRenderer() {
-      camera.aspect = (wrap.clientWidth || window.innerWidth) / Math.max(1, wrap.clientHeight || window.innerHeight);
-      camera.updateProjectionMatrix();
-      renderer.setSize(wrap.clientWidth || window.innerWidth, wrap.clientHeight || window.innerHeight);
-    }
-
-    const btnFs = document.getElementById('btn-fullscreen-landscape');
-    function syncViewport() {
-      resizeRenderer();
-      const active = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
-      if (btnFs) { btnFs.textContent = active ? 'Exit Fullscreen' : 'Fullscreen Landscape'; btnFs.classList.toggle('active', active); }
-      if (document.body.classList.contains('split-open') && currentPage === 1) drawEyeMap();
-    }
-
-    btnFs?.addEventListener('click', async () => {
-      const active = document.fullscreenElement || document.webkitFullscreenElement;
-      try {
-        if (active) { await document.exitFullscreen?.(); screen.orientation?.unlock?.(); }
-        else { await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }); await screen.orientation?.lock?.('landscape').catch(() => {}); }
-      } catch (_) {}
-      requestAnimationFrame(syncViewport);
-    });
-    document.getElementById('btn-dismiss-rotate')?.addEventListener('click', () => document.getElementById('rotate-hint')?.classList.add('dismissed'));
-    window.addEventListener('resize', () => requestAnimationFrame(syncViewport));
-    document.addEventListener('fullscreenchange', syncViewport);
-
-    document.getElementById('sel-vehicle')?.addEventListener('change', (e) => {
-      if (travelMode === 'SWIMMING') return;
-      const ratio = vehicleMaxHp > 0 ? vehicleHp / vehicleMaxHp : 1;
-      vehicleMode = e.target.value; vehicleMaxHp = VEHICLE_SPECS[vehicleMode].maxHp;
-      vehicleHp = Math.max(0, Math.round(vehicleMaxHp * ratio)); vehicleDisabled = vehicleHp <= 0;
-    });
-    document.getElementById('btn-drive')?.addEventListener('click', () => {
-      if (travelMode !== 'VEHICLE' || vehicleDisabled) return;
-      driveEngageBoost = !driveEngageBoost;
-      if (driveEngageBoost) speed = Math.max(speed, VEHICLE_SPECS[vehicleMode].maxSpeed * 0.45);
-      syncTravelControlsUI();
-    });
-    document.getElementById('btn-toggle-walk')?.addEventListener('click', () => {
-      if (travelMode === 'SWIMMING') return;
-      if (travelMode === 'INTERIOR') return exitBuildingInterior();
-      if (travelMode === 'VEHICLE') {
-        parkCurrentCar(); boardCooldownUntil = performance.now() + 1200; setCarDoorsOpen(true, false);
-        travelMode = 'WALK'; cruiseActive = false; driveEngageBoost = false; speed = 0;
-        document.getElementById('hud-status').textContent = 'ON FOOT — WALKING FREE';
-      } else {
-        parkedCar = null; travelMode = 'VEHICLE';
-      }
-      syncTravelControlsUI();
-    });
-    document.getElementById('btn-enter-bldg')?.addEventListener('click', enterNearestBuilding);
-    document.getElementById('btn-elev-ground')?.addEventListener('click', () => setBuildingElevatorFloor(0));
-    document.getElementById('btn-elev-lab')?.addEventListener('click', () => setBuildingElevatorFloor(1));
-    document.getElementById('btn-elev-roof')?.addEventListener('click', () => setBuildingElevatorFloor(2));
-    document.getElementById('btn-elev-cycle')?.addEventListener('click', () => setBuildingElevatorFloor(elevatorFloorIndex + 1));
-    document.getElementById('btn-jump-roof')?.addEventListener('click', triggerRooftopJumpToBottom);
-    document.getElementById('btn-doors')?.addEventListener('click', () => { doorsManuallyOpen = !doorsManuallyOpen; setCarDoorsOpen(doorsManuallyOpen, true); });
-    document.getElementById('btn-cruise')?.addEventListener('click', (e) => { if (travelMode === 'VEHICLE' && !vehicleDisabled) { cruiseActive = !cruiseActive; e.currentTarget.classList.toggle('active', cruiseActive); } });
-    document.getElementById('btn-repair-veh')?.addEventListener('click', () => { repairVehicleToFull(); document.getElementById('hud-status').textContent = 'TOWED & REPAIRED 100%'; });
-    btnLatchHazards?.addEventListener('click', latchDoorsAndHazardsOff);
-    document.getElementById('btn-snap-road')?.addEventListener('click', () => {
-      const hit = findNearestConnectedRoad(playerX, playerZ, 420);
-      if (!hit) return;
-      playerX = hit.point.x; playerZ = hit.point.z; playerY = hit.point.y + 1.6; yaw = hit.yaw;
-      document.getElementById('hud-status').textContent = `SNAPPED ${hit.edge.kind} (${hit.edge.lanes}L)`;
-    });
-    document.querySelectorAll('#cam-bar [data-cam]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        cameraMode = btn.dataset.cam;
-        document.querySelectorAll('#cam-bar [data-cam]').forEach((b) => b.classList.toggle('active', b === btn));
-      });
-    });
-
-    // --- 30-Page Atlas & Exports ---
-    let currentPage = 1;
-    const selPage = document.getElementById('sel-page');
-    PAGE_TITLES_30.forEach((title, idx) => {
-      const opt = document.createElement('option'); opt.value = String(idx + 1); opt.textContent = title; selPage.appendChild(opt);
-    });
-    function openDrawer(page = currentPage) {
-      currentPage = Math.max(1, Math.min(30, page)); selPage.value = String(currentPage);
-      document.body.classList.add('split-open'); syncViewport(); renderPageContent();
-    }
-    document.getElementById('btn-open-atlas')?.addEventListener('click', () => openDrawer(currentPage));
-    document.getElementById('btn-exit-split')?.addEventListener('click', () => { document.body.classList.remove('split-open'); syncViewport(); });
-    document.getElementById('btn-prev-page')?.addEventListener('click', () => openDrawer(currentPage - 1));
-    document.getElementById('btn-next-page')?.addEventListener('click', () => openDrawer(currentPage + 1));
-    selPage?.addEventListener('change', (e) => openDrawer(Number(e.target.value)));
-
-    function getFilteredTowInfractions() {
-      return activeTowDeptFilter === 'ALL' ? npcTowInfractionLog : npcTowInfractionLog.filter((r) => r.departmentCode === activeTowDeptFilter);
-    }
-
-    function renderTowInfractionLogPanel(container = document.getElementById('atlas-content')) {
-      if (!container) return;
-      let host = container.querySelector('#tow-infraction-panel');
-      if (!host) { host = document.createElement('section'); host.id = 'tow-infraction-panel'; host.className = 'note-box'; container.appendChild(host); }
-      const rows = getFilteredTowInfractions();
-      const counts = TOW_FILTER_DEPARTMENTS.reduce((acc, c) => ({ ...acc, [c]: c === 'ALL' ? npcTowInfractionLog.length : npcTowInfractionLog.filter((r) => r.departmentCode === c).length }), {});
-      host.innerHTML = `
-        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
-          <strong>NPC Department Tow Infraction Log</strong>
-          <select id="sel-tow-dept-filter">${TOW_FILTER_DEPARTMENTS.map((c) => `<option value="${c}" ${activeTowDeptFilter === c ? 'selected' : ''}>${c} (${counts[c]})</option>`).join('')}</select>
+  <main>
+    <section id="view-home" data-view="home" class="active">
+      <div class="card" style="margin-bottom:16px;">
+        <h1>2,550u Multi-Island Hub</h1>
+        <p>Open-access entry for the 54-island archipelago, ISL-01 Mega Mall (300 stores), ISL-02..20 university campuses, 4-vehicle fleet (VEH-01..04), and rockets (RKT-01..04). Zero PII, non-settlement demo mode.</p>
+        <div class="row">
+          <button id="btn-instant-demo" class="primary" type="button">Test Instant Demo (3D World)</button>
+          <a class="btn" href="./master-qr.html">Open Master QR Builder</a>
+          <a class="btn" href="./qr-scanner.html">Scan QR Pass</a>
         </div>
-        <div class="atlas-toolbar">${TOW_FILTER_DEPARTMENTS.map((c) => `<button type="button" data-tow-dept="${c}" class="${activeTowDeptFilter === c ? 'active' : ''}">${c} (${counts[c]})</button>`).join('')}</div>
-        <div class="atlas-table-wrap"><table><thead><tr><th>Time</th><th>Dept</th><th>Hospital</th><th>Infraction</th><th>Hull</th></tr></thead><tbody>${rows.length ? rows.map((r) => `<tr><td>${r.timestamp.slice(11, 19)}</td><td>${r.departmentCode}</td><td>${r.hospitalId}</td><td>${r.infraction}</td><td>${r.hpBefore}% → ${r.recoveredTo}</td></tr>`).join('') : `<tr><td colspan="5" style="color:#94a3b8;">No tow infractions for ${activeTowDeptFilter}.</td></tr>`}</tbody></table></div>
-      `;
-      host.querySelector('#sel-tow-dept-filter')?.addEventListener('change', (e) => { activeTowDeptFilter = e.target.value; renderTowInfractionLogPanel(container); });
-      host.querySelectorAll('[data-tow-dept]').forEach((btn) => btn.addEventListener('click', () => { activeTowDeptFilter = btn.dataset.towDept; renderTowInfractionLogPanel(container); }));
+      </div>
+
+      <div class="grid">
+        <div class="card">
+          <h2>Quick Explorer Launch</h2>
+          <label for="inp-callsign">Callsign (Zero PII)</label>
+          <input id="inp-callsign" value="EXPLORER-01" maxlength="24" />
+
+          <label for="sel-landmark">Starting Landmark / Zone</label>
+          <select id="sel-landmark">
+            <option value="LM-AIRPORT">Quantum Airport Hub (LM-AIRPORT)</option>
+            <option value="ISL-01">ISL-01 — 300-Store Mega Mall</option>
+            <option value="LM-JOZI">Jozi Command (LM-JOZI)</option>
+            <option value="LM-CAPETOWN">Cape Town (LM-CAPETOWN)</option>
+            <option value="LM-DURBAN">Durban Port (LM-DURBAN)</option>
+            <option value="LM-RECEIPT">Manufacturing Receipt (MFG-RCP-QW6-0001)</option>
+            <option value="LM-JUPITER">Jupiter Relay (LM-JUPITER)</option>
+            <option value="LM-MARS">Mars Sector (LM-MARS)</option>
+          </select>
+
+          <label for="sel-vehicle">Vehicle</label>
+          <select id="sel-vehicle">
+            <option value="VEH-01">VEH-01 — Ground Cruiser</option>
+            <option value="VEH-02">VEH-02 — Aero Interceptor</option>
+            <option value="VEH-03">VEH-03 — OceanSort AI-01</option>
+            <option value="VEH-04">VEH-04 — RiverGuard AI</option>
+          </select>
+
+          <label for="sel-rocket">Rocket</label>
+          <select id="sel-rocket">
+            <option value="RKT-01">RKT-01 — LEO Booster</option>
+            <option value="RKT-02">RKT-02 — Mars Transit</option>
+            <option value="RKT-03">RKT-03 — Milky Way Deep</option>
+            <option value="RKT-04">RKT-04 — Cargo Hauler</option>
+          </select>
+
+          <div class="row">
+            <button id="btn-launch-custom" class="primary" type="button">Save &amp; Enter 3D World</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Repository Routes</h2>
+          <p>Direct static links for GitHub Pages deployment.</p>
+          <div class="routes">
+            <a class="route-link" href="./world-3d.html"><strong>world-3d.html</strong><br />Live 2,550u 3D Scene</a>
+            <a class="route-link" href="./master-qr.html"><strong>master-qr.html</strong><br />QR Gate Builder &amp; PNG</a>
+            <a class="route-link" href="./qr-scanner.html"><strong>qr-scanner.html</strong><br />Camera &amp; File Decode</a>
+            <a class="route-link" href="./signin.html"><strong>signin.html</strong><br />Roster &amp; Profile Switch</a>
+            <a class="route-link" href="./smart-tv-multi-transport-stereo.html"><strong>stereo.html</strong><br />Smart TV &amp; Audio</a>
+            <a class="route-link" href="./founder-mobile.html"><strong>founder-mobile.html</strong><br />Mobile OS Telemetry</a>
+            <a class="route-link" href="./qw6-qr-social-entry.html"><strong>social-entry.html</strong><br />Print &amp; Share Cards</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-founder" data-view="founder">
+      <div class="card">
+        <h2>Founder &amp; Guardrail Status</h2>
+        <p>Entity <strong>K2026244798</strong>, release <strong>v6.0.0-demo1</strong>, <code>operating_demo: true</code>, <code>live_release: false</code>, <code>manual_review_required: true</code>, <code>DISABLED_NON_SETTLEMENT: true</code>, zero PII.</p>
+        <div class="row">
+          <a class="btn primary" href="./world-3d.html">Launch 3D World</a>
+          <a class="btn" href="#home">Back to Home</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-qr" data-view="qr">
+      <div class="card">
+        <h2>Master QR Launch Payload</h2>
+        <p>Generates a shareable launch URL carrying your demo guardrails, landmark, vehicle, rocket, and receipt ID.</p>
+        <div id="qr-payload-preview" class="mono"></div>
+        <div class="row">
+          <button id="btn-copy-url" type="button">Copy Launch URL</button>
+          <a class="btn primary" href="./master-qr.html">Full QR Studio</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="./assets/qw-v6.js"></script>
+  <script>
+    const STORAGE_KEY = 'qw6_enrolled_user';
+    const views = [...document.querySelectorAll('section[data-view]')];
+
+    function syncHashView() {
+      const hash = (location.hash || '#home').replace(/^#/, '').toLowerCase();
+      const active = ['home', 'founder', 'qr'].includes(hash) ? hash : 'home';
+      views.forEach((v) => v.classList.toggle('active', v.dataset.view === active));
+      renderPayloadPreview();
     }
 
-    function downloadBlob(filename, mime, content) {
-      const blob = new Blob([content], { type: mime });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a'); a.href = url; a.download = filename; a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-    }
-
-    function buildPageDataset(page) {
-      if (page === 3) return { columns: ['ID', 'Name', 'Zone', 'Featured10'], rows: islands54.map((i) => ({ ID: i.id, Name: i.name, Zone: i.zone, Featured10: i.isFeatured10 ? 'YES' : 'NO' })), plainSummary: 'All 54 islands across the 2550-unit world.' };
-      if (page === 4) return { columns: ['Rank', 'ID', 'Name', 'Zone'], rows: FEATURED_10_ISLANDS.map((i) => ({ Rank: i.featuredRank, ID: i.id, Name: i.name, Zone: i.zone })), plainSummary: 'The 10 featured islands anchored to 4-lane bridges.' };
-      return {
-        columns: ['Field', 'Value'],
-        rows: [
-          { Field: 'World Span', Value: `${WORLD_SPAN} units` },
-          { Field: 'Status', Value: GOVERNANCE.status },
-          { Field: 'CEO Scope', Value: GOVERNANCE.ceoScope },
-          { Field: 'Delegation', Value: GOVERNANCE.delegatedTo },
-          { Field: 'Disclosures', Value: GOVERNANCE.disclosures.join(', ') },
-          { Field: 'Travel Mode', Value: travelMode },
-          { Field: 'Player HP', Value: `${playerHealth}%` },
-          { Field: 'Tow Filter', Value: activeTowDeptFilter }
-        ],
-        plainSummary: `${PAGE_TITLES_30[page - 1]} synchronized with World3D state.`
+    function buildLaunchUrl() {
+      const callsign = (document.getElementById('inp-callsign')?.value || 'EXPLORER-01').trim();
+      const landmark = document.getElementById('sel-landmark')?.value || 'LM-AIRPORT';
+      const vehicle = document.getElementById('sel-vehicle')?.value || 'VEH-01';
+      const rocket = document.getElementById('sel-rocket')?.value || 'RKT-01';
+      const payload = {
+        entity: 'K2026244798',
+        release: 'v6.0.0-demo1',
+        operating_demo: true,
+        DISABLED_NON_SETTLEMENT: true,
+        uid: callsign,
+        landmark,
+        vehicleId: vehicle,
+        rocketId: rocket,
+        receiptId: 'MFG-RCP-QW6-0001'
       };
+      const url = new URL('./world-3d.html', location.href);
+      url.searchParams.set('entity', payload.entity);
+      url.searchParams.set('release', payload.release);
+      url.searchParams.set('demo', '1');
+      url.searchParams.set('landmark', landmark);
+      url.searchParams.set('vehicle', vehicle);
+      url.searchParams.set('rocket', rocket);
+      url.searchParams.set('gate', btoa(JSON.stringify(payload)));
+      return url.toString();
     }
 
-    function exportAll30Pages() {
-      const md = [`# World3D — Combined 30-Page Report (${WORLD_SPAN} units)`, `Generated: ${new Date().toISOString()}`, `CEO Scope: ${GOVERNANCE.ceoScope} • Delegated: ${GOVERNANCE.delegatedTo}`, ''];
-      const csv = [['Page', 'PageTitle', 'Summary', 'RowJSON'].map((c) => `"${c}"`).join(',')];
-      for (let p = 1; p <= 30; p++) {
-        const ds = buildPageDataset(p);
-        md.push(`## ${PAGE_TITLES_30[p - 1]}`, `- ${ds.plainSummary}`, '');
-        ds.rows.forEach((r) => csv.push([p, PAGE_TITLES_30[p - 1], ds.plainSummary, JSON.stringify(r)].map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')));
-      }
-      downloadBlob('world3d-2550-all-30-pages.md', 'text/markdown;charset=utf-8;', md.join('\n'));
-      setTimeout(() => downloadBlob('world3d-2550-all-30-pages.csv', 'text/csv;charset=utf-8;', csv.join('\n')), 180);
-      document.getElementById('hud-status').textContent = 'EXPORTED 30P (MD + CSV)';
+    function renderPayloadPreview() {
+      const el = document.getElementById('qr-payload-preview');
+      if (el) el.textContent = buildLaunchUrl();
     }
 
-    function drawConnectedNetworkOverlays(ctx, graph, opts = {}) {
-      const { project, scale = 1, maxBadges = 20 } = opts;
-      ctx.save();
-      for (const edge of graph.edges) {
-        if (edge.kind === 'HIGHWAY') continue;
-        const p0 = project(edge.from.x, edge.from.z), p1 = project(edge.to.x, edge.to.z);
-        ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y);
-        ctx.strokeStyle = edge.kind === 'BRIDGE' ? (edge.isFeatured ? '#fde047' : '#22d3ee') : 'rgba(251,191,36,0.75)';
-        ctx.lineWidth = edge.kind === 'BRIDGE' ? 2 : 1.2; ctx.stroke();
-      }
-      const placed = [];
-      for (const node of graph.nodes) {
-        if (node.kind !== 'INTERCHANGE') continue;
-        const p = project(node.x, node.z);
-        ctx.beginPath(); ctx.arc(p.x, p.y, 3.2, 0, Math.PI * 2); ctx.fillStyle = '#fbbf24'; ctx.fill();
-        if (placed.length < maxBadges && !placed.some((q) => Math.hypot(q.x - p.x, q.y - p.y) < (scale < 0.12 ? 34 : 26))) {
-          placed.push(p);
-          ctx.fillStyle = 'rgba(15,23,42,0.92)'; ctx.fillRect(p.x - 11, p.y - 16, 22, 11);
-          ctx.strokeStyle = '#38bdf8'; ctx.strokeRect(p.x - 11, p.y - 16, 22, 11);
-          ctx.fillStyle = '#f8fafc'; ctx.font = '700 8px monospace'; ctx.textAlign = 'center'; ctx.fillText('4L', p.x, p.y - 8);
-        }
-      }
-      ctx.restore();
-    }
-
-    function drawEyeMap() {
-      const c = document.getElementById('eye-map');
-      if (!c) return;
-      const ctx = c.getContext('2d');
-      ctx.clearRect(0, 0, c.width, c.height);
-      const scale = 0.16, cosY = Math.cos(-yaw), sinY = Math.sin(-yaw);
-      const proj = (wx, wz) => {
-        const dx = (wx - playerX) * scale, dz = (wz - playerZ) * scale;
-        return { x: c.width / 2 + (dx * cosY - dz * sinY), y: c.height / 2 + (dx * sinY + dz * cosY) };
-      };
-      drawConnectedNetworkOverlays(ctx, connectedRoadGraph, { project: proj, scale, maxBadges: 14 });
-      ctx.fillStyle = '#34d399'; ctx.beginPath(); ctx.arc(c.width / 2, c.height / 2, 5, 0, Math.PI * 2); ctx.fill();
-    }
-
-    function renderPageContent() {
-      const host = document.getElementById('atlas-content');
-      host.innerHTML = '';
-      const ds = buildPageDataset(currentPage);
-      const h = document.createElement('div');
-      h.innerHTML = `<h3 style="margin:0 0 4px;">${PAGE_TITLES_30[currentPage - 1]}</h3><div style="font-size:12px;color:#94a3b8;">${ds.plainSummary}</div>`;
-      host.appendChild(h);
-      if (currentPage === 1 || currentPage === 2) {
-        const canvas = document.createElement('canvas'); canvas.id = currentPage === 1 ? 'eye-map' : 'live-map'; canvas.className = 'map-canvas'; canvas.width = 640; canvas.height = 320;
-        host.appendChild(canvas);
-        if (currentPage === 1) drawEyeMap();
-        else {
-          const ctx = canvas.getContext('2d');
-          const proj = (wx, wz) => ({ x: ((wx + WORLD_HALF) / WORLD_SPAN) * canvas.width, y: ((wz + WORLD_HALF) / WORLD_SPAN) * canvas.height });
-          islands54.forEach((isl) => { const p = proj(isl.x, isl.z); ctx.fillStyle = isl.isFeatured10 ? '#38bdf8' : '#475569'; ctx.beginPath(); ctx.arc(p.x, p.y, isl.isFeatured10 ? 4.2 : 2.5, 0, Math.PI * 2); ctx.fill(); });
-          drawConnectedNetworkOverlays(ctx, connectedRoadGraph, { project: proj, scale: canvas.width / WORLD_SPAN, maxBadges: 22 });
-        }
-      }
-      if (currentPage === 9 || currentPage === 30) renderTowInfractionLogPanel(host);
-      if (currentPage === 30) {
-        const bar = document.createElement('div'); bar.className = 'atlas-toolbar';
-        bar.innerHTML = `<button class="go" id="exp-all-30" style="flex:1;">Export All 30 Pages (Combined .md + CSV)</button>`;
-        host.appendChild(bar);
-        bar.querySelector('#exp-all-30').onclick = exportAll30Pages;
-      }
-      const tbl = document.createElement('div'); tbl.className = 'atlas-table-wrap';
-      tbl.innerHTML = `<table><thead><tr>${ds.columns.map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody>${ds.rows.map((r) => `<tr>${ds.columns.map((c) => `<td>${r[c] ?? ''}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
-      host.appendChild(tbl);
-    }
-
-    // --- Main Loop ---
-    let lastNow = performance.now();
-    function loop(now) {
-      const dt = Math.min(0.05, (now - lastNow) / 1000);
-      lastNow = now;
-
-      traffic150.forEach((v, i) => {
-        const pts = v.cor.points;
-        v.t = (v.t + v.speed * dt) % pts.length;
-        const idx = Math.floor(v.t), nxt = (idx + 1) % pts.length, f = v.t - idx;
-        const a = pts[idx], b = pts[nxt];
-        dummy.position.set(a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f + 0.9, a.z + (b.z - a.z) * f);
-        dummy.rotation.set(0, Math.atan2(b.x - a.x, b.z - a.z), 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
-        trafficInst.setMatrixAt(i, dummy.matrix);
-      });
-      trafficInst.instanceMatrix.needsUpdate = true;
-
-      if (travelMode === 'INTERIOR' && activeBuilding) {
-        const fwd = ((held.has('KeyW') || held.has('ArrowUp')) ? 1 : 0) - ((held.has('KeyS') || held.has('ArrowDown')) ? 1 : 0);
-        const turn = ((held.has('KeyD') || held.has('ArrowRight')) ? 1 : 0) - ((held.has('KeyA') || held.has('ArrowLeft')) ? 1 : 0);
-        const strafe = walkStrafeDir || ((held.has('KeyE') ? 1 : 0) - (held.has('KeyQ') ? 1 : 0));
-        yaw -= turn * 2.2 * dt;
-        const sinY = Math.sin(yaw), cosY = Math.cos(yaw), vx = sinY * fwd + cosY * strafe, vz = cosY * fwd - sinY * strafe, mag = Math.hypot(vx, vz) || 1;
-        playerX = Math.max(activeBuilding.x - 11, Math.min(activeBuilding.x + 11, playerX + (vx / mag) * 18 * dt));
-        playerZ = Math.max(activeBuilding.z - 11, Math.min(activeBuilding.z + 11, playerZ + (vz / mag) * 18 * dt));
-        const diff = elevatorTargetY - elevatorCurrentY;
-        elevatorCurrentY = Math.abs(diff) > 0.08 ? elevatorCurrentY + Math.sign(diff) * Math.min(Math.abs(diff), dt * 11) : elevatorTargetY;
-        liftPad.position.y = Math.max(0.25, (elevatorCurrentY - elevatorBaseY) - 1.45);
-        playerY = elevatorCurrentY;
-      } else if (travelMode === 'SWIMMING') {
-        const thr = (held.has('KeyW') || held.has('ArrowUp')) ? 1 : 0;
-        const turn = ((held.has('KeyD') || held.has('ArrowRight')) ? 1 : 0) - ((held.has('KeyA') || held.has('ArrowLeft')) ? 1 : 0);
-        yaw -= turn * 2.0 * dt;
-        playerX = clamp2550(playerX + Math.sin(yaw) * 24 * thr * dt);
-        playerZ = clamp2550(playerZ + Math.cos(yaw) * 24 * thr * dt);
-        swimStamina = thr ? Math.max(0, swimStamina - 4.5 * dt) : Math.min(100, swimStamina + 6 * dt);
-        playerY = WATER_SURFACE_Y + 1.15 + Math.sin(now * 0.004) * 0.25;
-        playerMesh.visible = false;
-        if (isOnSupportSurface(playerX, playerZ)) {
-          travelMode = 'VEHICLE'; carDrowned = false;
-          vehicleMode = (vehicleMode === 'BOAT' || vehicleMode === 'SUB') ? 'SEDAN' : vehicleMode;
-          vehicleHp = Math.max(35, Math.round(vehicleMaxHp * 0.4)); vehicleDisabled = false; playerMesh.visible = true;
-          syncTravelControlsUI();
-        }
-      } else if (travelMode === 'WALK') {
-        if (roofJumpFalling) {
-          roofJumpVelY -= 48 * dt; playerY += roofJumpVelY * dt;
-          const bottomY = Math.max(WATER_SURFACE_Y + 0.5, getSeabedHeight(playerX, playerZ) + 1.6);
-          if (playerY <= bottomY) admitPlayerToHospitalAfterJump(bottomY);
-        } else {
-          const fwd = ((held.has('KeyW') || held.has('ArrowUp')) ? 1 : 0) - ((held.has('KeyS') || held.has('ArrowDown')) ? 1 : 0);
-          const turn = ((held.has('KeyD') || held.has('ArrowRight')) ? 1 : 0) - ((held.has('KeyA') || held.has('ArrowLeft')) ? 1 : 0);
-          const strafe = walkStrafeDir || ((held.has('KeyE') ? 1 : 0) - (held.has('KeyQ') ? 1 : 0));
-          yaw -= turn * 2.3 * dt;
-          const sinY = Math.sin(yaw), cosY = Math.cos(yaw), vx = sinY * fwd + cosY * strafe, vz = cosY * fwd - sinY * strafe, mag = Math.hypot(vx, vz) || 1;
-          playerX = clamp2550(playerX + (vx / mag) * 28 * dt);
-          playerZ = clamp2550(playerZ + (vz / mag) * 28 * dt);
-          const surf = getWalkableSurfaceAt(playerX, playerZ, playerY);
-          if (!surf.isLand) {
-            travelMode = 'SWIMMING'; activeRoofCollider = null; syncTravelControlsUI();
-            document.getElementById('hud-status').textContent = 'IN WATER — SWIMMING';
-          } else {
-            activeRoofCollider = surf.roof;
-            groundSurfaceY += (surf.y - groundSurfaceY) * Math.min(1, dt * 12);
-            playerY = groundSurfaceY + (cameraMode === 'EYE' ? 1.7 : 0.4);
-            playerMesh.visible = Boolean(parkedCar);
-            tryAutoBoardParkedCar(now);
-          }
-        }
-      } else {
-        const spec = VEHICLE_SPECS[vehicleMode];
-        if (!vehicleDisabled) {
-          const thr = ((held.has('KeyW') || held.has('ArrowUp')) ? 1 : 0) - ((held.has('KeyS') || held.has('ArrowDown')) ? 1 : 0);
-          const steer = ((held.has('KeyD') || held.has('ArrowRight')) ? 1 : 0) - ((held.has('KeyA') || held.has('ArrowLeft')) ? 1 : 0);
-          const targetSpeed = cruiseActive ? spec.maxSpeed * 0.55 : (driveEngageBoost && thr === 0 ? spec.maxSpeed * 0.45 : thr * spec.maxSpeed);
-          speed += (targetSpeed - speed) * Math.min(1, dt * 3.5);
-          yaw -= steer * 1.8 * dt;
-          playerX = clamp2550(playerX + Math.sin(yaw) * speed * dt);
-          playerZ = clamp2550(playerZ + Math.cos(yaw) * speed * dt);
-        } else { speed = 0; }
-
-        for (const c of structureColliders) {
-          const dx = playerX - c.x, dz = playerZ - c.z, dist = Math.hypot(dx, dz) || 0.0001, minDist = 5.2 + c.radius;
-          if (dist < minDist) {
-            playerX = clamp2550(playerX + (dx / dist) * (minDist - dist));
-            playerZ = clamp2550(playerZ + (dz / dist) * (minDist - dist));
-            if (Math.abs(speed) > 6 && now - lastHitAt > 180) {
-              const dmg = Math.max(2, Math.round(Math.abs(speed) * 0.34 * spec.armor));
-              vehicleHp = Math.max(0, vehicleHp - dmg); lastHitAt = now;
-              triggerHeavyImpactEffects(c, dmg);
-              document.getElementById('hud-status').textContent = `CRASH ${c.id} -${dmg} HP`;
-            }
-            speed = -speed * 0.28; cruiseActive = false; driveEngageBoost = false;
-          }
-        }
-        if (vehicleHp <= 0) vehicleDisabled = true;
-
-        if ((vehicleMode === 'SEDAN' || vehicleMode === 'ROVER') && !isOnSupportSurface(playerX, playerZ)) {
-          carDrowned = true; vehicleHp = 0; vehicleDisabled = true; travelMode = 'SWIMMING'; swimStamina = 100;
-          syncTravelControlsUI();
-          document.getElementById('hud-status').textContent = 'CAR DROWNED — SWIM TO LAND';
-        } else {
-          const road = findNearestConnectedRoad(playerX, playerZ, 26);
-          const targetY = road ? road.point.y + 1.3 : Math.max(WATER_SURFACE_Y + 0.5, getSeabedHeight(playerX, playerZ) + 1.6);
-          playerY += (targetY - playerY) * Math.min(1, dt * 10);
-          playerMesh.visible = true;
-          playerMesh.position.set(playerX, playerY - 1.1, playerZ);
-          playerMesh.rotation.set(0, yaw, 0);
-        }
-      }
-
-      if (hospitalState && now >= hospitalState.dischargeAt) {
-        const hospId = hospitalState.hospitalId;
-        const needsTow = vehicleDisabled || vehicleHp <= 0 || carDrowned || Boolean(parkedCar && (parkedCar.hp ?? 0) <= 0);
-        hospitalState = null;
-        if (needsTow) dispatchHospitalTowAndRepair(hospId);
-        else document.getElementById('hud-status').textContent = `DISCHARGED (${hospId}) • HP ${playerHealth}%`;
-      }
-
-      stepCarDoors(dt);
-      revealCells();
-      syncTravelControlsUI();
-
-      if (cameraMode === 'EYE') {
-        const eyeY = travelMode === 'SWIMMING' ? playerY + 0.45 : playerY + (travelMode === 'VEHICLE' ? 2.35 : 0.4);
-        camera.position.set(playerX, eyeY, playerZ);
-        camera.lookAt(playerX + Math.sin(yaw) * 40, eyeY - 0.6, playerZ + Math.cos(yaw) * 40);
-      } else if (cameraMode === 'CHASE') {
-        camera.position.set(playerX - Math.sin(yaw) * 24, playerY + 11, playerZ - Math.cos(yaw) * 24);
-        camera.lookAt(playerX + Math.sin(yaw) * 14, playerY + 1.5, playerZ + Math.cos(yaw) * 14);
-      } else {
-        camera.position.set(playerX + 55, playerY + 55, playerZ + 55);
-        camera.lookAt(playerX, playerY, playerZ);
-      }
-
-      const pct = Math.round((vehicleHp / Math.max(1, vehicleMaxHp)) * 100);
-      const hpEl = document.getElementById('hud-hp');
-      if (hpEl) { hpEl.textContent = travelMode === 'SWIMMING' ? `SWIM ${Math.round(swimStamina)}%` : `HULL ${pct}%`; hpEl.style.color = pct > 50 ? '#34d399' : pct > 20 ? '#fbbf24' : '#f87171'; }
-      const healthEl = document.getElementById('hud-health');
-      if (healthEl) { healthEl.textContent = hospitalState ? `HOSP • HP ${playerHealth}%` : `HP ${playerHealth}%`; healthEl.style.color = hospitalState ? '#f87171' : '#34d399'; }
-      document.getElementById('hud-pos').textContent = `${Math.round(playerX)}, ${Math.round(playerZ)}`;
-
-      if (document.body.classList.contains('split-open') && currentPage === 1) drawEyeMap();
-      renderer.render(scene, camera);
-      requestAnimationFrame(loop);
-    }
-
-    syncViewport();
-    syncTravelControlsUI();
-    requestAnimationFrame(loop);
-  </script>
-</body>
-</html>
+    // Restore saved profile if present
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+      if (saved?.uid) document.getElementById('inp-callsign').value = saved.uid;
+      if (saved?.landmark) document.getElementById('sel-landmark').value = saved.
