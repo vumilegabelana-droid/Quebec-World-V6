@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>Quebec World V6 — Playable 3D World &amp; Live Map (world-3d.html)</title>
+  <title>Quebec World V6 — 90 Buildings/Island, Highways &amp; Bridges (world-3d.html)</title>
   <style>
     :root {
       --bg: #0b2545;
@@ -78,7 +78,6 @@
       transform: translate(0px, 0px); pointer-events: none;
     }
 
-    /* Dockable / Minimizable Page Drawer (3D World & Live Map stay active behind it) */
     #page-drawer {
       display: none; position: fixed; top: 0; right: 0; bottom: 0; width: 44vw; z-index: 40;
       background: rgba(7, 19, 34, 0.94); border-left: 1px solid var(--border);
@@ -148,7 +147,7 @@
       <button id="btn-l3" class="interior-only">L3</button>
       <button id="btn-lift" class="interior-only">Lift (R)</button>
       <button id="btn-jump" style="border-color:var(--danger);color:#fecaca;">Jump (J)</button>
-      <span class="pill" id="hud-gate">K2026244798 • v6.0.0-demo1 • DEMO</span>
+      <span class="pill" id="hud-stats">54 ISL • 4,860 BLDG • DEMO</span>
     </div>
   </header>
 
@@ -189,13 +188,18 @@
   <script type="module">
     import * as THREE from 'https://esm.sh/three@0.160.0';
 
+    const BUILDINGS_PER_ISLAND = 90;
+    const WORLD_SPAN = 2550, WORLD_HALF = WORLD_SPAN / 2, WATER_Y = 0;
+
     const QW6_GUARDRAILS = Object.freeze({
       entity: 'K2026244798',
       release: 'v6.0.0-demo1',
       operating_demo: true,
       DISABLED_NON_SETTLEMENT: true,
-      worldSpan: 2550,
-      islandCount: 54
+      worldSpan: WORLD_SPAN,
+      islandCount: 54,
+      buildingsPerIsland: BUILDINGS_PER_ISLAND,
+      totalBuildings: 54 * BUILDINGS_PER_ISLAND
     });
 
     function buildGatePayload(pageNum, islandId) {
@@ -206,6 +210,7 @@
         DISABLED_NON_SETTLEMENT: QW6_GUARDRAILS.DISABLED_NON_SETTLEMENT,
         page: pageNum,
         islandId,
+        buildingsPerIsland: BUILDINGS_PER_ISLAND,
         ts: new Date().toISOString()
       };
     }
@@ -252,9 +257,9 @@
       renderQrCanvas
     });
 
-    const WORLD_SPAN = 2550, WORLD_HALF = WORLD_SPAN / 2, WATER_Y = 0;
     const clampWorld = (v) => Math.max(-WORLD_HALF, Math.min(WORLD_HALF, v));
     const getSeabedY = (x, z) => Math.sin(x * 0.0042) * Math.cos(z * 0.0042) * 3.2 - 1.4;
+    const getIslandTopY = (x, z) => Math.max(WATER_Y + 0.4, getSeabedY(x, z)) + 1.4 + 1.6;
 
     const FEATURED_10 = [
       { name: 'ISL-01 Mall (300) & Hub', x: 0, z: 0, r: 128, color: 0x38bdf8, zone: 'MALL_300' },
@@ -279,7 +284,7 @@
     ];
 
     const islands54 = Array.from({ length: 54 }, (_, i) => {
-      if (i < 10) return { id: `ISL-${String(i + 1).padStart(2, '0')}`, ...FEATURED_10[i], featured: true, annexes: ANNEXES.filter((a) => a.isl === i) };
+      if (i < 10) return { id: `ISL-${String(i + 1).padStart(2, '0')}`, ...FEATURED_10[i], featured: true, annexes: ANNEXES.filter((a) => a.isl === i), buildingCount: BUILDINGS_PER_ISLAND };
       const ang = ((i - 10) / 44) * Math.PI * 2;
       const dist = 760 + ((i * 37) % 340);
       return {
@@ -287,18 +292,19 @@
         name: i < 20 ? `University Quad ${i + 1}` : `Sector Island ${i + 1}`,
         x: clampWorld(Math.cos(ang) * dist),
         z: clampWorld(Math.sin(ang) * dist),
-        r: 44 + (i % 3) * 8,
+        r: 48 + (i % 3) * 8,
         color: i % 2 === 0 ? 0x15803d : 0x0f766e,
         zone: i < 20 ? 'UNIVERSITY' : 'SECTOR',
         featured: false,
-        annexes: []
+        annexes: [],
+        buildingCount: BUILDINGS_PER_ISLAND
       };
     });
 
     const selIsland = document.getElementById('sel-island');
     selIsland.innerHTML = islands54.slice(0, 20).map((isl, idx) => `<option value="${idx}">Warp: ${isl.id} ${isl.name.slice(0, 18)}</option>`).join('');
 
-    // Three.js Scene (fog removed)
+    // Scene (fog removed)
     const wrap = document.getElementById('canvas-wrap');
     const scene = new THREE.Scene();
     scene.fog = null;
@@ -309,34 +315,24 @@
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     wrap.appendChild(renderer.domElement);
 
-    scene.add(new THREE.HemisphereLight(0xbae6fd, 0x0f172a, 1.25));
+    scene.add(new THREE.HemisphereLight(0xbae6fd, 0x0f172a, 1.3));
     const dirLight = new THREE.DirectionalLight(0xfff4d6, 1.65);
     dirLight.position.set(420, 780, 360);
     scene.add(dirLight);
 
-    // Artificial Sun + Drifting Clouds Sky Rig
+    // Artificial Sun + Drifting Clouds
     function createSkyWithSunAndClouds(targetScene, options = {}) {
       const skyGroup = new THREE.Group();
-      skyGroup.name = 'qw6-sky-sun-clouds';
-
       const domeCanvas = document.createElement('canvas');
       domeCanvas.width = 32; domeCanvas.height = 256;
       const dctx = domeCanvas.getContext('2d');
       const domeTex = new THREE.CanvasTexture(domeCanvas);
       domeTex.colorSpace = THREE.SRGBColorSpace;
-
-      const skyDome = new THREE.Mesh(
-        new THREE.SphereGeometry(3600, 32, 20),
-        new THREE.MeshBasicMaterial({ map: domeTex, side: THREE.BackSide, depthWrite: false })
-      );
-      skyGroup.add(skyDome);
+      skyGroup.add(new THREE.Mesh(new THREE.SphereGeometry(3600, 32, 20), new THREE.MeshBasicMaterial({ map: domeTex, side: THREE.BackSide, depthWrite: false })));
 
       const sunDist = options.sunDistance || 2600;
       const sunDisc = new THREE.Mesh(new THREE.SphereGeometry(92, 24, 24), new THREE.MeshBasicMaterial({ color: 0xfff7cc, fog: false }));
-      const sunHalo = new THREE.Mesh(
-        new THREE.SphereGeometry(165, 24, 24),
-        new THREE.MeshBasicMaterial({ color: 0xfde68a, transparent: true, opacity: 0.26, depthWrite: false, fog: false })
-      );
+      const sunHalo = new THREE.Mesh(new THREE.SphereGeometry(165, 24, 24), new THREE.MeshBasicMaterial({ color: 0xfde68a, transparent: true, opacity: 0.26, depthWrite: false, fog: false }));
       skyGroup.add(sunDisc, sunHalo);
 
       const puffCount = options.cloudCount || 180;
@@ -350,7 +346,6 @@
         const radius = 160 + ((i * 73) % 1050);
         return { x: Math.cos(angle) * radius, y: 260 + (i % 5) * 38, z: Math.sin(angle) * radius, speed: 8 + (i % 4) * 3.5, scale: 28 + (i % 6) * 11 };
       });
-
       const dummySky = new THREE.Object3D();
       const bounds = 1450;
       const sunLight = options.sunLight || null;
@@ -417,7 +412,8 @@
     scene.add(water);
 
     const annexGroup = new THREE.Group();
-    scene.add(annexGroup);
+    const infraGroup = new THREE.Group(); // Highways, roads & bridges
+    scene.add(annexGroup, infraGroup);
 
     const FLOORS = [
       { label: 'L1 Concourse', localY: 0 },
@@ -426,32 +422,173 @@
     ];
     const colliders = [];
 
+    // Grounded Instanced City Grid (89 secondary buildings per island + 1 primary 4-wall interior hub = 90/island)
+    const secPerIsland = BUILDINGS_PER_ISLAND - 1;
+    const totalSecondary = islands54.length * secPerIsland;
+    const bldgGeo = new THREE.BoxGeometry(1, 1, 1);
+    const bldgMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.62, metalness: 0.18 });
+    const cityInst = new THREE.InstancedMesh(bldgGeo, bldgMat, totalSecondary);
+    const dummyB = new THREE.Object3D();
+    const colorTmp = new THREE.Color();
+    const palette = [0x94a3b8, 0x64748b, 0x38bdf8, 0x0ea5e9, 0x34d399, 0xfbbf24, 0x60a5fa, 0xcbd5e1];
+
+    // Local Road Material (Ring + Cross streets on each island)
+    const roadMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.9, metalness: 0.05 });
+    const laneMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+    const railMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.5, roughness: 0.4 });
+    const pierMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.8 });
+
+    let secIdx = 0;
+
     islands54.forEach((isl, idx) => {
-      const baseY = Math.max(WATER_Y + 0.4, getSeabedY(isl.x, isl.z)) + 1.4;
-      const deck = new THREE.Mesh(new THREE.CylinderGeometry(isl.r, isl.r + 10, 3.2, 24), new THREE.MeshStandardMaterial({ color: isl.color, roughness: 0.84 }));
-      deck.position.set(isl.x, baseY, isl.z);
+      const groundTopY = getIslandTopY(isl.x, isl.z);
+      const deck = new THREE.Mesh(
+        new THREE.CylinderGeometry(isl.r, isl.r + 10, 3.2, 24),
+        new THREE.MeshStandardMaterial({ color: isl.color, roughness: 0.84 })
+      );
+      deck.position.set(isl.x, groundTopY - 1.6, isl.z);
       scene.add(deck);
 
+      // Local Island Roads: Cross avenues + inner ring road seated flush on groundTopY
+      const roadW = idx === 0 ? 7.5 : 4.2;
+      const crossNS = new THREE.Mesh(new THREE.BoxGeometry(roadW, 0.18, isl.r * 1.88), roadMat);
+      crossNS.position.set(isl.x, groundTopY + 0.09, isl.z);
+      const crossEW = new THREE.Mesh(new THREE.BoxGeometry(isl.r * 1.88, 0.18, roadW), roadMat);
+      crossEW.position.set(isl.x, groundTopY + 0.09, isl.z);
+      const ringRoad = new THREE.Mesh(new THREE.RingGeometry(isl.r * 0.52, isl.r * 0.62, 32), roadMat);
+      ringRoad.rotation.x = -Math.PI / 2;
+      ringRoad.position.set(isl.x, groundTopY + 0.11, isl.z);
+      infraGroup.add(crossNS, crossEW, ringRoad);
+
+      // Building #1: Primary 4-Wall Enterable Building (grounded at groundTopY)
       const h = idx === 0 ? 36 : 18 + (idx % 5) * 9;
-      const w = idx === 0 ? 32 : 16;
+      const w = idx === 0 ? 30 : 14;
       const bldg = new THREE.Group();
-      bldg.position.set(isl.x, baseY + 1.6, isl.z);
-      const front = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.8), new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.25 })); front.position.z = w * 0.5;
-      const back = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.8), new THREE.MeshStandardMaterial({ color: 0x6b2f1d, roughness: 0.88 })); back.position.z = -w * 0.5;
-      const left = new THREE.Mesh(new THREE.BoxGeometry(0.8, h, w), new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xb45309, emissiveIntensity: 0.3 })); left.position.x = -w * 0.5;
-      const right = new THREE.Mesh(new THREE.BoxGeometry(0.8, h, w), new THREE.MeshStandardMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.72 })); right.position.x = w * 0.5;
+      bldg.position.set(isl.x, groundTopY, isl.z);
+      const front = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.8), new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.25 }));
+      front.position.set(0, h * 0.5, w * 0.5);
+      const back = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.8), new THREE.MeshStandardMaterial({ color: 0x6b2f1d, roughness: 0.88 }));
+      back.position.set(0, h * 0.5, -w * 0.5);
+      const left = new THREE.Mesh(new THREE.BoxGeometry(0.8, h, w), new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xb45309, emissiveIntensity: 0.3 }));
+      left.position.set(-w * 0.5, h * 0.5, 0);
+      const right = new THREE.Mesh(new THREE.BoxGeometry(0.8, h, w), new THREE.MeshStandardMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.72 }));
+      right.position.set(w * 0.5, h * 0.5, 0);
       bldg.add(front, back, left, right);
       scene.add(bldg);
 
-      colliders.push({ id: isl.id, label: isl.name, x: isl.x, z: isl.z, radius: w * 0.62, height: h, baseY: baseY + 1.6 });
+      colliders.push({ id: isl.id, label: isl.name, x: isl.x, z: isl.z, radius: w * 0.62, height: h, baseY: groundTopY });
 
+      // Buildings #2–#90: 89 Grounded Instanced Buildings around avenues & ring blocks
+      for (let b = 0; b < secPerIsland; b++) {
+        const ringBand = b < 32 ? 0.32 : (b < 64 ? 0.69 : 0.83);
+        const countInBand = b < 32 ? 32 : (b < 64 ? 32 : 25);
+        const bandIdx = b < 32 ? b : (b < 64 ? b - 32 : b - 64);
+        const ang = (bandIdx / countInBand) * Math.PI * 2 + (idx * 0.13);
+        const dist = isl.r * ringBand;
+        let bx = isl.x + Math.cos(ang) * dist;
+        let bz = isl.z + Math.sin(ang) * dist;
+
+        // Nudge away from central cross avenues so roads remain drivable
+        const dxA = bx - isl.x, dzA = bz - isl.z;
+        if (Math.abs(dxA) < roadW * 0.95) bx += (dxA >= 0 ? 1 : -1) * roadW * 1.1;
+        if (Math.abs(dzA) < roadW * 0.95) bz += (dzA >= 0 ? 1 : -1) * roadW * 1.1;
+
+        const bw = (idx === 0 ? 4.4 : 2.6) + ((b * 13 + idx * 7) % 10) * 0.22;
+        const bd = (idx === 0 ? 4.4 : 2.6) + ((b * 17 + idx * 5) % 10) * 0.2;
+        const bh = (idx === 0 ? 10 : 5) + ((b * 19 + idx * 11) % 24);
+
+        // Flush on ground: center Y = groundTopY + bh / 2
+        dummyB.position.set(bx, groundTopY + bh * 0.5, bz);
+        dummyB.rotation.set(0, ang, 0);
+        dummyB.scale.set(bw, bh, bd);
+        dummyB.updateMatrix();
+        cityInst.setMatrixAt(secIdx, dummyB.matrix);
+        colorTmp.setHex(palette[(b + idx) % palette.length]);
+        cityInst.setColorAt(secIdx, colorTmp);
+        secIdx++;
+      }
+
+      // Preserved duplicate annexes
       isl.annexes.forEach((a) => {
-        const pad = new THREE.Mesh(new THREE.BoxGeometry(10, 2.2, 10), new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xd97706, emissiveIntensity: 0.25 }));
-        pad.position.set(isl.x + a.dx, baseY + 2.2, isl.z + a.dz);
+        const pad = new THREE.Mesh(
+          new THREE.BoxGeometry(10, 2.2, 10),
+          new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xd97706, emissiveIntensity: 0.25 })
+        );
+        pad.position.set(isl.x + a.dx, groundTopY + 1.1, isl.z + a.dz);
         annexGroup.add(pad);
       });
     });
 
+    cityInst.instanceMatrix.needsUpdate = true;
+    if (cityInst.instanceColor) cityInst.instanceColor.needsUpdate = true;
+    scene.add(cityInst);
+
+    // Build Highway Bridges between two islands
+    function addHighwayBridge(a, b, width = 11, elevation = 8) {
+      const dx = b.x - a.x, dz = b.z - a.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist < 1) return;
+      const angle = Math.atan2(dx, dz);
+      const midX = (a.x + b.x) * 0.5, midZ = (a.z + b.z) * 0.5;
+      const deckY = Math.max(getIslandTopY(a.x, a.z), getIslandTopY(b.x, b.z)) + elevation;
+
+      const bridge = new THREE.Group();
+      bridge.position.set(midX, deckY, midZ);
+      bridge.rotation.y = angle;
+
+      // Asphalt deck
+      const deck = new THREE.Mesh(new THREE.BoxGeometry(width, 0.9, dist), roadMat);
+      bridge.add(deck);
+
+      // Yellow dashed center lane line
+      const dashes = Math.max(2, Math.floor(dist / 26));
+      for (let i = 0; i < dashes; i++) {
+        const dash = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.12, 10), laneMat);
+        dash.position.set(0, 0.52, -dist * 0.5 + (i + 0.5) * (dist / dashes));
+        bridge.add(dash);
+      }
+
+      // Guard rails on both edges
+      const railL = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.4, dist), railMat);
+      railL.position.set(-width * 0.5 + 0.25, 0.9, 0);
+      const railR = railL.clone();
+      railR.position.x = width * 0.5 - 0.25;
+      bridge.add(railL, railR);
+
+      // Support piers down to seabed/water
+      const piers = Math.max(2, Math.floor(dist / 120));
+      for (let p = 1; p < piers; p++) {
+        const pz = -dist * 0.5 + (p / piers) * dist;
+        const pierH = deckY + 4;
+        const pier = new THREE.Mesh(new THREE.BoxGeometry(width * 0.72, pierH, 4.2), pierMat);
+        pier.position.set(0, -pierH * 0.5, pz);
+        bridge.add(pier);
+      }
+
+      infraGroup.add(bridge);
+    }
+
+    // Main Highways: Hub spokes (ISL-01 -> ISL-02..09) + Outer Highway Loop (ISL-02..10)
+    const hub = islands54[0];
+    for (let i = 1; i <= 8; i++) addHighwayBridge(hub, islands54[i], 12, 7.5);
+    addHighwayBridge(islands54[1], islands54[6], 9, 6);
+    addHighwayBridge(islands54[6], islands54[3], 9, 6);
+    addHighwayBridge(islands54[3], islands54[8], 9, 6);
+    addHighwayBridge(islands54[8], islands54[2], 9, 6);
+    addHighwayBridge(islands54[2], islands54[7], 9, 6);
+    addHighwayBridge(islands54[7], islands54[4], 9, 6);
+    addHighwayBridge(islands54[4], islands54[5], 9, 6);
+    addHighwayBridge(islands54[5], islands54[1], 9, 6);
+    addHighwayBridge(islands54[6], islands54[9], 9, 6);
+    addHighwayBridge(islands54[3], islands54[9], 9, 6);
+
+    // Outer Archipelago Ring Highway linking ISL-11..ISL-54
+    for (let i = 10; i < islands54.length; i++) {
+      const next = i + 1 < islands54.length ? i + 1 : 10;
+      addHighwayBridge(islands54[i], islands54[next], 5.6, 3.2);
+    }
+
+    // Interior Shell
     const interiorRoom = new THREE.Group();
     interiorRoom.visible = false;
     interiorRoom.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(24, 22, 24)), new THREE.LineBasicMaterial({ color: 0x38bdf8 })));
@@ -459,6 +596,7 @@
     interiorRoom.add(liftPad);
     scene.add(interiorRoom);
 
+    // Car Rig
     const carRig = new THREE.Group();
     const bodyMesh = new THREE.Mesh(new THREE.BoxGeometry(4.2, 1.35, 8.6), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.5, roughness: 0.3 }));
     bodyMesh.position.y = 1.15; carRig.add(bodyMesh);
@@ -484,9 +622,8 @@
     function warpToIsland(idx) {
       const isl = islands54[idx] || islands54[0];
       activeBldg = null; interiorRoom.visible = false;
-      playerX = isl.x; playerZ = isl.z + 32; playerY = Math.max(WATER_Y + 2, getSeabedY(playerX, playerZ) + 6);
-      syncModeClass();
-      renderDrawer();
+      playerX = isl.x; playerZ = isl.z + 32; playerY = getIslandTopY(playerX, playerZ) + 2;
+      syncModeClass(); renderDrawer();
     }
 
     function setLift(idx) {
@@ -615,6 +752,20 @@
       const ctx = radar.getContext('2d');
       ctx.clearRect(0, 0, radar.width, radar.height);
       const proj = (x, z) => ({ x: ((x + WORLD_HALF) / WORLD_SPAN) * radar.width, y: ((z + WORLD_HALF) / WORLD_SPAN) * radar.height });
+
+      // Draw highway links on radar
+      ctx.strokeStyle = 'rgba(148,163,184,0.45)';
+      ctx.lineWidth = 1.2;
+      for (let i = 1; i <= 8; i++) {
+        const a = proj(islands54[0].x, islands54[0].z), b = proj(islands54[i].x, islands54[i].z);
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      }
+      for (let i = 10; i < islands54.length; i++) {
+        const nxt = i + 1 < islands54.length ? i + 1 : 10;
+        const a = proj(islands54[i].x, islands54[i].z), b = proj(islands54[nxt].x, islands54[nxt].z);
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      }
+
       islands54.forEach((isl) => {
         const p = proj(isl.x, isl.z);
         ctx.fillStyle = `#${isl.color.toString(16).padStart(6, '0')}`;
@@ -650,15 +801,15 @@
         <div class="card">
           <div style="display:flex;justify-content:space-between;">
             <strong>Page ${currentPage} / 30 • Live Radar (Click to Warp)</strong>
-            <span class="small">Near: ${nearIsl.id}</span>
+            <span class="small">Near: ${nearIsl.id} (90 bldgs)</span>
           </div>
           <canvas id="radar" width="520" height="210"></canvas>
-          <div class="small">Annexes: ${ANNEXES.map((a) => `${a.id}@ISL-0${a.isl + 1}`).join(' • ')}</div>
+          <div class="small">Total: 54 Islands • 4,860 Grounded Buildings • Highways &amp; Bridges Active</div>
         </div>
         <div class="tbl-wrap">
           <table>
-            <thead><tr><th>Island</th><th>Role</th><th>Zone</th><th>Annexes</th></tr></thead>
-            <tbody>${rows.map((i) => `<tr><td>${i.id}</td><td>${i.name}</td><td>${i.zone}</td><td>${i.annexes.map((a) => a.id).join(', ') || '—'}</td></tr>`).join('')}</tbody>
+            <thead><tr><th>Island</th><th>Role</th><th>Bldgs</th><th>Annexes</th></tr></thead>
+            <tbody>${rows.map((i) => `<tr><td>${i.id}</td><td>${i.name}</td><td>${i.buildingCount}</td><td>${i.annexes.map((a) => a.id).join(', ') || '—'}</td></tr>`).join('')}</tbody>
           </table>
         </div>`;
       const radar = document.getElementById('radar');
@@ -694,7 +845,7 @@
         carRig.visible = false;
         if (jumpFalling) {
           jumpVelY -= 48 * dt; playerY += jumpVelY * dt;
-          const floorY = Math.max(WATER_Y + 0.5, getSeabedY(playerX, playerZ) + 1.8);
+          const floorY = getIslandTopY(playerX, playerZ) + 1.7;
           if (playerY <= floorY) { jumpFalling = false; playerHp = Math.max(10, Math.round(playerHp * 0.5)); playerY = floorY; towCount += 1; }
         } else {
           yaw -= turn * 2.2 * dt;
@@ -702,7 +853,7 @@
           playerZ = clampWorld(playerZ + Math.cos(yaw) * fwd * 28 * dt);
           const nearRoof = colliders.find((c) => Math.hypot(playerX - c.x, playerZ - c.z) <= c.radius * 1.1);
           activeRoof = nearRoof || null;
-          playerY = (nearRoof ? nearRoof.baseY + nearRoof.height : Math.max(WATER_Y + 0.6, getSeabedY(playerX, playerZ) + 3.4)) + 1.7;
+          playerY = (nearRoof ? nearRoof.baseY + nearRoof.height : getIslandTopY(playerX, playerZ)) + 1.7;
         }
       } else {
         carRig.visible = true;
@@ -721,7 +872,7 @@
           }
         }
         if (hullHp <= 0) disabled = true;
-        const baseY = Math.max(WATER_Y + 0.5, getSeabedY(playerX, playerZ) + (vehicleType === 'PLANE' ? 38 : 3.2));
+        const baseY = getIslandTopY(playerX, playerZ) + (vehicleType === 'PLANE' ? 38 : 1.1);
         playerY += (baseY - playerY) * Math.min(1, dt * 8);
         carRig.position.set(playerX, playerY - 1.1, playerZ);
         carRig.rotation.y = yaw;
@@ -740,7 +891,7 @@
         camera.position.set(playerX - Math.sin(yaw) * 24, playerY + 11, playerZ - Math.cos(yaw) * 24);
         camera.lookAt(playerX, playerY + 1.5, playerZ);
       } else {
-        camera.position.set(playerX + 55, playerY + 55, playerZ + 55);
+        camera.position.set(playerX + 65, playerY + 58, playerZ + 65);
         camera.lookAt(playerX, playerY, playerZ);
       }
 
