@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>Quebec World V6 — Prototype World 3D (@hub + Playable Map)</title>
+  <title>Quebec World V6 — Prototype World 3D (Telemetry + Gateway + Playable Map)</title>
   <style>
     :root {
       --bg: #0b2545;
@@ -107,7 +107,7 @@
     }
     .grid-warps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
     canvas#radar { width: 100%; height: 240px; border-radius: 8px; border: 1px solid var(--border); background: #030a14; cursor: crosshair; }
-    canvas#qr-canvas { width: 152px; height: 152px; border-radius: 8px; background: #fff; }
+    canvas.qr-gen, canvas#qr-canvas { width: 152px; height: 152px; border-radius: 8px; background: #fff; }
     .tbl-wrap { overflow: auto; border: 1px solid rgba(148, 163, 184, 0.22); border-radius: 8px; max-height: 30vh; }
     table { width: 100%; border-collapse: collapse; font-size: 11px; }
     th, td { padding: 5px 7px; border-bottom: 1px solid rgba(148, 163, 184, 0.14); text-align: left; }
@@ -117,6 +117,9 @@
     .swatch { display: inline-flex; align-items: center; gap: 5px; font-size: 10px; padding: 3px 6px; border-radius: 6px; border: 1px solid rgba(148,163,184,0.25); background: rgba(2,6,23,0.7); }
     .swatch i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
     pre { margin: 0; font-size: 10px; color: #bae6fd; background: rgba(2, 6, 23, 0.85); padding: 8px; border-radius: 7px; overflow: auto; }
+    .kv-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; font-size: 11px; }
+    .kv { background: rgba(2, 6, 23, 0.72); border: 1px solid rgba(148, 163, 184, 0.18); border-radius: 6px; padding: 6px 8px; }
+    .kv span { display: block; color: var(--muted); font-size: 10px; }
 
     @media (max-width: 760px) {
       body.drawer-open #canvas-wrap { width: 100vw; }
@@ -132,7 +135,7 @@
 
   <header id="hud-top">
     <div class="bar">
-      <button class="go" id="btn-hub-warp">@hub</button>
+      <button class="go" id="btn-hub-warp">Telemetry</button>
       <button id="btn-open-map">World Map</button>
       <button id="btn-open-qr">QR Gate</button>
       <button class="go active" id="btn-toggle-drawer">Pages / Map</button>
@@ -189,7 +192,8 @@
     <div class="drawer-head">
       <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
         <button class="active" id="btn-tab-map">Playable Map</button>
-        <button id="btn-tab-hub">@hub &amp; Atlas</button>
+        <button id="btn-tab-telemetry">Telemetry</button>
+        <button id="btn-tab-gateway">Gateway QR</button>
         <button id="btn-tab-layout">Facade Spec</button>
         <button id="btn-tab-qr">Master QR</button>
         <select id="sel-page"></select>
@@ -222,13 +226,13 @@
     const QW6_EXTERIOR_SPEC = Object.freeze({
       system: 'LOW-POLY / VOXEL FACADE v0.6 • ALL 10 FEATURED ISLAND BIOMES',
       featured10: {
-        'ISL-01': 'Mall (300) & @hub — Resort pools, promenade, central beacon',
+        'ISL-01': 'Mall (300) & Telemetry Hub — Resort pools, promenade, central beacon',
         'ISL-02': 'Quantum Air — Hangars, runways, telemetry towers',
         'ISL-03': 'Durban Harbour — Gantry cranes, container ships, quay',
         'ISL-04': 'Jupiter Relay — Dish arrays, orbital rings, comms masts',
         'ISL-05': 'Jozi Command — CBD storefronts, Pritchard strip, transit deck',
         'ISL-06': 'NW Cryo Lab — Helipads, cryo towers, marina yachts',
-        'ISL-07': 'NE Supercomputer — Checkpoint gate, radar dome, orbiting helis',
+        'ISL-07': 'Gateway Node — Checkpoint gate, radar dome, orbiting helis',
         'ISL-08': 'Cape Town Bay — Hydro dam, mine benches, farms, Club Bay',
         'ISL-09': 'Mars Launch Pad — Spaceport, gantry rocket, domes',
         'ISL-10': 'Receipt Foundry — Kilns, crane bays, MFG-RCP-QW6-0001'
@@ -249,11 +253,17 @@
         operating_demo: QW6_GUARDRAILS.operating_demo,
         DISABLED_NON_SETTLEMENT: QW6_GUARDRAILS.DISABLED_NON_SETTLEMENT,
         facadeSystem: QW6_EXTERIOR_SPEC.system,
+        gatewayNode: 'ISL-07-GATEWAY',
         page: pageNum,
         islandId,
         buildingsPerIsland: BUILDINGS_PER_ISLAND,
         ts: new Date().toISOString()
       }, extra);
+    }
+
+    function buildGateLaunchUrl(payload) {
+      const base = `${window.location.origin}${window.location.pathname}`;
+      return `${base}?qw6_qr=${encodeURIComponent(JSON.stringify(payload))}`;
     }
 
     function verifyGatePayload(p) {
@@ -335,13 +345,13 @@
     const getIslandTopY = (x, z) => Math.max(WATER_Y + 0.4, getSeabedY(x, z)) + 3.0;
 
     const FEATURED_10 = [
-      { name: 'ISL-01 Mall (300) & @hub', x: 0, z: 0, r: 136, color: 0x2e7cc7, zone: 'MALL_300', accent: '#38bdf8' },
+      { name: 'ISL-01 Mall (300) & Telemetry', x: 0, z: 0, r: 136, color: 0x2e7cc7, zone: 'MALL_300', accent: '#38bdf8' },
       { name: 'ISL-02 Quantum Air', x: 0, z: -560, r: 124, color: 0x1fa8a0, zone: 'TRANSIT', accent: '#34d399' },
       { name: 'ISL-03 Durban Harbour', x: 0, z: 580, r: 126, color: 0x3fa75a, zone: 'MARITIME', accent: '#fbbf24' },
       { name: 'ISL-04 Jupiter Relay', x: 610, z: 0, r: 104, color: 0xf59a23, zone: 'ORBITAL', accent: '#fdba74' },
       { name: 'ISL-05 Jozi Command', x: -610, z: 0, r: 120, color: 0xe9c547, zone: 'COMMAND', accent: '#fde047' },
       { name: 'ISL-06 NW Cryo Lab', x: -460, z: -440, r: 122, color: 0x0e8a9e, zone: 'CRYO_LAB', accent: '#67e8f9' },
-      { name: 'ISL-07 NE Supercomputer', x: 460, z: -440, r: 124, color: 0x2e7cc7, zone: 'LAB', accent: '#34d399' },
+      { name: 'ISL-07 Gateway Node', x: 460, z: -440, r: 124, color: 0x2e7cc7, zone: 'GATEWAY', accent: '#34d399' },
       { name: 'ISL-08 Cape Town Bay', x: -480, z: 460, r: 128, color: 0x1fa8a0, zone: 'COASTAL', accent: '#f472b6' },
       { name: 'ISL-09 Mars Launch Pad', x: 520, z: 470, r: 126, color: 0xf59a23, zone: 'LAUNCH', accent: '#fb923c' },
       { name: 'ISL-10 Receipt Foundry', x: 960, z: -340, r: 94, color: 0xe9c547, zone: 'FOUNDRY', accent: '#fcd34d' }
@@ -384,7 +394,6 @@
     scene.add(new THREE.HemisphereLight(0xbae6fd, 0x0f172a, 1.32));
     const dirLight = new THREE.DirectionalLight(0xfff4d6, 1.68); dirLight.position.set(420, 780, 360); scene.add(dirLight);
 
-    // Sky + Sun + Clouds
     const skyGroup = new THREE.Group();
     const domeCanvas = document.createElement('canvas'); domeCanvas.width = 32; domeCanvas.height = 256;
     const dctx = domeCanvas.getContext('2d'); const domeTex = new THREE.CanvasTexture(domeCanvas); domeTex.colorSpace = THREE.SRGBColorSpace;
@@ -429,20 +438,18 @@
     function buildFeaturedBiome(isl, y0) {
       const g = new THREE.Group();
       g.position.set(isl.x, y0, isl.z);
-
-      // Floating biome header sign above every featured island
       addSign(g, isl.id, isl.zone, 0, 56, 0, '#091322', isl.accent || '#38bdf8');
 
       switch (isl.id) {
-        case 'ISL-01': { // Mall (300) & @hub — Resort pools, promenade, ferris ring
+        case 'ISL-01': {
           const pool = new THREE.Mesh(new THREE.BoxGeometry(58, 1.2, 34), new THREE.MeshStandardMaterial({ color: 0x0284c7, emissive: 0x0369a1, emissiveIntensity: 0.35 }));
           pool.position.set(-48, 0.7, 36); g.add(pool);
           const wheel = new THREE.Mesh(new THREE.TorusGeometry(22, 1.6, 8, 24), new THREE.MeshStandardMaterial({ color: 0xf59e0b }));
           wheel.position.set(52, 26, 38); g.add(wheel);
-          addSign(g, 'MALL (300) @HUB', 'RESORT • PROMENADE', 0, 22, 54, '#0f172a', '#38bdf8');
+          addSign(g, 'MALL (300) TELEMETRY', 'RESORT • PROMENADE', 0, 22, 54, '#0f172a', '#38bdf8');
           break;
         }
-        case 'ISL-02': { // Quantum Air — Runway, hangars, control mast
+        case 'ISL-02': {
           const runway = new THREE.Mesh(new THREE.BoxGeometry(118, 0.6, 22), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
           runway.position.set(0, 0.4, 24); g.add(runway);
           for (let h = 0; h < 2; h++) {
@@ -452,7 +459,7 @@
           addSign(g, 'QUANTUM AIR', 'GATEWAY • RUNWAY 02', 0, 24, -44, '#042f2e', '#34d399');
           break;
         }
-        case 'ISL-03': { // Durban Harbour — Gantry cranes, container ship, quay
+        case 'ISL-03': {
           for (let c = 0; c < 3; c++) {
             const legA = new THREE.Mesh(new THREE.BoxGeometry(2.6, 34, 2.6), new THREE.MeshStandardMaterial({ color: 0xeab308 }));
             const legB = legA.clone();
@@ -465,7 +472,7 @@
           addSign(g, 'DURBAN HARBOUR', 'QUAY • FLEET OPS', 0, 22, 56, '#0f172a', '#fbbf24');
           break;
         }
-        case 'ISL-04': { // Jupiter Relay — Dish arrays & orbital rings
+        case 'ISL-04': {
           const ring = new THREE.Mesh(new THREE.TorusGeometry(46, 2.2, 10, 32), new THREE.MeshStandardMaterial({ color: 0xf59a23, metalness: 0.5, roughness: 0.3 }));
           ring.rotation.x = Math.PI / 2.4; ring.position.set(0, 34, 0); g.add(ring);
           const dish = new THREE.Mesh(new THREE.SphereGeometry(14, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, side: THREE.DoubleSide }));
@@ -474,7 +481,7 @@
           addSign(g, 'JUPITER RELAY', 'DEEP TELEMETRY', 0, 24, 48, '#431407', '#fdba74');
           break;
         }
-        case 'ISL-05': { // Jozi Command — CBD storefronts & transit strip
+        case 'ISL-05': {
           const colors = [0xdc2626, 0x2563eb, 0x16a34a, 0xeab308, 0x7c3aed];
           for (let s = 0; s < 5; s++) {
             const shop = new THREE.Mesh(new THREE.BoxGeometry(20, 14, 12), new THREE.MeshStandardMaterial({ color: colors[s], map: facadeTex }));
@@ -483,7 +490,7 @@
           addSign(g, 'JOZI CBD', 'PRITCHARD • COMMAND', 0, 22, 56, '#1e1b4b', '#fde047');
           break;
         }
-        case 'ISL-06': { // NW Cryo Lab — Helipads & marina yachts
+        case 'ISL-06': {
           for (let p = 0; p < 2; p++) {
             const pad = new THREE.Mesh(new THREE.CylinderGeometry(14, 14, 1.2, 20), new THREE.MeshStandardMaterial({ color: 0x0e7490 }));
             pad.position.set(-44 + p * 88, 22, -26); g.add(pad);
@@ -495,8 +502,8 @@
           addSign(g, 'NW CRYO LAB', 'HELIPADS • MARINA', 0, 34, -26, '#083344', '#67e8f9');
           break;
         }
-        case 'ISL-07': { // NE Supercomputer — Checkpoint gate, radar dome, orbiting helis
-          addSign(g, 'ISL-07 NE SUPERCOM', 'CHECKPOINT • CLEARANCE', 0, 16, 36, '#0f172a', '#34d399');
+        case 'ISL-07': {
+          addSign(g, 'ISL-07 GATEWAY', 'CHECKPOINT • CLEARANCE', 0, 16, 36, '#0f172a', '#34d399');
           const tower = new THREE.Mesh(new THREE.BoxGeometry(56, 20, 22), new THREE.MeshStandardMaterial({ color: 0x334155, map: facadeTex, flatShading: true }));
           tower.position.set(16, 10, -24); g.add(tower);
           const dome = new THREE.Mesh(new THREE.SphereGeometry(6.5, 12, 12), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, flatShading: true }));
@@ -507,7 +514,7 @@
           heliOrbit.add(rotor); g.add(heliOrbit); orbitingHelis.push({ group: heliOrbit, rotor, radius: 34, speed: 0.45 });
           break;
         }
-        case 'ISL-08': { // Cape Town Bay — Dam spillways, mine benches, farms, Club Bay
+        case 'ISL-08': {
           g.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(78, 28, 12), new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.85 })), { position: new THREE.Vector3(16, 14, -34) }));
           for (let w = 0; w < 2; w++) {
             const sp = new THREE.Mesh(new THREE.BoxGeometry(11, 24, 3.2), new THREE.MeshStandardMaterial({ color: 0xe0f2fe, emissive: 0x38bdf8, emissiveIntensity: 0.45 }));
@@ -522,14 +529,14 @@
           addSign(g, 'CAPE TOWN GRAND', 'DAM • MINE • CLUB BAY', 16, 24, 50, '#3b0764', '#f472b6');
           break;
         }
-        case 'ISL-09': { // Mars Launch Pad — Spaceport, gantry tower, rocket
+        case 'ISL-09': {
           g.add(Object.assign(new THREE.Mesh(new THREE.CylinderGeometry(isl.r * 0.94, isl.r * 0.98, 1.4, 24), new THREE.MeshStandardMaterial({ color: 0xc2410c, roughness: 0.92, flatShading: true })), { position: new THREE.Vector3(0, 0.6, 0) }));
           g.add(Object.assign(new THREE.Mesh(new THREE.CylinderGeometry(3.4, 4.2, 54, 14), new THREE.MeshStandardMaterial({ color: 0xf8fafc })), { position: new THREE.Vector3(34, 27.5, -10) }));
           g.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(16, 60, 16), new THREE.MeshStandardMaterial({ color: 0xea580c, wireframe: true })), { position: new THREE.Vector3(34, 30.5, -10) }));
           addSign(g, 'ISL-09 MARS LAUNCH', 'SPACEPORT • GANTRY 02', -34, 20, -10, '#431407', '#fb923c');
           break;
         }
-        case 'ISL-10': { // Receipt Foundry — Kilns, crane bay, MFG-RCP-QW6-0001
+        case 'ISL-10': {
           for (let k = 0; k < 3; k++) {
             const kiln = new THREE.Mesh(new THREE.CylinderGeometry(8, 10, 26, 12), new THREE.MeshStandardMaterial({ color: 0x78350f, map: facadeTex }));
             kiln.position.set(-28 + k * 28, 13, -24); g.add(kiln);
@@ -623,7 +630,7 @@
     const stopJoy = () => { joyActive = false; joyX = 0; joyY = 0; knob.style.transform = 'translate(0px,0px)'; };
     joy.addEventListener('pointerup', stopJoy); joy.addEventListener('pointercancel', stopJoy);
 
-    document.getElementById('btn-hub-warp').addEventListener('click', () => { warpToIsland(0); setTab('hub'); });
+    document.getElementById('btn-hub-warp').addEventListener('click', () => { warpToIsland(0); setTab('telemetry'); });
     document.getElementById('btn-open-map').addEventListener('click', () => setTab('map'));
     document.getElementById('btn-open-qr').addEventListener('click', () => setTab('qr'));
     selIsland.addEventListener('change', (e) => warpToIsland(Number(e.target.value)));
@@ -650,7 +657,8 @@
     document.getElementById('btn-restore-page').addEventListener('click', () => setMinimized(false));
     document.getElementById('btn-close-drawer').addEventListener('click', () => { document.body.classList.remove('page-minimized', 'drawer-open'); resize(); });
     document.getElementById('btn-tab-map').addEventListener('click', () => setTab('map'));
-    document.getElementById('btn-tab-hub').addEventListener('click', () => setTab('hub'));
+    document.getElementById('btn-tab-telemetry').addEventListener('click', () => setTab('telemetry'));
+    document.getElementById('btn-tab-gateway').addEventListener('click', () => setTab('gateway'));
     document.getElementById('btn-tab-layout').addEventListener('click', () => setTab('layout'));
     document.getElementById('btn-tab-qr').addEventListener('click', () => setTab('qr'));
     selPage.addEventListener('change', (e) => { currentPage = Number(e.target.value); renderDrawer(); });
@@ -665,9 +673,41 @@
       const me = proj(playerX, playerZ); ctx.fillStyle = '#34d399'; ctx.beginPath(); ctx.arc(me.x, me.y, 5, 0, Math.PI * 2); ctx.fill();
     }
 
+    function mountQrCard(container, title, islandId, pageNum) {
+      const payload = buildGatePayload(pageNum, islandId, { vehicle: vehicleType, callsign, mode });
+      const launchUrl = buildGateLaunchUrl(payload);
+      const serialized = JSON.stringify(payload);
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = `
+        <strong>${title} (${verifyGatePayload(payload) ? 'VERIFIED DEMO' : 'INVALID'})</strong>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+          <canvas class="qr-gen" width="152" height="152"></canvas>
+          <pre style="flex:1;min-width:160px;">${JSON.stringify(payload, null, 2)}</pre>
+        </div>
+        <input type="text" readonly value="${launchUrl}" style="width:100%;font-size:10px;" />
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn-qr-copy">Copy Payload</button>
+          <button class="btn-qr-url">Copy Gate URL</button>
+          <button class="btn-qr-dl">Download PNG</button>
+        </div>
+      `;
+      const canvas = card.querySelector('.qr-gen');
+      renderQrCanvas(canvas, launchUrl);
+      card.querySelector('.btn-qr-copy')?.addEventListener('click', () => navigator.clipboard?.writeText(serialized));
+      card.querySelector('.btn-qr-url')?.addEventListener('click', () => navigator.clipboard?.writeText(launchUrl));
+      card.querySelector('.btn-qr-dl')?.addEventListener('click', () => {
+        const a = document.createElement('a');
+        a.download = `qw6-${islandId.toLowerCase()}-p${pageNum}.png`;
+        a.href = canvas.toDataURL('image/png');
+        a.click();
+      });
+      container.appendChild(card);
+    }
+
     function renderDrawer() {
       const body = document.getElementById('drawer-body');
-      ['map', 'hub', 'layout', 'qr'].forEach((t) => document.getElementById(`btn-tab-${t}`)?.classList.toggle('active', drawerTab === t));
+      ['map', 'telemetry', 'gateway', 'layout', 'qr'].forEach((t) => document.getElementById(`btn-tab-${t}`)?.classList.toggle('active', drawerTab === t));
       const nearIsl = islands54.reduce((best, isl) => Math.hypot(isl.x - playerX, isl.z - playerZ) < Math.hypot(best.x - playerX, best.z - playerZ) ? isl : best, islands54[0]);
 
       if (drawerTab === 'layout') {
@@ -678,21 +718,38 @@
         return;
       }
 
-      if (drawerTab === 'qr') {
-        const payload = buildGatePayload(currentPage, nearIsl.id, { vehicle: vehicleType, callsign });
-        const serialized = JSON.stringify(payload);
-        body.innerHTML = `<div class="card"><strong>Master QR Gate (${verifyGatePayload(payload) ? 'VERIFIED DEMO' : 'INVALID'})</strong><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;"><canvas id="qr-canvas" width="152" height="152"></canvas><pre style="flex:1;min-width:160px;">${JSON.stringify(payload, null, 2)}</pre></div><div style="display:flex;gap:8px;"><button id="btn-qr-copy">Copy Payload</button><button id="btn-qr-dl">Download PNG</button></div></div>`;
-        renderQrCanvas(document.getElementById('qr-canvas'), serialized);
-        document.getElementById('btn-qr-copy')?.addEventListener('click', () => navigator.clipboard?.writeText(serialized));
-        document.getElementById('btn-qr-dl')?.addEventListener('click', () => { const a = document.createElement('a'); a.download = `qw6-p${currentPage}-${nearIsl.id}.png`; a.href = document.getElementById('qr-canvas').toDataURL('image/png'); a.click(); });
+      if (drawerTab === 'gateway') {
+        body.innerHTML = `
+          <div class="card">
+            <strong>Gateway Node (ISL-07)</strong>
+            <div class="small">Checkpoint &amp; clearance relay for 54-island V6 routing.</div>
+            <button class="go" data-warp="6">Warp to ISL-07 Gateway</button>
+          </div>`;
+        body.querySelector('[data-warp]')?.addEventListener('click', () => warpToIsland(6));
+        mountQrCard(body, 'ISL-07 Gateway QR Gate', 'ISL-07', currentPage);
         return;
       }
 
-      if (drawerTab === 'hub') {
+      if (drawerTab === 'qr') {
+        body.innerHTML = '';
+        mountQrCard(body, `Master QR Gate • ${nearIsl.id}`, nearIsl.id, currentPage);
+        return;
+      }
+
+      if (drawerTab === 'telemetry') {
         const sliceStart = ((currentPage - 1) * 2) % islands54.length;
         const rows = islands54.slice(sliceStart, sliceStart + 16);
         body.innerHTML = `
-          <div class="card"><strong>@hub All 10 Featured Warps</strong><div class="grid-warps">${islands54.slice(0, 10).map((isl, i) => `<button class="go" data-warp="${i}">${isl.id} • ${isl.zone}</button>`).join('')}</div></div>
+          <div class="card">
+            <strong>Live Telemetry &amp; Sector Warps</strong>
+            <div class="kv-grid">
+              <div class="kv"><span>POSITION</span>${Math.round(playerX)}, ${Math.round(playerZ)} (Y ${Math.round(playerY)})</div>
+              <div class="kv"><span>NEAREST / MODE</span>${nearIsl.id} • ${mode} (${vehicleType})</div>
+              <div class="kv"><span>SPEED / HULL</span>${Math.round(speed)} u/s • ${Math.round((hullHp / maxHullHp) * 100)}%</div>
+              <div class="kv"><span>TOW / GATEWAY</span>${towCount} • ISL-07-GATEWAY</div>
+            </div>
+            <div class="grid-warps">${islands54.slice(0, 10).map((isl, i) => `<button class="go" data-warp="${i}">${isl.id} • ${isl.zone}</button>`).join('')}</div>
+          </div>
           <div class="tbl-wrap"><table><thead><tr><th>Island</th><th>Zone</th><th>Bldgs</th></tr></thead><tbody>${rows.map((i) => `<tr><td>${i.id}</td><td>${i.zone}</td><td>${i.buildingCount}</td></tr>`).join('')}</tbody></table></div>`;
         body.querySelectorAll('[data-warp]').forEach((b) => b.addEventListener('click', () => warpToIsland(Number(b.dataset.warp))));
         return;
