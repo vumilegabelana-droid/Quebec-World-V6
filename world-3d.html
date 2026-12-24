@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>Quebec World V6 — 54 ISL • 4,860 BLDG • Interiors + Cutaways</title>
+  <title>Quebec World V6 — 54 ISL • 4,860 BLDG • Interiors + Cutaways + Landmarks</title>
   <style>
     :root {
       --bg: #0b2545;
@@ -116,6 +116,13 @@
     .row { display: flex; gap: 8px; flex-wrap: wrap; }
     .row > * { flex: 1; min-width: 120px; }
 
+    #district-banner {
+      position: fixed; left: 50%; top: 96px; transform: translateX(-50%); z-index: 28;
+      background: rgba(9, 19, 34, 0.88); border: 1px solid var(--accent);
+      border-radius: 999px; padding: 5px 14px; font-size: 12px; letter-spacing: 0.04em;
+      pointer-events: none; white-space: nowrap;
+    }
+
     @media (max-width: 760px) {
       body.drawer-open #canvas-wrap { width: 100vw; }
       body.drawer-open #page-drawer { width: 100vw; top: 54vh; }
@@ -126,14 +133,15 @@
 </head>
 <body class="mode-vehicle drawer-open">
   <div id="canvas-wrap"></div>
+  <div id="district-banner">ISL-01 • Mall &amp; Resort Pools (540, 102)</div>
 
   <div id="login-gate">
     <div class="login-card">
       <div style="display:flex;justify-content:space-between;align-items:center;">
-        <strong>Quebec World V6 • Exterior &amp; Interiors</strong>
+        <strong>Quebec World V6 • Exterior, Landmarks &amp; Interiors</strong>
         <span class="pill" style="color:var(--ok);">54 ISL • 4,860 BLDG</span>
       </div>
-      <div class="small">54 organic terraced islands, 4,860 buildings with instanced interiors, proximity doorway walk-throughs, roof cutaways, and local NPC simulation.</div>
+      <div class="small">54 organic terraced islands, 10 featured district landmarks, 4,860 buildings with instanced interiors, proximity doorway walk-throughs, roof cutaways, and local NPC simulation.</div>
       <label class="small">Callsign</label>
       <input id="login-callsign" type="text" maxlength="24" value="V6-SCOUT" />
       <div class="row">
@@ -327,6 +335,18 @@
       return tex;
     }
 
+    function makeSignTexture(title, sub, bg = '#0f172a', fg = '#f8fafc', accent = '#38bdf8') {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, c.width, c.height);
+      ctx.strokeStyle = accent; ctx.lineWidth = 8; ctx.strokeRect(6, 6, c.width - 12, c.height - 12);
+      ctx.fillStyle = fg; ctx.font = 'bold 40px sans-serif'; ctx.fillText(title, 22, 62);
+      ctx.fillStyle = '#fde68a'; ctx.font = 'bold 24px monospace'; ctx.fillText(sub, 22, 102);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
     function createOrganicIslandDeck(radius, seed, deckColor, rimColor) {
       const shape = new THREE.Shape();
       const segs = 28;
@@ -393,14 +413,12 @@
     const planterInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.82 }), islands54.length * plantersPerIsl);
     const treeInst = new THREE.InstancedMesh(new THREE.ConeGeometry(3.8, 12, 6), new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.85, flatShading: true }), islands54.length * treesPerIsl);
 
-    // Exterior shells (hollow/cutaway-capable per instance)
     const bldgInst = new THREE.InstancedMesh(
       new THREE.BoxGeometry(1, 1, 1),
       new THREE.MeshStandardMaterial({ map: facadeTex, roughness: 0.55, metalness: 0.15 }),
       totalAllBldgs
     );
 
-    // Tier 0: Always-on instanced interior floors & room/furniture blocks for ALL 4,860 buildings
     const intFloorInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.25, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.78 }), totalAllBldgs);
     const intPropInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55 }), totalAllBldgs * 3);
 
@@ -450,18 +468,23 @@
         const rotY = -a;
         const baseY = 3.72;
 
-        // Exterior shell
-        dummy.position.set(x, 3.6 + h / 2, z);
-        dummy.rotation.set(0, rotY, 0);
-        dummy.scale.set(w, h, d);
-        dummy.updateMatrix();
-        bldgInst.setMatrixAt(bIdx, dummy.matrix);
-        bldgBaseMatrices[bIdx] = dummy.matrix.clone();
+        // Clear central landmark plaza on featured islands so hero landmarks stay unobstructed
+        const centerClear = isl.featured && dist < isl.r * 0.34;
+        if (centerClear) {
+          bldgInst.setMatrixAt(bIdx, hiddenMatrix);
+          bldgBaseMatrices[bIdx] = hiddenMatrix;
+        } else {
+          dummy.position.set(x, 3.6 + h / 2, z);
+          dummy.rotation.set(0, rotY, 0);
+          dummy.scale.set(w, h, d);
+          dummy.updateMatrix();
+          bldgInst.setMatrixAt(bIdx, dummy.matrix);
+          bldgBaseMatrices[bIdx] = dummy.matrix.clone();
+        }
         const hue = isBeach ? 0.54 : isFront ? 0.12 : ((n * 0.037 + i * 0.09) % 1);
         color.setHSL(hue, 0.45, isBeach ? 0.62 : 0.55);
         bldgInst.setColorAt(bIdx, color);
 
-        // Tier 0 interior floor
         dummy.position.set(x, baseY, z);
         dummy.rotation.set(0, rotY, 0);
         dummy.scale.set(w * 0.86, 1, d * 0.86);
@@ -470,7 +493,6 @@
         color.setHex(theme.floor);
         intFloorInst.setColorAt(bIdx, color);
 
-        // Tier 0 interior room blocks (living/kitchen/desk/console)
         const cos = Math.cos(rotY), sin = Math.sin(rotY);
         for (let k = 0; k < 3; k++) {
           const ox = (k - 1) * (w * 0.22);
@@ -501,7 +523,131 @@
 
     scene.add(roadInst, laneMarkInst, planterInst, treeInst, bldgInst, intFloorInst, intPropInst);
 
-    // Collision system (circle vs AABB doorway-safe sliding)[span_1](start_span)[span_1](end_span)
+    // =========================================================================
+    // VISIBLE HERO LANDMARK STRUCTURES (all 10 featured islands)
+    // =========================================================================
+    const animatedProps = [];
+    const landmarkRegistry = [];
+
+    function addSignBillboard(parent, title, sub, x, y, z, rotY = 0, w = 28, h = 7, bg = '#0f172a', accent = '#38bdf8') {
+      const tex = makeSignTexture(title, sub, bg, '#f8fafc', accent);
+      const panel = new THREE.Mesh(new THREE.BoxGeometry(w, h, 1.2), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.35 }));
+      panel.position.set(x, y, z); panel.rotation.y = rotY;
+      parent.add(panel);
+    }
+
+    function buildFeaturedLandmarks() {
+      EXTERIOR_ISLANDS.forEach((isl) => {
+        const g = new THREE.Group();
+        g.position.set(isl.x, 3.7, isl.z);
+
+        if (isl.theme === 'resort') {
+          const pool = new THREE.Mesh(new THREE.BoxGeometry(64, 1.2, 34), new THREE.MeshStandardMaterial({ color: 0x06b6d4, roughness: 0.15, metalness: 0.35 }));
+          pool.position.set(-22, 0.4, 8); g.add(pool);
+          const fountain = new THREE.Mesh(new THREE.CylinderGeometry(6, 7.5, 4.5, 16), new THREE.MeshStandardMaterial({ color: 0xe0f2fe, roughness: 0.3 }));
+          fountain.position.set(-22, 2.4, 8); g.add(fountain);
+          const wheelGroup = new THREE.Group(); wheelGroup.position.set(44, 34, -24);
+          const rim = new THREE.Mesh(new THREE.TorusGeometry(28, 1.6, 8, 28), new THREE.MeshStandardMaterial({ color: 0xf43f5e }));
+          const hub = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 2.5, 6, 10), new THREE.MeshStandardMaterial({ color: 0xfbbf24 }));
+          hub.rotation.x = Math.PI / 2; wheelGroup.add(rim, hub);
+          for (let s = 0; s < 8; s++) {
+            const spoke = new THREE.Mesh(new THREE.BoxGeometry(56, 0.7, 0.7), new THREE.MeshStandardMaterial({ color: 0xfbbf24 }));
+            spoke.rotation.z = (s / 8) * Math.PI; wheelGroup.add(spoke);
+          }
+          g.add(wheelGroup);
+          animatedProps.push({ obj: wheelGroup, axis: 'z', speed: 0.35 });
+          addSignBillboard(g, 'ENTERTAINMENT', 'RESORT POOLS • ISL-01', 42, 16, 12, -0.4, 38, 9, '#1e1b4b', '#f43f5e');
+        } else if (isl.theme === 'hangar') {
+          const bay = new THREE.Mesh(new THREE.BoxGeometry(92, 34, 62), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.65, metalness: 0.35 }));
+          bay.position.set(-16, 17, -6); g.add(bay);
+          const fuselage = new THREE.Mesh(new THREE.CylinderGeometry(7.5, 7.5, 58, 16), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.4 }));
+          fuselage.rotation.z = Math.PI / 2; fuselage.position.set(-16, 14, 24); g.add(fuselage);
+          const tail = new THREE.Mesh(new THREE.BoxGeometry(10, 18, 4), new THREE.MeshStandardMaterial({ color: 0xeab308 }));
+          tail.position.set(-42, 22, 24); g.add(tail);
+          const rocket = new THREE.Mesh(new THREE.CylinderGeometry(5.5, 6.2, 68, 16), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 }));
+          rocket.position.set(52, 34, -8); g.add(rocket);
+          const gantry = new THREE.Mesh(new THREE.BoxGeometry(18, 76, 18), new THREE.MeshStandardMaterial({ color: 0xd97706, wireframe: true }));
+          gantry.position.set(52, 38, -8); g.add(gantry);
+          addSignBillboard(g, 'QUANTUM AIR', 'BAY 02 • ISL-02', 12, 38, 28, 0, 34, 8, '#0f172a', '#38bdf8');
+        } else if (isl.theme === 'harbour') {
+          for (let c = 0; c < 2; c++) {
+            const crane = new THREE.Group(); crane.position.set(-24 + c * 48, 0, 16);
+            const legL = new THREE.Mesh(new THREE.BoxGeometry(3.2, 48, 3.2), new THREE.MeshStandardMaterial({ color: 0xeab308 })); legL.position.set(-12, 24, 0);
+            const legR = legL.clone(); legR.position.x = 12;
+            const boom = new THREE.Mesh(new THREE.BoxGeometry(66, 4.2, 5.5), new THREE.MeshStandardMaterial({ color: 0xf59e0b })); boom.position.set(8, 48, 0);
+            crane.add(legL, legR, boom); g.add(crane);
+          }
+          const cColors = [0xdc2626, 0x2563eb, 0x16a34a, 0xea580c];
+          for (let k = 0; k < 12; k++) {
+            const boxC = new THREE.Mesh(new THREE.BoxGeometry(12, 5.2, 5.5), new THREE.MeshStandardMaterial({ color: cColors[k % cColors.length] }));
+            boxC.position.set(-38 + (k % 4) * 15, 2.8 + Math.floor(k / 4) * 5.4, -22); g.add(boxC);
+          }
+          addSignBillboard(g, 'DURBAN HARBOUR', 'CRANES • TUGS • ISL-03', 0, 14, 48, 0, 38, 8, '#082f49', '#34d399');
+        } else if (isl.theme === 'cbd') {
+          for (let t = 0; t < 4; t++) {
+            const h = 58 + t * 24;
+            const tw = new THREE.Mesh(new THREE.BoxGeometry(22, h, 22), new THREE.MeshStandardMaterial({ map: facadeTex, color: t % 2 ? 0x38bdf8 : 0xf472b6 }));
+            tw.position.set(-36 + t * 24, h / 2, -16); g.add(tw);
+          }
+          addSignBillboard(g, 'JOZI CBD STRIP', 'WOOLWORTHS • EDGARS', 0, 18, 22, 0, 36, 8, '#1e1b4b', '#f472b6');
+        } else if (isl.theme === 'villas') {
+          for (let v = 0; v < 3; v++) {
+            const villa = new THREE.Mesh(new THREE.BoxGeometry(28, 18, 24), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.4 }));
+            villa.position.set(-34 + v * 34, 9, -8); g.add(villa);
+            const pad = new THREE.Mesh(new THREE.CylinderGeometry(8.5, 8.5, 0.7, 20), new THREE.MeshStandardMaterial({ color: 0xfbbf24 }));
+            pad.position.set(-34 + v * 34, 18.4, -8); g.add(pad);
+          }
+          const cryoCore = new THREE.Mesh(new THREE.CylinderGeometry(11, 13, 36, 16), new THREE.MeshStandardMaterial({ color: 0x06b6d4, emissive: 0x0284c7, emissiveIntensity: 0.45 }));
+          cryoCore.position.set(0, 18, -38); g.add(cryoCore);
+          addSignBillboard(g, 'NW CRYO LAB', 'HELIPADS • YACHTS', 0, 14, 24, 0, 32, 8, '#0c4a6e', '#67e8f9');
+        } else if (isl.theme === 'supercom') {
+          const gateL = new THREE.Mesh(new THREE.BoxGeometry(7, 26, 7), new THREE.MeshStandardMaterial({ color: 0x334155 })); gateL.position.set(-22, 13, 28);
+          const gateR = gateL.clone(); gateR.position.x = 22;
+          const lintel = new THREE.Mesh(new THREE.BoxGeometry(54, 7, 8), new THREE.MeshStandardMaterial({ color: 0x0f172a })); lintel.position.set(0, 26, 28);
+          g.add(gateL, gateR, lintel);
+          const dish = new THREE.Mesh(new THREE.CylinderGeometry(14, 2, 7, 16), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.6 }));
+          dish.position.set(28, 48, -28); dish.rotation.x = 0.5; g.add(dish);
+          addSignBillboard(g, 'NE SUPERCOM', 'COMMAND GATE • ISL-07', 0, 26, 33, 0, 44, 7, '#14532d', '#a3e635');
+        } else if (isl.theme === 'nightlife') {
+          const hotel = new THREE.Mesh(new THREE.BoxGeometry(30, 76, 26), new THREE.MeshStandardMaterial({ map: facadeTex, color: 0x6366f1 }));
+          hotel.position.set(-34, 38, -14); g.add(hotel);
+          const club = new THREE.Mesh(new THREE.BoxGeometry(28, 22, 22), new THREE.MeshStandardMaterial({ color: 0x7e22ce, emissive: 0xa855f7, emissiveIntensity: 0.4 }));
+          club.position.set(6, 11, 8); g.add(club);
+          addSignBillboard(g, 'CAPE TOWN BAY', 'GRAND HOTEL • CINEMA • CLUB', -6, 22, 26, 0, 42, 9, '#1e1b4b', '#c084fc');
+        } else if (isl.theme === 'mars') {
+          const pad = new THREE.Mesh(new THREE.CylinderGeometry(28, 32, 4, 24), new THREE.MeshStandardMaterial({ color: 0x7c2d12 })); pad.position.set(0, 2, 0); g.add(pad);
+          const rkt = new THREE.Mesh(new THREE.CylinderGeometry(5.5, 6.5, 76, 16), new THREE.MeshStandardMaterial({ color: 0xf8fafc })); rkt.position.set(0, 40, 0); g.add(rkt);
+          const tower = new THREE.Mesh(new THREE.BoxGeometry(14, 86, 14), new THREE.MeshStandardMaterial({ color: 0xc2410c, wireframe: true })); tower.position.set(16, 43, -4); g.add(tower);
+          addSignBillboard(g, 'MARS LAUNCH PAD', 'ISL-09 COMPLEX', 0, 14, 36, 0, 34, 8, '#431407', '#fb923c');
+        } else if (isl.theme === 'campus') {
+          const tower = new THREE.Mesh(new THREE.BoxGeometry(18, 78, 18), new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.75 }));
+          tower.position.set(0, 39, -28); g.add(tower);
+          const spire = new THREE.Mesh(new THREE.ConeGeometry(13, 22, 4), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+          spire.position.set(0, 89, -28); spire.rotation.y = Math.PI / 4; g.add(spire);
+          const wingL = new THREE.Mesh(new THREE.BoxGeometry(44, 22, 16), new THREE.MeshStandardMaterial({ map: facadeTex, color: 0x991b1b }));
+          wingL.position.set(-38, 11, -8);
+          const wingR = wingL.clone(); wingR.position.x = 38;
+          g.add(wingL, wingR);
+          addSignBillboard(g, 'UNIVERSITY QUAD', 'ISL-15 CAMPUS', 0, 12, 34, 0, 34, 8, '#1e3a8a', '#60a5fa');
+        } else if (isl.theme === 'dam') {
+          const damWall = new THREE.Mesh(new THREE.BoxGeometry(96, 52, 18), new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.85 }));
+          damWall.position.set(0, 26, -36); g.add(damWall);
+          const waterfall = new THREE.Mesh(new THREE.BoxGeometry(34, 48, 4), new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.35 }));
+          waterfall.position.set(0, 22, -26); g.add(waterfall);
+          for (let s = 0; s < 4; s++) {
+            const silo = new THREE.Mesh(new THREE.CylinderGeometry(5.5, 5.5, 28, 12), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }));
+            silo.position.set(-36 + s * 14, 14, 24); g.add(silo);
+          }
+          addSignBillboard(g, 'MEGA DAM & MINE', 'ISL-16 HYDRO GRID', 0, 14, 42, 0, 38, 8, '#0f2942', '#22d3ee');
+        }
+
+        scene.add(g);
+        landmarkRegistry.push({ id: isl.id, name: isl.name, x: isl.x, z: isl.z, r: isl.r });
+      });
+    }
+    buildFeaturedLandmarks();
+
+    // Collision system (circle vs AABB doorway-safe sliding)
     const solidColliders = [];
     function registerSolidBox(minX, maxX, minZ, maxZ, minY = 0, maxY = 20, label = 'Wall') {
       solidColliders.push({ minX, maxX, minZ, maxZ, minY, maxY, label });
@@ -526,7 +672,7 @@
       }
     }
 
-    // Tier 2: Detailed walk-through interior cache (front doorway + interior partition + second doorway + desk/terminal)[span_2](start_span)[span_2](end_span)
+    // Tier 2: Detailed walk-through interior cache
     const activeInteriors = new Map();
     const MAX_ACTIVE_INTERIORS = 5;
     let cutawayEnabled = true;
@@ -569,19 +715,15 @@
       const woodMat = new THREE.MeshStandardMaterial({ color: 0x6e4f32, roughness: 0.7 });
       const colliders = [];
 
-      // Back, left, right walls
       buildWallWithDoorway(group, 'z', -hd, -hw, hw, 0, 0, wh, wallMat, colliders, `${meta.id} Back`);
       buildWallWithDoorway(group, 'x', -hw, -hd, hd, 0, 0, wh, wallMat, colliders, `${meta.id} Left`);
       buildWallWithDoorway(group, 'x', hw, -hd, hd, 0, 0, wh, wallMat, colliders, `${meta.id} Right`);
-      // Front doorway
       buildWallWithDoorway(group, 'z', hd, -hw, hw, 0, 3.4, wh, wallMat, colliders, `${meta.id} Front`);
-      // Interior partition + second doorway threshold[span_3](start_span)[span_3](end_span)
       buildWallWithDoorway(group, 'z', 0, -hw, hw, 1.8, 2.8, wh * 0.9, wallMat, colliders, `${meta.id} Partition`);
       const threshold = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.12, 0.9), trimMat);
       threshold.position.set(1.8, 0.08, 0);
       group.add(threshold);
 
-      // Desk, seating & kiosk terminal in back room[span_4](start_span)[span_4](end_span)
       const desk = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.05, 1.2), woodMat);
       desk.position.set(-1.5, 0.55, -hd * 0.55);
       const chair = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.1, 0.9), wallMat);
@@ -608,7 +750,6 @@
       const top = nearby.slice(0, MAX_ACTIVE_INTERIORS);
       const keepIdx = new Set(top.map(x => x.m.idx));
 
-      // Restore exterior shells for evicted interiors
       for (const [idx, entry] of activeInteriors.entries()) {
         if (!keepIdx.has(idx)) {
           scene.remove(entry.group);
@@ -621,7 +762,6 @@
         }
       }
 
-      // Spawn & cutaway active interiors
       for (const { m, dSq } of top) {
         if (!activeInteriors.has(m.idx)) {
           activeInteriors.set(m.idx, spawnDetailedInterior(m));
@@ -658,7 +798,7 @@
       nearestBuilding: null,
       messages: [
         { from: 'SYSTEM', kind: 'sys', text: `Guardrails active: ${GUARDRAILS.release} • ${GUARDRAILS.ledgerMode}` },
-        { from: 'NPC-01', kind: 'npc', text: 'All 4,860 buildings have instanced interiors; walk in for cutaway + doorway colliders.' }
+        { from: 'NPC-01', kind: 'npc', text: '10 featured district landmarks + all 4,860 building interiors active.' }
       ]
     };
 
@@ -672,6 +812,7 @@
     const hudCallsign = document.getElementById('hud-callsign');
     const hudPeers = document.getElementById('hud-peers');
     const hudInt = document.getElementById('hud-int');
+    const banner = document.getElementById('district-banner');
 
     function pushMsg(from, kind, text) {
       state.messages.unshift({ from, kind, text, ts: new Date().toLocaleTimeString() });
@@ -683,6 +824,7 @@
       playerRig.position.set(isl.x, 0, isl.z);
       state.speed = 0;
       if (skyOverride === 'AUTO') applySkyTheme(isl.sky);
+      banner.textContent = `${isl.id} • ${isl.name} (${isl.x}, ${isl.z})`;
       pushMsg('NAV', 'sys', `Warped to ${isl.id} • ${isl.name}`);
       renderDrawer();
     }
@@ -763,7 +905,6 @@
       renderDrawer(); resize();
     }
 
-    // Event wiring
     document.getElementById('btn-login-enter').onclick = () => {
       state.callsign = (document.getElementById('login-callsign').value || 'V6-SCOUT').trim();
       hudCallsign.textContent = state.callsign;
@@ -861,6 +1002,11 @@
     let lastT = performance.now();
     function animate(now) {
       const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+
+      for (const ap of animatedProps) {
+        ap.obj.rotation[ap.axis] += ap.speed * dt;
+      }
+
       const forwardInput = (keys['w'] || keys['arrowup'] ? 1 : 0) - (keys['s'] || keys['arrowdown'] ? 1 : 0) - joyVec.y;
       const turnInput = (keys['a'] || keys['arrowleft'] ? 1 : 0) - (keys['d'] || keys['arrowright'] ? 1 : 0) - joyVec.x;
       const maxSpeed = state.mode === 'WALK' ? 42 : (state.vehicle === 'PLANE' || state.vehicle === 'SPACE' ? 220 : 115);
