@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>Quebec World V7 Master QR 3D — 56 ISL • 5,040 BLDG • Landmarks &amp; Inventory</title>
+  <title>Quebec World V7 Master QR 3D — 560 Live NPCs • 5,040 BLDG</title>
   <style>
     :root {
       --bg: #0b2545;
@@ -88,14 +88,15 @@
       border: 1px solid rgba(56, 189, 248, 0.22); border-radius: 8px;
       padding: 10px; background: rgba(15, 23, 42, 0.72); display: flex; flex-direction: column; gap: 8px;
     }
-    .grid-warps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; max-height: 260px; overflow: auto; }
+    .grid-warps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; max-height: 240px; overflow: auto; }
     .grid-warps button { text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .inv-list { display: flex; flex-direction: column; gap: 6px; max-height: 300px; overflow: auto; }
-    .inv-row {
+    .inv-list, .npc-list { display: flex; flex-direction: column; gap: 6px; max-height: 280px; overflow: auto; }
+    .inv-row, .npc-row {
       display: flex; justify-content: space-between; align-items: center; gap: 8px;
       padding: 6px 8px; border-radius: 6px; background: rgba(2, 6, 23, 0.72);
       border: 1px solid rgba(148, 163, 184, 0.18); font-size: 12px;
     }
+    .tier-badge { font-size: 10px; padding: 2px 6px; border-radius: 999px; border: 1px solid rgba(56,189,248,0.4); color: var(--accent); }
     canvas#radar { width: 100%; height: 220px; border-radius: 8px; border: 1px solid var(--border); background: #030a14; cursor: crosshair; }
     .qr-box {
       display: flex; flex-direction: column; align-items: center; gap: 8px;
@@ -109,10 +110,11 @@
       border-radius: 8px; padding: 8px; font-size: 12px;
     }
     .msg { padding: 6px 8px; border-radius: 6px; background: rgba(15, 23, 42, 0.9); border-left: 3px solid var(--accent); }
+    .msg.npc { border-left-color: var(--amber); }
     .msg small { color: var(--muted); display: block; font-size: 10px; }
     .small { font-size: 11px; color: var(--muted); }
     .row { display: flex; gap: 8px; flex-wrap: wrap; }
-    .row > * { flex: 1; min-width: 120px; }
+    .row > * { flex: 1; min-width: 110px; }
 
     #login-gate {
       position: fixed; inset: 0; z-index: 60;
@@ -147,9 +149,9 @@
     <div class="login-card">
       <div style="display:flex;justify-content:space-between;align-items:center;">
         <strong>Quebec World V7 Master QR 3D</strong>
-        <span class="pill" style="color:var(--ok);">56 ISL • 5,040 BLDG</span>
+        <span class="pill" style="color:var(--ok);">560 LIVE NPCs • 5,040 BLDG</span>
       </div>
-      <div class="small">All 56 island landmarks, machinery &amp; props, virtual inventory nodes, 14m roads, 12m promenades, 48 EV/parking bays, 22m beach setback, 9×9m chill bays, and Master QR Studio.</div>
+      <div class="small">10 autonomous NPCs per island (Research, Build Machines, Inventory, Audit), live 3D movement, circulating NPC output reports, virtual inventory across all 54 states, and Master QR Studio.</div>
       <label class="small">Callsign</label>
       <input id="login-callsign" type="text" maxlength="24" value="V7-QR-MASTER" />
       <div class="row">
@@ -179,6 +181,7 @@
   <header id="hud-top">
     <div class="bar">
       <button class="go active" id="btn-districts">Districts</button>
+      <button class="go" id="btn-npc-reports">NPCs (560)</button>
       <button class="go" id="btn-inventory">Inventory</button>
       <button class="go" id="btn-qr-studio">QR Code</button>
       <button class="go" id="btn-talk-chat">Talk / Chat</button>
@@ -199,10 +202,9 @@
         <option value="PLANE">PLANE</option>
         <option value="SPACE">SPACE</option>
       </select>
-      <button id="btn-zoom-in">Zoom +</button>
-      <button id="btn-zoom-out">Zoom -</button>
-      <button id="btn-zoom-reset">100%</button>
-      <span class="pill" id="hud-int">INT 5,040 • ACT 0</span>
+      <button id="btn-npc-auto" class="active">NPC Auto: ON</button>
+      <button id="btn-npc-tick">Tick Now</button>
+      <span class="pill" id="hud-int">NPC 560 • ACT 0</span>
     </div>
   </header>
 
@@ -223,6 +225,7 @@
     <div class="drawer-head">
       <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
         <button class="active" id="btn-tab-districts">Districts</button>
+        <button id="btn-tab-npc">NPCs</button>
         <button id="btn-tab-inventory">Inventory</button>
         <button id="btn-tab-qr">QR Code</button>
         <button id="btn-tab-chat">Talk / Chat</button>
@@ -243,14 +246,28 @@
     const PARKING_PAD_W = 64, PARKING_PAD_D = 34, PARKING_BAYS_PER_PAD = 12, CHILL_BAY_SIZE = 9;
     const PODIUM_SCALE = 1.12, PODIUM_MAX_H = 6.5, CROWN_SCALE = 1.06, CROWN_H = 2.2;
     const LAMP_POLE_H = 11.5, LAMP_BULB_Y = 11.8;
+    const NPCS_PER_ISLAND = 10;
 
     const GUARDRAILS = Object.freeze({
       entity: 'K2026244798',
-      release: 'v7.0.0-master-qr-3d',
+      release: 'v7.1.0-npc-mesh',
       operating_demo: true,
       DISABLED_NON_SETTLEMENT: true,
       ledgerMode: 'QBC_INTERNAL_DEMO / zar_commercial_separated'
     });
+
+    const NPC_DUTY_TIERS = [
+      { code: 'L1-RES', duty: 'RESEARCH', color: 0x38bdf8 },
+      { code: 'L1-RES', duty: 'RESEARCH', color: 0x38bdf8 },
+      { code: 'L2-MCH', duty: 'MACHINE_BUILD', color: 0xfbbf24 },
+      { code: 'L2-MCH', duty: 'MACHINE_BUILD', color: 0xfbbf24 },
+      { code: 'L2-MCH', duty: 'MACHINE_BUILD', color: 0xfbbf24 },
+      { code: 'L3-INV', duty: 'INVENTORY', color: 0x34d399 },
+      { code: 'L3-INV', duty: 'INVENTORY', color: 0x34d399 },
+      { code: 'L3-INV', duty: 'INVENTORY', color: 0x34d399 },
+      { code: 'L4-AUD', duty: 'AUDIT', color: 0xc084fc },
+      { code: 'L4-AUD', duty: 'AUDIT', color: 0xc084fc }
+    ];
 
     const EXT_SPECS = {
       leisure:  { glazing: '65% full-height', roof: 'Flat pool/green roof', accent: 0xf472b6, sku: 'QBC-LEIS-POOL' },
@@ -349,12 +366,13 @@
       const units = 120 + ((i * 37) % 880);
       return {
         id, name,
+        isState54: i < 54,
         x: THREE.MathUtils.clamp(x, -WORLD_HALF + 140, WORLD_HALF - 140),
         z: THREE.MathUtils.clamp(z, -WORLD_HALF + 140, WORLD_HALF - 140),
         r: r * ISLAND_SCALE, heightScale, theme, sky, deck, rim, hero,
         featured: FEATURED_INDICES.includes(i),
         ext,
-        inventory: { sku: `${ext.sku}-${id}`, units, status: 'DEMO_ALLOCATED' }
+        inventory: { sku: `${ext.sku}-${id}`, units, machinesBuilt: 0, researchPts: 100 + i * 7, status: 'DEMO_ALLOCATED' }
       };
     });
 
@@ -421,65 +439,26 @@
       return g;
     }
 
-    // Build per-island landmark & machinery rig (all 56 islands)
     function buildIslandLandmarkRig(isl, i) {
       const g = new THREE.Group();
       g.position.set(isl.x, 4.2, isl.z);
       const accentMat = new THREE.MeshStandardMaterial({ color: isl.ext.accent, roughness: 0.4, metalness: 0.35 });
       const steelMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.5, metalness: 0.65 });
-
-      // Central core monument / machinery
       const core = new THREE.Mesh(new THREE.CylinderGeometry(8, 11, 24 * isl.heightScale, 8), steelMat);
       core.position.y = 12 * isl.heightScale; g.add(core);
-
-      // Virtual inventory beacon ring
       const beacon = new THREE.Mesh(new THREE.TorusGeometry(15, 0.9, 8, 24), new THREE.MeshStandardMaterial({ color: isl.ext.accent, emissive: isl.ext.accent, emissiveIntensity: 0.85 }));
       beacon.rotation.x = Math.PI / 2; beacon.position.y = 26 * isl.heightScale; g.add(beacon);
-
-      // Theme-specific landmarks & machinery
-      if (isl.theme === 'leisure' || isl.id === 'ISL-01' || isl.id === 'ISL-26' || isl.id === 'ISL-55') {
-        const pool = new THREE.Mesh(new THREE.BoxGeometry(44, 1.2, 24), new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.15, metalness: 0.2 }));
-        pool.position.set(22, 0.7, 0); g.add(pool);
-        const wheel = new THREE.Mesh(new THREE.TorusGeometry(18, 1.1, 8, 24), accentMat);
-        wheel.position.set(-22, 21, 0); g.add(wheel);
-      } else if (isl.theme === 'agri' || isl.id === 'ISL-02') {
-        for (const ox of [-16, 0, 16]) {
-          const silo = new THREE.Mesh(new THREE.CylinderGeometry(5.5, 5.5, 24, 10), new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.6 }));
-          silo.position.set(ox, 12, -14); g.add(silo);
-        }
-      } else if (isl.theme === 'port' || isl.id === 'ISL-03') {
-        const tower = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 6.2, 36, 10), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 }));
-        tower.position.set(28, 18, 12); g.add(tower);
-        const boom = new THREE.Mesh(new THREE.BoxGeometry(34, 2.2, 2.2), accentMat);
-        boom.position.set(-18, 26, -8); g.add(boom);
-      } else if (isl.theme === 'energy' || isl.id === 'ISL-08' || isl.id === 'ISL-09') {
-        const pad = new THREE.Mesh(new THREE.CylinderGeometry(24, 26, 3.2, 18), steelMat);
-        pad.position.set(0, 1.6, 0); g.add(pad);
-        const mast = new THREE.Mesh(new THREE.BoxGeometry(5, 46, 5), accentMat);
-        mast.position.set(16, 23, 0); g.add(mast);
-      } else if (isl.theme === 'tech' || isl.id === 'ISL-07' || isl.id === 'ISL-56') {
-        const vault = new THREE.Mesh(new THREE.BoxGeometry(46, 16, 28), new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.35, metalness: 0.5 }));
-        vault.position.set(0, 8, 0); g.add(vault);
-      } else {
-        const gantry = new THREE.Mesh(new THREE.BoxGeometry(36, 4, 8), accentMat);
-        gantry.position.set(0, 18, 0); g.add(gantry);
-      }
-
-      // 2 twin-pylon entry gates
       for (const side of [-1, 1]) {
         const pylon = new THREE.Mesh(new THREE.BoxGeometry(3.2, 18, 3.6), steelMat);
         pylon.position.set(side * 10.5, 9, isl.r * 0.76); g.add(pylon);
       }
       const beam = new THREE.Mesh(new THREE.BoxGeometry(24, 2.6, 3.6), accentMat);
       beam.position.set(0, 18.5, isl.r * 0.76); g.add(beam);
-
-      // 3 boardwalk piers
       for (let p = 0; p < 3; p++) {
         const pa = (p / 3) * Math.PI * 2 + i * 0.4;
         const pier = new THREE.Mesh(new THREE.BoxGeometry(9, 1.4, 28), new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.85 }));
         pier.position.set(Math.cos(pa) * (isl.r * 1.04), -1.2, Math.sin(pa) * (isl.r * 1.04));
-        pier.rotation.y = -pa + Math.PI / 2;
-        g.add(pier);
+        pier.rotation.y = -pa + Math.PI / 2; g.add(pier);
       }
       return { group: g, beacon };
     }
@@ -519,12 +498,18 @@
     const intLampMat = new THREE.MeshStandardMaterial({ color: 0xfffbeb, emissive: 0xfde68a, emissiveIntensity: 1.45, roughness: 0.25 });
     const intLampInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.22, 1), intLampMat, totalAllBldgs);
 
+    // 560 live 3D NPCs (10 per island) + machine build halos
+    const totalNpcs = islands56.length * NPCS_PER_ISLAND;
+    const npcMesh = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.85, 2.2, 4, 8), new THREE.MeshStandardMaterial({ roughness: 0.35, metalness: 0.2 }), totalNpcs);
+    const npcHaloMesh = new THREE.InstancedMesh(new THREE.RingGeometry(1.5, 2.2, 12), new THREE.MeshBasicMaterial({ color: 0xfbbf24, side: THREE.DoubleSide }), totalNpcs);
+    npcHaloMesh.rotation.x = -Math.PI / 2;
+
     const dummy = new THREE.Object3D(), color = new THREE.Color();
     const buildingMeta = [], bldgBase = new Array(totalAllBldgs), podiumBase = new Array(totalAllBldgs), crownBase = new Array(totalAllBldgs);
     const hiddenMatrix = new THREE.Matrix4().makeScale(0.0001, 0.0001, 0.0001);
-    const landmarkBeacons = [];
+    const landmarkBeacons = [], npcAgents = [];
 
-    let rIdx = 0, ringIdx = 0, parkIdx = 0, pLineIdx = 0, chillIdx = 0, lampIdx = 0, bIdx = 0;
+    let rIdx = 0, ringIdx = 0, parkIdx = 0, pLineIdx = 0, chillIdx = 0, lampIdx = 0, bIdx = 0, nIdx = 0;
     function placeLamp(lx, ly, lz, rotY) {
       dummy.position.set(lx, ly + LAMP_POLE_H / 2, lz); dummy.rotation.set(0, rotY, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
       lampPoleInst.setMatrixAt(lampIdx, dummy.matrix);
@@ -535,10 +520,8 @@
     islands56.forEach((isl, i) => {
       const deck = createOrganicIslandDeck(isl.r, i * 1.7 + 0.5, isl.deck, isl.rim);
       deck.position.set(isl.x, 0, isl.z); scene.add(deck);
-
       const rig = buildIslandLandmarkRig(isl, i);
-      scene.add(rig.group);
-      landmarkBeacons.push(rig.beacon);
+      scene.add(rig.group); landmarkBeacons.push(rig.beacon);
 
       for (let k = 0; k < 2; k++) {
         dummy.position.set(isl.x, 3.85, isl.z); dummy.rotation.set(0, k * Math.PI / 2, 0); dummy.scale.set(isl.r * 1.55, 0.25, ROAD_WIDTH); dummy.updateMatrix();
@@ -571,6 +554,24 @@
         const la = (l / lampsPerIsl) * Math.PI * 2 + i * 0.2;
         placeLamp(isl.x + Math.cos(la) * (isl.r * 0.85), 3.9, isl.z + Math.sin(la) * (isl.r * 0.85), -la);
       }
+
+      // Register 10 autonomous NPCs for this island
+      for (let u = 0; u < NPCS_PER_ISLAND; u++) {
+        const tier = NPC_DUTY_TIERS[u];
+        const angle = (u / NPCS_PER_ISLAND) * Math.PI * 2 + i * 0.19;
+        const orbitR = isl.r * (0.34 + (u % 3) * 0.16);
+        const npcId = `${isl.id}-NPC${String(u + 1).padStart(2, '0')}`;
+        npcAgents.push({
+          idx: nIdx, id: npcId, islandIdx: i, islandId: isl.id, islandName: isl.name,
+          code: tier.code, duty: tier.duty, angle, orbitR,
+          speed: 0.14 + (u % 4) * 0.04,
+          researchCount: 1, machinesBuilt: 0, lastReport: 'Initialized on grid'
+        });
+        color.setHex(tier.color);
+        npcMesh.setColorAt(nIdx, color);
+        nIdx++;
+      }
+
       const theme = isl.ext;
       for (let n = 0; n < perIslandTotal; n++) {
         const isFront = n >= BUILDINGS_PER_ISLAND && n < BUILDINGS_PER_ISLAND + FRONT_BLDGS_PER_ISLAND;
@@ -597,30 +598,52 @@
         dummy.position.set(x, baseY + 4.15, z); dummy.rotation.set(0, rotY, 0); dummy.scale.set(Math.min(7.5, w * 0.55), 1, Math.min(7.5, d * 0.55)); dummy.updateMatrix();
         intLampInst.setMatrixAt(bIdx, dummy.matrix);
         buildingMeta.push({
-          idx: bIdx,
-          id: `${isl.id}-B${String(n + 1).padStart(2, '0')}`,
-          archetype: BUILDING_NAMES_80[n % 80],
-          islandId: isl.id, islandName: isl.name, hero: isl.hero,
-          sku: `${theme.sku}-${String(n + 1).padStart(2, '0')}`,
+          idx: bIdx, id: `${isl.id}-B${String(n + 1).padStart(2, '0')}`, archetype: BUILDING_NAMES_80[n % 80],
+          islandId: isl.id, islandName: isl.name, hero: isl.hero, sku: `${theme.sku}-${String(n + 1).padStart(2, '0')}`,
           ext: theme, x, z, baseY, w, d, h, rotY
         });
         bIdx++;
       }
     });
-    scene.add(roadInst, promRingInst, parkingPadInst, parkingLineInst, chillBayInst, lampPoleInst, lampBulbInst, podiumInst, bldgInst, crownInst, intLampInst);
+    scene.add(roadInst, promRingInst, parkingPadInst, parkingLineInst, chillBayInst, lampPoleInst, lampBulbInst, podiumInst, bldgInst, crownInst, intLampInst, npcMesh, npcHaloMesh);
 
     const playerRig = new THREE.Group();
     const chassis = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.2, 8.4), new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.35, metalness: 0.4 }));
     chassis.position.y = 4.6; playerRig.add(chassis); playerRig.position.set(islands56[9].x, 0, islands56[9].z); scene.add(playerRig);
 
     const activeInteriors = new Map();
-    let cutawayEnabled = true, lightsEnabled = true, skyOverride = 'DAY', scanStream = null, scanTimer = null;
+    let cutawayEnabled = true, lightsEnabled = true, npcAutoEnabled = true, skyOverride = 'DAY', scanStream = null, scanTimer = null;
+    let relayCursor = 0;
     const state = {
       callsign: 'V7-QR-MASTER', mode: 'VEHICLE', vehicle: 'SEDAN', cam: 'TOP_DOWN',
       zoom: 1, yaw: 0, speed: 0, tab: 'districts', filter: '',
       qrScope: 'MASTER', qrCustom: '', nearest: null,
-      messages: [{ from: 'SYSTEM', text: `${GUARDRAILS.release} • ${GUARDRAILS.ledgerMode}` }]
+      messages: [{ from: 'SYSTEM', text: `${GUARDRAILS.release} • 560 NPCs active • ${GUARDRAILS.ledgerMode}` }]
     };
+
+    function runNpcCycle() {
+      const islIdx = Number(selIsland.value) || 9;
+      const isl = islands56[islIdx];
+      const islandNpcs = npcAgents.filter(a => a.islandIdx === islIdx);
+      const sender = islandNpcs[relayCursor % islandNpcs.length];
+      const receiver = islandNpcs[(relayCursor + 1) % islandNpcs.length];
+      relayCursor = (relayCursor + 1) % islandNpcs.length;
+
+      // Update all 56 islands' autonomous NPC stats (54 states + ISL-55/56)
+      for (const islItem of islands56) {
+        islItem.inventory.researchPts += 3;
+        islItem.inventory.machinesBuilt += 1;
+        islItem.inventory.units += 5;
+      }
+      sender.researchCount += 1;
+      if (sender.duty === 'MACHINE_BUILD') sender.machinesBuilt += 1;
+
+      const report = `${sender.id} [${sender.code} ${sender.duty}] -> ${receiver.id}: R&D ${isl.inventory.researchPts} pts, +1 machine (${isl.inventory.machinesBuilt} total), inv ${isl.inventory.units}u (${isl.inventory.sku})`;
+      sender.lastReport = report;
+      state.messages.unshift({ from: `${sender.id} -> ${receiver.id}`, text: report, ts: new Date().toLocaleTimeString(), npc: true });
+      if (state.messages.length > 80) state.messages.length = 80;
+      if (state.tab === 'npc' || state.tab === 'chat' || state.tab === 'inventory') renderDrawer();
+    }
 
     function stopScanner() {
       if (scanTimer) { clearInterval(scanTimer); scanTimer = null; }
@@ -630,9 +653,9 @@
     function getQRPayload() {
       if (state.qrCustom.trim()) return state.qrCustom.trim();
       const idx = Number(selIsland.value) || 9, isl = islands56[idx];
-      if (state.qrScope === 'ISLAND') return JSON.stringify({ app: 'QW7', isl: isl.id, name: isl.name, hero: isl.hero, sku: isl.inventory.sku, units: isl.inventory.units });
+      if (state.qrScope === 'ISLAND') return JSON.stringify({ app: 'QW7', isl: isl.id, name: isl.name, npcs: NPCS_PER_ISLAND, sku: isl.inventory.sku, units: isl.inventory.units });
       if (state.qrScope === 'BUILDING' && state.nearest) return JSON.stringify({ app: 'QW7', bldg: state.nearest.id, arch: state.nearest.archetype, sku: state.nearest.sku, isl: state.nearest.islandId });
-      return JSON.stringify({ app: 'QW7-MASTER', entity: GUARDRAILS.entity, islands: 56, buildings: 5040, activeIsl: isl.id, ledger: GUARDRAILS.ledgerMode });
+      return JSON.stringify({ app: 'QW7-MASTER', entity: GUARDRAILS.entity, islands: 56, npcs: totalNpcs, buildings: 5040, activeIsl: isl.id, ledger: GUARDRAILS.ledgerMode });
     }
 
     function updateInteriors(p) {
@@ -644,7 +667,6 @@
         if (!activeInteriors.has(m.idx)) {
           const g = new THREE.Group(); g.position.set(m.x, m.baseY, m.z); g.rotation.y = m.rotY;
           const desk = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.1, 1.4), new THREE.MeshStandardMaterial({ color: m.ext.accent })); desk.position.set(0, 0.6, 0); g.add(desk);
-          const rack = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.2, 2.4), new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.5 })); rack.position.set(2.4, 1.1, 0); g.add(rack);
           scene.add(g); activeInteriors.set(m.idx, g);
         }
         const cut = cutawayEnabled && (state.mode === 'WALK' || dSq < 18 * 18);
@@ -653,7 +675,7 @@
       });
       for (let s = top.length; s < 4; s++) interiorPointLights[s].intensity = 0;
       bldgInst.instanceMatrix.needsUpdate = true;
-      document.getElementById('hud-int').textContent = `INT 5,040 • ACT ${activeInteriors.size}`;
+      document.getElementById('hud-int').textContent = `NPC ${totalNpcs} • ACT ${activeInteriors.size}`;
       return top[0]?.m || null;
     }
 
@@ -670,16 +692,30 @@
 
     function renderDrawer() {
       stopScanner();
-      const activeIsl = islands56[Number(selIsland.value) || 9];
-      if (state.tab === 'inventory') {
+      const activeIdx = Number(selIsland.value) || 9;
+      const activeIsl = islands56[activeIdx];
+      if (state.tab === 'npc') {
+        const localNpcs = npcAgents.filter(a => a.islandIdx === activeIdx);
         drawerBody.innerHTML = `
           <div class="card">
-            <strong>Virtual Inventory • ${activeIsl.id} (${activeIsl.name})</strong>
-            <div class="small">Landmark: ${activeIsl.hero} • SKU: ${activeIsl.inventory.sku} • ${GUARDRAILS.ledgerMode}</div>
+            <strong>Live NPC Mesh • ${activeIsl.id} (10 of ${totalNpcs} NPCs)</strong>
+            <div class="small">Auto: ${npcAutoEnabled ? 'ON' : 'OFF'} • 54 states + ISL-55/56 synced • Circulating reports active</div>
+            <div class="npc-list">
+              ${localNpcs.map(a => `
+                <div class="npc-row">
+                  <div><strong>${a.id}</strong> <span class="tier-badge">${a.code} • ${a.duty}</span><br><span class="small">R&amp;D ${a.researchCount} • Machines ${a.machinesBuilt} • ${a.lastReport}</span></div>
+                </div>
+              `).join('')}
+            </div>
+          </div>`;
+      } else if (state.tab === 'inventory') {
+        drawerBody.innerHTML = `
+          <div class="card">
+            <strong>Virtual Inventory (All 54 States + 2 Extra)</strong>
             <div class="inv-list">
               ${islands56.map((isl, idx) => `
                 <div class="inv-row">
-                  <div><strong>${isl.id}</strong> • ${isl.hero}<br><span class="small">${isl.inventory.sku} • ${isl.inventory.units} units</span></div>
+                  <div><strong>${isl.id}</strong> • ${isl.name}<br><span class="small">${isl.inventory.sku} • ${isl.inventory.units}u • Machines ${isl.inventory.machinesBuilt} • R&amp;D ${isl.inventory.researchPts}</span></div>
                   <button data-iw="${idx}">Warp</button>
                 </div>
               `).join('')}
@@ -717,7 +753,7 @@
         };
         document.getElementById('qr-cam').onclick = async () => {
           const vid = document.getElementById('qr-video');
-          if (!navigator.mediaDevices?.getUserMedia) return pushMsg('QR', 'Camera API unavailable in this browser.');
+          if (!navigator.mediaDevices?.getUserMedia) return pushMsg('QR', 'Camera API unavailable.');
           try {
             scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
             vid.srcObject = scanStream; vid.style.display = 'block';
@@ -725,17 +761,13 @@
               const det = new BarcodeDetector({ formats: ['qr_code'] });
               scanTimer = setInterval(async () => {
                 const codes = await det.detect(vid);
-                if (codes[0]?.rawValue) {
-                  document.getElementById('qr-payload').value = codes[0].rawValue;
-                  document.getElementById('qr-apply').click();
-                  stopScanner();
-                }
+                if (codes[0]?.rawValue) { document.getElementById('qr-payload').value = codes[0].rawValue; document.getElementById('qr-apply').click(); stopScanner(); }
               }, 500);
             }
-          } catch { pushMsg('QR', 'Camera permission denied or unavailable.'); }
+          } catch { pushMsg('QR', 'Camera permission denied.'); }
         };
       } else if (state.tab === 'chat') {
-        drawerBody.innerHTML = `<div class="card"><strong>Comms</strong><div class="chat-log">${state.messages.map(m => `<div class="msg"><small>${m.from} • ${m.ts||''}</small>${m.text}</div>`).join('')}</div><div class="row"><input id="chat-in" placeholder="Message..." /><button class="go" id="chat-send">Send</button></div></div>`;
+        drawerBody.innerHTML = `<div class="card"><strong>NPC Circulation &amp; Comms</strong><div class="chat-log">${state.messages.map(m => `<div class="msg ${m.npc?'npc':''}"><small>${m.from} • ${m.ts||''}</small>${m.text}</div>`).join('')}</div><div class="row"><input id="chat-in" placeholder="Message..." /><button class="go" id="chat-send">Send</button></div></div>`;
         document.getElementById('chat-send').onclick = () => { const v = document.getElementById('chat-in').value.trim(); if (v) pushMsg(state.callsign, v); };
       } else if (state.tab === 'map') {
         drawerBody.innerHTML = `<div class="card"><strong>56-Island Radar (Click to Warp)</strong><canvas id="radar" width="520" height="240"></canvas></div>`;
@@ -745,7 +777,7 @@
       } else {
         const q = state.filter.toLowerCase();
         const list = islands56.map((isl, idx) => ({ isl, idx })).filter(({ isl }) => !q || isl.id.toLowerCase().includes(q) || isl.name.toLowerCase().includes(q) || isl.hero.toLowerCase().includes(q));
-        drawerBody.innerHTML = `<div class="card"><strong>56 Islands • Landmarks &amp; Machinery</strong><input id="isl-q" placeholder="Filter island or landmark..." value="${state.filter}" /><div class="grid-warps">${list.map(({ isl, idx }) => `<button data-w="${idx}">${isl.id} • ${isl.hero}</button>`).join('')}</div></div>`;
+        drawerBody.innerHTML = `<div class="card"><strong>56 Islands (10 NPCs Each)</strong><input id="isl-q" placeholder="Filter..." value="${state.filter}" /><div class="grid-warps">${list.map(({ isl, idx }) => `<button data-w="${idx}">${isl.id} • ${isl.hero}</button>`).join('')}</div></div>`;
         document.getElementById('isl-q').oninput = e => { state.filter = e.target.value; renderDrawer(); };
         drawerBody.querySelectorAll('[data-w]').forEach(b => { b.onclick = () => { selIsland.value = b.dataset.w; warpToIsland(Number(b.dataset.w)); }; });
       }
@@ -753,17 +785,19 @@
 
     function setTab(t) {
       state.tab = t; document.body.classList.add('drawer-open');
-      ['districts', 'inventory', 'qr', 'chat', 'map'].forEach(k => document.getElementById(`btn-tab-${k}`).classList.toggle('active', k === t));
+      ['districts', 'npc', 'inventory', 'qr', 'chat', 'map'].forEach(k => document.getElementById(`btn-tab-${k}`).classList.toggle('active', k === t));
       renderDrawer(); resize();
     }
 
     document.getElementById('btn-login-enter').onclick = () => { state.callsign = document.getElementById('login-callsign').value.trim() || 'V7-QR-MASTER'; document.getElementById('hud-callsign').textContent = state.callsign; document.body.classList.add('logged-in'); };
     document.getElementById('btn-districts').onclick = () => setTab('districts');
+    document.getElementById('btn-npc-reports').onclick = () => setTab('npc');
     document.getElementById('btn-inventory').onclick = () => setTab('inventory');
     document.getElementById('btn-qr-studio').onclick = () => setTab('qr');
     document.getElementById('btn-talk-chat').onclick = () => setTab('chat');
     document.getElementById('btn-open-map').onclick = () => setTab('map');
     document.getElementById('btn-tab-districts').onclick = () => setTab('districts');
+    document.getElementById('btn-tab-npc').onclick = () => setTab('npc');
     document.getElementById('btn-tab-inventory').onclick = () => setTab('inventory');
     document.getElementById('btn-tab-qr').onclick = () => setTab('qr');
     document.getElementById('btn-tab-chat').onclick = () => setTab('chat');
@@ -772,16 +806,16 @@
     selIsland.onchange = () => warpToIsland(Number(selIsland.value));
     document.getElementById('btn-cutaway').onclick = e => { cutawayEnabled = !cutawayEnabled; e.target.classList.toggle('active', cutawayEnabled); };
     document.getElementById('btn-lights').onclick = e => { lightsEnabled = !lightsEnabled; e.target.classList.toggle('active', lightsEnabled); lampBulbMat.emissiveIntensity = intLampMat.emissiveIntensity = lightsEnabled ? 1.45 : 0; };
+    document.getElementById('btn-npc-auto').onclick = e => { npcAutoEnabled = !npcAutoEnabled; e.target.classList.toggle('active', npcAutoEnabled); e.target.textContent = `NPC Auto: ${npcAutoEnabled ? 'ON' : 'OFF'}`; };
+    document.getElementById('btn-npc-tick').onclick = () => runNpcCycle();
     document.getElementById('btn-interact').onclick = () => {
-      if (state.nearest) pushMsg(state.nearest.id, `${state.nearest.archetype} • ${state.nearest.sku} • ${state.nearest.ext.glazing} • ${state.nearest.ext.roof}`);
+      if (state.nearest) pushMsg(state.nearest.id, `${state.nearest.archetype} • ${state.nearest.sku} • ${state.nearest.ext.glazing}`);
+      else runNpcCycle();
     };
     const skyModes = ['DAY', 'NIGHT', 'SUNSET']; let skyIdx = 0;
     document.getElementById('btn-sky-mode').onclick = e => { skyIdx = (skyIdx + 1) % 3; skyOverride = skyModes[skyIdx]; e.target.textContent = `Sky: ${skyOverride}`; scene.background = new THREE.Color(skyOverride === 'NIGHT' ? 0x050b1c : skyOverride === 'SUNSET' ? 0x451a03 : 0x0b2545); };
     document.getElementById('btn-drive-mode').onclick = () => { state.mode = 'VEHICLE'; document.body.classList.add('mode-vehicle'); };
     document.getElementById('btn-walk-mode').onclick = () => { state.mode = 'WALK'; document.body.classList.remove('mode-vehicle'); };
-    document.getElementById('btn-zoom-in').onclick = () => { state.zoom = Math.max(0.4, state.zoom - 0.15); };
-    document.getElementById('btn-zoom-out').onclick = () => { state.zoom = Math.min(2.6, state.zoom + 0.15); };
-    document.getElementById('btn-zoom-reset').onclick = () => { state.zoom = 1; };
     document.querySelectorAll('[data-cam]').forEach(b => { b.onclick = () => { state.cam = b.dataset.cam; document.querySelectorAll('[data-cam]').forEach(x => x.classList.toggle('active', x === b)); }; });
 
     const keys = Object.create(null);
@@ -789,6 +823,8 @@
     window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
     function resize() { camera.aspect = (wrap.clientWidth || window.innerWidth) / (wrap.clientHeight || window.innerHeight); camera.updateProjectionMatrix(); renderer.setSize(wrap.clientWidth || window.innerWidth, wrap.clientHeight || window.innerHeight); }
     window.addEventListener('resize', resize); resize(); renderDrawer();
+    runNpcCycle();
+    setInterval(() => { if (npcAutoEnabled) runNpcCycle(); }, 6000);
 
     const hashIsl = location.hash.match(/ISL-\d{2}/);
     if (hashIsl) { const idx = islands56.findIndex(x => x.id === hashIsl[0]); if (idx >= 0) { selIsland.value = String(idx); warpToIsland(idx); } }
@@ -804,6 +840,23 @@
       playerRig.position.x = THREE.MathUtils.clamp(playerRig.position.x - Math.sin(state.yaw) * state.speed * dt, -WORLD_HALF, WORLD_HALF);
       playerRig.position.z = THREE.MathUtils.clamp(playerRig.position.z - Math.cos(state.yaw) * state.speed * dt, -WORLD_HALF, WORLD_HALF);
       landmarkBeacons.forEach((b, idx) => { b.rotation.z = now * 0.0012 + idx * 0.2; });
+
+      // Animate all 560 NPCs live around each island
+      for (const a of npcAgents) {
+        const isl = islands56[a.islandIdx];
+        if (npcAutoEnabled) a.angle += a.speed * dt;
+        const nx = isl.x + Math.cos(a.angle) * a.orbitR;
+        const nz = isl.z + Math.sin(a.angle) * a.orbitR;
+        dummy.position.set(nx, 5.7, nz); dummy.rotation.set(0, -a.angle, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
+        npcMesh.setMatrixAt(a.idx, dummy.matrix);
+        dummy.position.set(nx, 4.18, nz); dummy.rotation.set(-Math.PI / 2, 0, 0);
+        const pulse = a.duty === 'MACHINE_BUILD' ? (1 + 0.25 * Math.sin(now * 0.008 + a.idx)) : 1;
+        dummy.scale.set(pulse, pulse, 1); dummy.updateMatrix();
+        npcHaloMesh.setMatrixAt(a.idx, dummy.matrix);
+      }
+      npcMesh.instanceMatrix.needsUpdate = true;
+      npcHaloMesh.instanceMatrix.needsUpdate = true;
+
       state.nearest = updateInteriors(playerRig.position);
       const p = playerRig.position;
       if (state.cam === 'TOP_DOWN') { camera.position.set(p.x, p.y + 290 * state.zoom, p.z + 18); camera.lookAt(p.x, p.y + 3, p.z); }
