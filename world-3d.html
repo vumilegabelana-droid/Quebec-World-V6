@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>Quebec World V7 Master QR App — 56 ISL • 5,040 BLDG</title>
+  <title>Quebec World V7 Master QR 3D — 56 ISL • 5,040 BLDG • Landmarks &amp; Inventory</title>
   <style>
     :root {
       --bg: #0b2545;
@@ -90,6 +90,12 @@
     }
     .grid-warps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; max-height: 260px; overflow: auto; }
     .grid-warps button { text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .inv-list { display: flex; flex-direction: column; gap: 6px; max-height: 300px; overflow: auto; }
+    .inv-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      padding: 6px 8px; border-radius: 6px; background: rgba(2, 6, 23, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.18); font-size: 12px;
+    }
     canvas#radar { width: 100%; height: 220px; border-radius: 8px; border: 1px solid var(--border); background: #030a14; cursor: crosshair; }
     .qr-box {
       display: flex; flex-direction: column; align-items: center; gap: 8px;
@@ -103,7 +109,6 @@
       border-radius: 8px; padding: 8px; font-size: 12px;
     }
     .msg { padding: 6px 8px; border-radius: 6px; background: rgba(15, 23, 42, 0.9); border-left: 3px solid var(--accent); }
-    .msg.npc { border-left-color: var(--amber); }
     .msg small { color: var(--muted); display: block; font-size: 10px; }
     .small { font-size: 11px; color: var(--muted); }
     .row { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -141,10 +146,10 @@
   <div id="login-gate">
     <div class="login-card">
       <div style="display:flex;justify-content:space-between;align-items:center;">
-        <strong>Quebec World V7 Master QR App</strong>
+        <strong>Quebec World V7 Master QR 3D</strong>
         <span class="pill" style="color:var(--ok);">56 ISL • 5,040 BLDG</span>
       </div>
-      <div class="small">14m roads • 12m promenades • 48 EV/parking bays • 22m beach setback • 9×9m chill bays • Master QR Studio + camera scanner.</div>
+      <div class="small">All 56 island landmarks, machinery &amp; props, virtual inventory nodes, 14m roads, 12m promenades, 48 EV/parking bays, 22m beach setback, 9×9m chill bays, and Master QR Studio.</div>
       <label class="small">Callsign</label>
       <input id="login-callsign" type="text" maxlength="24" value="V7-QR-MASTER" />
       <div class="row">
@@ -174,12 +179,12 @@
   <header id="hud-top">
     <div class="bar">
       <button class="go active" id="btn-districts">Districts</button>
+      <button class="go" id="btn-inventory">Inventory</button>
       <button class="go" id="btn-qr-studio">QR Code</button>
       <button class="go" id="btn-talk-chat">Talk / Chat</button>
       <button id="btn-open-map">Map</button>
       <select id="sel-island" title="Warp to Any of 56 Theme Islands"></select>
       <button id="btn-sky-mode">Sky: DAY</button>
-      <button id="btn-topdown" class="active">Top-Down: ON</button>
       <button id="btn-cutaway" class="active">Cutaway (C): ON</button>
       <button id="btn-lights" class="active">Lights (L): ON</button>
     </div>
@@ -218,6 +223,7 @@
     <div class="drawer-head">
       <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
         <button class="active" id="btn-tab-districts">Districts</button>
+        <button id="btn-tab-inventory">Inventory</button>
         <button id="btn-tab-qr">QR Code</button>
         <button id="btn-tab-chat">Talk / Chat</button>
         <button id="btn-tab-map">Map</button>
@@ -240,23 +246,23 @@
 
     const GUARDRAILS = Object.freeze({
       entity: 'K2026244798',
-      release: 'v7.0.0-master-qr',
+      release: 'v7.0.0-master-qr-3d',
       operating_demo: true,
       DISABLED_NON_SETTLEMENT: true,
       ledgerMode: 'QBC_INTERNAL_DEMO / zar_commercial_separated'
     });
 
     const EXT_SPECS = {
-      leisure:  { glazing: '65% full-height', roof: 'Flat pool/green roof', floor: 0x2b241d, wall: 0x4b3b2b, accent: 0xf472b6 },
-      agri:     { glazing: '35% punched', roof: 'Sawtooth solar PV', floor: 0x24361d, wall: 0x3f5e2c, accent: 0x84cc16 },
-      port:     { glazing: '45% ribbon', roof: 'Flat canopy over quay', floor: 0x1f2933, wall: 0x3e4c59, accent: 0x34d399 },
-      industry: { glazing: '30% high strip', roof: 'Sawtooth PV skylights 15%', floor: 0x2c241d, wall: 0x4d3d2f, accent: 0xf59e0b },
-      tech:     { glazing: '80% curtain wall', roof: 'Flat PV plant screen', floor: 0x172554, wall: 0x1e3a8a, accent: 0x38bdf8 },
-      energy:   { glazing: '40%', roof: 'PV roof 60%', floor: 0x1e293b, wall: 0x334155, accent: 0xfbbf24 },
-      civic:    { glazing: '55%', roof: 'Terraced green roof', floor: 0x2b2620, wall: 0x57534e, accent: 0x60a5fa },
-      bio:      { glazing: '50% sealed', roof: 'Flat plant PV', floor: 0x163844, wall: 0x265466, accent: 0x22d3ee },
-      eco:      { glazing: '60%', roof: 'Green roof 62%', floor: 0x143326, wall: 0x1f523c, accent: 0x4ade80 },
-      extreme:  { glazing: '25% small', roof: 'Insulated flat roof', floor: 0x331d14, wall: 0x5c3221, accent: 0xfb923c }
+      leisure:  { glazing: '65% full-height', roof: 'Flat pool/green roof', accent: 0xf472b6, sku: 'QBC-LEIS-POOL' },
+      agri:     { glazing: '35% punched', roof: 'Sawtooth solar PV', accent: 0x84cc16, sku: 'QBC-AGRI-SEED' },
+      port:     { glazing: '45% ribbon', roof: 'Flat canopy over quay', accent: 0x34d399, sku: 'QBC-PORT-FREIGHT' },
+      industry: { glazing: '30% high strip', roof: 'Sawtooth PV skylights 15%', accent: 0xf59e0b, sku: 'QBC-IND-FOUNDRY' },
+      tech:     { glazing: '80% curtain wall', roof: 'Flat PV plant screen', accent: 0x38bdf8, sku: 'QBC-TECH-COMPUTE' },
+      energy:   { glazing: '40%', roof: 'PV roof 60%', accent: 0xfbbf24, sku: 'QBC-NRG-GRID' },
+      civic:    { glazing: '55%', roof: 'Terraced green roof', accent: 0x60a5fa, sku: 'QBC-CIV-HUB' },
+      bio:      { glazing: '50% sealed', roof: 'Flat plant PV', accent: 0x22d3ee, sku: 'QBC-BIO-LAB' },
+      eco:      { glazing: '60%', roof: 'Green roof 62%', accent: 0x4ade80, sku: 'QBC-ECO-RESERVE' },
+      extreme:  { glazing: '25% small', roof: 'Insulated flat roof', accent: 0xfb923c, sku: 'QBC-EXT-THERMAL' }
     };
 
     const BUILDING_NAMES_80 = [
@@ -279,73 +285,78 @@
     ];
 
     const ISLANDS_56_MASTER = [
-      ['ISL-01','Mall & Resort Pools',540,102,145,1.05,'leisure','day',0x2b6cb0,0x1e3a8a,'Pool 68x36, fountain, wheel Ø52'],
-      ['ISL-02','Seed & Agriculture',156,-609,145,0.72,'agri','day',0x4d7c0f,0x365314,'Silos Ø14x32'],
-      ['ISL-03','Durban Harbour & Beachfront',-229,713,155,0.88,'port','day',0x0f766e,0x134e4a,'Lighthouse 48, cranes 46'],
-      ['ISL-04','Manufacturing Prototype',-940,-120,132,0.95,'industry','day',0x78350f,0x451a03,'Fab yard, test track'],
-      ['ISL-05','Tech Gadgets',-630,175,140,1.38,'tech','night',0x1d4ed8,0x1e3a8a,'Towers 58-130'],
-      ['ISL-06','Vehicle Bays & Cryo Lab',-407,-233,142,0.82,'industry','night',0x334155,0x0f172a,'Lab 46x30x16, homes 36x11x8.5, solar roof'],
-      ['ISL-07','Supercomputer Vault',640,-380,148,0.92,'tech','day',0x1e3a5f,0x0f172a,'Vault 78x52x22, green roof 62%, PV'],
-      ['ISL-08','Mega Dam & Open-Pit Mine',-608,589,175,1.18,'energy','day',0x92400e,0x451a03,'Dam 96x18x52'],
-      ['ISL-09','Mars Launch & Solar Pad',305,428,150,0.78,'energy','sunset',0xd97706,0x78350f,'Pad Ø68, rocket 52, tower 78, exclusion R90'],
-      ['ISL-10','Receipt Foundry',901,618,148,0.96,'industry','day',0x334155,0x0f172a,'Hall 74x42x24, silos Ø13x28, zones A-H'],
-      ['ISL-11','Food Processing',820,-180,122,0.85,'agri','day',0xb45309,0x451a03,'Cold chain'],
-      ['ISL-12','Forestry & Timber',-820,-480,124,0.76,'agri','day',0x15803d,0x14532d,'Canopy reserve'],
-      ['ISL-13','Steel & Metals',-1020,320,126,1.08,'industry','sunset',0x57534e,0x292524,'Smelter quay'],
-      ['ISL-14','Electronics Assembly',180,-980,120,1.02,'tech','night',0x0369a1,0x082f49,'Cleanroom'],
-      ['ISL-15','Robotics & AI',1080,120,134,1.26,'tech','night',0x4338ca,0x1e1b4b,'Test deck'],
-      ['ISL-16','Energy Grid & Storage',-120,1060,136,0.94,'energy','night',0x3f6212,0x1a2e05,'Relay yard'],
-      ['ISL-17','Aviation & Drone Port',480,-860,130,0.80,'port','day',0x475569,0x1e293b,'Apron hangar'],
-      ['ISL-18','Port & Logistics',-1120,740,134,0.92,'port','day',0x0f766e,0x042f2e,'Gantry berth'],
-      ['ISL-19','Fishing & Seafood',1180,-520,118,0.74,'port','day',0x0369a1,0x0c4a6e,'Marina slip'],
-      ['ISL-20','Livestock & Ranch',-380,-960,120,0.70,'agri','day',0x65a30d,0x365314,'Pasture ring'],
-      ['ISL-21','Research & University',1260,460,128,1.04,'civic','day',0x1e40af,0x172554,'Quad campus'],
-      ['ISL-22','Medical Hospital',-1320,-180,124,1.12,'bio','day',0x0e7490,0x164e63,'Helipad wing'],
-      ['ISL-23','Housing & Residential',240,1220,122,0.90,'civic','day',0x4f46e5,0x312e81,'Terraced blocks'],
-      ['ISL-24','Commercial & Market',-760,1120,124,1.00,'leisure','sunset',0xb45309,0x78350f,'Arcade loop'],
-      ['ISL-25','Finance & Data',1380,-140,126,1.34,'tech','night',0x0f766e,0x134e4a,'Core vault'],
-      ['ISL-26','Tourism & Leisure',-523,214,146,1.14,'leisure','night',0x0891b2,0x164e63,'Hotel 34x26x62'],
-      ['ISL-27','Sports & Arena',760,1180,130,0.95,'leisure','day',0x16a34a,0x14532d,'Stadium bowl'],
-      ['ISL-28','Culture & Arts',-1440,420,120,1.06,'leisure','night',0x9333ea,0x3b0764,'Pavilion plaza'],
-      ['ISL-29','Eco & Recycling',1440,820,122,0.82,'eco','day',0x166534,0x052e16,'Recovery yard'],
-      ['ISL-30','Waste & Purification',-120,-1420,120,0.78,'eco','sunset',0x475569,0x0f172a,'Basin plant'],
-      ['ISL-31','Mining Support',-1480,-760,122,1.00,'industry','day',0x713f12,0x422006,'Depot yard'],
-      ['ISL-32','Chemicals & Labs',1120,-1080,120,0.94,'bio','sunset',0x7e22ce,0x3b0764,'Containment lab'],
-      ['ISL-33','Glass & Materials',1560,180,118,1.10,'tech','day',0x0284c7,0x0c4a6e,'Kiln works'],
-      ['ISL-34','Printing & Media',-1080,-1260,116,0.98,'civic','night',0x6d28d9,0x2e1065,'Press hall'],
-      ['ISL-35','Furniture & Woodcraft',460,1540,116,0.80,'agri','day',0x92400e,0x451a03,'Joinery deck'],
-      ['ISL-36','Toys & Games',-1580,980,118,0.92,'leisure','day',0xdb2777,0x500724,'Fun pier'],
-      ['ISL-37','Pet & Wildlife',1580,-740,118,0.72,'eco','day',0x22c55e,0x14532d,'Sanctuary'],
-      ['ISL-38','Education & Training',-640,-1540,118,0.96,'civic','day',0x2563eb,0x1e3a8a,'Academy'],
-      ['ISL-39','Security & Emergency',1080,1460,120,1.04,'civic','sunset',0xdc2626,0x450a0a,'Command dock'],
-      ['ISL-40','Transport Hub',-1620,-120,124,0.88,'port','day',0x334155,0x0f172a,'Interchange'],
-      ['ISL-41','Space & Satellite',520,-1620,128,1.22,'tech','night',0x1e293b,0x020617,'Launch pad'],
-      ['ISL-42','Crypto & Computing',1640,1180,120,1.24,'tech','night',0x0369a1,0x082f49,'Cluster rack'],
-      ['ISL-43','Defense & Patrol',-1280,1460,122,1.02,'civic','day',0x3f6212,0x1a2e05,'Bastion'],
-      ['ISL-44','Agriculture Tech',1650,-260,118,0.84,'agri','day',0x16a34a,0x052e16,'Hydro tower'],
-      ['ISL-45','Heritage & Archives',-240,1660,118,0.90,'civic','sunset',0xa16207,0x422006,'Museum'],
-      ['ISL-46','Night Market & Food',-1660,-1160,120,0.86,'leisure','night',0xc026d3,0x4a044e,'Lantern row'],
-      ['ISL-47','Winter & Cold Storage',1380,-1460,122,0.92,'extreme','night',0xbae6fd,0x0369a1,'Cryo shelf'],
-      ['ISL-48','Desert Oasis',880,-1620,120,0.76,'extreme','sunset',0xf59e0b,0x78350f,'Dune ring'],
-      ['ISL-49','Volcano & Geothermal',-1020,1620,124,1.28,'extreme','sunset',0x7f1d1d,0x1c1917,'Caldera'],
-      ['ISL-50','Sky Garden & Parks',1660,540,120,0.78,'eco','day',0x10b981,0x064e3b,'Terrace park'],
-      ['ISL-51','Harbor Customs',-1640,520,118,0.94,'port','day',0x0f766e,0x134e4a,'Gatehouse'],
-      ['ISL-52','Innovation Hub',-1180,-1600,118,1.16,'tech','day',0x2563eb,0x172554,'Studio row'],
-      ['ISL-53','Central Capital',0,0,152,1.32,'civic','day',0x334155,0x0f172a,'HQ tall'],
-      ['ISL-54','Nature Reserve',1520,1540,126,0.68,'eco','day',0x15803d,0x052e16,'Protected rim'],
-      ['ISL-55','Cape Town Nightlife & Bay ARTIFICIAL',-680,1560,146,1.14,'leisure','night',0x7c3aed,0x2e1065,'Clubs 20x20 34-82 high, bay pool 72x34'],
-      ['ISL-56','Jozi CBD Retail Strip ARTIFICIAL',1660,-1240,140,1.38,'tech','night',0x0284c7,0x0c4a6e,'Towers 58-130, taxi rank 64x28']
+      ['ISL-01','Mall & Resort Pools',540,102,145,1.05,'leisure','day',0x2b6cb0,0x1e3a8a,'Resort Pool Deck + Ferris Wheel'],
+      ['ISL-02','Seed & Agriculture',156,-609,145,0.72,'agri','day',0x4d7c0f,0x365314,'Grain Silos + Solar Canopies'],
+      ['ISL-03','Durban Harbour & Beachfront',-229,713,155,0.88,'port','day',0x0f766e,0x134e4a,'Lighthouse Beacon + Quay Cranes'],
+      ['ISL-04','Manufacturing Prototype',-940,-120,132,0.95,'industry','day',0x78350f,0x451a03,'Gantry Press + Test Rig'],
+      ['ISL-05','Tech Gadgets',-630,175,140,1.38,'tech','night',0x1d4ed8,0x1e3a8a,'Twin Spire + Relay Dish'],
+      ['ISL-06','Vehicle Bays & Cryo Lab',-407,-233,142,0.82,'industry','night',0x334155,0x0f172a,'Cryo Tank + Service Bays'],
+      ['ISL-07','Supercomputer Vault',640,-380,148,0.92,'tech','day',0x1e3a5f,0x0f172a,'Vault Hull + PV Array'],
+      ['ISL-08','Mega Dam & Open-Pit Mine',-608,589,175,1.18,'energy','day',0x92400e,0x451a03,'Dam Wall + Turbine Stack'],
+      ['ISL-09','Mars Launch & Solar Pad',305,428,150,0.78,'energy','sunset',0xd97706,0x78350f,'Launch Pad + Gantry Tower'],
+      ['ISL-10','Receipt Foundry',901,618,148,0.96,'industry','day',0x334155,0x0f172a,'Foundry Hall + Silo Cluster'],
+      ['ISL-11','Food Processing',820,-180,122,0.85,'agri','day',0xb45309,0x451a03,'Cold Chain Tanks'],
+      ['ISL-12','Forestry & Timber',-820,-480,124,0.76,'agri','day',0x15803d,0x14532d,'Timber Mill + Canopy Ring'],
+      ['ISL-13','Steel & Metals',-1020,320,126,1.08,'industry','sunset',0x57534e,0x292524,'Blast Furnace + Slag Yard'],
+      ['ISL-14','Electronics Assembly',180,-980,120,1.02,'tech','night',0x0369a1,0x082f49,'Cleanroom Spine'],
+      ['ISL-15','Robotics & AI',1080,120,134,1.26,'tech','night',0x4338ca,0x1e1b4b,'Gyro Array + Test Pad'],
+      ['ISL-16','Energy Grid & Storage',-120,1060,136,0.94,'energy','night',0x3f6212,0x1a2e05,'Battery Banks + Relay'],
+      ['ISL-17','Aviation & Drone Port',480,-860,130,0.80,'port','day',0x475569,0x1e293b,'Radar Mast + Hangar'],
+      ['ISL-18','Port & Logistics',-1120,740,134,0.92,'port','day',0x0f766e,0x042f2e,'Container Gantries'],
+      ['ISL-19','Fishing & Seafood',1180,-520,118,0.74,'port','day',0x0369a1,0x0c4a6e,'Pier Beacon + Ice Tanks'],
+      ['ISL-20','Livestock & Ranch',-380,-960,120,0.70,'agri','day',0x65a30d,0x365314,'Feed Silos + Corral'],
+      ['ISL-21','Research & University',1260,460,128,1.04,'civic','day',0x1e40af,0x172554,'Observatory Dome'],
+      ['ISL-22','Medical Hospital',-1320,-180,124,1.12,'bio','day',0x0e7490,0x164e63,'Helipad Spire + Cryo'],
+      ['ISL-23','Housing & Residential',240,1220,122,0.90,'civic','day',0x4f46e5,0x312e81,'Atrium Courtyard'],
+      ['ISL-24','Commercial & Market',-760,1120,124,1.00,'leisure','sunset',0xb45309,0x78350f,'Market Canopy'],
+      ['ISL-25','Finance & Data',1380,-140,126,1.34,'tech','night',0x0f766e,0x134e4a,'Ledger Monolith'],
+      ['ISL-26','Tourism & Leisure',-523,214,146,1.14,'leisure','night',0x0891b2,0x164e63,'Bayfront Club + Pool'],
+      ['ISL-27','Sports & Arena',760,1180,130,0.95,'leisure','day',0x16a34a,0x14532d,'Arena Bowl + Flood Masts'],
+      ['ISL-28','Culture & Arts',-1440,420,120,1.06,'leisure','night',0x9333ea,0x3b0764,'Sculpture Arch'],
+      ['ISL-29','Eco & Recycling',1440,820,122,0.82,'eco','day',0x166534,0x052e16,'Sorter Silos'],
+      ['ISL-30','Waste & Purification',-120,-1420,120,0.78,'eco','sunset',0x475569,0x0f172a,'Clarifier Basins'],
+      ['ISL-31','Mining Support',-1480,-760,122,1.00,'industry','day',0x713f12,0x422006,'Crusher Hopper'],
+      ['ISL-32','Chemicals & Labs',1120,-1080,120,0.94,'bio','sunset',0x7e22ce,0x3b0764,'Reactor Vessels'],
+      ['ISL-33','Glass & Materials',1560,180,118,1.10,'tech','day',0x0284c7,0x0c4a6e,'Kiln Chimney'],
+      ['ISL-34','Printing & Media',-1080,-1260,116,0.98,'civic','night',0x6d28d9,0x2e1065,'Broadcast Mast'],
+      ['ISL-35','Furniture & Woodcraft',460,1540,116,0.80,'agri','day',0x92400e,0x451a03,'Lumber Yard'],
+      ['ISL-36','Toys & Games',-1580,980,118,0.92,'leisure','day',0xdb2777,0x500724,'Carousel Ring'],
+      ['ISL-37','Pet & Wildlife',1580,-740,118,0.72,'eco','day',0x22c55e,0x14532d,'Aviary Dome'],
+      ['ISL-38','Education & Training',-640,-1540,118,0.96,'civic','day',0x2563eb,0x1e3a8a,'Sim Tower'],
+      ['ISL-39','Security & Emergency',1080,1460,120,1.04,'civic','sunset',0xdc2626,0x450a0a,'Command Beacon'],
+      ['ISL-40','Transport Hub',-1620,-120,124,0.88,'port','day',0x334155,0x0f172a,'Transit Arch'],
+      ['ISL-41','Space & Satellite',520,-1620,128,1.22,'tech','night',0x1e293b,0x020617,'Dish Array + Pad'],
+      ['ISL-42','Crypto & Computing',1640,1180,120,1.24,'tech','night',0x0369a1,0x082f49,'Cooling Rack'],
+      ['ISL-43','Defense & Patrol',-1280,1460,122,1.02,'civic','day',0x3f6212,0x1a2e05,'Radar Bastion'],
+      ['ISL-44','Agriculture Tech',1650,-260,118,0.84,'agri','day',0x16a34a,0x052e16,'Hydro Spire'],
+      ['ISL-45','Heritage & Archives',-240,1660,118,0.90,'civic','sunset',0xa16207,0x422006,'Rotunda Monument'],
+      ['ISL-46','Night Market & Food',-1660,-1160,120,0.86,'leisure','night',0xc026d3,0x4a044e,'Lantern Pagoda'],
+      ['ISL-47','Winter & Cold Storage',1380,-1460,122,0.92,'extreme','night',0xbae6fd,0x0369a1,'Cryo Dome'],
+      ['ISL-48','Desert Oasis',880,-1620,120,0.76,'extreme','sunset',0xf59e0b,0x78350f,'Solar Spire'],
+      ['ISL-49','Volcano & Geothermal',-1020,1620,124,1.28,'extreme','sunset',0x7f1d1d,0x1c1917,'Geothermal Stack'],
+      ['ISL-50','Sky Garden & Parks',1660,540,120,0.78,'eco','day',0x10b981,0x064e3b,'Conservatory Arch'],
+      ['ISL-51','Harbor Customs',-1640,520,118,0.94,'port','day',0x0f766e,0x134e4a,'Gatehouse Crane'],
+      ['ISL-52','Innovation Hub',-1180,-1600,118,1.16,'tech','day',0x2563eb,0x172554,'Helix Core'],
+      ['ISL-53','Central Capital',0,0,152,1.32,'civic','day',0x334155,0x0f172a,'Capital Spire'],
+      ['ISL-54','Nature Reserve',1520,1540,126,0.68,'eco','day',0x15803d,0x052e16,'Watchtower'],
+      ['ISL-55','Cape Town Nightlife & Bay ARTIFICIAL',-680,1560,146,1.14,'leisure','night',0x7c3aed,0x2e1065,'Bay Pool + Club Towers'],
+      ['ISL-56','Jozi CBD Retail Strip ARTIFICIAL',1660,-1240,140,1.38,'tech','night',0x0284c7,0x0c4a6e,'CBD Spire + Taxi Rank']
     ];
     const FEATURED_INDICES = [0, 1, 2, 4, 5, 6, 7, 8, 9, 25, 54, 55];
 
-    const islands56 = ISLANDS_56_MASTER.map(([id, name, x, z, r, heightScale, theme, sky, deck, rim, hero], i) => ({
-      id, name,
-      x: THREE.MathUtils.clamp(x, -WORLD_HALF + 140, WORLD_HALF - 140),
-      z: THREE.MathUtils.clamp(z, -WORLD_HALF + 140, WORLD_HALF - 140),
-      r: r * ISLAND_SCALE, heightScale, theme, sky, deck, rim, hero,
-      featured: FEATURED_INDICES.includes(i),
-      ext: EXT_SPECS[theme] || EXT_SPECS.civic
-    }));
+    const islands56 = ISLANDS_56_MASTER.map(([id, name, x, z, r, heightScale, theme, sky, deck, rim, hero], i) => {
+      const ext = EXT_SPECS[theme] || EXT_SPECS.civic;
+      const units = 120 + ((i * 37) % 880);
+      return {
+        id, name,
+        x: THREE.MathUtils.clamp(x, -WORLD_HALF + 140, WORLD_HALF - 140),
+        z: THREE.MathUtils.clamp(z, -WORLD_HALF + 140, WORLD_HALF - 140),
+        r: r * ISLAND_SCALE, heightScale, theme, sky, deck, rim, hero,
+        featured: FEATURED_INDICES.includes(i),
+        ext,
+        inventory: { sku: `${ext.sku}-${id}`, units, status: 'DEMO_ALLOCATED' }
+      };
+    });
 
     const selIsland = document.getElementById('sel-island');
     selIsland.innerHTML = islands56.map((isl, idx) => `<option value="${idx}" ${idx === 9 ? 'selected' : ''}>${isl.id} • ${isl.name}</option>`).join('');
@@ -410,6 +421,69 @@
       return g;
     }
 
+    // Build per-island landmark & machinery rig (all 56 islands)
+    function buildIslandLandmarkRig(isl, i) {
+      const g = new THREE.Group();
+      g.position.set(isl.x, 4.2, isl.z);
+      const accentMat = new THREE.MeshStandardMaterial({ color: isl.ext.accent, roughness: 0.4, metalness: 0.35 });
+      const steelMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.5, metalness: 0.65 });
+
+      // Central core monument / machinery
+      const core = new THREE.Mesh(new THREE.CylinderGeometry(8, 11, 24 * isl.heightScale, 8), steelMat);
+      core.position.y = 12 * isl.heightScale; g.add(core);
+
+      // Virtual inventory beacon ring
+      const beacon = new THREE.Mesh(new THREE.TorusGeometry(15, 0.9, 8, 24), new THREE.MeshStandardMaterial({ color: isl.ext.accent, emissive: isl.ext.accent, emissiveIntensity: 0.85 }));
+      beacon.rotation.x = Math.PI / 2; beacon.position.y = 26 * isl.heightScale; g.add(beacon);
+
+      // Theme-specific landmarks & machinery
+      if (isl.theme === 'leisure' || isl.id === 'ISL-01' || isl.id === 'ISL-26' || isl.id === 'ISL-55') {
+        const pool = new THREE.Mesh(new THREE.BoxGeometry(44, 1.2, 24), new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.15, metalness: 0.2 }));
+        pool.position.set(22, 0.7, 0); g.add(pool);
+        const wheel = new THREE.Mesh(new THREE.TorusGeometry(18, 1.1, 8, 24), accentMat);
+        wheel.position.set(-22, 21, 0); g.add(wheel);
+      } else if (isl.theme === 'agri' || isl.id === 'ISL-02') {
+        for (const ox of [-16, 0, 16]) {
+          const silo = new THREE.Mesh(new THREE.CylinderGeometry(5.5, 5.5, 24, 10), new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.6 }));
+          silo.position.set(ox, 12, -14); g.add(silo);
+        }
+      } else if (isl.theme === 'port' || isl.id === 'ISL-03') {
+        const tower = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 6.2, 36, 10), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 }));
+        tower.position.set(28, 18, 12); g.add(tower);
+        const boom = new THREE.Mesh(new THREE.BoxGeometry(34, 2.2, 2.2), accentMat);
+        boom.position.set(-18, 26, -8); g.add(boom);
+      } else if (isl.theme === 'energy' || isl.id === 'ISL-08' || isl.id === 'ISL-09') {
+        const pad = new THREE.Mesh(new THREE.CylinderGeometry(24, 26, 3.2, 18), steelMat);
+        pad.position.set(0, 1.6, 0); g.add(pad);
+        const mast = new THREE.Mesh(new THREE.BoxGeometry(5, 46, 5), accentMat);
+        mast.position.set(16, 23, 0); g.add(mast);
+      } else if (isl.theme === 'tech' || isl.id === 'ISL-07' || isl.id === 'ISL-56') {
+        const vault = new THREE.Mesh(new THREE.BoxGeometry(46, 16, 28), new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.35, metalness: 0.5 }));
+        vault.position.set(0, 8, 0); g.add(vault);
+      } else {
+        const gantry = new THREE.Mesh(new THREE.BoxGeometry(36, 4, 8), accentMat);
+        gantry.position.set(0, 18, 0); g.add(gantry);
+      }
+
+      // 2 twin-pylon entry gates
+      for (const side of [-1, 1]) {
+        const pylon = new THREE.Mesh(new THREE.BoxGeometry(3.2, 18, 3.6), steelMat);
+        pylon.position.set(side * 10.5, 9, isl.r * 0.76); g.add(pylon);
+      }
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(24, 2.6, 3.6), accentMat);
+      beam.position.set(0, 18.5, isl.r * 0.76); g.add(beam);
+
+      // 3 boardwalk piers
+      for (let p = 0; p < 3; p++) {
+        const pa = (p / 3) * Math.PI * 2 + i * 0.4;
+        const pier = new THREE.Mesh(new THREE.BoxGeometry(9, 1.4, 28), new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.85 }));
+        pier.position.set(Math.cos(pa) * (isl.r * 1.04), -1.2, Math.sin(pa) * (isl.r * 1.04));
+        pier.rotation.y = -pa + Math.PI / 2;
+        g.add(pier);
+      }
+      return { group: g, beacon };
+    }
+
     const wrap = document.getElementById('canvas-wrap');
     const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0b2545);
     const camera = new THREE.PerspectiveCamera(60, 1, 0.5, 6200);
@@ -448,6 +522,7 @@
     const dummy = new THREE.Object3D(), color = new THREE.Color();
     const buildingMeta = [], bldgBase = new Array(totalAllBldgs), podiumBase = new Array(totalAllBldgs), crownBase = new Array(totalAllBldgs);
     const hiddenMatrix = new THREE.Matrix4().makeScale(0.0001, 0.0001, 0.0001);
+    const landmarkBeacons = [];
 
     let rIdx = 0, ringIdx = 0, parkIdx = 0, pLineIdx = 0, chillIdx = 0, lampIdx = 0, bIdx = 0;
     function placeLamp(lx, ly, lz, rotY) {
@@ -460,6 +535,11 @@
     islands56.forEach((isl, i) => {
       const deck = createOrganicIslandDeck(isl.r, i * 1.7 + 0.5, isl.deck, isl.rim);
       deck.position.set(isl.x, 0, isl.z); scene.add(deck);
+
+      const rig = buildIslandLandmarkRig(isl, i);
+      scene.add(rig.group);
+      landmarkBeacons.push(rig.beacon);
+
       for (let k = 0; k < 2; k++) {
         dummy.position.set(isl.x, 3.85, isl.z); dummy.rotation.set(0, k * Math.PI / 2, 0); dummy.scale.set(isl.r * 1.55, 0.25, ROAD_WIDTH); dummy.updateMatrix();
         roadInst.setMatrixAt(rIdx++, dummy.matrix);
@@ -516,7 +596,14 @@
         bldgInst.setColorAt(bIdx, color);
         dummy.position.set(x, baseY + 4.15, z); dummy.rotation.set(0, rotY, 0); dummy.scale.set(Math.min(7.5, w * 0.55), 1, Math.min(7.5, d * 0.55)); dummy.updateMatrix();
         intLampInst.setMatrixAt(bIdx, dummy.matrix);
-        buildingMeta.push({ idx: bIdx, id: `${isl.id}-B${String(n + 1).padStart(2, '0')}`, archetype: BUILDING_NAMES_80[n % 80], islandId: isl.id, islandName: isl.name, ext: theme, x, z, baseY, w, d, h, rotY });
+        buildingMeta.push({
+          idx: bIdx,
+          id: `${isl.id}-B${String(n + 1).padStart(2, '0')}`,
+          archetype: BUILDING_NAMES_80[n % 80],
+          islandId: isl.id, islandName: isl.name, hero: isl.hero,
+          sku: `${theme.sku}-${String(n + 1).padStart(2, '0')}`,
+          ext: theme, x, z, baseY, w, d, h, rotY
+        });
         bIdx++;
       }
     });
@@ -528,7 +615,12 @@
 
     const activeInteriors = new Map();
     let cutawayEnabled = true, lightsEnabled = true, skyOverride = 'DAY', scanStream = null, scanTimer = null;
-    const state = { callsign: 'V7-QR-MASTER', mode: 'VEHICLE', vehicle: 'SEDAN', cam: 'TOP_DOWN', zoom: 1, yaw: 0, speed: 0, tab: 'districts', filter: '', qrScope: 'MASTER', qrCustom: '', nearest: null, messages: [{ from: 'SYSTEM', text: `${GUARDRAILS.release} • ${GUARDRAILS.ledgerMode}` }] };
+    const state = {
+      callsign: 'V7-QR-MASTER', mode: 'VEHICLE', vehicle: 'SEDAN', cam: 'TOP_DOWN',
+      zoom: 1, yaw: 0, speed: 0, tab: 'districts', filter: '',
+      qrScope: 'MASTER', qrCustom: '', nearest: null,
+      messages: [{ from: 'SYSTEM', text: `${GUARDRAILS.release} • ${GUARDRAILS.ledgerMode}` }]
+    };
 
     function stopScanner() {
       if (scanTimer) { clearInterval(scanTimer); scanTimer = null; }
@@ -538,8 +630,8 @@
     function getQRPayload() {
       if (state.qrCustom.trim()) return state.qrCustom.trim();
       const idx = Number(selIsland.value) || 9, isl = islands56[idx];
-      if (state.qrScope === 'ISLAND') return JSON.stringify({ app: 'QW7', isl: isl.id, name: isl.name, x: Math.round(isl.x), z: Math.round(isl.z), glazing: isl.ext.glazing });
-      if (state.qrScope === 'BUILDING' && state.nearest) return JSON.stringify({ app: 'QW7', bldg: state.nearest.id, arch: state.nearest.archetype, isl: state.nearest.islandId, live: true });
+      if (state.qrScope === 'ISLAND') return JSON.stringify({ app: 'QW7', isl: isl.id, name: isl.name, hero: isl.hero, sku: isl.inventory.sku, units: isl.inventory.units });
+      if (state.qrScope === 'BUILDING' && state.nearest) return JSON.stringify({ app: 'QW7', bldg: state.nearest.id, arch: state.nearest.archetype, sku: state.nearest.sku, isl: state.nearest.islandId });
       return JSON.stringify({ app: 'QW7-MASTER', entity: GUARDRAILS.entity, islands: 56, buildings: 5040, activeIsl: isl.id, ledger: GUARDRAILS.ledgerMode });
     }
 
@@ -552,6 +644,7 @@
         if (!activeInteriors.has(m.idx)) {
           const g = new THREE.Group(); g.position.set(m.x, m.baseY, m.z); g.rotation.y = m.rotY;
           const desk = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.1, 1.4), new THREE.MeshStandardMaterial({ color: m.ext.accent })); desk.position.set(0, 0.6, 0); g.add(desk);
+          const rack = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.2, 2.4), new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.5 })); rack.position.set(2.4, 1.1, 0); g.add(rack);
           scene.add(g); activeInteriors.set(m.idx, g);
         }
         const cut = cutawayEnabled && (state.mode === 'WALK' || dSq < 18 * 18);
@@ -577,7 +670,23 @@
 
     function renderDrawer() {
       stopScanner();
-      if (state.tab === 'qr') {
+      const activeIsl = islands56[Number(selIsland.value) || 9];
+      if (state.tab === 'inventory') {
+        drawerBody.innerHTML = `
+          <div class="card">
+            <strong>Virtual Inventory • ${activeIsl.id} (${activeIsl.name})</strong>
+            <div class="small">Landmark: ${activeIsl.hero} • SKU: ${activeIsl.inventory.sku} • ${GUARDRAILS.ledgerMode}</div>
+            <div class="inv-list">
+              ${islands56.map((isl, idx) => `
+                <div class="inv-row">
+                  <div><strong>${isl.id}</strong> • ${isl.hero}<br><span class="small">${isl.inventory.sku} • ${isl.inventory.units} units</span></div>
+                  <button data-iw="${idx}">Warp</button>
+                </div>
+              `).join('')}
+            </div>
+          </div>`;
+        drawerBody.querySelectorAll('[data-iw]').forEach(b => { b.onclick = () => { selIsland.value = b.dataset.iw; warpToIsland(Number(b.dataset.iw)); }; });
+      } else if (state.tab === 'qr') {
         const payload = getQRPayload();
         drawerBody.innerHTML = `
           <div class="card">
@@ -635,8 +744,8 @@
         rc.onclick = e => { const r = rc.getBoundingClientRect(); playerRig.position.set(((e.clientX - r.left) / r.width * 2 - 1) * WORLD_HALF, 0, ((e.clientY - r.top) / r.height * 2 - 1) * WORLD_HALF); };
       } else {
         const q = state.filter.toLowerCase();
-        const list = islands56.map((isl, idx) => ({ isl, idx })).filter(({ isl }) => !q || isl.id.toLowerCase().includes(q) || isl.name.toLowerCase().includes(q));
-        drawerBody.innerHTML = `<div class="card"><strong>56 Islands (V7 Exterior + Master QR)</strong><input id="isl-q" placeholder="Filter..." value="${state.filter}" /><div class="grid-warps">${list.map(({ isl, idx }) => `<button data-w="${idx}">${isl.id} • ${isl.name}</button>`).join('')}</div></div>`;
+        const list = islands56.map((isl, idx) => ({ isl, idx })).filter(({ isl }) => !q || isl.id.toLowerCase().includes(q) || isl.name.toLowerCase().includes(q) || isl.hero.toLowerCase().includes(q));
+        drawerBody.innerHTML = `<div class="card"><strong>56 Islands • Landmarks &amp; Machinery</strong><input id="isl-q" placeholder="Filter island or landmark..." value="${state.filter}" /><div class="grid-warps">${list.map(({ isl, idx }) => `<button data-w="${idx}">${isl.id} • ${isl.hero}</button>`).join('')}</div></div>`;
         document.getElementById('isl-q').oninput = e => { state.filter = e.target.value; renderDrawer(); };
         drawerBody.querySelectorAll('[data-w]').forEach(b => { b.onclick = () => { selIsland.value = b.dataset.w; warpToIsland(Number(b.dataset.w)); }; });
       }
@@ -644,16 +753,18 @@
 
     function setTab(t) {
       state.tab = t; document.body.classList.add('drawer-open');
-      ['districts', 'qr', 'chat', 'map'].forEach(k => document.getElementById(`btn-tab-${k}`).classList.toggle('active', k === t));
+      ['districts', 'inventory', 'qr', 'chat', 'map'].forEach(k => document.getElementById(`btn-tab-${k}`).classList.toggle('active', k === t));
       renderDrawer(); resize();
     }
 
     document.getElementById('btn-login-enter').onclick = () => { state.callsign = document.getElementById('login-callsign').value.trim() || 'V7-QR-MASTER'; document.getElementById('hud-callsign').textContent = state.callsign; document.body.classList.add('logged-in'); };
     document.getElementById('btn-districts').onclick = () => setTab('districts');
+    document.getElementById('btn-inventory').onclick = () => setTab('inventory');
     document.getElementById('btn-qr-studio').onclick = () => setTab('qr');
     document.getElementById('btn-talk-chat').onclick = () => setTab('chat');
     document.getElementById('btn-open-map').onclick = () => setTab('map');
     document.getElementById('btn-tab-districts').onclick = () => setTab('districts');
+    document.getElementById('btn-tab-inventory').onclick = () => setTab('inventory');
     document.getElementById('btn-tab-qr').onclick = () => setTab('qr');
     document.getElementById('btn-tab-chat').onclick = () => setTab('chat');
     document.getElementById('btn-tab-map').onclick = () => setTab('map');
@@ -661,7 +772,9 @@
     selIsland.onchange = () => warpToIsland(Number(selIsland.value));
     document.getElementById('btn-cutaway').onclick = e => { cutawayEnabled = !cutawayEnabled; e.target.classList.toggle('active', cutawayEnabled); };
     document.getElementById('btn-lights').onclick = e => { lightsEnabled = !lightsEnabled; e.target.classList.toggle('active', lightsEnabled); lampBulbMat.emissiveIntensity = intLampMat.emissiveIntensity = lightsEnabled ? 1.45 : 0; };
-    document.getElementById('btn-interact').onclick = () => { if (state.nearest) pushMsg(state.nearest.id, `${state.nearest.archetype} • ${state.nearest.ext.glazing} • ${state.nearest.ext.roof}`); };
+    document.getElementById('btn-interact').onclick = () => {
+      if (state.nearest) pushMsg(state.nearest.id, `${state.nearest.archetype} • ${state.nearest.sku} • ${state.nearest.ext.glazing} • ${state.nearest.ext.roof}`);
+    };
     const skyModes = ['DAY', 'NIGHT', 'SUNSET']; let skyIdx = 0;
     document.getElementById('btn-sky-mode').onclick = e => { skyIdx = (skyIdx + 1) % 3; skyOverride = skyModes[skyIdx]; e.target.textContent = `Sky: ${skyOverride}`; scene.background = new THREE.Color(skyOverride === 'NIGHT' ? 0x050b1c : skyOverride === 'SUNSET' ? 0x451a03 : 0x0b2545); };
     document.getElementById('btn-drive-mode').onclick = () => { state.mode = 'VEHICLE'; document.body.classList.add('mode-vehicle'); };
@@ -690,6 +803,7 @@
       playerRig.rotation.y = state.yaw;
       playerRig.position.x = THREE.MathUtils.clamp(playerRig.position.x - Math.sin(state.yaw) * state.speed * dt, -WORLD_HALF, WORLD_HALF);
       playerRig.position.z = THREE.MathUtils.clamp(playerRig.position.z - Math.cos(state.yaw) * state.speed * dt, -WORLD_HALF, WORLD_HALF);
+      landmarkBeacons.forEach((b, idx) => { b.rotation.z = now * 0.0012 + idx * 0.2; });
       state.nearest = updateInteriors(playerRig.position);
       const p = playerRig.position;
       if (state.cam === 'TOP_DOWN') { camera.position.set(p.x, p.y + 290 * state.zoom, p.z + 18); camera.lookAt(p.x, p.y + 3, p.z); }
