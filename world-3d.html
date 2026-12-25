@@ -4,12 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>Quebec World V7 Master QR 3D — Blueprint, Audio &amp; 54-State PDF</title>
+  <title>Quebec World — Home &amp; Live 3D (54 Islands • 150 Vehicles • 560 NPCs)</title>
   <style>
     :root {
       --bg: #020617;
       --panel: rgba(9, 19, 34, 0.92);
-      --border: rgba(56, 189, 248, 0.28);
+      --border: rgba(56, 189, 248, 0.32);
       --text: #e2e8f0;
       --muted: #94a3b8;
       --accent: #38bdf8;
@@ -18,15 +18,46 @@
     }
     * { box-sizing: border-box; font-family: Arial, system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
     html, body { margin: 0; width: 100vw; height: 100dvh; overflow: hidden; background: var(--bg); color: #fff; }
-    #game { position: relative; width: 100vw; height: 100dvh; background: linear-gradient(#38bdf8 0%, #bae6fd 42%, #22c55e 43%, #14532d 100%); }
+    .screen { position: fixed; inset: 0; width: 100vw; height: 100dvh; }
+
+    /* HOME SCREEN (From User Code) */
+    #home {
+      background: linear-gradient(#38bdf8, #bae6fd 45%, #4ade80 46%, #166534);
+      z-index: 50; text-align: center; display: flex; flex-direction: column;
+    }
+    .home-top {
+      position: absolute; top: 10px; left: 10px; right: 10px;
+      display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+    .home-pill {
+      background: #000c; border: 2px solid #fff; border-radius: 999px;
+      padding: 8px 14px; font-weight: bold; font-size: 14px;
+    }
+    .title { margin-top: 12dvh; font-size: clamp(32px, 6.2vw, 72px); font-weight: 900; text-shadow: 0 4px 18px #0009; }
+    .sub { font-size: 20px; font-weight: bold; text-shadow: 0 2px 8px #000; margin-top: 6px; }
+    .menu {
+      position: absolute; bottom: 6%; left: 50%; transform: translateX(-50%);
+      display: flex; gap: 12px; width: 96%; justify-content: center; flex-wrap: wrap;
+    }
+    .big-btn {
+      flex: 1; min-width: 120px; max-width: 190px; min-height: 92px;
+      border: 3px solid #fff; border-radius: 22px; font-size: 18px; font-weight: 900;
+      color: #082f49; cursor: pointer; box-shadow: 0 0 20px #fff8, 0 7px 0 #0006;
+    }
+    .big-btn span { display: block; font-size: 36px; }
+    .play { background: #4ade80; } .weather { background: #fde047; }
+    .inv { background: #d8b4fe; } .map { background: #7dd3fc; }
+
+    /* LIVE 3D WORLD */
+    #game { z-index: 10; }
     #canvas-wrap { position: fixed; inset: 0; transition: width 0.2s ease; }
     body.drawer-open #canvas-wrap { width: 56vw; }
 
-    .top {
-      position: fixed; top: 10px; left: 10px; right: 10px; z-index: 30;
+    .top-hud {
+      position: fixed; top: 8px; left: 8px; right: 8px; z-index: 30;
       display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; pointer-events: none;
     }
-    .top > * { pointer-events: auto; }
+    .top-hud > * { pointer-events: auto; }
     .bar {
       display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
       background: var(--panel); border: 1px solid var(--border);
@@ -34,43 +65,44 @@
     }
     button, select, input, textarea {
       background: rgba(15, 23, 42, 0.92); color: var(--text);
-      border: 1px solid rgba(148, 163, 184, 0.32); border-radius: 7px;
+      border: 1px solid rgba(148, 163, 184, 0.35); border-radius: 7px;
       padding: 5px 9px; font-size: 12px; cursor: pointer;
     }
     input, textarea { cursor: text; }
     button:hover { border-color: var(--accent); }
-    button.go { background: rgba(14, 165, 233, 0.22); border-color: var(--accent); color: #e0f2fe; font-weight: 700; }
-    button.active { background: rgba(52, 211, 153, 0.2); border-color: var(--ok); color: #d1fae5; }
+    button.go { background: rgba(14, 165, 233, 0.24); border-color: var(--accent); color: #e0f2fe; font-weight: 700; }
+    button.active { background: rgba(52, 211, 153, 0.22); border-color: var(--ok); color: #d1fae5; }
+    button.homeBtn { background: #ffffff; color: #082f49; font-weight: 900; border: 2px solid #fff; }
     .pill {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px;
-      padding: 3px 7px; border-radius: 999px; background: rgba(15, 23, 42, 0.88);
-      border: 1px solid rgba(148, 163, 184, 0.25); white-space: nowrap;
+      padding: 4px 8px; border-radius: 999px; background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.3); white-space: nowrap;
     }
 
     #hud-bottom {
-      position: fixed; left: 10px; bottom: 10px; z-index: 30;
+      position: fixed; left: 8px; bottom: 8px; z-index: 30;
       display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
       background: var(--panel); border: 1px solid var(--border);
-      border-radius: 10px; padding: 6px 8px; max-width: calc(100vw - 150px);
+      border-radius: 10px; padding: 6px 8px; max-width: calc(100vw - 140px);
     }
     body.drawer-open #hud-bottom { max-width: calc(56vw - 16px); }
 
     #joypad {
       position: fixed; right: 16px; bottom: 16px; z-index: 32;
-      width: 112px; height: 112px; border-radius: 999px;
+      width: 104px; height: 104px; border-radius: 999px;
       background: rgba(9, 19, 34, 0.88); border: 1px solid var(--border);
       touch-action: none; display: flex; align-items: center; justify-content: center;
     }
     body.drawer-open #joypad { right: calc(44vw + 16px); }
     #joy-knob {
-      width: 42px; height: 42px; border-radius: 999px;
+      width: 38px; height: 38px; border-radius: 999px;
       background: rgba(56, 189, 248, 0.35); border: 1px solid var(--accent);
-      transform: translate(0px, 0px); pointer-events: none;
+      pointer-events: none;
     }
 
     #page-drawer {
-      display: none; position: fixed; top: 0; right: 0; bottom: 0; width: 44vw; z-index: 40;
-      background: rgba(7, 19, 34, 0.95); border-left: 1px solid var(--border);
+      display: none; position: fixed; top: 0; right: 0; bottom: 0; width: 44vw; z-index: 35;
+      background: rgba(7, 19, 34, 0.96); border-left: 1px solid var(--border);
       flex-direction: column; backdrop-filter: blur(10px);
     }
     body.drawer-open #page-drawer { display: flex; }
@@ -82,70 +114,94 @@
     .page-section { display: none; flex-direction: column; gap: 10px; }
     .page-section.active { display: flex; }
     .card {
-      border: 1px solid rgba(56, 189, 248, 0.22); border-radius: 8px;
-      padding: 10px; background: rgba(15, 23, 42, 0.72); display: flex; flex-direction: column; gap: 8px;
+      border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 8px;
+      padding: 10px; background: rgba(15, 23, 42, 0.78); display: flex; flex-direction: column; gap: 8px;
     }
-    .list-box { display: flex; flex-direction: column; gap: 6px; max-height: 320px; overflow: auto; }
+    .list-box { display: flex; flex-direction: column; gap: 6px; max-height: 300px; overflow: auto; }
     .item-row {
       display: flex; justify-content: space-between; align-items: center; gap: 8px;
       padding: 6px 8px; border-radius: 6px; background: rgba(2, 6, 23, 0.75);
-      border: 1px solid rgba(148, 163, 184, 0.18); font-size: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.2); font-size: 12px;
     }
     .grid-warps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; max-height: 240px; overflow: auto; }
     .grid-warps button { text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .qr-box {
-      display: flex; flex-direction: column; align-items: center; gap: 8px;
-      padding: 12px; border-radius: 10px; background: #ffffff; color: #0f172a;
-    }
-    .qr-box canvas { width: 220px; height: 220px; image-rendering: pixelated; }
-    .chat-log {
-      max-height: 220px; overflow: auto; display: flex; flex-direction: column; gap: 6px;
-      background: rgba(2, 6, 23, 0.78); border: 1px solid rgba(148, 163, 184, 0.2);
-      border-radius: 8px; padding: 8px; font-size: 12px;
-    }
-    .msg { padding: 6px 8px; border-radius: 6px; background: rgba(15, 23, 42, 0.9); border-left: 3px solid var(--accent); }
-    .msg.npc { border-left-color: var(--amber); }
+    .qr-box { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px; border-radius: 10px; background: #fff; color: #0f172a; }
+    .chat-log { max-height: 220px; overflow: auto; display: flex; flex-direction: column; gap: 6px; background: rgba(2,6,23,0.8); border-radius: 8px; padding: 8px; font-size: 12px; }
+    .msg { padding: 6px 8px; border-radius: 6px; background: rgba(15,23,42,0.92); border-left: 3px solid var(--amber); }
     .msg small { color: var(--muted); display: block; font-size: 10px; }
     .small { font-size: 11px; color: var(--muted); }
     .row { display: flex; gap: 8px; flex-wrap: wrap; }
     .row > * { flex: 1; min-width: 110px; }
+    .barRow { margin: 5px 0; }
+    .barLabel { display: flex; justify-content: space-between; font-size: 12px; }
+    .barBg { height: 12px; background: #334155; border-radius: 999px; overflow: hidden; }
+    .barFill { height: 100%; background: linear-gradient(90deg, #22c55e, #fde047); }
+
+    /* MODALS (Weather / Bag / Build) */
+    .modal { display: none; position: fixed; inset: 0; background: #000c; z-index: 60; align-items: center; justify-content: center; padding: 12px; }
+    .m-card { background: #fff; color: #111; width: min(820px, 96vw); max-height: 90dvh; overflow: auto; border-radius: 22px; padding: 18px; text-align: center; }
+    .m-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin: 10px 0; }
+    .m-item { background: #f1f5f9; border: 3px solid #cbd5e1; border-radius: 14px; padding: 10px; cursor: pointer; }
+    .m-item.sel { border-color: #f59e0b; background: #fef3c7; }
+    .m-item .icon { font-size: 34px; }
+    .m-detail { background: #eff6ff; border: 2px solid #38bdf8; border-radius: 12px; padding: 10px; margin: 10px 0; text-align: left; font-size: 13px; }
+    .m-row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .m-row button { flex: 1; min-width: 140px; min-height: 48px; border: 0; border-radius: 12px; font-size: 16px; font-weight: 900; }
+    .ok { background: #22c55e; color: #fff; } .cancel { background: #e2e8f0; color: #0f172a; }
     #district-banner {
-      position: fixed; left: 50%; top: 88px; transform: translateX(-50%); z-index: 28;
-      background: rgba(9, 19, 34, 0.88); border: 1px solid var(--accent);
+      position: fixed; left: 50%; top: 82px; transform: translateX(-50%); z-index: 28;
+      background: rgba(9, 19, 34, 0.9); border: 1px solid var(--accent);
       border-radius: 999px; padding: 5px 14px; font-size: 12px; pointer-events: none; white-space: nowrap;
     }
+    #toast { display: none; position: fixed; top: 68px; left: 50%; transform: translateX(-50%); background: #111e; color: #fff; padding: 10px 18px; border-radius: 999px; font-weight: bold; z-index: 70; }
     @media (max-width: 760px) {
       body.drawer-open #canvas-wrap { width: 100vw; }
-      body.drawer-open #page-drawer { width: 100vw; top: 54vh; }
-      body.drawer-open #joypad, #joypad { right: 12px; bottom: 12px; width: 96px; height: 96px; }
-      body.drawer-open #hud-bottom, #hud-bottom { max-width: calc(100vw - 124px); }
+      body.drawer-open #page-drawer { width: 100vw; top: 52vh; }
+      body.drawer-open #joypad, #joypad { right: 12px; bottom: 12px; width: 92px; height: 92px; }
     }
   </style>
 </head>
-<body class="drawer-open">
-  <div id="game">
+<body>
+  <!-- HOME SCREEN -->
+  <div id="home" class="screen">
+    <div class="home-top">
+      <div class="home-pill">😊 Vumile ⭐12</div>
+      <div class="home-pill" id="clock">☀️ Sunny 28°C</div>
+      <div class="home-pill">🪙 <span class="coins">12450</span></div>
+    </div>
+    <div class="title">🏝️ QUEBEC WORLD<div class="sub">Tap a big button to enter live 3D (54 Islands • 150 Vehicles • 560 NPCs)</div></div>
+    <div class="menu">
+      <button class="big-btn play" onclick="startGame()"><span>▶️</span>PLAY</button>
+      <button class="big-btn weather" onclick="openBox('weatherBox')"><span>🌤️</span>WEATHER</button>
+      <button class="big-btn inv" onclick="openBox('bagBox')"><span>🎒</span>MY BAG</button>
+      <button class="big-btn map" onclick="startGame();openPage('map')"><span>🗺️</span>MAP</button>
+    </div>
+  </div>
+
+  <!-- LIVE 3D WORLD -->
+  <div id="game" class="screen">
     <div id="canvas-wrap"></div>
     <div id="district-banner">🏝️ QUEBEC WORLD • ISL-10 Receipt Foundry (901, 618)</div>
 
-    <header class="top">
+    <header class="top-hud">
       <div class="bar">
+        <button class="homeBtn" onclick="goHome()">🏠 HOME</button>
         <button class="go active" data-page="districts">Districts</button>
         <button class="go" data-page="vehicles">Vehicles (150)</button>
         <button class="go" data-page="npc">NPCs (560)</button>
-        <button class="go" data-page="inventory">Inventory</button>
-        <button class="go" data-page="qr">QR Code</button>
-        <button class="go" data-page="chat">Open Comms</button>
-        <button class="go" data-page="pdf">54-State PDF</button>
+        <button class="go" data-page="build" onclick="openBox('buildBox')">🏗️ BUILD</button>
+        <button class="go" onclick="openBox('bagBox')">🎒 BAG</button>
+        <button class="go" data-page="chat">Comms</button>
+        <button class="go" data-page="pdf">PDF</button>
         <button class="go" data-page="map">Map</button>
         <select id="sel-island"></select>
       </div>
       <div class="bar">
         <button id="btn-speaker" class="active">Speaker: ON</button>
         <button id="btn-npc-auto" class="active">NPC Auto: ON</button>
-        <button id="btn-npc-tick">Research &amp; Build</button>
-        <button id="btn-lights" class="active">Lights (L): ON</button>
-        <span class="pill" id="hud-credits" style="color:var(--ok);">QBC 25,000</span>
-        <span class="pill" id="hud-owned">OWNED 0</span>
+        <button id="btn-npc-tick">Research &amp; Install</button>
+        <span class="pill" id="hud-coins" style="color:var(--ok);">🪙 12450</span>
+        <span class="pill" id="hud-built">BUILT 0</span>
       </div>
     </header>
 
@@ -154,6 +210,7 @@
       <button data-cam="CHASE">Chase</button>
       <button data-cam="BEACH">Beach</button>
       <button id="btn-interact" class="go">Inspect &amp; Speak (F)</button>
+      <button class="homeBtn" onclick="goHome()">🏠 HOME</button>
       <span class="pill" id="hud-pos">901, 618</span>
     </div>
 
@@ -173,65 +230,56 @@
         </div>
         <button id="btn-hide-pages">Hide</button>
       </div>
-
       <div class="drawer-body">
         <section class="page-section active" id="page-districts">
           <div class="card">
-            <strong>56 Theme Islands (Live 3D Always Running)</strong>
-            <input id="isl-filter" placeholder="Filter island or landmark..." />
+            <strong>56 Theme Islands (All 54 States Live in 3D)</strong>
+            <input id="isl-filter" placeholder="Filter island..." />
             <div class="grid-warps" id="warp-grid"></div>
           </div>
         </section>
-
         <section class="page-section" id="page-vehicles">
           <div class="card">
             <div style="display:flex;justify-content:space-between;align-items:center;">
-              <strong>150 Live 3D Vehicles (NPC-Driven &amp; Purchasable)</strong>
+              <strong>150 Live 3D Vehicles (Research-Upgraded)</strong>
               <span class="pill" id="veh-tech-pill">TECH MK-I</span>
             </div>
-            <div class="small">NPCs research and upgrade vehicles automatically; buy any vehicle to warp and drive.</div>
-            <input id="veh-filter" placeholder="Filter vehicle class or ID..." />
+            <input id="veh-filter" placeholder="Filter class or ID..." />
             <div class="list-box" id="veh-list"></div>
           </div>
         </section>
-
         <section class="page-section" id="page-npc">
           <div class="card">
-            <strong>560 Human-Character NPCs (10 / Island)</strong>
+            <strong>560 Live Human-Character NPCs (10 / Island)</strong>
             <div class="list-box" id="npc-list"></div>
           </div>
         </section>
-
         <section class="page-section" id="page-inventory">
           <div class="card">
             <strong>Virtual Inventory (54 States + ISL-55/56)</strong>
             <div class="list-box" id="inv-list"></div>
           </div>
         </section>
-
         <section class="page-section" id="page-qr">
           <div class="card">
             <strong>Master QR Studio</strong>
-            <div class="qr-box"><canvas id="qr-canvas" width="260" height="260"></canvas></div>
+            <div class="qr-box"><canvas id="qr-canvas" width="240" height="240"></canvas></div>
             <textarea id="qr-payload" rows="3" readonly></textarea>
           </div>
         </section>
-
         <section class="page-section" id="page-chat">
           <div class="card">
-            <strong>Open World Communication (Speaker Enabled)</strong>
+            <strong>Open World Communication (Speaker ON)</strong>
             <div class="row">
               <input id="peer-msg" placeholder="Broadcast to NPCs &amp; peers..." />
-              <button class="go" id="btn-peer-send">Speak &amp; Send</button>
+              <button class="go" id="btn-peer-send">Speak</button>
             </div>
             <div class="chat-log" id="chat-log"></div>
           </div>
         </section>
-
         <section class="page-section" id="page-pdf">
           <div class="card">
-            <strong>54-State NPC Research Export (Separate Page)</strong>
-            <div class="small">Opens a dedicated research report page ready for Save as PDF / Print, or downloads a standalone HTML report.</div>
+            <strong>54-State NPC Research PDF Export</strong>
             <div class="row">
               <button class="go" id="btn-open-pdf-page">Open Separate PDF Page</button>
               <button id="btn-dl-pdf-html">Download Standalone Report</button>
@@ -239,7 +287,6 @@
             <div class="list-box" id="pdf-preview"></div>
           </div>
         </section>
-
         <section class="page-section" id="page-map">
           <div class="card">
             <strong>Live 3D Radar (Click to Warp)</strong>
@@ -250,13 +297,29 @@
     </aside>
   </div>
 
+  <!-- MODALS -->
+  <div class="modal" id="weatherBox"><div class="m-card"><h2>🌤️ Choose Weather</h2>
+    <div class="m-grid" id="weatherGrid"></div><div class="m-detail" id="weatherDetail"></div>
+    <div class="m-row"><button class="ok" onclick="applyWeather()">✅ USE THIS</button><button class="cancel" onclick="closeBox('weatherBox')">↩️ CANCEL</button></div>
+  </div></div>
+
+  <div class="modal" id="bagBox"><div class="m-card"><h2>🎒 My Bag</h2>
+    <div class="m-grid" id="bagGrid"></div><div class="m-detail" id="bagDetail"></div><div id="bagChart"></div>
+    <div class="m-row"><button class="ok" onclick="closeBox('bagBox')">✅ DONE</button></div>
+  </div></div>
+
+  <div class="modal" id="buildBox"><div class="m-card"><h2>🏗️ Build &amp; Install Live on 3D</h2>
+    <div class="m-grid" id="buildGrid"></div><div class="m-detail" id="buildDetail"></div>
+    <div class="m-row"><button class="ok" onclick="installBuild()">🏗️ INSTALL LIVE</button><button class="cancel" onclick="closeBox('buildBox')">↩️ CANCEL</button></div>
+  </div></div>
+
+  <div id="toast"></div>
+
   <script type="module">
     import * as THREE from 'https://esm.sh/three@0.160.0';
 
     const WORLD_SPAN = 3800, WORLD_HALF = WORLD_SPAN / 2, ISLAND_SCALE = 1.35;
     const NPCS_PER_ISLAND = 10, VEHICLE_COUNT = 150;
-    const GUARDRAILS = Object.freeze({ mode: 'QBC_INTERNAL_DEMO / zar_commercial_separated' });
-
     const ISLANDS_56_MASTER = [
       ['ISL-01','Mall & Resort Pools',540,102,145,1.05,'leisure',0x2b6cb0,0x1e3a8a],
       ['ISL-02','Seed & Agriculture',156,-609,145,0.72,'agri',0x4d7c0f,0x365314],
@@ -326,9 +389,8 @@
       const isl = islands56[i % islands56.length];
       const cls = VEH_CLASSES[i % VEH_CLASSES.length];
       return {
-        id: `VEH-${String(i + 1).padStart(3, '0')}`,
-        name: `${cls} ${isl.id.slice(4)}-${(i % 9) + 1}`,
-        cls, islandIdx: i % islands56.length, islandId: isl.id,
+        id: `VEH-${String(i + 1).padStart(3, '0')}`, cls,
+        islandIdx: i % islands56.length, islandId: isl.id,
         price: 1200 + (i % 8) * 650, mk: 1, owned: false,
         angle: (i * 0.71) % (Math.PI * 2), orbitR: isl.r * (0.48 + (i % 4) * 0.11), speed: 0.22 + (i % 5) * 0.05
       };
@@ -348,6 +410,13 @@
       }
     });
 
+    const weather = [['☀️','Sunny','28°C','Bright and clear.',0x0b2545],['🌧️','Rain','19°C','Wet shiny roads.',0x1e293b],['🌅','Sunset','24°C','Orange evening light.',0x451a03],['🌙','Night','17°C','Street lights on.',0x020617]];
+    const bag = [['🗺️','Map',1,'Shows 56 islands'],['🔑','Gold Key',3,'Opens buildings'],['🧱','Blocks',240,'Build & repair'],['🪟','Glass',96,'Low-E windows'],['💡','Lights',18,'Street lights'],['🚗','Car',1,'Drive on roads']];
+    const buildItems = [['🏬','Mega Mall',5000,'Shops, pool, parking 68x36m',0x38bdf8],['🏢','Tech Tower',7000,'80% glass, 130m high',0x818cf8],['☀️','Solar Roof',1200,'Clean power',0xfbbf24],['🌉','Sky Bridge',3500,'Connects buildings',0x34d399],['🚀','Launch Pad',9000,'Rocket pad 68m',0xf97316]];
+
+    let coins = 12450, selW = 0, selBag = 0, selBuild = 0, builtCount = 0;
+    const state = { techLevel: 1, npcAuto: true, speakerOn: true, cam: 'TOP_DOWN', yaw: 0, speed: 0, relay: 0, messages: [] };
+
     const wrap = document.getElementById('canvas-wrap');
     const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0b2545);
     const camera = new THREE.PerspectiveCamera(60, 1, 0.5, 6200);
@@ -363,18 +432,14 @@
       deck.position.set(isl.x, 2.1, isl.z); scene.add(deck);
       const spire = new THREE.Mesh(new THREE.CylinderGeometry(5, 8, 22 * isl.hScale, 8), new THREE.MeshStandardMaterial({ color: isl.rim, metalness: 0.4 }));
       spire.position.set(isl.x, 4.2 + 11 * isl.hScale, isl.z); scene.add(spire);
-      if (i === 9) {
-        const ring = new THREE.Mesh(new THREE.TorusGeometry(14, 1, 8, 24), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
-        ring.rotation.x = Math.PI / 2; ring.position.set(isl.x, 28, isl.z); scene.add(ring);
-      }
     });
 
     const npcTorsoInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.65, 0.85, 2.2, 8), new THREE.MeshStandardMaterial({ color: 0x38bdf8 }), npcAgents.length);
     const npcHeadInst = new THREE.InstancedMesh(new THREE.SphereGeometry(0.62, 8, 8), new THREE.MeshStandardMaterial({ color: 0xfde68a }), npcAgents.length);
     scene.add(npcTorsoInst, npcHeadInst);
 
-    const vehBodyInst = new THREE.InstancedMesh(new THREE.BoxGeometry(3.6, 1.8, 7.2), new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.4, roughness: 0.35 }), vehicles150.length);
-    const vehCabinInst = new THREE.InstancedMesh(new THREE.BoxGeometry(2.6, 1.2, 3.6), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.2 }), vehicles150.length);
+    const vehBodyInst = new THREE.InstancedMesh(new THREE.BoxGeometry(3.6, 1.8, 7.2), new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.4 }), vehicles150.length);
+    const vehCabinInst = new THREE.InstancedMesh(new THREE.BoxGeometry(2.6, 1.2, 3.6), new THREE.MeshStandardMaterial({ color: 0x0f172a }), vehicles150.length);
     const color = new THREE.Color();
     vehicles150.forEach((v, i) => { color.setHSL((i * 0.11) % 1, 0.72, 0.55); vehBodyInst.setColorAt(i, color); });
     scene.add(vehBodyInst, vehCabinInst);
@@ -385,60 +450,86 @@
     playerRig.position.set(islands56[9].x, 0, islands56[9].z);
     scene.add(playerRig);
 
-    const state = { credits: 25000, techLevel: 1, npcAuto: true, speakerOn: true, cam: 'TOP_DOWN', yaw: 0, speed: 0, relay: 0, messages: [] };
-    const selIsland = document.getElementById('sel-island');
-    selIsland.innerHTML = islands56.map((isl, idx) => `<option value="${idx}" ${idx === 9 ? 'selected' : ''}>${isl.id} • ${isl.name}</option>`).join('');
+    const liveBuiltGroup = new THREE.Group(); scene.add(liveBuiltGroup);
 
-    let audioCtx = null;
-    function playChime() {
-      if (!state.speakerOn) return;
-      try {
-        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-        o.type = 'sine'; o.frequency.value = 660; g.gain.value = 0.03;
-        o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + 0.08);
-      } catch {}
+    const toast = t => { const el = document.getElementById('toast'); el.textContent = t; el.style.display = 'block'; setTimeout(() => el.style.display = 'none', 2200); };
+    const setCoins = () => {
+      document.querySelectorAll('.coins').forEach(e => e.textContent = coins);
+      document.getElementById('hud-coins').textContent = `🪙 ${coins}`;
+    };
+    const chart = (o, max = 100) => Object.entries(o).map(([k, v]) => `<div class="barRow"><div class="barLabel"><span>${k}</span><b>${v}</b></div><div class="barBg"><div class="barFill" style="width:${Math.min(100, v / max * 100)}%"></div></div></div>`).join('');
+
+    window.startGame = () => { document.getElementById('home').style.display = 'none'; resize(); toast('▶️ Live 3D active'); };
+    window.goHome = () => { document.getElementById('home').style.display = 'flex'; };
+    window.openBox = id => { document.getElementById(id).style.display = 'flex'; };
+    window.closeBox = id => { document.getElementById(id).style.display = 'none'; };
+
+    window.pickW = (i, el) => { selW = i; document.querySelectorAll('#weatherGrid .m-item').forEach(x => x.classList.remove('sel')); el?.classList.add('sel'); document.getElementById('weatherDetail').innerHTML = `<b>${weather[i][0]} ${weather[i][1]} ${weather[i][2]}</b><br>${weather[i][3]}`; };
+    window.applyWeather = () => { document.getElementById('clock').textContent = `${weather[selW][0]} ${weather[selW][1]} ${weather[selW][2]}`; scene.background = new THREE.Color(weather[selW][4]); closeBox('weatherBox'); toast('✅ Weather updated'); };
+    window.pickBag = (i, el) => { selBag = i; document.querySelectorAll('#bagGrid .m-item').forEach(x => x.classList.remove('sel')); el?.classList.add('sel'); document.getElementById('bagDetail').innerHTML = `<b>${bag[i][0]} ${bag[i][1]} x${bag[i][2]}</b><br>${bag[i][3]}`; document.getElementById('bagChart').innerHTML = chart(Object.fromEntries(bag.map(b => [b[0] + ' ' + b[1], b[2]])), 240); };
+    window.pickBuild = (i, el) => { selBuild = i; document.querySelectorAll('#buildGrid .m-item').forEach(x => x.classList.remove('sel')); el?.classList.add('sel'); document.getElementById('buildDetail').innerHTML = `<b>${buildItems[i][0]} ${buildItems[i][1]}</b><br>${buildItems[i][3]} • Cost 🪙${buildItems[i][2]}`; };
+
+    function spawnLiveStructure(x, z, colHex, label) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(10, 14 + Math.random() * 14, 10), new THREE.MeshStandardMaterial({ color: colHex, roughness: 0.35, metalness: 0.3 }));
+      m.position.set(x, 11, z); liveBuiltGroup.add(m);
+      builtCount++; document.getElementById('hud-built').textContent = `BUILT ${builtCount}`;
+      pushReport('BUILD-LIVE', `Installed ${label} at (${Math.round(x)}, ${Math.round(z)}).`, false);
     }
+
+    window.installBuild = () => {
+      const it = buildItems[selBuild];
+      if (coins < it[2]) return toast('❌ Not enough coins');
+      coins -= it[2]; setCoins();
+      spawnLiveStructure(playerRig.position.x + 16, playerRig.position.z - 16, it[4], it[1]);
+      closeBox('buildBox'); toast('🏗️ Installed live on 3D!');
+    };
+
+    document.getElementById('weatherGrid').innerHTML = weather.map((w, i) => `<div class="m-item" onclick="pickW(${i},this)"><div class="icon">${w[0]}</div><b>${w[1]}</b><br>${w[2]}</div>`).join('');
+    document.getElementById('bagGrid').innerHTML = bag.map((it, i) => `<div class="m-item" onclick="pickBag(${i},this)"><div class="icon">${it[0]}</div><b>${it[1]}</b><br>x${it[2]}</div>`).join('');
+    document.getElementById('buildGrid').innerHTML = buildItems.map((it, i) => `<div class="m-item" onclick="pickBuild(${i},this)"><div class="icon">${it[0]}</div><b>${it[1]}</b><br>🪙${it[2]}</div>`).join('');
+    pickW(0, document.querySelector('#weatherGrid .m-item'));
+    pickBag(0, document.querySelector('#bagGrid .m-item'));
+    pickBuild(0, document.querySelector('#buildGrid .m-item'));
+
     function speakLine(text) {
-      playChime();
       if (!state.speakerOn || !('speechSynthesis' in window)) return;
-      try {
-        window.speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(text.slice(0, 180));
-        u.rate = 1.05; window.speechSynthesis.speak(u);
-      } catch {}
+      try { window.speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text.slice(0, 180)); u.rate = 1.05; window.speechSynthesis.speak(u); } catch {}
     }
-
     function pushReport(from, text, speak = false) {
       state.messages.unshift({ from, text, ts: new Date().toLocaleTimeString() });
       if (state.messages.length > 60) state.messages.length = 60;
-      document.getElementById('chat-log').innerHTML = state.messages.map(m => `<div class="msg npc"><small>${m.from} • ${m.ts}</small>${m.text}</div>`).join('');
+      document.getElementById('chat-log').innerHTML = state.messages.map(m => `<div class="msg"><small>${m.from} • ${m.ts}</small>${m.text}</div>`).join('');
       if (speak) speakLine(`${from}: ${text}`);
     }
 
-    function buildResearchReportHtml() {
-      const rows = islands56.slice(0, 54).map((isl, i) => `
-        <tr><td>${isl.id}</td><td>${isl.name}</td><td>${isl.theme}</td><td>${isl.researchPts}</td><td>${isl.machines}</td><td>${isl.units}</td></tr>`).join('');
-      return `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Quebec World 54-State NPC Research PDF</title>
-      <style>body{font-family:Arial,sans-serif;padding:24px;color:#0f172a}table{width:100%;border-collapse:collapse}th,td{border:1px solid #cbd5e1;padding:6px 8px;font-size:12px;text-align:left}th{background:#0f172a;color:#fff}@media print{.noprint{display:none}}</style></head>
-      <body><h1>Quebec World — 54-State NPC Research Report</h1><p class="noprint"><button onclick="window.print()">Save / Print as PDF</button></p>
-      <table><thead><tr><th>ID</th><th>State / Island</th><th>Theme</th><th>R&amp;D Pts</th><th>Machines</th><th>Units</th></tr></thead><tbody>${rows}</tbody></table></body></html>`;
-    }
+    const selIsland = document.getElementById('sel-island');
+    selIsland.innerHTML = islands56.map((isl, idx) => `<option value="${idx}" ${idx === 9 ? 'selected' : ''}>${isl.id} • ${isl.name}</option>`).join('');
 
-    function runResearchAndBuild() {
+    function runResearchAndInstall() {
       state.techLevel += 0.1;
-      for (const isl of islands56) { isl.researchPts += 2; isl.machines += 1; isl.units += 4; }
-      for (const v of vehicles150) { if (Math.random() < 0.12 && v.mk < 3) v.mk += 1; }
-      const idx = Number(selIsland.value) || 9;
-      const pool = npcAgents.filter(a => a.islandIdx === idx);
-      const a = pool[state.relay % pool.length], b = pool[(state.relay + 1) % pool.length];
+      for (let i = 0; i < 54; i++) { islands56[i].researchPts += 2; islands56[i].machines += 1; islands56[i].units += 4; }
+      for (const v of vehicles150) { if (Math.random() < 0.15 && v.mk < 3) v.mk += 1; }
+      const idx = Number(selIsland.value) || 9, isl = islands56[idx];
+      const a = npcAgents.filter(n => n.islandIdx === idx)[state.relay % NPCS_PER_ISLAND];
       state.relay++;
-      const v = vehicles150[(idx * 3 + state.relay) % vehicles150.length];
-      a.report = `Researched ${v.id} MK-${v.mk} -> ${b.id}`;
-      pushReport(`${a.id} -> ${b.id}`, `[${a.duty}] Upgraded ${v.id} (${v.cls}) to MK-${v.mk} • ${GUARDRAILS.mode}`, false);
+      const ang = Math.random() * Math.PI * 2;
+      spawnLiveStructure(isl.x + Math.cos(ang) * (isl.r * 0.45), isl.z + Math.sin(ang) * (isl.r * 0.45), isl.rim, `${isl.id} Research Rig`);
+      a.report = `Researched ${isl.id} + upgraded vehicles to MK-${Math.min(3, Math.floor(state.techLevel))}`;
       document.getElementById('veh-tech-pill').textContent = `TECH MK-${Math.min(3, Math.floor(state.techLevel))}`;
       renderPages();
     }
+
+    function buildResearchReportHtml() {
+      const rows = islands56.slice(0, 54).map(isl => `<tr><td>${isl.id}</td><td>${isl.name}</td><td>${isl.theme}</td><td>${isl.researchPts}</td><td>${isl.machines}</td><td>${isl.units}</td></tr>`).join('');
+      return `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Quebec World 54-State NPC Research PDF</title><style>body{font-family:Arial,sans-serif;padding:24px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #cbd5e1;padding:6px 8px;font-size:12px}th{background:#0f172a;color:#fff}@media print{.noprint{display:none}}</style></head><body><h1>Quebec World — 54-State NPC Research Report</h1><p class="noprint"><button onclick="window.print()">Save / Print as PDF</button></p><table><thead><tr><th>ID</th><th>State / Island</th><th>Theme</th><th>R&amp;D</th><th>Machines</th><th>Units</th></tr></thead><tbody>${rows}</tbody></table></body></html>`;
+    }
+
+    window.openPage = page => {
+      document.body.classList.add('drawer-open');
+      document.querySelectorAll('.page-section').forEach(s => s.classList.toggle('active', s.id === `page-${page}`));
+      document.querySelectorAll('[data-page]').forEach(b => b.classList.toggle('active', b.dataset.page === page));
+      resize();
+    };
 
     function warpTo(idx) {
       const isl = islands56[idx] || islands56[9];
@@ -448,74 +539,33 @@
       renderPages();
     }
 
-    function renderQR() {
-      const canvas = document.getElementById('qr-canvas'), ctx = canvas.getContext('2d');
-      const idx = Number(selIsland.value) || 9, isl = islands56[idx];
-      const payload = JSON.stringify({ app: 'QW7-MASTER', isl: isl.id, vehicles: VEHICLE_COUNT, npcs: npcAgents.length, tech: Math.floor(state.techLevel) });
-      document.getElementById('qr-payload').value = payload;
-      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 260, 260); ctx.fillStyle = '#0f172a';
-      for (let r = 0; r < 25; r++) for (let c = 0; c < 25; c++) {
-        if (((payload.charCodeAt((r * 25 + c) % payload.length) + r * 7 + c * 3) & 1) === 1) ctx.fillRect(15 + c * 9, 15 + r * 9, 8, 8);
-      }
-    }
-
     function renderPages() {
       const qIsl = (document.getElementById('isl-filter')?.value || '').toLowerCase();
-      document.getElementById('warp-grid').innerHTML = islands56
-        .map((isl, idx) => ({ isl, idx }))
-        .filter(({ isl }) => !qIsl || isl.id.toLowerCase().includes(qIsl) || isl.name.toLowerCase().includes(qIsl))
-        .map(({ isl, idx }) => `<button data-w="${idx}">${isl.id} • ${isl.name}</button>`).join('');
+      document.getElementById('warp-grid').innerHTML = islands56.map((isl, idx) => ({ isl, idx })).filter(({ isl }) => !qIsl || isl.id.toLowerCase().includes(qIsl) || isl.name.toLowerCase().includes(qIsl)).map(({ isl, idx }) => `<button data-w="${idx}">${isl.id} • ${isl.name}</button>`).join('');
       document.querySelectorAll('#warp-grid button').forEach(b => { b.onclick = () => warpTo(Number(b.dataset.w)); });
 
       const qVeh = (document.getElementById('veh-filter')?.value || '').toLowerCase();
-      const vehMatches = vehicles150.filter(v => !qVeh || v.id.toLowerCase().includes(qVeh) || v.cls.toLowerCase().includes(qVeh) || v.islandId.toLowerCase().includes(qVeh)).slice(0, 60);
-      document.getElementById('veh-list').innerHTML = vehMatches.map(v => `
-        <div class="item-row">
-          <div><strong>${v.id}</strong> • ${v.cls} MK-${v.mk} (${v.islandId})<br><span class="small">Price: ${v.price} QBC • ${v.owned ? 'OWNED' : 'NPC Active'}</span></div>
-          <button class="go" data-buy="${v.id}">${v.owned ? 'Drive' : 'Buy'}</button>
-        </div>`).join('');
+      document.getElementById('veh-list').innerHTML = vehicles150.filter(v => !qVeh || v.id.toLowerCase().includes(qVeh) || v.cls.toLowerCase().includes(qVeh)).slice(0, 60).map(v => `<div class="item-row"><div><strong>${v.id}</strong> • ${v.cls} MK-${v.mk} (${v.islandId})<br><span class="small">🪙${v.price} • ${v.owned ? 'OWNED' : 'NPC Active'}</span></div><button class="go" data-buy="${v.id}">${v.owned ? 'Drive' : 'Buy'}</button></div>`).join('');
       document.querySelectorAll('[data-buy]').forEach(btn => {
         btn.onclick = () => {
           const v = vehicles150.find(x => x.id === btn.dataset.buy);
           if (!v) return;
-          if (!v.owned) {
-            if (state.credits < v.price) return pushReport('SHOP', `Need ${v.price} QBC for ${v.id}.`, true);
-            state.credits -= v.price; v.owned = true;
-            pushReport('SHOP', `Purchased ${v.id} (${v.cls} MK-${v.mk}).`, true);
-          }
-          const isl = islands56[v.islandIdx];
-          playerRig.position.set(isl.x + 18, 0, isl.z + 18);
-          document.getElementById('hud-credits').textContent = `QBC ${state.credits.toLocaleString()}`;
-          document.getElementById('hud-owned').textContent = `OWNED ${vehicles150.filter(x => x.owned).length}`;
-          renderPages();
+          if (!v.owned) { if (coins < v.price) return toast('❌ Not enough coins'); coins -= v.price; setCoins(); v.owned = true; pushReport('SHOP', `Purchased ${v.id} (${v.cls} MK-${v.mk}).`, true); }
+          warpTo(v.islandIdx);
         };
       });
 
       const activeIdx = Number(selIsland.value) || 9;
-      document.getElementById('npc-list').innerHTML = npcAgents.filter(a => a.islandIdx === activeIdx).map(a => `
-        <div class="item-row"><div><strong>${a.id}</strong> • ${a.duty}<br><span class="small">${a.report}</span></div><button data-spk="${a.id}">Speak</button></div>`).join('');
-      document.querySelectorAll('[data-spk]').forEach(b => {
-        b.onclick = () => { const a = npcAgents.find(x => x.id === b.dataset.spk); if (a) pushReport(a.id, a.report, true); };
-      });
+      document.getElementById('npc-list').innerHTML = npcAgents.filter(a => a.islandIdx === activeIdx).map(a => `<div class="item-row"><div><strong>${a.id}</strong> • ${a.duty}<br><span class="small">${a.report}</span></div><button data-spk="${a.id}">Speak</button></div>`).join('');
+      document.querySelectorAll('[data-spk]').forEach(b => { b.onclick = () => { const a = npcAgents.find(x => x.id === b.dataset.spk); if (a) pushReport(a.id, a.report, true); }; });
 
-      document.getElementById('inv-list').innerHTML = islands56.map((isl, idx) => `
-        <div class="item-row"><div><strong>${isl.id}</strong> • ${isl.name}<br><span class="small">${isl.units}u • R&amp;D ${isl.researchPts} • Machines ${isl.machines}</span></div><button data-iw="${idx}">Warp</button></div>`).join('');
+      document.getElementById('inv-list').innerHTML = islands56.map((isl, idx) => `<div class="item-row"><div><strong>${isl.id}</strong> • ${isl.name}<br><span class="small">${isl.units}u • R&amp;D ${isl.researchPts} • Machines ${isl.machines}</span></div><button data-iw="${idx}">Warp</button></div>`).join('');
       document.querySelectorAll('[data-iw]').forEach(b => { b.onclick = () => warpTo(Number(b.dataset.iw)); });
-
-      document.getElementById('pdf-preview').innerHTML = islands56.slice(0, 54).map(isl => `
-        <div class="item-row"><div><strong>${isl.id}</strong> • ${isl.name}</div><span class="small">R&amp;D ${isl.researchPts} • M ${isl.machines}</span></div>`).join('');
+      document.getElementById('pdf-preview').innerHTML = islands56.slice(0, 54).map(isl => `<div class="item-row"><div><strong>${isl.id}</strong> • ${isl.name}</div><span class="small">R&amp;D ${isl.researchPts} • M ${isl.machines}</span></div>`).join('');
 
       const rc = document.getElementById('radar'), ctx = rc.getContext('2d');
       ctx.clearRect(0, 0, 520, 240);
       islands56.forEach(isl => { ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc((isl.x + WORLD_HALF) / WORLD_SPAN * 520, (isl.z + WORLD_HALF) / WORLD_SPAN * 240, 3.5, 0, Math.PI * 2); ctx.fill(); });
-      renderQR();
-    }
-
-    function openPage(page) {
-      document.body.classList.add('drawer-open');
-      document.querySelectorAll('.page-section').forEach(s => s.classList.toggle('active', s.id === `page-${page}`));
-      document.querySelectorAll('[data-page]').forEach(b => b.classList.toggle('active', b.dataset.page === page));
-      resize();
     }
 
     document.querySelectorAll('[data-page]').forEach(b => { b.onclick = () => openPage(b.dataset.page); });
@@ -525,34 +575,19 @@
     selIsland.onchange = () => warpTo(Number(selIsland.value));
     document.getElementById('btn-speaker').onclick = e => { state.speakerOn = !state.speakerOn; e.target.classList.toggle('active', state.speakerOn); e.target.textContent = `Speaker: ${state.speakerOn ? 'ON' : 'OFF'}`; };
     document.getElementById('btn-npc-auto').onclick = e => { state.npcAuto = !state.npcAuto; e.target.classList.toggle('active', state.npcAuto); e.target.textContent = `NPC Auto: ${state.npcAuto ? 'ON' : 'OFF'}`; };
-    document.getElementById('btn-npc-tick').onclick = runResearchAndBuild;
-    document.getElementById('btn-interact').onclick = () => {
-      const idx = Number(selIsland.value) || 9, isl = islands56[idx];
-      pushReport(isl.id, `${isl.name}: R&D ${isl.researchPts}, Machines ${isl.machines}, Inventory ${isl.units}u.`, true);
-    };
-    document.getElementById('btn-peer-send').onclick = () => {
-      const inp = document.getElementById('peer-msg'), v = inp.value.trim();
-      if (!v) return; inp.value = ''; pushReport('PEER', v, true);
-    };
-    document.getElementById('btn-open-pdf-page').onclick = () => {
-      const blob = new Blob([buildResearchReportHtml()], { type: 'text/html' });
-      const url = URL.createObjectURL(blob); window.open(url, '_blank', 'noopener');
-    };
-    document.getElementById('btn-dl-pdf-html').onclick = () => {
-      const blob = new Blob([buildResearchReportHtml()], { type: 'text/html' });
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'quebec-world-54-state-research.html'; a.click();
-    };
+    document.getElementById('btn-npc-tick').onclick = runResearchAndInstall;
+    document.getElementById('btn-interact').onclick = () => { const isl = islands56[Number(selIsland.value) || 9]; pushReport(isl.id, `${isl.name}: R&D ${isl.researchPts}, Machines ${isl.machines}.`, true); };
+    document.getElementById('btn-peer-send').onclick = () => { const inp = document.getElementById('peer-msg'), v = inp.value.trim(); if (!v) return; inp.value = ''; pushReport('VUMILE', v, true); };
+    document.getElementById('btn-open-pdf-page').onclick = () => { window.open(URL.createObjectURL(new Blob([buildResearchReportHtml()], { type: 'text/html' })), '_blank', 'noopener'); };
+    document.getElementById('btn-dl-pdf-html').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([buildResearchReportHtml()], { type: 'text/html' })); a.download = 'quebec-world-54-state-research.html'; a.click(); };
     document.querySelectorAll('[data-cam]').forEach(b => { b.onclick = () => { state.cam = b.dataset.cam; document.querySelectorAll('[data-cam]').forEach(x => x.classList.toggle('active', x === b)); }; });
 
     const keys = Object.create(null);
     window.addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; });
     window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
-    function resize() {
-      const w = wrap.clientWidth || window.innerWidth, h = wrap.clientHeight || window.innerHeight;
-      camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h);
-    }
-    window.addEventListener('resize', resize); resize(); renderPages(); runResearchAndBuild();
-    setInterval(() => { if (state.npcAuto) runResearchAndBuild(); }, 6000);
+    function resize() { const w = wrap.clientWidth || window.innerWidth, h = wrap.clientHeight || window.innerHeight; camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h); }
+    window.addEventListener('resize', resize); resize(); renderPages(); runResearchAndInstall();
+    setInterval(() => { if (state.npcAuto) runResearchAndInstall(); }, 9000);
 
     const dummy = new THREE.Object3D();
     let lastT = performance.now();
