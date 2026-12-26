@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>Quebec World — 3D Floors, VMs, Gaming &amp; Furniture</title>
+  <title>Quebec World — 54 Islands • 10 Featured • Live 3D</title>
   <style>
     :root {
       --bg: #071936;
@@ -107,10 +107,10 @@
   <div id="login">
     <div class="login-box">
       <div style="display:flex;justify-content:space-between;align-items:center;">
-        <strong>Quebec World • 3D Floors</strong>
-        <span class="pill">54 ISL • 540 NPCs</span>
+        <strong>Quebec World • Live 3D</strong>
+        <span class="pill">54 ISL • 4,860 BLDG</span>
       </div>
-      <div class="small">Demo ledger: QBC_INTERNAL_DEMO / zar_commercial_separated. Staged 3D builds + 4-floor VMs, gaming kits &amp; furniture.</div>
+      <div class="small">Demo ledger: QBC_INTERNAL_DEMO / zar_commercial_separated. 10 featured islands, 54 islands, landmarks, piers, gates &amp; 4-floor interiors.</div>
       <label class="small">Callsign</label>
       <input id="in-callsign" value="VUMILE-01" maxlength="24" />
       <div class="row">
@@ -146,6 +146,7 @@
       <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
         <h2 style="margin:0;">🏠 <span id="h-callsign">VUMILE-01</span> • 🪙 <span id="h-coins">12450</span> • 🏗️ <span id="built">5</span> • 🧪 <span id="h-research">0</span></h2>
         <div class="row" style="flex:0 0 auto;">
+          <button id="btn-lights" style="padding:8px 12px;font-size:13px;">💡 Lights: ON</button>
           <button id="btn-voice" style="padding:8px 12px;font-size:13px;">🔊 Voice: ON</button>
           <button id="btn-print" style="padding:8px 12px;font-size:13px;background:#0284c7;">🖨️ PDF</button>
         </div>
@@ -190,31 +191,43 @@
   <script type="module">
     import * as THREE from 'https://esm.sh/three@0.160.0';
 
-    const WORLD_SPAN = 3400, WORLD_HALF = WORLD_SPAN / 2;
-    const FEATURED_NAMES = [
-      'Mall & Resort Pools', 'Seed & Agriculture', 'Durban Harbour & Beachfront',
-      'Manufacturing Prototype', 'Tech Gadgets', 'Vehicle Bays',
-      'Supercomputer Vault', 'Mega Dam & Open-Pit Mine', 'Solar & Renewables',
-      'Receipt Foundry'
+    const WORLD_SPAN = 3400, WORLD_HALF = WORLD_SPAN / 2, ISLAND_SCALE = 1.35;
+    const BLDGS_PER_ISL = 90;
+    const FEATURED_SPEC = [
+      { idx: 0,  id: 'ISL-01', name: 'Mall & Resort Pools',       deck: 0x0ea5e9, rim: 0xfde68a },
+      { idx: 1,  id: 'ISL-02', name: 'Seed & Agriculture',        deck: 0x4d7c0f, rim: 0xa3e635 },
+      { idx: 2,  id: 'ISL-03', name: 'Durban Harbour & Beachfront', deck: 0x0f766e, rim: 0xfde68a },
+      { idx: 4,  id: 'ISL-05', name: 'Tech Gadgets',              deck: 0x1d4ed8, rim: 0x38bdf8 },
+      { idx: 5,  id: 'ISL-06', name: 'Vehicle Bays',              deck: 0x334155, rim: 0xfbbf24 },
+      { idx: 6,  id: 'ISL-07', name: 'Supercomputer Vault',       deck: 0x1e3a5f, rim: 0x22d3ee },
+      { idx: 7,  id: 'ISL-08', name: 'Mega Dam & Open-Pit Mine',  deck: 0x92400e, rim: 0xf59e0b },
+      { idx: 8,  id: 'ISL-09', name: 'Solar & Renewables',        deck: 0xd97706, rim: 0xfde047 },
+      { idx: 9,  id: 'ISL-10', name: 'Receipt Foundry',           deck: 0x334155, rim: 0x34d399 },
+      { idx: 25, id: 'ISL-26', name: 'Tourism & Leisure',         deck: 0x0891b2, rim: 0xf472b6 }
     ];
+    const FEATURED_BY_IDX = new Map(FEATURED_SPEC.map(f => [f.idx, f]));
     const NPC_NAMES = ['Naledi', 'Sipho', 'Aisha', 'Liam', 'Thabo', 'Zanele', 'Kofi', 'Amara', 'Bongani', 'Lerato'];
     const BUILD_ITEMS = [
       ['🏬', 'Mega Mall', 5000], ['🏢', 'Tech Tower', 7000], ['🖥️', 'VM Cluster', 3200],
       ['🎮', 'Gaming Arcade', 2400], ['🛋️', 'Furnished Loft', 1800], ['☀️', 'Solar Roof', 1200]
     ];
-    const TAB_NAMES = ['🏝️ Districts', '🚗 Vehicles', '🧑 10 NPCs', '🏗️ BUILD', '🎒 BAG', '💬 Comms', '🗺️ Map', '🌤️ Weather'];
+    const TAB_NAMES = ['🏝️ 54 Islands', '⭐ Featured 10', '🚗 Vehicles', '🧑 10 NPCs', '🏗️ BUILD', '🎒 BAG', '💬 Comms', '🗺️ Map', '🌤️ Weather'];
 
     const islands = Array.from({ length: 54 }, (_, i) => {
-      const ring = i === 53 ? 0 : 280 + (i % 5) * 290;
+      const feat = FEATURED_BY_IDX.get(i);
+      const ring = i === 53 ? 0 : 280 + (i % 5) * 295;
       const angle = i * 2.39996;
-      const featured = i < 10;
+      const r = (feat ? 156 : 114) * ISLAND_SCALE * 0.76;
       return {
-        id: `ISL-${String(i + 1).padStart(2, '0')}`,
-        name: featured ? FEATURED_NAMES[i] : `Sector ${i + 1}`,
-        x: THREE.MathUtils.clamp(Math.cos(angle) * ring, -WORLD_HALF + 160, WORLD_HALF - 160),
-        z: THREE.MathUtils.clamp(Math.sin(angle) * ring, -WORLD_HALF + 160, WORLD_HALF - 160),
-        r: featured ? 165 : 120,
-        featured,
+        idx: i,
+        id: feat ? feat.id : `ISL-${String(i + 1).padStart(2, '0')}`,
+        name: feat ? feat.name : `Sector ${i + 1}`,
+        x: THREE.MathUtils.clamp(Math.cos(angle) * ring, -WORLD_HALF + 180, WORLD_HALF - 180),
+        z: THREE.MathUtils.clamp(Math.sin(angle) * ring, -WORLD_HALF + 180, WORLD_HALF - 180),
+        r,
+        featured: Boolean(feat),
+        deckColor: feat ? feat.deck : (i % 2 ? 0x1e3a5f : 0x29463b),
+        rimColor: feat ? feat.rim : 0xd6c7ae,
         researchDrafts: 2 + (i % 3),
         vms: 12 + i * 2,
         gaming: 25 + i * 3,
@@ -242,61 +255,149 @@
     );
     water.rotation.x = -Math.PI / 2; water.receiveShadow = true; scene.add(water);
 
-    const BLDGS_PER_ISL = 90;
+    const matCache = new Map();
+    function mat(hex, emissiveHex = 0x000000, emissiveIntensity = 0.65) {
+      const key = `${hex}_${emissiveHex}_${emissiveIntensity}`;
+      if (!matCache.has(key)) {
+        matCache.set(key, new THREE.MeshStandardMaterial({
+          color: hex, emissive: emissiveHex, emissiveIntensity: emissiveHex ? emissiveIntensity : 0,
+          roughness: 0.62, metalness: 0.14
+        }));
+      }
+      return matCache.get(key);
+    }
+    function box(w, h, d, colorHex, x, y, z, parent = scene, emissiveHex = 0x000000) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(colorHex, emissiveHex));
+      m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true;
+      parent.add(m); return m;
+    }
+
+    // Instanced 4,860 buildings + trees + exterior piers, gateways, roads & streetlamps
     const bldgInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ roughness: 0.55 }), islands.length * BLDGS_PER_ISL);
     const treeInst = new THREE.InstancedMesh(new THREE.ConeGeometry(4.2, 11, 6), new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.85 }), islands.length * 8);
+    const piersPerIsl = 3;
+    const pierInst = new THREE.InstancedMesh(new THREE.BoxGeometry(30, 1.4, 8.2), mat(0x78350f), islands.length * piersPerIsl);
+    const gatePylonInst = new THREE.InstancedMesh(new THREE.BoxGeometry(3.2, 18, 3.6), mat(0xe2e8f0), islands.length * 2);
+    const lampPoleInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.28, 0.42, 11.5, 6), mat(0x1e293b), islands.length * 13);
+    const lampBulbMat = new THREE.MeshStandardMaterial({ color: 0xfffbeb, emissive: 0xfde68a, emissiveIntensity: 1.5, roughness: 0.2 });
+    const lampBulbInst = new THREE.InstancedMesh(new THREE.SphereGeometry(0.95, 8, 6), lampBulbMat, islands.length * 13);
+
     const dummy = new THREE.Object3D(), color = new THREE.Color();
-    let bIdx = 0, tIdx = 0;
+    let bIdx = 0, tIdx = 0, pIdx = 0, gIdx = 0, lIdx = 0;
+
+    function placeLamp(lx, ly, lz, rotY = 0) {
+      dummy.position.set(lx, ly + 5.75, lz); dummy.rotation.set(0, rotY, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
+      lampPoleInst.setMatrixAt(lIdx, dummy.matrix);
+      dummy.position.set(lx, ly + 11.8, lz); dummy.updateMatrix();
+      lampBulbInst.setMatrixAt(lIdx++, dummy.matrix);
+    }
+
+    function buildFeaturedLandmarks(isl) {
+      const g = new THREE.Group(); g.position.set(isl.x, 5, isl.z); scene.add(g);
+      // Parking apron bay
+      box(36, 0.35, 24, 0x1e293b, 0, 0.25, isl.r * 0.42, g);
+      if (isl.idx === 0) { // ISL-01 Mall & Resort Pools
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(16, 1.8, 10, 28), mat(0xf472b6)); ring.position.set(0, 22, 0); g.add(ring);
+        const pool = new THREE.Mesh(new THREE.CylinderGeometry(11, 11, 0.8, 24), mat(0x38bdf8, 0x0284c7, 0.35)); pool.position.set(-28, 0.6, 0); g.add(pool);
+      } else if (isl.idx === 1) { // ISL-02 Seed & Agriculture Silos
+        [-18, 0, 18].forEach(sx => { const s = new THREE.Mesh(new THREE.CylinderGeometry(5.5, 5.5, 24, 16), mat(0xe2e8f0)); s.position.set(sx, 12, -16); g.add(s); });
+      } else if (isl.idx === 2) { // ISL-03 Durban Harbour Lighthouse & Cranes
+        const lh = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 5.2, 34, 14), mat(0xf8fafc)); lh.position.set(32, 17, 14); g.add(lh);
+        box(4, 24, 4, 0xf59e0b, -28, 12, 22, g); box(26, 2.2, 2.2, 0xf59e0b, -16, 23, 22, g);
+      } else if (isl.idx === 5) { // ISL-06 Vehicle Bays
+        box(28, 12, 14, 0x475569, 0, 6, -24, g); box(30, 1.4, 16, 0xfbbf24, 0, 12.6, -24, g);
+      } else if (isl.idx === 6) { // ISL-07 Supercomputer Vault
+        const vault = new THREE.Mesh(new THREE.CylinderGeometry(14, 14, 16, 18, 1, false, 0, Math.PI), mat(0x0284c7, 0x0ea5e9, 0.25));
+        vault.rotation.z = Math.PI / 2; vault.position.set(0, 10, -16); g.add(vault);
+      } else if (isl.idx === 7) { // ISL-08 Mega Dam Wall
+        box(56, 22, 9, 0x64748b, 0, 11, -34, g);
+      } else if (isl.idx === 8) { // ISL-09 Solar Array
+        for (let r = -2; r <= 2; r++) { const p = box(14, 0.6, 7, 0x1d4ed8, r * 16, 5, -24, g); p.rotation.x = -0.4; }
+      } else if (isl.idx === 9) { // ISL-10 Receipt Foundry
+        box(22, 28, 22, 0x0f172a, 0, 14, -22, g); box(24, 2.5, 24, 0x34d399, 0, 28.5, -22, g, 0x10b981);
+      } else {
+        box(18, 30, 18, isl.rimColor, 0, 15, -20, g);
+      }
+    }
 
     islands.forEach((isl, i) => {
-      const deck = new THREE.Mesh(
-        new THREE.CylinderGeometry(isl.r, isl.r * 1.06, 5, 24),
-        new THREE.MeshStandardMaterial({ color: isl.featured ? 0x0f766e : 0x334155, roughness: 0.85 })
-      );
-      deck.position.set(isl.x, 2.5, isl.z); deck.receiveShadow = true; scene.add(deck);
+      // Sandy rim + main island deck
+      const rim = new THREE.Mesh(new THREE.CylinderGeometry(isl.r * 1.12, isl.r * 1.18, 3.2, 28), mat(isl.rimColor));
+      rim.position.set(isl.x, 1.6, isl.z); rim.receiveShadow = true; scene.add(rim);
+      const deck = new THREE.Mesh(new THREE.CylinderGeometry(isl.r, isl.r * 1.05, 5.2, 28), mat(isl.deckColor));
+      deck.position.set(isl.x, 2.8, isl.z); deck.receiveShadow = true; scene.add(deck);
 
+      // Arterial road cross
+      box(isl.r * 1.85, 0.25, 10, 0x1e293b, isl.x, 5.5, isl.z);
+      box(10, 0.25, isl.r * 1.85, 0x1e293b, isl.x, 5.5, isl.z);
+
+      // Gateway twin pylons
+      const gwAngle = i * 0.45;
+      const gx = isl.x + Math.cos(gwAngle) * (isl.r * 0.94), gz = isl.z + Math.sin(gwAngle) * (isl.r * 0.94);
+      for (const s of [-7.5, 7.5]) {
+        dummy.position.set(gx - Math.sin(gwAngle) * s, 13.5, gz + Math.cos(gwAngle) * s);
+        dummy.rotation.set(0, -gwAngle, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
+        gatePylonInst.setMatrixAt(gIdx++, dummy.matrix);
+      }
+      placeLamp(gx - Math.sin(gwAngle) * 12, 5, gz + Math.cos(gwAngle) * 12, -gwAngle);
+      placeLamp(gx + Math.sin(gwAngle) * 12, 5, gz - Math.cos(gwAngle) * 12, -gwAngle);
+
+      // 3 Boardwalk piers + lamps
+      for (let j = 0; j < piersPerIsl; j++) {
+        const ja = (j / piersPerIsl) * Math.PI * 2 + i * 0.4;
+        const px = isl.x + Math.cos(ja) * (isl.r * 1.15), pz = isl.z + Math.sin(ja) * (isl.r * 1.15);
+        dummy.position.set(px, 3.3, pz); dummy.rotation.set(0, -ja, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
+        pierInst.setMatrixAt(pIdx++, dummy.matrix);
+        placeLamp(isl.x + Math.cos(ja) * (isl.r * 1.24), 3.6, isl.z + Math.sin(ja) * (isl.r * 1.24), -ja);
+      }
+
+      // Road lamps (8)
+      for (const s of [-0.55, -0.25, 0.25, 0.55]) {
+        placeLamp(isl.x + isl.r * s, 5.4, isl.z + 6.5, 0);
+        placeLamp(isl.x + 6.5, 5.4, isl.z + isl.r * s, Math.PI / 2);
+      }
+
+      // Coastal trees
       for (let t = 0; t < 8; t++) {
-        const a = (t / 8) * Math.PI * 2;
-        dummy.position.set(isl.x + Math.cos(a) * isl.r * 0.82, 10, isl.z + Math.sin(a) * isl.r * 0.82);
-        dummy.rotation.set(0, a, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
+        const ta = (t / 8) * Math.PI * 2 + i * 0.3;
+        dummy.position.set(isl.x + Math.cos(ta) * isl.r * 0.85, 10.5, isl.z + Math.sin(ta) * isl.r * 0.85);
+        dummy.rotation.set(0, ta, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
         treeInst.setMatrixAt(tIdx++, dummy.matrix);
       }
+
+      // 90 buildings per island = 4,860 total
       for (let n = 0; n < BLDGS_PER_ISL; n++) {
         const a = (n / BLDGS_PER_ISL) * Math.PI * 2 + i * 0.2;
         const dist = isl.r * (0.2 + ((n * 17) % 55) / 100);
         const h = 14 + ((n * 13 + i * 7) % 54);
-        dummy.position.set(isl.x + Math.cos(a) * dist, 5 + h / 2, isl.z + Math.sin(a) * dist);
-        dummy.rotation.set(0, -a, 0); dummy.scale.set(11 + (n % 3) * 3, h, 11 + ((n * 2) % 3) * 3); dummy.updateMatrix();
+        dummy.position.set(isl.x + Math.cos(a) * dist, 5.4 + h / 2, isl.z + Math.sin(a) * dist);
+        dummy.rotation.set(0, -a, 0); dummy.scale.set(10.5 + (n % 3) * 2.8, h, 10.5 + ((n * 2) % 3) * 2.8); dummy.updateMatrix();
         bldgInst.setMatrixAt(bIdx, dummy.matrix);
         color.setHSL((n * 0.04 + i * 0.09) % 1, 0.45, 0.56);
         bldgInst.setColorAt(bIdx++, color);
       }
+
+      if (isl.featured) buildFeaturedLandmarks(isl);
     });
-    scene.add(bldgInst, treeInst);
+    scene.add(bldgInst, treeInst, pierInst, gatePylonInst, lampPoleInst, lampBulbInst);
 
     const player = new THREE.Group();
-    const carMesh = new THREE.Mesh(new THREE.BoxGeometry(4.6, 2.6, 9), new THREE.MeshStandardMaterial({ color: 0x38bdf8 }));
-    carMesh.position.y = 6.2; carMesh.castShadow = true; player.add(carMesh);
+    const carMesh = new THREE.Mesh(new THREE.BoxGeometry(4.6, 2.6, 9), mat(0x38bdf8));
+    carMesh.position.y = 7.2; carMesh.castShadow = true; player.add(carMesh);
     player.position.set(islands[9].x, 0, islands[9].z); scene.add(player);
 
     const npcs = Array.from({ length: 10 }, (_, idx) => {
-      const m = new THREE.Mesh(new THREE.CapsuleGeometry(1.2, 2.8, 4, 8), new THREE.MeshStandardMaterial({ color: 0xfbbf24 }));
+      const m = new THREE.Mesh(new THREE.CapsuleGeometry(1.2, 2.8, 4, 8), mat(0xfbbf24));
       m.castShadow = true; scene.add(m);
       const cur = islands[9];
-      return {
-        name: NPC_NAMES[idx],
-        angle: idx * 0.628,
-        radius: 34 + (idx % 3) * 14,
-        targetX: cur.x + Math.cos(idx * 0.628) * 34,
-        targetZ: cur.z + Math.sin(idx * 0.628) * 34,
-        mesh: m
-      };
+      return { name: NPC_NAMES[idx], targetX: cur.x + Math.cos(idx * 0.628) * 34, targetZ: cur.z + Math.sin(idx * 0.628) * 34, mesh: m };
     });
 
     const state = {
       mode: 'VEHICLE', vehicle: 'SEDAN', activeIdx: 9, tab: 0, filter: '',
-      coins: 12450, built: 5, yaw: 0, speed: 0, camDist: 170, camH: 140, voice: true, cutaway: false,
-      logs: [{ from: 'Naledi', text: '4-floor interiors active: VM racks, gaming stations & furniture across all 54 islands.' }]
+      coins: 12450, built: 5, yaw: 0, speed: 0, camDist: 175, camH: 145,
+      voice: true, lights: true, cutaway: false,
+      logs: [{ from: 'Naledi', text: '54 islands + 10 featured landmarks + 4,860 buildings + 4-floor interiors active.' }]
     };
 
     const toastEl = document.getElementById('toast');
@@ -311,27 +412,7 @@
     function log(from, text) {
       state.logs.unshift({ from, text, ts: new Date().toLocaleTimeString() });
       if (state.logs.length > 80) state.logs.pop();
-      if (document.getElementById('drawer').style.display === 'block' && state.tab === 5) renderDrawer();
-    }
-
-    const matCache = new Map();
-    function mat(hex, emissiveHex = 0x000000) {
-      const key = `${hex}_${emissiveHex}`;
-      if (!matCache.has(key)) {
-        matCache.set(key, new THREE.MeshStandardMaterial({
-          color: hex,
-          emissive: emissiveHex,
-          emissiveIntensity: emissiveHex ? 0.55 : 0,
-          roughness: 0.65,
-          metalness: 0.12
-        }));
-      }
-      return matCache.get(key);
-    }
-    function box(w, h, d, colorHex, x, y, z, parent = scene, emissiveHex = 0x000000) {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(colorHex, emissiveHex));
-      m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true;
-      parent.add(m); return m;
+      if (document.getElementById('drawer').style.display === 'block' && state.tab === 6) renderDrawer();
     }
 
     let projectNo = 0, npcBuilding = false;
@@ -339,120 +420,22 @@
     const paintColors = [0xfbcfe8, 0xbae6fd, 0xfde68a, 0xbbf7d0, 0xe9d5ff, 0xffffff];
     const projectNames = ['Stone Mall', 'Glass Tech House', 'Stone Hotel', 'Solar Villa', 'Harbour Office', 'Stone School'];
 
-    function virtualInventory(name) {
-      log('Liam', '📦 Virtual inventory created: ' + name);
-      log('Naledi', '🧾 Materials list saved: stones, glass, paint, steel, plants, VMs, gaming & furniture.');
-      return { '🪨 Stones': 120, '🪟 Windows': 24, '🎨 Paint': 18, '🔩 Steel': 30, '🌴 Plants': 20, '💡 Lights': 12 };
-    }
-
     function furnishFloors(site) {
-      const interiorGroup = new THREE.Group();
+      const interior = new THREE.Group();
       for (let f = 0; f < 4; f++) {
         const y = 1.2 + f * 2.2;
-        box(12.2, 0.22, 9.6, 0x1e293b, 0, y, 0, interiorGroup);
-        // Virtual machine server racks
-        [-4.2, -2.6].forEach(rx => box(1.0, 1.5, 1.2, 0x0f172a, rx, y + 0.85, -3.2, interiorGroup, 0x0284c7));
-        // Gaming desks & glowing monitors
+        box(12.2, 0.22, 9.6, 0x1e293b, 0, y, 0, interior);
+        [-4.2, -2.6].forEach(rx => box(1.0, 1.5, 1.2, 0x0f172a, rx, y + 0.85, -3.2, interior, 0x0284c7));
         [2.2, 4.4].forEach(gx => {
-          box(1.6, 0.65, 1.0, 0x78350f, gx, y + 0.42, 2.8, interiorGroup);
-          box(1.1, 0.55, 0.14, 0x38bdf8, gx, y + 1.0, 2.5, interiorGroup, 0x38bdf8);
+          box(1.6, 0.65, 1.0, 0x78350f, gx, y + 0.42, 2.8, interior);
+          box(1.1, 0.55, 0.14, 0x38bdf8, gx, y + 1.0, 2.5, interior, 0x38bdf8);
         });
-        // Floor furniture (couches / tables)
-        box(2.2, 0.6, 0.9, 0xa855f7, -3.2, y + 0.4, 2.6, interiorGroup);
-        box(1.4, 0.45, 0.8, 0xd97706, 0, y + 0.32, 0, interiorGroup);
-        // Ceiling LED fixture
-        box(4.2, 0.14, 0.5, 0xfef08a, 0, y + 1.95, 0, interiorGroup, 0xfde047);
+        box(2.2, 0.6, 0.9, 0xa855f7, -3.2, y + 0.4, 2.6, interior);
+        box(4.2, 0.14, 0.5, 0xfef08a, 0, y + 1.95, 0, interior, 0xfde047);
       }
-      interiorGroup.visible = state.cutaway;
-      site.add(interiorGroup);
-      return interiorGroup;
-    }
-
-    function makeMachine(type, x, z, baseY = 5, parent = scene) {
-      const g = new THREE.Group(); g.position.set(x, baseY, z); parent.add(g);
-      if (type === 'crane') {
-        box(0.7, 16, 0.7, 0xf59e0b, 0, 8, 0, g);
-        box(13, 0.6, 0.6, 0xf59e0b, 5, 15.5, 0, g);
-        box(0.15, 7, 0.15, 0x111827, 10.5, 12, 0, g);
-        box(2.2, 1.4, 1.4, 0x94a3b8, 10.5, 8, 0, g);
-        box(3, 1.2, 3, 0x475569, 0, 0.6, 0, g);
-      }
-      if (type === 'mixer') {
-        box(3.4, 1.4, 2, 0xdc2626, 0, 1, 0, g);
-        const drum = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 2.6, 16), mat(0xe2e8f0));
-        drum.rotation.z = Math.PI / 2; drum.position.set(0, 2.5, 0); drum.castShadow = true; g.add(drum);
-        [[-1.2, 1], [1.2, 1], [-1.2, -1], [1.2, -1]].forEach(p => {
-          const w = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.4, 14), mat(0x111111));
-          w.rotation.x = Math.PI / 2; w.position.set(p[0], 0.55, p[1]); g.add(w);
-        });
-      }
-      if (type === 'forklift') {
-        box(2.4, 1, 1.6, 0xfde047, 0, 0.8, 0, g);
-        box(0.25, 3.4, 0.25, 0x334155, 1.3, 1.9, -0.6, g);
-        box(0.25, 3.4, 0.25, 0x334155, 1.3, 1.9, 0.6, g);
-        box(1.8, 0.18, 1.4, 0x94a3b8, 2.1, 0.35, 0, g);
-        box(1.5, 1.1, 1.2, 0xb45309, 2.1, 1, 0, g);
-      }
-      if (type === 'scaffold') {
-        [[-3, -2], [3, -2], [-3, 2], [3, 2]].forEach(p => box(0.3, 10, 0.3, 0x94a3b8, p[0], 5, p[1], g));
-        [3, 6, 9].forEach(y => box(6.6, 0.3, 4.6, 0xb45309, 0, y, 0, g));
-      }
-      return g;
-    }
-
-    function makeObject(type, x, z, baseY = 5, parent = scene) {
-      if (type === 'stonePile') for (let i = 0; i < 14; i++)
-        box(1, 0.7, 0.8, 0x9ca3af, x + (Math.random() * 3 - 1.5), baseY + 0.4 + Math.random(), z + (Math.random() * 3 - 1.5), parent);
-      if (type === 'glassRack') {
-        box(3, 0.3, 1, 0x475569, x, baseY + 0.4, z, parent);
-        for (let i = 0; i < 5; i++) box(2.4, 2.8, 0.12, 0x7dd3fc, x, baseY + 1.8, z - 0.4 + i * 0.2, parent);
-      }
-      if (type === 'paintCans') for (let i = 0; i < 6; i++) {
-        const c = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.9, 14), mat(paintColors[i]));
-        c.position.set(x + i * 1.05, baseY + 0.45, z); c.castShadow = true; parent.add(c);
-      }
-      if (type === 'crates') for (let i = 0; i < 6; i++)
-        box(1.4, 1.2, 1.4, 0xb45309, x + (i % 3) * 1.6, baseY + 0.6 + Math.floor(i / 3) * 1.25, z, parent);
-      if (type === 'solar') {
-        const p = box(4, 0.18, 2.6, 0x1d4ed8, x, baseY + 1.4, z, parent); p.rotation.x = -0.45;
-        box(0.3, 1.4, 0.3, 0x475569, x, baseY + 0.7, z, parent);
-      }
-      if (type === 'pool') {
-        const p = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.4, 0.5, 28), mat(0x38bdf8));
-        p.position.set(x, baseY + 0.3, z); parent.add(p);
-      }
-      if (type === 'fountain') {
-        const p = new THREE.Mesh(new THREE.CylinderGeometry(2, 2.3, 0.8, 24), mat(0xe2e8f0));
-        p.position.set(x, baseY + 0.4, z); parent.add(p);
-        box(0.4, 2.4, 0.4, 0x94a3b8, x, baseY + 1.4, z, parent);
-        const w = new THREE.Mesh(new THREE.SphereGeometry(0.8, 14, 14), mat(0x7dd3fc));
-        w.position.set(x, baseY + 3, z); parent.add(w);
-      }
-    }
-
-    function landscape(x, z, baseY = 5, parent = scene) {
-      box(3, 0.16, 16, 0xfde68a, x, baseY + 0.12, z + 13, parent);
-      for (let i = 0; i < 26; i++) {
-        const fx = x - 9 + Math.random() * 18, fz = z + 8 + Math.random() * 12;
-        const f = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 10), mat([0xef4444, 0xec4899, 0xfde047, 0xa855f7, 0xffffff][i % 5]));
-        f.position.set(fx, baseY + 0.55, fz); parent.add(f);
-        box(0.12, 0.6, 0.12, 0x15803d, fx, baseY + 0.3, fz, parent);
-      }
-      [[-10, 9], [10, 9], [-11, -2], [11, -2]].forEach(p => {
-        box(0.55, 2.4, 0.55, 0x92400e, x + p[0], baseY + 1.2, z + p[1], parent);
-        const t = new THREE.Mesh(new THREE.ConeGeometry(2.1, 5, 9), mat(0x15803d));
-        t.position.set(x + p[0], baseY + 5, z + p[1]); t.castShadow = true; parent.add(t);
-        const palm = new THREE.Mesh(new THREE.SphereGeometry(1.7, 12, 10), mat(0x22c55e));
-        palm.position.set(x + p[0], baseY + 7.4, z + p[1]); parent.add(palm);
-      });
-      box(20, 1.1, 1, 0x166534, x, baseY + 0.55, z + 10, parent);
-      [-7, 7].forEach(dx => {
-        box(0.25, 4, 0.25, 0x334155, x + dx, baseY + 2, z + 11, parent);
-        const s = new THREE.Mesh(new THREE.SphereGeometry(0.45, 12, 12), mat(0xfde047, 0xfde047));
-        s.position.set(x + dx, baseY + 4.2, z + 11); parent.add(s);
-      });
-      makeObject('pool', x + 11, z + 7, baseY, parent);
-      makeObject('fountain', x - 11, z + 8, baseY, parent);
+      interior.visible = state.cutaway;
+      site.add(interior);
+      return interior;
     }
 
     function syncStats() {
@@ -460,6 +443,7 @@
       document.getElementById('h-coins').textContent = String(state.coins);
       document.getElementById('built').textContent = String(state.built);
       document.getElementById('h-research').textContent = String(research);
+      document.getElementById('btn-lights').textContent = `💡 Lights: ${state.lights ? 'ON' : 'OFF'}`;
     }
 
     function toggleCutaway() {
@@ -478,101 +462,41 @@
       const isl = islands[state.activeIdx] || islands[9];
       const name = projectNames[(projectNo - 1) % projectNames.length] + ' ' + projectNo;
       const paint = paintColors[projectNo % paintColors.length];
-      const spots = [[-34, -32], [34, -32], [-34, 28], [34, 28], [0, -38], [-38, 0], [38, -4]];
-      const [dx, dz] = spots[(projectNo - 1) % spots.length];
-      const x = isl.x + dx, z = isl.z + dz, baseY = 5;
-      const inv = virtualInventory(name);
+      const x = isl.x - 24, z = isl.z - 22, baseY = 5.4;
       const site = new THREE.Group(); site.position.set(x, baseY, z); scene.add(site);
       const shell = new THREE.Group(); site.add(shell);
 
-      log('Sipho', '🏗️ New project: ' + name + ' on ' + isl.id + '. Team, bring stones and machines.');
-      log('Naledi', '📐 Design ready: stone walls, glass windows, painted walls, 4-floor VMs/gaming/furniture.');
-      log('Aisha', '⚡ I will install solar, lights and machines.');
-      toast('🏗️ NPCs building ' + name);
-      speak(`NPCs building ${name}`);
-
-      npcs.forEach((n, i) => { n.targetX = x - 8 + i * 5; n.targetZ = z + 10; });
-
-      const crane = makeMachine('crane', x - 10, z - 4, baseY);
-      const mixer = makeMachine('mixer', x + 10, z + 7, baseY);
-      const forklift = makeMachine('forklift', x + 9, z - 6, baseY);
-      makeMachine('scaffold', x, z, baseY);
-      makeObject('stonePile', x - 8, z + 8, baseY);
-      makeObject('glassRack', x + 8, z + 10, baseY);
-      makeObject('paintCans', x - 6, z + 11, baseY);
-      makeObject('crates', x + 7, z - 9, baseY);
-      log('Liam', '🚚 Machines delivered: crane, cement mixer, forklift, scaffold.');
+      // Crane & scaffold
+      const crane = new THREE.Group(); crane.position.set(x - 10, baseY, z - 4); scene.add(crane);
+      box(0.7, 16, 0.7, 0xf59e0b, 0, 8, 0, crane); box(13, 0.6, 0.6, 0xf59e0b, 5, 15.5, 0, crane);
+      npcs.forEach((n, i) => { n.targetX = x - 8 + i * 4.5; n.targetZ = z + 11; });
+      log('Sipho', `🏗️ Building ${name} on ${isl.id} (${isl.name}).`);
+      toast(`🏗️ NPCs building ${name}`);
 
       let stage = 0;
-      const walls = [];
       const timer = setInterval(() => {
         stage++;
-        if (stage === 1) {
-          box(15, 0.8, 12, 0x6b7280, 0, 0.4, 0, site);
-          for (let i = 0; i < 24; i++) box(1.2, 0.7, 1, 0x9ca3af, -7 + (i % 8) * 2, 0.9, -5 + Math.floor(i / 8) * 5, site);
-          inv['🪨 Stones'] -= 30;
-          log('Sipho', '🪨 Foundation stones laid. Stones left: ' + inv['🪨 Stones']);
-        }
+        if (stage === 1) box(15, 0.8, 12, 0x6b7280, 0, 0.4, 0, site);
         if (stage === 2) {
-          const wallMat = 0xd6c7ae;
-          walls.push(box(14, 9, 0.8, wallMat, 0, 5.3, -5.5, shell));
-          walls.push(box(14, 9, 0.8, wallMat, 0, 5.3, 5.5, shell));
-          walls.push(box(0.8, 9, 11, wallMat, -7, 5.3, 0, shell));
-          walls.push(box(0.8, 9, 11, wallMat, 7, 5.3, 0, shell));
-          for (let r = 0; r < 6; r++) for (let i = 0; i < 10; i++)
-            box(1.15, 0.85, 0.18, r % 2 ? 0xb8a88f : 0xe7dcc3, -6 + i * 1.35, 1.6 + r * 1.35, 6, shell);
-          inv['🪨 Stones'] -= 70;
-          log('Sipho', '🧱 Stone walls built. Stones left: ' + inv['🪨 Stones']);
+          box(14, 9, 0.8, paint, 0, 5.3, -5.5, shell);
+          box(14, 9, 0.8, paint, 0, 5.3, 5.5, shell);
+          box(0.8, 9, 11, paint, -7, 5.3, 0, shell);
+          box(0.8, 9, 11, paint, 7, 5.3, 0, shell);
         }
         if (stage === 3) {
-          for (let f = 0; f < 3; f++) for (let i = 0; i < 5; i++) {
-            box(1.9, 2.1, 0.22, 0x7dd3fc, -5 + i * 2.5, 2.6 + f * 2.7, 6.05, shell);
-            box(2.1, 0.18, 0.28, 0x334155, -5 + i * 2.5, 3.75 + f * 2.7, 6.08, shell);
-            box(1.9, 2.1, 0.22, 0xbae6fd, -5 + i * 2.5, 2.6 + f * 2.7, -6.05, shell);
-          }
-          box(2.8, 3.8, 0.3, 0x78350f, 0, 2.3, 6.1, shell);
-          inv['🪟 Windows'] -= 20;
-          log('Aisha', '🪟 Windows installed: Low-E glass.');
+          for (let f = 0; f < 3; f++) for (let i = 0; i < 5; i++) box(1.9, 2.1, 0.22, 0x7dd3fc, -5 + i * 2.5, 2.6 + f * 2.7, 6.05, shell);
         }
         if (stage === 4) {
-          walls.forEach(w => { w.material = mat(paint); });
-          box(14.4, 0.8, 11.4, paint, 0, 9.9, 0, shell);
-          inv['🎨 Paint'] -= 14;
-          log('Naledi', '🎨 Painting done. Now 4-floor VMs, gaming & furniture.');
-        }
-        if (stage === 5) {
           box(15.5, 0.8, 12.5, 0x475569, 0, 10.6, 0, shell);
-          makeObject('solar', x - 4, z - 2, baseY);
-          makeObject('solar', x + 4, z - 2, baseY);
-          makeObject('crates', x - 10, z + 3, baseY);
-          makeObject('paintCans', x + 5, z + 12, baseY);
-          inv['💡 Lights'] -= 8;
-          log('Aisha', '☀️ Solar roof + lights installed.');
-        }
-        if (stage === 6) {
-          landscape(x, z, baseY);
-          inv['🌴 Plants'] -= 18;
-          log('Naledi', '🌴 Landscape done: trees, flowers, hedge, path, pool, fountain, lamps.');
-        }
-        if (stage >= 7) {
-          clearInterval(timer);
-          npcBuilding = false;
           const interior = furnishFloors(site);
           buildings.push({ name, group: site, shell, interior });
           state.built += 1;
-          islands.forEach(item => {
-            item.researchDrafts += 1;
-            item.vms += 4;
-            item.gaming += 6;
-            item.furniture += 8;
-            item.npcs.forEach((n, nIdx) => { n.drafts += 1; n.vms += 1; n.gaming += 1; n.furniture += 2 + (nIdx % 2); });
-          });
-          syncStats();
-          log('Liam', '✅ ' + name + ' finished with 4 furnished floors (VMs, gaming, furniture).');
-          toast('✅ NPCs finished ' + name);
-          crane.position.x -= 6; mixer.position.x += 7; forklift.position.z -= 6;
+          islands.forEach(item => { item.researchDrafts += 1; item.vms += 4; item.gaming += 6; item.furniture += 8; });
+          clearInterval(timer); npcBuilding = false; syncStats();
+          log('Liam', `✅ ${name} completed with 4 furnished floors (VMs, gaming, furniture).`);
+          toast(`✅ Finished ${name}`);
         }
-      }, 2600);
+      }, 2200);
     }
 
     function setDrive(drive) {
@@ -602,23 +526,30 @@
       const pages = document.getElementById('pages');
       pages.innerHTML = TAB_NAMES.map((_, i) => `<div class="page ${state.tab === i ? 'on' : ''}" id="p${i}"></div>`).join('');
 
+      // 0: All 54 Islands
       const q = state.filter.trim().toLowerCase();
-      const list = islands.map((isl, idx) => ({ isl, idx })).filter(({ isl }) => !q || isl.id.toLowerCase().includes(q) || isl.name.toLowerCase().includes(q));
-      document.getElementById('p0').innerHTML = `<input id="f-isl" placeholder="Filter 54 islands..." value="${state.filter}" style="width:100%;margin-bottom:8px;" /><div class="grid">${list.map(({ isl, idx }) => `<div class="card" data-go="${idx}"><b>${isl.id}</b><div class="small">${isl.name}</div></div>`).join('')}</div>`;
+      const list = islands.filter(isl => !q || isl.id.toLowerCase().includes(q) || isl.name.toLowerCase().includes(q));
+      document.getElementById('p0').innerHTML = `<input id="f-isl" placeholder="Filter 54 islands..." value="${state.filter}" style="width:100%;margin-bottom:8px;" /><div class="grid">${list.map(isl => `<div class="card" data-go="${isl.idx}"><b>${isl.id}</b><div class="small">${isl.name}</div></div>`).join('')}</div>`;
       const fi = document.getElementById('f-isl'); if (fi) fi.oninput = e => { state.filter = e.target.value; renderDrawer(); };
+
+      // 1: Featured 10 Islands
+      document.getElementById('p1').innerHTML = `<div class="grid">${FEATURED_SPEC.map(f => `<div class="card" data-go="${f.idx}"><b>⭐ ${f.id}</b><div class="small">${f.name}</div></div>`).join('')}</div>`;
       document.querySelectorAll('[data-go]').forEach(el => { el.onclick = () => { warp(Number(el.dataset.go)); closeDrawer(); }; });
 
-      document.getElementById('p1').innerHTML = `<div class="grid">${['SEDAN', 'ROVER', 'BOAT', 'PLANE'].map(v => `<div class="card" data-veh="${v}"><b>🚗 ${v}</b><div class="small">Select &amp; Drive</div></div>`).join('')}</div>`;
+      // 2: Vehicles
+      document.getElementById('p2').innerHTML = `<div class="grid">${['SEDAN', 'ROVER', 'BOAT', 'PLANE'].map(v => `<div class="card" data-veh="${v}"><b>🚗 ${v}</b><div class="small">Select &amp; Drive</div></div>`).join('')}</div>`;
       document.querySelectorAll('[data-veh]').forEach(el => { el.onclick = () => { state.vehicle = el.dataset.veh; setDrive(true); closeDrawer(); }; });
 
-      document.getElementById('p2').innerHTML = `<div class="card" style="margin-bottom:8px;"><b>${cur.id} • 10 NPCs</b> — Drafts ${cur.researchDrafts} • VMs ${cur.vms} • Gaming ${cur.gaming} • Furniture ${cur.furniture}<div style="margin-top:8px;"><button id="btn-start-build">🏗️ Start 3D NPC Build Now</button></div></div><div class="grid">${cur.npcs.map(n => `<div class="card"><b>🧑 ${n.name}</b><div class="small">Drafts ${n.drafts} • VMs ${n.vms}</div><div class="small">Gaming ${n.gaming} • Furn ${n.furniture}</div></div>`).join('')}</div>`;
+      // 3: 10 NPCs
+      document.getElementById('p3').innerHTML = `<div class="card" style="margin-bottom:8px;"><b>${cur.id} • 10 NPCs</b> — Drafts ${cur.researchDrafts} • VMs ${cur.vms} • Gaming ${cur.gaming} • Furniture ${cur.furniture}<div style="margin-top:8px;"><button id="btn-start-build">🏗️ Start 3D NPC Build Now</button></div></div><div class="grid">${cur.npcs.map(n => `<div class="card"><b>🧑 ${n.name}</b><div class="small">Drafts ${n.drafts} • VMs ${n.vms}</div><div class="small">Gaming ${n.gaming} • Furn ${n.furniture}</div></div>`).join('')}</div>`;
       const sb = document.getElementById('btn-start-build'); if (sb) sb.onclick = () => { closeDrawer(); npcBuildProject(); };
 
-      document.getElementById('p3').innerHTML = `
+      // 4: BUILD + Cutaway + Camera
+      document.getElementById('p4').innerHTML = `
         <div class="card" style="margin-bottom:8px;">
           <b>Live 3D Construction, Cutaway &amp; Camera</b>
           <div class="small">Completed projects: ${buildings.length} • Active NPC build: ${npcBuilding ? 'IN PROGRESS' : 'IDLE'}</div>
-          <div style="margin-top:8px;"><button id="btn-cutaway">🔍 Floor Cutaway: ${state.cutaway ? 'ON' : 'OFF'}</button></div>
+          <div style="margin-top:8px;"><button id="btn-cutaway">🔍 Floor Cutaway (C): ${state.cutaway ? 'ON' : 'OFF'}</button></div>
         </div>
         <div class="card" style="margin-bottom:8px;">
           <div class="row"><button data-cam="STREET">Street</button><button data-cam="AERIAL">Aerial</button><button data-cam="MAP">Map</button></div>
@@ -627,7 +558,7 @@
         </div>
         <div class="grid">${BUILD_ITEMS.map(([ic, nm, cost], i) => `<div class="card" data-b="${i}"><b>${ic} ${nm}</b><div class="small">🪙 ${cost}</div></div>`).join('')}</div>`;
       const cutBtn = document.getElementById('btn-cutaway'); if (cutBtn) cutBtn.onclick = () => { toggleCutaway(); renderDrawer(); };
-      document.querySelectorAll('[data-cam]').forEach(b => { b.onclick = () => { const c = b.dataset.cam; state.camDist = c === 'STREET' ? 70 : c === 'MAP' ? 500 : 170; state.camH = c === 'STREET' ? 24 : c === 'MAP' ? 460 : 140; renderDrawer(); }; });
+      document.querySelectorAll('[data-cam]').forEach(b => { b.onclick = () => { const c = b.dataset.cam; state.camDist = c === 'STREET' ? 70 : c === 'MAP' ? 500 : 175; state.camH = c === 'STREET' ? 24 : c === 'MAP' ? 460 : 145; renderDrawer(); }; });
       const rd = document.getElementById('rng-d'), rh = document.getElementById('rng-h');
       if (rd) rd.oninput = e => { state.camDist = Number(e.target.value); };
       if (rh) rh.oninput = e => { state.camH = Number(e.target.value); };
@@ -639,14 +570,21 @@
         };
       });
 
+      // 5: BAG
       const totals = islands.reduce((a, isl) => { a.vms += isl.vms; a.gaming += isl.gaming; a.furniture += isl.furniture; return a; }, { vms: 0, gaming: 0, furniture: 0 });
-      document.getElementById('p4').innerHTML = `<div class="grid"><div class="card"><b>🖥️ VMs</b><div class="small">${totals.vms}</div></div><div class="card"><b>🎮 Gaming</b><div class="small">${totals.gaming}</div></div><div class="card"><b>🛋️ Furniture</b><div class="small">${totals.furniture}</div></div></div>`;
-      document.getElementById('p5').innerHTML = `<div class="log">${state.logs.map(m => `<div class="msg"><b>${m.from}</b> ${m.ts ? `<span class="small">(${m.ts})</span>` : ''}<br>${m.text}</div>`).join('')}</div>`;
-      document.getElementById('p6').innerHTML = `<div class="card"><b>54-Island Radar (Tap to Warp)</b><canvas id="radar" width="760" height="220"></canvas></div>`;
+      document.getElementById('p5').innerHTML = `<div class="grid"><div class="card"><b>🖥️ VMs</b><div class="small">${totals.vms}</div></div><div class="card"><b>🎮 Gaming</b><div class="small">${totals.gaming}</div></div><div class="card"><b>🛋️ Furniture</b><div class="small">${totals.furniture}</div></div></div>`;
+
+      // 6: Comms
+      document.getElementById('p6').innerHTML = `<div class="log">${state.logs.map(m => `<div class="msg"><b>${m.from}</b> ${m.ts ? `<span class="small">(${m.ts})</span>` : ''}<br>${m.text}</div>`).join('')}</div>`;
+
+      // 7: Radar Map
+      document.getElementById('p7').innerHTML = `<div class="card"><b>54-Island Radar (Cyan = Featured 10 • Tap to Warp)</b><canvas id="radar" width="760" height="220"></canvas></div>`;
       drawRadar();
       const rc = document.getElementById('radar');
       if (rc) rc.onclick = e => { const r = rc.getBoundingClientRect(); player.position.set((((e.clientX - r.left) / r.width) * 2 - 1) * WORLD_HALF, 0, (((e.clientY - r.top) / r.height) * 2 - 1) * WORLD_HALF); closeDrawer(); };
-      document.getElementById('p7').innerHTML = `<div class="grid">${[['☀️','Sunny',0x071936],['🌅','Sunset',0x451a03],['🌙','Night',0x050b1c]].map(([ic,lb,hex]) => `<div class="card" data-sky="${hex}"><b>${ic} ${lb}</b></div>`).join('')}</div>`;
+
+      // 8: Weather
+      document.getElementById('p8').innerHTML = `<div class="grid">${[['☀️','Sunny',0x071936],['🌅','Sunset',0x451a03],['🌙','Night',0x050b1c]].map(([ic,lb,hex]) => `<div class="card" data-sky="${hex}"><b>${ic} ${lb}</b></div>`).join('')}</div>`;
       document.querySelectorAll('[data-sky]').forEach(el => { el.onclick = () => { scene.background = new THREE.Color(Number(el.dataset.sky)); closeDrawer(); }; });
     }
 
@@ -654,20 +592,21 @@
       const rc = document.getElementById('radar'); if (!rc) return;
       const ctx = rc.getContext('2d'); ctx.clearRect(0, 0, rc.width, rc.height);
       const sx = rc.width / WORLD_SPAN, sz = rc.height / WORLD_SPAN;
-      islands.forEach(isl => { ctx.fillStyle = isl.featured ? '#38bdf8' : '#34d399'; ctx.beginPath(); ctx.arc((isl.x + WORLD_HALF) * sx, (isl.z + WORLD_HALF) * sz, 4, 0, Math.PI * 2); ctx.fill(); });
-      ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.arc((player.position.x + WORLD_HALF) * sx, (player.position.z + WORLD_HALF) * sz, 6, 0, Math.PI * 2); ctx.fill();
+      islands.forEach(isl => { ctx.fillStyle = isl.featured ? '#38bdf8' : '#34d399'; ctx.beginPath(); ctx.arc((isl.x + WORLD_HALF) * sx, (isl.z + WORLD_HALF) * sz, isl.featured ? 5.5 : 3.5, 0, Math.PI * 2); ctx.fill(); });
+      ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.arc((player.position.x + WORLD_HALF) * sx, (player.position.z + WORLD_HALF) * sz, 7, 0, Math.PI * 2); ctx.fill();
     }
 
     function openDrawer(tab = 0) { state.tab = tab; renderDrawer(); document.getElementById('drawer').style.display = 'block'; }
     function closeDrawer() { document.getElementById('drawer').style.display = 'none'; }
 
     document.getElementById('btn-home').onclick = () => openDrawer(0);
-    document.getElementById('btn-build').onclick = () => openDrawer(3);
+    document.getElementById('btn-build').onclick = () => openDrawer(4);
     document.getElementById('btn-close').onclick = closeDrawer;
     document.getElementById('btn-drive').onclick = () => setDrive(state.mode !== 'VEHICLE');
+    document.getElementById('btn-lights').onclick = () => { state.lights = !state.lights; lampBulbMat.emissiveIntensity = state.lights ? 1.5 : 0; syncStats(); };
     document.getElementById('btn-voice').onclick = e => { state.voice = !state.voice; e.target.textContent = `🔊 Voice: ${state.voice ? 'ON' : 'OFF'}`; };
     document.getElementById('btn-print').onclick = () => {
-      document.getElementById('report').innerHTML = `<h1>Quebec World 3D Report</h1><p>Demo mode: QBC_INTERNAL_DEMO / zar_commercial_separated</p><p>Built: ${state.built} • Coins: ${state.coins}</p>`;
+      document.getElementById('report').innerHTML = `<h1>Quebec World Report</h1><p>Demo mode: QBC_INTERNAL_DEMO / zar_commercial_separated</p><p>54 Islands • 10 Featured • Built: ${state.built} • Coins: ${state.coins}</p>`;
       window.print();
     };
     document.querySelectorAll('#pad [data-step]').forEach(btn => {
@@ -684,6 +623,7 @@
       const k = e.key.toLowerCase(); keys[k] = true;
       if (e.key === 'Escape') closeDrawer();
       if (k === 'c') toggleCutaway();
+      if (k === 'l') { state.lights = !state.lights; lampBulbMat.emissiveIntensity = state.lights ? 1.5 : 0; syncStats(); }
     });
     window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 
@@ -710,13 +650,13 @@
       npcs.forEach(n => {
         n.mesh.position.x = THREE.MathUtils.lerp(n.mesh.position.x || n.targetX, n.targetX, dt * 2.2);
         n.mesh.position.z = THREE.MathUtils.lerp(n.mesh.position.z || n.targetZ, n.targetZ, dt * 2.2);
-        n.mesh.position.y = 6.2;
+        n.mesh.position.y = 7.2;
       });
 
       const p = player.position;
       camera.position.set(p.x + Math.sin(state.yaw) * state.camDist, p.y + state.camH, p.z + Math.cos(state.yaw) * state.camDist);
       camera.lookAt(p.x, p.y + 5, p.z);
-      if (document.getElementById('drawer').style.display === 'block' && state.tab === 6) drawRadar();
+      if (document.getElementById('drawer').style.display === 'block' && state.tab === 7) drawRadar();
       renderer.render(scene, camera);
       requestAnimationFrame(animate);
     }
