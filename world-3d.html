@@ -4,216 +4,183 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>Quebec World V6 Smart Town — 54 ISL • 540 NPCs • HOME + BUILD</title>
+  <title>Quebec World — 3D Floors, VMs, Gaming &amp; Furniture</title>
   <style>
     :root {
-      --bg: #0b2545;
-      --panel: rgba(9, 19, 34, 0.9);
+      --bg: #071936;
+      --panel: #0f172a;
+      --card: #1e293b;
       --border: rgba(56, 189, 248, 0.35);
-      --text: #e2e8f0;
+      --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #38bdf8;
+      --gold: #fde047;
       --ok: #34d399;
-      --amber: #fbbf24;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body, #canvas-wrap {
-      margin: 0; padding: 0; width: 100vw; height: 100dvh;
-      overflow: hidden; background: var(--bg); color: var(--text);
+      margin: 0; width: 100vw; height: 100dvh; overflow: hidden;
+      background: var(--bg); color: var(--text);
       font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
     }
     #canvas-wrap { position: fixed; inset: 0; }
 
-    /* ONLY 2 BUTTONS AT TOP */
-    header#hud-top {
-      position: fixed; top: 12px; left: 12px; right: 12px; z-index: 30;
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      pointer-events: none;
+    #top-bar {
+      position: fixed; top: 12px; left: 12px; right: 12px; z-index: 20;
+      display: flex; justify-content: space-between; gap: 10px; pointer-events: none;
     }
-    header#hud-top > * { pointer-events: auto; }
-    button, select, input {
-      background: rgba(15, 23, 42, 0.92); color: var(--text);
-      border: 2px solid rgba(255, 255, 255, 0.85); border-radius: 14px;
-      padding: 11px 16px; font-size: 15px; font-weight: 800; cursor: pointer;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+    #top-bar > * { pointer-events: auto; }
+    button, input, select {
+      border-radius: 14px; border: 2px solid #fff; font-weight: 800; cursor: pointer;
+      background: var(--card); color: var(--text); padding: 11px 16px; font-size: 15px;
     }
-    input, select { font-weight: 500; border-color: var(--border); box-shadow: none; }
-    button:active { transform: scale(0.95); }
-    #btn-home-top { background: #ffffff; color: #0f172a; }
-    #btn-build-top { background: #fde047; color: #0f172a; }
+    input, select { font-weight: 500; border-color: var(--border); background: var(--panel); }
+    button:active { transform: scale(0.96); }
+    #btn-home { background: #fff; color: #0f172a; }
+    #btn-build { background: var(--gold); color: #0f172a; }
+
+    #pad {
+      position: fixed; left: 14px; bottom: 16px; z-index: 20;
+      display: grid; grid-template-columns: 56px 56px 56px; gap: 6px; touch-action: none;
+    }
+    #pad button { height: 56px; padding: 0; background: rgba(255,255,255,0.94); color: #0f172a; font-size: 21px; }
+    #pad .empty { visibility: hidden; }
+    #btn-drive {
+      position: fixed; right: 14px; bottom: 16px; z-index: 20;
+      width: 112px; height: 112px; border-radius: 50%;
+      background: #4ade80; color: #052e16; font-size: 15px; line-height: 1.15;
+    }
+    #btn-drive.driving { background: var(--gold); color: #0f172a; }
 
     #toast {
-      display: none; position: fixed; top: 68px; left: 50%; transform: translateX(-50%);
-      z-index: 55; background: rgba(15, 23, 42, 0.95); border: 1px solid var(--accent);
-      padding: 9px 16px; border-radius: 999px; font-weight: 700; font-size: 13px; white-space: nowrap;
+      display: none; position: fixed; top: 70px; left: 50%; transform: translateX(-50%); z-index: 40;
+      background: rgba(2,6,23,0.94); border: 1px solid var(--accent); border-radius: 999px;
+      padding: 9px 16px; font-size: 13px; font-weight: 700; white-space: nowrap;
     }
 
-    /* BOTTOM JOYPAD + DRIVE/WALK ONLY */
-    #pad {
-      position: fixed; left: 14px; bottom: 16px; z-index: 32;
-      display: grid; grid-template-columns: 58px 58px 58px; gap: 7px;
-      touch-action: none;
+    #drawer {
+      display: none; position: fixed; inset: 0; z-index: 50;
+      background: rgba(2,6,23,0.88); padding: 12px; backdrop-filter: blur(6px);
     }
-    #pad button {
-      height: 58px; padding: 0; border-radius: 16px;
-      background: rgba(255, 255, 255, 0.94); color: #0f172a; font-size: 22px;
+    #sheet {
+      max-width: 920px; height: 100%; margin: 0 auto; overflow: auto;
+      background: var(--panel); border: 2px solid var(--accent); border-radius: 20px;
+      padding: 16px; display: flex; flex-direction: column; gap: 12px;
     }
-    #pad .empty { visibility: hidden; }
-    #driveBtn {
-      position: fixed; right: 14px; bottom: 16px; z-index: 32;
-      width: 116px; height: 116px; border-radius: 999px;
-      border: 3px solid #fff; background: #4ade80; color: #052e16;
-      font-size: 16px; font-weight: 900; line-height: 1.15;
-    }
-    #driveBtn.driving { background: #fde047; color: #0f172a; }
-
-    /* HOME DRAWER (ALL PAGES) */
-    #home-drawer {
-      display: none; position: fixed; inset: 0; z-index: 65;
-      background: rgba(2, 6, 23, 0.88); padding: 12px; backdrop-filter: blur(6px);
-    }
-    #home-sheet {
-      background: #0f172a; border: 2px solid var(--accent); border-radius: 20px;
-      max-width: 960px; margin: 0 auto; height: 100%; overflow: auto; padding: 16px;
-      display: flex; flex-direction: column; gap: 12px;
-    }
-    #home-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
-    #home-tabs button { padding: 8px 12px; font-size: 13px; border-radius: 10px; border-color: var(--border); box-shadow: none; }
-    #home-tabs button.on { background: #fde047; color: #0f172a; border-color: #fde047; }
-    .home-page { display: none; }
-    .home-page.on { display: block; }
-    .home-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 9px; margin-top: 8px; }
-    .home-card {
-      background: #1e293b; border: 1px solid rgba(148, 163, 184, 0.35);
-      border-radius: 14px; padding: 12px; cursor: pointer;
-    }
-    .home-card:hover { border-color: #fde047; }
-    .home-icon { font-size: 26px; margin-bottom: 4px; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tabs button { padding: 8px 12px; font-size: 13px; border-color: var(--border); }
+    .tabs button.on { background: var(--gold); color: #0f172a; border-color: var(--gold); }
+    .page { display: none; }
+    .page.on { display: block; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 9px; margin-top: 8px; }
+    .card { background: var(--card); border: 1px solid rgba(148,163,184,0.35); border-radius: 14px; padding: 12px; cursor: pointer; }
+    .card:hover { border-color: var(--gold); }
     .small { font-size: 12px; color: var(--muted); }
-    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    .row > * { flex: 1; min-width: 140px; }
-    .chat-log {
-      max-height: 240px; overflow: auto; display: flex; flex-direction: column; gap: 6px;
-      background: rgba(2, 6, 23, 0.78); border: 1px solid rgba(148, 163, 184, 0.2);
-      border-radius: 8px; padding: 8px; font-size: 12px;
+    .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .row > * { flex: 1; min-width: 120px; }
+    .log {
+      max-height: 240px; overflow: auto; background: #020617; border-radius: 12px;
+      padding: 10px; display: flex; flex-direction: column; gap: 6px; font-size: 12px;
     }
-    .msg { padding: 6px 8px; border-radius: 6px; background: rgba(15, 23, 42, 0.9); border-left: 3px solid var(--accent); }
-    .msg.npc { border-left-color: var(--amber); }
-    canvas#radar { width: 100%; height: 240px; border-radius: 10px; border: 1px solid var(--border); background: #030a14; cursor: crosshair; }
-    .home-close { width: 100%; padding: 13px; background: #e2e8f0; color: #0f172a; font-weight: 900; margin-top: auto; }
-    #report { display: none; }
-    @media print {
-      body > * { display: none !important; }
-      #report { display: block !important; color: #000; padding: 24px; line-height: 1.5; }
-    }
+    .msg { padding: 6px 8px; border-left: 3px solid var(--gold); background: #0f172a; border-radius: 6px; }
+    canvas#radar { width: 100%; height: 220px; border-radius: 12px; border: 1px solid var(--border); background: #020617; }
+    #btn-close { width: 100%; background: #e2e8f0; color: #0f172a; margin-top: auto; }
 
-    /* LOGIN GATE */
-    #login-gate {
-      position: fixed; inset: 0; z-index: 80;
-      display: flex; align-items: center; justify-content: center; padding: 16px;
-      background: rgba(4, 12, 24, 0.65); backdrop-filter: blur(4px);
+    #login {
+      position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center;
+      padding: 16px; background: rgba(2,6,23,0.72); backdrop-filter: blur(4px);
     }
-    body.logged-in #login-gate { display: none; }
-    .login-card {
-      width: 100%; max-width: 420px;
-      background: rgba(9, 19, 34, 0.96); border: 1px solid var(--accent);
-      border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 10px;
+    body.logged-in #login { display: none; }
+    .login-box {
+      width: 100%; max-width: 420px; background: var(--panel); border: 1px solid var(--accent);
+      border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 10px;
     }
-    .pill {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px;
-      padding: 3px 8px; border-radius: 999px; background: rgba(15, 23, 42, 0.9);
-      border: 1px solid rgba(148, 163, 184, 0.3); color: var(--ok);
-    }
+    .pill { font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--ok); }
+    #report { display: none; }
+    @media print { body > * { display: none !important; } #report { display: block !important; padding: 24px; color: #000; } }
   </style>
 </head>
 <body class="mode-vehicle">
   <div id="canvas-wrap"></div>
   <div id="toast"></div>
 
-  <!-- LOGIN GATE -->
-  <div id="login-gate">
-    <div class="login-card">
+  <div id="login">
+    <div class="login-box">
       <div style="display:flex;justify-content:space-between;align-items:center;">
-        <strong>Quebec World V6 • Smart Town</strong>
+        <strong>Quebec World • 3D Floors</strong>
         <span class="pill">54 ISL • 540 NPCs</span>
       </div>
-      <div class="small">All 54 islands × 10 NPCs active: research drafting, live 3D builds, VMs, gaming products, and furniture across all floors.</div>
+      <div class="small">Demo ledger: QBC_INTERNAL_DEMO / zar_commercial_separated. Staged 3D builds + 4-floor VMs, gaming kits &amp; furniture.</div>
       <label class="small">Callsign</label>
-      <input id="login-callsign" type="text" maxlength="24" value="V6-SCOUT" />
+      <input id="in-callsign" value="VUMILE-01" maxlength="24" />
       <div class="row">
-        <div>
-          <label class="small">Mode</label>
-          <select id="login-mode">
-            <option value="VEHICLE">Drive Vehicle</option>
-            <option value="WALK">Walk Free</option>
-          </select>
-        </div>
-        <div>
-          <label class="small">Vehicle</label>
-          <select id="login-vehicle">
-            <option value="SEDAN">SEDAN</option>
-            <option value="ROVER">ROVER</option>
-            <option value="BOAT">BOAT</option>
-            <option value="SUB">SUB</option>
-            <option value="PLANE">PLANE</option>
-            <option value="SPACE">SPACE</option>
-          </select>
-        </div>
+        <select id="in-mode">
+          <option value="VEHICLE">Drive Vehicle</option>
+          <option value="WALK">Walk Free</option>
+        </select>
+        <select id="in-vehicle">
+          <option value="SEDAN">SEDAN</option>
+          <option value="ROVER">ROVER</option>
+          <option value="BOAT">BOAT</option>
+          <option value="PLANE">PLANE</option>
+        </select>
       </div>
-      <button id="btn-login-enter" style="background:#0ea5e9;color:#fff;border-color:#38bdf8;">Enter Live 3D World</button>
+      <button id="btn-enter" style="background:#0284c7;border-color:#38bdf8;">Enter Live 3D World</button>
     </div>
   </div>
 
-  <!-- TOP: ONLY HOME + BUILD -->
-  <header id="hud-top">
-    <button id="btn-home-top">🏠 HOME</button>
-    <button id="btn-build-top">🏗️ BUILD</button>
+  <header id="top-bar">
+    <button id="btn-home">🏠 HOME</button>
+    <button id="btn-build">🏗️ BUILD</button>
   </header>
 
-  <!-- BOTTOM: ONLY JOYPAD + DRIVE/WALK -->
-  <div id="pad" title="Joypad">
+  <div id="pad" aria-label="Movement pad">
     <button class="empty"></button><button data-step="0,-1">⬆️</button><button class="empty"></button>
     <button data-step="-1,0">⬅️</button><button data-step="0,0">🧑</button><button data-step="1,0">➡️</button>
     <button class="empty"></button><button data-step="0,1">⬇️</button><button class="empty"></button>
   </div>
-  <button id="driveBtn" class="driving">🚶<br>WALK</button>
+  <button id="btn-drive" class="driving">🚶<br>WALK</button>
 
-  <!-- ALL PAGES UNDER HOME -->
-  <div id="home-drawer">
-    <div id="home-sheet">
+  <div id="drawer">
+    <div id="sheet">
       <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
-        <h2 style="margin:0;">🏠 HOME &nbsp; 🪙 <span id="home-coins">12450</span> &nbsp; 🏗️ Built <span id="home-built">5</span> &nbsp; 🧪 Research <span id="home-research">0</span></h2>
-        <button id="btn-home-print" style="background:#0ea5e9;color:#fff;border-color:#38bdf8;padding:8px 12px;font-size:13px;">🖨️ Print PDF</button>
+        <h2 style="margin:0;">🏠 <span id="h-callsign">VUMILE-01</span> • 🪙 <span id="h-coins">12450</span> • 🏗️ <span id="built">5</span> • 🧪 <span id="h-research">0</span></h2>
+        <div class="row" style="flex:0 0 auto;">
+          <button id="btn-voice" style="padding:8px 12px;font-size:13px;">🔊 Voice: ON</button>
+          <button id="btn-print" style="padding:8px 12px;font-size:13px;background:#0284c7;">🖨️ PDF</button>
+        </div>
       </div>
-      <div id="home-tabs"></div>
-      <div id="home-pages" style="flex:1;"></div>
-      <button class="home-close" id="btn-home-close">↩️ BACK TO MAP</button>
+      <div class="tabs" id="tabs"></div>
+      <div id="pages"></div>
+      <button id="btn-close">↩️ BACK TO 3D WORLD</button>
     </div>
   </div>
   <div id="report"></div>
 
-  <!-- Immediate non-module login & error trap so boot never gets stuck -->
   <script>
     (function () {
       function showBootErr(msg) {
-        var gate = document.getElementById('login-gate');
-        if (!gate) return;
+        var box = document.querySelector('.login-box');
+        if (!box) return;
         var el = document.getElementById('boot-err');
         if (!el) {
           el = document.createElement('div');
           el.id = 'boot-err';
-          el.style.cssText = 'font-size:11px;color:#fecaca;background:#450a0a;border:1px solid #f87171;padding:8px;border-radius:8px;word-break:break-word;';
-          gate.querySelector('.login-card').appendChild(el);
+          el.style.cssText = 'font-size:11px;color:#fecaca;background:#450a0a;border:1px solid #f87171;padding:8px;border-radius:8px;';
+          box.appendChild(el);
         }
         el.textContent = 'Boot notice: ' + msg;
       }
       window.addEventListener('error', function (e) { showBootErr(e.message || 'Script error'); });
-      window.addEventListener('unhandledrejection', function (e) { showBootErr((e.reason && e.reason.message) || String(e.reason || 'Promise rejected')); });
-      var btn = document.getElementById('btn-login-enter');
-      if (btn) {
-        btn.addEventListener('click', function () {
-          var modeSel = document.getElementById('login-mode');
-          document.body.classList.toggle('mode-vehicle', !modeSel || modeSel.value === 'VEHICLE');
+      window.addEventListener('unhandledrejection', function (e) { showBootErr((e.reason && e.reason.message) || String(e.reason)); });
+      var enter = document.getElementById('btn-enter');
+      if (enter) {
+        enter.addEventListener('click', function () {
+          var cs = document.getElementById('in-callsign');
+          var hc = document.getElementById('h-callsign');
+          if (cs && hc) hc.textContent = (cs.value || 'VUMILE-01').trim();
+          var mode = document.getElementById('in-mode');
+          document.body.classList.toggle('mode-vehicle', !mode || mode.value === 'VEHICLE');
           document.body.classList.add('logged-in');
         });
       }
@@ -224,437 +191,499 @@
     import * as THREE from 'https://esm.sh/three@0.160.0';
 
     const WORLD_SPAN = 3400, WORLD_HALF = WORLD_SPAN / 2;
-    const ISLAND_SCALE = 1.35;
-    const BUILDINGS_PER_ISLAND = 80, FRONT_BLDGS_PER_ISLAND = 5, BEACH_BLDGS_PER_ISLAND = 5;
-    const PER_ISLAND_TOTAL = BUILDINGS_PER_ISLAND + FRONT_BLDGS_PER_ISLAND + BEACH_BLDGS_PER_ISLAND;
-
-    const GUARDRAILS = Object.freeze({
-      entity: 'K2026244798',
-      release: 'v6.0.0-demo1',
-      operating_demo: true,
-      DISABLED_NON_SETTLEMENT: true,
-      ledgerMode: 'QBC_INTERNAL_DEMO / zar_commercial_separated'
-    });
-
-    const INTERIOR_THEMES = {
-      bio:      { floor: 0x163844, wall: 0x265466, accent: 0x22d3ee, zones: ['F1 Cleanroom', 'F2 Cold Chain', 'F3 Labs', 'F4 Vault'] },
-      agri:     { floor: 0x24361d, wall: 0x3f5e2c, accent: 0x84cc16, zones: ['F1 Greenhouse', 'F2 Silos', 'F3 Mill', 'F4 Packing'] },
-      industry: { floor: 0x2c241d, wall: 0x4d3d2f, accent: 0xf59e0b, zones: ['F1 Intake', 'F2 Shredding', 'F3 Foundry', 'F4 Refining'] },
-      tech:     { floor: 0x172554, wall: 0x1e3a8a, accent: 0x38bdf8, zones: ['F1 Atrium', 'F2 VM Rack', 'F3 Vault', 'F4 PV Deck'] },
-      energy:   { floor: 0x1e293b, wall: 0x334155, accent: 0xfbbf24, zones: ['F1 Turbines', 'F2 Storage', 'F3 Relay', 'F4 Control'] },
-      port:     { floor: 0x1f2933, wall: 0x3e4c59, accent: 0x34d399, zones: ['F1 Quay', 'F2 Customs', 'F3 Pier', 'F4 Chill Bays'] },
-      civic:    { floor: 0x2b2620, wall: 0x57534e, accent: 0x60a5fa, zones: ['F1 Atrium', 'F2 Archive', 'F3 Halls', 'F4 Council'] },
-      leisure:  { floor: 0x2b241d, wall: 0x4b3b2b, accent: 0xf472b6, zones: ['F1 Mall', 'F2 Gaming Lounge', 'F3 Boardwalk', 'F4 Pier'] },
-      eco:      { floor: 0x143326, wall: 0x1f523c, accent: 0x4ade80, zones: ['F1 Conservatory', 'F2 Trails', 'F3 Filter', 'F4 Outpost'] },
-      extreme:  { floor: 0x331d14, wall: 0x5c3221, accent: 0xfb923c, zones: ['F1 Thermal', 'F2 Shelter', 'F3 Survey', 'F4 Depot'] }
-    };
-
-    const ISLANDS_54_MASTER = [
-      { id: 'ISL-01', name: 'Mall & Resort Pools', x: 540, z: 102, r: 145, theme: 'leisure', sky: 'day', deck: 0x2b6cb0, rim: 0x1e3a8a },
-      { id: 'ISL-02', name: 'Seed & Agriculture', x: 156, z: -609, r: 145, theme: 'agri', sky: 'day', deck: 0x4d7c0f, rim: 0x365314 },
-      { id: 'ISL-03', name: 'Durban Harbour & Beachfront', x: -229, z: 713, r: 155, theme: 'port', sky: 'day', deck: 0x0f766e, rim: 0x134e4a },
-      { id: 'ISL-04', name: 'Manufacturing Prototype', x: -940, z: -120, r: 132, theme: 'industry', sky: 'day', deck: 0x78350f, rim: 0x451a03 },
-      { id: 'ISL-05', name: 'Tech Gadgets', x: -630, z: 175, r: 140, theme: 'tech', sky: 'night', deck: 0x1d4ed8, rim: 0x1e3a8a },
-      { id: 'ISL-06', name: 'Vehicle Bays', x: -407, z: -233, r: 142, theme: 'industry', sky: 'night', deck: 0x334155, rim: 0x0f172a },
-      { id: 'ISL-07', name: 'Supercomputer Vault', x: 640, z: -380, r: 148, theme: 'tech', sky: 'day', deck: 0x1e3a5f, rim: 0x0f172a },
-      { id: 'ISL-08', name: 'Mega Dam & Open-Pit Mine', x: -608, z: 589, r: 175, theme: 'energy', sky: 'day', deck: 0x92400e, rim: 0x451a03 },
-      { id: 'ISL-09', name: 'Solar & Renewables', x: 305, z: 428, r: 150, theme: 'energy', sky: 'sunset', deck: 0xd97706, rim: 0x78350f },
-      { id: 'ISL-10', name: 'Receipt Foundry', x: 901, z: 618, r: 148, theme: 'industry', sky: 'day', deck: 0x334155, rim: 0x0f172a },
-      { id: 'ISL-11', name: 'Food Processing', x: 820, z: -180, r: 122, theme: 'agri', sky: 'day', deck: 0xb45309, rim: 0x451a03 },
-      { id: 'ISL-12', name: 'Forestry & Timber', x: -820, z: -480, r: 124, theme: 'agri', sky: 'day', deck: 0x15803d, rim: 0x14532d },
-      { id: 'ISL-13', name: 'Steel & Metals', x: -1020, z: 320, r: 126, theme: 'industry', sky: 'sunset', deck: 0x57534e, rim: 0x292524 },
-      { id: 'ISL-14', name: 'Electronics Assembly', x: 180, z: -980, r: 120, theme: 'tech', sky: 'night', deck: 0x0369a1, rim: 0x082f49 },
-      { id: 'ISL-15', name: 'Robotics & AI', x: 1080, z: 120, r: 134, theme: 'tech', sky: 'night', deck: 0x4338ca, rim: 0x1e1b4b },
-      { id: 'ISL-16', name: 'Energy Grid & Storage', x: -120, z: 1060, r: 136, theme: 'energy', sky: 'night', deck: 0x3f6212, rim: 0x1a2e05 },
-      { id: 'ISL-17', name: 'Aviation & Drone Port', x: 480, z: -860, r: 130, theme: 'port', sky: 'day', deck: 0x475569, rim: 0x1e293b },
-      { id: 'ISL-18', name: 'Port & Logistics', x: -1120, z: 740, r: 134, theme: 'port', sky: 'day', deck: 0x0f766e, rim: 0x042f2e },
-      { id: 'ISL-19', name: 'Fishing & Seafood', x: 1180, z: -520, r: 118, theme: 'port', sky: 'day', deck: 0x0369a1, rim: 0x0c4a6e },
-      { id: 'ISL-20', name: 'Livestock & Ranch', x: -380, z: -960, r: 120, theme: 'agri', sky: 'day', deck: 0x65a30d, rim: 0x365314 },
-      { id: 'ISL-21', name: 'Research & University', x: 1260, z: 460, r: 128, theme: 'civic', sky: 'day', deck: 0x1e40af, rim: 0x172554 },
-      { id: 'ISL-22', name: 'Medical Hospital', x: -1320, z: -180, r: 124, theme: 'bio', sky: 'day', deck: 0x0e7490, rim: 0x164e63 },
-      { id: 'ISL-23', name: 'Housing & Residential', x: 240, z: 1220, r: 122, theme: 'civic', sky: 'day', deck: 0x4f46e5, rim: 0x312e81 },
-      { id: 'ISL-24', name: 'Commercial & Market', x: -760, z: 1120, r: 124, theme: 'leisure', sky: 'sunset', deck: 0xb45309, rim: 0x78350f },
-      { id: 'ISL-25', name: 'Finance & Data', x: 1380, z: -140, r: 126, theme: 'tech', sky: 'night', deck: 0x0f766e, rim: 0x134e4a },
-      { id: 'ISL-26', name: 'Tourism & Leisure', x: -523, z: 214, r: 146, theme: 'leisure', sky: 'night', deck: 0x0891b2, rim: 0x164e63 },
-      { id: 'ISL-27', name: 'Sports & Arena', x: 760, z: 1180, r: 130, theme: 'leisure', sky: 'day', deck: 0x16a34a, rim: 0x14532d },
-      { id: 'ISL-28', name: 'Culture & Arts', x: -1440, z: 420, r: 120, theme: 'leisure', sky: 'night', deck: 0x9333ea, rim: 0x3b0764 },
-      { id: 'ISL-29', name: 'Eco & Recycling', x: 1440, z: 820, r: 122, theme: 'eco', sky: 'day', deck: 0x166534, rim: 0x052e16 },
-      { id: 'ISL-30', name: 'Waste & Purification', x: -120, z: -1420, r: 120, theme: 'eco', sky: 'sunset', deck: 0x475569, rim: 0x0f172a },
-      { id: 'ISL-31', name: 'Mining Support', x: -1480, z: -760, r: 122, theme: 'industry', sky: 'day', deck: 0x713f12, rim: 0x422006 },
-      { id: 'ISL-32', name: 'Chemicals & Labs', x: 1120, z: -1080, r: 120, theme: 'bio', sky: 'sunset', deck: 0x7e22ce, rim: 0x3b0764 },
-      { id: 'ISL-33', name: 'Glass & Materials', x: 1560, z: 180, r: 118, theme: 'tech', sky: 'day', deck: 0x0284c7, rim: 0x0c4a6e },
-      { id: 'ISL-34', name: 'Printing & Media', x: -1080, z: -1260, r: 116, theme: 'civic', sky: 'night', deck: 0x6d28d9, rim: 0x2e1065 },
-      { id: 'ISL-35', name: 'Furniture & Woodcraft', x: 460, z: 1540, r: 116, theme: 'agri', sky: 'day', deck: 0x92400e, rim: 0x451a03 },
-      { id: 'ISL-36', name: 'Toys & Games', x: -1580, z: 980, r: 118, theme: 'leisure', sky: 'day', deck: 0xdb2777, rim: 0x500724 },
-      { id: 'ISL-37', name: 'Pet & Wildlife', x: 1580, z: -740, r: 118, theme: 'eco', sky: 'day', deck: 0x22c55e, rim: 0x14532d },
-      { id: 'ISL-38', name: 'Education & Training', x: -640, z: -1540, r: 118, theme: 'civic', sky: 'day', deck: 0x2563eb, rim: 0x1e3a8a },
-      { id: 'ISL-39', name: 'Security & Emergency', x: 1080, z: 1460, r: 120, theme: 'civic', sky: 'sunset', deck: 0xdc2626, rim: 0x450a0a },
-      { id: 'ISL-40', name: 'Transport Hub', x: -1620, z: -120, r: 124, theme: 'port', sky: 'day', deck: 0x334155, rim: 0x0f172a },
-      { id: 'ISL-41', name: 'Space & Satellite', x: 520, z: -1620, r: 128, theme: 'tech', sky: 'night', deck: 0x1e293b, rim: 0x020617 },
-      { id: 'ISL-42', name: 'Crypto & Computing', x: 1640, z: 1180, r: 120, theme: 'tech', sky: 'night', deck: 0x0369a1, rim: 0x082f49 },
-      { id: 'ISL-43', name: 'Defense & Patrol', x: -1280, z: 1460, r: 122, theme: 'civic', sky: 'day', deck: 0x3f6212, rim: 0x1a2e05 },
-      { id: 'ISL-44', name: 'Agriculture Tech', x: 1650, z: -260, r: 118, theme: 'agri', sky: 'day', deck: 0x16a34a, rim: 0x052e16 },
-      { id: 'ISL-45', name: 'Heritage & Archives', x: -240, z: 1660, r: 118, theme: 'civic', sky: 'sunset', deck: 0xa16207, rim: 0x422006 },
-      { id: 'ISL-46', name: 'Night Market & Food', x: -1660, z: -1160, r: 120, theme: 'leisure', sky: 'night', deck: 0xc026d3, rim: 0x4a044e },
-      { id: 'ISL-47', name: 'Winter & Cold Storage', x: 1380, z: -1460, r: 122, theme: 'extreme', sky: 'night', deck: 0xbae6fd, rim: 0x0369a1 },
-      { id: 'ISL-48', name: 'Desert Oasis', x: 880, z: -1620, r: 120, theme: 'extreme', sky: 'sunset', deck: 0xf59e0b, rim: 0x78350f },
-      { id: 'ISL-49', name: 'Volcano & Geothermal', x: -1020, z: 1620, r: 124, theme: 'extreme', sky: 'sunset', deck: 0x7f1d1d, rim: 0x1c1917 },
-      { id: 'ISL-50', name: 'Sky Garden & Parks', x: 1660, z: 540, r: 120, theme: 'eco', sky: 'day', deck: 0x10b981, rim: 0x064e3b },
-      { id: 'ISL-51', name: 'Harbor Customs', x: -1640, z: 520, r: 118, theme: 'port', sky: 'day', deck: 0x0f766e, rim: 0x134e4a },
-      { id: 'ISL-52', name: 'Innovation Hub', x: -1180, z: -1600, r: 118, theme: 'tech', sky: 'day', deck: 0x2563eb, rim: 0x172554 },
-      { id: 'ISL-53', name: 'Central Capital', x: 0, z: 0, r: 152, theme: 'civic', sky: 'day', deck: 0x334155, rim: 0x0f172a },
-      { id: 'ISL-54', name: 'Nature Reserve', x: 1520, z: 1540, r: 126, theme: 'eco', sky: 'day', deck: 0x15803d, rim: 0x052e16 }
+    const FEATURED_NAMES = [
+      'Mall & Resort Pools', 'Seed & Agriculture', 'Durban Harbour & Beachfront',
+      'Manufacturing Prototype', 'Tech Gadgets', 'Vehicle Bays',
+      'Supercomputer Vault', 'Mega Dam & Open-Pit Mine', 'Solar & Renewables',
+      'Receipt Foundry'
     ];
-
-    const FEATURED_INDICES = [0, 1, 2, 4, 5, 6, 7, 8, 9, 25];
-    const CREW_NAMES = ['Naledi', 'Sipho', 'Aisha', 'Liam', 'Thabo', 'Zanele', 'Kofi', 'Amara', 'Bongani', 'Lerato'];
-    const CREW_JOBS = ['VM Architect', 'Builder', 'Grid Engineer', 'Gaming Trader', 'Floor Designer', 'Research Lead', 'Hardware Tech', 'Cataloguer', 'Logistics', 'Ops Specialist'];
-
-    const islands54 = ISLANDS_54_MASTER.map((isl, i) => ({
-      ...isl,
-      x: THREE.MathUtils.clamp(isl.x, -WORLD_HALF + 120, WORLD_HALF - 120),
-      z: THREE.MathUtils.clamp(isl.z, -WORLD_HALF + 120, WORLD_HALF - 120),
-      r: isl.r * ISLAND_SCALE,
-      featured: FEATURED_INDICES.includes(i),
-      researchDrafts: 2 + (i % 4),
-      inventory: {
-        virtualMachines: 12 + i * 2,
-        gamingProducts: 30 + i * 3,
-        furnitureUnits: 45 + i * 4,
-        floorsFurnished: PER_ISLAND_TOTAL * 4
-      },
-      npcs: Array.from({ length: 10 }, (_, nIdx) => ({
-        name: CREW_NAMES[nIdx],
-        job: CREW_JOBS[nIdx],
-        drafts: 1,
-        vms: 2 + (nIdx % 3),
-        gaming: 6 + nIdx,
-        furniture: 10 + nIdx * 2
-      }))
-    }));
-
-    const wrap = document.getElementById('canvas-wrap');
-    const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0b2545);
-    const camera = new THREE.PerspectiveCamera(60, 1, 0.5, 5600);
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    wrap.appendChild(renderer.domElement);
-
-    const hemiLight = new THREE.HemisphereLight(0xbae6fd, 0x0f172a, 1.35); scene.add(hemiLight);
-    const dirLight = new THREE.DirectionalLight(0xfff4d6, 1.75); dirLight.position.set(520, 920, 420); scene.add(dirLight);
-
-    const domeCanvas = document.createElement('canvas'); domeCanvas.width = 16; domeCanvas.height = 128;
-    const dctx = domeCanvas.getContext('2d'); const domeTex = new THREE.CanvasTexture(domeCanvas); domeTex.colorSpace = THREE.SRGBColorSpace;
-    scene.add(new THREE.Mesh(new THREE.SphereGeometry(4200, 24, 16), new THREE.MeshBasicMaterial({ map: domeTex, side: THREE.BackSide, depthWrite: false })));
-
-    let skyOverride = 'DAY';
-    function applySkyTheme(theme) {
-      const g = dctx.createLinearGradient(0, 0, 0, 128);
-      if (theme === 'night') { g.addColorStop(0, '#050b1c'); g.addColorStop(0.55, '#132447'); g.addColorStop(1, '#3b1d5e'); hemiLight.intensity = 0.72; dirLight.intensity = 0.75; }
-      else if (theme === 'sunset') { g.addColorStop(0, '#451a03'); g.addColorStop(0.55, '#c2410c'); g.addColorStop(1, '#fdba74'); hemiLight.intensity = 1.05; dirLight.intensity = 1.25; }
-      else if (theme === 'rain') { g.addColorStop(0, '#1e293b'); g.addColorStop(0.55, '#475569'); g.addColorStop(1, '#94a3b8'); hemiLight.intensity = 0.85; dirLight.intensity = 0.9; }
-      else { g.addColorStop(0, '#071936'); g.addColorStop(0.55, '#1d4ed8'); g.addColorStop(1, '#bae6fd'); hemiLight.intensity = 1.35; dirLight.intensity = 1.75; }
-      dctx.fillStyle = g; dctx.fillRect(0, 0, 16, 128); domeTex.needsUpdate = true;
-    }
-    applySkyTheme('day');
-
-    const water = new THREE.Mesh(new THREE.PlaneGeometry(WORLD_SPAN * 1.15, WORLD_SPAN * 1.15), new THREE.MeshStandardMaterial({ color: 0x073b66, roughness: 0.25, metalness: 0.5 }));
-    water.rotation.x = -Math.PI / 2; scene.add(water);
-
-    function makeOrganicShape(radius, seed, segs = 24) {
-      const shape = new THREE.Shape();
-      for (let i = 0; i <= segs; i++) {
-        const a = (i / segs) * Math.PI * 2;
-        const lobe = 1 + 0.14 * Math.sin(a * 3 + seed) + 0.08 * Math.cos(a * 5 - seed * 1.4);
-        const rx = Math.cos(a) * radius * lobe, ry = Math.sin(a) * radius * lobe;
-        if (i === 0) shape.moveTo(rx, ry); else shape.lineTo(rx, ry);
-      }
-      return shape;
-    }
-
-    const totalAllBldgs = islands54.length * PER_ISLAND_TOTAL;
-    const bldgInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0.15 }), totalAllBldgs);
-    const trunkInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.6, 0.9, 5.2, 6), new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.9 }), islands54.length * 8);
-    const treeCanopyInst = new THREE.InstancedMesh(new THREE.SphereGeometry(3.4, 8, 6), new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.8 }), islands54.length * 8);
-
-    const dummy = new THREE.Object3D(), color = new THREE.Color();
-    let bIdx = 0, tIdx = 0;
-
-    islands54.forEach((isl, i) => {
-      const deckGeo = new THREE.ExtrudeGeometry(makeOrganicShape(isl.r * 0.98, i * 1.7 + 0.5, 22), { depth: 2.6, bevelEnabled: true, bevelThickness: 0.7, bevelSize: 1.4, bevelSegments: 1 });
-      deckGeo.rotateX(Math.PI / 2);
-      const deck = new THREE.Mesh(deckGeo, new THREE.MeshStandardMaterial({ color: isl.deck, roughness: 0.86, flatShading: true }));
-      deck.position.set(isl.x, 3.8, isl.z);
-      scene.add(deck);
-
-      for (let t = 0; t < 8; t++) {
-        const ta = (t / 8) * Math.PI * 2 + i * 0.3, tr = isl.r * 0.82;
-        const tx = isl.x + Math.cos(ta) * tr, tz = isl.z + Math.sin(ta) * tr;
-        dummy.position.set(tx, 7.2, tz); dummy.rotation.set(0, ta, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix(); trunkInst.setMatrixAt(tIdx, dummy.matrix);
-        dummy.position.set(tx, 10.9, tz); dummy.updateMatrix(); treeCanopyInst.setMatrixAt(tIdx, dummy.matrix); tIdx++;
-      }
-
-      for (let n = 0; n < PER_ISLAND_TOTAL; n++) {
-        const a = (n / PER_ISLAND_TOTAL) * Math.PI * 2 + i * 0.37;
-        const dist = isl.r * (0.18 + ((n * 19) % 58) / 100);
-        const w = 10 + (n % 4) * 3.2, d = 10 + ((n * 3) % 4) * 3.2, h = 16 + ((n * 13 + i * 7) % 56);
-        dummy.position.set(isl.x + Math.cos(a) * dist, 4.1 + h / 2, isl.z + Math.sin(a) * dist);
-        dummy.rotation.set(0, -a, 0); dummy.scale.set(w, h, d); dummy.updateMatrix();
-        bldgInst.setMatrixAt(bIdx, dummy.matrix);
-        color.setHSL((n * 0.04 + i * 0.09) % 1, 0.45, 0.56);
-        bldgInst.setColorAt(bIdx, color); bIdx++;
-      }
-    });
-    scene.add(bldgInst, trunkInst, treeCanopyInst);
-
-    const liveBuiltGroup = new THREE.Group(); scene.add(liveBuiltGroup);
-
-    const playerRig = new THREE.Group();
-    const chassis = new THREE.Mesh(new THREE.BoxGeometry(4.4, 2.4, 8.8), new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.35, metalness: 0.4 }));
-    chassis.position.y = 5.2; playerRig.add(chassis);
-    playerRig.position.set(islands54[9].x, 0, islands54[9].z); scene.add(playerRig);
-
-    // 10 active 3D NPC avatars orbiting near the current/featured islands
-    const npcMeshes = Array.from({ length: 10 }, (_, idx) => {
-      const m = new THREE.Mesh(new THREE.CapsuleGeometry(1.2, 2.8, 4, 8), new THREE.MeshStandardMaterial({ color: 0xfbbf24 }));
-      scene.add(m);
-      return { idx, mesh: m, angle: idx * 0.628, radius: 32 + (idx % 3) * 14 };
-    });
-
-    const BUILD_CATALOG = [
+    const NPC_NAMES = ['Naledi', 'Sipho', 'Aisha', 'Liam', 'Thabo', 'Zanele', 'Kofi', 'Amara', 'Bongani', 'Lerato'];
+    const BUILD_ITEMS = [
       ['🏬', 'Mega Mall', 5000], ['🏢', 'Tech Tower', 7000], ['🖥️', 'VM Cluster', 3200],
       ['🎮', 'Gaming Arcade', 2400], ['🛋️', 'Furnished Loft', 1800], ['☀️', 'Solar Roof', 1200]
     ];
-    const BAG_ITEMS = [['🗺️', 'Map', 1], ['🔑', 'Gold Key', 3], ['🧱', 'Blocks', 240], ['🖥️', 'VM Nodes', 648], ['🎮', 'Gaming Kits', 1620], ['🛋️', 'Furniture', 2430]];
-    const HOME_TABS = ['🏝️ Districts', '🚗 Vehicles', '🧑 10 NPCs', '🏗️ BUILD', '🎒 BAG', '💬 Comms', '🗺️ Map', '📄 PDF', '🌤️ Weather'];
+    const TAB_NAMES = ['🏝️ Districts', '🚗 Vehicles', '🧑 10 NPCs', '🏗️ BUILD', '🎒 BAG', '💬 Comms', '🗺️ Map', '🌤️ Weather'];
+
+    const islands = Array.from({ length: 54 }, (_, i) => {
+      const ring = i === 53 ? 0 : 280 + (i % 5) * 290;
+      const angle = i * 2.39996;
+      const featured = i < 10;
+      return {
+        id: `ISL-${String(i + 1).padStart(2, '0')}`,
+        name: featured ? FEATURED_NAMES[i] : `Sector ${i + 1}`,
+        x: THREE.MathUtils.clamp(Math.cos(angle) * ring, -WORLD_HALF + 160, WORLD_HALF - 160),
+        z: THREE.MathUtils.clamp(Math.sin(angle) * ring, -WORLD_HALF + 160, WORLD_HALF - 160),
+        r: featured ? 165 : 120,
+        featured,
+        researchDrafts: 2 + (i % 3),
+        vms: 12 + i * 2,
+        gaming: 25 + i * 3,
+        furniture: 40 + i * 4,
+        npcs: NPC_NAMES.map((name, nIdx) => ({ name, drafts: 1, vms: 2 + (nIdx % 3), gaming: 5 + nIdx, furniture: 8 + nIdx }))
+      };
+    });
+
+    const wrap = document.getElementById('canvas-wrap');
+    const scene = new THREE.Scene(); scene.background = new THREE.Color(0x071936);
+    const camera = new THREE.PerspectiveCamera(60, 1, 0.5, 5600);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    wrap.appendChild(renderer.domElement);
+
+    scene.add(new THREE.HemisphereLight(0xbae6fd, 0x0f172a, 1.35));
+    const sun = new THREE.DirectionalLight(0xfff4d6, 1.7);
+    sun.position.set(500, 900, 400); sun.castShadow = true; scene.add(sun);
+
+    const water = new THREE.Mesh(
+      new THREE.PlaneGeometry(WORLD_SPAN * 1.15, WORLD_SPAN * 1.15),
+      new THREE.MeshStandardMaterial({ color: 0x073b66, roughness: 0.25, metalness: 0.45 })
+    );
+    water.rotation.x = -Math.PI / 2; water.receiveShadow = true; scene.add(water);
+
+    const BLDGS_PER_ISL = 90;
+    const bldgInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ roughness: 0.55 }), islands.length * BLDGS_PER_ISL);
+    const treeInst = new THREE.InstancedMesh(new THREE.ConeGeometry(4.2, 11, 6), new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.85 }), islands.length * 8);
+    const dummy = new THREE.Object3D(), color = new THREE.Color();
+    let bIdx = 0, tIdx = 0;
+
+    islands.forEach((isl, i) => {
+      const deck = new THREE.Mesh(
+        new THREE.CylinderGeometry(isl.r, isl.r * 1.06, 5, 24),
+        new THREE.MeshStandardMaterial({ color: isl.featured ? 0x0f766e : 0x334155, roughness: 0.85 })
+      );
+      deck.position.set(isl.x, 2.5, isl.z); deck.receiveShadow = true; scene.add(deck);
+
+      for (let t = 0; t < 8; t++) {
+        const a = (t / 8) * Math.PI * 2;
+        dummy.position.set(isl.x + Math.cos(a) * isl.r * 0.82, 10, isl.z + Math.sin(a) * isl.r * 0.82);
+        dummy.rotation.set(0, a, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
+        treeInst.setMatrixAt(tIdx++, dummy.matrix);
+      }
+      for (let n = 0; n < BLDGS_PER_ISL; n++) {
+        const a = (n / BLDGS_PER_ISL) * Math.PI * 2 + i * 0.2;
+        const dist = isl.r * (0.2 + ((n * 17) % 55) / 100);
+        const h = 14 + ((n * 13 + i * 7) % 54);
+        dummy.position.set(isl.x + Math.cos(a) * dist, 5 + h / 2, isl.z + Math.sin(a) * dist);
+        dummy.rotation.set(0, -a, 0); dummy.scale.set(11 + (n % 3) * 3, h, 11 + ((n * 2) % 3) * 3); dummy.updateMatrix();
+        bldgInst.setMatrixAt(bIdx, dummy.matrix);
+        color.setHSL((n * 0.04 + i * 0.09) % 1, 0.45, 0.56);
+        bldgInst.setColorAt(bIdx++, color);
+      }
+    });
+    scene.add(bldgInst, treeInst);
+
+    const player = new THREE.Group();
+    const carMesh = new THREE.Mesh(new THREE.BoxGeometry(4.6, 2.6, 9), new THREE.MeshStandardMaterial({ color: 0x38bdf8 }));
+    carMesh.position.y = 6.2; carMesh.castShadow = true; player.add(carMesh);
+    player.position.set(islands[9].x, 0, islands[9].z); scene.add(player);
+
+    const npcs = Array.from({ length: 10 }, (_, idx) => {
+      const m = new THREE.Mesh(new THREE.CapsuleGeometry(1.2, 2.8, 4, 8), new THREE.MeshStandardMaterial({ color: 0xfbbf24 }));
+      m.castShadow = true; scene.add(m);
+      const cur = islands[9];
+      return {
+        name: NPC_NAMES[idx],
+        angle: idx * 0.628,
+        radius: 34 + (idx % 3) * 14,
+        targetX: cur.x + Math.cos(idx * 0.628) * 34,
+        targetZ: cur.z + Math.sin(idx * 0.628) * 34,
+        mesh: m
+      };
+    });
 
     const state = {
-      callsign: 'V6-SCOUT', mode: 'VEHICLE', vehicle: 'SEDAN',
-      camDist: 165, camHeight: 135, camPreset: 'AERIAL',
-      yaw: 0, speed: 0, coins: 12450, builtCount: 5, activeIslandIdx: 9,
-      homeTab: 0, homeFilter: '',
-      messages: [
-        { from: 'Naledi', kind: 'npc', text: 'Drafted VM & gaming floor research for all 54 islands.' },
-        { from: 'Sipho', kind: 'npc', text: 'Assembling live 3D builds & furnishing all floors.' }
-      ]
+      mode: 'VEHICLE', vehicle: 'SEDAN', activeIdx: 9, tab: 0, filter: '',
+      coins: 12450, built: 5, yaw: 0, speed: 0, camDist: 170, camH: 140, voice: true, cutaway: false,
+      logs: [{ from: 'Naledi', text: '4-floor interiors active: VM racks, gaming stations & furniture across all 54 islands.' }]
     };
 
-    const keys = Object.create(null);
     const toastEl = document.getElementById('toast');
     function toast(msg) {
       toastEl.textContent = msg; toastEl.style.display = 'block';
       clearTimeout(toastEl._t); toastEl._t = setTimeout(() => { toastEl.style.display = 'none'; }, 2200);
     }
-    function pushMsg(from, kind, text) {
-      state.messages.unshift({ from, kind, text, ts: new Date().toLocaleTimeString() });
-      if (state.messages.length > 60) state.messages.pop();
-      if (document.getElementById('home-drawer').style.display === 'block') {
-        if (state.homeTab === 5) renderHomePages();
+    function speak(text) {
+      if (!state.voice || !('speechSynthesis' in window)) return;
+      try { speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(text)); } catch (_) {}
+    }
+    function log(from, text) {
+      state.logs.unshift({ from, text, ts: new Date().toLocaleTimeString() });
+      if (state.logs.length > 80) state.logs.pop();
+      if (document.getElementById('drawer').style.display === 'block' && state.tab === 5) renderDrawer();
+    }
+
+    const matCache = new Map();
+    function mat(hex, emissiveHex = 0x000000) {
+      const key = `${hex}_${emissiveHex}`;
+      if (!matCache.has(key)) {
+        matCache.set(key, new THREE.MeshStandardMaterial({
+          color: hex,
+          emissive: emissiveHex,
+          emissiveIntensity: emissiveHex ? 0.55 : 0,
+          roughness: 0.65,
+          metalness: 0.12
+        }));
+      }
+      return matCache.get(key);
+    }
+    function box(w, h, d, colorHex, x, y, z, parent = scene, emissiveHex = 0x000000) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(colorHex, emissiveHex));
+      m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true;
+      parent.add(m); return m;
+    }
+
+    let projectNo = 0, npcBuilding = false;
+    const buildings = [];
+    const paintColors = [0xfbcfe8, 0xbae6fd, 0xfde68a, 0xbbf7d0, 0xe9d5ff, 0xffffff];
+    const projectNames = ['Stone Mall', 'Glass Tech House', 'Stone Hotel', 'Solar Villa', 'Harbour Office', 'Stone School'];
+
+    function virtualInventory(name) {
+      log('Liam', '📦 Virtual inventory created: ' + name);
+      log('Naledi', '🧾 Materials list saved: stones, glass, paint, steel, plants, VMs, gaming & furniture.');
+      return { '🪨 Stones': 120, '🪟 Windows': 24, '🎨 Paint': 18, '🔩 Steel': 30, '🌴 Plants': 20, '💡 Lights': 12 };
+    }
+
+    function furnishFloors(site) {
+      const interiorGroup = new THREE.Group();
+      for (let f = 0; f < 4; f++) {
+        const y = 1.2 + f * 2.2;
+        box(12.2, 0.22, 9.6, 0x1e293b, 0, y, 0, interiorGroup);
+        // Virtual machine server racks
+        [-4.2, -2.6].forEach(rx => box(1.0, 1.5, 1.2, 0x0f172a, rx, y + 0.85, -3.2, interiorGroup, 0x0284c7));
+        // Gaming desks & glowing monitors
+        [2.2, 4.4].forEach(gx => {
+          box(1.6, 0.65, 1.0, 0x78350f, gx, y + 0.42, 2.8, interiorGroup);
+          box(1.1, 0.55, 0.14, 0x38bdf8, gx, y + 1.0, 2.5, interiorGroup, 0x38bdf8);
+        });
+        // Floor furniture (couches / tables)
+        box(2.2, 0.6, 0.9, 0xa855f7, -3.2, y + 0.4, 2.6, interiorGroup);
+        box(1.4, 0.45, 0.8, 0xd97706, 0, y + 0.32, 0, interiorGroup);
+        // Ceiling LED fixture
+        box(4.2, 0.14, 0.5, 0xfef08a, 0, y + 1.95, 0, interiorGroup, 0xfde047);
+      }
+      interiorGroup.visible = state.cutaway;
+      site.add(interiorGroup);
+      return interiorGroup;
+    }
+
+    function makeMachine(type, x, z, baseY = 5, parent = scene) {
+      const g = new THREE.Group(); g.position.set(x, baseY, z); parent.add(g);
+      if (type === 'crane') {
+        box(0.7, 16, 0.7, 0xf59e0b, 0, 8, 0, g);
+        box(13, 0.6, 0.6, 0xf59e0b, 5, 15.5, 0, g);
+        box(0.15, 7, 0.15, 0x111827, 10.5, 12, 0, g);
+        box(2.2, 1.4, 1.4, 0x94a3b8, 10.5, 8, 0, g);
+        box(3, 1.2, 3, 0x475569, 0, 0.6, 0, g);
+      }
+      if (type === 'mixer') {
+        box(3.4, 1.4, 2, 0xdc2626, 0, 1, 0, g);
+        const drum = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 2.6, 16), mat(0xe2e8f0));
+        drum.rotation.z = Math.PI / 2; drum.position.set(0, 2.5, 0); drum.castShadow = true; g.add(drum);
+        [[-1.2, 1], [1.2, 1], [-1.2, -1], [1.2, -1]].forEach(p => {
+          const w = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.4, 14), mat(0x111111));
+          w.rotation.x = Math.PI / 2; w.position.set(p[0], 0.55, p[1]); g.add(w);
+        });
+      }
+      if (type === 'forklift') {
+        box(2.4, 1, 1.6, 0xfde047, 0, 0.8, 0, g);
+        box(0.25, 3.4, 0.25, 0x334155, 1.3, 1.9, -0.6, g);
+        box(0.25, 3.4, 0.25, 0x334155, 1.3, 1.9, 0.6, g);
+        box(1.8, 0.18, 1.4, 0x94a3b8, 2.1, 0.35, 0, g);
+        box(1.5, 1.1, 1.2, 0xb45309, 2.1, 1, 0, g);
+      }
+      if (type === 'scaffold') {
+        [[-3, -2], [3, -2], [-3, 2], [3, 2]].forEach(p => box(0.3, 10, 0.3, 0x94a3b8, p[0], 5, p[1], g));
+        [3, 6, 9].forEach(y => box(6.6, 0.3, 4.6, 0xb45309, 0, y, 0, g));
+      }
+      return g;
+    }
+
+    function makeObject(type, x, z, baseY = 5, parent = scene) {
+      if (type === 'stonePile') for (let i = 0; i < 14; i++)
+        box(1, 0.7, 0.8, 0x9ca3af, x + (Math.random() * 3 - 1.5), baseY + 0.4 + Math.random(), z + (Math.random() * 3 - 1.5), parent);
+      if (type === 'glassRack') {
+        box(3, 0.3, 1, 0x475569, x, baseY + 0.4, z, parent);
+        for (let i = 0; i < 5; i++) box(2.4, 2.8, 0.12, 0x7dd3fc, x, baseY + 1.8, z - 0.4 + i * 0.2, parent);
+      }
+      if (type === 'paintCans') for (let i = 0; i < 6; i++) {
+        const c = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.9, 14), mat(paintColors[i]));
+        c.position.set(x + i * 1.05, baseY + 0.45, z); c.castShadow = true; parent.add(c);
+      }
+      if (type === 'crates') for (let i = 0; i < 6; i++)
+        box(1.4, 1.2, 1.4, 0xb45309, x + (i % 3) * 1.6, baseY + 0.6 + Math.floor(i / 3) * 1.25, z, parent);
+      if (type === 'solar') {
+        const p = box(4, 0.18, 2.6, 0x1d4ed8, x, baseY + 1.4, z, parent); p.rotation.x = -0.45;
+        box(0.3, 1.4, 0.3, 0x475569, x, baseY + 0.7, z, parent);
+      }
+      if (type === 'pool') {
+        const p = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.4, 0.5, 28), mat(0x38bdf8));
+        p.position.set(x, baseY + 0.3, z); parent.add(p);
+      }
+      if (type === 'fountain') {
+        const p = new THREE.Mesh(new THREE.CylinderGeometry(2, 2.3, 0.8, 24), mat(0xe2e8f0));
+        p.position.set(x, baseY + 0.4, z); parent.add(p);
+        box(0.4, 2.4, 0.4, 0x94a3b8, x, baseY + 1.4, z, parent);
+        const w = new THREE.Mesh(new THREE.SphereGeometry(0.8, 14, 14), mat(0x7dd3fc));
+        w.position.set(x, baseY + 3, z); parent.add(w);
       }
     }
 
-    function totalResearchDrafts() {
-      return islands54.reduce((sum, isl) => sum + isl.researchDrafts, 0);
-    }
-    function totalTownInventory() {
-      return islands54.reduce((acc, isl) => {
-        acc.vms += isl.inventory.virtualMachines;
-        acc.gaming += isl.inventory.gamingProducts;
-        acc.furniture += isl.inventory.furnitureUnits;
-        return acc;
-      }, { vms: 0, gaming: 0, furniture: 0 });
-    }
-
-    function syncHomeStats() {
-      document.getElementById('home-coins').textContent = String(state.coins);
-      document.getElementById('home-built').textContent = String(state.builtCount);
-      document.getElementById('home-research').textContent = String(totalResearchDrafts());
-    }
-
-    // Activate all 10 NPCs on EVERY island: draft research, assemble live 3D build, VMs, gaming products & furniture
-    function runAllIslandsNpcCycle(label = 'NPC Cycle') {
-      const targetIsl = islands54[state.activeIslandIdx] || islands54[9];
-      islands54.forEach((isl, i) => {
-        isl.researchDrafts += 10;
-        isl.inventory.virtualMachines += 20;
-        isl.inventory.gamingProducts += 30;
-        isl.inventory.furnitureUnits += 40;
-        isl.npcs.forEach((npc, nIdx) => {
-          npc.drafts += 1;
-          npc.vms += 2;
-          npc.gaming += 3;
-          npc.furniture += 4 + (nIdx % 2);
-        });
+    function landscape(x, z, baseY = 5, parent = scene) {
+      box(3, 0.16, 16, 0xfde68a, x, baseY + 0.12, z + 13, parent);
+      for (let i = 0; i < 26; i++) {
+        const fx = x - 9 + Math.random() * 18, fz = z + 8 + Math.random() * 12;
+        const f = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 10), mat([0xef4444, 0xec4899, 0xfde047, 0xa855f7, 0xffffff][i % 5]));
+        f.position.set(fx, baseY + 0.55, fz); parent.add(f);
+        box(0.12, 0.6, 0.12, 0x15803d, fx, baseY + 0.3, fz, parent);
+      }
+      [[-10, 9], [10, 9], [-11, -2], [11, -2]].forEach(p => {
+        box(0.55, 2.4, 0.55, 0x92400e, x + p[0], baseY + 1.2, z + p[1], parent);
+        const t = new THREE.Mesh(new THREE.ConeGeometry(2.1, 5, 9), mat(0x15803d));
+        t.position.set(x + p[0], baseY + 5, z + p[1]); t.castShadow = true; parent.add(t);
+        const palm = new THREE.Mesh(new THREE.SphereGeometry(1.7, 12, 10), mat(0x22c55e));
+        palm.position.set(x + p[0], baseY + 7.4, z + p[1]); parent.add(palm);
       });
-      state.builtCount += 1;
-      const ang = (state.builtCount * 0.75) % (Math.PI * 2);
-      const bMesh = new THREE.Mesh(new THREE.BoxGeometry(13, 18 + (state.builtCount % 14), 13), new THREE.MeshStandardMaterial({ color: targetIsl.rim, roughness: 0.4 }));
-      bMesh.position.set(targetIsl.x + Math.cos(ang) * (targetIsl.r * 0.45), 4.5 + 10, targetIsl.z + Math.sin(ang) * (targetIsl.r * 0.45));
-      liveBuiltGroup.add(bMesh);
-
-      const totals = totalTownInventory();
-      pushMsg('10-NPC Crew', 'npc', `${label}: All 54 islands updated • VMs ${totals.vms}, Gaming ${totals.gaming}, Furniture ${totals.furniture}.`);
-      syncHomeStats();
+      box(20, 1.1, 1, 0x166534, x, baseY + 0.55, z + 10, parent);
+      [-7, 7].forEach(dx => {
+        box(0.25, 4, 0.25, 0x334155, x + dx, baseY + 2, z + 11, parent);
+        const s = new THREE.Mesh(new THREE.SphereGeometry(0.45, 12, 12), mat(0xfde047, 0xfde047));
+        s.position.set(x + dx, baseY + 4.2, z + 11); parent.add(s);
+      });
+      makeObject('pool', x + 11, z + 7, baseY, parent);
+      makeObject('fountain', x - 11, z + 8, baseY, parent);
     }
 
-    function setDriveMode(isDrive) {
-      state.mode = isDrive ? 'VEHICLE' : 'WALK';
-      document.body.classList.toggle('mode-vehicle', isDrive);
-      const db = document.getElementById('driveBtn');
-      db.classList.toggle('driving', isDrive);
-      db.innerHTML = isDrive ? '🚶<br>WALK' : '🚗<br>DRIVE';
-      chassis.material.color.setHex(isDrive ? 0x38bdf8 : 0xfbbf24);
-      toast(isDrive ? '🚗 Driving' : '🚶 Walking');
+    function syncStats() {
+      const research = islands.reduce((s, isl) => s + isl.researchDrafts, 0);
+      document.getElementById('h-coins').textContent = String(state.coins);
+      document.getElementById('built').textContent = String(state.built);
+      document.getElementById('h-research').textContent = String(research);
     }
 
-    function warpToIsland(idx) {
-      state.activeIslandIdx = idx;
-      const isl = islands54[idx] || islands54[0];
-      playerRig.position.set(isl.x, 0, isl.z); state.speed = 0;
-      if (skyOverride === 'AUTO') applySkyTheme(isl.sky);
+    function toggleCutaway() {
+      state.cutaway = !state.cutaway;
+      buildings.forEach(b => {
+        if (b.shell) b.shell.visible = !state.cutaway;
+        if (b.interior) b.interior.visible = state.cutaway;
+      });
+      toast(state.cutaway ? '🔍 Floor Cutaway: ON' : '🏢 Outer Shell: ON');
+    }
+
+    function npcBuildProject() {
+      if (npcBuilding) return;
+      npcBuilding = true;
+      projectNo++;
+      const isl = islands[state.activeIdx] || islands[9];
+      const name = projectNames[(projectNo - 1) % projectNames.length] + ' ' + projectNo;
+      const paint = paintColors[projectNo % paintColors.length];
+      const spots = [[-34, -32], [34, -32], [-34, 28], [34, 28], [0, -38], [-38, 0], [38, -4]];
+      const [dx, dz] = spots[(projectNo - 1) % spots.length];
+      const x = isl.x + dx, z = isl.z + dz, baseY = 5;
+      const inv = virtualInventory(name);
+      const site = new THREE.Group(); site.position.set(x, baseY, z); scene.add(site);
+      const shell = new THREE.Group(); site.add(shell);
+
+      log('Sipho', '🏗️ New project: ' + name + ' on ' + isl.id + '. Team, bring stones and machines.');
+      log('Naledi', '📐 Design ready: stone walls, glass windows, painted walls, 4-floor VMs/gaming/furniture.');
+      log('Aisha', '⚡ I will install solar, lights and machines.');
+      toast('🏗️ NPCs building ' + name);
+      speak(`NPCs building ${name}`);
+
+      npcs.forEach((n, i) => { n.targetX = x - 8 + i * 5; n.targetZ = z + 10; });
+
+      const crane = makeMachine('crane', x - 10, z - 4, baseY);
+      const mixer = makeMachine('mixer', x + 10, z + 7, baseY);
+      const forklift = makeMachine('forklift', x + 9, z - 6, baseY);
+      makeMachine('scaffold', x, z, baseY);
+      makeObject('stonePile', x - 8, z + 8, baseY);
+      makeObject('glassRack', x + 8, z + 10, baseY);
+      makeObject('paintCans', x - 6, z + 11, baseY);
+      makeObject('crates', x + 7, z - 9, baseY);
+      log('Liam', '🚚 Machines delivered: crane, cement mixer, forklift, scaffold.');
+
+      let stage = 0;
+      const walls = [];
+      const timer = setInterval(() => {
+        stage++;
+        if (stage === 1) {
+          box(15, 0.8, 12, 0x6b7280, 0, 0.4, 0, site);
+          for (let i = 0; i < 24; i++) box(1.2, 0.7, 1, 0x9ca3af, -7 + (i % 8) * 2, 0.9, -5 + Math.floor(i / 8) * 5, site);
+          inv['🪨 Stones'] -= 30;
+          log('Sipho', '🪨 Foundation stones laid. Stones left: ' + inv['🪨 Stones']);
+        }
+        if (stage === 2) {
+          const wallMat = 0xd6c7ae;
+          walls.push(box(14, 9, 0.8, wallMat, 0, 5.3, -5.5, shell));
+          walls.push(box(14, 9, 0.8, wallMat, 0, 5.3, 5.5, shell));
+          walls.push(box(0.8, 9, 11, wallMat, -7, 5.3, 0, shell));
+          walls.push(box(0.8, 9, 11, wallMat, 7, 5.3, 0, shell));
+          for (let r = 0; r < 6; r++) for (let i = 0; i < 10; i++)
+            box(1.15, 0.85, 0.18, r % 2 ? 0xb8a88f : 0xe7dcc3, -6 + i * 1.35, 1.6 + r * 1.35, 6, shell);
+          inv['🪨 Stones'] -= 70;
+          log('Sipho', '🧱 Stone walls built. Stones left: ' + inv['🪨 Stones']);
+        }
+        if (stage === 3) {
+          for (let f = 0; f < 3; f++) for (let i = 0; i < 5; i++) {
+            box(1.9, 2.1, 0.22, 0x7dd3fc, -5 + i * 2.5, 2.6 + f * 2.7, 6.05, shell);
+            box(2.1, 0.18, 0.28, 0x334155, -5 + i * 2.5, 3.75 + f * 2.7, 6.08, shell);
+            box(1.9, 2.1, 0.22, 0xbae6fd, -5 + i * 2.5, 2.6 + f * 2.7, -6.05, shell);
+          }
+          box(2.8, 3.8, 0.3, 0x78350f, 0, 2.3, 6.1, shell);
+          inv['🪟 Windows'] -= 20;
+          log('Aisha', '🪟 Windows installed: Low-E glass.');
+        }
+        if (stage === 4) {
+          walls.forEach(w => { w.material = mat(paint); });
+          box(14.4, 0.8, 11.4, paint, 0, 9.9, 0, shell);
+          inv['🎨 Paint'] -= 14;
+          log('Naledi', '🎨 Painting done. Now 4-floor VMs, gaming & furniture.');
+        }
+        if (stage === 5) {
+          box(15.5, 0.8, 12.5, 0x475569, 0, 10.6, 0, shell);
+          makeObject('solar', x - 4, z - 2, baseY);
+          makeObject('solar', x + 4, z - 2, baseY);
+          makeObject('crates', x - 10, z + 3, baseY);
+          makeObject('paintCans', x + 5, z + 12, baseY);
+          inv['💡 Lights'] -= 8;
+          log('Aisha', '☀️ Solar roof + lights installed.');
+        }
+        if (stage === 6) {
+          landscape(x, z, baseY);
+          inv['🌴 Plants'] -= 18;
+          log('Naledi', '🌴 Landscape done: trees, flowers, hedge, path, pool, fountain, lamps.');
+        }
+        if (stage >= 7) {
+          clearInterval(timer);
+          npcBuilding = false;
+          const interior = furnishFloors(site);
+          buildings.push({ name, group: site, shell, interior });
+          state.built += 1;
+          islands.forEach(item => {
+            item.researchDrafts += 1;
+            item.vms += 4;
+            item.gaming += 6;
+            item.furniture += 8;
+            item.npcs.forEach((n, nIdx) => { n.drafts += 1; n.vms += 1; n.gaming += 1; n.furniture += 2 + (nIdx % 2); });
+          });
+          syncStats();
+          log('Liam', '✅ ' + name + ' finished with 4 furnished floors (VMs, gaming, furniture).');
+          toast('✅ NPCs finished ' + name);
+          crane.position.x -= 6; mixer.position.x += 7; forklift.position.z -= 6;
+        }
+      }, 2600);
+    }
+
+    function setDrive(drive) {
+      state.mode = drive ? 'VEHICLE' : 'WALK';
+      document.body.classList.toggle('mode-vehicle', drive);
+      const btn = document.getElementById('btn-drive');
+      btn.classList.toggle('driving', drive);
+      btn.innerHTML = drive ? '🚶<br>WALK' : '🚗<br>DRIVE';
+      carMesh.material.color.setHex(drive ? 0x38bdf8 : 0xfbbf24);
+      toast(drive ? '🚗 Driving' : '🚶 Walking');
+    }
+
+    function warp(idx) {
+      state.activeIdx = idx;
+      const isl = islands[idx];
+      player.position.set(isl.x, 0, isl.z); state.speed = 0;
       toast(`🏝️ ${isl.id} • ${isl.name}`);
+      speak(`${isl.id} ${isl.name}`);
     }
 
-    function installBuild(i) {
-      const b = BUILD_CATALOG[i];
-      if (state.coins < b[2]) return toast('❌ Not enough coins');
-      state.coins -= b[2];
-      runAllIslandsNpcCycle(`Built ${b[1]}`);
-      closeHome();
-      toast(`🏗️ Installed ${b[1]} on ${islands54[state.activeIslandIdx].id}`);
-    }
+    function renderDrawer() {
+      syncStats();
+      const cur = islands[state.activeIdx];
+      document.getElementById('tabs').innerHTML = TAB_NAMES.map((name, i) => `<button class="${state.tab === i ? 'on' : ''}" data-tab="${i}">${name}</button>`).join('');
+      document.querySelectorAll('#tabs button').forEach(b => { b.onclick = () => { state.tab = Number(b.dataset.tab); renderDrawer(); }; });
 
-    function renderHomePages() {
-      syncHomeStats();
-      const tabsEl = document.getElementById('home-tabs');
-      tabsEl.innerHTML = HOME_TABS.map((t, i) => `<button class="${state.homeTab === i ? 'on' : ''}" data-htab="${i}">${t}</button>`).join('');
-      tabsEl.querySelectorAll('[data-htab]').forEach(btn => { btn.onclick = () => { state.homeTab = Number(btn.dataset.htab); renderHomePages(); }; });
+      const pages = document.getElementById('pages');
+      pages.innerHTML = TAB_NAMES.map((_, i) => `<div class="page ${state.tab === i ? 'on' : ''}" id="p${i}"></div>`).join('');
 
-      const pagesEl = document.getElementById('home-pages');
-      pagesEl.innerHTML = HOME_TABS.map((_, i) => `<div class="home-page ${state.homeTab === i ? 'on' : ''}" id="hpage${i}"></div>`).join('');
+      const q = state.filter.trim().toLowerCase();
+      const list = islands.map((isl, idx) => ({ isl, idx })).filter(({ isl }) => !q || isl.id.toLowerCase().includes(q) || isl.name.toLowerCase().includes(q));
+      document.getElementById('p0').innerHTML = `<input id="f-isl" placeholder="Filter 54 islands..." value="${state.filter}" style="width:100%;margin-bottom:8px;" /><div class="grid">${list.map(({ isl, idx }) => `<div class="card" data-go="${idx}"><b>${isl.id}</b><div class="small">${isl.name}</div></div>`).join('')}</div>`;
+      const fi = document.getElementById('f-isl'); if (fi) fi.oninput = e => { state.filter = e.target.value; renderDrawer(); };
+      document.querySelectorAll('[data-go]').forEach(el => { el.onclick = () => { warp(Number(el.dataset.go)); closeDrawer(); }; });
 
-      const curIsl = islands54[state.activeIslandIdx] || islands54[9];
-      const totals = totalTownInventory();
+      document.getElementById('p1').innerHTML = `<div class="grid">${['SEDAN', 'ROVER', 'BOAT', 'PLANE'].map(v => `<div class="card" data-veh="${v}"><b>🚗 ${v}</b><div class="small">Select &amp; Drive</div></div>`).join('')}</div>`;
+      document.querySelectorAll('[data-veh]').forEach(el => { el.onclick = () => { state.vehicle = el.dataset.veh; setDrive(true); closeDrawer(); }; });
 
-      // 0: Districts
-      const q = state.homeFilter.trim().toLowerCase();
-      const filtered = islands54.map((isl, idx) => ({ isl, idx })).filter(({ isl }) => !q || isl.id.toLowerCase().includes(q) || isl.name.toLowerCase().includes(q));
-      document.getElementById('hpage0').innerHTML = `<input id="home-isl-filter" type="text" placeholder="Filter 54 islands..." value="${state.homeFilter}" style="width:100%;margin-bottom:8px;" /><div class="home-grid">${filtered.map(({ isl, idx }) => `<div class="home-card" data-hgo="${idx}"><div class="home-icon">🏝️</div><b>${isl.id}</b><div class="small">${isl.name}</div></div>`).join('')}</div>`;
-      const fi = document.getElementById('home-isl-filter');
-      if (fi) fi.oninput = (e) => { state.homeFilter = e.target.value; renderHomePages(); };
-      document.querySelectorAll('[data-hgo]').forEach(el => { el.onclick = () => { warpToIsland(Number(el.dataset.hgo)); closeHome(); }; });
+      document.getElementById('p2').innerHTML = `<div class="card" style="margin-bottom:8px;"><b>${cur.id} • 10 NPCs</b> — Drafts ${cur.researchDrafts} • VMs ${cur.vms} • Gaming ${cur.gaming} • Furniture ${cur.furniture}<div style="margin-top:8px;"><button id="btn-start-build">🏗️ Start 3D NPC Build Now</button></div></div><div class="grid">${cur.npcs.map(n => `<div class="card"><b>🧑 ${n.name}</b><div class="small">Drafts ${n.drafts} • VMs ${n.vms}</div><div class="small">Gaming ${n.gaming} • Furn ${n.furniture}</div></div>`).join('')}</div>`;
+      const sb = document.getElementById('btn-start-build'); if (sb) sb.onclick = () => { closeDrawer(); npcBuildProject(); };
 
-      // 1: Vehicles
-      document.getElementById('hpage1').innerHTML = `<div class="home-grid">${['SEDAN', 'ROVER', 'BOAT', 'SUB', 'PLANE', 'SPACE'].map(v => `<div class="home-card" data-hveh="${v}"><div class="home-icon">🚗</div><b>${v}</b><div class="small">Board &amp; Drive</div></div>`).join('')}</div>`;
-      document.querySelectorAll('[data-hveh]').forEach(el => { el.onclick = () => { state.vehicle = el.dataset.hveh; setDriveMode(true); closeHome(); toast(`${state.vehicle} ready`); }; });
-
-      // 2: 10 NPCs on Active Island
-      document.getElementById('hpage2').innerHTML = `
-        <div class="home-card" style="margin-bottom:10px;">
-          <b>${curIsl.id} • ${curIsl.name}</b> — Research Drafts: <b>${curIsl.researchDrafts}</b> • VMs: <b>${curIsl.inventory.virtualMachines}</b> • Gaming: <b>${curIsl.inventory.gamingProducts}</b> • Furniture: <b>${curIsl.inventory.furnitureUnits}</b>
-          <div style="margin-top:8px;"><button id="btn-run-npc-now" style="background:#fde047;color:#0f172a;padding:8px 14px;font-size:13px;">⚡ Run 10-NPC Draft &amp; Build Cycle (All 54 Islands)</button></div>
+      document.getElementById('p3').innerHTML = `
+        <div class="card" style="margin-bottom:8px;">
+          <b>Live 3D Construction, Cutaway &amp; Camera</b>
+          <div class="small">Completed projects: ${buildings.length} • Active NPC build: ${npcBuilding ? 'IN PROGRESS' : 'IDLE'}</div>
+          <div style="margin-top:8px;"><button id="btn-cutaway">🔍 Floor Cutaway: ${state.cutaway ? 'ON' : 'OFF'}</button></div>
         </div>
-        <div class="home-grid">${curIsl.npcs.map(n => `<div class="home-card"><b>🧑 ${n.name}</b><div class="small">${n.job}</div><div class="small">Drafts: ${n.drafts} • VMs: ${n.vms}</div><div class="small">Gaming: ${n.gaming} • Furn: ${n.furniture}</div></div>`).join('')}</div>`;
-      const runBtn = document.getElementById('btn-run-npc-now');
-      if (runBtn) runBtn.onclick = () => { runAllIslandsNpcCycle('Manual Crew Run'); renderHomePages(); };
-
-      // 3: BUILD + Collected Research + Camera Adjustment
-      document.getElementById('hpage3').innerHTML = `
-        <div class="home-card" style="margin-bottom:10px;">
-          <b>🧪 Collected Research &amp; Inventory (54 Islands)</b>
-          <div class="small">Drafts: <b>${totalResearchDrafts()}</b> • Virtual Machines: <b>${totals.vms}</b> • Gaming Products: <b>${totals.gaming}</b> • Furniture (All Floors): <b>${totals.furniture}</b></div>
+        <div class="card" style="margin-bottom:8px;">
+          <div class="row"><button data-cam="STREET">Street</button><button data-cam="AERIAL">Aerial</button><button data-cam="MAP">Map</button></div>
+          <label class="small">Distance: ${state.camDist}</label><input id="rng-d" type="range" min="45" max="620" value="${state.camDist}" />
+          <label class="small">Height: ${state.camH}</label><input id="rng-h" type="range" min="20" max="520" value="${state.camH}" />
         </div>
-        <div class="home-card" style="margin-bottom:10px;">
-          <b>📷 Camera Adjustment</b>
-          <div class="row" style="margin-top:6px;">
-            <button data-camset="AERIAL">Aerial</button>
-            <button data-camset="STREET">Street</button>
-            <button data-camset="MAP">Top Map</button>
-          </div>
-          <label class="small" style="display:block;margin-top:8px;">Distance: <span id="lbl-cam-dist">${state.camDist}</span></label>
-          <input id="rng-cam-dist" type="range" min="40" max="620" value="${state.camDist}" />
-          <label class="small" style="display:block;">Height: <span id="lbl-cam-h">${state.camHeight}</span></label>
-          <input id="rng-cam-h" type="range" min="18" max="520" value="${state.camHeight}" />
-        </div>
-        <div class="home-grid">${BUILD_CATALOG.map((b, i) => `<div class="home-card" data-hbuild="${i}"><div class="home-icon">${b[0]}</div><b>${b[1]}</b><div class="small">🪙 ${b[2]} • Live 3D</div></div>`).join('')}</div>`;
-      document.querySelectorAll('[data-camset]').forEach(btn => {
-        btn.onclick = () => {
-          const p = btn.dataset.camset;
-          if (p === 'STREET') { state.camDist = 68; state.camHeight = 24; }
-          else if (p === 'MAP') { state.camDist = 480; state.camHeight = 460; }
-          else { state.camDist = 165; state.camHeight = 135; }
-          renderHomePages();
+        <div class="grid">${BUILD_ITEMS.map(([ic, nm, cost], i) => `<div class="card" data-b="${i}"><b>${ic} ${nm}</b><div class="small">🪙 ${cost}</div></div>`).join('')}</div>`;
+      const cutBtn = document.getElementById('btn-cutaway'); if (cutBtn) cutBtn.onclick = () => { toggleCutaway(); renderDrawer(); };
+      document.querySelectorAll('[data-cam]').forEach(b => { b.onclick = () => { const c = b.dataset.cam; state.camDist = c === 'STREET' ? 70 : c === 'MAP' ? 500 : 170; state.camH = c === 'STREET' ? 24 : c === 'MAP' ? 460 : 140; renderDrawer(); }; });
+      const rd = document.getElementById('rng-d'), rh = document.getElementById('rng-h');
+      if (rd) rd.oninput = e => { state.camDist = Number(e.target.value); };
+      if (rh) rh.oninput = e => { state.camH = Number(e.target.value); };
+      document.querySelectorAll('[data-b]').forEach(el => {
+        el.onclick = () => {
+          const item = BUILD_ITEMS[Number(el.dataset.b)];
+          if (state.coins < item[2]) return toast('❌ Not enough coins');
+          state.coins -= item[2]; closeDrawer(); npcBuildProject();
         };
       });
-      const rDist = document.getElementById('rng-cam-dist'), rH = document.getElementById('rng-cam-h');
-      if (rDist) rDist.oninput = (e) => { state.camDist = Number(e.target.value); document.getElementById('lbl-cam-dist').textContent = String(state.camDist); };
-      if (rH) rH.oninput = (e) => { state.camHeight = Number(e.target.value); document.getElementById('lbl-cam-h').textContent = String(state.camHeight); };
-      document.querySelectorAll('[data-hbuild]').forEach(el => { el.onclick = () => installBuild(Number(el.dataset.hbuild)); });
 
-      // 4: BAG
-      document.getElementById('hpage4').innerHTML = `<div class="home-grid">${BAG_ITEMS.map(([ic, nm, qty]) => `<div class="home-card"><div class="home-icon">${ic}</div><b>${nm}</b><div class="small">x${qty}</div></div>`).join('')}</div>`;
-
-      // 5: Comms
-      document.getElementById('hpage5').innerHTML = `<div class="chat-log">${state.messages.map(m => `<div class="msg ${m.kind}"><small>${m.from} • ${m.ts || ''}</small>${m.text}</div>`).join('')}</div>`;
-
-      // 6: Map Radar
-      document.getElementById('hpage6').innerHTML = `<div class="home-card"><b>54-Island Radar (Tap to Warp)</b><canvas id="radar" width="760" height="260"></canvas></div>`;
+      const totals = islands.reduce((a, isl) => { a.vms += isl.vms; a.gaming += isl.gaming; a.furniture += isl.furniture; return a; }, { vms: 0, gaming: 0, furniture: 0 });
+      document.getElementById('p4').innerHTML = `<div class="grid"><div class="card"><b>🖥️ VMs</b><div class="small">${totals.vms}</div></div><div class="card"><b>🎮 Gaming</b><div class="small">${totals.gaming}</div></div><div class="card"><b>🛋️ Furniture</b><div class="small">${totals.furniture}</div></div></div>`;
+      document.getElementById('p5').innerHTML = `<div class="log">${state.logs.map(m => `<div class="msg"><b>${m.from}</b> ${m.ts ? `<span class="small">(${m.ts})</span>` : ''}<br>${m.text}</div>`).join('')}</div>`;
+      document.getElementById('p6').innerHTML = `<div class="card"><b>54-Island Radar (Tap to Warp)</b><canvas id="radar" width="760" height="220"></canvas></div>`;
       drawRadar();
       const rc = document.getElementById('radar');
-      if (rc) rc.onclick = (e) => {
-        const rect = rc.getBoundingClientRect();
-        const wx = (((e.clientX - rect.left) / rect.width) * 2 - 1) * WORLD_HALF;
-        const wz = (((e.clientY - rect.top) / rect.height) * 2 - 1) * WORLD_HALF;
-        playerRig.position.set(wx, 0, wz); closeHome(); toast('📍 Warped via Map');
-      };
-
-      // 7: PDF
-      document.getElementById('hpage7').innerHTML = `<div class="home-card" id="home-pdf-card"><div class="home-icon">📄</div><b>Plain English PDF Report</b><div class="small">Tap to print / save PDF</div></div>`;
-      document.getElementById('home-pdf-card').onclick = () => {
-        document.getElementById('report').innerHTML = `<h1>Quebec World Report</h1><p>Coins ${state.coins} • Built ${state.builtCount} • Research ${totalResearchDrafts()}</p><p>VMs ${totals.vms} • Gaming ${totals.gaming} • Furniture ${totals.furniture}</p>`;
-        window.print();
-      };
-
-      // 8: Weather
-      document.getElementById('hpage8').innerHTML = `<div class="home-grid">${[['☀️', 'Sunny', 'DAY'], ['🌧️', 'Rain', 'rain'], ['🌅', 'Sunset', 'SUNSET'], ['🌙', 'Night', 'NIGHT']].map(([ic, lbl, mode]) => `<div class="home-card" data-hsky="${mode}"><div class="home-icon">${ic}</div><b>${lbl}</b></div>`).join('')}</div>`;
-      document.querySelectorAll('[data-hsky]').forEach(el => {
-        el.onclick = () => { skyOverride = el.dataset.hsky; applySkyTheme(skyOverride === 'rain' ? 'rain' : skyOverride.toLowerCase()); closeHome(); toast(`🌤️ ${skyOverride}`); };
-      });
+      if (rc) rc.onclick = e => { const r = rc.getBoundingClientRect(); player.position.set((((e.clientX - r.left) / r.width) * 2 - 1) * WORLD_HALF, 0, (((e.clientY - r.top) / r.height) * 2 - 1) * WORLD_HALF); closeDrawer(); };
+      document.getElementById('p7').innerHTML = `<div class="grid">${[['☀️','Sunny',0x071936],['🌅','Sunset',0x451a03],['🌙','Night',0x050b1c]].map(([ic,lb,hex]) => `<div class="card" data-sky="${hex}"><b>${ic} ${lb}</b></div>`).join('')}</div>`;
+      document.querySelectorAll('[data-sky]').forEach(el => { el.onclick = () => { scene.background = new THREE.Color(Number(el.dataset.sky)); closeDrawer(); }; });
     }
 
     function drawRadar() {
       const rc = document.getElementById('radar'); if (!rc) return;
       const ctx = rc.getContext('2d'); ctx.clearRect(0, 0, rc.width, rc.height);
       const sx = rc.width / WORLD_SPAN, sz = rc.height / WORLD_SPAN;
-      islands54.forEach(isl => { ctx.fillStyle = isl.featured ? '#38bdf8' : '#34d399'; ctx.beginPath(); ctx.arc((isl.x + WORLD_HALF) * sx, (isl.z + WORLD_HALF) * sz, Math.max(3, isl.r * sx * 0.7), 0, Math.PI * 2); ctx.fill(); });
-      ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc((playerRig.position.x + WORLD_HALF) * sx, (playerRig.position.z + WORLD_HALF) * sz, 6, 0, Math.PI * 2); ctx.fill();
+      islands.forEach(isl => { ctx.fillStyle = isl.featured ? '#38bdf8' : '#34d399'; ctx.beginPath(); ctx.arc((isl.x + WORLD_HALF) * sx, (isl.z + WORLD_HALF) * sz, 4, 0, Math.PI * 2); ctx.fill(); });
+      ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.arc((player.position.x + WORLD_HALF) * sx, (player.position.z + WORLD_HALF) * sz, 6, 0, Math.PI * 2); ctx.fill();
     }
 
-    function openHome(tabIdx = 0) {
-      state.homeTab = tabIdx;
-      renderHomePages();
-      document.getElementById('home-drawer').style.display = 'block';
-    }
-    function closeHome() { document.getElementById('home-drawer').style.display = 'none'; }
+    function openDrawer(tab = 0) { state.tab = tab; renderDrawer(); document.getElementById('drawer').style.display = 'block'; }
+    function closeDrawer() { document.getElementById('drawer').style.display = 'none'; }
 
-    document.getElementById('btn-home-top').onclick = () => openHome(0);
-    document.getElementById('btn-build-top').onclick = () => openHome(3);
-    document.getElementById('btn-home-close').onclick = closeHome;
-    document.getElementById('btn-home-print').onclick = () => { state.homeTab = 7; renderHomePages(); document.getElementById('home-pdf-card')?.click(); };
-    document.getElementById('driveBtn').onclick = () => setDriveMode(state.mode !== 'VEHICLE');
-
+    document.getElementById('btn-home').onclick = () => openDrawer(0);
+    document.getElementById('btn-build').onclick = () => openDrawer(3);
+    document.getElementById('btn-close').onclick = closeDrawer;
+    document.getElementById('btn-drive').onclick = () => setDrive(state.mode !== 'VEHICLE');
+    document.getElementById('btn-voice').onclick = e => { state.voice = !state.voice; e.target.textContent = `🔊 Voice: ${state.voice ? 'ON' : 'OFF'}`; };
+    document.getElementById('btn-print').onclick = () => {
+      document.getElementById('report').innerHTML = `<h1>Quebec World 3D Report</h1><p>Demo mode: QBC_INTERNAL_DEMO / zar_commercial_separated</p><p>Built: ${state.built} • Coins: ${state.coins}</p>`;
+      window.print();
+    };
     document.querySelectorAll('#pad [data-step]').forEach(btn => {
       btn.onclick = () => {
         const [dx, dy] = btn.dataset.step.split(',').map(Number);
-        const step = state.mode === 'VEHICLE' ? 42 : 16;
-        playerRig.position.x = THREE.MathUtils.clamp(playerRig.position.x + dx * step, -WORLD_HALF, WORLD_HALF);
-        playerRig.position.z = THREE.MathUtils.clamp(playerRig.position.z + dy * step, -WORLD_HALF, WORLD_HALF);
+        const step = state.mode === 'VEHICLE' ? 44 : 18;
+        player.position.x = THREE.MathUtils.clamp(player.position.x + dx * step, -WORLD_HALF, WORLD_HALF);
+        player.position.z = THREE.MathUtils.clamp(player.position.z + dy * step, -WORLD_HALF, WORLD_HALF);
       };
     });
 
+    const keys = Object.create(null);
     window.addEventListener('keydown', e => {
       const k = e.key.toLowerCase(); keys[k] = true;
-      if (k === 'escape') closeHome();
+      if (e.key === 'Escape') closeDrawer();
+      if (k === 'c') toggleCutaway();
     });
     window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 
@@ -662,34 +691,32 @@
       const w = wrap.clientWidth || window.innerWidth, h = wrap.clientHeight || window.innerHeight;
       camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h);
     }
-    window.addEventListener('resize', resize); resize(); syncHomeStats();
+    window.addEventListener('resize', resize); resize(); syncStats();
 
-    // Periodic 10-NPC simulation across all 54 islands
-    setInterval(() => runAllIslandsNpcCycle('Auto NPC Cycle'), 12000);
+    setTimeout(npcBuildProject, 3000);
+    setInterval(npcBuildProject, 24000);
 
-    let lastT = performance.now();
+    let last = performance.now();
     function animate(now) {
-      const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
-      const forward = (keys['w'] || keys['arrowup'] ? 1 : 0) - (keys['s'] || keys['arrowdown'] ? 1 : 0);
+      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      const fwd = (keys['w'] || keys['arrowup'] ? 1 : 0) - (keys['s'] || keys['arrowdown'] ? 1 : 0);
       const turn = (keys['a'] || keys['arrowleft'] ? 1 : 0) - (keys['d'] || keys['arrowright'] ? 1 : 0);
-      const maxSpeed = state.mode === 'VEHICLE' ? 120 : 42;
-      state.speed = THREE.MathUtils.lerp(state.speed, forward * maxSpeed, dt * 4);
+      state.speed = THREE.MathUtils.lerp(state.speed, fwd * (state.mode === 'VEHICLE' ? 120 : 42), dt * 4);
       state.yaw += turn * 1.8 * dt;
-      playerRig.rotation.y = state.yaw;
-      playerRig.position.x = THREE.MathUtils.clamp(playerRig.position.x - Math.sin(state.yaw) * state.speed * dt, -WORLD_HALF, WORLD_HALF);
-      playerRig.position.z = THREE.MathUtils.clamp(playerRig.position.z - Math.cos(state.yaw) * state.speed * dt, -WORLD_HALF, WORLD_HALF);
+      player.rotation.y = state.yaw;
+      player.position.x = THREE.MathUtils.clamp(player.position.x - Math.sin(state.yaw) * state.speed * dt, -WORLD_HALF, WORLD_HALF);
+      player.position.z = THREE.MathUtils.clamp(player.position.z - Math.cos(state.yaw) * state.speed * dt, -WORLD_HALF, WORLD_HALF);
 
-      const curIsl = islands54[state.activeIslandIdx] || islands54[9];
-      npcMeshes.forEach(n => {
-        n.angle += dt * 0.32;
-        n.mesh.position.set(curIsl.x + Math.cos(n.angle) * n.radius, 5.5, curIsl.z + Math.sin(n.angle) * n.radius);
+      npcs.forEach(n => {
+        n.mesh.position.x = THREE.MathUtils.lerp(n.mesh.position.x || n.targetX, n.targetX, dt * 2.2);
+        n.mesh.position.z = THREE.MathUtils.lerp(n.mesh.position.z || n.targetZ, n.targetZ, dt * 2.2);
+        n.mesh.position.y = 6.2;
       });
 
-      const p = playerRig.position;
-      camera.position.set(p.x + Math.sin(state.yaw) * state.camDist, p.y + state.camHeight, p.z + Math.cos(state.yaw) * state.camDist);
-      camera.lookAt(p.x, p.y + 4, p.z);
-
-      if (document.getElementById('home-drawer').style.display === 'block' && state.homeTab === 6) drawRadar();
+      const p = player.position;
+      camera.position.set(p.x + Math.sin(state.yaw) * state.camDist, p.y + state.camH, p.z + Math.cos(state.yaw) * state.camDist);
+      camera.lookAt(p.x, p.y + 5, p.z);
+      if (document.getElementById('drawer').style.display === 'block' && state.tab === 6) drawRadar();
       renderer.render(scene, camera);
       requestAnimationFrame(animate);
     }
