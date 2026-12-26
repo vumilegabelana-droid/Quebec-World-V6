@@ -106,6 +106,29 @@
     .arch-list { max-height: 200px; overflow: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; font-size: 10px; }
     .arch-item { padding: 4px 6px; border-radius: 5px; background: rgba(2, 6, 23, 0.7); border: 1px solid rgba(148, 163, 184, 0.18); }
 
+    /* Bag & Research Ecosystem Styles */
+    .bag-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    .bag-stat { background: rgba(2, 6, 23, 0.78); border: 1px solid rgba(56, 189, 248, 0.22); border-radius: 7px; padding: 6px 8px; text-align: center; }
+    .bag-stat strong { display: block; font-size: 15px; color: var(--accent); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .bag-stat span { font-size: 10px; color: var(--muted); }
+    .bag-list { display: flex; flex-direction: column; gap: 6px; max-height: 360px; overflow: auto; }
+    .bag-item {
+      padding: 8px; border-radius: 7px; background: rgba(2, 6, 23, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.2); border-left: 3px solid var(--ok);
+      display: flex; flex-direction: column; gap: 4px; font-size: 12px;
+    }
+    .bag-item-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .bag-badge {
+      font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 999px;
+      background: rgba(56, 189, 248, 0.16); border: 1px solid rgba(56, 189, 248, 0.4); color: #e0f2fe;
+    }
+    .bag-badge.featured { background: rgba(251, 191, 36, 0.18); border-color: rgba(251, 191, 36, 0.55); color: #fef3c7; }
+    .bag-route { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; color: var(--ok); }
+    .bag-plain { font-size: 11px; color: #cbd5e1; line-height: 1.4; }
+    .role-legend { display: flex; flex-wrap: wrap; gap: 6px; font-size: 10px; }
+    .role-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; border-radius: 999px; background: rgba(2, 6, 23, 0.75); border: 1px solid rgba(148, 163, 184, 0.22); }
+    .role-dot { width: 8px; height: 8px; border-radius: 999px; }
+
     #login-gate {
       position: fixed; inset: 0; z-index: 60;
       display: flex; align-items: center; justify-content: center; padding: 16px;
@@ -145,7 +168,7 @@
         <strong>Quebec World V6 • Featured 10 Upgraded</strong>
         <span class="pill" style="color:var(--ok);">54 ISL • 4,860 BLDG</span>
       </div>
-      <div class="small">Featured 10 islands updated with parking aprons, beach boardwalk rims, gate plazas, podium/crown buildings, cutaways, hero landmarks, and interior lighting.</div>
+      <div class="small">Featured 10 islands updated with parking aprons, beach boardwalk rims, gate plazas, podium/crown buildings, cutaways, hero landmarks, interior lighting, and 432 autonomous Smart Town NPCs.</div>
       <label class="small">Callsign</label>
       <input id="login-callsign" type="text" maxlength="24" value="V6-SCOUT" />
       <div class="row">
@@ -179,8 +202,9 @@
       <button class="go active" id="btn-districts">Districts</button>
       <button class="go" id="btn-talk-chat">Talk / Chat</button>
       <button id="btn-open-map">Map</button>
+      <button class="go" id="btn-open-bag">Bag</button>
       <select id="sel-island" title="Warp to Any of 54 Theme Islands"></select>
-      <button id="btn-npc-toggle">Live NPCs: OFF</button>
+      <button id="btn-npc-toggle" class="active">Live NPCs: ON</button>
       <button id="btn-sky-mode">Sky: DAY</button>
       <button id="btn-topdown" class="active">Top-Down: ON</button>
       <button id="btn-cutaway" class="active">Cutaway (C): ON</button>
@@ -203,7 +227,7 @@
       <button id="btn-zoom-out">Zoom -</button>
       <button id="btn-zoom-reset">100%</button>
       <span class="pill" id="hud-int">INT 5,240 • ACT 0</span>
-      <span class="pill" id="hud-peers">PEERS 1 • NPC 0</span>
+      <span class="pill" id="hud-peers">PEERS 1 • NPC 432</span>
     </div>
   </header>
 
@@ -229,6 +253,7 @@
         <button class="active" id="btn-tab-districts">Districts</button>
         <button id="btn-tab-chat">Talk / Chat</button>
         <button id="btn-tab-map">Map</button>
+        <button id="btn-tab-bag">Bag</button>
       </div>
       <button id="btn-close-drawer">Hide</button>
     </div>
@@ -972,15 +997,280 @@
       return { id: `NPC-${String(idx + 1).padStart(2, '0')}`, island: isl.name, mesh, angle: ang, radius: 35 + (idx % 3) * 14 };
     });
 
+    /* =====================================================================
+     * SMART TOWN AUTONOMOUS ECOSYSTEM
+     * 1) 8 Role-Specific NPCs per island (432 NPCs total) via InstancedMesh
+     * 2) Autonomous Research -> Develop -> Live Build 3D Upgrades + Beacons
+     * 3) Inter-Island Circulation Arcs (54 islands <-> Featured 10 Hubs)
+     * 4) Plain-English "Bag" Research & Inventory System
+     * ===================================================================== */
+    const NPC_ROLES = [
+      { key: 'researcher',   label: 'Researcher',     color: 0x38bdf8, hex: '#38bdf8' },
+      { key: 'developer',    label: 'Developer',      color: 0x818cf8, hex: '#818cf8' },
+      { key: 'builder',      label: 'Builder',        color: 0xf59e0b, hex: '#f59e0b' },
+      { key: 'logistician',  label: 'Logistician',    color: 0x34d399, hex: '#34d399' },
+      { key: 'agronomist',   label: 'Agronomist',     color: 0x84cc16, hex: '#84cc16' },
+      { key: 'medic',        label: 'Medic',          color: 0xf43f5e, hex: '#f43f5e' },
+      { key: 'machinist',    label: 'Machinist',      color: 0xfb923c, hex: '#fb923c' },
+      { key: 'architect',    label: 'Tech Architect', color: 0xe879f9, hex: '#e879f9' }
+    ];
+
+    const NPCS_PER_ISLAND = 8;
+    const TOTAL_ECO_NPCS = islands54.length * NPCS_PER_ISLAND; // 432
+    const ecoNpcBodyInst = new THREE.InstancedMesh(
+      new THREE.CapsuleGeometry(0.95, 2.2, 4, 8),
+      new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45, metalness: 0.15 }),
+      TOTAL_ECO_NPCS
+    );
+    const ecoNpcHeadInst = new THREE.InstancedMesh(
+      new THREE.SphereGeometry(0.75, 8, 8),
+      new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.6 }),
+      TOTAL_ECO_NPCS
+    );
+    const ecoNpcs = [];
+    let ecoIdx = 0;
+    islands54.forEach((isl, islIdx) => {
+      for (let r = 0; r < NPCS_PER_ISLAND; r++) {
+        const role = NPC_ROLES[r];
+        const angle = (r / NPCS_PER_ISLAND) * Math.PI * 2 + islIdx * 0.17;
+        const radius = isl.r * (0.38 + (r % 4) * 0.12);
+        ecoNpcs.push({
+          id: `${isl.id}-${role.key.slice(0, 3).toUpperCase()}-${r + 1}`,
+          islandIdx: islIdx,
+          role,
+          angle,
+          radius,
+          speed: 0.18 + (r % 3) * 0.08 + (islIdx % 5) * 0.015,
+          phase: r * 0.7 + islIdx * 0.3
+        });
+        color.setHex(role.color);
+        ecoNpcBodyInst.setColorAt(ecoIdx, color);
+        ecoIdx++;
+      }
+    });
+    ecoNpcBodyInst.instanceColor.needsUpdate = true;
+    scene.add(ecoNpcBodyInst, ecoNpcHeadInst);
+
+    // Live 3D Upgrades Registry (InstancedMesh for smooth evolution)
+    const MAX_UPGRADES = 260;
+    const upgradeBaseInst = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(1, 1, 1),
+      new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35, metalness: 0.35 }),
+      MAX_UPGRADES
+    );
+    const upgradeCapInst = new THREE.InstancedMesh(
+      new THREE.CylinderGeometry(0.6, 0.85, 1, 8),
+      new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x0ea5e9, emissiveIntensity: 0.45, roughness: 0.25 }),
+      MAX_UPGRADES
+    );
+    for (let u = 0; u < MAX_UPGRADES; u++) {
+      upgradeBaseInst.setMatrixAt(u, hiddenMatrix);
+      upgradeCapInst.setMatrixAt(u, hiddenMatrix);
+    }
+    scene.add(upgradeBaseInst, upgradeCapInst);
+
+    const pulseBeacons = [];
+    function spawnPulseBeacon(x, z, colHex) {
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(3, 5.5, 24),
+        new THREE.MeshBasicMaterial({ color: colHex, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.set(x, 4.45, z);
+      scene.add(ring);
+      pulseBeacons.push({ mesh: ring, age: 0, maxAge: 2.6 });
+    }
+
+    const UPGRADE_TYPES = [
+      { name: 'Solar Canopy',      cat: 'Builds',     color: 0xfbbf24, w: 7.5, h: 4.2, d: 6.5, plain: 'Captures clean sunlight to keep local homes, lights, and workshops running smoothly.' },
+      { name: 'Hydroponic Dome',   cat: 'Seeds',      color: 0x84cc16, w: 6.5, h: 6.0, d: 6.5, plain: 'Grows fresh vegetables and protects hardy crop seeds year-round using very little water.' },
+      { name: 'Med-Pod Clinic',    cat: 'Medicine',   color: 0xf43f5e, w: 7.0, h: 5.2, d: 6.0, plain: 'Gives residents fast checkups, emergency medicine, and safe cold storage for vaccines.' },
+      { name: 'Mini-Fab Workshop', cat: 'Machines',   color: 0xfb923c, w: 8.5, h: 5.5, d: 7.0, plain: 'Builds spare parts, tools, and small machines right on the island to save shipping time.' },
+      { name: 'Seed Vault',        cat: 'Seeds',      color: 0x4ade80, w: 6.0, h: 4.8, d: 6.0, plain: 'Safely stores backup seeds so every island can replant crops quickly after any weather.' },
+      { name: 'Smart-Grid Relay',  cat: 'Technology', color: 0x38bdf8, w: 4.8, h: 9.5, d: 4.8, plain: 'Balances electricity and high-speed data between nearby buildings and islands.' },
+      { name: 'Tech Micro-Tower',  cat: 'Technology', color: 0x818cf8, w: 6.2, h: 11.5, d: 6.2, plain: 'Hosts local sensors, weather stations, and town navigation links for safer travel.' },
+      { name: 'Prototype Gantry',  cat: 'Prototypes', color: 0xe879f9, w: 8.0, h: 7.2, d: 7.0, plain: 'Tests new Smart Town ideas and inventions safely before sharing them with other islands.' }
+    ];
+
+    const BAG_CATEGORIES = ['All', 'Prototypes', 'Builds', 'Inventories', 'Products', 'Machines', 'Technology', 'Medicine', 'Seeds'];
+    const CATALOG_TEMPLATES = {
+      Prototypes:  ['Modular Sky-Bridge Joint', 'Silent Hover-Delivery Pod', 'Self-Cooling Roof Tile', 'Foldable Harbor Walkway'],
+      Builds:      ['Solar Canopy', 'Community Charging Bay', 'Shaded Market Pavilion', 'Rainwater Catcher Deck'],
+      Inventories: ['Recycled Steel Crates', 'Standard Tool Pallets', 'Water Filter Cartridges', 'Emergency Repair Kits'],
+      Products:    ['Fresh Hydro Greens Pack', 'Insulated Thermal Panels', 'Smart LED Street Lamps', 'Durable Timber Planks'],
+      Machines:    ['Compact 3D Parts Printer', 'Automated Sorting Arm', 'Mini Water Purifier Unit', 'Portable Solar Welder'],
+      Technology:  ['Smart-Grid Relay Node', 'Harbor Traffic Sensor', 'Island Mesh Wi-Fi Beacon', 'Automated Weather Mast'],
+      Medicine:    ['Cold-Chain Vaccine Pack', 'First-Aid Trauma Kit', 'Cleanroom Sterile Bandages', 'Herbal Immunity Tonic'],
+      Seeds:       ['Drought-Hardy Maize Seeds', 'Fast-Grow Leafy Greens', 'Coastal Soil-Binder Grass', 'Heirloom Tomato Vault Pack']
+    };
+
+    const PLAIN_ENGLISH_BENEFITS = {
+      Prototypes:  'Tested locally so engineers can prove it is safe and affordable before building it town-wide.',
+      Builds:      'Physically installed on the island deck to add shade, power, or working space for residents.',
+      Inventories: 'Stocked in local warehouses so builders and crews never run short during upgrades.',
+      Products:    'Ready-to-use everyday goods shared across neighborhoods to improve daily life.',
+      Machines:    'Helps workers finish heavy tasks faster, cleaner, and with less waste.',
+      Technology:  'Keeps lights on, transit moving smoothly, and islands connected to the Smart Town grid.',
+      Medicine:    'Improves community health and keeps clinics stocked for fast local care.',
+      Seeds:       'Supports local food security and greener, healthier island parks and farms.'
+    };
+
+    // Circulation Cargo/Drone Arcs (54 islands <-> Featured 10)
+    const MAX_COURIERS = 64;
+    const courierInst = new THREE.InstancedMesh(
+      new THREE.OctahedronGeometry(2.1, 0),
+      new THREE.MeshBasicMaterial({ color: 0xffffff }),
+      MAX_COURIERS
+    );
+    const couriers = [];
+    for (let c = 0; c < MAX_COURIERS; c++) {
+      courierInst.setMatrixAt(c, hiddenMatrix);
+      couriers.push({ active: false, fromIdx: 0, toIdx: 9, t: 0, speed: 0.25, colorHex: 0x38bdf8 });
+    }
+    scene.add(courierInst);
+
     const state = {
       callsign: 'V6-SCOUT', mode: 'VEHICLE', vehicle: 'SEDAN', cam: 'TOP_DOWN', zoom: 1,
-      yaw: 0, speed: 0, cruise: false, doorsOpen: false, hull: 91, npcActive: false,
+      yaw: 0, speed: 0, cruise: false, doorsOpen: false, hull: 91, npcActive: true,
       tab: 'districts', subTab: 'overview', districtFilter: '', nearestBuilding: null,
+      // Smart Town Bag & Autonomous Ecosystem state
+      bagCategory: 'All', bagFilter: '', autoBuildSpeed: 'NORMAL',
+      upgradeCount: 0, circulationCount: 0, nextBuildTimer: 3.5, nextCourierTimer: 0.6,
+      bagItems: [],
       messages: [
         { from: 'SYSTEM', kind: 'sys', text: `Guardrails active: ${GUARDRAILS.release} • ${GUARDRAILS.ledgerMode}` },
-        { from: 'FEATURED-10', kind: 'sys', text: 'Parking aprons, beach boardwalk rims, gate plazas, hero landmarks, and electrified interiors active.' }
+        { from: 'FEATURED-10', kind: 'sys', text: 'Parking aprons, beach boardwalk rims, gate plazas, hero landmarks, and electrified interiors active.' },
+        { from: 'SMART-TOWN', kind: 'npc', text: '432 role-specific NPCs (8 per island) deployed. Autonomous research, live builds, and Featured 10 circulation are LIVE.' }
       ]
     };
+
+    function spawnCourier(fromIdx, toIdx, colorHex) {
+      const slot = couriers.find(c => !c.active) || couriers[Math.floor(Math.random() * couriers.length)];
+      slot.active = true;
+      slot.fromIdx = fromIdx;
+      slot.toIdx = toIdx;
+      slot.t = 0;
+      slot.speed = 0.14 + Math.random() * 0.16;
+      slot.colorHex = colorHex;
+      const idx = couriers.indexOf(slot);
+      color.setHex(colorHex);
+      courierInst.setColorAt(idx, color);
+      if (courierInst.instanceColor) courierInst.instanceColor.needsUpdate = true;
+      state.circulationCount++;
+    }
+
+    function placeLiveUpgrade(islIdx, forcedType = null) {
+      const isl = islands54[islIdx];
+      const upType = forcedType || UPGRADE_TYPES[Math.floor(Math.random() * UPGRADE_TYPES.length)];
+      const angle = Math.random() * Math.PI * 2;
+      const dist = isl.r * (0.28 + Math.random() * 0.44);
+      const ux = isl.x + Math.cos(angle) * dist;
+      const uz = isl.z + Math.sin(angle) * dist;
+      const slotIdx = state.upgradeCount % MAX_UPGRADES;
+
+      dummy.position.set(ux, 3.9 + upType.h * 0.5, uz);
+      dummy.rotation.set(0, angle, 0);
+      dummy.scale.set(upType.w, upType.h, upType.d);
+      dummy.updateMatrix();
+      upgradeBaseInst.setMatrixAt(slotIdx, dummy.matrix);
+      color.setHex(upType.color);
+      upgradeBaseInst.setColorAt(slotIdx, color);
+      upgradeBaseInst.instanceMatrix.needsUpdate = true;
+      if (upgradeBaseInst.instanceColor) upgradeBaseInst.instanceColor.needsUpdate = true;
+
+      dummy.position.set(ux, 3.9 + upType.h + 1.1, uz);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(upType.w * 0.45, 2.2, upType.d * 0.45);
+      dummy.updateMatrix();
+      upgradeCapInst.setMatrixAt(slotIdx, dummy.matrix);
+      color.setHex(upType.color);
+      upgradeCapInst.setColorAt(slotIdx, color);
+      upgradeCapInst.instanceMatrix.needsUpdate = true;
+      if (upgradeCapInst.instanceColor) upgradeCapInst.instanceColor.needsUpdate = true;
+
+      spawnPulseBeacon(ux, uz, upType.color);
+      state.upgradeCount++;
+      return upType;
+    }
+
+    function recordBagItem({ category, name, fromIdx, toIdx, plainText, built = false }) {
+      const fromIsl = islands54[fromIdx];
+      const toIsl = islands54[toIdx];
+      const touchesFeatured = fromIsl.featured || toIsl.featured;
+      state.bagItems.unshift({
+        id: `RES-${String(state.bagItems.length + 1).padStart(4, '0')}`,
+        category,
+        name,
+        fromId: fromIsl.id,
+        fromName: fromIsl.name,
+        toId: toIsl.id,
+        toName: toIsl.name,
+        touchesFeatured,
+        built,
+        plain: plainText,
+        ts: new Date().toLocaleTimeString()
+      });
+      if (state.bagItems.length > 120) state.bagItems.length = 120;
+      if (state.tab === 'bag') renderDrawer();
+    }
+
+    function runAutonomousCycle(triggerBuild = true) {
+      const fromIdx = Math.floor(Math.random() * islands54.length);
+      const sendToFeatured = Math.random() < 0.72;
+      const toIdx = sendToFeatured
+        ? FEATURED_INDICES[Math.floor(Math.random() * FEATURED_INDICES.length)]
+        : Math.floor(Math.random() * islands54.length);
+      const finalToIdx = toIdx === fromIdx ? FEATURED_INDICES[(fromIdx + 1) % FEATURED_INDICES.length] : toIdx;
+
+      if (triggerBuild) {
+        const up = placeLiveUpgrade(fromIdx);
+        spawnCourier(fromIdx, finalToIdx, up.color);
+        recordBagItem({
+          category: up.cat,
+          name: up.name,
+          fromIdx,
+          toIdx: finalToIdx,
+          built: true,
+          plainText: `${up.plain} NPCs at ${islands54[fromIdx].id} (${islands54[fromIdx].name}) built this on the map and sent the blueprint to ${islands54[finalToIdx].id} (${islands54[finalToIdx].name}).`
+        });
+      } else {
+        const cats = Object.keys(CATALOG_TEMPLATES);
+        const cat = cats[Math.floor(Math.random() * cats.length)];
+        const names = CATALOG_TEMPLATES[cat];
+        const name = names[Math.floor(Math.random() * names.length)];
+        const role = NPC_ROLES[Math.floor(Math.random() * NPC_ROLES.length)];
+        spawnCourier(fromIdx, finalToIdx, role.color);
+        recordBagItem({
+          category: cat,
+          name,
+          fromIdx,
+          toIdx: finalToIdx,
+          built: false,
+          plainText: `A ${role.label} on ${islands54[fromIdx].id} developed "${name}" and circulated it to ${islands54[finalToIdx].id}. ${PLAIN_ENGLISH_BENEFITS[cat]}`
+        });
+      }
+    }
+
+    function triggerUpgradeWave(count = 6) {
+      for (let i = 0; i < count; i++) {
+        const targetIdx = i < 3 ? FEATURED_INDICES[Math.floor(Math.random() * FEATURED_INDICES.length)] : Math.floor(Math.random() * islands54.length);
+        const up = placeLiveUpgrade(targetIdx);
+        const destIdx = FEATURED_INDICES[(i + 2) % FEATURED_INDICES.length];
+        spawnCourier(targetIdx, destIdx, up.color);
+        recordBagItem({
+          category: up.cat,
+          name: up.name,
+          fromIdx: targetIdx,
+          toIdx: destIdx,
+          built: true,
+          plainText: `Upgrade Wave: ${up.plain} Automatically installed on ${islands54[targetIdx].id} (${islands54[targetIdx].name}) and shared with ${islands54[destIdx].id}.`
+        });
+      }
+      pushMsg('SMART-TOWN', 'npc', `Upgrade Wave deployed ${count} new 3D structures and dispatched cargo drones between the 54 & Featured 10 islands.`);
+    }
+
+    // Seed initial Smart Town items so the Bag is immediately populated and readable on launch
+    for (let i = 0; i < 10; i++) runAutonomousCycle(i % 2 === 0);
 
     const keys = Object.create(null);
     const joyVec = { x: 0, y: 0 };
@@ -1166,10 +1456,81 @@
         const send = () => { const v = (inp.value || '').trim(); if (!v) return; pushMsg(state.callsign, 'peer', v); inp.value = ''; };
         document.getElementById('chat-send').onclick = send;
         inp.onkeydown = (e) => { if (e.key === 'Enter') send(); };
+      } else if (state.tab === 'bag') {
+        const q = state.bagFilter.trim().toLowerCase();
+        const filtered = state.bagItems.filter(it => {
+          const catOk = state.bagCategory === 'All' || it.category === state.bagCategory;
+          if (!catOk) return false;
+          if (!q) return true;
+          return (
+            it.name.toLowerCase().includes(q) ||
+            it.category.toLowerCase().includes(q) ||
+            it.fromId.toLowerCase().includes(q) ||
+            it.toId.toLowerCase().includes(q) ||
+            it.plain.toLowerCase().includes(q)
+          );
+        });
+
+        drawerBody.innerHTML = `
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+              <strong>Research &amp; Inventory Bag (Plain English)</strong>
+              <button class="go" id="btn-trigger-wave">Trigger Upgrade Wave</button>
+            </div>
+            <div class="bag-stats">
+              <div class="bag-stat"><strong>${state.bagItems.length}</strong><span>Total Items</span></div>
+              <div class="bag-stat"><strong>${state.upgradeCount}</strong><span>Live Builds</span></div>
+              <div class="bag-stat"><strong>${state.circulationCount}</strong><span>Transfers</span></div>
+            </div>
+            <div class="row" style="align-items:center;">
+              <label class="small" style="flex:0 0 auto;">Auto-Build Speed:</label>
+              <select id="sel-build-speed">
+                <option value="NORMAL" ${state.autoBuildSpeed === 'NORMAL' ? 'selected' : ''}>Normal (3.5s)</option>
+                <option value="FAST" ${state.autoBuildSpeed === 'FAST' ? 'selected' : ''}>Fast (1.6s)</option>
+                <option value="TURBO" ${state.autoBuildSpeed === 'TURBO' ? 'selected' : ''}>Turbo (0.7s)</option>
+              </select>
+            </div>
+            <div class="role-legend">
+              ${NPC_ROLES.map(r => `<span class="role-chip"><span class="role-dot" style="background:${r.hex}"></span>${r.label}</span>`).join('')}
+            </div>
+          </div>
+          <div class="card">
+            <div class="sub-tabs">
+              ${BAG_CATEGORIES.map(c => `<button class="${state.bagCategory === c ? 'active' : ''}" data-bcat="${c}">${c}</button>`).join('')}
+            </div>
+            <input id="bag-search" type="text" placeholder="Search findings, islands (e.g. ISL-10), or items..." value="${state.bagFilter}" />
+            <div class="bag-list">
+              ${filtered.length ? filtered.map(it => `
+                <div class="bag-item">
+                  <div class="bag-item-head">
+                    <strong>${it.name}</strong>
+                    <div style="display:flex;gap:4px;flex-wrap:wrap;">
+                      <span class="bag-badge">${it.category}</span>
+                      ${it.built ? '<span class="bag-badge" style="border-color:#34d399;color:#d1fae5;">BUILT 3D</span>' : ''}
+                      ${it.touchesFeatured ? '<span class="bag-badge featured">FEATURED 10</span>' : ''}
+                    </div>
+                  </div>
+                  <div class="bag-route">${it.fromId} (${it.fromName}) → ${it.toId} (${it.toName}) • ${it.ts}</div>
+                  <div class="bag-plain">${it.plain}</div>
+                </div>
+              `).join('') : '<div class="small">No matching research or inventory items yet.</div>'}
+            </div>
+          </div>
+        `;
+        drawerBody.querySelectorAll('[data-bcat]').forEach(btn => {
+          btn.onclick = () => { state.bagCategory = btn.dataset.bcat; renderDrawer(); };
+        });
+        const bs = document.getElementById('bag-search');
+        if (bs) bs.oninput = (e) => { state.bagFilter = e.target.value; renderDrawer(); };
+        const spd = document.getElementById('sel-build-speed');
+        if (spd) spd.onchange = (e) => { state.autoBuildSpeed = e.target.value; };
+        const waveBtn = document.getElementById('btn-trigger-wave');
+        if (waveBtn) waveBtn.onclick = () => { triggerUpgradeWave(6); renderDrawer(); };
       } else {
         drawerBody.innerHTML = `
           <div class="card">
             <strong>Archipelago Radar — 54 Islands (Click to Warp)</strong>
+            <div class="small">Blue = Featured 10 Hubs • Green = 44 Islands • White dots = live cargo circulation</div>
             <canvas id="radar" width="520" height="240"></canvas>
           </div>
         `;
@@ -1192,13 +1553,22 @@
         ctx.fillStyle = isl.featured ? '#38bdf8' : '#34d399';
         ctx.beginPath(); ctx.arc((isl.x + WORLD_HALF) * sx, (isl.z + WORLD_HALF) * sz, Math.max(2.5, isl.r * sx * 0.7), 0, Math.PI * 2); ctx.fill();
       });
+      // Overlay tiny live dots for active inter-island circulation
+      ctx.fillStyle = '#f8fafc';
+      for (const c of couriers) {
+        if (!c.active) continue;
+        const a = islands54[c.fromIdx], b = islands54[c.toIdx];
+        const cx = THREE.MathUtils.lerp(a.x, b.x, c.t);
+        const cz = THREE.MathUtils.lerp(a.z, b.z, c.t);
+        ctx.beginPath(); ctx.arc((cx + WORLD_HALF) * sx, (cz + WORLD_HALF) * sz, 1.8, 0, Math.PI * 2); ctx.fill();
+      }
       ctx.fillStyle = '#fbbf24';
       ctx.beginPath(); ctx.arc((playerRig.position.x + WORLD_HALF) * sx, (playerRig.position.z + WORLD_HALF) * sz, 5, 0, Math.PI * 2); ctx.fill();
     }
 
     function setTab(tab) {
       state.tab = tab; document.body.classList.add('drawer-open');
-      ['districts', 'chat', 'map'].forEach(t => document.getElementById(`btn-tab-${t}`).classList.toggle('active', t === tab));
+      ['districts', 'chat', 'map', 'bag'].forEach(t => document.getElementById(`btn-tab-${t}`).classList.toggle('active', t === tab));
       renderDrawer(); resize();
     }
 
@@ -1214,9 +1584,11 @@
     document.getElementById('btn-districts').onclick = () => setTab('districts');
     document.getElementById('btn-talk-chat').onclick = () => setTab('chat');
     document.getElementById('btn-open-map').onclick = () => setTab('map');
+    document.getElementById('btn-open-bag').onclick = () => setTab('bag');
     document.getElementById('btn-tab-districts').onclick = () => setTab('districts');
     document.getElementById('btn-tab-chat').onclick = () => setTab('chat');
     document.getElementById('btn-tab-map').onclick = () => setTab('map');
+    document.getElementById('btn-tab-bag').onclick = () => setTab('bag');
     document.getElementById('btn-close-drawer').onclick = () => { document.body.classList.remove('drawer-open'); resize(); };
     selIsland.onchange = () => warpToIsland(Number(selIsland.value));
 
@@ -1239,7 +1611,7 @@
       state.npcActive = !state.npcActive;
       e.target.classList.toggle('active', state.npcActive);
       e.target.textContent = `Live NPCs: ${state.npcActive ? 'ON' : 'OFF'}`;
-      hudPeers.textContent = `PEERS 1 • NPC ${state.npcActive ? npcs.length : 0}`;
+      hudPeers.textContent = `PEERS 1 • NPC ${state.npcActive ? TOTAL_ECO_NPCS : 0}`;
     };
     const skyModes = ['DAY', 'AUTO', 'NIGHT', 'SUNSET']; let skyIdx = 0;
     document.getElementById('btn-sky-mode').onclick = (e) => {
@@ -1342,6 +1714,84 @@
           n.mesh.position.x = isl.x + Math.cos(n.angle) * n.radius;
           n.mesh.position.z = isl.z + Math.sin(n.angle) * n.radius;
         });
+
+        // Animate all 432 role-specific Smart Town NPCs (8 per island)
+        for (let i = 0; i < ecoNpcs.length; i++) {
+          const n = ecoNpcs[i];
+          const isl = islands54[n.islandIdx];
+          n.angle += n.speed * dt;
+          const nx = isl.x + Math.cos(n.angle) * n.radius;
+          const nz = isl.z + Math.sin(n.angle) * n.radius;
+          const bob = Math.abs(Math.sin(now * 0.004 + n.phase)) * 0.45;
+          dummy.position.set(nx, 5.4 + bob, nz);
+          dummy.rotation.set(0, -n.angle, 0);
+          dummy.scale.set(1, 1, 1);
+          dummy.updateMatrix();
+          ecoNpcBodyInst.setMatrixAt(i, dummy.matrix);
+
+          dummy.position.set(nx, 7.6 + bob, nz);
+          dummy.updateMatrix();
+          ecoNpcHeadInst.setMatrixAt(i, dummy.matrix);
+        }
+        ecoNpcBodyInst.instanceMatrix.needsUpdate = true;
+        ecoNpcHeadInst.instanceMatrix.needsUpdate = true;
+
+        // Autonomous Research -> Develop -> Live Build & Circulation timer
+        const interval = state.autoBuildSpeed === 'TURBO' ? 0.7 : (state.autoBuildSpeed === 'FAST' ? 1.6 : 3.5);
+        state.nextBuildTimer -= dt;
+        if (state.nextBuildTimer <= 0) {
+          state.nextBuildTimer = interval;
+          runAutonomousCycle(Math.random() < 0.55);
+        }
+        state.nextCourierTimer -= dt;
+        if (state.nextCourierTimer <= 0) {
+          state.nextCourierTimer = 0.55;
+          const fromIdx = Math.floor(Math.random() * islands54.length);
+          const toIdx = FEATURED_INDICES[Math.floor(Math.random() * FEATURED_INDICES.length)];
+          if (fromIdx !== toIdx) {
+            const role = NPC_ROLES[Math.floor(Math.random() * NPC_ROLES.length)];
+            spawnCourier(fromIdx, toIdx, role.color);
+          }
+        }
+      }
+
+      // Animate curved 3D cargo/drone circulation arcs between islands
+      for (let i = 0; i < couriers.length; i++) {
+        const c = couriers[i];
+        if (!c.active) continue;
+        c.t += c.speed * dt;
+        if (c.t >= 1) {
+          c.active = false;
+          courierInst.setMatrixAt(i, hiddenMatrix);
+          continue;
+        }
+        const a = islands54[c.fromIdx], b = islands54[c.toIdx];
+        const cx = THREE.MathUtils.lerp(a.x, b.x, c.t);
+        const cz = THREE.MathUtils.lerp(a.z, b.z, c.t);
+        const arcH = Math.sin(c.t * Math.PI) * 95 + 18;
+        dummy.position.set(cx, arcH, cz);
+        dummy.rotation.set(now * 0.003, now * 0.004, 0);
+        dummy.scale.set(1.2, 1.2, 1.2);
+        dummy.updateMatrix();
+        courierInst.setMatrixAt(i, dummy.matrix);
+      }
+      courierInst.instanceMatrix.needsUpdate = true;
+
+      // Animate upgrade placement pulse beacons
+      for (let i = pulseBeacons.length - 1; i >= 0; i--) {
+        const pb = pulseBeacons[i];
+        pb.age += dt;
+        if (pb.age >= pb.maxAge) {
+          scene.remove(pb.mesh);
+          pb.mesh.geometry.dispose();
+          pb.mesh.material.dispose();
+          pulseBeacons.splice(i, 1);
+          continue;
+        }
+        const k = pb.age / pb.maxAge;
+        const sc = 1 + k * 4.5;
+        pb.mesh.scale.set(sc, sc, 1);
+        pb.mesh.material.opacity = 0.9 * (1 - k);
       }
 
       const p = playerRig.position;
