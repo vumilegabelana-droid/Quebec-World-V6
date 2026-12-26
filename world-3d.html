@@ -2,533 +2,6 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <title>Quebec World — 54 Islands • 10 Featured • Live 3D</title>
-  <style>
-    :root {
-      --bg: #071936;
-      --panel: #0f172a;
-      --card: #1e293b;
-      --border: rgba(56, 189, 248, 0.35);
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --gold: #fde047;
-      --ok: #34d399;
-    }
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    html, body, #canvas-wrap {
-      margin: 0; width: 100vw; height: 100dvh; overflow: hidden;
-      background: var(--bg); color: var(--text);
-      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
-    }
-    #canvas-wrap { position: fixed; inset: 0; }
-
-    #top-bar {
-      position: fixed; top: 12px; left: 12px; right: 12px; z-index: 20;
-      display: flex; justify-content: space-between; gap: 10px; pointer-events: none;
-    }
-    #top-bar > * { pointer-events: auto; }
-    button, input, select {
-      border-radius: 14px; border: 2px solid #fff; font-weight: 800; cursor: pointer;
-      background: var(--card); color: var(--text); padding: 11px 16px; font-size: 15px;
-    }
-    input, select { font-weight: 500; border-color: var(--border); background: var(--panel); }
-    button:active { transform: scale(0.96); }
-    #btn-home { background: #fff; color: #0f172a; }
-    #btn-build { background: var(--gold); color: #0f172a; }
-
-    #pad {
-      position: fixed; left: 14px; bottom: 16px; z-index: 20;
-      display: grid; grid-template-columns: 56px 56px 56px; gap: 6px; touch-action: none;
-    }
-    #pad button { height: 56px; padding: 0; background: rgba(255,255,255,0.94); color: #0f172a; font-size: 21px; }
-    #pad .empty { visibility: hidden; }
-    #btn-drive {
-      position: fixed; right: 14px; bottom: 16px; z-index: 20;
-      width: 112px; height: 112px; border-radius: 50%;
-      background: #4ade80; color: #052e16; font-size: 15px; line-height: 1.15;
-    }
-    #btn-drive.driving { background: var(--gold); color: #0f172a; }
-
-    #toast {
-      display: none; position: fixed; top: 70px; left: 50%; transform: translateX(-50%); z-index: 40;
-      background: rgba(2,6,23,0.94); border: 1px solid var(--accent); border-radius: 999px;
-      padding: 9px 16px; font-size: 13px; font-weight: 700; white-space: nowrap;
-    }
-
-    #drawer {
-      display: none; position: fixed; inset: 0; z-index: 50;
-      background: rgba(2,6,23,0.88); padding: 12px; backdrop-filter: blur(6px);
-    }
-    #sheet {
-      max-width: 920px; height: 100%; margin: 0 auto; overflow: auto;
-      background: var(--panel); border: 2px solid var(--accent); border-radius: 20px;
-      padding: 16px; display: flex; flex-direction: column; gap: 12px;
-    }
-    .tabs { display: flex; flex-wrap: wrap; gap: 6px; }
-    .tabs button { padding: 8px 12px; font-size: 13px; border-color: var(--border); }
-    .tabs button.on { background: var(--gold); color: #0f172a; border-color: var(--gold); }
-    .page { display: none; }
-    .page.on { display: block; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 9px; margin-top: 8px; }
-    .card { background: var(--card); border: 1px solid rgba(148,163,184,0.35); border-radius: 14px; padding: 12px; cursor: pointer; }
-    .card:hover { border-color: var(--gold); }
-    .small { font-size: 12px; color: var(--muted); }
-    .row { display: flex; gap: 8px; flex-wrap: wrap; }
-    .row > * { flex: 1; min-width: 120px; }
-    .log {
-      max-height: 240px; overflow: auto; background: #020617; border-radius: 12px;
-      padding: 10px; display: flex; flex-direction: column; gap: 6px; font-size: 12px;
-    }
-    .msg { padding: 6px 8px; border-left: 3px solid var(--gold); background: #0f172a; border-radius: 6px; }
-    canvas#radar { width: 100%; height: 220px; border-radius: 12px; border: 1px solid var(--border); background: #020617; }
-    #btn-close { width: 100%; background: #e2e8f0; color: #0f172a; margin-top: auto; }
-
-    #login {
-      position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center;
-      padding: 16px; background: rgba(2,6,23,0.72); backdrop-filter: blur(4px);
-    }
-    body.logged-in #login { display: none; }
-    .login-box {
-      width: 100%; max-width: 420px; background: var(--panel); border: 1px solid var(--accent);
-      border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 10px;
-    }
-    .pill { font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--ok); }
-    #report { display: none; }
-    @media print { body > * { display: none !important; } #report { display: block !important; padding: 24px; color: #000; } }
-  </style>
-</head>
-<body class="mode-vehicle">
-  <div id="canvas-wrap"></div>
-  <div id="toast"></div>
-
-  <div id="login">
-    <div class="login-box">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <strong>Quebec World • Live 3D</strong>
-        <span class="pill">54 ISL • 4,860 BLDG</span>
-      </div>
-      <div class="small">Demo ledger: QBC_INTERNAL_DEMO / zar_commercial_separated. 10 featured islands, 54 islands, landmarks, piers, gates &amp; 4-floor interiors.</div>
-      <label class="small">Callsign</label>
-      <input id="in-callsign" value="VUMILE-01" maxlength="24" />
-      <div class="row">
-        <select id="in-mode">
-          <option value="VEHICLE">Drive Vehicle</option>
-          <option value="WALK">Walk Free</option>
-        </select>
-        <select id="in-vehicle">
-          <option value="SEDAN">SEDAN</option>
-          <option value="ROVER">ROVER</option>
-          <option value="BOAT">BOAT</option>
-          <option value="PLANE">PLANE</option>
-        </select>
-      </div>
-      <button id="btn-enter" style="background:#0284c7;border-color:#38bdf8;">Enter Live 3D World</button>
-    </div>
-  </div>
-
-  <header id="top-bar">
-    <button id="btn-home">🏠 HOME</button>
-    <button id="btn-build">🏗️ BUILD</button>
-  </header>
-
-  <div id="pad" aria-label="Movement pad">
-    <button class="empty"></button><button data-step="0,-1">⬆️</button><button class="empty"></button>
-    <button data-step="-1,0">⬅️</button><button data-step="0,0">🧑</button><button data-step="1,0">➡️</button>
-    <button class="empty"></button><button data-step="0,1">⬇️</button><button class="empty"></button>
-  </div>
-  <button id="btn-drive" class="driving">🚶<br>WALK</button>
-
-  <div id="drawer">
-    <div id="sheet">
-      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
-        <h2 style="margin:0;">🏠 <span id="h-callsign">VUMILE-01</span> • 🪙 <span id="h-coins">12450</span> • 🏗️ <span id="built">5</span> • 🧪 <span id="h-research">0</span></h2>
-        <div class="row" style="flex:0 0 auto;">
-          <button id="btn-lights" style="padding:8px 12px;font-size:13px;">💡 Lights: ON</button>
-          <button id="btn-voice" style="padding:8px 12px;font-size:13px;">🔊 Voice: ON</button>
-          <button id="btn-print" style="padding:8px 12px;font-size:13px;background:#0284c7;">🖨️ PDF</button>
-        </div>
-      </div>
-      <div class="tabs" id="tabs"></div>
-      <div id="pages"></div>
-      <button id="btn-close">↩️ BACK TO 3D WORLD</button>
-    </div>
-  </div>
-  <div id="report"></div>
-
-  <script>
-    (function () {
-      function showBootErr(msg) {
-        var box = document.querySelector('.login-box');
-        if (!box) return;
-        var el = document.getElementById('boot-err');
-        if (!el) {
-          el = document.createElement('div');
-          el.id = 'boot-err';
-          el.style.cssText = 'font-size:11px;color:#fecaca;background:#450a0a;border:1px solid #f87171;padding:8px;border-radius:8px;';
-          box.appendChild(el);
-        }
-        el.textContent = 'Boot notice: ' + msg;
-      }
-      window.addEventListener('error', function (e) { showBootErr(e.message || 'Script error'); });
-      window.addEventListener('unhandledrejection', function (e) { showBootErr((e.reason && e.reason.message) || String(e.reason)); });
-      var enter = document.getElementById('btn-enter');
-      if (enter) {
-        enter.addEventListener('click', function () {
-          var cs = document.getElementById('in-callsign');
-          var hc = document.getElementById('h-callsign');
-          if (cs && hc) hc.textContent = (cs.value || 'VUMILE-01').trim();
-          var mode = document.getElementById('in-mode');
-          document.body.classList.toggle('mode-vehicle', !mode || mode.value === 'VEHICLE');
-          document.body.classList.add('logged-in');
-        });
-      }
-    })();
-  </script>
-
-  <script type="module">
-    import * as THREE from 'https://esm.sh/three@0.160.0';
-
-    const WORLD_SPAN = 3400, WORLD_HALF = WORLD_SPAN / 2, ISLAND_SCALE = 1.35;
-    const BLDGS_PER_ISL = 90;
-    const FEATURED_SPEC = [
-      { idx: 0,  id: 'ISL-01', name: 'Mall & Resort Pools',       deck: 0x0ea5e9, rim: 0xfde68a },
-      { idx: 1,  id: 'ISL-02', name: 'Seed & Agriculture',        deck: 0x4d7c0f, rim: 0xa3e635 },
-      { idx: 2,  id: 'ISL-03', name: 'Durban Harbour & Beachfront', deck: 0x0f766e, rim: 0xfde68a },
-      { idx: 4,  id: 'ISL-05', name: 'Tech Gadgets',              deck: 0x1d4ed8, rim: 0x38bdf8 },
-      { idx: 5,  id: 'ISL-06', name: 'Vehicle Bays',              deck: 0x334155, rim: 0xfbbf24 },
-      { idx: 6,  id: 'ISL-07', name: 'Supercomputer Vault',       deck: 0x1e3a5f, rim: 0x22d3ee },
-      { idx: 7,  id: 'ISL-08', name: 'Mega Dam & Open-Pit Mine',  deck: 0x92400e, rim: 0xf59e0b },
-      { idx: 8,  id: 'ISL-09', name: 'Solar & Renewables',        deck: 0xd97706, rim: 0xfde047 },
-      { idx: 9,  id: 'ISL-10', name: 'Receipt Foundry',           deck: 0x334155, rim: 0x34d399 },
-      { idx: 25, id: 'ISL-26', name: 'Tourism & Leisure',         deck: 0x0891b2, rim: 0xf472b6 }
-    ];
-    const FEATURED_BY_IDX = new Map(FEATURED_SPEC.map(f => [f.idx, f]));
-    const NPC_NAMES = ['Naledi', 'Sipho', 'Aisha', 'Liam', 'Thabo', 'Zanele', 'Kofi', 'Amara', 'Bongani', 'Lerato'];
-    const BUILD_ITEMS = [
-      ['🏬', 'Mega Mall', 5000], ['🏢', 'Tech Tower', 7000], ['🖥️', 'VM Cluster', 3200],
-      ['🎮', 'Gaming Arcade', 2400], ['🛋️', 'Furnished Loft', 1800], ['☀️', 'Solar Roof', 1200]
-    ];
-    const TAB_NAMES = ['🏝️ 54 Islands', '⭐ Featured 10', '🚗 Vehicles', '🧑 10 NPCs', '🏗️ BUILD', '🎒 BAG', '💬 Comms', '🗺️ Map', '🌤️ Weather'];
-
-    const islands = Array.from({ length: 54 }, (_, i) => {
-      const feat = FEATURED_BY_IDX.get(i);
-      const ring = i === 53 ? 0 : 280 + (i % 5) * 295;
-      const angle = i * 2.39996;
-      const r = (feat ? 156 : 114) * ISLAND_SCALE * 0.76;
-      return {
-        idx: i,
-        id: feat ? feat.id : `ISL-${String(i + 1).padStart(2, '0')}`,
-        name: feat ? feat.name : `Sector ${i + 1}`,
-        x: THREE.MathUtils.clamp(Math.cos(angle) * ring, -WORLD_HALF + 180, WORLD_HALF - 180),
-        z: THREE.MathUtils.clamp(Math.sin(angle) * ring, -WORLD_HALF + 180, WORLD_HALF - 180),
-        r,
-        featured: Boolean(feat),
-        deckColor: feat ? feat.deck : (i % 2 ? 0x1e3a5f : 0x29463b),
-        rimColor: feat ? feat.rim : 0xd6c7ae,
-        researchDrafts: 2 + (i % 3),
-        vms: 12 + i * 2,
-        gaming: 25 + i * 3,
-        furniture: 40 + i * 4,
-        npcs: NPC_NAMES.map((name, nIdx) => ({ name, drafts: 1, vms: 2 + (nIdx % 3), gaming: 5 + nIdx, furniture: 8 + nIdx }))
-      };
-    });
-
-    const wrap = document.getElementById('canvas-wrap');
-    const scene = new THREE.Scene(); scene.background = new THREE.Color(0x071936);
-    const camera = new THREE.PerspectiveCamera(60, 1, 0.5, 5600);
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    wrap.appendChild(renderer.domElement);
-
-    scene.add(new THREE.HemisphereLight(0xbae6fd, 0x0f172a, 1.35));
-    const sun = new THREE.DirectionalLight(0xfff4d6, 1.7);
-    sun.position.set(500, 900, 400); sun.castShadow = true; scene.add(sun);
-
-    const water = new THREE.Mesh(
-      new THREE.PlaneGeometry(WORLD_SPAN * 1.15, WORLD_SPAN * 1.15),
-      new THREE.MeshStandardMaterial({ color: 0x073b66, roughness: 0.25, metalness: 0.45 })
-    );
-    water.rotation.x = -Math.PI / 2; water.receiveShadow = true; scene.add(water);
-
-    const matCache = new Map();
-    function mat(hex, emissiveHex = 0x000000, emissiveIntensity = 0.65) {
-      const key = `${hex}_${emissiveHex}_${emissiveIntensity}`;
-      if (!matCache.has(key)) {
-        matCache.set(key, new THREE.MeshStandardMaterial({
-          color: hex, emissive: emissiveHex, emissiveIntensity: emissiveHex ? emissiveIntensity : 0,
-          roughness: 0.62, metalness: 0.14
-        }));
-      }
-      return matCache.get(key);
-    }
-    function box(w, h, d, colorHex, x, y, z, parent = scene, emissiveHex = 0x000000) {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(colorHex, emissiveHex));
-      m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true;
-      parent.add(m); return m;
-    }
-
-    // Instanced 4,860 buildings + trees + exterior piers, gateways, roads & streetlamps
-    const bldgInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ roughness: 0.55 }), islands.length * BLDGS_PER_ISL);
-    const treeInst = new THREE.InstancedMesh(new THREE.ConeGeometry(4.2, 11, 6), new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.85 }), islands.length * 8);
-    const piersPerIsl = 3;
-    const pierInst = new THREE.InstancedMesh(new THREE.BoxGeometry(30, 1.4, 8.2), mat(0x78350f), islands.length * piersPerIsl);
-    const gatePylonInst = new THREE.InstancedMesh(new THREE.BoxGeometry(3.2, 18, 3.6), mat(0xe2e8f0), islands.length * 2);
-    const lampPoleInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.28, 0.42, 11.5, 6), mat(0x1e293b), islands.length * 13);
-    const lampBulbMat = new THREE.MeshStandardMaterial({ color: 0xfffbeb, emissive: 0xfde68a, emissiveIntensity: 1.5, roughness: 0.2 });
-    const lampBulbInst = new THREE.InstancedMesh(new THREE.SphereGeometry(0.95, 8, 6), lampBulbMat, islands.length * 13);
-
-    const dummy = new THREE.Object3D(), color = new THREE.Color();
-    let bIdx = 0, tIdx = 0, pIdx = 0, gIdx = 0, lIdx = 0;
-
-    function placeLamp(lx, ly, lz, rotY = 0) {
-      dummy.position.set(lx, ly + 5.75, lz); dummy.rotation.set(0, rotY, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
-      lampPoleInst.setMatrixAt(lIdx, dummy.matrix);
-      dummy.position.set(lx, ly + 11.8, lz); dummy.updateMatrix();
-      lampBulbInst.setMatrixAt(lIdx++, dummy.matrix);
-    }
-
-    function buildFeaturedLandmarks(isl) {
-      const g = new THREE.Group(); g.position.set(isl.x, 5, isl.z); scene.add(g);
-      // Parking apron bay
-      box(36, 0.35, 24, 0x1e293b, 0, 0.25, isl.r * 0.42, g);
-      if (isl.idx === 0) { // ISL-01 Mall & Resort Pools
-        const ring = new THREE.Mesh(new THREE.TorusGeometry(16, 1.8, 10, 28), mat(0xf472b6)); ring.position.set(0, 22, 0); g.add(ring);
-        const pool = new THREE.Mesh(new THREE.CylinderGeometry(11, 11, 0.8, 24), mat(0x38bdf8, 0x0284c7, 0.35)); pool.position.set(-28, 0.6, 0); g.add(pool);
-      } else if (isl.idx === 1) { // ISL-02 Seed & Agriculture Silos
-        [-18, 0, 18].forEach(sx => { const s = new THREE.Mesh(new THREE.CylinderGeometry(5.5, 5.5, 24, 16), mat(0xe2e8f0)); s.position.set(sx, 12, -16); g.add(s); });
-      } else if (isl.idx === 2) { // ISL-03 Durban Harbour Lighthouse & Cranes
-        const lh = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 5.2, 34, 14), mat(0xf8fafc)); lh.position.set(32, 17, 14); g.add(lh);
-        box(4, 24, 4, 0xf59e0b, -28, 12, 22, g); box(26, 2.2, 2.2, 0xf59e0b, -16, 23, 22, g);
-      } else if (isl.idx === 5) { // ISL-06 Vehicle Bays
-        box(28, 12, 14, 0x475569, 0, 6, -24, g); box(30, 1.4, 16, 0xfbbf24, 0, 12.6, -24, g);
-      } else if (isl.idx === 6) { // ISL-07 Supercomputer Vault
-        const vault = new THREE.Mesh(new THREE.CylinderGeometry(14, 14, 16, 18, 1, false, 0, Math.PI), mat(0x0284c7, 0x0ea5e9, 0.25));
-        vault.rotation.z = Math.PI / 2; vault.position.set(0, 10, -16); g.add(vault);
-      } else if (isl.idx === 7) { // ISL-08 Mega Dam Wall
-        box(56, 22, 9, 0x64748b, 0, 11, -34, g);
-      } else if (isl.idx === 8) { // ISL-09 Solar Array
-        for (let r = -2; r <= 2; r++) { const p = box(14, 0.6, 7, 0x1d4ed8, r * 16, 5, -24, g); p.rotation.x = -0.4; }
-      } else if (isl.idx === 9) { // ISL-10 Receipt Foundry
-        box(22, 28, 22, 0x0f172a, 0, 14, -22, g); box(24, 2.5, 24, 0x34d399, 0, 28.5, -22, g, 0x10b981);
-      } else {
-        box(18, 30, 18, isl.rimColor, 0, 15, -20, g);
-      }
-    }
-
-    islands.forEach((isl, i) => {
-      // Sandy rim + main island deck
-      const rim = new THREE.Mesh(new THREE.CylinderGeometry(isl.r * 1.12, isl.r * 1.18, 3.2, 28), mat(isl.rimColor));
-      rim.position.set(isl.x, 1.6, isl.z); rim.receiveShadow = true; scene.add(rim);
-      const deck = new THREE.Mesh(new THREE.CylinderGeometry(isl.r, isl.r * 1.05, 5.2, 28), mat(isl.deckColor));
-      deck.position.set(isl.x, 2.8, isl.z); deck.receiveShadow = true; scene.add(deck);
-
-      // Arterial road cross
-      box(isl.r * 1.85, 0.25, 10, 0x1e293b, isl.x, 5.5, isl.z);
-      box(10, 0.25, isl.r * 1.85, 0x1e293b, isl.x, 5.5, isl.z);
-
-      // Gateway twin pylons
-      const gwAngle = i * 0.45;
-      const gx = isl.x + Math.cos(gwAngle) * (isl.r * 0.94), gz = isl.z + Math.sin(gwAngle) * (isl.r * 0.94);
-      for (const s of [-7.5, 7.5]) {
-        dummy.position.set(gx - Math.sin(gwAngle) * s, 13.5, gz + Math.cos(gwAngle) * s);
-        dummy.rotation.set(0, -gwAngle, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
-        gatePylonInst.setMatrixAt(gIdx++, dummy.matrix);
-      }
-      placeLamp(gx - Math.sin(gwAngle) * 12, 5, gz + Math.cos(gwAngle) * 12, -gwAngle);
-      placeLamp(gx + Math.sin(gwAngle) * 12, 5, gz - Math.cos(gwAngle) * 12, -gwAngle);
-
-      // 3 Boardwalk piers + lamps
-      for (let j = 0; j < piersPerIsl; j++) {
-        const ja = (j / piersPerIsl) * Math.PI * 2 + i * 0.4;
-        const px = isl.x + Math.cos(ja) * (isl.r * 1.15), pz = isl.z + Math.sin(ja) * (isl.r * 1.15);
-        dummy.position.set(px, 3.3, pz); dummy.rotation.set(0, -ja, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
-        pierInst.setMatrixAt(pIdx++, dummy.matrix);
-        placeLamp(isl.x + Math.cos(ja) * (isl.r * 1.24), 3.6, isl.z + Math.sin(ja) * (isl.r * 1.24), -ja);
-      }
-
-      // Road lamps (8)
-      for (const s of [-0.55, -0.25, 0.25, 0.55]) {
-        placeLamp(isl.x + isl.r * s, 5.4, isl.z + 6.5, 0);
-        placeLamp(isl.x + 6.5, 5.4, isl.z + isl.r * s, Math.PI / 2);
-      }
-
-      // Coastal trees
-      for (let t = 0; t < 8; t++) {
-        const ta = (t / 8) * Math.PI * 2 + i * 0.3;
-        dummy.position.set(isl.x + Math.cos(ta) * isl.r * 0.85, 10.5, isl.z + Math.sin(ta) * isl.r * 0.85);
-        dummy.rotation.set(0, ta, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
-        treeInst.setMatrixAt(tIdx++, dummy.matrix);
-      }
-
-      // 90 buildings per island = 4,860 total
-      for (let n = 0; n < BLDGS_PER_ISL; n++) {
-        const a = (n / BLDGS_PER_ISL) * Math.PI * 2 + i * 0.2;
-        const dist = isl.r * (0.2 + ((n * 17) % 55) / 100);
-        const h = 14 + ((n * 13 + i * 7) % 54);
-        dummy.position.set(isl.x + Math.cos(a) * dist, 5.4 + h / 2, isl.z + Math.sin(a) * dist);
-        dummy.rotation.set(0, -a, 0); dummy.scale.set(10.5 + (n % 3) * 2.8, h, 10.5 + ((n * 2) % 3) * 2.8); dummy.updateMatrix();
-        bldgInst.setMatrixAt(bIdx, dummy.matrix);
-        color.setHSL((n * 0.04 + i * 0.09) % 1, 0.45, 0.56);
-        bldgInst.setColorAt(bIdx++, color);
-      }
-
-      if (isl.featured) buildFeaturedLandmarks(isl);
-    });
-    scene.add(bldgInst, treeInst, pierInst, gatePylonInst, lampPoleInst, lampBulbInst);
-
-    const player = new THREE.Group();
-    const carMesh = new THREE.Mesh(new THREE.BoxGeometry(4.6, 2.6, 9), mat(0x38bdf8));
-    carMesh.position.y = 7.2; carMesh.castShadow = true; player.add(carMesh);
-    player.position.set(islands[9].x, 0, islands[9].z); scene.add(player);
-
-    const npcs = Array.from({ length: 10 }, (_, idx) => {
-      const m = new THREE.Mesh(new THREE.CapsuleGeometry(1.2, 2.8, 4, 8), mat(0xfbbf24));
-      m.castShadow = true; scene.add(m);
-      const cur = islands[9];
-      return { name: NPC_NAMES[idx], targetX: cur.x + Math.cos(idx * 0.628) * 34, targetZ: cur.z + Math.sin(idx * 0.628) * 34, mesh: m };
-    });
-
-    const state = {
-      mode: 'VEHICLE', vehicle: 'SEDAN', activeIdx: 9, tab: 0, filter: '',
-      coins: 12450, built: 5, yaw: 0, speed: 0, camDist: 175, camH: 145,
-      voice: true, lights: true, cutaway: false,
-      logs: [{ from: 'Naledi', text: '54 islands + 10 featured landmarks + 4,860 buildings + 4-floor interiors active.' }]
-    };
-
-    const toastEl = document.getElementById('toast');
-    function toast(msg) {
-      toastEl.textContent = msg; toastEl.style.display = 'block';
-      clearTimeout(toastEl._t); toastEl._t = setTimeout(() => { toastEl.style.display = 'none'; }, 2200);
-    }
-    function speak(text) {
-      if (!state.voice || !('speechSynthesis' in window)) return;
-      try { speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(text)); } catch (_) {}
-    }
-    function log(from, text) {
-      state.logs.unshift({ from, text, ts: new Date().toLocaleTimeString() });
-      if (state.logs.length > 80) state.logs.pop();
-      if (document.getElementById('drawer').style.display === 'block' && state.tab === 6) renderDrawer();
-    }
-
-    let projectNo = 0, npcBuilding = false;
-    const buildings = [];
-    const paintColors = [0xfbcfe8, 0xbae6fd, 0xfde68a, 0xbbf7d0, 0xe9d5ff, 0xffffff];
-    const projectNames = ['Stone Mall', 'Glass Tech House', 'Stone Hotel', 'Solar Villa', 'Harbour Office', 'Stone School'];
-
-    function furnishFloors(site) {
-      const interior = new THREE.Group();
-      for (let f = 0; f < 4; f++) {
-        const y = 1.2 + f * 2.2;
-        box(12.2, 0.22, 9.6, 0x1e293b, 0, y, 0, interior);
-        [-4.2, -2.6].forEach(rx => box(1.0, 1.5, 1.2, 0x0f172a, rx, y + 0.85, -3.2, interior, 0x0284c7));
-        [2.2, 4.4].forEach(gx => {
-          box(1.6, 0.65, 1.0, 0x78350f, gx, y + 0.42, 2.8, interior);
-          box(1.1, 0.55, 0.14, 0x38bdf8, gx, y + 1.0, 2.5, interior, 0x38bdf8);
-        });
-        box(2.2, 0.6, 0.9, 0xa855f7, -3.2, y + 0.4, 2.6, interior);
-        box(4.2, 0.14, 0.5, 0xfef08a, 0, y + 1.95, 0, interior, 0xfde047);
-      }
-      interior.visible = state.cutaway;
-      site.add(interior);
-      return interior;
-    }
-
-    function syncStats() {
-      const research = islands.reduce((s, isl) => s + isl.researchDrafts, 0);
-      document.getElementById('h-coins').textContent = String(state.coins);
-      document.getElementById('built').textContent = String(state.built);
-      document.getElementById('h-research').textContent = String(research);
-      document.getElementById('btn-lights').textContent = `💡 Lights: ${state.lights ? 'ON' : 'OFF'}`;
-    }
-
-    function toggleCutaway() {
-      state.cutaway = !state.cutaway;
-      buildings.forEach(b => {
-        if (b.shell) b.shell.visible = !state.cutaway;
-        if (b.interior) b.interior.visible = state.cutaway;
-      });
-      toast(state.cutaway ? '🔍 Floor Cutaway: ON' : '🏢 Outer Shell: ON');
-    }
-
-    function npcBuildProject() {
-      if (npcBuilding) return;
-      npcBuilding = true;
-      projectNo++;
-      const isl = islands[state.activeIdx] || islands[9];
-      const name = projectNames[(projectNo - 1) % projectNames.length] + ' ' + projectNo;
-      const paint = paintColors[projectNo % paintColors.length];
-      const x = isl.x - 24, z = isl.z - 22, baseY = 5.4;
-      const site = new THREE.Group(); site.position.set(x, baseY, z); scene.add(site);
-      const shell = new THREE.Group(); site.add(shell);
-
-      // Crane & scaffold
-      const crane = new THREE.Group(); crane.position.set(x - 10, baseY, z - 4); scene.add(crane);
-      box(0.7, 16, 0.7, 0xf59e0b, 0, 8, 0, crane); box(13, 0.6, 0.6, 0xf59e0b, 5, 15.5, 0, crane);
-      npcs.forEach((n, i) => { n.targetX = x - 8 + i * 4.5; n.targetZ = z + 11; });
-      log('Sipho', `🏗️ Building ${name} on ${isl.id} (${isl.name}).`);
-      toast(`🏗️ NPCs building ${name}`);
-
-      let stage = 0;
-      const timer = setInterval(() => {
-        stage++;
-        if (stage === 1) box(15, 0.8, 12, 0x6b7280, 0, 0.4, 0, site);
-        if (stage === 2) {
-          box(14, 9, 0.8, paint, 0, 5.3, -5.5, shell);
-          box(14, 9, 0.8, paint, 0, 5.3, 5.5, shell);
-          box(0.8, 9, 11, paint, -7, 5.3, 0, shell);
-          box(0.8, 9, 11, paint, 7, 5.3, 0, shell);
-        }
-        if (stage === 3) {
-          for (let f = 0; f < 3; f++) for (let i = 0; i < 5; i++) box(1.9, 2.1, 0.22, 0x7dd3fc, -5 + i * 2.5, 2.6 + f * 2.7, 6.05, shell);
-        }
-        if (stage === 4) {
-          box(15.5, 0.8, 12.5, 0x475569, 0, 10.6, 0, shell);
-          const interior = furnishFloors(site);
-          buildings.push({ name, group: site, shell, interior });
-          state.built += 1;
-          islands.forEach(item => { item.researchDrafts += 1; item.vms += 4; item.gaming += 6; item.furniture += 8; });
-          clearInterval(timer); npcBuilding = false; syncStats();
-          log('Liam', `✅ ${name} completed with 4 furnished floors (VMs, gaming, furniture).`);
-          toast(`✅ Finished ${name}`);
-        }
-      }, 2200);
-    }
-
-    function setDrive(drive) {
-      state.mode = drive ? 'VEHICLE' : 'WALK';
-      document.body.classList.toggle('mode-vehicle', drive);
-      const btn = document.getElementById('btn-drive');
-      btn.classList.toggle('driving', drive);
-      btn.innerHTML = drive ? '🚶<br>WALK' : '🚗<br>DRIVE';
-      carMesh.material.color.setHex(drive ? 0x38bdf8 : 0xfbbf24);
-      toast(drive ? '🚗 Driving' : '🚶 Walking');
-    }
-
-    function warp(idx) {
-      state.activeIdx = idx;
-      const isl = islands[idx];
-      player.position.set(isl.x, 0, isl.z); state.speed = 0;
-      toast(`🏝️ ${isl.id} • ${isl.name}`);
-      speak(`${isl.id} ${isl.name}`);
-    }
-
-    function renderDrawer() {
-      syncStats();
-      const cur = islands[state.activeIdx];
-      document.getElementById('tabs').innerHTML = TAB_NAMES.map((name, i) => `<button class="${state.tab === i ? 'on' : ''}" data-tab="${i}">${name}</button>`).join('');
-      document.querySelectorAll('#tabs button').forEach(b => { b.onclick = () => { state.tab = Number(b.dataset.tab); renderDrawer(); }; });
-
-      const pages = document.getElementById('pages');
-      pages.innerHTML = TAB_NAMES.map((_, i) => `<div class="page ${state.tab === i ? 'on' : ''}" id="p${i}"></div>`).join('');
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="mobile-web-app-capable" content="yes" />
   <title>Quebec World V6 — 54 ISL • 4,860 BLDG • Featured 10 + Interior Lights</title>
@@ -983,7 +456,6 @@
     scene.add(hemiLight);
     const dirLight = new THREE.DirectionalLight(0xfff4d6, 1.75); dirLight.position.set(520, 920, 420); scene.add(dirLight);
 
-    // Pooled interior point lights (kept small for WebGL performance)
     const interiorPointLights = Array.from({ length: 4 }, () => {
       const pl = new THREE.PointLight(0xffedd5, 0, 26, 1.6);
       scene.add(pl);
@@ -1020,7 +492,7 @@
 
     const facadeTex = makeFacadeTexture();
     const perIslandTotal = BUILDINGS_PER_ISLAND + FRONT_BLDGS_PER_ISLAND + BEACH_BLDGS_PER_ISLAND;
-    const totalAllBldgs = islands54.length * perIslandTotal; // 4,860
+    const totalAllBldgs = islands54.length * perIslandTotal;
 
     const roadInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.9 }), islands54.length * 2);
     const laneMarkInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0xfbbf24 }), islands54.length * 2);
@@ -1240,14 +712,13 @@
         color.setHex(theme.floor);
         intFloorInst.setColorAt(bIdx, color);
 
-        // Overhead interior light fixture strip (electrified buildings get brighter emissive tint)
-        const electrified = (n % 3 !== 0) || isl.featured;
+        // Electrified equally across all 4,860 buildings
         dummy.position.set(x, baseY + 4.15, z);
         dummy.rotation.set(0, rotY, 0);
         dummy.scale.set(Math.min(7.5, w * 0.55), 1, Math.min(7.5, d * 0.55));
         dummy.updateMatrix();
         intLampInst.setMatrixAt(bIdx, dummy.matrix);
-        color.setHex(electrified ? theme.lamp : 0x334155);
+        color.setHex(theme.lamp);
         intLampInst.setColorAt(bIdx, color);
 
         const cos = Math.cos(rotY), sin = Math.sin(rotY);
@@ -1272,7 +743,7 @@
           islandName: isl.name,
           themeKey: isl.theme,
           zones: theme.zones,
-          electrified,
+          electrified: true,
           x, z, baseY, w, d, h, rotY
         });
         bIdx++;
@@ -1406,7 +877,7 @@
     const MAX_ACTIVE_INTERIORS = 5;
     let cutawayEnabled = true;
 
-    function buildWallWithDoorway(group, axis, pos, spanStart, spanEnd, doorCenter, doorWidth, height, mat, colliders, label) {
+    function buildWallWithDoorway(group, axis, pos, spanStart, spanEnd, doorCenter, doorWidth, height, wallMat, colliders, label) {
       const halfDoor = doorWidth / 2;
       const gapStart = Math.max(spanStart, doorCenter - halfDoor);
       const gapEnd = Math.min(spanEnd, doorCenter + halfDoor);
@@ -1421,7 +892,7 @@
         const len = b - a, mid = (a + b) / 2;
         const w = axis === 'z' ? len : 0.45;
         const d = axis === 'z' ? 0.45 : len;
-        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, height, d), mat);
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, height, d), wallMat);
         mesh.position.set(axis === 'z' ? mid : pos, height / 2, axis === 'z' ? pos : mid);
         group.add(mesh);
 
@@ -1443,8 +914,8 @@
       const trimMat = new THREE.MeshStandardMaterial({ color: theme.accent, emissive: theme.accent, emissiveIntensity: lightsEnabled ? 0.55 : 0.05, roughness: 0.4 });
       const lampBarMat = new THREE.MeshStandardMaterial({
         color: 0xffffff,
-        emissive: meta.electrified ? theme.lamp : 0x1e293b,
-        emissiveIntensity: lightsEnabled && meta.electrified ? 1.6 : 0.0
+        emissive: theme.lamp,
+        emissiveIntensity: lightsEnabled ? 1.6 : 0.0
       });
       const woodMat = new THREE.MeshStandardMaterial({ color: 0x6e4f32, roughness: 0.7 });
       const colliders = [];
@@ -1480,10 +951,48 @@
       for (const entry of activeInteriors.values()) {
         const theme = INTERIOR_THEMES[entry.meta.themeKey] || INTERIOR_THEMES.civic;
         entry.trimMat.emissiveIntensity = lightsEnabled ? 0.55 : 0.05;
-        entry.lampBarMat.emissive.setHex(entry.meta.electrified ? theme.lamp : 0x1e293b);
-        entry.lampBarMat.emissiveIntensity = lightsEnabled && entry.meta.electrified ? 1.6 : 0.0;
+        entry.lampBarMat.emissive.setHex(theme.lamp);
+        entry.lampBarMat.emissiveIntensity = lightsEnabled ? 1.6 : 0.0;
       }
     }
+
+    const playerRig = new THREE.Group();
+    const chassis = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.2, 8.4), new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.35, metalness: 0.4 }));
+    chassis.position.y = 4.6;
+    playerRig.add(chassis);
+    playerRig.position.set(islands54[9].x, 0, islands54[9].z);
+    scene.add(playerRig);
+
+    const npcs = Array.from({ length: 10 }, (_, idx) => {
+      const isl = EXTERIOR_ISLANDS[idx % EXTERIOR_ISLANDS.length];
+      const mesh = new THREE.Mesh(new THREE.CapsuleGeometry(1.1, 2.6, 4, 8), new THREE.MeshStandardMaterial({ color: 0xfbbf24 }));
+      const ang = idx * 0.9;
+      mesh.position.set(isl.x + Math.cos(ang) * 35, 5.2, isl.z + Math.sin(ang) * 35);
+      scene.add(mesh);
+      return { id: `NPC-${String(idx + 1).padStart(2, '0')}`, island: isl.name, mesh, angle: ang, radius: 35 + (idx % 3) * 14 };
+    });
+
+    const state = {
+      callsign: 'V6-SCOUT', mode: 'VEHICLE', vehicle: 'SEDAN', cam: 'TOP_DOWN', zoom: 1,
+      yaw: 0, speed: 0, cruise: false, doorsOpen: false, hull: 91, npcActive: false,
+      tab: 'districts', subTab: 'overview', districtFilter: '', nearestBuilding: null,
+      messages: [
+        { from: 'SYSTEM', kind: 'sys', text: `Guardrails active: ${GUARDRAILS.release} • ${GUARDRAILS.ledgerMode}` },
+        { from: 'FEATURED-10', kind: 'sys', text: 'Parking aprons, beach boardwalk rims, gate plazas, hero landmarks, and electrified interiors active.' }
+      ]
+    };
+
+    const keys = Object.create(null);
+    const joyVec = { x: 0, y: 0 };
+    let orbitYaw = 0.6, orbitPitch = 0.45, draggingOrbit = false, lastPointer = { x: 0, y: 0 };
+
+    const drawerBody = document.getElementById('drawer-body');
+    const hudPos = document.getElementById('hud-pos');
+    const hudHull = document.getElementById('hud-hull');
+    const hudCallsign = document.getElementById('hud-callsign');
+    const hudPeers = document.getElementById('hud-peers');
+    const hudInt = document.getElementById('hud-int');
+    const banner = document.getElementById('district-banner');
 
     function updateInteriors(playerPos) {
       const radius = state.mode === 'WALK' ? 42 : 24;
@@ -1523,11 +1032,9 @@
         podiumInst.setMatrixAt(m.idx, podiumBaseMatrices[m.idx]);
       }
 
-      // Bind pooled PointLights to nearest electrified active interiors
       let lSlot = 0;
       for (const { m } of top) {
         if (lSlot >= interiorPointLights.length) break;
-        if (!m.electrified) continue;
         const theme = INTERIOR_THEMES[m.themeKey] || INTERIOR_THEMES.civic;
         const pl = interiorPointLights[lSlot++];
         pl.position.set(m.x, m.baseY + 3.6, m.z);
@@ -1541,47 +1048,9 @@
       bldgInst.instanceMatrix.needsUpdate = true;
       podiumInst.instanceMatrix.needsUpdate = true;
       crownInst.instanceMatrix.needsUpdate = true;
-      hudInt.textContent = `INT 5,240 • ACT ${activeInteriors.size}`;
+      hudInt.textContent = `INT 4,860 • ACT ${activeInteriors.size}`;
       return top[0]?.m || null;
     }
-
-    const playerRig = new THREE.Group();
-    const chassis = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.2, 8.4), new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.35, metalness: 0.4 }));
-    chassis.position.y = 4.6;
-    playerRig.add(chassis);
-    playerRig.position.set(islands54[9].x, 0, islands54[9].z);
-    scene.add(playerRig);
-
-    const npcs = Array.from({ length: 10 }, (_, idx) => {
-      const isl = EXTERIOR_ISLANDS[idx % EXTERIOR_ISLANDS.length];
-      const mesh = new THREE.Mesh(new THREE.CapsuleGeometry(1.1, 2.6, 4, 8), new THREE.MeshStandardMaterial({ color: 0xfbbf24 }));
-      const ang = idx * 0.9;
-      mesh.position.set(isl.x + Math.cos(ang) * 35, 5.2, isl.z + Math.sin(ang) * 35);
-      scene.add(mesh);
-      return { id: `NPC-${String(idx + 1).padStart(2, '0')}`, island: isl.name, mesh, angle: ang, radius: 35 + (idx % 3) * 14 };
-    });
-
-    const state = {
-      callsign: 'V6-SCOUT', mode: 'VEHICLE', vehicle: 'SEDAN', cam: 'TOP_DOWN', zoom: 1,
-      yaw: 0, speed: 0, cruise: false, doorsOpen: false, hull: 91, npcActive: false,
-      tab: 'districts', subTab: 'overview', districtFilter: '', nearestBuilding: null,
-      messages: [
-        { from: 'SYSTEM', kind: 'sys', text: `Guardrails active: ${GUARDRAILS.release} • ${GUARDRAILS.ledgerMode}` },
-        { from: 'FEATURED-10', kind: 'sys', text: 'Parking aprons, beach boardwalk rims, gate plazas, hero landmarks, and interior lighting active.' }
-      ]
-    };
-
-    const keys = Object.create(null);
-    const joyVec = { x: 0, y: 0 };
-    let orbitYaw = 0.6, orbitPitch = 0.45, draggingOrbit = false, lastPointer = { x: 0, y: 0 };
-
-    const drawerBody = document.getElementById('drawer-body');
-    const hudPos = document.getElementById('hud-pos');
-    const hudHull = document.getElementById('hud-hull');
-    const hudCallsign = document.getElementById('hud-callsign');
-    const hudPeers = document.getElementById('hud-peers');
-    const hudInt = document.getElementById('hud-int');
-    const banner = document.getElementById('district-banner');
 
     function pushMsg(from, kind, text) {
       state.messages.unshift({ from, kind, text, ts: new Date().toLocaleTimeString() });
@@ -1610,7 +1079,7 @@
     function inspectNearestBuilding() {
       const b = state.nearestBuilding;
       if (!b) return pushMsg('INTERIOR', 'sys', 'Move closer to a building to inspect its interior.');
-      pushMsg(b.id, 'sys', `${b.archetype} (${b.islandName}) • Grid: ${b.electrified ? 'LIVE' : 'STANDBY'} • Zones: ${b.zones.join(', ')}`);
+      pushMsg(b.id, 'sys', `${b.archetype} (${b.islandName}) • Grid: LIVE • Zones: ${b.zones.join(', ')}`);
     }
 
     function renderDrawer() {
@@ -1804,6 +1273,7 @@
     window.addEventListener('keydown', e => {
       const k = e.key.toLowerCase();
       keys[k] = true;
+      if (e.key === 'Escape') { document.body.classList.remove('drawer-open'); resize(); }
       if (k === 'c') document.getElementById('btn-cutaway').click();
       if (k === 'l') document.getElementById('btn-lights').click();
       if (k === 'f') inspectNearestBuilding();
@@ -1898,144 +1368,6 @@
 
       hudPos.textContent = `${Math.round(p.x)}, ${Math.round(p.z)}`;
       if (state.tab === 'map') drawRadar();
-      renderer.render(scene, camera);
-      requestAnimationFrame(animate);
-    }
-    requestAnimationFrame(animate);
-  </script>
-</body>
-</html>
-      // 0: All 54 Islands
-      const q = state.filter.trim().toLowerCase();
-      const list = islands.filter(isl => !q || isl.id.toLowerCase().includes(q) || isl.name.toLowerCase().includes(q));
-      document.getElementById('p0').innerHTML = `<input id="f-isl" placeholder="Filter 54 islands..." value="${state.filter}" style="width:100%;margin-bottom:8px;" /><div class="grid">${list.map(isl => `<div class="card" data-go="${isl.idx}"><b>${isl.id}</b><div class="small">${isl.name}</div></div>`).join('')}</div>`;
-      const fi = document.getElementById('f-isl'); if (fi) fi.oninput = e => { state.filter = e.target.value; renderDrawer(); };
-
-      // 1: Featured 10 Islands
-      document.getElementById('p1').innerHTML = `<div class="grid">${FEATURED_SPEC.map(f => `<div class="card" data-go="${f.idx}"><b>⭐ ${f.id}</b><div class="small">${f.name}</div></div>`).join('')}</div>`;
-      document.querySelectorAll('[data-go]').forEach(el => { el.onclick = () => { warp(Number(el.dataset.go)); closeDrawer(); }; });
-
-      // 2: Vehicles
-      document.getElementById('p2').innerHTML = `<div class="grid">${['SEDAN', 'ROVER', 'BOAT', 'PLANE'].map(v => `<div class="card" data-veh="${v}"><b>🚗 ${v}</b><div class="small">Select &amp; Drive</div></div>`).join('')}</div>`;
-      document.querySelectorAll('[data-veh]').forEach(el => { el.onclick = () => { state.vehicle = el.dataset.veh; setDrive(true); closeDrawer(); }; });
-
-      // 3: 10 NPCs
-      document.getElementById('p3').innerHTML = `<div class="card" style="margin-bottom:8px;"><b>${cur.id} • 10 NPCs</b> — Drafts ${cur.researchDrafts} • VMs ${cur.vms} • Gaming ${cur.gaming} • Furniture ${cur.furniture}<div style="margin-top:8px;"><button id="btn-start-build">🏗️ Start 3D NPC Build Now</button></div></div><div class="grid">${cur.npcs.map(n => `<div class="card"><b>🧑 ${n.name}</b><div class="small">Drafts ${n.drafts} • VMs ${n.vms}</div><div class="small">Gaming ${n.gaming} • Furn ${n.furniture}</div></div>`).join('')}</div>`;
-      const sb = document.getElementById('btn-start-build'); if (sb) sb.onclick = () => { closeDrawer(); npcBuildProject(); };
-
-      // 4: BUILD + Cutaway + Camera
-      document.getElementById('p4').innerHTML = `
-        <div class="card" style="margin-bottom:8px;">
-          <b>Live 3D Construction, Cutaway &amp; Camera</b>
-          <div class="small">Completed projects: ${buildings.length} • Active NPC build: ${npcBuilding ? 'IN PROGRESS' : 'IDLE'}</div>
-          <div style="margin-top:8px;"><button id="btn-cutaway">🔍 Floor Cutaway (C): ${state.cutaway ? 'ON' : 'OFF'}</button></div>
-        </div>
-        <div class="card" style="margin-bottom:8px;">
-          <div class="row"><button data-cam="STREET">Street</button><button data-cam="AERIAL">Aerial</button><button data-cam="MAP">Map</button></div>
-          <label class="small">Distance: ${state.camDist}</label><input id="rng-d" type="range" min="45" max="620" value="${state.camDist}" />
-          <label class="small">Height: ${state.camH}</label><input id="rng-h" type="range" min="20" max="520" value="${state.camH}" />
-        </div>
-        <div class="grid">${BUILD_ITEMS.map(([ic, nm, cost], i) => `<div class="card" data-b="${i}"><b>${ic} ${nm}</b><div class="small">🪙 ${cost}</div></div>`).join('')}</div>`;
-      const cutBtn = document.getElementById('btn-cutaway'); if (cutBtn) cutBtn.onclick = () => { toggleCutaway(); renderDrawer(); };
-      document.querySelectorAll('[data-cam]').forEach(b => { b.onclick = () => { const c = b.dataset.cam; state.camDist = c === 'STREET' ? 70 : c === 'MAP' ? 500 : 175; state.camH = c === 'STREET' ? 24 : c === 'MAP' ? 460 : 145; renderDrawer(); }; });
-      const rd = document.getElementById('rng-d'), rh = document.getElementById('rng-h');
-      if (rd) rd.oninput = e => { state.camDist = Number(e.target.value); };
-      if (rh) rh.oninput = e => { state.camH = Number(e.target.value); };
-      document.querySelectorAll('[data-b]').forEach(el => {
-        el.onclick = () => {
-          const item = BUILD_ITEMS[Number(el.dataset.b)];
-          if (state.coins < item[2]) return toast('❌ Not enough coins');
-          state.coins -= item[2]; closeDrawer(); npcBuildProject();
-        };
-      });
-
-      // 5: BAG
-      const totals = islands.reduce((a, isl) => { a.vms += isl.vms; a.gaming += isl.gaming; a.furniture += isl.furniture; return a; }, { vms: 0, gaming: 0, furniture: 0 });
-      document.getElementById('p5').innerHTML = `<div class="grid"><div class="card"><b>🖥️ VMs</b><div class="small">${totals.vms}</div></div><div class="card"><b>🎮 Gaming</b><div class="small">${totals.gaming}</div></div><div class="card"><b>🛋️ Furniture</b><div class="small">${totals.furniture}</div></div></div>`;
-
-      // 6: Comms
-      document.getElementById('p6').innerHTML = `<div class="log">${state.logs.map(m => `<div class="msg"><b>${m.from}</b> ${m.ts ? `<span class="small">(${m.ts})</span>` : ''}<br>${m.text}</div>`).join('')}</div>`;
-
-      // 7: Radar Map
-      document.getElementById('p7').innerHTML = `<div class="card"><b>54-Island Radar (Cyan = Featured 10 • Tap to Warp)</b><canvas id="radar" width="760" height="220"></canvas></div>`;
-      drawRadar();
-      const rc = document.getElementById('radar');
-      if (rc) rc.onclick = e => { const r = rc.getBoundingClientRect(); player.position.set((((e.clientX - r.left) / r.width) * 2 - 1) * WORLD_HALF, 0, (((e.clientY - r.top) / r.height) * 2 - 1) * WORLD_HALF); closeDrawer(); };
-
-      // 8: Weather
-      document.getElementById('p8').innerHTML = `<div class="grid">${[['☀️','Sunny',0x071936],['🌅','Sunset',0x451a03],['🌙','Night',0x050b1c]].map(([ic,lb,hex]) => `<div class="card" data-sky="${hex}"><b>${ic} ${lb}</b></div>`).join('')}</div>`;
-      document.querySelectorAll('[data-sky]').forEach(el => { el.onclick = () => { scene.background = new THREE.Color(Number(el.dataset.sky)); closeDrawer(); }; });
-    }
-
-    function drawRadar() {
-      const rc = document.getElementById('radar'); if (!rc) return;
-      const ctx = rc.getContext('2d'); ctx.clearRect(0, 0, rc.width, rc.height);
-      const sx = rc.width / WORLD_SPAN, sz = rc.height / WORLD_SPAN;
-      islands.forEach(isl => { ctx.fillStyle = isl.featured ? '#38bdf8' : '#34d399'; ctx.beginPath(); ctx.arc((isl.x + WORLD_HALF) * sx, (isl.z + WORLD_HALF) * sz, isl.featured ? 5.5 : 3.5, 0, Math.PI * 2); ctx.fill(); });
-      ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.arc((player.position.x + WORLD_HALF) * sx, (player.position.z + WORLD_HALF) * sz, 7, 0, Math.PI * 2); ctx.fill();
-    }
-
-    function openDrawer(tab = 0) { state.tab = tab; renderDrawer(); document.getElementById('drawer').style.display = 'block'; }
-    function closeDrawer() { document.getElementById('drawer').style.display = 'none'; }
-
-    document.getElementById('btn-home').onclick = () => openDrawer(0);
-    document.getElementById('btn-build').onclick = () => openDrawer(4);
-    document.getElementById('btn-close').onclick = closeDrawer;
-    document.getElementById('btn-drive').onclick = () => setDrive(state.mode !== 'VEHICLE');
-    document.getElementById('btn-lights').onclick = () => { state.lights = !state.lights; lampBulbMat.emissiveIntensity = state.lights ? 1.5 : 0; syncStats(); };
-    document.getElementById('btn-voice').onclick = e => { state.voice = !state.voice; e.target.textContent = `🔊 Voice: ${state.voice ? 'ON' : 'OFF'}`; };
-    document.getElementById('btn-print').onclick = () => {
-      document.getElementById('report').innerHTML = `<h1>Quebec World Report</h1><p>Demo mode: QBC_INTERNAL_DEMO / zar_commercial_separated</p><p>54 Islands • 10 Featured • Built: ${state.built} • Coins: ${state.coins}</p>`;
-      window.print();
-    };
-    document.querySelectorAll('#pad [data-step]').forEach(btn => {
-      btn.onclick = () => {
-        const [dx, dy] = btn.dataset.step.split(',').map(Number);
-        const step = state.mode === 'VEHICLE' ? 44 : 18;
-        player.position.x = THREE.MathUtils.clamp(player.position.x + dx * step, -WORLD_HALF, WORLD_HALF);
-        player.position.z = THREE.MathUtils.clamp(player.position.z + dy * step, -WORLD_HALF, WORLD_HALF);
-      };
-    });
-
-    const keys = Object.create(null);
-    window.addEventListener('keydown', e => {
-      const k = e.key.toLowerCase(); keys[k] = true;
-      if (e.key === 'Escape') closeDrawer();
-      if (k === 'c') toggleCutaway();
-      if (k === 'l') { state.lights = !state.lights; lampBulbMat.emissiveIntensity = state.lights ? 1.5 : 0; syncStats(); }
-    });
-    window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
-
-    function resize() {
-      const w = wrap.clientWidth || window.innerWidth, h = wrap.clientHeight || window.innerHeight;
-      camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h);
-    }
-    window.addEventListener('resize', resize); resize(); syncStats();
-
-    setTimeout(npcBuildProject, 3000);
-    setInterval(npcBuildProject, 24000);
-
-    let last = performance.now();
-    function animate(now) {
-      const dt = Math.min(0.05, (now - last) / 1000); last = now;
-      const fwd = (keys['w'] || keys['arrowup'] ? 1 : 0) - (keys['s'] || keys['arrowdown'] ? 1 : 0);
-      const turn = (keys['a'] || keys['arrowleft'] ? 1 : 0) - (keys['d'] || keys['arrowright'] ? 1 : 0);
-      state.speed = THREE.MathUtils.lerp(state.speed, fwd * (state.mode === 'VEHICLE' ? 120 : 42), dt * 4);
-      state.yaw += turn * 1.8 * dt;
-      player.rotation.y = state.yaw;
-      player.position.x = THREE.MathUtils.clamp(player.position.x - Math.sin(state.yaw) * state.speed * dt, -WORLD_HALF, WORLD_HALF);
-      player.position.z = THREE.MathUtils.clamp(player.position.z - Math.cos(state.yaw) * state.speed * dt, -WORLD_HALF, WORLD_HALF);
-
-      npcs.forEach(n => {
-        n.mesh.position.x = THREE.MathUtils.lerp(n.mesh.position.x || n.targetX, n.targetX, dt * 2.2);
-        n.mesh.position.z = THREE.MathUtils.lerp(n.mesh.position.z || n.targetZ, n.targetZ, dt * 2.2);
-        n.mesh.position.y = 7.2;
-      });
-
-      const p = player.position;
-      camera.position.set(p.x + Math.sin(state.yaw) * state.camDist, p.y + state.camH, p.z + Math.cos(state.yaw) * state.camDist);
-      camera.lookAt(p.x, p.y + 5, p.z);
-      if (document.getElementById('drawer').style.display === 'block' && state.tab === 7) drawRadar();
       renderer.render(scene, camera);
       requestAnimationFrame(animate);
     }
