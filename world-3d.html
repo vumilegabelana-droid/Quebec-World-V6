@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>Quebec World V7 — Unified Playable 3D</title>
+  <title>Quebec World V7 — Restored Buildings, Landmarks &amp; NPC Upgrades</title>
   <style>
     * { box-sizing: border-box; font-family: Arial, system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
     html, body { margin: 0; padding: 0; width: 100vw; height: 100dvh; overflow: hidden; background: #0284c7; color: #fff; }
@@ -14,10 +14,11 @@
     button { border: 3px solid #fff; border-radius: 16px; font-weight: 900; cursor: pointer; box-shadow: 0 4px 14px #0007; }
     button:active { transform: scale(.94); }
 
-    #homeBtn { position: fixed; top: 12px; left: 12px; z-index: 10; padding: 12px 18px; background: #fff; color: #111; font-size: 16px; }
-    #camBtn  { position: fixed; top: 12px; right: 12px; z-index: 10; padding: 12px 16px; background: #fde047; color: #111; font-size: 15px; }
-    #locPill { position: fixed; top: 64px; left: 12px; z-index: 10; background: #000b; border: 2px solid #38bdf8; border-radius: 999px; padding: 7px 12px; font-weight: bold; font-size: 12px; pointer-events: none; max-width: 52vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    #mode    { position: fixed; top: 64px; right: 12px; z-index: 10; background: #000b; border: 2px solid #fff; border-radius: 999px; padding: 7px 12px; font-weight: bold; font-size: 12px; pointer-events: none; }
+    #homeBtn { position: fixed; top: 12px; left: 12px; z-index: 10; padding: 11px 16px; background: #fff; color: #111; font-size: 15px; }
+    #cutBtn  { position: fixed; top: 12px; left: 118px; z-index: 10; padding: 11px 13px; background: #38bdf8; color: #082f49; font-size: 13px; }
+    #camBtn  { position: fixed; top: 12px; right: 12px; z-index: 10; padding: 11px 14px; background: #fde047; color: #111; font-size: 14px; }
+    #locPill { position: fixed; top: 62px; left: 12px; z-index: 10; background: #000b; border: 2px solid #38bdf8; border-radius: 999px; padding: 6px 12px; font-weight: bold; font-size: 12px; pointer-events: none; max-width: 54vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #mode    { position: fixed; top: 62px; right: 12px; z-index: 10; background: #000b; border: 2px solid #fff; border-radius: 999px; padding: 6px 12px; font-weight: bold; font-size: 12px; pointer-events: none; }
 
     #pad { position: fixed; left: 14px; bottom: 16px; z-index: 10; display: grid; grid-template-columns: 58px 58px 58px; gap: 7px; }
     #pad button { height: 58px; background: #ffffffee; font-size: 24px; color: #111; touch-action: none; user-select: none; }
@@ -26,13 +27,12 @@
     #driveBtn { position: fixed; right: 14px; bottom: 16px; z-index: 10; width: 118px; height: 118px; border-radius: 50%; background: #4ade80; color: #052e16; font-size: 16px; }
     #driveBtn.driving { background: #fde047; }
 
-    #toast { display: none; position: fixed; top: 112px; left: 50%; transform: translateX(-50%); z-index: 30; background: #111e; padding: 10px 18px; border-radius: 999px; font-weight: bold; font-size: 13px; white-space: nowrap; pointer-events: none; }
+    #toast { display: none; position: fixed; top: 108px; left: 50%; transform: translateX(-50%); z-index: 30; background: #111e; padding: 10px 18px; border-radius: 999px; font-weight: bold; font-size: 13px; white-space: nowrap; pointer-events: none; }
 
-    /* ALL PAGES UNDER HOME DRAWER */
     #drawer { display: none; position: fixed; inset: 0; z-index: 20; background: #000b; padding: 12px; }
     #drawer.open { display: block; }
     #sheet { background: #0f172a; border: 2px solid #38bdf8; border-radius: 22px; max-width: 880px; margin: auto; height: 100%; overflow: auto; padding: 16px; display: flex; flex-direction: column; }
-    #sheet h2 { margin: 4px 0 12px; font-size: 19px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    #sheet h2 { margin: 4px 0 12px; font-size: 18px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
     .tabs { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
     .tabs button { padding: 9px 12px; background: #1e293b; color: #fff; border: 2px solid #38bdf8; font-size: 13px; }
     .tabs button.on { background: #fde047; color: #111; border-color: #fff; }
@@ -60,7 +60,8 @@
   <div id="canvas-wrap"></div>
 
   <button id="homeBtn" onclick="openHome()">🏠 HOME</button>
-  <button id="camBtn" onclick="nextCamera()">📷 CAMERA</button>
+  <button id="cutBtn" onclick="toggleCutaway()">🏢 INTERIOR (C)</button>
+  <button id="camBtn" onclick="nextCamera()">📷 CAM</button>
   <div id="locPill">🏝️ ISL-10 • Receipt Foundry</div>
   <div id="mode">🚶 Walking • 🦅 Aerial</div>
   <div id="toast"></div>
@@ -78,13 +79,13 @@
   </div>
   <button id="driveBtn" onclick="toggleDrive()">🚗<br>DRIVE</button>
 
-  <!-- ALL PAGES UNDER HOME -->
   <div id="drawer">
     <div id="sheet">
       <h2>
         <span>🏠 HOME</span>
         <span>🪙 <span id="coins">12450</span></span>
         <span>🏗️ Built <span id="built">0</span></span>
+        <span>📦 Inv <span id="invTotal">0</span></span>
         <span>🚗 <span id="vehTech">MK-I</span></span>
       </h2>
       <div class="tabs" id="tabs"></div>
@@ -98,7 +99,7 @@
 
     const $ = id => document.getElementById(id);
     const WORLD_SPAN = 3800, WORLD_HALF = WORLD_SPAN / 2, ISLAND_SCALE = 1.35;
-    const NPCS_PER_ISLAND = 10, VEHICLE_COUNT = 150;
+    const NPCS_PER_ISLAND = 10, VEHICLE_COUNT = 150, BLDGS_PER_ISLAND = 12;
 
     const ISLANDS_56_MASTER = [
       ['ISL-01','Mall & Resort Pools',540,102,145,1.05,'leisure',0x22c55e,0x1e3a8a],
@@ -161,7 +162,7 @@
 
     const islands56 = ISLANDS_56_MASTER.map(([id, name, x, z, r, hScale, theme, deck, rim], i) => ({
       id, name, x, z, r: r * ISLAND_SCALE, hScale, theme, deck, rim,
-      units: 150 + i * 25, researchPts: 100 + i * 10, machines: 10 + i
+      units: 150 + i * 25, researchPts: 100 + i * 10, machines: 10 + i, level: 1
     }));
 
     const DEMO_CARS = [
@@ -189,9 +190,9 @@
         npcAgents.push({
           id: `${isl.id}-NPC${String(u + 1).padStart(2, '0')}`,
           islandIdx: i, islandId: isl.id, duty: NPC_DUTIES[u % NPC_DUTIES.length],
-          angle: (u / NPCS_PER_ISLAND) * Math.PI * 2 + i * 0.2,
+          tier: 1, angle: (u / NPCS_PER_ISLAND) * Math.PI * 2 + i * 0.2,
           orbitR: isl.r * (0.32 + (u % 3) * 0.14), speed: 0.14 + (u % 4) * 0.03,
-          report: 'Active on live 3D map'
+          report: 'Restored exterior & interior ready for upgrade'
         });
       }
     });
@@ -207,16 +208,18 @@
     const cameras = [['🗺️ Map', 'MAP'], ['🦅 Aerial', 'AERIAL'], ['🚗 Chase', 'CHASE'], ['🏖️ Beach', 'BEACH']];
 
     let coins = 12450, driving = false, camIndex = 1, activeDemoIdx = 0, activeIslandIdx = 9, builtCount = 0;
-    let speakerOn = true, npcAuto = true, techLevel = 1, relay = 0;
-    const logLines = ['<b>Naledi:</b> Quebec World 3D is live! Use the arrows to move.', '<b>Sipho:</b> All 4 Demo Cars are unlocked in Vehicles.'];
+    let speakerOn = true, npcAuto = true, lightsOn = true, cutaway = false, skyMode = 'DAY', techLevel = 1;
+    const logLines = [
+      '<b>System:</b> Restored all 56 islands, podium/crown buildings, landmarks, external inventory beacons &amp; interior cutaways.',
+      '<b>NPC Lead:</b> Automatic upgrades are active — watch buildings, inventory &amp; vehicles level up.'
+    ];
 
-    /* THREE.JS 3D SCENE (BRIGHT #0284c7 SKY/OCEAN) */
     const wrap = $('canvas-wrap');
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x0284c7);
-    scene.fog = new THREE.Fog(0x0284c7, 900, 3200);
+    scene.fog = new THREE.Fog(0x0284c7, 1100, 3600);
 
-    const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 1, 6500);
+    const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 1, 6800);
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
     renderer.setSize(innerWidth, innerHeight);
@@ -228,66 +231,192 @@
     scene.add(sun);
 
     const water = new THREE.Mesh(
-      new THREE.PlaneGeometry(WORLD_SPAN * 1.4, WORLD_SPAN * 1.4),
+      new THREE.PlaneGeometry(WORLD_SPAN * 1.5, WORLD_SPAN * 1.5),
       new THREE.MeshStandardMaterial({ color: 0x0369a1, roughness: 0.22, metalness: 0.1 })
     );
     water.rotation.x = -Math.PI / 2;
     scene.add(water);
 
-    // 56 islands with sandy rim + green deck + landmark tower
-    islands56.forEach(isl => {
-      const sand = new THREE.Mesh(
-        new THREE.CylinderGeometry(isl.r * 1.06, isl.r * 1.16, 2.8, 24),
-        new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.9 })
-      );
-      sand.position.set(isl.x, 1.4, isl.z);
-      scene.add(sand);
+    // Instanced architecture: podium, facade, crown, roads, gateways + beams, piers, streetlamps, external inventory beacons
+    const totalBldgs = islands56.length * BLDGS_PER_ISLAND;
+    const podiumInst = new THREE.InstancedMesh(new THREE.BoxGeometry(22.4, 5.2, 22.4), new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.7 }), totalBldgs);
+    const facadeInst = new THREE.InstancedMesh(new THREE.BoxGeometry(19.6, 1, 19.6), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.45, metalness: 0.15 }), totalBldgs);
+    const crownInst  = new THREE.InstancedMesh(new THREE.BoxGeometry(21.2, 2.2, 21.2), new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.35, metalness: 0.3 }), totalBldgs);
+    const roadInst   = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.4, 14), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85 }), islands56.length * 2);
+    const parkInst   = new THREE.InstancedMesh(new THREE.BoxGeometry(36, 0.5, 22), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.9 }), islands56.length);
+    const gateInst   = new THREE.InstancedMesh(new THREE.BoxGeometry(3.8, 22, 3.8), new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.35 }), islands56.length * 2);
+    const beamMat    = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x38bdf8, emissiveIntensity: 1.2 });
+    const beamInst   = new THREE.InstancedMesh(new THREE.BoxGeometry(25, 2.8, 3.6), beamMat, islands56.length);
+    const invMat     = new THREE.MeshStandardMaterial({ color: 0x4ade80, emissive: 0x22c55e, emissiveIntensity: 0.9 });
+    const invInst    = new THREE.InstancedMesh(new THREE.OctahedronGeometry(4.2, 0), invMat, islands56.length * 3);
 
-      const deck = new THREE.Mesh(
-        new THREE.CylinderGeometry(isl.r * 0.96, isl.r * 1.02, 4.4, 24),
-        new THREE.MeshStandardMaterial({ color: isl.deck, roughness: 0.8 })
-      );
-      deck.position.set(isl.x, 3.0, isl.z);
-      scene.add(deck);
+    const lampsPerIsl = 13;
+    const lampPoleInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.35, 0.5, 11.5, 6), new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.5 }), islands56.length * lampsPerIsl);
+    const lampBulbMat  = new THREE.MeshStandardMaterial({ color: 0xfffbeb, emissive: 0xfde68a, emissiveIntensity: 1.4, roughness: 0.2 });
+    const lampBulbInst = new THREE.InstancedMesh(new THREE.SphereGeometry(1.0, 8, 6), lampBulbMat, islands56.length * lampsPerIsl);
 
-      const tower = new THREE.Mesh(
-        new THREE.BoxGeometry(14, 26 * isl.hScale, 14),
-        new THREE.MeshStandardMaterial({ color: isl.rim, roughness: 0.35, metalness: 0.25 })
-      );
-      tower.position.set(isl.x, 5.2 + 13 * isl.hScale, isl.z);
-      scene.add(tower);
+    scene.add(podiumInst, facadeInst, crownInst, roadInst, parkInst, gateInst, beamInst, invInst, lampPoleInst, lampBulbInst);
+
+    const dummy = new THREE.Object3D();
+    const tmpCol = new THREE.Color();
+    let bIdx = 0, rIdx = 0, gIdx = 0, lIdx = 0, invIdx = 0;
+
+    function addLamp(x, y, z, rotY = 0) {
+      dummy.position.set(x, y + 5.75, z); dummy.rotation.set(0, rotY, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
+      lampPoleInst.setMatrixAt(lIdx, dummy.matrix);
+      dummy.position.set(x, y + 11.8, z); dummy.updateMatrix();
+      lampBulbInst.setMatrixAt(lIdx, dummy.matrix);
+      lampBulbInst.setColorAt(lIdx, tmpCol.setHex(0xfde68a));
+      lIdx++;
+    }
+
+    function buildFeaturedLandmark(isl) {
+      const grp = new THREE.Group();
+      grp.position.set(isl.x, 5.2, isl.z);
+      if (isl.id === 'ISL-01') {
+        const pool = new THREE.Mesh(new THREE.BoxGeometry(34, 1.2, 18), new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.1 }));
+        pool.position.set(-22, 0.8, 0); grp.add(pool);
+        const wheel = new THREE.Mesh(new THREE.TorusGeometry(16, 1.8, 8, 24), new THREE.MeshStandardMaterial({ color: 0xfbbf24 }));
+        wheel.position.set(22, 20, 0); grp.add(wheel);
+      } else if (isl.id === 'ISL-02') {
+        for (let s = -1; s <= 1; s++) {
+          const silo = new THREE.Mesh(new THREE.CylinderGeometry(6, 6, 26, 12), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }));
+          silo.position.set(s * 16, 13, 0); grp.add(silo);
+        }
+      } else if (isl.id === 'ISL-03') {
+        const lh = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 5.5, 42, 10), new THREE.MeshStandardMaterial({ color: 0xf87171 }));
+        lh.position.set(0, 21, 0); grp.add(lh);
+        const crane = new THREE.Mesh(new THREE.BoxGeometry(4, 28, 24), new THREE.MeshStandardMaterial({ color: 0xfbbf24 }));
+        crane.position.set(24, 14, -12); grp.add(crane);
+      } else if (isl.id === 'ISL-07') {
+        const vault = new THREE.Mesh(new THREE.CylinderGeometry(18, 18, 42, 16, 1, false, 0, Math.PI), new THREE.MeshStandardMaterial({ color: 0x1e3a8a, metalness: 0.4 }));
+        vault.rotation.z = Math.PI / 2; vault.position.set(0, 2, 0); grp.add(vault);
+      } else if (isl.id === 'ISL-08') {
+        const dam = new THREE.Mesh(new THREE.BoxGeometry(58, 22, 10), new THREE.MeshStandardMaterial({ color: 0x94a3b8 }));
+        dam.position.set(0, 11, 0); grp.add(dam);
+      } else if (isl.id === 'ISL-09') {
+        const rocket = new THREE.Mesh(new THREE.CylinderGeometry(3, 4.5, 44, 12), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
+        rocket.position.set(0, 22, 0); grp.add(rocket);
+        const panel = new THREE.Mesh(new THREE.BoxGeometry(36, 0.8, 16), new THREE.MeshStandardMaterial({ color: 0x1d4ed8 }));
+        panel.position.set(-28, 4, 0); grp.add(panel);
+      } else {
+        const tower = new THREE.Mesh(new THREE.BoxGeometry(16, 30 * isl.hScale, 16), new THREE.MeshStandardMaterial({ color: isl.rim, roughness: 0.35, metalness: 0.25 }));
+        tower.position.set(0, 15 * isl.hScale, 0); grp.add(tower);
+      }
+      scene.add(grp);
+    }
+
+    islands56.forEach((isl, i) => {
+      // 4-tier coastal profile
+      const shelf = new THREE.Mesh(new THREE.CylinderGeometry(isl.r * 1.18, isl.r * 1.24, 1.4, 24), new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.4 }));
+      shelf.position.set(isl.x, 0.7, isl.z); scene.add(shelf);
+      const sand = new THREE.Mesh(new THREE.CylinderGeometry(isl.r * 1.06, isl.r * 1.14, 2.8, 24), new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.9 }));
+      sand.position.set(isl.x, 1.4, isl.z); scene.add(sand);
+      const deck = new THREE.Mesh(new THREE.CylinderGeometry(isl.r * 0.96, isl.r * 1.02, 4.4, 24), new THREE.MeshStandardMaterial({ color: isl.deck, roughness: 0.8 }));
+      deck.position.set(isl.x, 3.0, isl.z); scene.add(deck);
+      const prom = new THREE.Mesh(new THREE.RingGeometry(isl.r * 0.88, isl.r * 0.96, 32), new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.85 }));
+      prom.rotation.x = -Math.PI / 2; prom.position.set(isl.x, 5.28, isl.z); scene.add(prom);
+
+      buildFeaturedLandmark(isl);
+
+      // Parking pad
+      dummy.position.set(isl.x - isl.r * 0.4, 5.3, isl.z + isl.r * 0.35); dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
+      parkInst.setMatrixAt(i, dummy.matrix);
+
+      // 3 external inventory beacons per island
+      for (let v = 0; v < 3; v++) {
+        const va = (v / 3) * Math.PI * 2 + i * 0.5;
+        dummy.position.set(isl.x + Math.cos(va) * (isl.r * 0.72), 10, isl.z + Math.sin(va) * (isl.r * 0.72));
+        dummy.rotation.set(0, va, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
+        invInst.setMatrixAt(invIdx++, dummy.matrix);
+      }
+
+      // 3 piers per island
+      for (let p = 0; p < 3; p++) {
+        const pa = (p / 3) * Math.PI * 2 + i * 0.4;
+        const pier = new THREE.Mesh(new THREE.BoxGeometry(8.5, 1.6, 32), new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.85 }));
+        pier.position.set(isl.x + Math.cos(pa) * (isl.r * 1.08), 2.3, isl.z + Math.sin(pa) * (isl.r * 1.08));
+        pier.rotation.y = -pa + Math.PI / 2; scene.add(pier);
+        addLamp(isl.x + Math.cos(pa) * (isl.r * 1.18), 3.1, isl.z + Math.sin(pa) * (isl.r * 1.18), -pa);
+      }
+
+      // Cross arterial roads
+      for (let k = 0; k < 2; k++) {
+        const ang = k * Math.PI / 2;
+        dummy.position.set(isl.x, 5.25, isl.z); dummy.rotation.set(0, -ang, 0); dummy.scale.set(isl.r * 1.9, 1, 1); dummy.updateMatrix();
+        roadInst.setMatrixAt(rIdx++, dummy.matrix);
+        for (const s of [-0.55, -0.25, 0.25, 0.55]) {
+          addLamp(isl.x + Math.cos(ang) * isl.r * s - Math.sin(ang) * 7.5, 5.2, isl.z + Math.sin(ang) * isl.r * s + Math.cos(ang) * 7.5, -ang);
+        }
+      }
+
+      // Twin-pylon gateway + illuminated beam
+      const gw = i * 0.65, cosG = Math.cos(gw), sinG = Math.sin(gw);
+      const gxC = isl.x + cosG * isl.r * 0.94, gzC = isl.z + sinG * isl.r * 0.94;
+      for (const side of [-1, 1]) {
+        const gx = gxC - sinG * side * 12, gz = gzC + cosG * side * 12;
+        dummy.position.set(gx, 16, gz); dummy.rotation.set(0, -gw, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
+        gateInst.setMatrixAt(gIdx++, dummy.matrix);
+        addLamp(gx + cosG * 4, 5.2, gz + sinG * 4, -gw);
+      }
+      dummy.position.set(gxC, 27.5, gzC); dummy.rotation.set(0, -gw + Math.PI / 2, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
+      beamInst.setMatrixAt(i, dummy.matrix);
+
+      // 12 podium + facade + crown buildings per island
+      for (let b = 0; b < BLDGS_PER_ISLAND; b++) {
+        const ba = (b / BLDGS_PER_ISLAND) * Math.PI * 2 + i * 0.14;
+        const br = isl.r * (0.46 + (b % 2) * 0.26);
+        const bx = isl.x + Math.cos(ba) * br, bz = isl.z + Math.sin(ba) * br;
+        const bh = (15 + ((i + b) % 5) * 9) * isl.hScale;
+        dummy.position.set(bx, 5.2 + 2.6, bz); dummy.rotation.set(0, -ba, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
+        podiumInst.setMatrixAt(bIdx, dummy.matrix);
+        dummy.position.set(bx, 5.2 + 5.2 + bh / 2, bz); dummy.scale.set(1, bh, 1); dummy.updateMatrix();
+        facadeInst.setMatrixAt(bIdx, dummy.matrix);
+        facadeInst.setColorAt(bIdx, tmpCol.setHSL(((i * 0.07 + b * 0.03) % 1), 0.32, 0.80));
+        dummy.position.set(bx, 5.2 + 5.2 + bh + 1.1, bz); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
+        crownInst.setMatrixAt(bIdx, dummy.matrix);
+        bIdx++;
+      }
     });
 
-    // 560 instanced human-form NPCs
+    // Cutaway interior room that follows the active island (toggled with C or INTERIOR button)
+    const intRoom = new THREE.Group();
+    const intFloor = new THREE.Mesh(new THREE.BoxGeometry(22, 0.6, 22), new THREE.MeshStandardMaterial({ color: 0xf1f5f9 }));
+    const intBackWall = new THREE.Mesh(new THREE.BoxGeometry(22, 9, 0.8), new THREE.MeshStandardMaterial({ color: 0xcbd5e1 }));
+    intBackWall.position.set(0, 4.5, -10.6);
+    const intDesk = new THREE.Mesh(new THREE.BoxGeometry(10, 2.2, 4), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+    intDesk.position.set(0, 1.4, -5);
+    const intLampMat = new THREE.MeshStandardMaterial({ color: 0xfffbeb, emissive: 0xfde68a, emissiveIntensity: 1.8 });
+    const intLamp = new THREE.Mesh(new THREE.BoxGeometry(14, 0.6, 2), intLampMat);
+    intLamp.position.set(0, 8.6, 0);
+    const intLight = new THREE.PointLight(0xfde68a, 1.6, 55);
+    intLight.position.set(0, 7.5, 0);
+    intRoom.add(intFloor, intBackWall, intDesk, intLamp, intLight);
+    intRoom.visible = false;
+    scene.add(intRoom);
+
     const npcTorsoInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.9, 1.1, 3.2, 8), new THREE.MeshStandardMaterial({ color: 0xf59e0b }), npcAgents.length);
     const npcHeadInst  = new THREE.InstancedMesh(new THREE.SphereGeometry(0.85, 8, 8), new THREE.MeshStandardMaterial({ color: 0xfde68a }), npcAgents.length);
     scene.add(npcTorsoInst, npcHeadInst);
 
-    // 150 instanced fleet vehicles
     const vehBodyInst  = new THREE.InstancedMesh(new THREE.BoxGeometry(4.2, 2.1, 8.2), new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.35 }), vehicles150.length);
     const vehCabinInst = new THREE.InstancedMesh(new THREE.BoxGeometry(3.0, 1.4, 4.0), new THREE.MeshStandardMaterial({ color: 0x0f172a }), vehicles150.length);
-    const tmpCol = new THREE.Color();
     vehicles150.forEach((v, i) => { tmpCol.setHSL((i * 0.11) % 1, 0.75, 0.55); vehBodyInst.setColorAt(i, tmpCol); });
     scene.add(vehBodyInst, vehCabinInst);
 
-    // Player rig
     const playerRig = new THREE.Group();
     const pMesh = new THREE.Mesh(new THREE.BoxGeometry(5.2, 2.8, 9.6), new THREE.MeshStandardMaterial({ color: DEMO_CARS[0].color }));
-    pMesh.position.y = 6.6;
-    playerRig.add(pMesh);
+    pMesh.position.y = 6.6; playerRig.add(pMesh);
     playerRig.position.set(islands56[9].x, 0, islands56[9].z + 30);
     scene.add(playerRig);
 
     const liveBuiltGroup = new THREE.Group();
     scene.add(liveBuiltGroup);
 
-    /* UI & HELPERS */
     let toastTimer;
     function toast(msg) {
-      $('toast').textContent = msg;
-      $('toast').style.display = 'block';
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => { $('toast').style.display = 'none'; }, 2200);
+      $('toast').textContent = msg; $('toast').style.display = 'block';
+      clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').style.display = 'none'; }, 2200);
     }
     function speak(text) {
       if (!speakerOn || !('speechSynthesis' in window)) return;
@@ -299,19 +428,27 @@
       const el = $('log'); if (el) el.innerHTML = logLines.join('<br>');
       if (doSpeak) speak(`${who}: ${text}`);
     }
+    function getTotalInv() { return islands56.reduce((s, isl) => s + isl.units, 0); }
+    function applyLighting() {
+      const mul = !lightsOn ? 0 : (skyMode === 'NIGHT' ? 2.4 : skyMode === 'SUNSET' ? 1.8 : 1.1);
+      lampBulbMat.emissiveIntensity = mul;
+      beamMat.emissiveIntensity = lightsOn ? 1.3 : 0;
+      intLampMat.emissiveIntensity = lightsOn ? 1.8 : 0;
+      intLight.intensity = lightsOn ? 1.6 : 0;
+      invMat.emissiveIntensity = lightsOn ? 0.9 : 0.1;
+    }
     function updateMode() {
       $('mode').textContent = (driving ? `🚗 ${DEMO_CARS[activeDemoIdx].id}` : '🚶 Walking') + ' • ' + cameras[camIndex][0];
       $('driveBtn').classList.toggle('driving', driving);
       $('driveBtn').innerHTML = driving ? `🚶<br>WALK` : `🚗<br>DRIVE`;
+      $('invTotal').textContent = getTotalInv();
     }
     function warpTo(idx) {
-      activeIslandIdx = idx;
-      const isl = islands56[idx];
+      activeIslandIdx = idx; const isl = islands56[idx];
       playerRig.position.set(isl.x, 0, isl.z + 32);
+      intRoom.position.set(isl.x, 5.6, isl.z + 32);
       $('locPill').textContent = `🏝️ ${isl.id} • ${isl.name}`;
-      closeHome();
-      toast(`🏝️ ${isl.id} • ${isl.name}`);
-      addLog('System', `Travelled to ${isl.id} (${isl.name})`);
+      closeHome(); toast(`🏝️ ${isl.id} • ${isl.name}`); addLog('System', `Travelled to ${isl.id} (${isl.name})`);
     }
     function chart(o, max = 100) {
       return Object.entries(o).map(([k, v]) =>
@@ -319,41 +456,51 @@
       ).join('');
     }
     function buildReportHtml() {
-      const rows = islands56.slice(0, 54).map(isl => `<tr><td>${isl.id}</td><td>${isl.name}</td><td>${isl.theme}</td><td>${isl.researchPts}</td><td>${isl.machines}</td><td>${isl.units}</td></tr>`).join('');
-      return `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Quebec World 54-State NPC Research PDF</title><style>body{font-family:Arial,sans-serif;padding:24px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #cbd5e1;padding:6px 8px;font-size:12px}th{background:#0f172a;color:#fff}@media print{.noprint{display:none}}</style></head><body><h1>Quebec World — 54-State NPC Research Report</h1><p class="noprint"><button onclick="window.print()">Print / Save PDF</button></p><table><thead><tr><th>ID</th><th>State / Island</th><th>Theme</th><th>R&amp;D</th><th>Machines</th><th>Units</th></tr></thead><tbody>${rows}</tbody></table></body></html>`;
+      const rows = islands56.slice(0, 54).map(isl => `<tr><td>${isl.id}</td><td>${isl.name}</td><td>${isl.theme}</td><td>Lv.${isl.level}</td><td>${isl.researchPts}</td><td>${isl.machines}</td><td>${isl.units}</td></tr>`).join('');
+      return `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Quebec World 54-State NPC Upgrade PDF</title><style>body{font-family:Arial,sans-serif;padding:24px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #cbd5e1;padding:6px 8px;font-size:12px}th{background:#0f172a;color:#fff}@media print{.noprint{display:none}}</style></head><body><h1>Quebec World — 54-State NPC Upgrade &amp; Inventory Report</h1><p class="noprint"><button onclick="window.print()">Print / Save PDF</button></p><table><thead><tr><th>ID</th><th>State / Island</th><th>Theme</th><th>Tier</th><th>R&amp;D</th><th>Machines</th><th>Ext. Inv</th></tr></thead><tbody>${rows}</tbody></table></body></html>`;
     }
 
-    function runResearchTick() {
-      techLevel += 0.1;
-      for (let i = 0; i < 54; i++) { islands56[i].researchPts += 2; islands56[i].machines += 1; islands56[i].units += 4; }
-      for (const v of vehicles150) { if (Math.random() < 0.15 && v.mk < 3) v.mk += 1; }
-      const isl = islands56[activeIslandIdx];
-      const ang = Math.random() * Math.PI * 2;
-      const box = new THREE.Mesh(
-        new THREE.BoxGeometry(10, 14 + Math.random() * 12, 10),
-        new THREE.MeshStandardMaterial({ color: isl.rim, roughness: 0.35 })
-      );
-      box.position.set(isl.x + Math.cos(ang) * (isl.r * 0.45), 11, isl.z + Math.sin(ang) * (isl.r * 0.45));
+    function runNpcUpgradeTick() {
+      techLevel += 0.15;
+      for (let i = 0; i < islands56.length; i++) {
+        islands56[i].researchPts += 4;
+        islands56[i].machines += 1;
+        islands56[i].units += 8;
+        if (islands56[i].researchPts % 20 === 0) islands56[i].level++;
+      }
+      for (const a of npcAgents) {
+        if (Math.random() < 0.08 && a.tier < 5) a.tier++;
+        a.report = `Tier ${a.tier} ${a.duty} upgraded external inventory & vehicles`;
+      }
+      for (const v of vehicles150) { if (Math.random() < 0.2 && v.mk < 3) v.mk += 1; }
+      const isl = islands56[activeIslandIdx], ang = Math.random() * Math.PI * 2;
+      const box = new THREE.Mesh(new THREE.BoxGeometry(11, 16 + Math.random() * 14, 11), new THREE.MeshStandardMaterial({ color: isl.rim, roughness: 0.35 }));
+      box.position.set(isl.x + Math.cos(ang) * (isl.r * 0.44), 12, isl.z + Math.sin(ang) * (isl.r * 0.44));
       liveBuiltGroup.add(box);
       builtCount++;
       $('built').textContent = builtCount;
+      $('invTotal').textContent = getTotalInv();
       $('vehTech').textContent = `MK-${Math.min(3, Math.floor(techLevel))}`;
-      relay++;
     }
 
-    /* GLOBAL BUTTON ACTIONS */
     window.openHome = () => { $('drawer').classList.add('open'); renderPages(); };
     window.closeHome = () => { $('drawer').classList.remove('open'); };
     window.toggleDrive = () => { driving = !driving; updateMode(); toast(driving ? `🚗 Driving ${DEMO_CARS[activeDemoIdx].id}` : '🚶 Walking'); };
+    window.toggleCutaway = () => {
+      cutaway = !cutaway;
+      const isl = islands56[activeIslandIdx];
+      intRoom.position.set(isl.x, 5.6, isl.z + 32);
+      intRoom.visible = cutaway;
+      toast(cutaway ? '🏢 Interior Cutaway ON (Lights L)' : '🏢 Exterior View');
+    };
     window.nextCamera = () => { camIndex = (camIndex + 1) % cameras.length; updateMode(); };
     window.talkNearest = () => {
       const isl = islands56[activeIslandIdx];
-      const msg = `${isl.id} NPC: ${isl.name} has ${isl.researchPts} R&D and ${isl.machines} machines.`;
-      toast('💬 ' + msg);
-      addLog(isl.id, msg, true);
+      const msg = `${isl.id} NPC: Lv.${isl.level}, ${isl.units} external inventory, ${isl.machines} machines.`;
+      toast('💬 ' + msg); addLog(isl.id, msg, true);
     };
 
-    const pageNames = ['🗺️ Map', '🏝️ Islands', '🚗 Vehicles', '🧑 NPCs', '🏗️ Build', '🎒 Bag', '💬 Comms', '📄 PDF', '🌤️ Weather'];
+    const pageNames = ['🗺️ Map', '🏝️ 56 Islands', '🚗 Vehicles', '🧑 NPC Upgrade', '🏗️ Build', '📦 Ext. Inventory', '💬 Comms', '📄 PDF', '🌤️ Sky & Lights'];
     $('tabs').innerHTML = pageNames.map((p, i) => `<button class="${i === 0 ? 'on' : ''}" data-tab="${i}">${p}</button>`).join('');
     $('pages').innerHTML = pageNames.map((_, i) => `<div class="page ${i === 0 ? 'on' : ''}" id="page${i}"></div>`).join('');
     $('tabs').querySelectorAll('button').forEach(btn => {
@@ -361,154 +508,115 @@
         const i = Number(btn.dataset.tab);
         document.querySelectorAll('.page').forEach(p => p.classList.remove('on'));
         document.querySelectorAll('.tabs button').forEach(b => b.classList.remove('on'));
-        $('page' + i).classList.add('on');
-        btn.classList.add('on');
-        renderPages();
+        $('page' + i).classList.add('on'); btn.classList.add('on'); renderPages();
       };
     });
 
     function renderPages() {
-      $('coins').textContent = coins;
-      $('built').textContent = builtCount;
-
-      // Page 0: Full radar map
-      $('page0').innerHTML = `<div style="font-size:12px;margin-bottom:6px;">Tap anywhere on the 56-island map to travel live:</div>
+      $('coins').textContent = coins; $('built').textContent = builtCount; $('invTotal').textContent = getTotalInv();
+      $('page0').innerHTML = `<div style="font-size:12px;margin-bottom:6px;">Tap any of the 56 live islands on the radar to travel:</div>
         <canvas id="radar" width="520" height="260" style="width:100%;height:240px;background:#0369a1;border-radius:12px;border:2px solid #38bdf8;cursor:crosshair;"></canvas>`;
       const rc = $('radar'), rctx = rc.getContext('2d');
       rctx.clearRect(0, 0, 520, 260);
-      islands56.forEach(isl => {
-        rctx.fillStyle = '#4ade80';
-        rctx.beginPath();
-        rctx.arc((isl.x + WORLD_HALF) / WORLD_SPAN * 520, (isl.z + WORLD_HALF) / WORLD_SPAN * 260, 4, 0, Math.PI * 2);
-        rctx.fill();
+      islands56.forEach((isl, idx) => {
+        rctx.fillStyle = idx === activeIslandIdx ? '#38bdf8' : '#4ade80';
+        rctx.beginPath(); rctx.arc((isl.x + WORLD_HALF) / WORLD_SPAN * 520, (isl.z + WORLD_HALF) / WORLD_SPAN * 260, 4.2, 0, Math.PI * 2); rctx.fill();
       });
       rctx.fillStyle = '#fde047';
-      rctx.beginPath();
-      rctx.arc((playerRig.position.x + WORLD_HALF) / WORLD_SPAN * 520, (playerRig.position.z + WORLD_HALF) / WORLD_SPAN * 260, 7, 0, Math.PI * 2);
-      rctx.fill();
+      rctx.beginPath(); rctx.arc((playerRig.position.x + WORLD_HALF) / WORLD_SPAN * 520, (playerRig.position.z + WORLD_HALF) / WORLD_SPAN * 260, 7, 0, Math.PI * 2); rctx.fill();
       rc.onclick = e => {
         const r = rc.getBoundingClientRect();
         const wx = ((e.clientX - r.left) / r.width * 2 - 1) * WORLD_HALF;
         const wz = ((e.clientY - r.top) / r.height * 2 - 1) * WORLD_HALF;
-        playerRig.position.set(wx, 0, wz);
-        closeHome();
-        toast(`🧭 Moved to (${Math.round(wx)}, ${Math.round(wz)})`);
+        playerRig.position.set(wx, 0, wz); closeHome(); toast(`🧭 Moved to (${Math.round(wx)}, ${Math.round(wz)})`);
       };
 
-      // Page 1: Islands
       $('page1').innerHTML = `<input id="islSearch" placeholder="Filter 56 islands..." /><div class="grid" id="islGrid">` +
-        islands56.map((isl, idx) => `<div class="card" data-iw="${idx}"><div class="icon">🏝️</div><b>${isl.id}</b><br>${isl.name}</div>`).join('') + `</div>`;
+        islands56.map((isl, idx) => `<div class="card" data-iw="${idx}"><div class="icon">🏝️</div><b>${isl.id}</b> Lv.${isl.level}<br>${isl.name}</div>`).join('') + `</div>`;
       $('islGrid').querySelectorAll('.card').forEach(c => { c.onclick = () => warpTo(Number(c.dataset.iw)); });
       $('islSearch').oninput = e => {
         const q = e.target.value.toLowerCase();
         $('islGrid').querySelectorAll('.card').forEach(c => { c.style.display = c.textContent.toLowerCase().includes(q) ? '' : 'none'; });
       };
 
-      // Page 2: 4 Demo Cars + Fleet
       const demoHtml = DEMO_CARS.map((d, i) => `<div class="item-row"><div><b>${d.id}</b> • ${d.cls} (FREE DEMO)</div><button data-demo="${i}">Drive</button></div>`).join('');
       const fleetHtml = vehicles150.slice(0, 36).map(v => `<div class="item-row"><div><b>${v.id}</b> • ${v.cls} MK-${v.mk} (${v.islandId}) — 🪙${v.price}</div><button data-buy="${v.id}">${v.owned ? 'Drive' : 'Buy'}</button></div>`).join('');
       $('page2').innerHTML = demoHtml + fleetHtml;
       $('page2').querySelectorAll('[data-demo]').forEach(b => {
-        b.onclick = () => {
-          activeDemoIdx = Number(b.dataset.demo);
-          pMesh.material.color.setHex(DEMO_CARS[activeDemoIdx].color);
-          driving = true; updateMode(); closeHome();
-          toast(`🚗 Driving ${DEMO_CARS[activeDemoIdx].id}`);
-        };
+        b.onclick = () => { activeDemoIdx = Number(b.dataset.demo); pMesh.material.color.setHex(DEMO_CARS[activeDemoIdx].color); driving = true; updateMode(); closeHome(); toast(`🚗 Driving ${DEMO_CARS[activeDemoIdx].id}`); };
       });
       $('page2').querySelectorAll('[data-buy]').forEach(b => {
         b.onclick = () => {
-          const v = vehicles150.find(x => x.id === b.dataset.buy);
-          if (!v) return;
+          const v = vehicles150.find(x => x.id === b.dataset.buy); if (!v) return;
           if (!v.owned) { if (coins < v.price) return toast('❌ Not enough coins'); coins -= v.price; v.owned = true; addLog('Shop', `Bought ${v.id}`); }
           driving = true; warpTo(v.islandIdx);
         };
       });
 
-      // Page 3: NPCs
       const islNpcs = npcAgents.filter(n => n.islandIdx === activeIslandIdx);
-      $('page3').innerHTML = `<div class="row"><button id="btnTick" style="background:#22c55e;color:#052e16;">⚡ Run NPC Research &amp; Build</button><button id="btnAuto" style="background:#38bdf8;color:#082f49;">Auto: ${npcAuto ? 'ON' : 'OFF'}</button></div>` +
-        islNpcs.map(a => `<div class="item-row"><div><b>${a.id}</b> • ${a.duty}<br>${a.report}</div><button data-say="${a.id}">Speak</button></div>`).join('');
-      $('btnTick').onclick = () => { runResearchTick(); renderPages(); toast('⚡ NPCs researched & built live!'); };
+      $('page3').innerHTML = `<div class="row"><button id="btnTick" style="background:#22c55e;color:#052e16;">⚡ Run NPC Upgrade Now</button><button id="btnAuto" style="background:#38bdf8;color:#082f49;">Auto Upgrade: ${npcAuto ? 'ON' : 'OFF'}</button></div>` +
+        islNpcs.map(a => `<div class="item-row"><div><b>${a.id}</b> • Tier ${a.tier} ${a.duty}<br>${a.report}</div><button data-say="${a.id}">Speak</button></div>`).join('');
+      $('btnTick').onclick = () => { runNpcUpgradeTick(); renderPages(); toast('⚡ NPCs upgraded buildings, vehicles & inventory!'); };
       $('btnAuto').onclick = () => { npcAuto = !npcAuto; renderPages(); };
-      $('page3').querySelectorAll('[data-say]').forEach(b => {
-        b.onclick = () => { const a = npcAgents.find(x => x.id === b.dataset.say); if (a) addLog(a.id, a.report, true); };
-      });
+      $('page3').querySelectorAll('[data-say]').forEach(b => { b.onclick = () => { const a = npcAgents.find(x => x.id === b.dataset.say); if (a) addLog(a.id, a.report, true); }; });
 
-      // Page 4: Build
-      $('page4').innerHTML = `<div class="grid">` +
-        buildItems.map((b, i) => `<div class="card" data-bld="${i}"><div class="icon">${b[0]}</div><b>${b[1]}</b><br>🪙 ${b[2]}</div>`).join('') + `</div>`;
+      $('page4').innerHTML = `<div class="grid">` + buildItems.map((b, i) => `<div class="card" data-bld="${i}"><div class="icon">${b[0]}</div><b>${b[1]}</b><br>🪙 ${b[2]}</div>`).join('') + `</div>`;
       $('page4').querySelectorAll('[data-bld]').forEach(c => {
         c.onclick = () => {
-          const b = buildItems[Number(c.dataset.bld)];
-          if (coins < b[2]) return toast('❌ Not enough coins');
+          const b = buildItems[Number(c.dataset.bld)]; if (coins < b[2]) return toast('❌ Not enough coins');
           coins -= b[2]; builtCount++;
           const m = new THREE.Mesh(new THREE.BoxGeometry(14, 22, 14), new THREE.MeshStandardMaterial({ color: b[3] }));
-          m.position.set(playerRig.position.x + 18, 15, playerRig.position.z - 18);
-          liveBuiltGroup.add(m);
+          m.position.set(playerRig.position.x + 18, 15, playerRig.position.z - 18); liveBuiltGroup.add(m);
           closeHome(); toast(`🏗️ Installed ${b[1]} live!`);
         };
       });
 
-      // Page 5: Bag
-      $('page5').innerHTML = `<div class="grid">` +
-        bag.map(b => `<div class="card"><div class="icon">${b[0]}</div><b>${b[1]}</b><br>x${b[2]}</div>`).join('') + `</div>` +
-        chart(Object.fromEntries(bag.map(b => [b[0] + ' ' + b[1], b[2]])), 240);
+      $('page5').innerHTML = `<div class="grid">` + bag.map(b => `<div class="card"><div class="icon">${b[0]}</div><b>${b[1]}</b><br>x${b[2]}</div>`).join('') + `</div>` +
+        chart(Object.fromEntries(islands56.slice(0, 12).map(isl => [`${isl.id} Ext. Inv`, isl.units])), 1000);
 
-      // Page 6: Comms
-      $('page6').innerHTML = `<div id="log">${logLines.join('<br>')}</div>
-        <div class="row"><input id="msgIn" placeholder="Speak to NPCs..." /><button id="msgSend" style="background:#38bdf8;color:#082f49;">Send</button><button id="btnSpk" style="background:#fde047;color:#111;">Speaker: ${speakerOn ? 'ON' : 'OFF'}</button></div>`;
+      $('page6').innerHTML = `<div id="log">${logLines.join('<br>')}</div><div class="row"><input id="msgIn" placeholder="Speak to NPCs..." /><button id="msgSend" style="background:#38bdf8;color:#082f49;">Send</button><button id="btnSpk" style="background:#fde047;color:#111;">Speaker: ${speakerOn ? 'ON' : 'OFF'}</button></div>`;
       $('msgSend').onclick = () => { const v = $('msgIn').value.trim(); if (!v) return; $('msgIn').value = ''; addLog('Vumile', v, true); };
       $('btnSpk').onclick = () => { speakerOn = !speakerOn; renderPages(); };
 
-      // Page 7: PDF
       $('page7').innerHTML = `<div class="row"><button id="pdfOpen" style="background:#4ade80;color:#052e16;">Open Printable PDF</button><button id="pdfDl" style="background:#38bdf8;color:#082f49;">Download HTML Report</button></div>` +
-        islands56.slice(0, 54).map(isl => `<div class="item-row"><b>${isl.id}</b> • ${isl.name}<span>R&amp;D ${isl.researchPts} • M ${isl.machines}</span></div>`).join('');
+        islands56.slice(0, 54).map(isl => `<div class="item-row"><b>${isl.id}</b> • ${isl.name}<span>Lv.${isl.level} • Inv ${isl.units}</span></div>`).join('');
       $('pdfOpen').onclick = () => window.open(URL.createObjectURL(new Blob([buildReportHtml()], { type: 'text/html' })), '_blank', 'noopener');
-      $('pdfDl').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([buildReportHtml()], { type: 'text/html' })); a.download = 'quebec-world-54-state-research.html'; a.click(); };
+      $('pdfDl').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([buildReportHtml()], { type: 'text/html' })); a.download = 'quebec-world-54-state-upgrade.html'; a.click(); };
 
-      // Page 8: Weather
-      const weathers = [['☀️ Sunny 28°C', 0x0284c7], ['🌧️ Rain 19°C', 0x1e3a5f], ['🌅 Sunset 24°C', 0xc2410c], ['🌙 Night 17°C', 0x020617]];
-      $('page8').innerHTML = `<div class="grid">` +
-        weathers.map(([label, hex]) => `<div class="card" data-wx="${hex}"><div class="icon">${label.split(' ')[0]}</div><b>${label}</b></div>`).join('') + `</div>`;
+      const weathers = [['☀️ Sunny 28°C', 0x0284c7, 'DAY'], ['🌧️ Rain 19°C', 0x1e3a5f, 'DAY'], ['🌅 Sunset 24°C', 0xc2410c, 'SUNSET'], ['🌙 Night 17°C', 0x020617, 'NIGHT']];
+      $('page8').innerHTML = `<div class="row"><button id="btnLamps" style="background:#fde047;color:#111;">💡 Lights: ${lightsOn ? 'ON' : 'OFF'} (L)</button></div><div class="grid">` +
+        weathers.map(([label, hex, mode]) => `<div class="card" data-wx="${hex}" data-mode="${mode}"><div class="icon">${label.split(' ')[0]}</div><b>${label}</b></div>`).join('') + `</div>`;
+      $('btnLamps').onclick = () => { lightsOn = !lightsOn; applyLighting(); renderPages(); };
       $('page8').querySelectorAll('[data-wx]').forEach(c => {
         c.onclick = () => {
-          const hex = Number(c.dataset.wx);
-          scene.background = new THREE.Color(hex);
-          scene.fog.color.setHex(hex);
-          closeHome(); toast('🌤️ Weather updated');
+          const hex = Number(c.dataset.wx); skyMode = c.dataset.mode;
+          scene.background = new THREE.Color(hex); scene.fog.color.setHex(hex); applyLighting();
+          closeHome(); toast('🌤️ Sky updated');
         };
       });
     }
 
-    /* SMOOTH HOLD + TAP + KEYBOARD CONTROLS */
     const held = { fwd: 0, turn: 0 };
     function bindPad(id, fwd, turn) {
       const el = $(id);
       const start = e => { e.preventDefault(); held.fwd = fwd; held.turn = turn; };
       const stop  = e => { e.preventDefault(); if (held.fwd === fwd && held.turn === turn) { held.fwd = 0; held.turn = 0; } };
-      el.addEventListener('pointerdown', start);
-      el.addEventListener('pointerup', stop);
-      el.addEventListener('pointercancel', stop);
-      el.addEventListener('pointerleave', stop);
+      el.addEventListener('pointerdown', start); el.addEventListener('pointerup', stop); el.addEventListener('pointercancel', stop); el.addEventListener('pointerleave', stop);
     }
-    bindPad('btnUp', 1, 0);
-    bindPad('btnDown', -1, 0);
-    bindPad('btnLeft', 0, 1);
-    bindPad('btnRight', 0, -1);
+    bindPad('btnUp', 1, 0); bindPad('btnDown', -1, 0); bindPad('btnLeft', 0, 1); bindPad('btnRight', 0, -1);
 
     const keys = Object.create(null);
-    addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; });
-    addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
-    addEventListener('resize', () => {
-      camera.aspect = innerWidth / innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(innerWidth, innerHeight);
+    addEventListener('keydown', e => {
+      const k = e.key.toLowerCase(); keys[k] = true;
+      if (k === 'l') { lightsOn = !lightsOn; applyLighting(); toast(`💡 Lights ${lightsOn ? 'ON' : 'OFF'}`); }
+      if (k === 'c') { toggleCutaway(); }
     });
+    addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+    addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 
-    setInterval(() => { if (npcAuto) runResearchTick(); }, 10000);
+    setInterval(() => { if (npcAuto) runNpcUpgradeTick(); }, 10000);
 
-    const dummy = new THREE.Object3D();
+    const mDummy = new THREE.Object3D();
     let yaw = 0, lastT = performance.now();
     function animate(now) {
       const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
@@ -522,12 +630,12 @@
 
       for (let i = 0; i < npcAgents.length; i++) {
         const a = npcAgents[i], isl = islands56[a.islandIdx];
-        if (npcAuto) a.angle += a.speed * dt;
+        if (npcAuto) a.angle += a.speed * (0.9 + a.tier * 0.12) * dt;
         const nx = isl.x + Math.cos(a.angle) * a.orbitR, nz = isl.z + Math.sin(a.angle) * a.orbitR;
-        dummy.position.set(nx, 6.2, nz); dummy.rotation.set(0, -a.angle, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
-        npcTorsoInst.setMatrixAt(i, dummy.matrix);
-        dummy.position.set(nx, 8.6, nz); dummy.updateMatrix();
-        npcHeadInst.setMatrixAt(i, dummy.matrix);
+        mDummy.position.set(nx, 6.2, nz); mDummy.rotation.set(0, -a.angle, 0); mDummy.scale.set(1, 1, 1); mDummy.updateMatrix();
+        npcTorsoInst.setMatrixAt(i, mDummy.matrix);
+        mDummy.position.set(nx, 8.6, nz); mDummy.updateMatrix();
+        npcHeadInst.setMatrixAt(i, mDummy.matrix);
       }
       npcTorsoInst.instanceMatrix.needsUpdate = npcHeadInst.instanceMatrix.needsUpdate = true;
 
@@ -536,15 +644,15 @@
         if (npcAuto) v.angle += v.speed * (0.85 + v.mk * 0.2) * dt;
         const vx = isl.x + Math.cos(v.angle) * v.orbitR, vz = isl.z + Math.sin(v.angle) * v.orbitR;
         const yOff = (v.cls === 'PLANE' || v.cls === 'SPACE') ? 22 + v.mk * 4 : 6.2;
-        dummy.position.set(vx, yOff, vz); dummy.rotation.set(0, -v.angle + Math.PI / 2, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
-        vehBodyInst.setMatrixAt(i, dummy.matrix);
-        dummy.position.set(vx, yOff + 1.6, vz); dummy.updateMatrix();
-        vehCabinInst.setMatrixAt(i, dummy.matrix);
+        mDummy.position.set(vx, yOff, vz); mDummy.rotation.set(0, -v.angle + Math.PI / 2, 0); mDummy.scale.set(1, 1, 1); mDummy.updateMatrix();
+        vehBodyInst.setMatrixAt(i, mDummy.matrix);
+        mDummy.position.set(vx, yOff + 1.6, vz); mDummy.updateMatrix();
+        vehCabinInst.setMatrixAt(i, mDummy.matrix);
       }
       vehBodyInst.instanceMatrix.needsUpdate = vehCabinInst.instanceMatrix.needsUpdate = true;
 
       const p = playerRig.position, mode = cameras[camIndex][1];
-      if (mode === 'MAP') { camera.position.set(p.x, 620, p.z + 30); camera.lookAt(p.x, 0, p.z); }
+      if (mode === 'MAP') { camera.position.set(p.x, 680, p.z + 30); camera.lookAt(p.x, 0, p.z); }
       else if (mode === 'CHASE') { camera.position.set(p.x + Math.sin(yaw) * 68, 32, p.z + Math.cos(yaw) * 68); camera.lookAt(p.x, 6, p.z); }
       else if (mode === 'BEACH') { camera.position.set(p.x + 140, 24, p.z + 140); camera.lookAt(p.x, 6, p.z); }
       else { camera.position.set(p.x, 220, p.z + 135); camera.lookAt(p.x, 4, p.z); }
@@ -552,7 +660,7 @@
       renderer.render(scene, camera);
       requestAnimationFrame(animate);
     }
-    updateMode();
+    applyLighting(); updateMode();
     requestAnimationFrame(animate);
   </script>
 </body>
